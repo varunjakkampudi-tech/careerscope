@@ -2000,10 +2000,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Recorded exact Stage 09 functional-head CI success and retained employer-verification, proactive-reminder, independent-review, and owner gaps.",
-      "evidence": "Exact functional head f5181e4126de14b7b12d3b79ecf7b1d6f819815b passed all three CI jobs in run 45227521036. Independent review and owner checklist verification remain separate.",
+      "observations": "Updated Stage 09.09/.10 evidence with the corrected exact-head CI result while retaining the employer-verification and proactive-reminder gaps.",
+      "evidence": "Corrected exact head 8045ac2 passed all three required CI jobs in run 46445000961, including cross-browser browser/accessibility checks and both image builds. Independent review and owner verification remain pending.",
       "reviewer": "Codex (Stage 09 exact-head evidence reconciliation)",
-      "sha256": "9ca9f704def377d5b6ac88e5d91ff5b703c2424d1fb5aca32d8f2daec81771fc",
+      "sha256": "011b58ad06ba38c909db5e0818da3888e5f607531db50647607128cc5169c881",
       "history": [
         {
           "observations": "Reviewed current acknowledgement and follow-up reminder changes. Candidate-reported employer acknowledgements remain unverified; follow-up dates are displayed only when an application is opened.",
@@ -2216,10 +2216,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Updated Stage 09.09 and 9.10 status from pending CI to exact functional-head CI success while preserving independent-review and owner-verification gaps.",
-      "evidence": "Exact functional head f5181e4126de14b7b12d3b79ecf7b1d6f819815b passed all three CI jobs in run 45227521036. Independent review and owner checklist verification remain separate.",
+      "observations": "Recorded corrected Stage 09 exact-head CI success for 9.09/.10 and kept independent-review and owner-verification gaps visible.",
+      "evidence": "Corrected exact head 8045ac2 passed all three required CI jobs in run 46445000961, including cross-browser browser/accessibility checks and both image builds. Independent review and owner verification remain pending.",
       "reviewer": "Codex (Stage 09 exact-head evidence reconciliation)",
-      "sha256": "d95018b6d26324fbefd93698bafbee20bef52586bb7b747bbd134af9e88c11c7",
+      "sha256": "7110c24abb758f001fa557965396394def212e148bc78ac5aee1faab2d22de18",
       "history": [
         {
           "observations": "Reviewed current acknowledgement and follow-up reminder changes. Candidate-reported employer acknowledgements remain unverified; follow-up dates are displayed only when an application is opened.",
@@ -2430,10 +2430,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciled Stage 09.09/.10 tests with exact functional-head run 45227521036; independent review and owner verification remain pending.",
-      "evidence": "Exact functional head f5181e4126de14b7b12d3b79ecf7b1d6f819815b passed all three CI jobs in run 45227521036. Independent review and owner checklist verification remain separate.",
+      "observations": "Updated Stage 09.09/.10 test evidence to record the corrected exact-head CI run while keeping review and owner verification pending.",
+      "evidence": "Corrected exact head 8045ac2 passed all three required CI jobs in run 46445000961, including cross-browser browser/accessibility checks and both image builds. Independent review and owner verification remain pending.",
       "reviewer": "Codex (Stage 09 exact-head evidence reconciliation)",
-      "sha256": "93c6dcff0cf770b6ec88635198b6e595a3073c5c422e8ac4ee8a5828b6cd77ef",
+      "sha256": "b24f474b73ddf77a3f8a79d0ebe6f37b230950e63a61d43fc8b938456491886a",
       "history": [
         {
           "observations": "Reviewed current acknowledgement and follow-up reminder changes. Candidate-reported employer acknowledgements remain unverified; follow-up dates are displayed only when an application is opened.",
@@ -3016,10 +3016,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Recorded exact Stage 09 functional-head CI success for 9.09/.10 and preserved their partial status.",
-      "evidence": "Exact functional head f5181e4126de14b7b12d3b79ecf7b1d6f819815b passed all three CI jobs in run 45227521036. Independent review and owner checklist verification remain separate.",
+      "observations": "Updated the two Stage 09 evidence records with the corrected browser settlement head while preserving both items as partial; employer communication is still candidate-reported and follow-up delivery remains reactive.",
+      "evidence": "Functional head f5181e4126de14b7b12d3b79ecf7b1d6f819815b passed all three jobs in run 45227521036. Corrected head 8045ac2 passed all three required CI jobs in run 46445000961. Independent review and owner checklist verification remain separate.",
       "reviewer": "Codex (Stage 09 exact-head evidence reconciliation)",
-      "sha256": "599cd0934e14893e097663031f114b86f9acb368fd5afc1297cfaf07bb6b7d29",
+      "sha256": "b98fd2f6cd6bac2e71c5cd9d6bdfcfe5416c64b878efe8e1a606db62f14fbcc5",
       "history": [
         {
           "observations": "Reviewed current acknowledgement and follow-up reminder changes. Candidate-reported employer acknowledgements remain unverified; follow-up dates are displayed only when an application is opened.",
@@ -7638,7 +7638,7 @@
         }
       ],
       "observations": "Reviewed both route-settlement call sites changed for the Stage 09 Firefox failure. A prior-route GET is excluded as speculative only when it is a fetch carrying both next-router-prefetch: 1 and rsc: 1; current-route requests and all writes remain in the barrier. The separate search-detail drain applies the same classifier.",
-      "evidence": "Run 45234481231 failed because a Firefox GET /jobs RSC prefetch remained pending while the notification fixture reset. Regression tests cover old/current route, exact opt-in headers, fetch-only resource type, and GET-only behavior; focused suite passed 6/6 and test typecheck passed for 98 files. Full browser CI is pending.",
+      "evidence": "Run 45234481231 failed because a Firefox GET /jobs RSC prefetch remained pending while the notification fixture reset. Corrected head 8045ac2 passed all three required PR CI jobs in run 46445000961, including Chromium, Firefox, WebKit, browser/accessibility checks, and both image builds. Regression tests cover old/current route, exact opt-in headers, fetch-only resource type, and GET-only behavior; focused suite passed 6/6 and test typecheck passed for 98 files. Independent review and owner verification remain pending.",
       "reviewer": "Codex (Stage 09 browser response settlement correction)",
       "sha256": "2fd8d84056cfb9338bf24cd6a5f5894689a7f533d5b2441b77116589999ac1db",
       "history": [
