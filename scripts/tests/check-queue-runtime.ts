@@ -18,6 +18,22 @@ async function docker(...args: string[]) {
   return result.stdout.trim();
 }
 
+async function redisReady(container: string) {
+  try {
+    return (await docker('exec', container, 'redis-cli', 'ping')) === 'PONG';
+  } catch (error) {
+    // Redis can take a brief moment to accept commands after Docker reports the container started.
+    // Retry only that expected startup window; a stopped container or other Docker error still fails.
+    if (
+      error instanceof Error &&
+      /Could not connect to Redis at 127\.0\.0\.1:\d+: Connection refused/.test(error.message)
+    ) {
+      return false;
+    }
+    throw error;
+  }
+}
+
 async function until(check: () => Promise<boolean>, label: string, timeout = 15_000) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
@@ -112,10 +128,7 @@ test(
         '--maxmemory-policy',
         'noeviction',
       );
-      await until(
-        async () => (await docker('exec', id, 'redis-cli', 'ping')) === 'PONG',
-        'Redis readiness',
-      );
+      await until(() => redisReady(id), 'Redis readiness');
       const binding = await docker('port', id, '6379/tcp');
       assert.match(binding, /^127\.0\.0\.1:\d+$/);
       return `redis://${binding}`;
