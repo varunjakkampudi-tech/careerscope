@@ -48,6 +48,13 @@ test('settlement drops only fetch and script reads belonging to an earlier route
     staleEarlierRouteRead('GET', 'fetch', 1, 2, 'firefox', '/api/searches/synthetic-run-id'),
     false,
   );
+  // A Next RSC router prefetch is speculative in every engine and belongs to
+  // the route that initiated it, so only an earlier-route prefetch is ignored.
+  assert.equal(staleEarlierRouteRead('GET', 'fetch', 1, 2, 'firefox', '/jobs', true), true);
+  assert.equal(staleEarlierRouteRead('GET', 'fetch', 2, 2, 'firefox', '/jobs', true), false);
+  assert.equal(staleEarlierRouteRead('GET', 'fetch', 1, 2, 'firefox', '/jobs', false), false);
+  assert.equal(staleEarlierRouteRead('POST', 'fetch', 1, 2, 'firefox', '/jobs', true), false);
+  assert.equal(staleEarlierRouteRead('GET', 'document', 1, 2, 'firefox', '/jobs', true), false);
   assert.equal(staleEarlierRouteRead('GET', 'script', 1, 2, 'chromium'), true);
   // The current route's read still counts, so a real hang on this route is still caught.
   assert.equal(staleEarlierRouteRead('GET', 'fetch', 2, 2, 'chromium'), false);
