@@ -1889,9 +1889,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Updated owner item 5.13 evidence and gaps for generation/failure-revision guards, 56/56 focused tests, and pending new exact-head CI/review.",
-      "evidence": "Updated owner item 5.13 evidence and gaps for generation/failure-revision guards, 56/56 focused tests, and pending new exact-head CI/review.",
+      "evidence": "Updated owner item 5.13 evidence and gaps for generation/failure-revision guards, 56/56 focused tests, and pending new exact-head CI/review. Previous reviewed SHA-256: c1da30afc49df98eff48043d4cf1a3308261e8405c0a8d3e1acd31c28760c50d. Stage 5.12 focused review: Distinguishes the compatibility feed expiration boundary from closure evidence for launch sources.",
       "reviewer": "Codex (CareerScope owner item 5.13 review)",
-      "sha256": "c1da30afc49df98eff48043d4cf1a3308261e8405c0a8d3e1acd31c28760c50d",
+      "sha256": "cb008363730b15022dcc9fd31af1ef89747a5bde27a218f808c83ae92d3990e2",
       "history": [
         {
           "reviewer": "Codex (owner Stage 02 item 2.10)",
@@ -2087,9 +2087,9 @@
         }
       ],
       "observations": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review.",
-      "evidence": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review.",
+      "evidence": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review. Previous reviewed SHA-256: e878a870fc401f347557e5e9045aec73e85e155f55dc79b5013345420b6a45dd. Stage 5.12 focused review: Records the offline expiration boundary evidence and the production eligibility limit.",
       "reviewer": "Codex (CareerScope owner item 5.13 review)",
-      "sha256": "e878a870fc401f347557e5e9045aec73e85e155f55dc79b5013345420b6a45dd",
+      "sha256": "98c2313d50a80b80d2b176422e07621dcb3e10298d47b005b4aed1fa31f84cda",
       "history": [
         {
           "observations": "Reviewed corrected browser evidence and partial status; prior exact-head findings and remaining gates are stated accurately.",
@@ -2283,9 +2283,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Updated item 5.13 regression coverage to 56/56, including stale completion and concurrent failure cases.",
-      "evidence": "Updated item 5.13 regression coverage to 56/56, including stale completion and concurrent failure cases.",
+      "evidence": "Updated item 5.13 regression coverage to 56/56, including stale completion and concurrent failure cases. Previous reviewed SHA-256: bc2dcbe130ca060969ea27f2b5e73f258b37a8b44a831a99a8ff810d9f8fc2b4. Stage 5.12 focused review: Traces the offline provider-search regression alongside market and worker checks.",
       "reviewer": "Codex (CareerScope owner item 5.13 review)",
-      "sha256": "bc2dcbe130ca060969ea27f2b5e73f258b37a8b44a831a99a8ff810d9f8fc2b4",
+      "sha256": "4c7e7a784160aabc49a98304ad83b56888186913613eb13c502c6b420d0f1f62",
       "history": [
         {
           "observations": "Reviewed 4.07 migration and lifecycle/concurrency/browser regression mapping; hosted CI and review remain pending.",
@@ -2851,9 +2851,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Updated canonical item 5.13 status evidence and outstanding exact-head acceptance gap.",
-      "evidence": "Updated canonical item 5.13 status evidence and outstanding exact-head acceptance gap.",
+      "evidence": "Updated canonical item 5.13 status evidence and outstanding exact-head acceptance gap. Previous reviewed SHA-256: ba3b3fab9a0b2355bd948cc55738f7da33e6a5e3f5522d260520101d719aed90. Stage 5.12 focused review: Records partial Stage 5.12 coverage, with live source, closure, and exact-head review gaps left open.",
       "reviewer": "Codex (CareerScope owner item 5.13 review)",
-      "sha256": "ba3b3fab9a0b2355bd948cc55738f7da33e6a5e3f5522d260520101d719aed90",
+      "sha256": "a4485ed8cc2380e7e91a1fe4f238881d7378fdb1c9b4c7a9f1c25d2eb603536b",
       "history": [
         {
           "observations": "Reviewed 4.07 evidence and test links; item remains partial pending exact-head CI, independent review and post-merge verification.",
@@ -5935,9 +5935,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
-      "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+      "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only. Previous reviewed SHA-256: 7f4f56f354247d044106ee6b820c84592f7a9e1c1c3e27806f5461bd76b0ed30. Stage 5.12 focused review: Offline provider path asserts exact deadline exclusion and missing or malformed-expiry behavior; 52 focused tests pass.",
       "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
-      "sha256": "7f4f56f354247d044106ee6b820c84592f7a9e1c1c3e27806f5461bd76b0ed30",
+      "sha256": "40ae34478a6fdc6fe1b5895e60824f1aac1b0574712463812e079ff0f14e3052",
       "history": [
         {
           "reviewer": "Codex (Stage 01 item 1.01)",
@@ -5969,9 +5969,9 @@
         }
       ],
       "observations": "Read in full (200 lines). Paging uses an encoded cursor with a page ceiling and a logged, user-visible reason when the feed is not exhausted; the walk stops once the last posting of a page predates the window; expired postings are dropped; the description is treated as HTML and converted to text. Finding S1-F027 (low): the company link was built from the feed's company slug without encoding, so a value could add a path, query or fragment to the link. Now encoded; two tests in feeds.test.ts (43 pass).",
-      "evidence": "",
+      "evidence": "Previous reviewed SHA-256: 0506ffed37a87ff40e23b10b28f69b9a292f39660daf925697217408ef4569c2. Stage 5.12 focused review: Validates positive whole-second timestamps and ends eligibility at the declared deadline without changing provider permission.",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "0506ffed37a87ff40e23b10b28f69b9a292f39660daf925697217408ef4569c2"
+      "sha256": "6114ae547f804fe9d7b2f87a25a21d59b1244bbb20e5a63a62412ceacd0bbca7"
     },
     {
       "path": "packages/providers/src/remote/remoteok.ts",
