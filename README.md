@@ -32,6 +32,12 @@ The web app is served on http://localhost:5280 and the API on port 5390.
 Configure optional provider values only in an approved environment, and never
 commit `.env` or credentials.
 
+## Runtime at a glance
+
+The browser loads the Next.js app through Caddy and calls the Fastify API. PostgreSQL is the system of record; Redis supports queued work. The API records asynchronous work in a transactional outbox. A publisher sends it to the queue, where search and file workers handle it independently of the request. Resume files use private encrypted storage, not a public asset path.
+
+See [the system context and container diagrams](docs/ARCHITECTURE.md) for the complete flow. Provider adapters and hosted smoke tests have separate environment requirements; a local demo does not verify live-provider coverage.
+
 ## Scripts
 
 | Script                                                                        | Purpose                                                 |
