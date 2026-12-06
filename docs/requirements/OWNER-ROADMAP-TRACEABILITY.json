@@ -87,7 +87,7 @@
       "sourceStatus": "Existing, verify",
       "currentStatus": "verified",
       "evidence": ["docs/architecture/DATABASE-REVIEW.md", "docs/DATA-MODEL.md"],
-      "tests": ["tests/integration/database.integration.test.ts"],
+      "tests": ["tests/integration/migrations.integration.test.ts"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -433,13 +433,21 @@
       "title": "Unauthorized access protection",
       "sourceStatus": "Partial",
       "currentStatus": "partial",
-      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
+      "evidence": [
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
+        "docs/PROGRESS.md",
+        "apps/api/src/app.ts",
+        "packages/core/src/auth.ts"
+      ],
       "tests": [
         "apps/api/src/new-device-alert.integration.test.ts",
-        "apps/api/src/otp-limits.test.ts"
+        "apps/api/src/otp-limits.test.ts",
+        "apps/api/src/session-logout.integration.test.ts",
+        "packages/core/src/email-otp-delivery.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "The program stage is recorded complete with this item-level limitation carried forward; see the cited stage evidence.",
+      "gap": "The owner attachment specifies only the title and Partial status, without item-level acceptance criteria. Current evidence covers email-OTP sign-in, OTP failure throttling, session revocation/logout, and best-effort new-device alerts. Legacy local row 2.18 covers suspicious-activity protection and states that threshold step-up is not built because every sign-in already requires email OTP, but the source does not explicitly map that row to owner item 2.11. Keep partial until the owner confirms the intended acceptance scope or supplies the missing criteria.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -850,9 +858,10 @@
       ],
       "externalEvidence": [
         "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push.",
-        "Exact PR #80 head 9ebc65368bbd6acd13411d5cffe67153be3f08c7 passed workflow 43014116720 and independent exact-head review; merged as 991a105cc33bc629176ce5675efee77b31f10ffe. Post-merge run 43033261565 is in progress."
+        "PR #80 exact head 9ebc65368bbd6acd13411d5cffe67153be3f08c7 passed Quality gates, Services/integration/browser and Production image build (run 43014116720); it merged as 991a105cc33bc629176ce5675efee77b31f10ffe.",
+        "Post-merge run 43033261565 on 991a105cc33bc629176ce5675efee77b31f10ffe was cancelled: Quality gates passed, Services/integration/browser was cancelled, and Production image build was skipped."
       ],
-      "gap": "PR #80 head 9ebc65368bbd6acd13411d5cffe67153be3f08c7 passed exact-head hosted CI, received independent review approval, and merged to dev as 991a105cc33bc629176ce5675efee77b31f10ffe. Repository-level encrypted resume-file storage evidence is accepted. Host-volume encryption and encryption of parsed resume content stored in PostgreSQL remain unverified; the full item remains partial.",
+      "gap": "The 2026-11-11 focused Node 24 run passed all 31 file-storage tests and roadmap traceability covered 328 items across 22 stages. Host-volume encryption and encryption of parsed resume content stored in PostgreSQL remain unverified; the item remains partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -869,9 +878,9 @@
       ],
       "externalEvidence": [
         "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push.",
-        "PR #81 exact head affa62eb29badfeb03352e8a60b0be15ce7bb099 passed workflow 43015662683 and received independent exact-head review approval; this head predates synchronization with PR #80 and requires revalidation."
+        "Archived PR #81 run 43015662683 passed Quality gates, Services/integration/browser and Production image build at exact head affa62eb29badfeb03352e8a60b0be15ce7bb099, not at the later PR head d73440033cd69809df80c43fd2401e201c40220d. Logs show 10 passing extraction tests and the passing isolated-parser integration test."
       ],
-      "gap": "Focused Node 24 extraction tests passed 10/10 and the isolated parser integration test passed 1/1. PR #81 head affa62eb29badfeb03352e8a60b0be15ce7bb099 passed exact-head hosted CI and received independent review approval. Synchronization with the newly merged PR #80 changes the PR candidate; rerun exact-head CI and review before formal closeout. Evidence covers the specified bounded scenarios, not exhaustive malformed-document or parser-library vulnerability coverage.",
+      "gap": "Bounded fixtures cover a valid one-page PDF, rejection of a 51-page PDF, corrupt and oversized inputs, cancellation, concurrent use, and DOCX safety limits. They do not establish exhaustive malformed-document or parser-library coverage. Current exact-head CI and item-specific review are still required before closeout. Resume deletion evidence belongs to item 4.10.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -952,18 +961,27 @@
       "stageTitle": "Resume management and parsing",
       "title": "Multiple resume versions",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
+        "migrations/0005_resume_versions.sql",
+        "migrations/0006_resume_version_group_counters.sql",
         "packages/core/src/resumes.ts",
+        "apps/api/src/app.ts",
         "apps/web/src/components/resume-panel.tsx",
         "docs/requirements/V12-RECONCILIATION.md"
       ],
       "tests": [
         "packages/core/src/resumes.integration.test.ts",
-        "apps/api/src/resumes.integration.test.ts"
+        "apps/api/src/resumes.integration.test.ts",
+        "tests/integration/migrations.integration.test.ts",
+        "scripts/tests/check-ui.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Multiple uploads can be listed; target-role labels, explicit version lineage, role-aware selection and corresponding candidate workflow are absent.",
+      "externalEvidence": [
+        "ChatGPT exact-SHA approval: https://chatgpt.com/c/6af5dbeb-cc24-83ec-af03-80b6408fbf3a",
+        "Exact-head CI run 43246817636 passed on 8b8d1f0ae3ec57c1a4db9e83233297704d63375d",
+        "Post-merge CI run 43249523028 passed on 39278d0a88acaa31458c028bca38e1411001b925; production image job skipped on push"
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1001,7 +1019,7 @@
       "stageTitle": "Resume management and parsing",
       "title": "Resume deletion",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/api/src/app.ts",
         "packages/core/src/resumes.ts",
@@ -1013,9 +1031,11 @@
         "packages/core/src/resumes.integration.test.ts"
       ],
       "externalEvidence": [
-        "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push."
+        "ChatGPT final exact-SHA approval: https://chatgpt.com/c/6af66e5b-8e44-83ee-ad9c-5ddae68b3ece",
+        "GitHub Actions run 43349595125 attempt 2 passed Quality gates, Production image build, and Services/integration/browser suites on exact PR head 47977417038eb172dd22a043a8cfca7dbfd6deb8.",
+        "PR #90 merged to dev as f11c50714f1840f43263010257e617b0294ce733; post-merge run 43352484181 passed Quality gates and Services/integration/browser on that exact merge SHA. Production image build was skipped for the dev push."
       ],
-      "gap": "Existing implementation and test evidence are present, but item-specific checklist criteria have not yet completed the sequential review and exact-commit approval gate.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1025,10 +1045,23 @@
       "title": "Resume quality diagnostics",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/resume/src/extract.ts", "apps/web/src/components/resume-panel.tsx"],
-      "tests": ["packages/resume/src/extract.test.ts", "packages/resume/src/derive.test.ts"],
-      "externalEvidence": [],
-      "gap": "Parser reports rejected/corrupt/unsupported/oversized inputs, but no candidate-facing quality diagnostics (missing sections, readability or actionable quality report) is implemented.",
+      "evidence": [
+        "apps/web/src/components/resume-panel.tsx",
+        "apps/web/src/components/resume-quality-diagnostics.tsx",
+        "apps/web/src/components/resume-quality-diagnostics.module.css",
+        "apps/web/src/lib/resume-quality.ts",
+        "apps/web/src/lib/locale.ts"
+      ],
+      "tests": [
+        "apps/web/src/lib/resume-quality.test.ts",
+        "apps/web/src/lib/locale.test.ts",
+        "scripts/tests/check-ui.ts"
+      ],
+      "externalEvidence": [
+        "PR #85 exact head 796cbc68e006978c5bbefe15fd8f823f4fd9e296 to dev at daa9913be87535fb40612092321ed2bb49ebc596; final independent review approved the code delta after exact-head CI.",
+        "GitHub Actions run 43305195451 passed Quality gates, PostgreSQL/Redis integration and browser/axe/keyboard/responsive suites, and runtime/proxy production image builds (not published)."
+      ],
+      "gap": "This branch reports trimmed extracted-text length and parser-detected skills, experience and education without scoring or claiming source accuracy or completeness. Candidates are guided to review and correct extracted text. Telugu and Hindi copy is AI-assisted and not native-speaker verified. This refresh limits the added settlement allowance to explicitly tagged Firefox GET fetches from an earlier route; it does not exempt WebKit, active-route requests, writes or other resource types. Historical CI and approvals apply to the documented SHAs only. Fresh exact-head CI, review, merge to dev and post-merge verification remain pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1057,11 +1090,28 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Existing provider adapters",
       "sourceStatus": "Existing",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/registry.ts",
+        "packages/providers/src/ats/greenhouse.ts",
+        "packages/providers/src/ats/lever.ts",
+        "packages/providers/src/ats/ashby.ts",
+        "packages/providers/src/ats/workable.ts",
+        "packages/providers/src/remote/remoteok.ts",
+        "packages/providers/src/remote/himalayas.ts",
+        "packages/providers/src/keyed/adzuna.ts",
+        "packages/providers/src/keyed/jooble.ts",
+        "packages/providers/src/keyed/jsearch.ts",
+        "docs/PROVIDERS.md"
+      ],
+      "tests": [
+        "packages/providers/src/registry.test.ts",
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/remote/feeds.test.ts",
+        "packages/providers/src/keyed/aggregators.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Existing ATS, remote-feed and credentialed-aggregator adapters are registered and focused fixture suites pass 162/162 tests across four files on local Node 22.23.2 (repository requires Node 24). No live provider requests or permitted-use rights were verified. docs/PROVIDERS.md records an empty production permission profile and disables all sources for production discovery. Item remains partial pending exact-head Node 24 CI and source-specific owner-approved permitted-use evidence.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1070,11 +1120,25 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "JSearch, where permitted",
       "sourceStatus": "Verify",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/keyed/jsearch.ts",
+        "packages/providers/src/keyed/aggregators.test.ts",
+        "packages/providers/src/registry.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.test.ts",
+        "docs/PROVIDERS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
+        "docs/PROGRESS.md"
+      ],
+      "tests": [
+        "packages/providers/src/keyed/aggregators.test.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "PR #97 exact head 179b396d6301dc79142ac7c86f6c4c3b8aaf0207 passed all three required CI jobs in run 43859362745, received final independent approval, and merged to dev as e6ce13897be73436c56cff45331c5b48eb5d2d55; post-merge run 43861025732 passed Quality and Services/integration/browser, with image build skipped on push. JSearch remains partial because its response shape has not been validated against a live response. It is not a D14 launch candidate, and no source-specific permitted-use evidence or owner approval exists. No live call or production activation is claimed.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1083,11 +1147,26 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Greenhouse",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/ats/greenhouse.ts",
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/registry.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.ts",
+        "packages/shared/src/job-source-policy.test.ts",
+        "docs/PROVIDERS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
+        "docs/PROGRESS.md"
+      ],
+      "tests": [
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "The existing Greenhouse adapter is covered by synthetic mapping and detail-fetch fixtures. PR #98 exact head 132cc91b9d77e829b795b337be30357f3f17218d passed all three required CI jobs in run 43861515890, received final independent approval, and merged to dev as bbb9f77725683af50134374ce86039142660d2a7. Greenhouse remains partial because source-specific permitted-use evidence, explicit owner approval, and an approved production permission profile are absent; no live request or rights verification was performed.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1096,11 +1175,26 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Lever",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/ats/lever.ts",
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/registry.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.ts",
+        "packages/shared/src/job-source-policy.test.ts",
+        "docs/PROVIDERS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
+        "docs/PROGRESS.md"
+      ],
+      "tests": [
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Existing synthetic tests cover Lever pagination, mapping, description sections, registry, permission policy, and provider-to-normalizer fields. The local test rerun could not start because dependencies are absent and the available Node 22.23.2 is below the required Node 24. Lever remains disabled by the empty production permission profile; no current live schema or permitted-use rights were verified. Exact-head hosted CI and independent review remain pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1109,11 +1203,26 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Ashby",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/ats/ashby.ts",
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/registry.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.ts",
+        "packages/shared/src/job-source-policy.test.ts",
+        "docs/PROVIDERS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
+        "docs/PROGRESS.md"
+      ],
+      "tests": [
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.test.ts"
+      ],
+      "externalEvidence": ["https://developers.ashbyhq.com/docs/public-job-posting-api"],
+      "gap": "Existing synthetic fixtures cover Ashby listing and compensation mapping, descriptions, employment type, unlisted-post filtering, and compensation opt-in. Added regressions use workplaceType to distinguish Remote from Hybrid because the official API contract says isRemote is true for both, and preserve a zero salary bound. Focused Node 24 Docker tests passed 69/69 across adapter, registry and policy suites. PR #100 exact head 50840ed664011c628faafcbd484cf6e695a70c66 passed exact-head CI run 43925291040 attempt 2 and independent review; it merged as 5adc5b6cb0e46f46590e74f98b975fda281cc881 and post-merge run 43928997965 passed the required push jobs. Published documentation is not live-response verification. Ashby remains disabled by the empty production permission profile; current live schema, source-specific permitted-use rights, explicit owner approval, and an approved production profile are still required.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1135,11 +1244,17 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Official company career feeds",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/career-markup.ts",
+        "packages/providers/src/index.ts",
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/requirements/V12-REQUIREMENT-INVENTORY.json"
+      ],
+      "tests": ["packages/providers/src/career-markup.test.ts"],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "An offline, bounded reader extracts JobPosting JSON-LD snapshots and focused tests cover graph/array forms, required fields, URL safety, malformed input and size limits. No URL discovery, crawling, verified career-page set, permission profiles or coverage/quality measurements exist; do not enable collection or display until terms and coverage checks pass.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1148,11 +1263,17 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Job normalization",
       "sourceStatus": "Existing, expand",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "currentStatus": "partial",
+      "evidence": ["packages/providers/src/normalize.ts", "docs/PROGRESS.md", "docs/GAP-MATRIX.md"],
+      "tests": [
+        "packages/providers/src/normalize.test.ts",
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/remote/feeds.test.ts"
+      ],
+      "externalEvidence": [
+        "PR #101 exact-head Node 24 quality, integration and browser checks passed on implementation SHA 4b321d74dc298842e3ecafbf1908715c4e875cbd and merge SHA 061d1ad48b1e7688c089ece6407b7ff211229abf."
+      ],
+      "gap": "The canonical RawJob-to-Job normalization and focused tests exist, but item-specific acceptance of every provider adapter mapping has not been completed. Salary/location/experience behavior is separately tracked in verified item 5.10.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1161,11 +1282,16 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Cross-source deduplication",
       "sourceStatus": "Partial",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/normalize.ts",
+        "docs/KNOWN-LIMITATIONS.md",
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md"
+      ],
+      "tests": ["packages/providers/src/normalize.test.ts"],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Cross-source fingerprints are partitioned to preserve compatible subsets while separating explicit employment-type conflicts and disjoint experience ranges. Exact-head CI run 43943303626 passed and independent review approved head 8897f6eae21a921c6e785159ac1494acf2f88a11 against base 061d1ad48b1e7688c089ece6407b7ff211229abf; PR #102 merged as 4c6397f784f5e39331bf8c0e901058030e5c336c, and post-merge run 43945483574 passed Quality and Services/integration/browser. Ambiguous postings with no contradictory details may still merge when each source contributes one listing. Fingerprints can change when later source coverage reveals a conflict; saved leads and market sightings are not automatically reconciled. No universal cross-source requisition identifier or measured quality gate exists; item remains partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1174,12 +1300,27 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Salary/location/experience normalization",
       "sourceStatus": "Partial",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
-      "scopeDisposition": "in-scope"
+      "currentStatus": "verified",
+      "evidence": [
+        "packages/providers/src/normalize.ts",
+        "packages/matching/src/demands.ts",
+        "packages/shared/src/format.ts",
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md"
+      ],
+      "tests": [
+        "packages/providers/src/normalize.test.ts",
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/remote/feeds.test.ts",
+        "packages/matching/src/demands.test.ts"
+      ],
+      "externalEvidence": [
+        "Implementation PR #94 head 3d2c0159cd96e7913b607b7f4469ca2aca1fa9a1 passed all three required Node 24 jobs in run 43847246428; independent review approved implementation at 0a943ccbd06074dc2e43522eed0b63df6c4fdc18 and documentation at 3d2c0159cd96e7913b607b7f4469ca2aca1fa9a1.",
+        "Merged to dev as ed6fef64e4051bf83b02a5bb1816ea8682b43ea7; post-merge run 43849480366 passed Quality gates and Services/integration/browser; production image job was skipped for the dev push."
+      ],
+      "gap": "",
+      "scopeDisposition": "in-scope",
+      "reviewer": "ChatGPT exact-SHA review on PR #94 implementation and closeout revisions"
     },
     {
       "id": "5.11",
@@ -1187,11 +1328,23 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Provider provenance",
       "sourceStatus": "Existing",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/normalize.ts",
+        "apps/workers/search/src/collect.ts",
+        "packages/core/src/jobs.ts",
+        "packages/core/src/database.ts",
+        "packages/shared/src/types.ts",
+        "apps/web/src/components/job-search-view.tsx",
+        "apps/web/src/components/saved-leads.tsx"
+      ],
+      "tests": [
+        "apps/workers/search/src/collect.test.ts",
+        "packages/providers/src/normalize.test.ts",
+        "packages/core/src/market.integration.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Source and contributing source links are preserved and displayed; end-to-end acceptance for every launch-eligible provider and stable provenance when provider coverage changes have not been completed.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1200,11 +1353,18 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Expired-job handling",
       "sourceStatus": "Partial",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/remote/himalayas.ts",
+        "packages/core/src/market.ts",
+        "docs/PROGRESS.md"
+      ],
+      "tests": [
+        "packages/providers/src/remote/feeds.test.ts",
+        "packages/core/src/market.integration.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Himalayas fixture coverage proves only expiry declared by a compatibility provider that remains disabled. Stale-listing signals are not closure; coverage for authorized launch providers, employer-side closure verification, and exact-head review remain open.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1213,11 +1373,14 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Provider retries and circuit breakers",
       "sourceStatus": "Partial",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "currentStatus": "partial",
+      "evidence": ["packages/providers/src/http.ts", "docs/PROGRESS.md", "docs/GAP-MATRIX.md"],
+      "tests": ["packages/providers/src/http.test.ts"],
+      "externalEvidence": [
+        "PR #103 exact head 9a8e2d0744a720113df02f480603e1efc693d5e1 received final independent approval; required Quality gates, Services/integration/browser suites, and Production image build passed in run 43954024665.",
+        "PR #103 merged to dev as fad57ea3253024983f29183acefaee59328d0d01. Post-merge dev run 43957299898 passed Quality gates and Services/integration/browser suites; the production image and optional performance, soak, recovery, and passive lifecycle steps were skipped for the push event."
+      ],
+      "gap": "The shared HTTP client has bounded transient retries, capped Retry-After handling, and a per-host circuit breaker that opens after five exhausted transient request cycles by default and allows one recovery probe after 30 seconds. Generation and failure-revision guards reject stale completions across open, recovery, and closed failure streaks while retaining concurrent failure counting. Circuit health is host-scoped rather than provider-source policy/telemetry. Live behavior and source-specific tuning remain outstanding; no provider is activated. Optional resilience checks were skipped and the post-merge image was not built. No deployment occurred.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1226,11 +1389,23 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Search pagination",
       "sourceStatus": "New/enhancement",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "currentStatus": "partial",
+      "evidence": [
+        "apps/web/src/components/job-search-view.tsx",
+        "apps/web/src/lib/search-pagination.ts",
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md"
+      ],
+      "tests": [
+        "apps/web/src/lib/search-pagination.test.ts",
+        "apps/web/src/lib/locale.test.ts",
+        "scripts/tests/check-ui.ts"
+      ],
+      "externalEvidence": [
+        "GitHub Actions run 44481976858 passed Quality gates, PostgreSQL/Redis integration, browser/accessibility/keyboard/responsive checks, and production image build on exact SHA 522092825650da7aefa42e655b9d1f04e7f23c41.",
+        "Independent exact-SHA review approved PR #104 at 522092825650da7aefa42e655b9d1f04e7f23c41 against base fad57ea3253024983f29183acefaee59328d0d01."
+      ],
+      "gap": "Client-side 20-result pages over the currently collected set. Changing run, including browser Back, resets filter and page; filtering resets the displayed page. At page boundaries the status receives focus when the activating button becomes disabled. Refreshed exact hosted browser and accessibility results are not yet established. Server-side/provider-page continuation remains out of this implementation; owner acceptance remains pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1317,11 +1492,20 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Expired/broken application links",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/remote/himalayas.ts",
+        "packages/providers/src/normalize.ts",
+        "packages/core/src/jobs.ts",
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md"
+      ],
+      "tests": [
+        "packages/providers/src/remote/feeds.test.ts",
+        "packages/providers/src/normalize.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Owner item 6.06 remains partial. The Himalayas adapter excludes a posting only when the provider supplies an expiryDate that has passed; its fixture test covers this provider-declared expiry. URL normalization rejects relative and non-HTTP(S) destinations, falls back to the source URL, and collected-job validation requires HTTPS without credentials. These controls do not establish that an application link is reachable or still accepts applications. No generic outbound link probe or candidate-facing availability status exists. Link checks remain unimplemented pending a source-authorized target policy and SSRF-safe request design; provider permissions are currently disabled.",
       "scopeDisposition": "in-scope"
     },
     {

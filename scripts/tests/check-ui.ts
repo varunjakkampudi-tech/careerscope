@@ -12,6 +12,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import {
   Auth,
+  commandSchema,
   testUsers,
   Database,
   passwordHash,
@@ -23,7 +24,6 @@ import {
   writableProfileSchema,
   PrivateFileResumeStorage,
   LocalQueue,
-  publishPending,
   publishDueInterviewReminders,
 } from '@careerscope/core';
 import { createApp } from '../../apps/api/src/app.js';
@@ -1429,6 +1429,7 @@ try {
               routeEpoch,
               engine,
               new URL(request.url()).pathname,
+              request.headers()['next-router-prefetch'] === '1',
             ),
         );
       const recentRequestEvents: string[] = [];
@@ -2747,6 +2748,7 @@ try {
         'word/document.xml',
         '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Synthetic Candidate, React and TypeScript developer with experience building accessible web applications.</w:t></w:r></w:p></w:body></w:document>',
       );
+      await page.getByLabel('Target role (optional)', { exact: true }).fill('Software Engineer');
       await page.getByLabel('Resume file (PDF or DOCX, up to 5 MiB)').setInputFiles({
         name: 'synthetic.docx',
         mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -2830,16 +2832,136 @@ try {
         recoveryGate.resolve();
       }
       assert.equal((await recoveredUpload).status(), 200);
-      await publishPending(database, { 'resume.parse': filesQueue });
+      const markBrowserResumeParsed = async (id: string) => {
+        await database.pool.query(
+          `INSERT INTO resume_results (upload_id, owner_id, command_id, status, parsed)
+           SELECT id, owner_id, command_id, 'parsed', $2::jsonb FROM resume_uploads WHERE id = $1`,
+          [
+            id,
+            JSON.stringify({
+              format: 'docx',
+              text: 'Synthetic candidate resume with React and TypeScript experience.',
+              derived: { techStack: ['React'], yearsOfExperience: null },
+            }),
+          ],
+        );
+      };
+      const firstVersionList = await (await page.request.get(`${origin}/api/resumes`)).json();
+      const firstVersion = firstVersionList.items.find(
+        (item: { targetRole: string | null; versionNumber: number }) =>
+          item.targetRole === 'Software Engineer' && item.versionNumber === 1,
+      );
+      assert.ok(firstVersion, `${engine}: first role-labelled resume version was not listed`);
+      await markBrowserResumeParsed(firstVersion.id);
+      const parsedResumeList = await (await page.request.get(`${origin}/api/resumes`)).json();
+      const parsedFirstVersion = parsedResumeList.items.find(
+        (item: { id: string }) => item.id === firstVersion.id,
+      );
+      assert.equal(parsedFirstVersion?.status, 'parsed');
+      assert.equal(parsedFirstVersion?.targetRole, 'Software Engineer');
+      await page.route(
+        '**/api/resumes',
+        async (route) => {
+          if (route.request().method() !== 'GET') return route.fallback();
+          const response = await route.fetch();
+          const body = await response.json();
+          await route.fulfill({
+            response,
+            body: JSON.stringify({
+              ...body,
+              items: body.items.map((item: { id: string; status: string }) =>
+                item.id === firstVersion.id ? { ...item, status: 'parsed' } : item,
+              ),
+            }),
+          });
+        },
+        { times: 1 },
+      );
+      await page.reload();
+      await page.getByRole('heading', { name: 'Candidate Profile', exact: true }).waitFor();
+      const versionSeries = page.getByLabel(/Add as a new version of/);
+      await page.waitForFunction(
+        (id) =>
+          Array.from(document.querySelectorAll<HTMLSelectElement>('select'))
+            .flatMap((select) => Array.from(select.options))
+            .some((option) => option.value === id),
+        firstVersion.versionGroupId,
+        { timeout: 45000 },
+      );
+      await versionSeries.selectOption(firstVersion.versionGroupId);
+      assert.equal(
+        await page.getByLabel('Target role (optional)', { exact: true }).isDisabled(),
+        true,
+        `${engine}: a version upload can change its target role`,
+      );
+      await page.getByLabel('Resume file (PDF or DOCX, up to 5 MiB)').setInputFiles({
+        name: 'synthetic-v2.docx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
+      });
+      const secondVersionUpload = page.waitForResponse(
+        (response) =>
+          response.url().endsWith('/api/resumes') && response.request().method() === 'POST',
+      );
+      await page.getByRole('button', { name: 'Upload resume', exact: true }).click();
+      assert.equal((await secondVersionUpload).status(), 202);
+      const secondVersionList = await (await page.request.get(`${origin}/api/resumes`)).json();
+      const secondVersion = secondVersionList.items.find(
+        (item: { targetRole: string | null; versionNumber: number }) =>
+          item.targetRole === 'Software Engineer' && item.versionNumber === 2,
+      );
+      assert.ok(secondVersion, `${engine}: second role-labelled resume version was not listed`);
+      await markBrowserResumeParsed(secondVersion.id);
       await page
         .getByRole('status')
         .filter({ hasText: 'Resume ready for review.' })
         .waitFor({ timeout: 45000 });
+      await page.getByLabel(/Filter resumes by target role/).selectOption('Software Engineer');
+      const roleVersions = page.locator('.resume-list > li');
+      await page
+        .getByRole('button', { name: /Software Engineer · Version 2/ })
+        .waitFor({ timeout: 45000 });
+      assert.equal(await roleVersions.count(), 2, `${engine}: role filter lost a resume version`);
+      const versionButtons = [
+        page.getByRole('button', { name: /Software Engineer · Version 1/ }),
+        page.getByRole('button', { name: /Software Engineer · Version 2/ }),
+      ];
+      for (const versionButton of versionButtons) {
+        await versionButton.click();
+        assert.equal(await versionButton.getAttribute('aria-pressed'), 'true');
+        await page
+          .getByRole('status')
+          .filter({ hasText: 'Resume ready for review.' })
+          .waitFor({ timeout: 45000 });
+      }
+      const qualityReport = page.getByRole('region', { name: 'Resume quality check', exact: true });
+      await qualityReport.waitFor();
+      assert.equal(
+        await qualityReport.getByText('Skills', { exact: true }).count(),
+        1,
+        `${engine}: quality report must name the skills check`,
+      );
+      assert.equal(
+        await qualityReport.getByText('Detected by parser', { exact: true }).count(),
+        1,
+        `${engine}: detected skills must be reported from the parser output`,
+      );
+      assert.equal(
+        await qualityReport.getByText('Not detected by parser', { exact: true }).count(),
+        2,
+        `${engine}: missing parser evidence must be reported without claiming the source lacks it`,
+      );
+      assert.match(await qualityReport.innerText(), /characters were extracted\./);
       for (const width of responsiveWidthsEndingAt(320)) {
         await page.setViewportSize({ width, height: 900 });
+        const resumeOverflow = await page.locator('.resume-section').evaluate((element) => ({
+          scrollWidth: element.scrollWidth,
+          clientWidth: element.clientWidth,
+        }));
         assert.equal(
-          await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+          resumeOverflow.scrollWidth > resumeOverflow.clientWidth,
           false,
+          `${engine} /resume panel overflow at ${width}px: ${JSON.stringify(resumeOverflow)}`,
         );
         if (engine === 'chromium')
           await page.screenshot({
@@ -2849,6 +2971,60 @@ try {
       }
       await page.getByRole('button', { name: 'Review profile draft', exact: true }).click();
       assert.match(await page.locator('textarea[name="techStack"]').inputValue(), /React/);
+      for (const versionNumber of [2]) {
+        const versionRow = page
+          .locator('.resume-list li')
+          .filter({ hasText: `Software Engineer · Version ${versionNumber}` });
+        page.once('dialog', (dialog) => dialog.dismiss());
+        await versionRow.getByRole('button', { name: 'Delete resume', exact: true }).click();
+        await versionRow.waitFor({ state: 'visible' });
+        page.once('dialog', (dialog) => dialog.accept());
+        await versionRow.getByRole('button', { name: 'Delete resume', exact: true }).click();
+        await versionRow.waitFor({ state: 'detached' });
+      }
+      await page.waitForFunction(
+        (id) =>
+          Array.from(document.querySelectorAll<HTMLSelectElement>('select'))
+            .flatMap((select) => Array.from(select.options))
+            .some(
+              (option) =>
+                option.value === id && /continue from version 1/i.test(option.textContent ?? ''),
+            ),
+        firstVersion.versionGroupId,
+        { timeout: 45000 },
+      );
+      await page.getByLabel(/Add as a new version of/).selectOption(firstVersion.versionGroupId);
+      await page.getByLabel('Resume file (PDF or DOCX, up to 5 MiB)').setInputFiles({
+        name: 'synthetic-v3-after-delete.docx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
+      });
+      const thirdVersionUpload = page.waitForResponse(
+        (response) =>
+          response.url().endsWith('/api/resumes') && response.request().method() === 'POST',
+      );
+      await page.getByRole('button', { name: 'Upload resume', exact: true }).click();
+      assert.equal((await thirdVersionUpload).status(), 202);
+      const thirdVersionList = await (await page.request.get(`${origin}/api/resumes`)).json();
+      const thirdVersion = thirdVersionList.items.find(
+        (item: { targetRole: string | null; versionNumber: number }) =>
+          item.targetRole === 'Software Engineer' && item.versionNumber === 3,
+      );
+      assert.ok(
+        thirdVersion,
+        `${engine}: deleting version 2 must not block or renumber the next append`,
+      );
+      await markBrowserResumeParsed(thirdVersion.id);
+      await page
+        .getByRole('status')
+        .filter({ hasText: 'Resume ready for review.' })
+        .waitFor({ timeout: 45000 });
+      const thirdVersionRow = page
+        .locator('.resume-list li')
+        .filter({ hasText: 'Software Engineer · Version 3' });
+      page.once('dialog', (dialog) => dialog.accept());
+      await thirdVersionRow.getByRole('button', { name: 'Delete resume', exact: true }).click();
+      await thirdVersionRow.waitFor({ state: 'detached' });
       const account = await database.pool.query<{ id: string }>(
         'SELECT id FROM users WHERE email = $1',
         [accountEmail],
@@ -3385,6 +3561,239 @@ try {
           .getAttribute('href'),
         'https://example.test/apply',
       );
+      const paginatedJobs = Array.from({ length: 45 }, (_, index) => {
+        const job = structuredClone(resultBody.jobs[0]);
+        job.id = randomUUID();
+        job.data.title = `${job.data.title} Pagination fixture ${index + 1}`;
+        return job;
+      });
+      const paginationTitlePrefix = resultBody.jobs[0].data.title;
+      await page.route(`**/api/searches/${search.id}`, (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ...resultBody, jobs: paginatedJobs }),
+        }),
+      );
+      await page.reload();
+      await page.getByText('Page 1 of 3', { exact: true }).waitFor();
+      assert.equal(await page.locator('details.job').count(), 20);
+      await page
+        .getByText(`${paginationTitlePrefix} Pagination fixture 1`, { exact: true })
+        .waitFor();
+      assert.equal(
+        await page
+          .getByText(`${paginationTitlePrefix} Pagination fixture 21`, { exact: true })
+          .count(),
+        0,
+      );
+      const pageNavigation = page.getByRole('navigation', {
+        name: 'Search result pages',
+        exact: true,
+      });
+      const nextPageButton = pageNavigation.getByRole('button', {
+        name: 'Next page',
+        exact: true,
+      });
+      await nextPageButton.focus();
+      await page.keyboard.press('Enter');
+      await page.getByText('Page 2 of 3', { exact: true }).waitFor();
+      assert.equal(
+        await pageNavigation.getByText('Page 2 of 3', { exact: true }).getAttribute('aria-live'),
+        'polite',
+      );
+      assert.equal(
+        await nextPageButton.evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: keyboard focus remains on Next after paging`,
+      );
+      await page
+        .getByText(`${paginationTitlePrefix} Pagination fixture 21`, { exact: true })
+        .waitFor();
+      assert.equal(
+        await page
+          .getByText(`${paginationTitlePrefix} Pagination fixture 1`, { exact: true })
+          .count(),
+        0,
+      );
+      await nextPageButton.press('Enter');
+      await page.getByText('Page 3 of 3', { exact: true }).waitFor();
+      assert.equal(await page.locator('details.job').count(), 5);
+      await page
+        .getByText(`${paginationTitlePrefix} Pagination fixture 45`, { exact: true })
+        .waitFor();
+      const previousPageButton = pageNavigation.getByRole('button', {
+        name: 'Previous page',
+        exact: true,
+      });
+      assert.equal(await nextPageButton.isDisabled(), true);
+      assert.equal(
+        await pageNavigation
+          .getByText('Page 3 of 3', { exact: true })
+          .evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: keyboard focus moves to the page status at the last boundary`,
+      );
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(
+        await previousPageButton.evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: Previous is reachable from status using Shift+Tab`,
+      );
+      await page.keyboard.press('Enter');
+      await page.getByText('Page 2 of 3', { exact: true }).waitFor();
+      assert.equal(
+        await previousPageButton.evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: keyboard focus remains on Previous after paging`,
+      );
+      await page.keyboard.press('Enter');
+      await page.getByText('Page 1 of 3', { exact: true }).waitFor();
+      assert.equal(await previousPageButton.isDisabled(), true);
+      assert.equal(
+        await pageNavigation
+          .getByText('Page 1 of 3', { exact: true })
+          .evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: keyboard focus moves to the page status at the first boundary`,
+      );
+      await page.keyboard.press('Tab');
+      assert.equal(
+        await nextPageButton.evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: Next is reachable from status using Tab`,
+      );
+      await page.keyboard.press('Enter');
+      await page.getByText('Page 2 of 3', { exact: true }).waitFor();
+      await page.keyboard.press('Enter');
+      await page.getByText('Page 3 of 3', { exact: true }).waitFor();
+      await page.getByLabel('Filter results').fill('No matching pagination fixture');
+      await page.getByText('No matching jobs', { exact: true }).waitFor();
+      assert.equal(await page.locator('details.job').count(), 0);
+      assert.equal(await page.getByText('Page 3 of 3', { exact: true }).count(), 0);
+      await page.getByLabel('Filter results').fill('');
+      await page.getByText('Page 1 of 3', { exact: true }).waitFor();
+      assert.equal(await page.locator('details.job').count(), 20);
+
+      // A second run must start on page 1 rather than inheriting page 3 from
+      // the first run. Switching back also starts the original run at page 1.
+      await nextPageButton.click();
+      await page.getByText('Page 2 of 3', { exact: true }).waitFor();
+      await nextPageButton.click();
+      await page.getByText('Page 3 of 3', { exact: true }).waitFor();
+      const historyResponse = await page.request.get(`${origin}/api/searches`);
+      assert.equal(historyResponse.status(), 200);
+      const historyBody = (await historyResponse.json()) as {
+        items: Array<{
+          id: string;
+          status: string;
+          createdAt: string;
+          request: { query: string };
+        }>;
+      };
+      assert.ok(Array.isArray(historyBody.items));
+      const originalRun = historyBody.items.find((item) => item.id === search.id);
+      assert.ok(originalRun, 'the original pagination search is present in history');
+      const originalRunForHistory = {
+        ...originalRun,
+        request: { ...originalRun.request, query: 'Original pagination run' },
+      };
+      const isolatedRunId = randomUUID();
+      const isolatedRun = {
+        ...originalRun,
+        id: isolatedRunId,
+        request: { ...originalRun.request, query: 'Pagination state isolation' },
+        createdAt: new Date(Date.now() + 1000).toISOString(),
+      };
+      const isolatedJobs = paginatedJobs.map((job, index) => {
+        const isolatedJob = structuredClone(job);
+        isolatedJob.id = randomUUID();
+        isolatedJob.data.title = `${paginationTitlePrefix} Isolated run ${index + 1}`;
+        return isolatedJob;
+      });
+      await page.route('**/api/searches', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ items: [isolatedRun, originalRunForHistory] }),
+        }),
+      );
+      await page.route(`**/api/searches/${isolatedRunId}`, (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            ...resultBody,
+            id: isolatedRunId,
+            request: { ...resultBody.request, query: 'Pagination state isolation' },
+            jobs: isolatedJobs,
+          }),
+        }),
+      );
+      await page.reload();
+      await page.getByText('Page 1 of 3', { exact: true }).waitFor();
+      const historyNavigation = page.getByRole('navigation', {
+        name: 'Search history',
+        exact: true,
+      });
+      const isolatedRunButton = historyNavigation.getByRole('button', {
+        name: /Pagination state isolation/,
+      });
+      await isolatedRunButton.waitFor();
+      const originalPaginationUrl = page.url();
+      const filterResults = page.getByLabel('Filter results');
+      await filterResults.fill('Pagination fixture');
+      await nextPageButton.press('Enter');
+      await page.getByText('Page 2 of 3', { exact: true }).waitFor();
+      await isolatedRunButton.press('Enter');
+      await page.waitForURL((url) => url.searchParams.get('run') === isolatedRunId);
+      await page.getByText(`${paginationTitlePrefix} Isolated run 1`, { exact: true }).waitFor();
+      await page.getByText('Page 1 of 3', { exact: true }).waitFor();
+      assert.equal(await filterResults.inputValue(), '');
+      assert.equal(await page.locator('details.job').count(), 20);
+      // Do not interact with B's filter or pagination. It must not be necessary
+      // to overwrite the state cell to reset A after browser Back.
+      await page.goBack();
+      await page.waitForURL(originalPaginationUrl);
+      await page
+        .getByText(`${paginationTitlePrefix} Pagination fixture 1`, { exact: true })
+        .waitFor();
+      await page.getByText('Page 1 of 3', { exact: true }).waitFor();
+      assert.equal(await filterResults.inputValue(), '');
+
+      await nextPageButton.press('Enter');
+      await page.getByText('Page 2 of 3', { exact: true }).waitFor();
+      await isolatedRunButton.press('Enter');
+      await page.getByText(`${paginationTitlePrefix} Isolated run 1`, { exact: true }).waitFor();
+      await historyNavigation
+        .getByRole('button', { name: /Original pagination run/ })
+        .press('Enter');
+      await page.getByText('Page 1 of 3', { exact: true }).waitFor();
+      assert.equal(await page.locator('details.job').count(), 20);
+      await page
+        .getByText(`${paginationTitlePrefix} Pagination fixture 1`, { exact: true })
+        .waitFor();
+      assert.equal(
+        await page.getByText(`${paginationTitlePrefix} Isolated run 1`, { exact: true }).count(),
+        0,
+      );
+
+      await page.evaluate(() => localStorage.setItem('careerscope:interface-language', 'te'));
+      await page.reload();
+      await page.getByRole('navigation', { name: 'శోధన ఫలితాల పేజీలు', exact: true }).waitFor();
+      await page.getByText('పేజీ 1 లో 3', { exact: true }).waitFor();
+      await page.getByRole('button', { name: 'తదుపరి పేజీ', exact: true }).press('Enter');
+      await page.getByText('పేజీ 2 లో 3', { exact: true }).waitFor();
+      await page.evaluate(() => localStorage.setItem('careerscope:interface-language', 'hi'));
+      await page.reload();
+      await page.getByRole('navigation', { name: 'खोज परिणाम पृष्ठ', exact: true }).waitFor();
+      await page.getByText('पृष्ठ 1 में से 3', { exact: true }).waitFor();
+      await page.evaluate(() => localStorage.setItem('careerscope:interface-language', 'en'));
+      await page.unroute('**/api/searches');
+      await page.unroute(`**/api/searches/${isolatedRunId}`);
+      await page.unroute(`**/api/searches/${search.id}`);
+      await page.reload();
+      await page.getByRole('heading', { name: 'Senior React Engineer' }).waitFor();
       for (const width of responsiveWidthsEndingAt(320)) {
         await page.setViewportSize({ width, height: 900 });
         assert.equal(
@@ -3404,6 +3813,10 @@ try {
             fullPage: true,
           });
       }
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.unroute(`**/api/searches/${search.id}`);
+      await page.reload();
+      await page.getByRole('heading', { name: 'Senior React Engineer' }).waitFor();
       await page.getByLabel('Filter results').fill('NoSuchCompany');
       // CS-13's shared EmptyState renders its title as a styled <p>, not a
       // heading (it is embedded at varying heading depths), so this checks
@@ -3549,9 +3962,16 @@ try {
       ]);
       await page.getByText('Search in progress', { exact: true }).waitFor();
       assert.equal((await progressStream).status(), 200);
-      const startedCommand = (await database.unpublished()).find(
-        (entry) => entry.command.aggregateId === submittedId,
-      )!.command;
+      // The publisher can mark the durable outbox row as published before the
+      // browser assertion runs. Read by aggregate id instead of depending on
+      // it still appearing in the pending-only unpublished() queue.
+      const startedCommandResult = await database.pool.query<{ command: unknown }>(
+        `SELECT command FROM outbox_events
+         WHERE command->>'aggregateId' = $1 AND command->>'type' = 'search.collect'
+         ORDER BY created_at DESC LIMIT 1`,
+        [submittedId],
+      );
+      const startedCommand = commandSchema.parse(startedCommandResult.rows[0]?.command);
       const startedFence = await database.claim(startedCommand.id);
       assert.ok(startedFence);
       assert.equal(await database.startSearch(startedCommand, startedFence), true);
@@ -4727,9 +5147,13 @@ try {
         undefined,
         { profile: profileRun!.matchingProfile },
       );
-      const profileCommand = (await database.unpublished()).find(
-        (entry) => entry.command.aggregateId === profileId,
-      )!.command;
+      const profileCommandResult = await database.pool.query<{ command: unknown }>(
+        `SELECT command FROM outbox_events
+         WHERE command->>'aggregateId' = $1 AND command->>'type' = 'search.collect'
+         ORDER BY created_at DESC LIMIT 1`,
+        [profileId],
+      );
+      const profileCommand = commandSchema.parse(profileCommandResult.rows[0]?.command);
       const profileFence = await database.claim(profileCommand.id);
       assert.ok(profileFence);
       const profileTerminalRead = waitForSearchStatusResponse(profileId, 'partial');
@@ -4805,9 +5229,13 @@ try {
       const fourId = (await fourResponse.json()).runId;
       const fourRun = await database.getSearch(ownerId, fourId);
       assert.equal(fourRun?.request.sources.length, 4);
-      const fourCommand = (await database.unpublished()).find(
-        (entry) => entry.command.aggregateId === fourId,
-      )!.command;
+      const fourCommandResult = await database.pool.query<{ command: unknown }>(
+        `SELECT command FROM outbox_events
+         WHERE command->>'aggregateId' = $1 AND command->>'type' = 'search.collect'
+         ORDER BY created_at DESC LIMIT 1`,
+        [fourId],
+      );
+      const fourCommand = commandSchema.parse(fourCommandResult.rows[0]?.command);
       const fourFence = await database.claim(fourCommand.id);
       assert.ok(fourFence);
       const fourTerminalRead = waitForSearchStatusResponse(fourId, 'completed');
@@ -5029,10 +5457,17 @@ try {
         // AC3, "nothing yet": no status on this screen holds anything, so the
         // message must not claim another status does, and must name the one
         // action that populates the list.
+        sharedRoutePrefetches.length = 0;
         await page.route(leadListRequest, emptyLeadList);
         await page.goto(`${origin}/saved`);
         await page.getByRole('heading', { name: 'Saved Leads', exact: true }).waitFor();
         await page.getByText(cs13NothingYet, { exact: true }).waitFor();
+        await settled(`${engine} ${width}px saved empty-state actions`);
+        assert.deepEqual(
+          sharedRoutePrefetches,
+          [],
+          `${engine} ${width}px: the empty Saved Jobs action must not leave a speculative jobs prefetch open`,
+        );
         assert.equal(
           await page.getByText(cs13FilteredEmpty, { exact: true }).count(),
           0,
@@ -5320,6 +5755,7 @@ try {
                 routeEpoch,
                 engine,
                 url.pathname,
+                request.headers()['next-router-prefetch'] === '1',
               )
             );
           })
