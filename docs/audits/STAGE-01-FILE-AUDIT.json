@@ -1314,10 +1314,18 @@
           "remediation": "Expose the Applied transition from saved leads and permit tags when the record is saved or archived before the transition; retain the restriction on tag edits after entering application statuses."
         }
       ],
-      "observations": "Read the complete saved-lead editor and save controls. Lead and history queries are owner-scoped; API mutations use CSRF and revision numbers; external links use safe target attributes; application evidence is explicitly candidate-reported. Found and fixed a data-loss path where status changes or evidence recording could omit unsaved tag edits; these mutations now include changed tags and confirmations disclose saving tags. Typecheck and package-scoped ESLint pass. Added a UI regression assertion for preserving tags when setting application evidence; the UI file now type-checks with the project test suite. Fixed S1-F072: the saved lead editor now offers Applied, and the core update policy keys tag-edit permission to the current saved/archived status. Full Chromium, Firefox, and WebKit UI acceptance passed.",
-      "evidence": "Full scripts/tests/check-ui.ts production acceptance on 2026-11-06 passed under Chromium, Firefox, and WebKit.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "40fd54243516b2d64a2265fb7ee2e19e83052960ef5680fe0476c9402b935650"
+      "observations": "Disabled speculative Next.js route prefetch for the empty Saved Jobs action; the other dashboard job links use the same policy.",
+      "evidence": "Stage 01 item 1.04 exact-head CI follow-up on 2026-11-19; Firefox CI exposed a pending /jobs RSC prefetch across route changes.",
+      "reviewer": "Codex (Stage 01 item 1.04 CI follow-up)",
+      "sha256": "343ed69ab39a19024b66b341ae0887216703b97b858bfe104b928bed19113ec0",
+      "history": [
+        {
+          "observations": "Read the complete saved-lead editor and save controls. Lead and history queries are owner-scoped; API mutations use CSRF and revision numbers; external links use safe target attributes; application evidence is explicitly candidate-reported. Found and fixed a data-loss path where status changes or evidence recording could omit unsaved tag edits; these mutations now include changed tags and confirmations disclose saving tags. Typecheck and package-scoped ESLint pass. Added a UI regression assertion for preserving tags when setting application evidence; the UI file now type-checks with the project test suite. Fixed S1-F072: the saved lead editor now offers Applied, and the core update policy keys tag-edit permission to the current saved/archived status. Full Chromium, Firefox, and WebKit UI acceptance passed.",
+          "evidence": "Full scripts/tests/check-ui.ts production acceptance on 2026-11-06 passed under Chromium, Firefox, and WebKit.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "40fd54243516b2d64a2265fb7ee2e19e83052960ef5680fe0476c9402b935650"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/ui-states.module.css",
@@ -1816,12 +1824,19 @@
           "status": "fixed",
           "summary": "The data model described migration numbers 0020-0026 that are absent from the active Drizzle journal.",
           "remediation": "Replaced the historical branch references with the active 0000-0003 migration sequence and each migration purpose."
+        },
+        {
+          "id": "S1-F076",
+          "severity": "low",
+          "status": "fixed",
+          "summary": "The data model stated six active migrations while listing seven journal entries.",
+          "remediation": "Corrected the active migration count to seven and verified it against the Drizzle journal and SQL files."
         }
       ],
-      "observations": "Reviewed group counter table, counter backfill, latest-parsed continuation and no-reuse semantics.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
-      "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
-      "sha256": "63294de61a5fafe40af7f3a6f8667d1750c70a9df636bf1fe7c3c2e7e0b163db"
+      "observations": "Read the complete data-model document. Confirmed the active journal and SQL directory each contain seven migrations, corrected the stated count, and found no other mismatch in the migration summary.",
+      "evidence": "Reviewed on codex/stage01-item104-drizzle-doc-count; cross-checked migrations/meta/_journal.json and all seven migration SQL files. Stage 01 item 1.04 documentation follow-up.",
+      "reviewer": "Codex (Stage 01 item 1.04 follow-up)",
+      "sha256": "f65e1e94d62fb64d0ade80be8cbe02cf01e1fb320ba8d89acceb8c95abb51c7e"
     },
     {
       "path": "docs/FOUNDATIONS.md",
@@ -2540,10 +2555,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Records PostgreSQL/Drizzle architecture scope, verified constraints and migration guarantees, test evidence, review limits, and disposition.",
-      "evidence": "Owner Stage 01 checklist item 1.04 review, based on dev 3aabf663; manifest SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (owner Stage 01 item 1.04)",
-      "sha256": "a9c29205e7444d3dde8b28733adfb8fdf3cc55eeba292f96146422175a879834"
+      "observations": "Reviewed the historical architecture assessment and added a dated current-journal follow-up. Confirmed active migrations 0000-0006 and matched the journal to SQL files.",
+      "evidence": "Stage 01 item 1.04 follow-up on 2026-11-19; current journal and SQL directory each contain seven migrations; migration tests and CI gate are identified in the review.",
+      "reviewer": "Codex (Stage 01 item 1.04 follow-up)",
+      "sha256": "46a5bec69ff012635b639f0f16738ddc970383019bc4850e9b2143ffc4c40ae0"
     },
     {
       "path": "docs/architecture/DESIGN-SYSTEM.md",
@@ -2900,10 +2915,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciled the existing dev evidence and the reviewed owner item 2.11 regression. The new-device notice item remains partial; no delivery or real-device identity is claimed.",
-      "evidence": "Verified both source histories and reviewed the combined documentation diff when refreshing PR #113 over dev 0547a34. Fresh exact-head hosted CI is pending.",
-      "reviewer": "Dot (CareerScope PR #113 conflict review)",
-      "sha256": "940eed58881ad9503e1fd443571c6d06d62b46b0e809fcba69bda6cf97321da9",
+      "observations": "Preserved the reviewed 1.04 migration evidence alongside other current owner records without promoting any unrelated checklist item.",
+      "evidence": "Verified the combined current-dev record and both parent histories while refreshing PR #108. Fresh exact-head CI is pending.",
+      "reviewer": "Dot (CareerScope PR #108 conflict review)",
+      "sha256": "f4b287c71813b618c1776cce2329122b2d5bab3ae467c5369494f5109f4a20d4",
       "history": [
         {
           "observations": "Reviewed 4.07 evidence and test links; item remains partial pending exact-head CI, independent review and post-merge verification.",
@@ -3030,6 +3045,18 @@
           "evidence": "JSON structure validation and roadmap traceability passed before dependency restoration failed; item 2.11 stays partial.",
           "reviewer": "Codex (CareerScope Stage 02 item 2.11 audit refresh)",
           "sha256": "ce6a12a9f73de01358fea6b66dba613569c61ef4e0eb84e5a56f4159a0a11458"
+        },
+        {
+          "observations": "Reconciled the existing dev evidence and the reviewed owner item 2.11 regression. The new-device notice item remains partial; no delivery or real-device identity is claimed.",
+          "evidence": "Verified both source histories and reviewed the combined documentation diff when refreshing PR #113 over dev 0547a34. Fresh exact-head hosted CI is pending.",
+          "reviewer": "Dot (CareerScope PR #113 conflict review)",
+          "sha256": "940eed58881ad9503e1fd443571c6d06d62b46b0e809fcba69bda6cf97321da9"
+        },
+        {
+          "observations": "Corrected Stage 01 item 1.04 migration-test evidence to reference the migration integrity integration test.",
+          "evidence": "Stage 01 item 1.04 follow-up on 2026-11-19; linked tests/integration/migrations.integration.test.ts, which validates journal application and schema integrity.",
+          "reviewer": "Codex (Stage 01 item 1.04 follow-up)",
+          "sha256": "8dfa6c2267e35d47bf80359143cab86602f82cdfb0c212e4d70479ee3f6f5521"
         }
       ]
     },
@@ -7483,10 +7510,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Reviewed both search-start browser assertions: the publisher can mark a command published before the UI test reads the pending-only queue. Both now query durable outbox records by search aggregate id and command type, then validate with commandSchema. Exact-head run 43173577319 passed the production image build; Quality gates failed on the stale test-file audit hash, and the browser job found the remaining four-source occurrence. The refreshed hash and second assertion fix are submitted for new hosted verification. Updated for Stage 04 item 4.10 deletion regression coverage; checklist acceptance remains pending. Updated for Stage 04 item 4.10 evidence; item acceptance remains pending.",
-      "evidence": "On SHA 8a81ccf90e2be3314ae93cba5ed3fea97eec784d, run 43173577319 passed the image build, failed Quality gates because scripts/tests/check-ui.ts changed without a corresponding manifest hash refresh, and failed browser acceptance at the four-source command lookup on line 4975. The new revision refreshes the audit hash and reads both durable search.collect events by aggregate id. New exact-head hosted CI and independent review remain pending.",
-      "reviewer": "Codex (Stage 04 item 4.07 CI follow-up)",
-      "sha256": "a4cc328f963509454dad382298195ea1f0b3d4820730acc4006de8e6902ba8dd",
+      "observations": "Added a browser assertion that the empty Saved Jobs action does not leave a speculative route prefetch open.",
+      "evidence": "Stage 01 item 1.04 exact-head CI follow-up on 2026-11-19; regression coverage runs in all supported browser engines and responsive widths.",
+      "reviewer": "Codex (Stage 01 item 1.04 CI follow-up)",
+      "sha256": "3c44cd9ce2032e02454eb7d86e7ab10f74af44625f8b3921507a7f04d06f7624",
       "history": [
         {
           "observations": "Reviewed the search-start browser assertion: the publisher may mark the command published before the UI test queries the pending-only queue. The test now selects the durable outbox record by the response run id, validates the command through commandSchema, and no longer depends on publishedAt timing. Database-backed execution is pending hosted CI.",
@@ -7504,6 +7531,12 @@
           "observations": "Updated the file audit after Stage 04 item 4.10 deletion test and progress evidence changes; the checklist item remains partial pending hosted integration/browser CI and independent approval.",
           "evidence": "Source or documentation reviewed on codex/stage04-item410-resume-deletion; this hash pins current bytes and does not claim checklist completion.",
           "reviewer": "Codex (Stage 04 item 4.10 evidence update)",
+          "sha256": "a4cc328f963509454dad382298195ea1f0b3d4820730acc4006de8e6902ba8dd"
+        },
+        {
+          "observations": "Reviewed both search-start browser assertions: the publisher can mark a command published before the UI test reads the pending-only queue. Both now query durable outbox records by search aggregate id and command type, then validate with commandSchema. Exact-head run 43173577319 passed the production image build; Quality gates failed on the stale test-file audit hash, and the browser job found the remaining four-source occurrence. The refreshed hash and second assertion fix are submitted for new hosted verification. Updated for Stage 04 item 4.10 deletion regression coverage; checklist acceptance remains pending. Updated for Stage 04 item 4.10 evidence; item acceptance remains pending.",
+          "evidence": "On SHA 8a81ccf90e2be3314ae93cba5ed3fea97eec784d, run 43173577319 passed the image build, failed Quality gates because scripts/tests/check-ui.ts changed without a corresponding manifest hash refresh, and failed browser acceptance at the four-source command lookup on line 4975. The new revision refreshes the audit hash and reads both durable search.collect events by aggregate id. New exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (Stage 04 item 4.07 CI follow-up)",
           "sha256": "a4cc328f963509454dad382298195ea1f0b3d4820730acc4006de8e6902ba8dd"
         }
       ]
