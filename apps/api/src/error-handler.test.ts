@@ -69,6 +69,21 @@ const sessionDatabase = (failures = false) =>
     },
   }) as unknown as Database;
 
+test('Swagger UI serves its stylesheet through the patched static dependency', async () => {
+  const app = await createApp(sessionDatabase(), origin, async () => true);
+  try {
+    const response = await app.inject({
+      url: '/api/docs/static/swagger-ui.css',
+      headers: { cookie },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.match(response.headers['content-type'] ?? '', /^text\/css\b/);
+    assert.match(response.body, /\.swagger-ui/);
+  } finally {
+    await app.close();
+  }
+});
+
 const assertEnvelope = (response: { statusCode: number; body: string; json(): unknown }) => {
   const body = response.json() as Record<string, unknown>;
   assert.deepEqual(
