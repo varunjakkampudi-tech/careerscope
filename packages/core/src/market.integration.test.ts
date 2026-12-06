@@ -212,6 +212,31 @@ test('posting evidence accumulates across searches and detects a refreshed listi
 
     // Bounds are not negotiable from the caller.
     assert.ok((await market.stalePostings(owner, { limit: 100000 })).length <= 200);
+
+    // A stale provider response must not roll the high-water date backwards or
+    // make a replay of that date look like a second repost.
+    const orderedFingerprint = 'posting-date-order';
+    const twelveHoursAgo = new Date(Date.now() - 43_200_000).toISOString();
+    for (const [input, expectedDate, expectedReposts] of [
+      [null, null, 0],
+      [ninetyDaysAgo, ninetyDaysAgo, 0],
+      [yesterday, yesterday, 1],
+      [ninetyDaysAgo, yesterday, 1],
+      [null, yesterday, 1],
+      [yesterday, yesterday, 1],
+      [twelveHoursAgo, twelveHoursAgo, 2],
+    ] as const) {
+      await sight(owner, orderedFingerprint, input);
+      const date = await database.pool.query<{ lastPostedAt: Date | null }>(
+        `SELECT last_posted_at AS "lastPostedAt"
+         FROM job_sightings WHERE owner_id = $1 AND fingerprint = $2`,
+        [owner, orderedFingerprint],
+      );
+      assert.equal(date.rowCount, 1);
+      assert.equal(date.rows[0]!.lastPostedAt?.toISOString() ?? null, expectedDate);
+      assert.equal((await market.posting(owner, orderedFingerprint))?.repostCount, expectedReposts);
+    }
+    assert.equal((await market.posting(owner, orderedFingerprint))?.sightings, 7);
   } finally {
     await database.pool.end();
     // A plain drop is intentional: FORCE would terminate a leaked query and

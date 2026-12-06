@@ -5046,10 +5046,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed monotonic last-seen storage or its exact PostgreSQL evidence; no metadata or owner status adjustment.",
-      "evidence": "Windows Node 24/PostgreSQL 17.6 demonstrated timestamp regression before the guard and 2/2 focused integration tests after. Full exact hosted checks pending.",
-      "reviewer": "Dot (CareerScope last-seen review)",
-      "sha256": "0f57a68de5fd37b27afc8e41b50c827bc6ebc67138b902f7caba3fe6aa6144dc",
+      "observations": "Reviewed the posting-date high-water mark in the transactional upsert and its production-path regression. No migration, backfill, API, or checklist-state change.",
+      "evidence": "Windows Node 24 with isolated PostgreSQL 17.6 reproduced a stale date overwrite before the fix. Both focused integration tests passed after it, including missing, stale, repeated, and strictly newer dates.",
+      "reviewer": "Dot (CareerScope posting-date review)",
+      "sha256": "ccfec222159cdb0624386619a75fbcdf307fee62a37de91f91618008e76e72f0",
       "history": [
         {
           "observations": "Read in full (624 lines, in ranges 1 to 135 and 136 to 625). Checked: pool limits and timeouts; error listener; createSearch idempotency with a canonical request hash, a snapshot of profile and latest derived resume, and the command enqueued in the same transaction; cancelSearch fences the execution so a stale worker cannot settle; outbox selection with a two-minute republish rule that excludes finished or leased work; claim takes a lease with fence increment only on an expired lease; renew and release are fence-checked; settle checks fence, lease and the stored command in one transaction, derives run status from outcomes and refuses results for a different source set; job sightings are written with the job. Earlier finding S1-F002 fixed. No further finding.",
@@ -5062,6 +5062,12 @@
           "evidence": "Windows Node 24 and PostgreSQL 17.6: the prior implementation counted 2 sightings for one stored run/fingerprint; the focused suite passed 2/2 after the guard. New exact hosted checks pending.",
           "reviewer": "Dot (CareerScope duplicate-sighting review)",
           "sha256": "af1b2644b83b4d37bd51bdcdd774b8f72a0baf330355d4918867f3ca5e766255"
+        },
+        {
+          "observations": "Reviewed monotonic last-seen storage or its exact PostgreSQL evidence; no metadata or owner status adjustment.",
+          "evidence": "Windows Node 24/PostgreSQL 17.6 demonstrated timestamp regression before the guard and 2/2 focused integration tests after. Full exact hosted checks pending.",
+          "reviewer": "Dot (CareerScope last-seen review)",
+          "sha256": "0f57a68de5fd37b27afc8e41b50c827bc6ebc67138b902f7caba3fe6aa6144dc"
         }
       ]
     },
@@ -5384,10 +5390,10 @@
           "remediation": "Added a loopback hostname assertion before the test opens its database connection."
         }
       ],
-      "observations": "Reviewed monotonic last-seen storage or its exact PostgreSQL evidence; no metadata or owner status adjustment.",
-      "evidence": "Windows Node 24/PostgreSQL 17.6 demonstrated timestamp regression before the guard and 2/2 focused integration tests after. Full exact hosted checks pending.",
-      "reviewer": "Dot (CareerScope last-seen review)",
-      "sha256": "7a66794b62564f65462afbbee72d3bbb4f9a734541d0dcafd7c8d279c95757fd",
+      "observations": "Reviewed the posting-date high-water mark in the transactional upsert and its production-path regression. No migration, backfill, API, or checklist-state change.",
+      "evidence": "Windows Node 24 with isolated PostgreSQL 17.6 reproduced a stale date overwrite before the fix. Both focused integration tests passed after it, including missing, stale, repeated, and strictly newer dates.",
+      "reviewer": "Dot (CareerScope posting-date review)",
+      "sha256": "ac56a10d613f711e24bb0e38b8b5d75bda1f6b3518ec498c674e0a8a1c0cc0c3",
       "history": [
         {
           "path": "packages/core/src/market.integration.test.ts",
@@ -5460,6 +5466,12 @@
           "evidence": "Windows Node 24 and PostgreSQL 17.6: the prior implementation counted 2 sightings for one stored run/fingerprint; the focused suite passed 2/2 after the guard. New exact hosted checks pending.",
           "reviewer": "Dot (CareerScope duplicate-sighting review)",
           "sha256": "d190afa211573c17d9cb9ec48a8a8965ae69800032a9616552bdc043bc3f13b6"
+        },
+        {
+          "observations": "Reviewed monotonic last-seen storage or its exact PostgreSQL evidence; no metadata or owner status adjustment.",
+          "evidence": "Windows Node 24/PostgreSQL 17.6 demonstrated timestamp regression before the guard and 2/2 focused integration tests after. Full exact hosted checks pending.",
+          "reviewer": "Dot (CareerScope last-seen review)",
+          "sha256": "7a66794b62564f65462afbbee72d3bbb4f9a734541d0dcafd7c8d279c95757fd"
         }
       ]
     },
