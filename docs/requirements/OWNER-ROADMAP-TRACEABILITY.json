@@ -1350,11 +1350,18 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Expired-job handling",
       "sourceStatus": "Partial",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/remote/himalayas.ts",
+        "packages/core/src/market.ts",
+        "docs/PROGRESS.md"
+      ],
+      "tests": [
+        "packages/providers/src/remote/feeds.test.ts",
+        "packages/core/src/market.integration.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Himalayas fixture coverage proves only expiry declared by a compatibility provider that remains disabled. Stale-listing signals are not closure; coverage for authorized launch providers, employer-side closure verification, and exact-head review remain open.",
       "scopeDisposition": "in-scope"
     },
     {
