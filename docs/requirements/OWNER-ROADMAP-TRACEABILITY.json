@@ -433,13 +433,21 @@
       "title": "Unauthorized access protection",
       "sourceStatus": "Partial",
       "currentStatus": "partial",
-      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
+      "evidence": [
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
+        "docs/PROGRESS.md",
+        "apps/api/src/app.ts",
+        "packages/core/src/auth.ts"
+      ],
       "tests": [
         "apps/api/src/new-device-alert.integration.test.ts",
-        "apps/api/src/otp-limits.test.ts"
+        "apps/api/src/otp-limits.test.ts",
+        "apps/api/src/session-logout.integration.test.ts",
+        "packages/core/src/email-otp-delivery.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "The program stage is recorded complete with this item-level limitation carried forward; see the cited stage evidence.",
+      "gap": "The owner attachment specifies only the title and Partial status, without item-level acceptance criteria. Current evidence covers email-OTP sign-in, OTP failure throttling, session revocation/logout, and best-effort new-device alerts. Legacy local row 2.18 covers suspicious-activity protection and states that threshold step-up is not built because every sign-in already requires email OTP, but the source does not explicitly map that row to owner item 2.11. Keep partial until the owner confirms the intended acceptance scope or supplies the missing criteria.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1446,11 +1454,20 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Expired/broken application links",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/remote/himalayas.ts",
+        "packages/providers/src/normalize.ts",
+        "packages/core/src/jobs.ts",
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md"
+      ],
+      "tests": [
+        "packages/providers/src/remote/feeds.test.ts",
+        "packages/providers/src/normalize.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Owner item 6.06 remains partial. The Himalayas adapter excludes a posting only when the provider supplies an expiryDate that has passed; its fixture test covers this provider-declared expiry. URL normalization rejects relative and non-HTTP(S) destinations, falls back to the source URL, and collected-job validation requires HTTPS without credentials. These controls do not establish that an application link is reachable or still accepts applications. No generic outbound link probe or candidate-facing availability status exists. Link checks remain unimplemented pending a source-authorized target policy and SSRF-safe request design; provider permissions are currently disabled.",
       "scopeDisposition": "in-scope"
     },
     {
