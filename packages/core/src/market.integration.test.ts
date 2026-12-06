@@ -177,6 +177,29 @@ test('posting evidence accumulates across searches and detects a refreshed listi
     assert.equal(strangerView?.repostCount, 0);
     assert.deepEqual(await market.posting(owner, 'long-open'), refreshed);
 
+    // A later transaction clock may already have won the row before an
+    // older transaction obtains it. Seed that timestamp without a timing race.
+    await sight(owner, 'clock-order', null);
+    const later = await database.pool.query<{ firstSeenAt: Date; lastSeenAt: Date }>(
+      `UPDATE job_sightings SET last_seen_at = now() + interval '1 day'
+       WHERE owner_id = $1 AND fingerprint = $2
+       RETURNING first_seen_at AS "firstSeenAt", last_seen_at AS "lastSeenAt"`,
+      [owner, 'clock-order'],
+    );
+    assert.equal(later.rowCount, 1);
+    await sight(owner, 'clock-order', null);
+    const delayed = await market.posting(owner, 'clock-order');
+    assert.ok(delayed);
+    assert.equal(
+      new Date(delayed.firstSeenAt).toISOString(),
+      later.rows[0]!.firstSeenAt.toISOString(),
+    );
+    assert.equal(
+      new Date(delayed.lastSeenAt).toISOString(),
+      later.rows[0]!.lastSeenAt.toISOString(),
+    );
+    assert.equal(delayed.sightings, 2, 'time ordering must not drop a distinct run');
+
     const stale = await market.stalePostings(owner);
     const fingerprints = stale.map((row) => row.fingerprint);
     assert.ok(fingerprints.includes('long-open'));
