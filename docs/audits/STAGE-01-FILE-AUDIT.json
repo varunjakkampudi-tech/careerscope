@@ -409,14 +409,22 @@
     {
       "path": "apps/api/src/new-device-alert.integration.test.ts",
       "category": "backend-api",
-      "reviewMethod": "content-read",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed complete loopback-PostgreSQL integration test. Verifies missing account, first sign-in, same device, different device, and unknown-label behavior against synthetic sessions; isolated database cleanup runs in finally.",
-      "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "c13dcc140809fbca9f5868fc85ad4336eacbeae1837b1a9e92b6dba595a69077"
+      "observations": "Reviewed the complete integration test and the new HTTP OTP route flow. It asserts no notice for the first sign-in, one code-free notice for an unfamiliar device, and no duplicate notice on repeat sign-in. The newly added PostgreSQL-backed route assertions have not yet run locally.",
+      "evidence": "Focused source review; Node 24 policy, roadmap traceability, and Prettier checks passed before local dependency restoration failed. Exact-head PostgreSQL integration CI is pending.",
+      "reviewer": "Codex (CareerScope Stage 02 item 2.11 audit refresh)",
+      "sha256": "b3b8042990d4f5a7c0548c81bb719659be740d267774f582c889b763e59305d0",
+      "history": [
+        {
+          "observations": "Reviewed complete loopback-PostgreSQL integration test. Verifies missing account, first sign-in, same device, different device, and unknown-label behavior against synthetic sessions; isolated database cleanup runs in finally.",
+          "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "c13dcc140809fbca9f5868fc85ad4336eacbeae1837b1a9e92b6dba595a69077"
+        }
+      ]
     },
     {
       "path": "apps/api/src/openapi.ts",
@@ -2092,10 +2100,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
-      "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
-      "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
-      "sha256": "b0e6fb73c4a09b60dea3580d653ebecd5602d240f54554b7e2166f475a455734",
+      "observations": "Reconciled the existing dev evidence and the reviewed owner item 2.11 regression. The new-device notice item remains partial; no delivery or real-device identity is claimed.",
+      "evidence": "Verified both source histories and reviewed the combined documentation diff when refreshing PR #113 over dev 0547a34. Fresh exact-head hosted CI is pending.",
+      "reviewer": "Dot (CareerScope PR #113 conflict review)",
+      "sha256": "79b370f9dec46a53e7171fccdbd239e50b1a4696b744a82a4f9bc7a2d93b5123",
       "history": [
         {
           "observations": "Reviewed corrected browser evidence and partial status; prior exact-head findings and remaining gates are stated accurately.",
@@ -2240,6 +2248,18 @@
           "observations": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review.",
           "evidence": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review.",
           "sha256": "e878a870fc401f347557e5e9045aec73e85e155f55dc79b5013345420b6a45dd"
+        },
+        {
+          "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
+          "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
+          "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
+          "sha256": "b0e6fb73c4a09b60dea3580d653ebecd5602d240f54554b7e2166f475a455734"
+        },
+        {
+          "observations": "Reviewed the owner item 2.11 progress paragraph. It records existing evidence, preserves partial status, and explicitly identifies the missing owner acceptance criteria.",
+          "evidence": "Focused documentation review for owner item 2.11; exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (CareerScope Stage 02 item 2.11 audit refresh)",
+          "sha256": "6b95f231c487dc57309f332f5d57a766289bb38aee720da84a878f465fe9c71c"
         }
       ]
     },
@@ -2294,10 +2314,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
-      "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
-      "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
-      "sha256": "c00d4e347597403f833eee6076a5eaedfa6b475d4c80abecb0b3a3607d930c31",
+      "observations": "Reconciled the existing dev evidence and the reviewed owner item 2.11 regression. The new-device notice item remains partial; no delivery or real-device identity is claimed.",
+      "evidence": "Verified both source histories and reviewed the combined documentation diff when refreshing PR #113 over dev 0547a34. Fresh exact-head hosted CI is pending.",
+      "reviewer": "Dot (CareerScope PR #113 conflict review)",
+      "sha256": "45bef8718aa938df7c9d2875213c0a14867db4981edc9b8c53496116514b1fb6",
       "history": [
         {
           "observations": "Reviewed 4.07 migration and lifecycle/concurrency/browser regression mapping; hosted CI and review remain pending.",
@@ -2430,6 +2450,18 @@
           "observations": "Updated item 5.13 regression coverage to 56/56, including stale completion and concurrent failure cases.",
           "evidence": "Updated item 5.13 regression coverage to 56/56, including stale completion and concurrent failure cases.",
           "sha256": "bc2dcbe130ca060969ea27f2b5e73f258b37a8b44a831a99a8ff810d9f8fc2b4"
+        },
+        {
+          "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
+          "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
+          "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
+          "sha256": "c00d4e347597403f833eee6076a5eaedfa6b475d4c80abecb0b3a3607d930c31"
+        },
+        {
+          "observations": "Reviewed the canonical Owner 2.11 test-matrix row and preserved the current dev rows for other owner items while adding the new route regression reference.",
+          "evidence": "Focused table review; the new PostgreSQL integration assertions are awaiting exact-head CI.",
+          "reviewer": "Codex (CareerScope Stage 02 item 2.11 audit refresh)",
+          "sha256": "f82f47b82643bc5ef69f440d3c5e5c0b559105424f88a16a3301d73e352f23c7"
         }
       ]
     },
@@ -2868,10 +2900,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
-      "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
-      "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
-      "sha256": "b089849f80b2653f78df9ab423c26d0eb2f14e0304a3d7b71e1913fa0135f884",
+      "observations": "Reconciled the existing dev evidence and the reviewed owner item 2.11 regression. The new-device notice item remains partial; no delivery or real-device identity is claimed.",
+      "evidence": "Verified both source histories and reviewed the combined documentation diff when refreshing PR #113 over dev 0547a34. Fresh exact-head hosted CI is pending.",
+      "reviewer": "Dot (CareerScope PR #113 conflict review)",
+      "sha256": "940eed58881ad9503e1fd443571c6d06d62b46b0e809fcba69bda6cf97321da9",
       "history": [
         {
           "observations": "Reviewed 4.07 evidence and test links; item remains partial pending exact-head CI, independent review and post-merge verification.",
@@ -2986,6 +3018,18 @@
           "observations": "Updated canonical item 5.13 status evidence and outstanding exact-head acceptance gap.",
           "evidence": "Updated canonical item 5.13 status evidence and outstanding exact-head acceptance gap.",
           "sha256": "ba3b3fab9a0b2355bd948cc55738f7da33e6a5e3f5522d260520101d719aed90"
+        },
+        {
+          "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
+          "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
+          "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
+          "sha256": "b089849f80b2653f78df9ab423c26d0eb2f14e0304a3d7b71e1913fa0135f884"
+        },
+        {
+          "observations": "Reviewed the canonical owner item 2.11 record, its evidence/test paths, partial status, and explicit acceptance-criteria gap; the rest of the inventory was parsed and preserved.",
+          "evidence": "JSON structure validation and roadmap traceability passed before dependency restoration failed; item 2.11 stays partial.",
+          "reviewer": "Codex (CareerScope Stage 02 item 2.11 audit refresh)",
+          "sha256": "ce6a12a9f73de01358fea6b66dba613569c61ef4e0eb84e5a56f4159a0a11458"
         }
       ]
     },
