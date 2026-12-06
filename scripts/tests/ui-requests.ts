@@ -42,14 +42,15 @@ export function staleSearchRead(
  * away as soon as the image request starts (about 3 of 4 tries; it is not specific to a cold server).
  * Only that one path is dropped among images.
  *
- * Only a GET fetch or script (or the image optimiser path) from an earlier route is dropped. A
- * request from the current route, a write, an HTML document or any other image still counts, so a
- * real hang on the current route is still caught. A previous-route search-detail fetch is explicitly
- * included; search-list reads use `staleSearchRead`.
- *
- * The cancelled-fetch behaviour was measured only in Chromium, so the allowance applies to the
- * `chromium` engine alone. Firefox and WebKit report aborted requests as failed, so there nothing
- * is dropped and a request that never settles still fails the barrier.
+ * Only a GET fetch or script (or the image optimiser path) from an earlier route is dropped for
+ * Chromium, where cancelled-document requests can remain forever in Playwright's in-flight set.
+ * Firefox and WebKit report those aborted requests as failed. A separately and explicitly marked
+ * Next router prefetch is also dropped after its source route changes in every engine: it is a
+ * speculative RSC read and is not work owned by the page currently being settled. That allowance
+ * requires both Next's `next-router-prefetch: 1` header and the RSC header, and applies only to GET
+ * fetches from earlier routes. Writes, current-route requests, documents and other images count, so
+ * a real hang on the current route is still caught. Previous-route search-detail reads are included;
+ * search-list reads use `staleSearchRead`.
  */
 export function staleEarlierRouteRead(
   method: string,
@@ -58,14 +59,16 @@ export function staleEarlierRouteRead(
   currentEpoch: number,
   engine: string,
   pathname = '',
+  isNextRouterPrefetch = false,
 ): boolean {
   return (
-    engine === 'chromium' &&
     method === 'GET' &&
-    (resourceType === 'fetch' ||
-      resourceType === 'script' ||
-      (resourceType === 'image' && pathname === '/_next/image')) &&
-    startedEpoch !== currentEpoch
+    startedEpoch !== currentEpoch &&
+    ((isNextRouterPrefetch && resourceType === 'fetch') ||
+      (engine === 'chromium' &&
+        (resourceType === 'fetch' ||
+          resourceType === 'script' ||
+          (resourceType === 'image' && pathname === '/_next/image'))))
   );
 }
 
