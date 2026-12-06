@@ -577,7 +577,7 @@ export class Database {
              sightings = job_sightings.sightings + 1,
              title = EXCLUDED.title,
              company = EXCLUDED.company,
-             last_posted_at = COALESCE(EXCLUDED.last_posted_at, job_sightings.last_posted_at),
+             last_posted_at = GREATEST(EXCLUDED.last_posted_at, job_sightings.last_posted_at),
              -- A posting that comes back claiming a newer date is the same role
              -- refreshed, not a new one. That is the signal worth counting.
              repost_count = job_sightings.repost_count + CASE
