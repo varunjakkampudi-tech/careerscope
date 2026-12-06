@@ -71,3 +71,7 @@ Each row names the repository behavior, evidence, and remaining gap. Status valu
   not replace counsel approval of the effective legal text and public HTTPS URLs (see
   [AUTHENTICATION](AUTHENTICATION.md)). Owner checklist item 2.05 remains gated until that evidence
   is documented. Deployment is outside the current roadmap scope.
+
+## Stage 07: fixed-input scoring evidence
+
+Matching item 7.01 has engineering evidence for reproducible scoring with a fixed clock. `scoreJob` versions its rules as `deterministic-v2`, combines seven weighted dimensions, and rounds deterministically. Pass an explicit `now` (milliseconds since the Unix epoch); the default clock makes results comparable only for a fixed evaluation time. This is evidence, not owner acceptance or an evaluation of representative relevance or fairness (7.16).

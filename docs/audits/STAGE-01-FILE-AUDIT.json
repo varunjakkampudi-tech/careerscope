@@ -2111,10 +2111,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Preserved existing current dev entries and added only partial item 5.12 offline evidence; the compatibility adapter remains disabled.",
-      "evidence": "Reviewed the combined PR #140 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
-      "reviewer": "CareerScope PR #140 Windows refresh review",
-      "sha256": "bd73272a7cd14f71cdef7c8d5dd92343cd1734b68b832853a0e8d921189c51fb",
+      "observations": "Reviewed fixed-input scorer evidence; no owner checklist status or matching behavior changes.",
+      "evidence": "Windows Node 24.22.3 Vitest verified 27 focused and 156 matching tests on dev 6c12693. Earlier CI 44783482197 applies only to historical head bc6b2e0. No fairness or relevance evaluation claimed.",
+      "reviewer": "Dot (CareerScope scoring evidence refresh)",
+      "sha256": "1ef3d9288cadb8802cbe2370fe7d48ba0785ac5605f3cedb1a3fdda485ec26b0",
       "history": [
         {
           "reviewer": "Codex (owner Stage 02 item 2.10)",
@@ -2289,6 +2289,12 @@
           "evidence": "Updated owner item 5.13 evidence and gaps for generation/failure-revision guards, 56/56 focused tests, and pending new exact-head CI/review. Previous reviewed SHA-256: c1da30afc49df98eff48043d4cf1a3308261e8405c0a8d3e1acd31c28760c50d. Stage 5.12 focused review: Distinguishes the compatibility feed expiration boundary from closure evidence for launch sources.",
           "reviewer": "Codex (CareerScope owner item 5.13 review)",
           "sha256": "cb008363730b15022dcc9fd31af1ef89747a5bde27a218f808c83ae92d3990e2"
+        },
+        {
+          "observations": "Preserved existing current dev entries and added only partial item 5.12 offline evidence; the compatibility adapter remains disabled.",
+          "evidence": "Reviewed the combined PR #140 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #140 Windows refresh review",
+          "sha256": "bd73272a7cd14f71cdef7c8d5dd92343cd1734b68b832853a0e8d921189c51fb"
         }
       ]
     },
@@ -2363,10 +2369,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Preserved current dev progress and recorded a purely offline Himalayas result with the primary listing cutoff reference. Expiry does not establish employer closure. Status remains partial.",
-      "evidence": "Reviewed the combined PR #140 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
-      "reviewer": "CareerScope PR #140 Windows refresh review",
-      "sha256": "91495e1865b45991ec2d517ddb1b5fdae4a55f306770731459b97dc9be7841a0",
+      "observations": "Reviewed fixed-input scorer evidence; no owner checklist status or matching behavior changes.",
+      "evidence": "Windows Node 24.22.3 Vitest verified 27 focused and 156 matching tests on dev 6c12693. Earlier CI 44783482197 applies only to historical head bc6b2e0. No fairness or relevance evaluation claimed.",
+      "reviewer": "Dot (CareerScope scoring evidence refresh)",
+      "sha256": "2e988bfd2072e07449ffa727b53a4f838751485a8f24ed8edf8b9967ca5d0738",
       "history": [
         {
           "observations": "Reviewed corrected browser evidence and partial status; prior exact-head findings and remaining gates are stated accurately.",
@@ -2625,6 +2631,12 @@
           "evidence": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review. Previous reviewed SHA-256: e878a870fc401f347557e5e9045aec73e85e155f55dc79b5013345420b6a45dd. Stage 5.12 focused review: Records the offline expiration boundary evidence and the production eligibility limit.",
           "reviewer": "Codex (CareerScope owner item 5.13 review)",
           "sha256": "98c2313d50a80b80d2b176422e07621dcb3e10298d47b005b4aed1fa31f84cda"
+        },
+        {
+          "observations": "Preserved current dev progress and recorded a purely offline Himalayas result with the primary listing cutoff reference. Expiry does not establish employer closure. Status remains partial.",
+          "evidence": "Reviewed the combined PR #140 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #140 Windows refresh review",
+          "sha256": "91495e1865b45991ec2d517ddb1b5fdae4a55f306770731459b97dc9be7841a0"
         }
       ]
     },
@@ -2679,10 +2691,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed Stage 04 evidence reconciliation: distinguished historical exact-head evidence and cancelled post-merge CI, separated PDF processing from verified resume deletion, and retained the partial checklist states.",
-      "evidence": "CareerScope PR #81 documentation refresh; inspected GitHub Actions runs 43014116720, 43033261565 and 43015662683, source fixtures and canonical item 4.10. SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (PR #81 historical evidence reconciliation)",
-      "sha256": "b69ce4ecdb89ac94a662eddeb3da133e1aa5bd3ae23b06aac21760d94bf1cff9",
+      "observations": "Reviewed fixed-input scorer evidence; no owner checklist status or matching behavior changes.",
+      "evidence": "Windows Node 24.22.3 Vitest verified 27 focused and 156 matching tests on dev 6c12693. Earlier CI 44783482197 applies only to historical head bc6b2e0. No fairness or relevance evaluation claimed.",
+      "reviewer": "Dot (CareerScope scoring evidence refresh)",
+      "sha256": "f5b56beb216adc4b7b530d1accc93093bb9b0474ed1429903d5bedfffb16f224",
       "history": [
         {
           "observations": "Reviewed 4.07 migration and lifecycle/concurrency/browser regression mapping; hosted CI and review remain pending.",
@@ -2929,6 +2941,12 @@
           "evidence": "Reviewed the combined PR #140 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
           "reviewer": "CareerScope PR #140 Windows refresh review",
           "sha256": "031c7e8da52f03a3e7bb086cb07797827a2cb3fb974b9562e3e18fee4f6808fa"
+        },
+        {
+          "observations": "Reviewed Stage 04 evidence reconciliation: distinguished historical exact-head evidence and cancelled post-merge CI, separated PDF processing from verified resume deletion, and retained the partial checklist states.",
+          "evidence": "CareerScope PR #81 documentation refresh; inspected GitHub Actions runs 43014116720, 43033261565 and 43015662683, source fixtures and canonical item 4.10. SHA-256 records reviewed bytes.",
+          "reviewer": "Codex (PR #81 historical evidence reconciliation)",
+          "sha256": "b69ce4ecdb89ac94a662eddeb3da133e1aa5bd3ae23b06aac21760d94bf1cff9"
         }
       ]
     },
@@ -3390,10 +3408,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed Stage 04 evidence reconciliation: distinguished historical exact-head evidence and cancelled post-merge CI, separated PDF processing from verified resume deletion, and retained the partial checklist states.",
-      "evidence": "CareerScope PR #81 documentation refresh; inspected GitHub Actions runs 43014116720, 43033261565 and 43015662683, source fixtures and canonical item 4.10. SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (PR #81 historical evidence reconciliation)",
-      "sha256": "4229ccafd58c3306ef474397f54f0a67f0a280d38580007c6262b646940ce038",
+      "observations": "Reviewed fixed-input scorer evidence; no owner checklist status or matching behavior changes.",
+      "evidence": "Windows Node 24.22.3 Vitest verified 27 focused and 156 matching tests on dev 6c12693. Earlier CI 44783482197 applies only to historical head bc6b2e0. No fairness or relevance evaluation claimed.",
+      "reviewer": "Dot (CareerScope scoring evidence refresh)",
+      "sha256": "02b088abfe41175dc5ae875f7995d241f987a4954ec5c0cb1088d35abd9b8788",
       "history": [
         {
           "observations": "Reviewed 4.07 evidence and test links; item remains partial pending exact-head CI, independent review and post-merge verification.",
@@ -3646,6 +3664,12 @@
           "evidence": "Reviewed the combined PR #140 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
           "reviewer": "CareerScope PR #140 Windows refresh review",
           "sha256": "89411da53f4abe6684a1df326f435f6dab88b205ddbce063f5cf396bfb56e272"
+        },
+        {
+          "observations": "Reviewed Stage 04 evidence reconciliation: distinguished historical exact-head evidence and cancelled post-merge CI, separated PDF processing from verified resume deletion, and retained the partial checklist states.",
+          "evidence": "CareerScope PR #81 documentation refresh; inspected GitHub Actions runs 43014116720, 43033261565 and 43015662683, source fixtures and canonical item 4.10. SHA-256 records reviewed bytes.",
+          "reviewer": "Codex (PR #81 historical evidence reconciliation)",
+          "sha256": "4229ccafd58c3306ef474397f54f0a67f0a280d38580007c6262b646940ce038"
         }
       ]
     },
