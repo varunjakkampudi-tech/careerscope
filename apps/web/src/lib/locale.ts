@@ -135,6 +135,11 @@ const messages = {
     searchReturnedNoResults: 'This search returned no results. Try different keywords or sources.',
     noResultsMatchFilter: 'Nothing in this search matches your filter. Try clearing it.',
     clearSearchFilter: 'Clear filter',
+    searchResultPages: 'Search result pages',
+    searchPreviousPage: 'Previous page',
+    searchNextPage: 'Next page',
+    searchPageLabel: 'Page',
+    searchPageOf: 'of',
     sourceUnavailable: 'This source is not currently available.',
     jobDescriptionUnavailable: 'Description not available.',
     reportPostingIssue: 'Report a posting issue',
@@ -195,6 +200,17 @@ const messages = {
       'This upload changed while it was being saved. Check your resume list, then upload again if needed.',
     resumeCancelUnavailable:
       'This upload can no longer be cancelled. Refresh to see its current status.',
+    resumeQualityHeading: 'Resume quality check',
+    resumeQualityDescription:
+      'These checks show what the parser recognized. They do not verify accuracy or completeness.',
+    resumeQualityCharacterCount: '{value} characters were extracted.',
+    resumeQualitySkills: 'Skills',
+    resumeQualityExperience: 'Work experience',
+    resumeQualityEducation: 'Education',
+    resumeQualityDetected: 'Detected by parser',
+    resumeQualityNotDetected: 'Not detected by parser',
+    resumeQualityGuidance:
+      'Review the extracted text below. If a section is missing or incorrect, add or correct it manually before using these fields.',
     accountSecurityBack: 'Back to search',
     emailVerificationUnrecorded: 'Email verification is not recorded.',
     emailChangeUnavailable: 'Change sign-in email',
@@ -395,6 +411,11 @@ const messages = {
     searchReturnedNoResults: 'ఈ శోధనలో ఫలితాలు లేవు. వేరే కీలకపదాలు లేదా మూలాలను ప్రయత్నించండి.',
     noResultsMatchFilter: 'ఈ శోధనలో మీ ఫిల్టర్‌కు సరిపోయేవి లేవు. ఫిల్టర్‌ను తొలగించి చూడండి.',
     clearSearchFilter: 'ఫిల్టర్ తొలగించండి',
+    searchResultPages: 'శోధన ఫలితాల పేజీలు',
+    searchPreviousPage: 'మునుపటి పేజీ',
+    searchNextPage: 'తదుపరి పేజీ',
+    searchPageLabel: 'పేజీ',
+    searchPageOf: 'లో',
     sourceUnavailable: 'ఈ మూలం ప్రస్తుతం అందుబాటులో లేదు.',
     jobDescriptionUnavailable: 'వివరణ అందుబాటులో లేదు.',
     reportPostingIssue: 'ఉద్యోగ ప్రకటన సమస్యను నివేదించండి',
@@ -459,6 +480,18 @@ const messages = {
     // Machine-drafted: requires native-speaker review before release.
     resumeCancelUnavailable:
       'ఈ అప్‌లోడ్‌ను ఇకపై రద్దు చేయలేరు. ప్రస్తుత స్థితిని చూడటానికి రిఫ్రెష్ చేయండి.',
+    // AI-assisted translation; native-speaker review pending.
+    resumeQualityHeading: 'రెజ్యూమ్ నాణ్యత తనిఖీ',
+    resumeQualityDescription:
+      'పార్సర్ గుర్తించిన విషయాలను ఈ తనిఖీలు చూపిస్తాయి. అవి ఖచ్చితత్వం లేదా సంపూర్ణతను నిర్ధారించవు.',
+    resumeQualityCharacterCount: '{value} అక్షరాలు వెలికితీయబడ్డాయి.',
+    resumeQualitySkills: 'నైపుణ్యాలు',
+    resumeQualityExperience: 'పని అనుభవం',
+    resumeQualityEducation: 'విద్య',
+    resumeQualityDetected: 'పార్సర్ గుర్తించింది',
+    resumeQualityNotDetected: 'పార్సర్ గుర్తించలేదు',
+    resumeQualityGuidance:
+      'క్రింద ఉన్న వెలికితీసిన పాఠ్యాన్ని పరిశీలించండి. ఏదైనా విభాగం లేకపోతే లేదా తప్పుగా ఉంటే, ఈ వివరాలను ఉపయోగించే ముందు దాన్ని చేతితో జోడించండి లేదా సరిచేయండి.',
     accountSecurityBack: 'శోధనకు తిరిగి వెళ్ళండి',
     emailVerificationUnrecorded: 'ఇమెయిల్ ధృవీకరణ నమోదు కాలేదు.',
     emailChangeUnavailable: 'సైన్-ఇన్ ఇమెయిల్ మార్చండి',
@@ -663,6 +696,11 @@ const messages = {
     searchReturnedNoResults: 'इस खोज में परिणाम नहीं मिले। दूसरे शब्द या स्रोत आज़माएँ।',
     noResultsMatchFilter: 'इस खोज में फ़िल्टर से मेल नहीं मिला। फ़िल्टर हटाकर देखें।',
     clearSearchFilter: 'फ़िल्टर हटाएँ',
+    searchResultPages: 'खोज परिणाम पृष्ठ',
+    searchPreviousPage: 'पिछला पृष्ठ',
+    searchNextPage: 'अगला पृष्ठ',
+    searchPageLabel: 'पृष्ठ',
+    searchPageOf: 'में से',
     sourceUnavailable: 'यह स्रोत अभी उपलब्ध नहीं है।',
     jobDescriptionUnavailable: 'विवरण उपलब्ध नहीं है।',
     reportPostingIssue: 'नौकरी पोस्ट की समस्या बताएँ',
@@ -723,6 +761,18 @@ const messages = {
     // Machine-drafted: requires native-speaker review before release.
     resumeCancelUnavailable:
       'इस अपलोड को अब रद्द नहीं किया जा सकता। मौजूदा स्थिति देखने के लिए रीफ़्रेश करें।',
+    // AI-assisted translation; native-speaker review pending.
+    resumeQualityHeading: 'रिज़्यूमे गुणवत्ता जाँच',
+    resumeQualityDescription:
+      'ये जाँचें दिखाती हैं कि पार्सर ने क्या पहचाना। ये सटीकता या पूर्णता की पुष्टि नहीं करतीं।',
+    resumeQualityCharacterCount: '{value} अक्षर निकाले गए।',
+    resumeQualitySkills: 'कौशल',
+    resumeQualityExperience: 'कार्य अनुभव',
+    resumeQualityEducation: 'शिक्षा',
+    resumeQualityDetected: 'पार्सर ने पहचाना',
+    resumeQualityNotDetected: 'पार्सर ने नहीं पहचाना',
+    resumeQualityGuidance:
+      'नीचे निकाले गए पाठ की समीक्षा करें। यदि कोई अनुभाग छूटा है या गलत है, तो इन फ़ील्ड का उपयोग करने से पहले उसे स्वयं जोड़ें या सुधारें।',
     accountSecurityBack: 'खोज पर वापस जाएँ',
     emailVerificationUnrecorded: 'ईमेल सत्यापन दर्ज नहीं है।',
     emailChangeUnavailable: 'साइन-इन ईमेल बदलें',
