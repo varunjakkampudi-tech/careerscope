@@ -8613,10 +8613,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
-      "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
-      "sha256": "b0edc933184e36519e769294c25b3e43ab0972ef123cc797f0c653d0fdb0656f"
+      "observations": "Reviewed an isolated production-path partial collection and authenticated market-read test. It compares exact persisted and serialized timestamps on first and repeat sightings, with just the synthetic row aged by the database clock. No API, database schema, or checklist change.",
+      "evidence": "Windows Node 24 and isolated PostgreSQL 17.6: the focused HTTP timestamp test passed with both authenticated reads returning 200 and exact stored values. Full hosted checks pending.",
+      "reviewer": "Dot (CareerScope market timestamp contract review)",
+      "sha256": "6d49c1e0e9aaa9eddc501f63022e802303aecd9bb1907a2767342b6534448e1a",
+      "history": [
+        {
+          "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",
+          "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
+          "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
+          "sha256": "b0edc933184e36519e769294c25b3e43ab0972ef123cc797f0c653d0fdb0656f"
+        }
+      ]
     },
     {
       "path": "tests/integration/migrations.integration.test.ts",

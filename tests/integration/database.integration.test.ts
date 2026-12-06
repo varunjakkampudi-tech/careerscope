@@ -1903,6 +1903,136 @@ test('password account compatibility is atomic while executable API registration
   }
 });
 
+test('market response timestamps match the persisted first and repeat sightings', async () => {
+  const configured = process.env.DATABASE_URL;
+  assert.ok(configured);
+  const base = new URL(configured);
+  assert.ok(['127.0.0.1', 'localhost'].includes(base.hostname));
+  const admin = new Database(configured);
+  const name = `test_${randomUUID().replaceAll('-', '')}`;
+  await admin.pool.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
+  base.pathname = `/${name}`;
+  const database = new Database(base.href);
+  try {
+    await migrate(database.db, {
+      migrationsFolder: fileURLToPath(new URL('../../migrations', import.meta.url)),
+    });
+    const ownerId = randomUUID();
+    const email = `${ownerId}@example.test`;
+    const password = randomUUID();
+    await database.db
+      .insert(users)
+      .values({ id: ownerId, email, passwordHash: await passwordHash(password) });
+
+    const fingerprint = 'synthetic-timestamp-contract';
+    const job = {
+      fingerprint,
+      sourceJobId: fingerprint,
+      title: 'React Engineer',
+      company: 'Synthetic',
+      location: 'Remote',
+      description: 'Synthetic sighting timestamp contract',
+      source: 'remoteok' as const,
+      sourceUrl: 'https://remoteok.com/remote-jobs/synthetic',
+      applyUrl: 'https://example.test/apply',
+      postedAt: null,
+    };
+    const outcomes: SourceOutcome[] = [
+      { source: 'remoteok', status: 'completed', accepted: 1, limited: false, errorCode: null },
+      {
+        source: 'himalayas',
+        status: 'failed',
+        accepted: 0,
+        limited: false,
+        errorCode: 'source_failed',
+      },
+    ];
+    const settle = async () => {
+      const run = await database.createSearch(ownerId, randomUUID(), {
+        query: 'React',
+        sources: ['remoteok', 'himalayas'],
+      });
+      const item = (await database.unpublished()).find(
+        (entry) => entry.command.aggregateId === run.id,
+      );
+      assert.ok(item);
+      const fence = await database.claim(item.command.id);
+      assert.ok(fence);
+      assert.equal(await database.startSearch(item.command, fence), true);
+      assert.equal(await database.completeCollection(item.command, fence, [job], outcomes), true);
+      assert.equal((await database.getSearch(ownerId, run.id))?.status, 'partial');
+      return run.id;
+    };
+
+    const origin = 'http://localhost:5280';
+    const app = await createApp(database, origin, async () => true);
+    try {
+      const login = await app.inject({
+        method: 'POST',
+        url: '/api/login',
+        headers: { origin },
+        payload: { email, password },
+      });
+      assert.equal(login.statusCode, 200);
+      const session = login.cookies[0];
+      assert.ok(session);
+      const cookies = { [session.name]: session.value };
+      const readPair = async () => {
+        const observed = await database.pool.query<{
+          firstSeenAt: Date;
+          lastSeenAt: Date;
+          sightings: number;
+          lastRunId: string;
+        }>(
+          `SELECT first_seen_at AS "firstSeenAt", last_seen_at AS "lastSeenAt", sightings,
+                  last_run_id AS "lastRunId"
+           FROM job_sightings WHERE owner_id = $1 AND fingerprint = $2`,
+          [ownerId, fingerprint],
+        );
+        assert.equal(observed.rowCount, 1);
+        const row = observed.rows[0]!;
+        const response = await app.inject({ url: `/api/market/postings/${fingerprint}`, cookies });
+        assert.equal(response.statusCode, 200);
+        const body = response.json();
+        assert.equal(body.fingerprint, fingerprint);
+        assert.equal(body.firstSeenAt, row.firstSeenAt.toISOString());
+        assert.equal(body.lastSeenAt, row.lastSeenAt.toISOString());
+        assert.equal(body.sightings, row.sightings);
+        return row;
+      };
+
+      const firstRun = await settle();
+      const first = await readPair();
+      assert.equal(first.sightings, 1);
+      assert.equal(first.lastRunId, firstRun);
+      assert.equal(first.firstSeenAt.valueOf(), first.lastSeenAt.valueOf());
+
+      // Age only this synthetic row relative to the database clock, to make
+      // the comparison independent of how much time the second run takes.
+      const aged = await database.pool.query<{ firstSeenAt: Date; lastSeenAt: Date }>(
+        `UPDATE job_sightings SET first_seen_at = now() - interval '2 days',
+                                 last_seen_at = now() - interval '1 day'
+         WHERE owner_id = $1 AND fingerprint = $2
+         RETURNING first_seen_at AS "firstSeenAt", last_seen_at AS "lastSeenAt"`,
+        [ownerId, fingerprint],
+      );
+      assert.equal(aged.rowCount, 1);
+      const repeatRun = await settle();
+      const repeat = await readPair();
+      assert.equal(repeat.sightings, 2);
+      assert.equal(repeat.lastRunId, repeatRun);
+      assert.equal(repeat.firstSeenAt.valueOf(), aged.rows[0]!.firstSeenAt.valueOf());
+      assert.ok(repeat.lastSeenAt.valueOf() > aged.rows[0]!.lastSeenAt.valueOf());
+    } finally {
+      await app.close();
+    }
+  } finally {
+    await database.pool.end();
+    await admin.pool.query(`DROP DATABASE IF EXISTS "${name}"`);
+    await admin.pool.end();
+  }
+});
+
 test('partial search outcomes are atomic, owner-scoped, terminal and usable through the API', async () => {
   const configured = process.env.DATABASE_URL;
   assert.ok(configured);
