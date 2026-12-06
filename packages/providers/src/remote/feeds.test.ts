@@ -576,6 +576,33 @@ describe('himalayas adapter', () => {
     },
   );
 
+  it('keeps missing, null, and textual expiry values unknown at the wire boundary', async () => {
+    const missing = { ...HIMALAYAS_JOB, expiryDate: undefined };
+    const invalid = {
+      ...HIMALAYAS_JOB,
+      guid: `${HIMALAYAS_JOB.guid}-invalid-expiry`,
+      expiryDate: String(NOW / 1000),
+    };
+    const nullExpiry = {
+      ...HIMALAYAS_JOB,
+      guid: `${HIMALAYAS_JOB.guid}-null-expiry`,
+      expiryDate: null,
+    };
+    const fetch = routedFetch({
+      'jobs/api': { jobs: [missing, invalid, nullExpiry], nextCursor: null },
+    });
+    const jobs = await collect(
+      createHimalayasProvider({ now: () => NOW }).search(query(), context(fetch.impl)),
+    );
+
+    expect(jobs.map((job) => job.sourceJobId)).toEqual([
+      missing.guid,
+      invalid.guid,
+      nullExpiry.guid,
+    ]);
+    expect(fetch.calls).toHaveLength(1);
+  });
+
   it('marks an excerpt-only posting low confidence but still returns it', () => {
     const job = himalayasAdapter.toRawJob({ ...HIMALAYAS_JOB, description: undefined }, NOW);
 
