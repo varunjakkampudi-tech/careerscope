@@ -18,6 +18,61 @@ async function docker(...args: string[]) {
   return result.stdout.trim();
 }
 
+async function redisReady(ping: () => Promise<string>) {
+  try {
+    return (await ping()) === 'PONG';
+  } catch (error) {
+    // Only the loopback redis-cli refusal can occur while the container is already running.
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      error.code === 1 &&
+      'stderr' in error &&
+      typeof error.stderr === 'string' &&
+      error.stderr.trim() === 'Could not connect to Redis at 127.0.0.1:6379: Connection refused'
+    ) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+test('Redis readiness retries only the redis-cli loopback startup refusal', async () => {
+  const startup = Object.assign(new Error('redis-cli ping failed'), {
+    code: 1,
+    stderr: 'Could not connect to Redis at 127.0.0.1:6379: Connection refused\n',
+  });
+  const dockerTransport = Object.assign(new Error('docker exec failed'), {
+    code: 1,
+    stderr: 'error during connect: dial tcp 127.0.0.1:2375: Connection refused\n',
+  });
+  const misleadingPort = Object.assign(new Error('redis-cli ping failed'), {
+    code: 1,
+    stderr: 'Could not connect to Redis at 127.0.0.1:6380: Connection refused\n',
+  });
+  const unrelatedExit = Object.assign(new Error('docker exec failed'), {
+    code: 125,
+    stderr: startup.stderr,
+  });
+
+  assert.equal(await redisReady(async () => 'PONG'), true);
+  assert.equal(await redisReady(async () => 'LOADING'), false);
+  assert.equal(
+    await redisReady(async () => {
+      throw startup;
+    }),
+    false,
+  );
+  for (const failure of [dockerTransport, misleadingPort, unrelatedExit]) {
+    await assert.rejects(
+      redisReady(async () => {
+        throw failure;
+      }),
+      (actual) => actual === failure,
+    );
+  }
+});
+
 async function until(check: () => Promise<boolean>, label: string, timeout = 15_000) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
@@ -112,22 +167,10 @@ test(
         '--maxmemory-policy',
         'noeviction',
       );
-      await until(async () => {
-        try {
-          return (await docker('exec', id, 'redis-cli', 'ping')) === 'PONG';
-        } catch (error) {
-          // Redis can be starting while the container is already running.
-          if (
-            error instanceof Error &&
-            'stderr' in error &&
-            typeof error.stderr === 'string' &&
-            error.stderr.includes('Connection refused')
-          ) {
-            return false;
-          }
-          throw error;
-        }
-      }, 'Redis readiness');
+      await until(
+        () => redisReady(() => docker('exec', id, 'redis-cli', 'ping')),
+        'Redis readiness',
+      );
       const binding = await docker('port', id, '6379/tcp');
       assert.match(binding, /^127\.0\.0\.1:\d+$/);
       return `redis://${binding}`;
