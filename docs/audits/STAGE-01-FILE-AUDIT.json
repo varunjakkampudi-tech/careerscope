@@ -334,9 +334,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Reviewed complete test file. Exercises content-type and JSON parse errors; validation, auth, origin, CSRF, not-found, payload, rate-limit, dependency, and internal errors; private-data redaction; method/timeout mapping; health limits; OpenAPI and API-SURFACE route coverage; invalid request bodies across routes; the shared error schema; and generated profile-photo success/error media types with bodyless 204 responses. No source finding identified.",
-      "evidence": "Complete tracked file reviewed, including generated profile-photo OpenAPI assertions, on codex/stage03-item-313-profile-picture; SHA-256 records current bytes.",
+      "evidence": "Complete tracked file reviewed, including generated profile-photo OpenAPI assertions, on codex/stage03-item-313-profile-picture; SHA-256 records current bytes. Prior review SHA-256: 3942917322b1e94b6c040b2f72bce5a122ba294bfb9079136d0fcb07e7f33318. Reviewed the focused December security dependency change and associated coverage.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "3942917322b1e94b6c040b2f72bce5a122ba294bfb9079136d0fcb07e7f33318"
+      "sha256": "969c661f642dd3bd1fc0cb292fcf8589a99f1240ad0cb6f3b8f9a2f956360908"
     },
     {
       "path": "apps/api/src/errors.ts",
@@ -409,14 +409,22 @@
     {
       "path": "apps/api/src/new-device-alert.integration.test.ts",
       "category": "backend-api",
-      "reviewMethod": "content-read",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed complete loopback-PostgreSQL integration test. Verifies missing account, first sign-in, same device, different device, and unknown-label behavior against synthetic sessions; isolated database cleanup runs in finally.",
-      "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "c13dcc140809fbca9f5868fc85ad4336eacbeae1837b1a9e92b6dba595a69077"
+      "observations": "Reviewed the complete integration test and the new HTTP OTP route flow. It asserts no notice for the first sign-in, one code-free notice for an unfamiliar device, and no duplicate notice on repeat sign-in. The newly added PostgreSQL-backed route assertions have not yet run locally.",
+      "evidence": "Focused source review; Node 24 policy, roadmap traceability, and Prettier checks passed before local dependency restoration failed. Exact-head PostgreSQL integration CI is pending.",
+      "reviewer": "Codex (CareerScope Stage 02 item 2.11 audit refresh)",
+      "sha256": "b3b8042990d4f5a7c0548c81bb719659be740d267774f582c889b763e59305d0",
+      "history": [
+        {
+          "observations": "Reviewed complete loopback-PostgreSQL integration test. Verifies missing account, first sign-in, same device, different device, and unknown-label behavior against synthetic sessions; isolated database cleanup runs in finally.",
+          "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "c13dcc140809fbca9f5868fc85ad4336eacbeae1837b1a9e92b6dba595a69077"
+        }
+      ]
     },
     {
       "path": "apps/api/src/openapi.ts",
@@ -505,11 +513,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed F-025 lifecycle regressions for rejected, cancelled and deleted versions, owner isolation, idempotency, sequential allocation and concurrent appends. Updated for Stage 04 item 4.10 deletion regression coverage; checklist acceptance remains pending. Updated for Stage 04 item 4.10 evidence; item acceptance remains pending. Updated after recording the initial exact-head fixture failure and its correction; item acceptance remains pending. Updated for the conditional exact-SHA review correction; current 204 parity is tested and the old 404 note is explicitly superseded.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
-      "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
+      "observations": "Restored the full append-only item 4.10 API deletion review sequence from current dev into the synchronized audit manifest; preserved all four original records and their evidence/hash references.",
+      "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merge f11c50714f1840f43263010257e617b0294ce733.",
+      "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
       "sha256": "94bfd411da8995a4b5b331d0fdd4f73f91f142847c4bd3a2d931daf5fbd81938",
       "history": [
+        {
+          "observations": "Reviewed F-025 lifecycle regressions for rejected, cancelled and deleted versions, owner isolation, idempotency, sequential allocation and concurrent appends.",
+          "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
+          "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
+          "sha256": "aec5f29e94b09e66076739d9f51b4f40941b3601da29f5ca8dbada0fbdf694f8"
+        },
         {
           "observations": "Reviewed Stage 04 item 4.10 deletion regressions: foreign-owner deletion remains not found; storage failure preserves database rows; successful deletion removes resume and result; cancelling the browser confirmation preserves the version.",
           "evidence": "Source and test review on the Stage 04 item 4.10 branch. This file audit does not close item 4.10; exact-head hosted CI and independent checklist approval are pending.",
@@ -532,6 +546,18 @@
           "observations": "SUPERSEDES the earlier historical note that foreign-owner deletion is not found. The current contract deliberately returns a non-enumerating 204 for both foreign-owner and unknown IDs; regression tests now assert identical response bodies while confirming the owner row remains.",
           "evidence": "ChatGPT exact-SHA review at 5ed4c58e780cc068e51cd9377fd2dfc7ca25fc44 requested explicit unknown-ID parity. Current implementation adds that assertion. New exact-head CI and final approval pending.",
           "reviewer": "Codex (Stage 04 item 4.10 review correction)",
+          "sha256": "94bfd411da8995a4b5b331d0fdd4f73f91f142847c4bd3a2d931daf5fbd81938"
+        },
+        {
+          "observations": "Reviewed F-025 lifecycle regressions for rejected, cancelled and deleted versions, owner isolation, idempotency, sequential allocation and concurrent appends. Updated for Stage 04 item 4.10 deletion regression coverage; checklist acceptance remains pending. Updated for Stage 04 item 4.10 evidence; item acceptance remains pending. Updated after recording the initial exact-head fixture failure and its correction; item acceptance remains pending. Updated for the conditional exact-SHA review correction; current 204 parity is tested and the old 404 note is explicitly superseded.",
+          "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
+          "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
+          "sha256": "94bfd411da8995a4b5b331d0fdd4f73f91f142847c4bd3a2d931daf5fbd81938"
+        },
+        {
+          "observations": "Reviewed the merged Stage 04 item 4.10 deletion integration regressions: foreign-owner and unknown IDs are non-enumerated, storage failure preserves rows, and successful deletion removes the resume and parse result. Original exact-head evidence is PR #90 and run 43349595125 attempt 2; this synchronization changes the file hash only.",
+          "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merged as f11c50714f1840f43263010257e617b0294ce733.",
+          "reviewer": "Codex (Stage 04 item 4.11 dev synchronization review)",
           "sha256": "94bfd411da8995a4b5b331d0fdd4f73f91f142847c4bd3a2d931daf5fbd81938"
         }
       ]
@@ -1103,10 +1129,24 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete job-search source/discovery styles. Source options use responsive columns, unavailable states retain readable contrast, and selection controls have visible focus and touch sizing.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "5a9f7c73f40453672c10f23b6a71e82963a9a027522bf75f9f6b4c96231402f2"
+      "observations": "Reviewed the pagination navigation styles and visible focus for the status receiving focus when a boundary control becomes disabled.",
+      "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #104 Windows refresh review",
+      "sha256": "8a557e72ec48249bf10ddab8773ea7b29c4c209e65c71286137f742766b90018",
+      "history": [
+        {
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "observations": "Read the complete job-search source/discovery styles. Source options use responsive columns, unavailable states retain readable contrast, and selection controls have visible focus and touch sizing.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "sha256": "5a9f7c73f40453672c10f23b6a71e82963a9a027522bf75f9f6b4c96231402f2"
+        },
+        {
+          "observations": "Reviewed accessible pagination styling and visible keyboard focus treatment; muted label color uses the defined --muted design token.",
+          "evidence": "Updated for owner item 5.14; targeted design-system test and formatting check passed.",
+          "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
+          "sha256": "17a1d230841c922d855751d9f144f87a067b59e36cdc1a5e475749e8129431e7"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/job-search-view.tsx",
@@ -1115,10 +1155,24 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete search workspace component. Owner-scoped queries remain disabled until the authenticated session resolves; mutations include CSRF and idempotency headers; run IDs are URL-addressable; event streams close on settle/unmount and trigger centralized expiry handling. Result links open in a new tab with noopener protections. No additional finding from this file review.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "1599695e8eab6aaaf54b5efd0e54f88d5849a1b4b6e2d6f66689082402e361a9"
+      "observations": "Reviewed the active selectedId reset, grouped page/filter state and boundary focus; an untouched intervening run cannot retain a prior page. Provider fetching and API behavior are unchanged.",
+      "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #104 Windows refresh review",
+      "sha256": "7c4dbd0fd270097b9c5c55c5397294dd84c61f75564fd524b952a8d92118a2ca",
+      "history": [
+        {
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "observations": "Read the complete search workspace component. Owner-scoped queries remain disabled until the authenticated session resolves; mutations include CSRF and idempotency headers; run IDs are URL-addressable; event streams close on settle/unmount and trigger centralized expiry handling. Result links open in a new tab with noopener protections. No additional finding from this file review.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "sha256": "1599695e8eab6aaaf54b5efd0e54f88d5849a1b4b6e2d6f66689082402e361a9"
+        },
+        {
+          "observations": "Reviewed search state ownership, selected-run isolation, filtering, result slicing, accessible controls, and page bounds.",
+          "evidence": "Updated for owner item 5.14; full lint and web typecheck passed. Browser multi-page acceptance remains pending.",
+          "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
+          "sha256": "da16cf58e10f3a4f838e96cb9cabeb058e8e91e4accb465517c9f980e99fbd27"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/legal-acceptance.module.css",
@@ -1263,14 +1317,46 @@
     {
       "path": "apps/web/src/components/resume-panel.tsx",
       "category": "frontend",
-      "reviewMethod": "content-read-and-diff-review",
+      "reviewMethod": "content-read-and-diff-review; Stage 04 item 4.11 delta reviewed",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed version picker eligibility: latest parsed resume remains selectable after terminal failures/deletions; active uploads block continuation; label says which version continuation starts from.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
-      "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
-      "sha256": "993d12ec7d56be30e4ed6514c6fb22cdf89f53cdf08e3d014a043f8610f37719"
+      "observations": "Reviewed version picker eligibility: latest parsed resume remains selectable after terminal failures/deletions; active uploads block continuation; label says which version continuation starts from. Reviewed the Stage 04 item 4.11 delta; no resume accuracy or completeness claim is made.",
+      "evidence": "Stage 04 item 4.11 working branch; focused tests, typecheck, web lint, formatting, and production build run locally. Exact-head hosted CI and independent review remain pending.",
+      "reviewer": "Codex (Stage 04 item 4.11)",
+      "sha256": "7e06cb47eebd263eec57dcb20eeb914e987d33776866cabfca01379123318c7d",
+      "history": [
+        {
+          "observations": "Reviewed version picker eligibility: latest parsed resume remains selectable after terminal failures/deletions; active uploads block continuation; label says which version continuation starts from.",
+          "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
+          "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
+          "sha256": "993d12ec7d56be30e4ed6514c6fb22cdf89f53cdf08e3d014a043f8610f37719"
+        }
+      ]
+    },
+    {
+      "path": "apps/web/src/components/resume-quality-diagnostics.module.css",
+      "category": "frontend",
+      "reviewMethod": "content-read and production build",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Responsive styling for the accessible resume quality report; content wraps at narrow widths and uses existing design tokens.",
+      "evidence": "Production build and formatting pass locally. Hosted responsive browser check is pending.",
+      "reviewer": "Codex (Stage 04 item 4.11)",
+      "sha256": "e00dd6f8e7f539e603a3363c72f7289668dba16603517771a532d26115a04d7e"
+    },
+    {
+      "path": "apps/web/src/components/resume-quality-diagnostics.tsx",
+      "category": "frontend",
+      "reviewMethod": "content-read and focused tests",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Candidate-facing parser-only resume quality report. Presents extracted character count and skills, work-experience and education detection; states it cannot verify accuracy or completeness and directs candidates to inspect/correct extracted text. No score is produced.",
+      "evidence": "Focused parser/locale tests pass locally. Hosted browser acceptance and independent review are pending.",
+      "reviewer": "Codex (Stage 04 item 4.11)",
+      "sha256": "c4baae3b300c48951497e7f09a5e5cc4f32eaf9e1676cf3787a2142aedd76635"
     },
     {
       "path": "apps/web/src/components/saved-leads.module.css",
@@ -1306,10 +1392,18 @@
           "remediation": "Expose the Applied transition from saved leads and permit tags when the record is saved or archived before the transition; retain the restriction on tag edits after entering application statuses."
         }
       ],
-      "observations": "Read the complete saved-lead editor and save controls. Lead and history queries are owner-scoped; API mutations use CSRF and revision numbers; external links use safe target attributes; application evidence is explicitly candidate-reported. Found and fixed a data-loss path where status changes or evidence recording could omit unsaved tag edits; these mutations now include changed tags and confirmations disclose saving tags. Typecheck and package-scoped ESLint pass. Added a UI regression assertion for preserving tags when setting application evidence; the UI file now type-checks with the project test suite. Fixed S1-F072: the saved lead editor now offers Applied, and the core update policy keys tag-edit permission to the current saved/archived status. Full Chromium, Firefox, and WebKit UI acceptance passed.",
-      "evidence": "Full scripts/tests/check-ui.ts production acceptance on 2026-11-06 passed under Chromium, Firefox, and WebKit.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "40fd54243516b2d64a2265fb7ee2e19e83052960ef5680fe0476c9402b935650"
+      "observations": "Disabled speculative Next.js route prefetch for the empty Saved Jobs action; the other dashboard job links use the same policy.",
+      "evidence": "Stage 01 item 1.04 exact-head CI follow-up on 2026-11-19; Firefox CI exposed a pending /jobs RSC prefetch across route changes.",
+      "reviewer": "Codex (Stage 01 item 1.04 CI follow-up)",
+      "sha256": "343ed69ab39a19024b66b341ae0887216703b97b858bfe104b928bed19113ec0",
+      "history": [
+        {
+          "observations": "Read the complete saved-lead editor and save controls. Lead and history queries are owner-scoped; API mutations use CSRF and revision numbers; external links use safe target attributes; application evidence is explicitly candidate-reported. Found and fixed a data-loss path where status changes or evidence recording could omit unsaved tag edits; these mutations now include changed tags and confirmations disclose saving tags. Typecheck and package-scoped ESLint pass. Added a UI regression assertion for preserving tags when setting application evidence; the UI file now type-checks with the project test suite. Fixed S1-F072: the saved lead editor now offers Applied, and the core update policy keys tag-edit permission to the current saved/archived status. Full Chromium, Firefox, and WebKit UI acceptance passed.",
+          "evidence": "Full scripts/tests/check-ui.ts production acceptance on 2026-11-06 passed under Chromium, Firefox, and WebKit.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "40fd54243516b2d64a2265fb7ee2e19e83052960ef5680fe0476c9402b935650"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/ui-states.module.css",
@@ -1398,26 +1492,78 @@
     {
       "path": "apps/web/src/lib/locale.test.ts",
       "category": "frontend",
-      "reviewMethod": "content-read",
+      "reviewMethod": "content-read; Stage 04 item 4.11 delta reviewed",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete localization tests. They verify the supported locale allowlist, translation presence and distinctness for navigation, notifications, security, sign-in, search, and error categories, plus interpolation values. Focused item 2.06 delta reviewed on the current merge candidate: privacy wording is acknowledgement-only, and the rendered accessible label plus locale assertions include the complete wording. Native Telugu/Hindi review remains outstanding.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes. Current item 2.06 delta inspected; prior exact-head hosted CI run 42486600111 passed on bdc065071a44684be93669d0a3f4bb5af1c70a4b. Current merge candidate still requires exact-head CI.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "ba73e4345193290fe609021a58372b7a02875da4264b972c0f233fd9e4d7db60"
+      "observations": "Reviewed combined current-dev locale coverage with added pagination labels in English, Telugu and Hindi. Local diagnostics do not constitute native-speaker validation.",
+      "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #104 Windows refresh review",
+      "sha256": "f6bc0ce10f267a22aa42339eaebc188be23141265746a1be9448b0b721b274ee",
+      "history": [
+        {
+          "observations": "Read the complete localization tests. They verify the supported locale allowlist, translation presence and distinctness for navigation, notifications, security, sign-in, search, and error categories, plus interpolation values. Focused item 2.06 delta reviewed on the current merge candidate: privacy wording is acknowledgement-only, and the rendered accessible label plus locale assertions include the complete wording. Native Telugu/Hindi review remains outstanding.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes. Current item 2.06 delta inspected; prior exact-head hosted CI run 42486600111 passed on bdc065071a44684be93669d0a3f4bb5af1c70a4b. Current merge candidate still requires exact-head CI.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "ba73e4345193290fe609021a58372b7a02875da4264b972c0f233fd9e4d7db60"
+        },
+        {
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "observations": "Read the complete localization tests. They verify the supported locale allowlist, translation presence and distinctness for navigation, notifications, security, sign-in, search, and error categories, plus interpolation values. Focused item 2.06 delta reviewed on the current merge candidate: privacy wording is acknowledgement-only, and the rendered accessible label plus locale assertions include the complete wording. Native Telugu/Hindi review remains outstanding.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes. Current item 2.06 delta inspected; prior exact-head hosted CI run 42486600111 passed on bdc065071a44684be93669d0a3f4bb5af1c70a4b. Current merge candidate still requires exact-head CI.",
+          "sha256": "ba73e4345193290fe609021a58372b7a02875da4264b972c0f233fd9e4d7db60"
+        },
+        {
+          "observations": "Read the complete localization tests. They verify the supported locale allowlist, translation presence and distinctness for navigation, notifications, security, sign-in, search, and error categories, plus interpolation values. Focused item 2.06 delta reviewed on the current merge candidate: privacy wording is acknowledgement-only, and the rendered accessible label plus locale assertions include the complete wording. Native Telugu/Hindi review remains outstanding. Reviewed the Stage 04 item 4.11 delta; no resume accuracy or completeness claim is made.",
+          "evidence": "Stage 04 item 4.11 working branch; focused tests, typecheck, web lint, formatting, and production build run locally. Exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (Stage 04 item 4.11)",
+          "sha256": "9fbdee268f0d62caa1d16fa13c6a0e480d8ebacde21355e04f3c8871935edc46"
+        },
+        {
+          "observations": "Reviewed locale parity and distinctness for pagination landmarks, previous/next controls, and page labels in English, Telugu, and Hindi.",
+          "evidence": "Node 24 focused pagination and locale tests passed 13/13. Native-speaker translation quality was not independently validated.",
+          "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
+          "sha256": "00496e70886e5e96ec7a2028d5467b4000556c89418d2e48199e056516ba8aed"
+        }
+      ]
     },
     {
       "path": "apps/web/src/lib/locale.ts",
       "category": "frontend",
-      "reviewMethod": "content-and-structural-review",
+      "reviewMethod": "content-and-structural-review; Stage 04 item 4.11 delta reviewed",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the typed en/te/hi message catalogue, locale allowlist, interpolation/error mapping, useSyncExternalStore storage fallback and SSR default. TypeScript enforces matching keys across locale objects, and locale.test.ts covers key groups and interpolation. Native-speaker translation quality was not independently validated; machine-drafted labels remain a release review item. Focused item 2.06 delta reviewed on the current merge candidate: privacy wording is acknowledgement-only, and the rendered accessible label plus locale assertions include the complete wording. Native Telugu/Hindi review remains outstanding.",
-      "evidence": "Locale implementation and representative message groups inspected on codex/stage01-item-101-audit; structural parity is enforced by the full typecheck. Current item 2.06 delta inspected; prior exact-head hosted CI run 42486600111 passed on bdc065071a44684be93669d0a3f4bb5af1c70a4b. Current merge candidate still requires exact-head CI.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "75e45067aee7990decb4433d3c5e5a4499274933e5b65a938e2fb8eaae91ffcc"
+      "observations": "Reviewed current-dev localized messages merged with the added pagination labels; no other labels were replaced.",
+      "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #104 Windows refresh review",
+      "sha256": "80db08daa7ddb2489d6fcef790241c861ab462b95ba9ede04878af3db0ca98b8",
+      "history": [
+        {
+          "observations": "Reviewed the typed en/te/hi message catalogue, locale allowlist, interpolation/error mapping, useSyncExternalStore storage fallback and SSR default. TypeScript enforces matching keys across locale objects, and locale.test.ts covers key groups and interpolation. Native-speaker translation quality was not independently validated; machine-drafted labels remain a release review item. Focused item 2.06 delta reviewed on the current merge candidate: privacy wording is acknowledgement-only, and the rendered accessible label plus locale assertions include the complete wording. Native Telugu/Hindi review remains outstanding.",
+          "evidence": "Locale implementation and representative message groups inspected on codex/stage01-item-101-audit; structural parity is enforced by the full typecheck. Current item 2.06 delta inspected; prior exact-head hosted CI run 42486600111 passed on bdc065071a44684be93669d0a3f4bb5af1c70a4b. Current merge candidate still requires exact-head CI.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "75e45067aee7990decb4433d3c5e5a4499274933e5b65a938e2fb8eaae91ffcc"
+        },
+        {
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "observations": "Reviewed the typed en/te/hi message catalogue, locale allowlist, interpolation/error mapping, useSyncExternalStore storage fallback and SSR default. TypeScript enforces matching keys across locale objects, and locale.test.ts covers key groups and interpolation. Native-speaker translation quality was not independently validated; machine-drafted labels remain a release review item. Focused item 2.06 delta reviewed on the current merge candidate: privacy wording is acknowledgement-only, and the rendered accessible label plus locale assertions include the complete wording. Native Telugu/Hindi review remains outstanding.",
+          "evidence": "Locale implementation and representative message groups inspected on codex/stage01-item-101-audit; structural parity is enforced by the full typecheck. Current item 2.06 delta inspected; prior exact-head hosted CI run 42486600111 passed on bdc065071a44684be93669d0a3f4bb5af1c70a4b. Current merge candidate still requires exact-head CI.",
+          "sha256": "75e45067aee7990decb4433d3c5e5a4499274933e5b65a938e2fb8eaae91ffcc"
+        },
+        {
+          "observations": "Reviewed the typed en/te/hi message catalogue, locale allowlist, interpolation/error mapping, useSyncExternalStore storage fallback and SSR default. TypeScript enforces matching keys across locale objects, and locale.test.ts covers key groups and interpolation. Native-speaker translation quality was not independently validated; machine-drafted labels remain a release review item. Focused item 2.06 delta reviewed on the current merge candidate: privacy wording is acknowledgement-only, and the rendered accessible label plus locale assertions include the complete wording. Native Telugu/Hindi review remains outstanding. Reviewed the Stage 04 item 4.11 delta; no resume accuracy or completeness claim is made.",
+          "evidence": "Stage 04 item 4.11 working branch; focused tests, typecheck, web lint, formatting, and production build run locally. Exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (Stage 04 item 4.11)",
+          "sha256": "6ae2c46e8da5042913708afc49b670fd6c9478c5e6b8f5313525fee75b2969a7"
+        },
+        {
+          "observations": "Reviewed English, Telugu, and Hindi pagination landmark, previous/next controls, and page labels.",
+          "evidence": "Updated for owner item 5.14; locale parity tests passed. Native-speaker review was not performed.",
+          "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
+          "sha256": "ad4f8972e673f661b4bf323edf8d20cf0a2f62d7fd73fe16dde9c9ccbe619692"
+        }
+      ]
     },
     {
       "path": "apps/web/src/lib/next-proxy-headers.test.ts",
@@ -1478,6 +1624,54 @@
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "a078362c2d85b80b462d034580975ebed8cfb40fd32de04105cb10ebbc0a9dbc"
+    },
+    {
+      "path": "apps/web/src/lib/resume-quality.test.ts",
+      "category": "frontend",
+      "reviewMethod": "content-read and focused tests",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Covers empty/missing parser detections, present detections including zero years of experience, and claims-only text without parser evidence.",
+      "evidence": "Focused test run passed. Exact-head hosted CI remains pending.",
+      "reviewer": "Codex (Stage 04 item 4.11)",
+      "sha256": "f85dbdc8711164ee5cdc99558f40288fc32dbbc7ebd2457f01835047d241be22"
+    },
+    {
+      "path": "apps/web/src/lib/resume-quality.ts",
+      "category": "frontend",
+      "reviewMethod": "content-read and focused tests",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Pure parser-output assessment reports extracted character count and presence/absence of skills, experience, and education detections; it does not infer correctness or produce a quality score.",
+      "evidence": "Focused resume-quality tests pass locally. Exact-head hosted CI and independent review remain pending.",
+      "reviewer": "Codex (Stage 04 item 4.11)",
+      "sha256": "92bfd391f3ab40c6056708fe4b6f748d0b26a47bdaf3753379aeb870d96f81d2"
+    },
+    {
+      "path": "apps/web/src/lib/search-pagination.test.ts",
+      "category": "tests",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Reviewed stable page windows, range boundaries, empty results, clamping, invalid page sizes, and non-finite requested-page fallback.",
+      "evidence": "Node 24 focused pagination and locale tests passed 13/13.",
+      "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
+      "sha256": "9d42bfbfb54c71c2cc0d0edf6e508140ab6db84de2d4b8e584b23f277ea8de0b"
+    },
+    {
+      "path": "apps/web/src/lib/search-pagination.ts",
+      "category": "frontend",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Reviewed positive integer page-size validation, bounded page slicing and range metadata, and safe fallback for non-finite requested page values.",
+      "evidence": "Node 24 focused pagination tests passed 4/4.",
+      "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
+      "sha256": "14a08976fa8b62fa2545d2fb8f03f1e26683ae9eb7caf7a754103d5482f41799"
     },
     {
       "path": "apps/web/src/lib/session.test.ts",
@@ -1808,12 +2002,19 @@
           "status": "fixed",
           "summary": "The data model described migration numbers 0020-0026 that are absent from the active Drizzle journal.",
           "remediation": "Replaced the historical branch references with the active 0000-0003 migration sequence and each migration purpose."
+        },
+        {
+          "id": "S1-F076",
+          "severity": "low",
+          "status": "fixed",
+          "summary": "The data model stated six active migrations while listing seven journal entries.",
+          "remediation": "Corrected the active migration count to seven and verified it against the Drizzle journal and SQL files."
         }
       ],
-      "observations": "Reviewed group counter table, counter backfill, latest-parsed continuation and no-reuse semantics.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
-      "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
-      "sha256": "63294de61a5fafe40af7f3a6f8667d1750c70a9df636bf1fe7c3c2e7e0b163db"
+      "observations": "Read the complete data-model document. Confirmed the active journal and SQL directory each contain seven migrations, corrected the stated count, and found no other mismatch in the migration summary.",
+      "evidence": "Reviewed on codex/stage01-item104-drizzle-doc-count; cross-checked migrations/meta/_journal.json and all seven migration SQL files. Stage 01 item 1.04 documentation follow-up.",
+      "reviewer": "Codex (Stage 01 item 1.04 follow-up)",
+      "sha256": "f65e1e94d62fb64d0ade80be8cbe02cf01e1fb320ba8d89acceb8c95abb51c7e"
     },
     {
       "path": "docs/FOUNDATIONS.md",
@@ -1888,10 +2089,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Updated owner item 5.13 evidence and gaps for generation/failure-revision guards, 56/56 focused tests, and pending new exact-head CI/review.",
-      "evidence": "Updated owner item 5.13 evidence and gaps for generation/failure-revision guards, 56/56 focused tests, and pending new exact-head CI/review.",
-      "reviewer": "Codex (CareerScope owner item 5.13 review)",
-      "sha256": "c1da30afc49df98eff48043d4cf1a3308261e8405c0a8d3e1acd31c28760c50d",
+      "observations": "Preserved existing current dev entries and added only partial item 5.12 offline evidence; the compatibility adapter remains disabled.",
+      "evidence": "Reviewed the combined PR #140 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #140 Windows refresh review",
+      "sha256": "bd73272a7cd14f71cdef7c8d5dd92343cd1734b68b832853a0e8d921189c51fb",
       "history": [
         {
           "reviewer": "Codex (owner Stage 02 item 2.10)",
@@ -2012,6 +2213,60 @@
           "sha256": "da3b553a8b588deb6952f61cd3f2440c5810c59a294fbda85f29215eb4539433",
           "observations": "Reviewed Stage 05 items 5.08 and 5.09 evidence and gaps; both remain partial and no external source acceptance is claimed.",
           "evidence": "Node 24 Docker: normalize.test.ts 73/73; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending."
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.13 review)",
+          "observations": "Updated owner item 5.13 evidence and gaps for generation/failure-revision guards, 56/56 focused tests, and pending new exact-head CI/review.",
+          "evidence": "Updated owner item 5.13 evidence and gaps for generation/failure-revision guards, 56/56 focused tests, and pending new exact-head CI/review.",
+          "sha256": "c1da30afc49df98eff48043d4cf1a3308261e8405c0a8d3e1acd31c28760c50d"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
+          "observations": "Updated Stage 05 items 5.13 and 5.14 with exact merge/CI evidence and explicit remaining gaps; 5.14 remains partial.",
+          "evidence": "Node 24 Prettier check and owner roadmap traceability check passed.",
+          "sha256": "4de1ff438b9ee73abb5a3fb4d512c38d4f50c46f048acbcc35355b7bb9bece3c"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
+          "observations": "Updated item 5.14 evidence and remaining gaps after reviewing implementation scope, local test outcomes, audit integrity, and roadmap traceability. Status remains partial pending hosted browser CI and owner clarification of acceptance beyond the checklist title.",
+          "evidence": "Reviewed documentation delta for CareerScope owner item 5.14. Node 24 focused tests passed 13/13; full typecheck, audit integrity, and 328-item/22-stage traceability passed. Full local unit suite had five existing subprocess timeouts; hosted browser CI remains pending.",
+          "sha256": "274c718469c5e6f7f6b86d73f62acd344d66907ec069f8affe2141c7f3cf61df"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
+          "observations": "Updated item 5.14 evidence after reviewing the exact-head hosted CI failure and deterministic test correction. Status remains partial pending a passing hosted browser run and scope confirmation.",
+          "evidence": "Node 24 focused pagination/locale tests passed 13/13; full typecheck passed with 98 canonical test files; prior run 43995234077 passed Quality, integration and image jobs but failed browser coverage at run selection. Corrected exact-run fixture is pending hosted CI.",
+          "sha256": "34553a98780c43b1e005bbf5ade7d2155e3eda4f9fb0a594ebe4ce8d0a3ffcf1"
+        },
+        {
+          "observations": "Updated item 5.14 evidence to describe run-change pagination reset and the latest hosted browser result. Status remains partial pending passing exact-head browser CI and owner scope confirmation.",
+          "evidence": "Node 24 focused pagination/locale tests passed 13/13; full typecheck passed for 98 canonical test files; run 44480476991 passed Quality, integration and image jobs but browser coverage failed on an incorrect page-retention expectation. Corrected behavior and tests are pending CI.",
+          "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
+          "sha256": "306e6c6e89c81d308ef444636f0ab1c0274b66471532110e94f2443316eb39c2"
+        },
+        {
+          "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
+          "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
+          "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
+          "sha256": "d234d305764639034b66df21b5904ea85d94ac27e0721b8be7734728a7bf57c0"
+        },
+        {
+          "observations": "Updated item 5.14 evidence to describe run-change pagination reset and the latest hosted browser result. Status remains partial pending passing exact-head browser CI and owner scope confirmation. Updated after exact-head review and CI for Stage 05 item 5.14; item remains partial because provider-page continuation scope is unspecified and unimplemented.",
+          "evidence": "Documentation updated after successful exact-head run 44481976858 on SHA 522092825650da7aefa42e655b9d1f04e7f23c41 and independent approval. Pagination remains limited to collected results; no provider-page fetching is claimed.",
+          "reviewer": "Codex (Stage 05 item 5.14 CI closeout)",
+          "sha256": "66b8ce3990f9c0e416de415c949925375cf757d06665904a9270a2fb01f6438a"
+        },
+        {
+          "observations": "Preserved existing current dev entries and added only partial item 5.14 evidence and limitations; no provider pagination is implemented.",
+          "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #104 Windows refresh review",
+          "sha256": "1b6f1a8ebd426472dbd7031dece8c666b1f2b06c0eaf054310b374334c810791"
+        },
+        {
+          "observations": "Updated owner item 5.13 evidence and gaps for generation/failure-revision guards, 56/56 focused tests, and pending new exact-head CI/review.",
+          "evidence": "Updated owner item 5.13 evidence and gaps for generation/failure-revision guards, 56/56 focused tests, and pending new exact-head CI/review. Previous reviewed SHA-256: c1da30afc49df98eff48043d4cf1a3308261e8405c0a8d3e1acd31c28760c50d. Stage 5.12 focused review: Distinguishes the compatibility feed expiration boundary from closure evidence for launch sources.",
+          "reviewer": "Codex (CareerScope owner item 5.13 review)",
+          "sha256": "cb008363730b15022dcc9fd31af1ef89747a5bde27a218f808c83ae92d3990e2"
         }
       ]
     },
@@ -2086,10 +2341,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review.",
-      "evidence": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review.",
-      "reviewer": "Codex (CareerScope owner item 5.13 review)",
-      "sha256": "e878a870fc401f347557e5e9045aec73e85e155f55dc79b5013345420b6a45dd",
+      "observations": "Preserved current dev progress and recorded a purely offline Himalayas result with the primary listing cutoff reference. Expiry does not establish employer closure. Status remains partial.",
+      "evidence": "Reviewed the combined PR #140 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #140 Windows refresh review",
+      "sha256": "91495e1865b45991ec2d517ddb1b5fdae4a55f306770731459b97dc9be7841a0",
       "history": [
         {
           "observations": "Reviewed corrected browser evidence and partial status; prior exact-head findings and remaining gates are stated accurately.",
@@ -2228,6 +2483,126 @@
           "sha256": "9dcdfecb8ac4591ecf0fc959813bbd5bb6f74411ddd3c2c0374fc03bd52208b4",
           "observations": "Reviewed Stage 05 item 5.08 and 5.09 status, focused test/build evidence, and remaining adapter-mapping and false-merge limitations.",
           "evidence": "Node 24 Docker: normalize.test.ts 73/73; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending."
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.13 review)",
+          "observations": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review.",
+          "evidence": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review.",
+          "sha256": "e878a870fc401f347557e5e9045aec73e85e155f55dc79b5013345420b6a45dd"
+        },
+        {
+          "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
+          "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
+          "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
+          "sha256": "b0e6fb73c4a09b60dea3580d653ebecd5602d240f54554b7e2166f475a455734"
+        },
+        {
+          "observations": "Reviewed the owner item 2.11 progress paragraph. It records existing evidence, preserves partial status, and explicitly identifies the missing owner acceptance criteria.",
+          "evidence": "Focused documentation review for owner item 2.11; exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (CareerScope Stage 02 item 2.11 audit refresh)",
+          "sha256": "6b95f231c487dc57309f332f5d57a766289bb38aee720da84a878f465fe9c71c"
+        },
+        {
+          "observations": "Recorded exact-head approval, merge to dev, and successful post-merge verification for owner item 4.07; currentStatus verified and sourceStatus Partial preserved.",
+          "evidence": "ChatGPT approved PR #82 head 8b8d1f0ae3ec57c1a4db9e83233297704d63375d; exact-head run 43246817636 passed all three required jobs. PR merged as 39278d0a88acaa31458c028bca38e1411001b925; post-merge run 43249523028 passed Quality gates and Services/integration/browser, image job skipped on push. Prior record retained in history.",
+          "reviewer": "Codex (Stage 04 item 4.07 closeout)",
+          "sha256": "102ee77f92d7a0abf3d728024ce1dd4e5db91a514737d4d96eaea83a36026322"
+        },
+        {
+          "observations": "Recorded exact-head approval, merge to dev, and successful post-merge verification for owner item 4.07; currentStatus verified and sourceStatus Partial preserved. Reviewed the Stage 04 item 4.11 delta; no resume accuracy or completeness claim is made.",
+          "evidence": "Stage 04 item 4.11 working branch; focused tests, typecheck, web lint, formatting, and production build run locally. Exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (Stage 04 item 4.11)",
+          "sha256": "f4f3c2a232e72e13e393ee4d016c440697577491afcfa378032bd76f94c9c2a6"
+        },
+        {
+          "observations": "Recorded exact-head approval, merge to dev, and successful post-merge verification for owner item 4.07; currentStatus verified and sourceStatus Partial preserved. Reviewed the Stage 04 item 4.11 delta; no resume accuracy or completeness claim is made. Updated the Stage 04 item 4.11 record with exact-head hosted CI and prior independent review status while keeping native-language and merge gates open.",
+          "evidence": "Stage 04 item 4.11 follow-up on exact implementation SHA 7703e735265645a5321ff4207851fcde20893002; run 43292301601 required jobs passed; final owner-designated ChatGPT review pending.",
+          "reviewer": "Codex (Stage 04 item 4.11 exact-CI follow-up)",
+          "sha256": "72bf1c1a7063211b022dbd1a02ec6743ba9ad8df325e3cb5e70a111889ba649f"
+        },
+        {
+          "observations": "Updated item 4.11 evidence to the final reviewed PR head, successful exact-head CI run 43305195451, resolved request-settlement scope, and final independent review while preserving partial status pending merge/post-merge verification.",
+          "evidence": "Compared the documentation diff against PR #85 SHA 796cbc68e006978c5bbefe15fd8f823f4fd9e296 and hosted run 43305195451. Traceability and complete file-audit checks passed after the update.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head closeout)",
+          "sha256": "9301f0e8d0eb42ea95f663a93d779436f3a16abfa5ca51167a69c689bf83b8a4"
+        },
+        {
+          "observations": "Updated item 4.11 progress/test/traceability evidence to the final PR head, exact-head CI success and final independent review. Kept currentStatus partial and documented merge/post-merge verification as the remaining gate. Translation and skipped-check limitations remain explicit.",
+          "evidence": "PR #85 exact head 796cbc68e006978c5bbefe15fd8f823f4fd9e296; GitHub Actions run 43305195451 passed all three required jobs, and the independent reviewer gave final approval. Item remains partial pending merge to dev and post-merge verification.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head closeout)",
+          "sha256": "e2912c498c43639ab09da0f6a7422b755077c95937f1c04099c7c9a03b72b263"
+        },
+        {
+          "observations": "Reconciled Stage 04 progress after PR #90 closeout and PR #85 current-dev synchronization. PR #85 prior CI/review remain tied to their recorded SHAs; current synchronized head needs new exact-head CI/review.",
+          "evidence": "PR #90 post-merge run 43352484181; current dev base 8d109aec7e25a9f106be07a36feca2f13da357b0.",
+          "reviewer": "Codex (Stage 04 item 4.11 dev synchronization review)",
+          "sha256": "6a77fe403b7dc68f893ade079f4b20491bd64a628d9090e632739cb53e5b5dd9"
+        },
+        {
+          "observations": "Corrected the historical item 4.11 paragraph to distinguish its earlier 41/328 checkpoint from the current 42/328 inventory after item 4.10 closeout; current PR #85 synchronization still needs exact-head validation.",
+          "evidence": "Current dev base 8d109aec7e25a9f106be07a36feca2f13da357b0; item 4.10 merge f11c50714f1840f43263010257e617b0294ce733.",
+          "reviewer": "Codex (Stage 04 item 4.11 dev synchronization review)",
+          "sha256": "95f57f4592d11fb5fc3c6fe240911481d86891a5f6b7f9d67f85b653b79b047f"
+        },
+        {
+          "observations": "Reconciled the existing dev evidence and the reviewed owner item 2.11 regression. The new-device notice item remains partial; no delivery or real-device identity is claimed.",
+          "evidence": "Verified both source histories and reviewed the combined documentation diff when refreshing PR #113 over dev 0547a34. Fresh exact-head hosted CI is pending.",
+          "reviewer": "Dot (CareerScope PR #113 conflict review)",
+          "sha256": "79b370f9dec46a53e7171fccdbd239e50b1a4696b744a82a4f9bc7a2d93b5123"
+        },
+        {
+          "observations": "Recorded PR #85 synchronized-head CI success and the reviewer-identified audit-history regression; corrected-head CI and review remain pending.",
+          "evidence": "PR #85 head 93fd84073d78ce2d95d596024f33151250cfc064; run 43359979550; review required restoration of original 4.10 audit records.",
+          "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
+          "sha256": "95f57f4592d11fb5fc3c6fe240911481d86891a5f6b7f9d67f85b653b79b047f"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
+          "observations": "Recorded final approved and merged evidence for 5.13 and bounded client-pagination evidence and gaps for 5.14.",
+          "evidence": "Node 24 Prettier check and owner roadmap traceability check passed.",
+          "sha256": "b019aa851311b81dd60aaab9c788431f346a090d822d0439b18f3b0b683340cb"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
+          "observations": "Updated item 5.14 progress with current Node 24 focused tests, typecheck, lint, traceability, audit results, Docker full-suite timeout failures, and hosted browser/acceptance gaps. Status remains partial.",
+          "evidence": "Reviewed documentation delta for CareerScope owner item 5.14. Node 24 focused tests passed 13/13; full typecheck, audit integrity, and 328-item/22-stage traceability passed. Full local unit suite had five existing subprocess timeouts; hosted browser CI remains pending.",
+          "sha256": "0e0a32da57fc7f844d64ba8901e8faf7ee9c20a256da97c3fd25577de007aede"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
+          "observations": "Updated item 5.14 evidence after reviewing the exact-head hosted CI failure and deterministic test correction. Status remains partial pending a passing hosted browser run and scope confirmation.",
+          "evidence": "Node 24 focused pagination/locale tests passed 13/13; full typecheck passed with 98 canonical test files; prior run 43995234077 passed Quality, integration and image jobs but failed browser coverage at run selection. Corrected exact-run fixture is pending hosted CI.",
+          "sha256": "53ede32e0254bfe7075bcdc38059885e38c669b99ea328756b4e3abe5e9a4495"
+        },
+        {
+          "observations": "Updated item 5.14 evidence to describe run-change pagination reset and the latest hosted browser result. Status remains partial pending passing exact-head browser CI and owner scope confirmation.",
+          "evidence": "Node 24 focused pagination/locale tests passed 13/13; full typecheck passed for 98 canonical test files; run 44480476991 passed Quality, integration and image jobs but browser coverage failed on an incorrect page-retention expectation. Corrected behavior and tests are pending CI.",
+          "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
+          "sha256": "34396ad1bad2e747ecc5eb48f4b0748da382114215cfb7d64876e9125ff1e9b9"
+        },
+        {
+          "observations": "Retained current-dev status history; documented the historical nature of #85 approvals, the narrower Firefox test predicate and partial-only status.",
+          "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #85 Windows refresh review",
+          "sha256": "b575a9c65d04bdf51532497d977c81d047bca3d2befc28e9bf14fd622c7c18da"
+        },
+        {
+          "observations": "Updated item 5.14 evidence to describe run-change pagination reset and the latest hosted browser result. Status remains partial pending passing exact-head browser CI and owner scope confirmation. Updated after exact-head review and CI for Stage 05 item 5.14; item remains partial because provider-page continuation scope is unspecified and unimplemented.",
+          "evidence": "Documentation updated after successful exact-head run 44481976858 on SHA 522092825650da7aefa42e655b9d1f04e7f23c41 and independent approval. Pagination remains limited to collected results; no provider-page fetching is claimed.",
+          "reviewer": "Codex (Stage 05 item 5.14 CI closeout)",
+          "sha256": "3d51b0d80866038c4c678d8768e6131f82d89feeab7ce0408c4c3970cf74593b"
+        },
+        {
+          "observations": "Preserved current dev progress and recorded bounded client-only pagination, selection reset and exact-gate requirements without promoting owner status.",
+          "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #104 Windows refresh review",
+          "sha256": "064655dd8bdfde2ffc316dda87dbfa943cbd5c782a2bb43bad4f692502de2efc"
+        },
+        {
+          "observations": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review.",
+          "evidence": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review. Previous reviewed SHA-256: e878a870fc401f347557e5e9045aec73e85e155f55dc79b5013345420b6a45dd. Stage 5.12 focused review: Records the offline expiration boundary evidence and the production eligibility limit.",
+          "reviewer": "Codex (CareerScope owner item 5.13 review)",
+          "sha256": "98c2313d50a80b80d2b176422e07621dcb3e10298d47b005b4aed1fa31f84cda"
         }
       ]
     },
@@ -2271,9 +2646,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Reviewed current security guidance; records zero current npm audit findings and explains the closed minimatch classification using the publisher affected range.",
-      "evidence": "Current content inspected and updated for owner Stage 01 item 1.10 on codex/stage01-item-110-critical-debt; SHA-256 records the reviewed bytes.",
+      "evidence": "Current content inspected and updated for owner Stage 01 item 1.10 on codex/stage01-item-110-critical-debt; SHA-256 records the reviewed bytes. Prior review SHA-256: 75b6fc256d37e88dbb3be0f2fbc4f4e3b6bb9a7e6d12dcfe7a8091f79967b858. Reviewed the focused December security dependency change and associated coverage.",
       "reviewer": "Codex (owner Stage 01 item 1.10)",
-      "sha256": "75b6fc256d37e88dbb3be0f2fbc4f4e3b6bb9a7e6d12dcfe7a8091f79967b858"
+      "sha256": "3f42354148c50295a8731fd3f90b9fba1a4b31bc51808b92a5775bd193ea5ee0"
     },
     {
       "path": "docs/TEST-MATRIX.md",
@@ -2282,10 +2657,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Updated item 5.13 regression coverage to 56/56, including stale completion and concurrent failure cases.",
-      "evidence": "Updated item 5.13 regression coverage to 56/56, including stale completion and concurrent failure cases.",
-      "reviewer": "Codex (CareerScope owner item 5.13 review)",
-      "sha256": "bc2dcbe130ca060969ea27f2b5e73f258b37a8b44a831a99a8ff810d9f8fc2b4",
+      "observations": "Reviewed Stage 04 evidence reconciliation: distinguished historical exact-head evidence and cancelled post-merge CI, separated PDF processing from verified resume deletion, and retained the partial checklist states.",
+      "evidence": "CareerScope PR #81 documentation refresh; inspected GitHub Actions runs 43014116720, 43033261565 and 43015662683, source fixtures and canonical item 4.10. SHA-256 records reviewed bytes.",
+      "reviewer": "Codex (PR #81 historical evidence reconciliation)",
+      "sha256": "b69ce4ecdb89ac94a662eddeb3da133e1aa5bd3ae23b06aac21760d94bf1cff9",
       "history": [
         {
           "observations": "Reviewed 4.07 migration and lifecycle/concurrency/browser regression mapping; hosted CI and review remain pending.",
@@ -2412,6 +2787,126 @@
           "sha256": "d08de3ad68f62e21c10744dc048c1e91a6c2f831382d1e8efe31b8ee32ab3b4d",
           "observations": "Reviewed item-specific Stage 05 normalization and deduplication test evidence and exact-head gates.",
           "evidence": "Node 24 Docker: normalize.test.ts 73/73; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending."
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.13 review)",
+          "observations": "Updated item 5.13 regression coverage to 56/56, including stale completion and concurrent failure cases.",
+          "evidence": "Updated item 5.13 regression coverage to 56/56, including stale completion and concurrent failure cases.",
+          "sha256": "bc2dcbe130ca060969ea27f2b5e73f258b37a8b44a831a99a8ff810d9f8fc2b4"
+        },
+        {
+          "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
+          "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
+          "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
+          "sha256": "c00d4e347597403f833eee6076a5eaedfa6b475d4c80abecb0b3a3607d930c31"
+        },
+        {
+          "observations": "Reviewed the canonical Owner 2.11 test-matrix row and preserved the current dev rows for other owner items while adding the new route regression reference.",
+          "evidence": "Focused table review; the new PostgreSQL integration assertions are awaiting exact-head CI.",
+          "reviewer": "Codex (CareerScope Stage 02 item 2.11 audit refresh)",
+          "sha256": "f82f47b82643bc5ef69f440d3c5e5c0b559105424f88a16a3301d73e352f23c7"
+        },
+        {
+          "observations": "Recorded exact-head approval, merge to dev, and successful post-merge verification for owner item 4.07; currentStatus verified and sourceStatus Partial preserved.",
+          "evidence": "ChatGPT approved PR #82 head 8b8d1f0ae3ec57c1a4db9e83233297704d63375d; exact-head run 43246817636 passed all three required jobs. PR merged as 39278d0a88acaa31458c028bca38e1411001b925; post-merge run 43249523028 passed Quality gates and Services/integration/browser, image job skipped on push. Prior record retained in history.",
+          "reviewer": "Codex (Stage 04 item 4.07 closeout)",
+          "sha256": "4a83d02f88d60394b7fea55bec23fdeea68c2bbc8a1a9542934867f6642b2894"
+        },
+        {
+          "observations": "Recorded exact-head approval, merge to dev, and successful post-merge verification for owner item 4.07; currentStatus verified and sourceStatus Partial preserved. Reviewed the Stage 04 item 4.11 delta; no resume accuracy or completeness claim is made.",
+          "evidence": "Stage 04 item 4.11 working branch; focused tests, typecheck, web lint, formatting, and production build run locally. Exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (Stage 04 item 4.11)",
+          "sha256": "af0180d4eaa81cbd26750f9e30d4bf18ed9beadcb13392d174bf452aba63ccf5"
+        },
+        {
+          "observations": "Recorded exact-head approval, merge to dev, and successful post-merge verification for owner item 4.07; currentStatus verified and sourceStatus Partial preserved. Reviewed the Stage 04 item 4.11 delta; no resume accuracy or completeness claim is made. Updated the Stage 04 item 4.11 record with exact-head hosted CI and prior independent review status while keeping native-language and merge gates open.",
+          "evidence": "Stage 04 item 4.11 follow-up on exact implementation SHA 7703e735265645a5321ff4207851fcde20893002; run 43292301601 required jobs passed; final owner-designated ChatGPT review pending.",
+          "reviewer": "Codex (Stage 04 item 4.11 exact-CI follow-up)",
+          "sha256": "4ebf500cb71fc97dff2d10951d4a7899815a972992f725569b2afdb8f94cda73"
+        },
+        {
+          "observations": "Updated item 4.11 evidence to the final reviewed PR head, successful exact-head CI run 43305195451, resolved request-settlement scope, and final independent review while preserving partial status pending merge/post-merge verification.",
+          "evidence": "Compared the documentation diff against PR #85 SHA 796cbc68e006978c5bbefe15fd8f823f4fd9e296 and hosted run 43305195451. Traceability and complete file-audit checks passed after the update.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head closeout)",
+          "sha256": "b36ac0f35a2de1ddfc6a81224746c9705cd206d05772944d79b030e1798762f8"
+        },
+        {
+          "observations": "Updated item 4.11 progress/test/traceability evidence to the final PR head, exact-head CI success and final independent review. Kept currentStatus partial and documented merge/post-merge verification as the remaining gate. Translation and skipped-check limitations remain explicit.",
+          "evidence": "PR #85 exact head 796cbc68e006978c5bbefe15fd8f823f4fd9e296; GitHub Actions run 43305195451 passed all three required jobs, and the independent reviewer gave final approval. Item remains partial pending merge to dev and post-merge verification.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head closeout)",
+          "sha256": "a0787f7c1df9f969d3949bff79a09ee7e0f1daf7f18176aaad7df8224a2a9ecd"
+        },
+        {
+          "observations": "Updated Stage 04 rows 4.08 through 4.11 against current PR and dev evidence: 4.08/4.09/4.11 remain partial, and 4.10 remains verified after merge and post-merge checks.",
+          "evidence": "PR #83 head b98d88a5c0ec789265ae8a918e362ee2d54b4b0e CI 43357944430; PR #89 head c190b95402b296edb2b2f3135a1fcfe94276072a; PR #90 merge f11c50714f1840f43263010257e617b0294ce733; PR #85 synchronization base 8d109aec7e25a9f106be07a36feca2f13da357b0.",
+          "reviewer": "Codex (Stage 04 item 4.11 dev synchronization review)",
+          "sha256": "4cf5d27b13ba7ea67f27e345260dbe743f6f92aa4f01e1ee7285683b89c1337d"
+        },
+        {
+          "observations": "Reconciled the existing dev evidence and the reviewed owner item 2.11 regression. The new-device notice item remains partial; no delivery or real-device identity is claimed.",
+          "evidence": "Verified both source histories and reviewed the combined documentation diff when refreshing PR #113 over dev 0547a34. Fresh exact-head hosted CI is pending.",
+          "reviewer": "Dot (CareerScope PR #113 conflict review)",
+          "sha256": "45bef8718aa938df7c9d2875213c0a14867db4981edc9b8c53496116514b1fb6"
+        },
+        {
+          "observations": "Updated item 4.11 evidence to record run 43359979550 success and the audit-history correction required by exact-head review; item remains partial.",
+          "evidence": "PR #85 head 93fd84073d78ce2d95d596024f33151250cfc064; corrected-head CI/review pending.",
+          "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
+          "sha256": "95c2b935ddec32e8a7d22a349c5a99c0c38645c1cc1bf4fd03e57fb9334426a6"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
+          "observations": "Recorded pagination/locale tests, UI multi-page browser regression, typecheck/lint/build, and exact 5.13 CI results; 5.14 exact-head browser run remains pending.",
+          "evidence": "Node 24 focused tests passed 11/11; web typecheck, full lint and core build passed.",
+          "sha256": "ec40486750e62add6fecfbc1e4c60a1ba0a3082ec0a5a0efdcc8cb95325024b9"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
+          "observations": "Updated item 5.14 test evidence, including focused test count, complete typecheck, lint warnings, full-suite subprocess timeouts, traceability, audit, and pending browser CI.",
+          "evidence": "Reviewed documentation delta for CareerScope owner item 5.14. Node 24 focused tests passed 13/13; full typecheck, audit integrity, and 328-item/22-stage traceability passed. Full local unit suite had five existing subprocess timeouts; hosted browser CI remains pending.",
+          "sha256": "c7a6e608f22eb0d015dce0ae98375aebfdaec8c136b038e39d84763d0c11e71b"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
+          "observations": "Updated item 5.14 evidence after reviewing the exact-head hosted CI failure and deterministic test correction. Status remains partial pending a passing hosted browser run and scope confirmation.",
+          "evidence": "Node 24 focused pagination/locale tests passed 13/13; full typecheck passed with 98 canonical test files; prior run 43995234077 passed Quality, integration and image jobs but failed browser coverage at run selection. Corrected exact-run fixture is pending hosted CI.",
+          "sha256": "32700769477d95d10582ddb4847593960f44eb156f901b421576c83dd34dd93a"
+        },
+        {
+          "observations": "Updated item 5.14 evidence to describe run-change pagination reset and the latest hosted browser result. Status remains partial pending passing exact-head browser CI and owner scope confirmation.",
+          "evidence": "Node 24 focused pagination/locale tests passed 13/13; full typecheck passed for 98 canonical test files; run 44480476991 passed Quality, integration and image jobs but browser coverage failed on an incorrect page-retention expectation. Corrected behavior and tests are pending CI.",
+          "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
+          "sha256": "0f28d81c1d130437da9d7a130a1d2eb1c592639112774302d1192f0bc4a503c0"
+        },
+        {
+          "observations": "Preserved current dev evidence for items 4.08 through 4.10 and added item 4.11 parser output checks, current Firefox restriction and fresh-gate requirement.",
+          "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #85 Windows refresh review",
+          "sha256": "c927c47ed5a8a66f81f6b0bb1dafc844bea954f5bb5f500f7288ca1c95713cc1"
+        },
+        {
+          "observations": "Updated item 5.14 evidence to describe run-change pagination reset and the latest hosted browser result. Status remains partial pending passing exact-head browser CI and owner scope confirmation. Updated after exact-head review and CI for Stage 05 item 5.14; item remains partial because provider-page continuation scope is unspecified and unimplemented.",
+          "evidence": "Documentation updated after successful exact-head run 44481976858 on SHA 522092825650da7aefa42e655b9d1f04e7f23c41 and independent approval. Pagination remains limited to collected results; no provider-page fetching is claimed.",
+          "reviewer": "Codex (Stage 05 item 5.14 CI closeout)",
+          "sha256": "2eb6b4fc2649f4061b2e5643c4be2353f13708f5a9d6b9c3db75f0a404256f24"
+        },
+        {
+          "observations": "Preserved current dev test history and added bounded item 5.14 test coverage for isolated runs, browser history and keyboard boundaries.",
+          "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #104 Windows refresh review",
+          "sha256": "26aa953a0ec9e4c53de1e80ed64b5474b2ffd0fbf78c6f4c6b08b28fdd490c75"
+        },
+        {
+          "observations": "Updated item 5.13 regression coverage to 56/56, including stale completion and concurrent failure cases.",
+          "evidence": "Updated item 5.13 regression coverage to 56/56, including stale completion and concurrent failure cases. Previous reviewed SHA-256: bc2dcbe130ca060969ea27f2b5e73f258b37a8b44a831a99a8ff810d9f8fc2b4. Stage 5.12 focused review: Traces the offline provider-search regression alongside market and worker checks.",
+          "reviewer": "Codex (CareerScope owner item 5.13 review)",
+          "sha256": "4c7e7a784160aabc49a98304ad83b56888186913613eb13c502c6b420d0f1f62"
+        },
+        {
+          "observations": "Preserved current dev test history and recorded item 5.12 offline cutoff and malformed-value coverage, distinct from stale signals or employer closure.",
+          "evidence": "Reviewed the combined PR #140 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #140 Windows refresh review",
+          "sha256": "031c7e8da52f03a3e7bb086cb07797827a2cb3fb974b9562e3e18fee4f6808fa"
         }
       ]
     },
@@ -2490,10 +2985,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Records PostgreSQL/Drizzle architecture scope, verified constraints and migration guarantees, test evidence, review limits, and disposition.",
-      "evidence": "Owner Stage 01 checklist item 1.04 review, based on dev 3aabf663; manifest SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (owner Stage 01 item 1.04)",
-      "sha256": "a9c29205e7444d3dde8b28733adfb8fdf3cc55eeba292f96146422175a879834"
+      "observations": "Reviewed the historical architecture assessment and added a dated current-journal follow-up. Confirmed active migrations 0000-0006 and matched the journal to SQL files.",
+      "evidence": "Stage 01 item 1.04 follow-up on 2026-11-19; current journal and SQL directory each contain seven migrations; migration tests and CI gate are identified in the review.",
+      "reviewer": "Codex (Stage 01 item 1.04 follow-up)",
+      "sha256": "46a5bec69ff012635b639f0f16738ddc970383019bc4850e9b2143ffc4c40ae0"
     },
     {
       "path": "docs/architecture/DESIGN-SYSTEM.md",
@@ -2526,10 +3021,24 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Corrects transport/test index and records owner prompt item 1.06 verification, test coverage, CI evidence and Node-version limitation.",
-      "evidence": "Owner roadmap Stage 01 item 1.06 review on dev merge d74a7fb994f9ff65e551c82c260fb0a956969e22; manifest SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (owner Stage 01 item 1.06)",
-      "sha256": "70abaee0b92140d0ae1b92bb0c93503cf9c2eab79837d3819c2093923a8dfcee"
+      "observations": "Verified historical push provenance from the archived exact CI job and named outbox cases; distinguished skipped image work and production limits.",
+      "evidence": "Reviewed the combined PR #109 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #109 Windows refresh review",
+      "sha256": "f013bd77fb2929afe9c638f8786cd8fb5adb4efa265cecd95a120d8a63b8b06f",
+      "history": [
+        {
+          "observations": "Corrects transport/test index and records owner prompt item 1.06 verification, test coverage, CI evidence and Node-version limitation.",
+          "evidence": "Owner roadmap Stage 01 item 1.06 review on dev merge d74a7fb994f9ff65e551c82c260fb0a956969e22.",
+          "reviewer": "Codex (owner Stage 01 item 1.06)",
+          "sha256": "70abaee0b92140d0ae1b92bb0c93503cf9c2eab79837d3819c2093923a8dfcee"
+        },
+        {
+          "observations": "Documents transactional outbox guarantees and item 1.06 verification. Current dev evidence distinguishes the historical Node 22 local review from exact-current Node 24 hosted Quality and Services/integration/browser CI; the dev push skipped the production image build. No production load, deployment, or backup behavior is claimed.",
+          "evidence": "Historical item 1.06 review on dev merge d74a7fb994f9ff65e551c82c260fb0a956969e22; current dev SHA fad57ea3253024983f29183acefaee59328d0d01, Actions run 43957299898. Manifest SHA-256 records current reviewed bytes.",
+          "reviewer": "Codex (owner Stage 01 item 1.06 evidence refresh)",
+          "sha256": "78630c3fc75883ceaa602cd26b521dc326e37953883dec6370908e96b25c08b8"
+        }
+      ]
     },
     {
       "path": "docs/architecture/REDIS-WORKERS-REVIEW.md",
@@ -2550,10 +3059,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the accepted low-priority follow-ups and S1-F014 risk; current text distinguishes these from completed Stage 01 gates.",
-      "evidence": "Content reviewed and aligned to Stage 01 closeout on codex/stage01-closeout-acceptance; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 closeout)",
-      "sha256": "1733c894b0444d460a59cae2e9e5f8b97f95b080c4f566bc12732d5a11acb728"
+      "observations": "Reviewed archived Stage 01 snapshot and CI evidence, explicitly recording dependency thresholds, skipped checks, and remaining low-priority debt.",
+      "evidence": "Stage 01 item 1.10: 2026-11-16 archived dev SHA fad57ea3253024983f29183acefaee59328d0d01 and Actions run 43957299898; the SHA-256 records this reviewed documentation.",
+      "reviewer": "Codex (Stage 01 item 1.10 historical evidence reconciliation)",
+      "sha256": "8728d1477371ff1e0f5721c31cc617471571251f4db17dd3ad7a2c38a588f53f",
+      "history": [
+        {
+          "observations": "Reviewed the accepted low-priority follow-ups and S1-F014 risk; current text distinguishes these from completed Stage 01 gates.",
+          "evidence": "Content reviewed and aligned to Stage 01 closeout on codex/stage01-closeout-acceptance; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 closeout)",
+          "sha256": "1733c894b0444d460a59cae2e9e5f8b97f95b080c4f566bc12732d5a11acb728"
+        }
+      ]
     },
     {
       "path": "docs/audits/STAGE-01-FILE-AUDIT.json",
@@ -2565,7 +3082,8 @@
       "observations": "Generated file: its integrity is covered by the package manager or migration tooling and it is not hand-written source.",
       "evidence": "",
       "reviewer": "",
-      "sha256": ""
+      "sha256": "",
+      "history": []
     },
     {
       "path": "docs/audits/STAGE-01-FILE-AUDIT.md",
@@ -2850,10 +3368,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Updated canonical item 5.13 status evidence and outstanding exact-head acceptance gap.",
-      "evidence": "Updated canonical item 5.13 status evidence and outstanding exact-head acceptance gap.",
-      "reviewer": "Codex (CareerScope owner item 5.13 review)",
-      "sha256": "ba3b3fab9a0b2355bd948cc55738f7da33e6a5e3f5522d260520101d719aed90",
+      "observations": "Reviewed Stage 04 evidence reconciliation: distinguished historical exact-head evidence and cancelled post-merge CI, separated PDF processing from verified resume deletion, and retained the partial checklist states.",
+      "evidence": "CareerScope PR #81 documentation refresh; inspected GitHub Actions runs 43014116720, 43033261565 and 43015662683, source fixtures and canonical item 4.10. SHA-256 records reviewed bytes.",
+      "reviewer": "Codex (PR #81 historical evidence reconciliation)",
+      "sha256": "4229ccafd58c3306ef474397f54f0a67f0a280d38580007c6262b646940ce038",
       "history": [
         {
           "observations": "Reviewed 4.07 evidence and test links; item remains partial pending exact-head CI, independent review and post-merge verification.",
@@ -2962,6 +3480,150 @@
           "sha256": "4e3eaccbcc98045302d00b8f01028076c50642cd48fa6418cd3f7969620043d6",
           "observations": "Reviewed canonical 5.08 and 5.09 records, evidence, gaps, and 328-item status totals.",
           "evidence": "Node 24 Docker: normalize.test.ts 73/73; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending."
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.13 review)",
+          "observations": "Updated canonical item 5.13 status evidence and outstanding exact-head acceptance gap.",
+          "evidence": "Updated canonical item 5.13 status evidence and outstanding exact-head acceptance gap.",
+          "sha256": "ba3b3fab9a0b2355bd948cc55738f7da33e6a5e3f5522d260520101d719aed90"
+        },
+        {
+          "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
+          "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
+          "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
+          "sha256": "b089849f80b2653f78df9ab423c26d0eb2f14e0304a3d7b71e1913fa0135f884"
+        },
+        {
+          "observations": "Reviewed the canonical owner item 2.11 record, its evidence/test paths, partial status, and explicit acceptance-criteria gap; the rest of the inventory was parsed and preserved.",
+          "evidence": "JSON structure validation and roadmap traceability passed before dependency restoration failed; item 2.11 stays partial.",
+          "reviewer": "Codex (CareerScope Stage 02 item 2.11 audit refresh)",
+          "sha256": "ce6a12a9f73de01358fea6b66dba613569c61ef4e0eb84e5a56f4159a0a11458"
+        },
+        {
+          "observations": "Reconciled the existing dev evidence and the reviewed owner item 2.11 regression. The new-device notice item remains partial; no delivery or real-device identity is claimed.",
+          "evidence": "Verified both source histories and reviewed the combined documentation diff when refreshing PR #113 over dev 0547a34. Fresh exact-head hosted CI is pending.",
+          "reviewer": "Dot (CareerScope PR #113 conflict review)",
+          "sha256": "940eed58881ad9503e1fd443571c6d06d62b46b0e809fcba69bda6cf97321da9"
+        },
+        {
+          "observations": "Corrected Stage 01 item 1.04 migration-test evidence to reference the migration integrity integration test.",
+          "evidence": "Stage 01 item 1.04 follow-up on 2026-11-19; linked tests/integration/migrations.integration.test.ts, which validates journal application and schema integrity.",
+          "reviewer": "Codex (Stage 01 item 1.04 follow-up)",
+          "sha256": "8dfa6c2267e35d47bf80359143cab86602f82cdfb0c212e4d70479ee3f6f5521"
+        },
+        {
+          "observations": "Recorded exact-head approval, merge to dev, and successful post-merge verification for owner item 4.07; currentStatus verified and sourceStatus Partial preserved.",
+          "evidence": "ChatGPT approved PR #82 head 8b8d1f0ae3ec57c1a4db9e83233297704d63375d; exact-head run 43246817636 passed all three required jobs. PR merged as 39278d0a88acaa31458c028bca38e1411001b925; post-merge run 43249523028 passed Quality gates and Services/integration/browser, image job skipped on push. Prior record retained in history.",
+          "reviewer": "Codex (Stage 04 item 4.07 closeout)",
+          "sha256": "32a340ef0445218bb61935754032e5da565380b32ed462b401397b064cf99243"
+        },
+        {
+          "observations": "Recorded exact-head approval, merge to dev, and successful post-merge verification for owner item 4.07; currentStatus verified and sourceStatus Partial preserved. Reviewed the Stage 04 item 4.11 delta; no resume accuracy or completeness claim is made.",
+          "evidence": "Stage 04 item 4.11 working branch; focused tests, typecheck, web lint, formatting, and production build run locally. Exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (Stage 04 item 4.11)",
+          "sha256": "6a04967e094fd94d745aa2ded229f2326b7a71b1ef85d9af1dbf1bbc1015482a"
+        },
+        {
+          "observations": "Recorded exact-head approval, merge to dev, and successful post-merge verification for owner item 4.07; currentStatus verified and sourceStatus Partial preserved. Reviewed the Stage 04 item 4.11 delta; no resume accuracy or completeness claim is made. Updated the Stage 04 item 4.11 record with exact-head hosted CI and prior independent review status while keeping native-language and merge gates open.",
+          "evidence": "Stage 04 item 4.11 follow-up on exact implementation SHA 7703e735265645a5321ff4207851fcde20893002; run 43292301601 required jobs passed; final owner-designated ChatGPT review pending.",
+          "reviewer": "Codex (Stage 04 item 4.11 exact-CI follow-up)",
+          "sha256": "e2867cb6a801dac94fa2e6d51cc93a4c7a0e501f2314678b23d10db214fd1de0"
+        },
+        {
+          "observations": "Updated item 4.11 evidence to the final reviewed PR head, successful exact-head CI run 43305195451, resolved request-settlement scope, and final independent review while preserving partial status pending merge/post-merge verification.",
+          "evidence": "Compared the documentation diff against PR #85 SHA 796cbc68e006978c5bbefe15fd8f823f4fd9e296 and hosted run 43305195451. Traceability and complete file-audit checks passed after the update.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head closeout)",
+          "sha256": "50141831d488f6a4d0c9954af7c9014577a9769caf48489c60ef646e47967cad"
+        },
+        {
+          "observations": "Updated item 4.11 progress/test/traceability evidence to the final PR head, exact-head CI success and final independent review. Kept currentStatus partial and documented merge/post-merge verification as the remaining gate. Translation and skipped-check limitations remain explicit.",
+          "evidence": "PR #85 exact head 796cbc68e006978c5bbefe15fd8f823f4fd9e296; GitHub Actions run 43305195451 passed all three required jobs, and the independent reviewer gave final approval. Item remains partial pending merge to dev and post-merge verification.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head closeout)",
+          "sha256": "f910e4d3c900405c688afeb163995dca55a9cada40e67fd4b3fda68926f447e4"
+        },
+        {
+          "observations": "Reviewed item 4.11 evidence and clarified that its synchronized branch still requires exact-head CI and review; currentStatus remains partial.",
+          "evidence": "Current dev base 8d109aec7e25a9f106be07a36feca2f13da357b0; prior exact-head item 4.11 CI run 43305195451.",
+          "reviewer": "Codex (Stage 04 item 4.11 dev synchronization review)",
+          "sha256": "c6633d6877d6b433f036656f03a40cadf93d02cf8285d86d927973856dc109ea"
+        },
+        {
+          "observations": "Updated item 4.11 gap with synchronized-head CI evidence and reviewer finding about omitted historical item 4.10 audit entries; item remains partial.",
+          "evidence": "PR #85 head 93fd84073d78ce2d95d596024f33151250cfc064; run 43359979550; corrected-head CI/review pending.",
+          "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
+          "sha256": "6535a28e1b2b1fc8ac11464b1aa645c5718cfd9fe4edbd3972136cf6b7be1ec2"
+        },
+        {
+          "observations": "Retained the existing formatting while recording item 4.11 synchronized-head CI success and the reviewer-required restoration of item 4.10 audit history.",
+          "evidence": "PR #85 synchronized head 93fd84073d78ce2d95d596024f33151250cfc064; run 43359979550 passed; corrected-head CI and review pending.",
+          "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
+          "sha256": "212d435b076cff5141876858c16e63c3ff7f1239eaf766db43b454b4861604b5"
+        },
+        {
+          "observations": "Preserved the reviewed 1.04 migration evidence alongside other current owner records without promoting any unrelated checklist item.",
+          "evidence": "Verified the combined current-dev record and both parent histories while refreshing PR #108. Fresh exact-head CI is pending.",
+          "reviewer": "Dot (CareerScope PR #108 conflict review)",
+          "sha256": "f4b287c71813b618c1776cce2329122b2d5bab3ae467c5369494f5109f4a20d4"
+        },
+        {
+          "observations": "Retained the prior traceability file formatting while recording item 4.11 synchronized-head CI success and the reviewer-required restoration of item 4.10 audit history.",
+          "evidence": "PR #85 synchronized head 93fd84073d78ce2d95d596024f33151250cfc064; run 43359979550 passed; corrected-head CI and review pending.",
+          "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
+          "sha256": "1b76332ab397e7873741fa2e180be3e5b4e793131b98a26cee4170f4ca482288"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
+          "observations": "Updated canonical 5.13/5.14 evidence, tests and gaps, preserving both as partial.",
+          "evidence": "Node 24 Prettier check and 328-item roadmap traceability check passed.",
+          "sha256": "e13ae553c354960e37ba30b3683e14f27c89d4401c071e0b681d53be896152c5"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
+          "observations": "Updated canonical item 5.14 gap and evidence. The item remains partial; no provider-page continuation or complete acceptance criteria are claimed.",
+          "evidence": "Reviewed documentation delta for CareerScope owner item 5.14. Node 24 focused tests passed 13/13; full typecheck, audit integrity, and 328-item/22-stage traceability passed. Full local unit suite had five existing subprocess timeouts; hosted browser CI remains pending.",
+          "sha256": "463d4f8260fb9c86e8f25314b1be2d3a114f4b8154fd400e34bacc0f4dad441c"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
+          "observations": "Updated item 5.14 evidence after reviewing the exact-head hosted CI failure and deterministic test correction. Status remains partial pending a passing hosted browser run and scope confirmation.",
+          "evidence": "Node 24 focused pagination/locale tests passed 13/13; full typecheck passed with 98 canonical test files; prior run 43995234077 passed Quality, integration and image jobs but failed browser coverage at run selection. Corrected exact-run fixture is pending hosted CI.",
+          "sha256": "a562727f2ce714c0abf338abf1d191837ee4afd39aff293a7a5c8771d2513fb2"
+        },
+        {
+          "observations": "Updated item 5.14 evidence to describe run-change pagination reset and the latest hosted browser result. Status remains partial pending passing exact-head browser CI and owner scope confirmation.",
+          "evidence": "Node 24 focused pagination/locale tests passed 13/13; full typecheck passed for 98 canonical test files; run 44480476991 passed Quality, integration and image jobs but browser coverage failed on an incorrect page-retention expectation. Corrected behavior and tests are pending CI.",
+          "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
+          "sha256": "9305c64ba0d403b23fb6561e8ef5578cff98f244aebeb099ec08b3fee316f1b2"
+        },
+        {
+          "observations": "Preserved current-dev owner records and kept 4.11 partial; diagnosed parser-output presence only and stated native-speaker and exact hosted verification limits.",
+          "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #85 Windows refresh review",
+          "sha256": "4204fb9cb7b1e5fab480bd20e8b09feed4fb36fc2ec65536a3bb494a583f4755"
+        },
+        {
+          "observations": "Updated item 5.14 evidence to describe run-change pagination reset and the latest hosted browser result. Status remains partial pending passing exact-head browser CI and owner scope confirmation. Updated after exact-head review and CI for Stage 05 item 5.14; item remains partial because provider-page continuation scope is unspecified and unimplemented.",
+          "evidence": "Documentation updated after successful exact-head run 44481976858 on SHA 522092825650da7aefa42e655b9d1f04e7f23c41 and independent approval. Pagination remains limited to collected results; no provider-page fetching is claimed.",
+          "reviewer": "Codex (Stage 05 item 5.14 CI closeout)",
+          "sha256": "508d861766da8ba728f2b3c9a796ac31d51464c9359b04bce63f46ef28e358fc"
+        },
+        {
+          "observations": "Preserved current dev owner status records and traceability; documented solely bounded client-side pagination with fresh CI and owner acceptance pending.",
+          "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #104 Windows refresh review",
+          "sha256": "de755f85d8d0bfe8608c1443a57bb5bd7887e2bc86dee420f9bbb93445177430"
+        },
+        {
+          "observations": "Updated canonical item 5.13 status evidence and outstanding exact-head acceptance gap.",
+          "evidence": "Updated canonical item 5.13 status evidence and outstanding exact-head acceptance gap. Previous reviewed SHA-256: ba3b3fab9a0b2355bd948cc55738f7da33e6a5e3f5522d260520101d719aed90. Stage 5.12 focused review: Records partial Stage 5.12 coverage, with live source, closure, and exact-head review gaps left open.",
+          "reviewer": "Codex (CareerScope owner item 5.13 review)",
+          "sha256": "a4485ed8cc2380e7e91a1fe4f238881d7378fdb1c9b4c7a9f1c25d2eb603536b"
+        },
+        {
+          "observations": "Preserved current dev owner records and actual source status; documented partial offline expiry coverage only, with employer-side and eligible-provider validation open.",
+          "evidence": "Reviewed the combined PR #140 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #140 Windows refresh review",
+          "sha256": "89411da53f4abe6684a1df326f435f6dab88b205ddbce063f5cf396bfb56e272"
         }
       ]
     },
@@ -4140,16 +4802,52 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
-      "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed.",
-      "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
-      "sha256": "7e588f96ae3e7b89fe8894a4dcc982e1f9ff9a8e33608140caf93e05a4f38dfa",
+      "observations": "Preserved current-dev scripts and dependencies and added one pagination test file to the unit command.",
+      "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #104 Windows refresh review",
+      "sha256": "c88d8f2e959d69367a00eb4330a52ae2fd6250c8902501450c060e1df78b5e65",
       "history": [
         {
           "reviewer": "Codex (Stage 03 item 3.16)",
           "sha256": "6b71db79c2e0c943a5e51833a4703d66d01d1deae90b10101e9327b8efd8a373",
           "observations": "Reviewed the root test command delta: it registers the profile completeness node:test file in the explicit unit suite. No dependency or runtime command changed.",
           "evidence": "npm test passed 371 tests with 3 skips and no failures on the Stage 03 item 3.16 revision."
+        },
+        {
+          "observations": "Reviewed the root test command delta: it registers the profile completeness node:test file in the explicit unit suite. No dependency or runtime command changed.",
+          "evidence": "npm test passed 371 tests with 3 skips and no failures on the Stage 03 item 3.16 revision.",
+          "reviewer": "Codex (Stage 03 item 3.16)",
+          "sha256": "6b71db79c2e0c943a5e51833a4703d66d01d1deae90b10101e9327b8efd8a373"
+        },
+        {
+          "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+          "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed. Prior review SHA-256: 7e588f96ae3e7b89fe8894a4dcc982e1f9ff9a8e33608140caf93e05a4f38dfa. Reviewed the focused December security dependency change and associated coverage.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+          "sha256": "39ab671e3dfb295aa3e9603cfef8ccdfafce83d8b24f8a00ea5972b165d7a35e"
+        },
+        {
+          "observations": "Reviewed the root test command delta: it registers the profile completeness node:test file in the explicit unit suite. No dependency or runtime command changed. Updated the canonical unit-test script to run the Stage 04 item 4.11 resume-quality test.",
+          "evidence": "Stage 04 item 4.11 working branch; package script wiring inspected; exact-head CI remains pending.",
+          "reviewer": "Codex (Stage 04 item 4.11)",
+          "sha256": "4b5ff6d519782927f4dbea7c36c92a6822a1c1523afa7d0d2f206afb33c2d0b6"
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+          "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+          "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed.",
+          "sha256": "7e588f96ae3e7b89fe8894a4dcc982e1f9ff9a8e33608140caf93e05a4f38dfa"
+        },
+        {
+          "observations": "Reconciled the existing unit-test list with one additional resume quality test; preserved current-dev scripts and dependencies.",
+          "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #85 Windows refresh review",
+          "sha256": "64cac1ca4b90001b40bac15dacfde7c3ca8f73791085b0a416287d38c0759575"
+        },
+        {
+          "observations": "Added the search-pagination regression test to the repository unit test command without dependency changes.",
+          "evidence": "Node 24 focused pagination and locale tests passed 11/11.",
+          "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
+          "sha256": "4e145331cf615c5774937f1c88bf1e016ac51a01f89f35d11327ce4e3cae7b2c"
         }
       ]
     },
@@ -4596,10 +5294,10 @@
           "remediation": "Added a loopback hostname assertion before the test opens its database connection."
         }
       ],
-      "observations": "Reviewed the complete integration test and revised it to create, claim, start and complete synthetic searches through Database, then read owner-scoped MarketRepository evidence. Covers first-seen preservation, explicit last-seen advancement after a later completed search, repeated sightings, unchanged dates, repost increments, missing dates and owner isolation. Checklist items remain subject to exact-head CI and independent acceptance.",
-      "evidence": "Node 24.22.1 with isolated PostgreSQL 17.6: packages/core/src/market.integration.test.ts passed 2/2; focused Prettier check and git diff --check passed. Exact-head hosted CI and independent checklist review pending.",
-      "reviewer": "Codex (CareerScope Stage 06.01-06.02 integration evidence)",
-      "sha256": "d1b6ace2b09095fa3c4d9801c7c12749a325ce0ea402380c349aae5f6e81a2a8",
+      "observations": "Reviewed the production-path regression using Database.completeCollection and the owner-scoped MarketRepository. Deterministic persisted timestamps avoid a wall-clock delay. Repeated observations retain first-seen and advance last-seen; unchanged dates do not count as reposts, newer dates do, missing dates remain unknown, and the same fingerprint remains independent across owners.",
+      "evidence": "Node 24.22.3 and synthetic loopback PostgreSQL 17.6: both existing market integration tests passed. No application code, services, or checklist statuses changed; current hosted CI evidence is separate.",
+      "reviewer": "Codex (CareerScope #123 integration follow-up)",
+      "sha256": "bb05990300c6b5b79c2914d594b42388e78682503408995a3242aa93f1bb3ddb",
       "history": [
         {
           "path": "packages/core/src/market.integration.test.ts",
@@ -4640,6 +5338,26 @@
           "evidence": "Node 24.21.0 with PostgreSQL 17.6: packages/core/src/market.integration.test.ts passed 2/2; focused Prettier check passed. Exact-head hosted CI and independent checklist review pending.",
           "reviewer": "Codex (CareerScope Stage 06.01-06.02 integration evidence)",
           "sha256": "09df527b9b66156018b482f4c7484f3f02166a5a59a15ddc9884ac965a0efcd8"
+        },
+        {
+          "path": "packages/core/src/market.integration.test.ts",
+          "category": "shared-domain-package",
+          "reviewMethod": "content-read",
+          "state": "reviewed",
+          "concerns": [],
+          "findings": [
+            {
+              "id": "S1-F064",
+              "severity": "medium",
+              "status": "fixed",
+              "summary": "A database integration test created and dropped databases without restricting DATABASE_URL to loopback.",
+              "remediation": "Added a loopback hostname assertion before the test opens its database connection."
+            }
+          ],
+          "observations": "Reviewed the complete integration test and revised it to create, claim, start and complete synthetic searches through Database, then read owner-scoped MarketRepository evidence. Covers first-seen preservation, explicit last-seen advancement after a later completed search, repeated sightings, unchanged dates, repost increments, missing dates and owner isolation. Checklist items remain subject to exact-head CI and independent acceptance.",
+          "evidence": "Node 24.22.1 with isolated PostgreSQL 17.6: packages/core/src/market.integration.test.ts passed 2/2; focused Prettier check and git diff --check passed. Exact-head hosted CI and independent checklist review pending.",
+          "reviewer": "Codex (CareerScope Stage 06.01-06.02 integration evidence)",
+          "sha256": "d1b6ace2b09095fa3c4d9801c7c12749a325ce0ea402380c349aae5f6e81a2a8"
         }
       ]
     },
@@ -5976,10 +6694,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
-      "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
-      "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
-      "sha256": "7f4f56f354247d044106ee6b820c84592f7a9e1c1c3e27806f5461bd76b0ed30",
+      "observations": "Reviewed fixed clock at the cutoff, a moment before, future results, malformed values and mocked missing/null/textual wire fields. Fixture transport never contacts a provider.",
+      "evidence": "Reviewed the combined PR #140 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #140 Windows refresh review",
+      "sha256": "b0f6ad7d8552a26ca64116a6e142cba88ead250f20fa3f78c0c0b0b2d2ff9f9c",
       "history": [
         {
           "reviewer": "Codex (Stage 01 item 1.01)",
@@ -5992,6 +6710,12 @@
           "evidence": "Current content diff and all 44 remote-feed tests reviewed on codex/stage05-item510-salary-location-normalization.",
           "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
           "sha256": "374d01026a27a536daafce364e5544e6681df3f8854ab8176f918c7aaf8b3f35"
+        },
+        {
+          "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only. Previous reviewed SHA-256: 7f4f56f354247d044106ee6b820c84592f7a9e1c1c3e27806f5461bd76b0ed30. Stage 5.12 focused review: Offline provider path asserts exact deadline exclusion and missing or malformed-expiry behavior; 52 focused tests pass.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "40ae34478a6fdc6fe1b5895e60824f1aac1b0574712463812e079ff0f14e3052"
         }
       ]
     },
@@ -6010,10 +6734,18 @@
           "remediation": "encodeURIComponent on the slug; feeds.test.ts asserts an encoded hostile slug and an unchanged ordinary one."
         }
       ],
-      "observations": "Read in full (200 lines). Paging uses an encoded cursor with a page ceiling and a logged, user-visible reason when the feed is not exhausted; the walk stops once the last posting of a page predates the window; expired postings are dropped; the description is treated as HTML and converted to text. Finding S1-F027 (low): the company link was built from the feed's company slug without encoding, so a value could add a path, query or fragment to the link. Now encoded; two tests in feeds.test.ts (43 pass).",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "0506ffed37a87ff40e23b10b28f69b9a292f39660daf925697217408ef4569c2"
+      "observations": "Reviewed inclusive comparison against an injected millisecond clock after safe conversion of positive whole Unix seconds; malformed provider values do not infer expiry. No postedAt, permissions, or live-fetch change.",
+      "evidence": "Reviewed the combined PR #140 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #140 Windows refresh review",
+      "sha256": "6114ae547f804fe9d7b2f87a25a21d59b1244bbb20e5a63a62412ceacd0bbca7",
+      "history": [
+        {
+          "observations": "Read in full (200 lines). Paging uses an encoded cursor with a page ceiling and a logged, user-visible reason when the feed is not exhausted; the walk stops once the last posting of a page predates the window; expired postings are dropped; the description is treated as HTML and converted to text. Finding S1-F027 (low): the company link was built from the feed's company slug without encoding, so a value could add a path, query or fragment to the link. Now encoded; two tests in feeds.test.ts (43 pass).",
+          "evidence": "Previous reviewed SHA-256: 0506ffed37a87ff40e23b10b28f69b9a292f39660daf925697217408ef4569c2. Stage 5.12 focused review: Validates positive whole-second timestamps and ends eligibility at the declared deadline without changing provider permission.",
+          "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
+          "sha256": "6114ae547f804fe9d7b2f87a25a21d59b1244bbb20e5a63a62412ceacd0bbca7"
+        }
+      ]
     },
     {
       "path": "packages/providers/src/remote/remoteok.ts",
@@ -7089,9 +7821,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Reviewed the full dependency remediation suite: lockfile checks reject vulnerable chains; compatibility probes use synthetic files and clean their temp directories. No finding.",
-      "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
+      "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes. Prior review SHA-256: 83165427fd5a7971853159613f108d9336692a8c92b887fcdfc2266acdaa6206. Reviewed the focused December security dependency change and associated coverage.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "83165427fd5a7971853159613f108d9336692a8c92b887fcdfc2266acdaa6206"
+      "sha256": "0e5fd7befe3b75155c93b908b791b226ef8a9976e5adc89c35326d5125bfb4af"
     },
     {
       "path": "scripts/ci/require-ci-success.mjs",
@@ -7391,10 +8123,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete file. Queue acceptance uses a pinned Redis image, random labeled containers/volumes and isolated database; ports bind to loopback and cleanup is limited to resources created by this run. No finding.",
-      "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "bb972e33483f5f966b314850f85e07a559772229541bc4d5ed8bb10352df091e"
+      "observations": "Reviewed Redis readiness retry and its deterministic fixtures: only the redis-cli loopback startup refusal is retried; Docker transport failures, other ports, and different exit codes fail unchanged.",
+      "evidence": "CareerScope #138 queue runtime harness review; SHA-256 records the reviewed bytes.",
+      "reviewer": "Codex (queue readiness follow-up)",
+      "sha256": "7b5f5b4583929ede2c11848db32e15340ed63c9f497ed92196c72c94d387093e",
+      "history": [
+        {
+          "observations": "Read the complete file. Queue acceptance uses a pinned Redis image, random labeled containers/volumes and isolated database; ports bind to loopback and cleanup is limited to resources created by this run. No finding.",
+          "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "bb972e33483f5f966b314850f85e07a559772229541bc4d5ed8bb10352df091e"
+        }
+      ]
     },
     {
       "path": "scripts/tests/check-soak.ts",
@@ -7431,7 +8171,7 @@
     {
       "path": "scripts/tests/check-ui.ts",
       "category": "tooling-and-tests",
-      "reviewMethod": "current exact-diff and durable outbox assertion review",
+      "reviewMethod": "current exact-diff and durable outbox assertion review; Stage 04 item 4.11 delta reviewed",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -7457,10 +8197,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Reviewed both search-start browser assertions: the publisher can mark a command published before the UI test reads the pending-only queue. Both now query durable outbox records by search aggregate id and command type, then validate with commandSchema. Exact-head run 43173577319 passed the production image build; Quality gates failed on the stale test-file audit hash, and the browser job found the remaining four-source occurrence. The refreshed hash and second assertion fix are submitted for new hosted verification. Updated for Stage 04 item 4.10 deletion regression coverage; checklist acceptance remains pending. Updated for Stage 04 item 4.10 evidence; item acceptance remains pending.",
-      "evidence": "On SHA 8a81ccf90e2be3314ae93cba5ed3fea97eec784d, run 43173577319 passed the image build, failed Quality gates because scripts/tests/check-ui.ts changed without a corresponding manifest hash refresh, and failed browser acceptance at the four-source command lookup on line 4975. The new revision refreshes the audit hash and reads both durable search.collect events by aggregate id. New exact-head hosted CI and independent review remain pending.",
-      "reviewer": "Codex (Stage 04 item 4.07 CI follow-up)",
-      "sha256": "a4cc328f963509454dad382298195ea1f0b3d4820730acc4006de8e6902ba8dd",
+      "observations": "Reviewed stable 45-job fixtures, forward and reverse keyboard boundaries with focus and native disabled state, and A via untouched B back to A using browser history or the history control. Fresh hosted browser evidence remains required.",
+      "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #104 Windows refresh review",
+      "sha256": "591a1c4f7056e8d08fcba10789b9047da2ee10f72abd1019a10740482b609e79",
       "history": [
         {
           "observations": "Reviewed the search-start browser assertion: the publisher may mark the command published before the UI test queries the pending-only queue. The test now selects the durable outbox record by the response run id, validates the command through commandSchema, and no longer depends on publishedAt timing. Database-backed execution is pending hosted CI.",
@@ -7479,6 +8219,90 @@
           "evidence": "Source or documentation reviewed on codex/stage04-item410-resume-deletion; this hash pins current bytes and does not claim checklist completion.",
           "reviewer": "Codex (Stage 04 item 4.10 evidence update)",
           "sha256": "a4cc328f963509454dad382298195ea1f0b3d4820730acc4006de8e6902ba8dd"
+        },
+        {
+          "observations": "Reviewed both search-start browser assertions: the publisher can mark a command published before the UI test reads the pending-only queue. Both now query durable outbox records by search aggregate id and command type, then validate with commandSchema. Exact-head run 43173577319 passed the production image build; Quality gates failed on the stale test-file audit hash, and the browser job found the remaining four-source occurrence. The refreshed hash and second assertion fix are submitted for new hosted verification. Updated for Stage 04 item 4.10 deletion regression coverage; checklist acceptance remains pending. Updated for Stage 04 item 4.10 evidence; item acceptance remains pending.",
+          "evidence": "On SHA 8a81ccf90e2be3314ae93cba5ed3fea97eec784d, run 43173577319 passed the image build, failed Quality gates because scripts/tests/check-ui.ts changed without a corresponding manifest hash refresh, and failed browser acceptance at the four-source command lookup on line 4975. The new revision refreshes the audit hash and reads both durable search.collect events by aggregate id. New exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (Stage 04 item 4.07 CI follow-up)",
+          "sha256": "a4cc328f963509454dad382298195ea1f0b3d4820730acc4006de8e6902ba8dd"
+        },
+        {
+          "observations": "Reviewed both search-start browser assertions: the publisher can mark a command published before the UI test reads the pending-only queue. Both now query durable outbox records by search aggregate id and command type, then validate with commandSchema. Exact-head run 43173577319 passed the production image build; Quality gates failed on the stale test-file audit hash, and the browser job found the remaining four-source occurrence. The refreshed hash and second assertion fix are submitted for new hosted verification.",
+          "evidence": "On SHA 8a81ccf90e2be3314ae93cba5ed3fea97eec784d, run 43173577319 passed the image build, failed Quality gates because scripts/tests/check-ui.ts changed without a corresponding manifest hash refresh, and failed browser acceptance at the four-source command lookup on line 4975. The new revision refreshes the audit hash and reads both durable search.collect events by aggregate id. New exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (Stage 04 item 4.07 CI follow-up)",
+          "sha256": "d32dab0fbf925bb7b7a4650421a58f4c93583090ac5d2426e65ab1ec1d921043"
+        },
+        {
+          "observations": "Reviewed the Stage 04 item 4.11 settlement-filter delta: only explicitly tagged Next router prefetches from an earlier route epoch are eligible for exclusion across engines; ordinary requests and active-route prefetches remain in the barrier. The second search-detail assertion also passes the request prefetch marker into the shared predicate.",
+          "evidence": "Reviewed the exact Stage 04 item 4.11 request-settlement diff on commit 68b1ad1; focused scripts/tests/ui-requests.test.ts passed 6/6, Prettier and git diff --check passed. Exact-head hosted CI is in progress; this entry records review scope and does not claim the whole browser suite passed.",
+          "reviewer": "Codex (Stage 04 item 4.11 CI follow-up)",
+          "sha256": "e61516e88459c0173fbc592c1a0665d2192065efafa5ef7f1e54c65b789adfc9"
+        },
+        {
+          "observations": "Caller logic is unchanged from the previous review; the shared predicate was narrowed to cross-engine fetch prefetches only. Both callers continue passing the explicit Next prefetch header value.",
+          "evidence": "Independent review found the initial cross-engine marker branch could include tagged script/image requests. Follow-up commit narrows the helper; caller diff unchanged.",
+          "reviewer": "Codex (Stage 04 item 4.11 CI follow-up)",
+          "sha256": "6e4484ffe5a6f2292b71a63391ace42dfccd36145ee8112b2e250cdabe1bf19e"
+        },
+        {
+          "observations": "Reviewed the item 4.11 caller delta and final cross-engine behavior: both settlement call sites pass the explicit Next prefetch marker. The shared helper exempts only explicitly tagged earlier-route GET fetches across engines; ordinary requests and current-route requests remain counted.",
+          "evidence": "Final exact-head PR #85 review on 796cbc68e006978c5bbefe15fd8f823f4fd9e296; run 43305195451 passed all required CI jobs and the independent reviewer gave final approval.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head review)",
+          "sha256": "6e4484ffe5a6f2292b71a63391ace42dfccd36145ee8112b2e250cdabe1bf19e"
+        },
+        {
+          "observations": "Reviewed the item 4.11 caller delta and final cross-engine behavior: both settlement call sites pass the explicit Next prefetch marker. The shared helper exempts only explicitly tagged earlier-route GET fetches across engines; ordinary requests and current-route requests remain counted.",
+          "evidence": "Final exact-head PR #85 review on 796cbc68e006978c5bbefe15fd8f823f4fd9e296; run 43305195451 passed all required CI jobs. Item 4.11 remains partial until merge and post-merge verification.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head review)",
+          "sha256": "6e4484ffe5a6f2292b71a63391ace42dfccd36145ee8112b2e250cdabe1bf19e"
+        },
+        {
+          "observations": "Reviewed the merged Stage 04 item 4.10 confirmation-dismissal regression and item 4.11 diagnostics assertions plus explicitly tagged earlier-route prefetch settlement logic. Existing CI evidence predates current synchronized branch, so new exact-head CI remains required.",
+          "evidence": "Item 4.10 exact-head run 43349595125 attempt 2; item 4.11 exact-head run 43305195451; current dev base 8d109aec7e25a9f106be07a36feca2f13da357b0.",
+          "reviewer": "Codex (Stage 04 item 4.11 dev synchronization review)",
+          "sha256": "9231bfe873403e632b8ca7cec09e17878f1960a907a65ce75d276183b55b581f"
+        },
+        {
+          "observations": "Added a browser assertion that the empty Saved Jobs action does not leave a speculative route prefetch open.",
+          "evidence": "Stage 01 item 1.04 exact-head CI follow-up on 2026-11-19; regression coverage runs in all supported browser engines and responsive widths.",
+          "reviewer": "Codex (Stage 01 item 1.04 CI follow-up)",
+          "sha256": "3c44cd9ce2032e02454eb7d86e7ab10f74af44625f8b3921507a7f04d06f7624"
+        },
+        {
+          "observations": "Preserved item 4.10 history and reviewed current merged browser assertions; the item 4.11 browser suite passed on PR #85 synchronized SHA before the audit-only correction.",
+          "evidence": "PR #85 head 93fd84073d78ce2d95d596024f33151250cfc064; run 43359979550 browser, axe, keyboard and responsive checks passed.",
+          "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
+          "sha256": "9231bfe873403e632b8ca7cec09e17878f1960a907a65ce75d276183b55b581f"
+        },
+        {
+          "reviewer": "Codex (Stage 04 item 4.07 CI follow-up)",
+          "observations": "Reviewed both search-start browser assertions: the publisher can mark a command published before the UI test reads the pending-only queue. Both now query durable outbox records by search aggregate id and command type, then validate with commandSchema. Exact-head run 43173577319 passed the production image build; Quality gates failed on the stale test-file audit hash, and the browser job found the remaining four-source occurrence. The refreshed hash and second assertion fix are submitted for new hosted verification. Updated for Stage 04 item 4.10 deletion regression coverage; checklist acceptance remains pending. Updated for Stage 04 item 4.10 evidence; item acceptance remains pending.",
+          "evidence": "On SHA 8a81ccf90e2be3314ae93cba5ed3fea97eec784d, run 43173577319 passed the image build, failed Quality gates because scripts/tests/check-ui.ts changed without a corresponding manifest hash refresh, and failed browser acceptance at the four-source command lookup on line 4975. The new revision refreshes the audit hash and reads both durable search.collect events by aggregate id. New exact-head hosted CI and independent review remain pending.",
+          "sha256": "a4cc328f963509454dad382298195ea1f0b3d4820730acc4006de8e6902ba8dd"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
+          "observations": "Reviewed the synthetic 45-result browser regression for final-page size, previous/next keyboard focus, polite live announcements, a no-match filter reset, isolated pagination state for the exact original and synthetic runs, Telugu/Hindi labels, responsive behavior, and fixture-route cleanup.",
+          "evidence": "Source and test-diff review only; hosted CI run 43995234077 exposed a non-deterministic history-run selector. The fixture now asserts and selects the exact original search id; exact-head browser rerun is pending.",
+          "sha256": "287c8d65915ddf795a9e655bd24f8a13911521de2298f6517f0fa81da6fe3e6d"
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
+          "observations": "Reviewed the synthetic 45-result browser regression for final-page size, previous/next keyboard focus, polite live announcements, a no-match filter reset, exact original and synthetic run isolation, Telugu/Hindi labels, responsive behavior, and fixture-route cleanup. The history payload is shape-checked and the original run is selected by its exact search id.",
+          "evidence": "Node 24 full typecheck passed (98 canonical test files), targeted ESLint and Prettier passed, and Stage 01 audit integrity passed. Hosted CI run 43995234077 failed browser acceptance at the previous generic history selector; the deterministic exact-id correction awaits exact-head CI.",
+          "sha256": "c051e55c37a5c728ef74b5aac72b25f8a6104ae6088065a54ef7dc14be10d350"
+        },
+        {
+          "observations": "Reconciled current-dev browser scenarios with the parser-diagnostics assertions and explicit prefetch header evidence at both existing settlement call sites; hosted browser verification remains pending.",
+          "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #85 Windows refresh review",
+          "sha256": "51eebcd44fe1e5b95600aa2ba188e7148134a0288a29a09040a1bc93f3212641"
+        },
+        {
+          "observations": "Reviewed the synthetic 45-result browser regression for final-page size, keyboard focus and live announcements, filter reset, deterministic history data, and run-change reset to page 1; Telugu/Hindi labels; responsive behavior; and route cleanup.",
+          "evidence": "Node 24 full typecheck passed (98 canonical test files). Hosted run 44480476991 passed Quality, integration and image jobs but browser acceptance failed because the test expected page 3 to persist across runs. The corrected assertion checks the implemented reset-to-page-1 behavior; exact-head CI is pending.",
+          "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
+          "sha256": "6f8c6017454812f0b6f0c87a81132fd6077dc06c3652b4d092ad9d40ed7ebf0c"
         }
       ]
     },
@@ -7545,10 +8369,36 @@
           "remediation": "Replaced the path fixture with the synthetic candidate@example.test identity."
         }
       ],
-      "observations": "Re-reviewed complete tests after Stage 03 item 3.13 regression update. Cover route epochs, method/resource/engine/path allowlists, including prior-route Chromium search detail reads while current-route and non-Chromium requests remain strict; same-origin path normalization, dynamic/query redaction and fixed warning/failure categories. Replaced a personal-looking email path fixture with candidate@example.test. All 6 tests passed.",
-      "evidence": "Re-reviewed current source on codex/stage03-item-313-postmerge-browser-fix; focused tests passed; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "cb3ce3fd9bf8c860e4bb28a0598cf6dd28ae7ff6212fda6851f60f43896c61ed"
+      "observations": "Reviewed added positive coverage only for earlier-route marked Firefox GET fetches and negatives for WebKit, active routes, writes, scripts and images.",
+      "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #85 Windows refresh review",
+      "sha256": "b48ef58fb88fc6bcb90895572504d8e691afde880d14f85fe20f748a0b1f3fc1",
+      "history": [
+        {
+          "observations": "Reviewed the focused tests for the abandoned-prefetch allowance. They verify earlier-route Firefox prefetches are excluded while active-route prefetches and writes remain counted. Focused test file passed 6/6 on the working tree.",
+          "evidence": "Reviewed the exact Stage 04 item 4.11 request-settlement diff on commit 68b1ad1; focused scripts/tests/ui-requests.test.ts passed 6/6, Prettier and git diff --check passed. Exact-head hosted CI is in progress; this entry records review scope and does not claim the whole browser suite passed.",
+          "reviewer": "Codex (Stage 04 item 4.11 CI follow-up)",
+          "sha256": "cb3ce3fd9bf8c860e4bb28a0598cf6dd28ae7ff6212fda6851f60f43896c61ed"
+        },
+        {
+          "observations": "Reviewed focused tests after independent review identified excess scope in the cross-engine prefetch exception. They verify earlier-route Firefox fetch prefetches are excluded, while active-route fetches, writes, tagged scripts and tagged images remain counted. Focused test file passed 6/6 on the working tree.",
+          "evidence": "Addressed the independent review scope concern on PR #85 after ea48d6b; focused scripts/tests/ui-requests.test.ts passed 6/6, Prettier and git diff --check passed. This new code change requires fresh exact-head CI and independent review.",
+          "reviewer": "Codex (Stage 04 item 4.11 CI follow-up)",
+          "sha256": "3e48c5bb44730bdb51bb7c7dc7ac7f29f853a26b1dd64a40152cdea29ab12f85"
+        },
+        {
+          "observations": "Focused tests cover earlier-route Firefox fetch prefetches, current-route prefetches, writes, and tagged Firefox script/image requests remaining in the settlement barrier. All 6 tests pass on the final reviewed branch.",
+          "evidence": "Final exact-head PR #85 review on 796cbc68e006978c5bbefe15fd8f823f4fd9e296; run 43305195451 passed all required CI jobs and the independent reviewer gave final approval.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head review)",
+          "sha256": "a2734fa8be4236ac5b19e4ad653e21a2a636f4666fc38fe13c1c5b36930bd9c6"
+        },
+        {
+          "observations": "Focused tests cover earlier-route Firefox fetch prefetches, current-route prefetches, writes, and tagged Firefox script/image requests remaining in the settlement barrier. All 6 tests pass on the final reviewed branch.",
+          "evidence": "Final exact-head PR #85 review on 796cbc68e006978c5bbefe15fd8f823f4fd9e296; run 43305195451 passed all required CI jobs. Item 4.11 remains partial until merge and post-merge verification.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head review)",
+          "sha256": "a2734fa8be4236ac5b19e4ad653e21a2a636f4666fc38fe13c1c5b36930bd9c6"
+        }
+      ]
     },
     {
       "path": "scripts/tests/ui-requests.ts",
@@ -7557,10 +8407,36 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed complete helper after Stage 03 item 3.13 regression update. It drops only stale GETs from prior route epochs for explicit same-origin API routes and Chromium fetch/script or the exact Next image optimizer path; current-route requests still block settlement. It normalizes same-origin diagnostic paths, redacts unknown/dynamic segments and strips query data; warning/error classifiers return fixed categories only. Focused route-epoch tests pass 6/6. No finding.",
-      "evidence": "Re-reviewed current source on codex/stage03-item-313-postmerge-browser-fix; focused tests passed; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "4d95c21eb0bbe1ca0139c7b3c262fbaa13ebad23d02b81d80a258271a1580e84"
+      "observations": "Restricted the additional stale-prefetch allowance to Firefox, prior route epochs, GET fetches and explicit Next router prefetch marking. Preserved the pre-existing Chromium rule; no extension to WebKit, writes, active routes or other Firefox resources.",
+      "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #85 Windows refresh review",
+      "sha256": "04915782c77056447af47d17036f09fb5e2cf82cd44002f99cfaf8c0b09a60b5",
+      "history": [
+        {
+          "observations": "Reviewed the helper change for abandoned Next router prefetches. The allowance requires GET, an allowed fetch/script/image type, a prior route epoch and explicit prefetch marker (or the pre-existing Chromium stale-read allowance). Current-route requests remain counted. Focused tests passed 6/6 on the working tree.",
+          "evidence": "Reviewed the exact Stage 04 item 4.11 request-settlement diff on commit 68b1ad1; focused scripts/tests/ui-requests.test.ts passed 6/6, Prettier and git diff --check passed. Exact-head hosted CI is in progress; this entry records review scope and does not claim the whole browser suite passed.",
+          "reviewer": "Codex (Stage 04 item 4.11 CI follow-up)",
+          "sha256": "4d95c21eb0bbe1ca0139c7b3c262fbaa13ebad23d02b81d80a258271a1580e84"
+        },
+        {
+          "observations": "Reviewed the narrowed helper after independent review: the cross-engine exception now applies only to explicitly tagged GET fetches from prior route epochs. Tagged script/image requests are not exempt outside Chromium; existing Chromium stale fetch/script and exact optimizer-image allowances remain. Current-route requests remain counted. Focused tests passed 6/6.",
+          "evidence": "Addressed the independent review scope concern on PR #85 after ea48d6b; focused scripts/tests/ui-requests.test.ts passed 6/6, Prettier and git diff --check passed. This new code change requires fresh exact-head CI and independent review.",
+          "reviewer": "Codex (Stage 04 item 4.11 CI follow-up)",
+          "sha256": "1b301a5ee559d8c18719042337502d271693ea9420fa80d09f0d284e32dbcf15"
+        },
+        {
+          "observations": "The final helper limits the cross-engine exception to explicitly tagged GET fetch prefetches from a prior route epoch. Existing Chromium stale GET fetch/script and exact image-optimizer allowances remain; current-route requests are still counted. Focused tests pass 6/6.",
+          "evidence": "Final exact-head PR #85 review on 796cbc68e006978c5bbefe15fd8f823f4fd9e296; run 43305195451 passed all required CI jobs and the independent reviewer gave final approval.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head review)",
+          "sha256": "aa432875a103402521ba75e217fa26c6dcace9ed3f8354ec3a4b2824c9a06121"
+        },
+        {
+          "observations": "The final helper limits the cross-engine exception to explicitly tagged GET fetch prefetches from a prior route epoch. Existing Chromium stale GET fetch/script and exact image-optimizer allowances remain; current-route requests are still counted. Focused tests pass 6/6.",
+          "evidence": "Final exact-head PR #85 review on 796cbc68e006978c5bbefe15fd8f823f4fd9e296; run 43305195451 passed all required CI jobs. Item 4.11 remains partial until merge and post-merge verification.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head review)",
+          "sha256": "aa432875a103402521ba75e217fa26c6dcace9ed3f8354ec3a4b2824c9a06121"
+        }
+      ]
     },
     {
       "path": "scripts/tests/visual-baselines/sign-in-desktop.png",

@@ -47,55 +47,58 @@ test('posting evidence accumulates across searches and detects a refreshed listi
       assert.ok(fence, 'a worker must claim the collection command');
       assert.equal(await database.startSearch(entry.command, fence), true);
       assert.equal(
-        await database.complete(entry.command, fence, [
-          {
-            fingerprint,
-            sourceJobId: fingerprint,
-            title: 'Backend Engineer',
-            company: 'Acme',
-            location: 'Remote',
-            description: 'Synthetic integration fixture',
-            source: 'remoteok',
-            sourceUrl: 'https://remoteok.com/remote-jobs/synthetic',
-            applyUrl: 'https://example.test/apply',
-            postedAt,
-          },
-        ]),
+        await database.completeCollection(
+          entry.command,
+          fence,
+          [
+            {
+              fingerprint,
+              sourceJobId: fingerprint,
+              title: 'Backend Engineer',
+              company: 'Acme',
+              location: 'Remote',
+              description: 'Synthetic integration fixture',
+              source: 'remoteok',
+              sourceUrl: 'https://remoteok.com/remote-jobs/synthetic',
+              applyUrl: 'https://example.test/apply',
+              postedAt,
+            },
+          ],
+          [
+            {
+              source: 'remoteok',
+              status: 'completed',
+              accepted: 1,
+              limited: false,
+              errorCode: null,
+            },
+          ],
+        ),
         true,
       );
-      return search.id;
     };
 
     const market = new MarketRepository(database.pool);
     const ninetyDaysAgo = new Date(Date.now() - 90 * 86_400_000).toISOString();
     const yesterday = new Date(Date.now() - 86_400_000).toISOString();
 
-    // Seed one old observation, then run three real searches with the same
-    // posting and unchanged posted date. First-seen must survive all upserts.
+    // Keep both stored timestamps well before the next real completion.
     await sight(owner, 'long-open', ninetyDaysAgo);
-    await database.pool.query(
-      `UPDATE job_sightings SET first_seen_at = now() - interval '35 days'
-       WHERE owner_id = $1 AND fingerprint = 'long-open'`,
+    const seeded = await database.pool.query<{ firstSeenAt: Date; lastSeenAt: Date }>(
+      `UPDATE job_sightings
+       SET first_seen_at = now() - interval '35 days', last_seen_at = now() - interval '1 day'
+       WHERE owner_id = $1 AND fingerprint = 'long-open'
+       RETURNING first_seen_at AS "firstSeenAt", last_seen_at AS "lastSeenAt"`,
       [owner],
     );
-    const seededFirstSeen = await database.pool.query<{ firstSeenAt: string }>(
-      `SELECT first_seen_at::text AS "firstSeenAt" FROM job_sightings
-       WHERE owner_id = $1 AND fingerprint = 'long-open'`,
-      [owner],
-    );
-    assert.equal(seededFirstSeen.rowCount, 1);
-    for (let i = 0; i < 3; i += 1) await sight(owner, 'long-open', ninetyDaysAgo);
-
-    const longOpenBeforeAdvance = await market.posting(owner, 'long-open');
-    assert.ok(longOpenBeforeAdvance);
-    const priorLastSeen = new Date(longOpenBeforeAdvance.lastSeenAt).valueOf();
-    await new Promise((resolve) => setTimeout(resolve, 25));
-    await sight(owner, 'long-open', ninetyDaysAgo);
+    assert.equal(seeded.rowCount, 1);
+    const stored = seeded.rows[0]!;
+    for (let i = 0; i < 4; i += 1) await sight(owner, 'long-open', ninetyDaysAgo);
 
     const longOpen = await market.posting(owner, 'long-open');
     assert.ok(longOpen);
     assert.ok(
-      new Date(longOpen.lastSeenAt).valueOf() > priorLastSeen,
+      new Date(longOpen.lastSeenAt).valueOf() > stored.lastSeenAt.valueOf(),
       'a later completed search must advance persisted last-seen time',
     );
     assert.equal(longOpen.sightings, 5);
@@ -110,7 +113,7 @@ test('posting evidence accumulates across searches and detects a refreshed listi
     assert.ok(longOpen.lastSeenAt >= longOpen.firstSeenAt);
     assert.equal(
       new Date(longOpen.firstSeenAt).toISOString(),
-      new Date(seededFirstSeen.rows[0]!.firstSeenAt).toISOString(),
+      stored.firstSeenAt.toISOString(),
       'repeated search completions must preserve the original first-seen timestamp',
     );
 
@@ -138,10 +141,14 @@ test('posting evidence accumulates across searches and detects a refreshed listi
 
     // Owner isolation: the stranger's identical fingerprint is a separate row
     // and never appears in the owner's evidence.
+    assert.equal(await market.posting(stranger, 'long-open'), null);
     await sight(stranger, 'long-open', ninetyDaysAgo);
     const strangerView = await market.posting(stranger, 'long-open');
     assert.equal(strangerView?.sightings, 1, "another owner's history must not be shared");
     assert.equal(await market.posting(owner, 'not-a-real-fingerprint'), null);
+
+    assert.equal(strangerView?.repostCount, 0);
+    assert.deepEqual(await market.posting(owner, 'long-open'), refreshed);
 
     const stale = await market.stalePostings(owner);
     const fingerprints = stale.map((row) => row.fingerprint);
