@@ -79,7 +79,8 @@
   min-height: 44px;
 }
 
-.resultPagination > button:focus-visible {
+.resultPagination > button:focus-visible,
+.resultPagination > span:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }

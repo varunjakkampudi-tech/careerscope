@@ -1,7 +1,7 @@
 'use client';
 
 import '../lib/zod-config';
-import { Suspense, useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -161,14 +161,12 @@ function JobSearchWorkspace() {
   // CS-61: present exactly when authenticated.
   const owner = session.data?.owner;
   const [selected, setSelected] = useState<string | null>(null);
-  const [filterState, setFilterState] = useState<{ runId: string | undefined; value: string }>({
-    runId: undefined,
-    value: '',
-  });
-  const [resultPageState, setResultPageState] = useState<{
+  const [resultView, setResultView] = useState<{
     runId: string | undefined;
+    filter: string;
     page: number;
-  }>({ runId: undefined, page: 1 });
+  }>({ runId: undefined, filter: '', page: 1 });
+  const pageStatusRef = useRef<HTMLSpanElement>(null);
   const [sourceSelection, setSourceSelection] = useState<CreateSearch['sources'] | null>(null);
   const [useProfileTitles, setUseProfileTitles] = useState(false);
 
@@ -199,8 +197,13 @@ function JobSearchWorkspace() {
   // it is never trusted client-side.
   const runParam = params.get('run');
   const selectedId = runParam ?? selected ?? runs.data?.items[0]?.id;
-  const filter = filterState.runId === selectedId ? filterState.value : '';
-  const resultPage = resultPageState.runId === selectedId ? resultPageState.page : 1;
+  // Reset the workspace result inputs when the actual selection changes, including
+  // browser history and URL navigation. An untouched intervening run must still reset them.
+  if (resultView.runId !== selectedId) {
+    setResultView({ runId: selectedId, filter: '', page: 1 });
+  }
+  const { filter, page: resultPage } =
+    resultView.runId === selectedId ? resultView : { filter: '', page: 1 };
   // Keeps the address bar in step with the selection so the view stays
   // linkable. `push` for a deliberate pick (back returns to the previous run),
   // `replace` for a run this view just created on the owner's behalf — that
@@ -663,8 +666,7 @@ function JobSearchWorkspace() {
                     placeholder="Filter results"
                     value={filter}
                     onChange={(event) => {
-                      setFilterState({ runId: selectedId, value: event.target.value });
-                      setResultPageState({ runId: selectedId, page: 1 });
+                      setResultView({ runId: selectedId, filter: event.target.value, page: 1 });
                     }}
                   />
                 </label>
@@ -688,8 +690,7 @@ function JobSearchWorkspace() {
                         ? {
                             label: t('clearSearchFilter'),
                             onClick: () => {
-                              setFilterState({ runId: selectedId, value: '' });
-                              setResultPageState({ runId: selectedId, page: 1 });
+                              setResultView({ runId: selectedId, filter: '', page: 1 });
                             },
                           }
                         : undefined
@@ -797,14 +798,16 @@ function JobSearchWorkspace() {
                     type="button"
                     className="secondary"
                     disabled={resultPageWindow.page === 1}
-                    onClick={() =>
-                      setResultPageState({ runId: selectedId, page: resultPageWindow.page - 1 })
-                    }
+                    onClick={() => {
+                      const page = resultPageWindow.page - 1;
+                      if (page === 1) pageStatusRef.current?.focus();
+                      setResultView({ runId: selectedId, filter, page });
+                    }}
                   >
                     <ChevronLeft size={16} aria-hidden="true" />
                     {t('searchPreviousPage')}
                   </button>
-                  <span aria-live="polite">
+                  <span aria-live="polite" ref={pageStatusRef} tabIndex={-1}>
                     {t('searchPageLabel')} {resultPageWindow.page} {t('searchPageOf')}{' '}
                     {resultPageWindow.pageCount}
                   </span>
@@ -812,9 +815,11 @@ function JobSearchWorkspace() {
                     type="button"
                     className="secondary"
                     disabled={resultPageWindow.page === resultPageWindow.pageCount}
-                    onClick={() =>
-                      setResultPageState({ runId: selectedId, page: resultPageWindow.page + 1 })
-                    }
+                    onClick={() => {
+                      const page = resultPageWindow.page + 1;
+                      if (page === resultPageWindow.pageCount) pageStatusRef.current?.focus();
+                      setResultView({ runId: selectedId, filter, page });
+                    }}
                   >
                     {t('searchNextPage')}
                     <ChevronRight size={16} aria-hidden="true" />

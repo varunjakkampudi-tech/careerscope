@@ -59,25 +59,26 @@ browser checks and `npm run security:check` against the current source.
 
 ## Dependency advisories
 
-Verified on 2026-11-06 with `npm run security:check`: both the production-only
-audit (`--omit=dev`) and full dependency-tree audit reported zero vulnerabilities.
-The gate continues to run both audits at the high-severity threshold; no
-suppression or threshold change was made.
+The CI gate runs both the production-only and full npm audits at the
+high-severity threshold. No suppression or threshold change was made.
 
-Fixed by scoped overrides in `package.json` (verified by
-`scripts/ci/dependency-remediation.test.mjs`, which fails CI if the lockfile
-regresses to glob below 14.0.2 or an unpatched minimatch outside the lint path):
+The December 2026 advisory refresh uses existing narrow dependency overrides
+and lockfile constraints:
 
-- `@fastify/static` uses `glob ^14.0.3` (GHSA-3g3m-2fjr-6pw4, AbortSignal
-  bypass) with a nested `minimatch 11.x` (GHSA-g3hv-75wg-m249).
-- `@typescript-eslint/typescript-estree` uses `minimatch ^11.0.3`.
+- `@fastify/static` takes `glob ^14.0.6` for
+  [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c).
+- Production `glob` and the TypeScript ESLint parser resolve a patched
+  `minimatch 11.x` (minimum 11.0.8), covering
+  [GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw),
+  [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), and
+  [GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75).
+- ESLint's development-only `cross-spawn` resolves to at least 7.1.0 for
+  [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m).
 
-The previous minimatch exception is closed because GitHub's current affected
-range is `>=7.0.0, <11.0.1`; the installed `minimatch@3.1.5` copies are outside
-that range, and the `11.0.3` copy is patched. The zero-result npm audits are
-consistent with that range. See [DEPENDENCY-EXCEPTIONS](security/DEPENDENCY-EXCEPTIONS.md)
-for the historical assessment and [TECHNICAL-DEBT](architecture/TECHNICAL-DEBT.md)
-for the current disposition.
+`scripts/ci/dependency-remediation.test.mjs` checks the committed floors and
+allows only the documented lint-only minimatch 3.x paths outside the minimum.
+See [DEPENDENCY-EXCEPTIONS](security/DEPENDENCY-EXCEPTIONS.md) for the older
+advisory's closure record.
 
 Review: Dependabot (`.github/dependabot.yml`) opens weekly npm, GitHub Actions
 and Docker update pull requests into `dev`. The nightly CI audit and

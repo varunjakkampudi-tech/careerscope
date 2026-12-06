@@ -1429,6 +1429,7 @@ try {
               routeEpoch,
               engine,
               new URL(request.url()).pathname,
+              request.headers()['next-router-prefetch'] === '1',
             ),
         );
       const recentRequestEvents: string[] = [];
@@ -2933,6 +2934,24 @@ try {
           .filter({ hasText: 'Resume ready for review.' })
           .waitFor({ timeout: 45000 });
       }
+      const qualityReport = page.getByRole('region', { name: 'Resume quality check', exact: true });
+      await qualityReport.waitFor();
+      assert.equal(
+        await qualityReport.getByText('Skills', { exact: true }).count(),
+        1,
+        `${engine}: quality report must name the skills check`,
+      );
+      assert.equal(
+        await qualityReport.getByText('Detected by parser', { exact: true }).count(),
+        1,
+        `${engine}: detected skills must be reported from the parser output`,
+      );
+      assert.equal(
+        await qualityReport.getByText('Not detected by parser', { exact: true }).count(),
+        2,
+        `${engine}: missing parser evidence must be reported without claiming the source lacks it`,
+      );
+      assert.match(await qualityReport.innerText(), /characters were extracted\./);
       for (const width of responsiveWidthsEndingAt(320)) {
         await page.setViewportSize({ width, height: 900 });
         const resumeOverflow = await page.locator('.resume-section').evaluate((element) => ({
@@ -3576,7 +3595,8 @@ try {
         name: 'Next page',
         exact: true,
       });
-      await nextPageButton.click();
+      await nextPageButton.focus();
+      await page.keyboard.press('Enter');
       await page.getByText('Page 2 of 3', { exact: true }).waitFor();
       assert.equal(
         await pageNavigation.getByText('Page 2 of 3', { exact: true }).getAttribute('aria-live'),
@@ -3606,14 +3626,46 @@ try {
         name: 'Previous page',
         exact: true,
       });
-      await previousPageButton.press('Enter');
+      assert.equal(await nextPageButton.isDisabled(), true);
+      assert.equal(
+        await pageNavigation
+          .getByText('Page 3 of 3', { exact: true })
+          .evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: keyboard focus moves to the page status at the last boundary`,
+      );
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(
+        await previousPageButton.evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: Previous is reachable from status using Shift+Tab`,
+      );
+      await page.keyboard.press('Enter');
       await page.getByText('Page 2 of 3', { exact: true }).waitFor();
       assert.equal(
         await previousPageButton.evaluate((element) => document.activeElement === element),
         true,
         `${engine}: keyboard focus remains on Previous after paging`,
       );
-      await nextPageButton.press('Enter');
+      await page.keyboard.press('Enter');
+      await page.getByText('Page 1 of 3', { exact: true }).waitFor();
+      assert.equal(await previousPageButton.isDisabled(), true);
+      assert.equal(
+        await pageNavigation
+          .getByText('Page 1 of 3', { exact: true })
+          .evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: keyboard focus moves to the page status at the first boundary`,
+      );
+      await page.keyboard.press('Tab');
+      assert.equal(
+        await nextPageButton.evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: Next is reachable from status using Tab`,
+      );
+      await page.keyboard.press('Enter');
+      await page.getByText('Page 2 of 3', { exact: true }).waitFor();
+      await page.keyboard.press('Enter');
       await page.getByText('Page 3 of 3', { exact: true }).waitFor();
       await page.getByLabel('Filter results').fill('No matching pagination fixture');
       await page.getByText('No matching jobs', { exact: true }).waitFor();
@@ -3688,16 +3740,34 @@ try {
         name: /Pagination state isolation/,
       });
       await isolatedRunButton.waitFor();
-      await nextPageButton.click();
-      await nextPageButton.click();
-      await page.getByText('Page 3 of 3', { exact: true }).waitFor();
-      await isolatedRunButton.click();
-      await page.getByText('Page 1 of 3', { exact: true }).waitFor();
-      assert.equal(await page.locator('details.job').count(), 20);
-      await page.getByText(`${paginationTitlePrefix} Isolated run 1`, { exact: true }).waitFor();
-      await nextPageButton.click();
+      const originalPaginationUrl = page.url();
+      const filterResults = page.getByLabel('Filter results');
+      await filterResults.fill('Pagination fixture');
+      await nextPageButton.press('Enter');
       await page.getByText('Page 2 of 3', { exact: true }).waitFor();
-      await historyNavigation.getByRole('button', { name: /Original pagination run/ }).click();
+      await isolatedRunButton.press('Enter');
+      await page.waitForURL((url) => url.searchParams.get('run') === isolatedRunId);
+      await page.getByText(`${paginationTitlePrefix} Isolated run 1`, { exact: true }).waitFor();
+      await page.getByText('Page 1 of 3', { exact: true }).waitFor();
+      assert.equal(await filterResults.inputValue(), '');
+      assert.equal(await page.locator('details.job').count(), 20);
+      // Do not interact with B's filter or pagination. It must not be necessary
+      // to overwrite the state cell to reset A after browser Back.
+      await page.goBack();
+      await page.waitForURL(originalPaginationUrl);
+      await page
+        .getByText(`${paginationTitlePrefix} Pagination fixture 1`, { exact: true })
+        .waitFor();
+      await page.getByText('Page 1 of 3', { exact: true }).waitFor();
+      assert.equal(await filterResults.inputValue(), '');
+
+      await nextPageButton.press('Enter');
+      await page.getByText('Page 2 of 3', { exact: true }).waitFor();
+      await isolatedRunButton.press('Enter');
+      await page.getByText(`${paginationTitlePrefix} Isolated run 1`, { exact: true }).waitFor();
+      await historyNavigation
+        .getByRole('button', { name: /Original pagination run/ })
+        .press('Enter');
       await page.getByText('Page 1 of 3', { exact: true }).waitFor();
       assert.equal(await page.locator('details.job').count(), 20);
       await page
@@ -5387,10 +5457,17 @@ try {
         // AC3, "nothing yet": no status on this screen holds anything, so the
         // message must not claim another status does, and must name the one
         // action that populates the list.
+        sharedRoutePrefetches.length = 0;
         await page.route(leadListRequest, emptyLeadList);
         await page.goto(`${origin}/saved`);
         await page.getByRole('heading', { name: 'Saved Leads', exact: true }).waitFor();
         await page.getByText(cs13NothingYet, { exact: true }).waitFor();
+        await settled(`${engine} ${width}px saved empty-state actions`);
+        assert.deepEqual(
+          sharedRoutePrefetches,
+          [],
+          `${engine} ${width}px: the empty Saved Jobs action must not leave a speculative jobs prefetch open`,
+        );
         assert.equal(
           await page.getByText(cs13FilteredEmpty, { exact: true }).count(),
           0,
@@ -5678,6 +5755,7 @@ try {
                 routeEpoch,
                 engine,
                 url.pathname,
+                request.headers()['next-router-prefetch'] === '1',
               )
             );
           })
