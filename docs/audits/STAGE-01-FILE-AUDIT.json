@@ -1470,10 +1470,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete API client test suite. It exercises supported and malformed conflicts, safe fixed messages, retry eligibility, 404 handling, OTP outages, one-time and concurrent session refresh, unread response cancellation, schema rejection and both session branches. Fetch/window globals are restored in test cleanup.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+      "observations": "Read the complete API client test suite. It exercises supported and malformed conflicts, safe fixed messages, retry eligibility, 404 handling, OTP outages, one-time and concurrent session refresh, unread response cancellation, schema rejection and both session branches. Fetch/window globals are restored in test cleanup.\nDec 7 recovery sign-in refresh: Mocked recovery verification 401 asserts approved invalid-code message and zero refresh/expiry handling, restoring fetch and window globals.",
+      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.\nThe focused regression failed on unchanged client code; all 14 API-client tests passed with the correction.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "467fee2057ab44d897fc1f5a278a661b7769352a1faf0c574366f449a8c939ee"
+      "sha256": "08cc785f9df979c939fb2196a358177be60076578944fb25ac8b1fb17a53410e"
     },
     {
       "path": "apps/web/src/lib/api.ts",
@@ -1482,10 +1482,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete API client. Requests are same-origin, no-store, time limited, CSRF-protected on mutations, and perform one shared refresh attempt on eligible 401s. Response bodies are parsed as unknown; server error text is not surfaced, with conflict codes allowlisted. Error response streams are canceled when unused.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+      "observations": "Read the complete API client. Requests are same-origin, no-store, time limited, CSRF-protected on mutations, and perform one shared refresh attempt on eligible 401s. Response bodies are parsed as unknown; server error text is not surfaced, with conflict codes allowlisted. Error response streams are canceled when unused.\nDec 7 recovery sign-in refresh: Recovery verification 401 follows the safe invalid-code path without treating a signed-out recovery form as an expired session.",
+      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.\nReviewed current diff against the original recovery coverage in PR #114; focused client tests run separately.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "b290b4cdbed5f9d1e786fe1a4a4b4e43fee67963fb3ee488220a82c2f714df9f"
+      "sha256": "648011511e59e95c9705b6609e83b470eb4a0a9d48f3764aeae2ff9b30b4c870"
     },
     {
       "path": "apps/web/src/lib/dashboard-state.test.ts",
@@ -8325,10 +8325,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Reviewed the production browser fixture additions for exact matched and missing skill content: HTTP values are independently asserted, DOM assertions are scoped to the scored job and named terms, and unscored behavior is preserved. No application or checklist state change.",
-      "evidence": "Prettier, strict file audit and test TypeScript checked on Windows; the browser regression requires current hosted services and browser CI before merge.",
+      "observations": "Reviewed the production browser fixture additions for exact matched and missing skill content: HTTP values are independently asserted, DOM assertions are scoped to the scored job and named terms, and unscored behavior is preserved. No application or checklist state change.\nDec 7 recovery sign-in refresh: Mocked lost-email recovery journey checks the request, generic response, invalid-code handling, valid-code navigation, accessibility, and responsive overflow.",
+      "evidence": "Prettier, strict file audit and test TypeScript checked on Windows; the browser regression requires current hosted services and browser CI before merge.\nAdapted the authored PR #114 browser assertions to current dev. Current-head hosted cross-browser execution not yet verified.",
       "reviewer": "Dot (CareerScope visible skill evidence review)",
-      "sha256": "70838abe210fb552a115913a3d414a12324744b104640257f90f09736f519d05",
+      "sha256": "3fa189190c075701b35b79e0602f44ffd1a8c8165d360e6e5784f2f3f64fdef2",
       "history": [
         {
           "observations": "Reviewed the search-start browser assertion: the publisher may mark the command published before the UI test queries the pending-only queue. The test now selects the durable outbox record by the response run id, validates the command through commandSchema, and no longer depends on publishedAt timing. Database-backed execution is pending hosted CI.",
