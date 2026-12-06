@@ -42,7 +42,7 @@ export function staleSearchRead(
  * away as soon as the image request starts (about 3 of 4 tries; it is not specific to a cold server).
  * Only that one path is dropped among images.
  *
- * An explicitly tagged Next router fetch prefetch from an earlier route is dropped in every engine:
+ * An explicitly tagged Next router fetch prefetch from an earlier route is dropped in Firefox only:
  * it is speculative by definition, and Firefox was observed to leave one pending after its source
  * route had been replaced without reporting finish or failure. Other earlier-route reads remain
  * measured only in Chromium. There, only a GET fetch or script (or the image optimiser path) from
@@ -69,7 +69,7 @@ export function staleEarlierRouteRead(
       resourceType === 'script' ||
       (resourceType === 'image' && pathname === '/_next/image')) &&
     startedEpoch !== currentEpoch &&
-    ((isRouterPrefetch && resourceType === 'fetch') ||
+    ((engine === 'firefox' && isRouterPrefetch && resourceType === 'fetch') ||
       (engine === 'chromium' &&
         (resourceType === 'fetch' ||
           resourceType === 'script' ||

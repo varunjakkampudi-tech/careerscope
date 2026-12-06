@@ -334,9 +334,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Reviewed complete test file. Exercises content-type and JSON parse errors; validation, auth, origin, CSRF, not-found, payload, rate-limit, dependency, and internal errors; private-data redaction; method/timeout mapping; health limits; OpenAPI and API-SURFACE route coverage; invalid request bodies across routes; the shared error schema; and generated profile-photo success/error media types with bodyless 204 responses. No source finding identified.",
-      "evidence": "Complete tracked file reviewed, including generated profile-photo OpenAPI assertions, on codex/stage03-item-313-profile-picture; SHA-256 records current bytes.",
+      "evidence": "Complete tracked file reviewed, including generated profile-photo OpenAPI assertions, on codex/stage03-item-313-profile-picture; SHA-256 records current bytes. Prior review SHA-256: 3942917322b1e94b6c040b2f72bce5a122ba294bfb9079136d0fcb07e7f33318. Reviewed the focused December security dependency change and associated coverage.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "3942917322b1e94b6c040b2f72bce5a122ba294bfb9079136d0fcb07e7f33318"
+      "sha256": "969c661f642dd3bd1fc0cb292fcf8589a99f1240ad0cb6f3b8f9a2f956360908"
     },
     {
       "path": "apps/api/src/errors.ts",
@@ -409,14 +409,22 @@
     {
       "path": "apps/api/src/new-device-alert.integration.test.ts",
       "category": "backend-api",
-      "reviewMethod": "content-read",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed complete loopback-PostgreSQL integration test. Verifies missing account, first sign-in, same device, different device, and unknown-label behavior against synthetic sessions; isolated database cleanup runs in finally.",
-      "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "c13dcc140809fbca9f5868fc85ad4336eacbeae1837b1a9e92b6dba595a69077"
+      "observations": "Reviewed the complete integration test and the new HTTP OTP route flow. It asserts no notice for the first sign-in, one code-free notice for an unfamiliar device, and no duplicate notice on repeat sign-in. The newly added PostgreSQL-backed route assertions have not yet run locally.",
+      "evidence": "Focused source review; Node 24 policy, roadmap traceability, and Prettier checks passed before local dependency restoration failed. Exact-head PostgreSQL integration CI is pending.",
+      "reviewer": "Codex (CareerScope Stage 02 item 2.11 audit refresh)",
+      "sha256": "b3b8042990d4f5a7c0548c81bb719659be740d267774f582c889b763e59305d0",
+      "history": [
+        {
+          "observations": "Reviewed complete loopback-PostgreSQL integration test. Verifies missing account, first sign-in, same device, different device, and unknown-label behavior against synthetic sessions; isolated database cleanup runs in finally.",
+          "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "c13dcc140809fbca9f5868fc85ad4336eacbeae1837b1a9e92b6dba595a69077"
+        }
+      ]
     },
     {
       "path": "apps/api/src/openapi.ts",
@@ -1356,10 +1364,18 @@
           "remediation": "Expose the Applied transition from saved leads and permit tags when the record is saved or archived before the transition; retain the restriction on tag edits after entering application statuses."
         }
       ],
-      "observations": "Read the complete saved-lead editor and save controls. Lead and history queries are owner-scoped; API mutations use CSRF and revision numbers; external links use safe target attributes; application evidence is explicitly candidate-reported. Found and fixed a data-loss path where status changes or evidence recording could omit unsaved tag edits; these mutations now include changed tags and confirmations disclose saving tags. Typecheck and package-scoped ESLint pass. Added a UI regression assertion for preserving tags when setting application evidence; the UI file now type-checks with the project test suite. Fixed S1-F072: the saved lead editor now offers Applied, and the core update policy keys tag-edit permission to the current saved/archived status. Full Chromium, Firefox, and WebKit UI acceptance passed.",
-      "evidence": "Full scripts/tests/check-ui.ts production acceptance on 2026-11-06 passed under Chromium, Firefox, and WebKit.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "40fd54243516b2d64a2265fb7ee2e19e83052960ef5680fe0476c9402b935650"
+      "observations": "Disabled speculative Next.js route prefetch for the empty Saved Jobs action; the other dashboard job links use the same policy.",
+      "evidence": "Stage 01 item 1.04 exact-head CI follow-up on 2026-11-19; Firefox CI exposed a pending /jobs RSC prefetch across route changes.",
+      "reviewer": "Codex (Stage 01 item 1.04 CI follow-up)",
+      "sha256": "343ed69ab39a19024b66b341ae0887216703b97b858bfe104b928bed19113ec0",
+      "history": [
+        {
+          "observations": "Read the complete saved-lead editor and save controls. Lead and history queries are owner-scoped; API mutations use CSRF and revision numbers; external links use safe target attributes; application evidence is explicitly candidate-reported. Found and fixed a data-loss path where status changes or evidence recording could omit unsaved tag edits; these mutations now include changed tags and confirmations disclose saving tags. Typecheck and package-scoped ESLint pass. Added a UI regression assertion for preserving tags when setting application evidence; the UI file now type-checks with the project test suite. Fixed S1-F072: the saved lead editor now offers Applied, and the core update policy keys tag-edit permission to the current saved/archived status. Full Chromium, Firefox, and WebKit UI acceptance passed.",
+          "evidence": "Full scripts/tests/check-ui.ts production acceptance on 2026-11-06 passed under Chromium, Firefox, and WebKit.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "40fd54243516b2d64a2265fb7ee2e19e83052960ef5680fe0476c9402b935650"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/ui-states.module.css",
@@ -1898,12 +1914,19 @@
           "status": "fixed",
           "summary": "The data model described migration numbers 0020-0026 that are absent from the active Drizzle journal.",
           "remediation": "Replaced the historical branch references with the active 0000-0003 migration sequence and each migration purpose."
+        },
+        {
+          "id": "S1-F076",
+          "severity": "low",
+          "status": "fixed",
+          "summary": "The data model stated six active migrations while listing seven journal entries.",
+          "remediation": "Corrected the active migration count to seven and verified it against the Drizzle journal and SQL files."
         }
       ],
-      "observations": "Reviewed group counter table, counter backfill, latest-parsed continuation and no-reuse semantics.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
-      "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
-      "sha256": "63294de61a5fafe40af7f3a6f8667d1750c70a9df636bf1fe7c3c2e7e0b163db"
+      "observations": "Read the complete data-model document. Confirmed the active journal and SQL directory each contain seven migrations, corrected the stated count, and found no other mismatch in the migration summary.",
+      "evidence": "Reviewed on codex/stage01-item104-drizzle-doc-count; cross-checked migrations/meta/_journal.json and all seven migration SQL files. Stage 01 item 1.04 documentation follow-up.",
+      "reviewer": "Codex (Stage 01 item 1.04 follow-up)",
+      "sha256": "f65e1e94d62fb64d0ade80be8cbe02cf01e1fb320ba8d89acceb8c95abb51c7e"
     },
     {
       "path": "docs/FOUNDATIONS.md",
@@ -1934,10 +1957,18 @@
           "remediation": "Clarified that item 1.01 is complete; at that checkpoint other items and closing acceptance remained, and the final Stage 01 closeout is now recorded with exact hosted evidence."
         }
       ],
-      "observations": "Reviewed the Stage 01 closeout crosswalk, all fifteen verified checklist items, accepted low-severity risk and exact hosted closeout evidence.",
-      "evidence": "Content reviewed and aligned to Stage 01 closeout on codex/stage01-closeout-acceptance; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 closeout)",
-      "sha256": "2fe705eac637977c93ffa34c55c1d8d891208333b58d644f1094a601c99bf90c"
+      "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+      "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+      "sha256": "923547fe8652e40aa1fb567a45b1f1ca326792ce4f1912738e81284c80760a85",
+      "history": [
+        {
+          "reviewer": "Codex (Stage 01 closeout)",
+          "sha256": "2fe705eac637977c93ffa34c55c1d8d891208333b58d644f1094a601c99bf90c",
+          "observations": "Reviewed the Stage 01 closeout crosswalk, all fifteen verified checklist items, accepted low-severity risk and exact hosted closeout evidence.",
+          "evidence": "Content reviewed and aligned to Stage 01 closeout on codex/stage01-closeout-acceptance; SHA-256 records the reviewed bytes."
+        }
+      ]
     },
     {
       "path": "docs/FRONTEND-ARCHITECTURE.md",
@@ -1966,26 +1997,162 @@
     {
       "path": "docs/GAP-MATRIX.md",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Mapped canonical owner item 2.10 account recovery to legacy local row 2.17. Follow-up item 2.05 review: inspected legacy registration row 2.09 mapping to canonical owner item 2.05; registration remains disabled pending counsel-approved legal text and public HTTPS URLs.",
-      "evidence": "Reviewed and updated for owner roadmap item 2.10 on codex/stage02-item-210-account-recovery; SHA-256 records current bytes. Additional focused item 2.05 documentation review; SHA-256 records current bytes.",
-      "reviewer": "Codex (owner Stage 02 item 2.10)",
-      "sha256": "7cb5b4797fae177590482712f5f705c5fec54594e4d940f4b1a56566c538a0c2"
+      "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
+      "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
+      "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
+      "sha256": "d234d305764639034b66df21b5904ea85d94ac27e0721b8be7734728a7bf57c0",
+      "history": [
+        {
+          "reviewer": "Codex (owner Stage 02 item 2.10)",
+          "sha256": "7cb5b4797fae177590482712f5f705c5fec54594e4d940f4b1a56566c538a0c2",
+          "observations": "Mapped canonical owner item 2.10 account recovery to legacy local row 2.17. Follow-up item 2.05 review: inspected legacy registration row 2.09 mapping to canonical owner item 2.05; registration remains disabled pending counsel-approved legal text and public HTTPS URLs.",
+          "evidence": "Reviewed and updated for owner roadmap item 2.10 on codex/stage02-item-210-account-recovery; SHA-256 records current bytes. Additional focused item 2.05 documentation review; SHA-256 records current bytes."
+        },
+        {
+          "observations": "Reviewed current item statuses, evidence paths and explicit remaining gaps. Items 5.10, 5.11 and 5.12 are recorded partial; no verification is claimed without item-specific exact-head acceptance.",
+          "evidence": "Content reviewed for CareerScope owner items 5.10 to 5.12 on codex/stage05-item510-salary-location-normalization.",
+          "reviewer": "Codex (CareerScope Stage 05 evidence update)",
+          "sha256": "d57b866e8431940f49ce2a0027f87d22624825c8970cd073433dd7eba5c5c566"
+        },
+        {
+          "observations": "Reviewed the updated owner item 5.10 evidence and remaining gates; the item remains partial pending exact-head hosted CI and independent acceptance.",
+          "evidence": "Current content diff reviewed for CareerScope owner item 5.10 on codex/stage05-item510-salary-location-normalization.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "0ee04f55633e5f11252039df0f7ba642cf340f8ce527a1f33e9206350ca47dd7"
+        },
+        {
+          "observations": "Reviewed the Stage 05 item 5.10 change: unknown salary periods remain non-annual; tests and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Reviewed current content on codex/stage05-item510-salary-location-normalization; earlier CI evidence is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "ed14027500c5756c08a5939e9fb71b738f4a491619343a7c2fee4ce3050b0d21"
+        },
+        {
+          "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Reviewed current content on codex/stage05-item510-salary-location-normalization; earlier CI evidence is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "c79c206659fac91f4a0a313571d305f71c09f89f49178fc1cec872bccac76ce1"
+        },
+        {
+          "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "f282723ec65a4a811e7da06e7f1b5c0ab216fdfb3cc8c3761a41e68b469214db"
+        },
+        {
+          "observations": "Updated owner item 5.10 record to reflect the final exact-head CI and independent review results while retaining partial status until merge.",
+          "evidence": "Hosted CI run 43845065922 passed on 0a943ccbd06074dc2e43522eed0b63df6c4fdc18; independent exact-SHA review approved that head.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 documentation sync)",
+          "sha256": "c9179a8dafebc369d4ff847d5424b7dda59ea9fa09f04aab9b1c90ba456e8a9a"
+        },
+        {
+          "observations": "Reviewed the post-merge closeout evidence for owner item 5.10; verified implementation CI, independent exact-SHA reviews and dev integration, with deployment exclusions preserved.",
+          "evidence": "PR #94 exact head 3d2c0159cd96e7913b607b7f4469ca2aca1fa9a1 passed run 43847246428 and merged as ed6fef64e4051bf83b02a5bb1816ea8682b43ea7; post-merge run 43849480366 passed Quality and Services/integration/browser.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 closeout)",
+          "sha256": "49632a817458571dfad25d4df007599681490983ff35a6a6c957d5ead00962dd"
+        },
+        {
+          "observations": "Recorded item 5.02 partial status; JSearch fixtures pass locally, but live schema and permitted-use acceptance remain open.",
+          "evidence": "Local Node 22.23.2 synthetic suites for JSearch adapters, registry and source policy passed 81/81. The repository requires Node 24; hosted exact-head CI is pending. No live provider request or permitted-use verification was performed.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.02 evidence review)",
+          "sha256": "55c50e8134cc0efc10b4d24b256723dee82e1d5fd7e3a7b5b8ef99538effc35f"
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.03 evidence review)",
+          "sha256": "e8cfc89c6fe6dfd38759ae458b979c0755022d041761937b5977d3bd53e5c485",
+          "observations": "Recorded Greenhouse adapter evidence and current permission/review gaps.",
+          "evidence": "Focused adapter, registry, and source-policy suites passed 66/66 on local Node 22.23.2; repository requires Node 24 and exact-head hosted CI is pending. Tests use synthetic fixtures. No live Greenhouse request, permitted-use verification, owner approval, or production activation was performed."
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.04 evidence update)",
+          "sha256": "95ea168cb67e690a6e3a26e2ab3e5e95c12cb6ea96bd59f1ae0c2cec241799d0",
+          "observations": "Updated current Stage 05 evidence for items 5.02, 5.03, and 5.04; records merged PR #97/#98 evidence and retains provider permission gaps.",
+          "evidence": "Lever remains partial pending source-specific production permission and current live-schema/rights evidence."
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.04 evidence update)",
+          "sha256": "95ea168cb67e690a6e3a26e2ab3e5e95c12cb6ea96bd59f1ae0c2cec241799d0",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial.",
+          "evidence": "Source permission, live schema/rights evidence, and production activation are not claimed for Lever."
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.04 LF hash correction)",
+          "sha256": "b57f9d20a3415ecda803093274d998aae647a7ccc82ee5fbcadb01d13ba1d0ad",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes.",
+          "evidence": "The prior CI run rejected CRLF worktree hashes against LF Git content; SHA-256 now matches the committed file bytes."
+        },
+        {
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes. Formatted with repository Prettier settings and refreshed current content hash.",
+          "evidence": "Prettier 3.9.9 formatted this file; SHA-256 is calculated from the final LF bytes.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.04 formatting correction)",
+          "sha256": "7e04253e56e0acc656b9ed4d4653fd997413d767bbc1a511fdf7e4fe93c0495d"
+        },
+        {
+          "observations": "Updated and reviewed for owner item 5.05 Ashby; recorded current item evidence and remaining source-permission gates.",
+          "evidence": "Focused Node 24 Docker run passed 68/68 adapter, registry and job-source policy tests. Current status remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "c555e805c6924e8d17c0ac261e48887fa9d15126b105c0a63dabded5e4a04462"
+        },
+        {
+          "observations": "Updated and reviewed for owner item 5.05 Ashby; evidence and current source-permission gaps are recorded.",
+          "evidence": "Focused Node 24 Docker run passed 68/68 adapter, registry and job-source policy tests. Current status remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "633eb111f3a892962d1e7152a563e2dc9ceb408b3317041dc02b4be7a91952fe"
+        },
+        {
+          "observations": "Reviewed for owner item 5.05 Ashby; recorded evidence and remaining external permission gaps.",
+          "evidence": "Focused Node 24 Docker run passed 69/69 adapter, registry and job-source policy tests; item remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "83104d45ebde3e05e9d31ce9ad4418943653d181a1246d50147a06aebbd4003d"
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "83104d45ebde3e05e9d31ce9ad4418943653d181a1246d50147a06aebbd4003d",
+          "observations": "Reviewed for owner item 5.05 Ashby; item evidence and remaining source-permission gaps recorded.",
+          "evidence": "Focused Node 24 Docker run passed 69/69 adapter, registry and job-source policy tests; provider type build and ESLint passed; item remains partial pending live-response and source-rights/owner-permission evidence."
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+          "sha256": "7d503f34c9092cc36a0b35a16ee875a1897e3d1e90000b087ecfece377c17e62",
+          "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+          "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed."
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.09 review)",
+          "sha256": "da3b553a8b588deb6952f61cd3f2440c5810c59a294fbda85f29215eb4539433",
+          "observations": "Reviewed Stage 05 items 5.08 and 5.09 evidence and gaps; both remain partial and no external source acceptance is claimed.",
+          "evidence": "Node 24 Docker: normalize.test.ts 73/73; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending."
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.13 review)",
+          "observations": "Updated owner item 5.13 evidence and gaps for generation/failure-revision guards, 56/56 focused tests, and pending new exact-head CI/review.",
+          "evidence": "Updated owner item 5.13 evidence and gaps for generation/failure-revision guards, 56/56 focused tests, and pending new exact-head CI/review.",
+          "sha256": "c1da30afc49df98eff48043d4cf1a3308261e8405c0a8d3e1acd31c28760c50d"
+        }
+      ]
     },
     {
       "path": "docs/KNOWN-LIMITATIONS.md",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Lists service/provider/live-environment limitations, CSP style exception, removal of external AI and limits of the admin test identity. Off-host backup/live infrastructure work is explicitly outside the current roadmap scope.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "bce85b972952a14231f83a364e905b6c723b19b799c21f57f957698d9cf08ace"
+      "observations": "Reviewed the documented residual false-merge risk when cross-source postings lack contradictory structured details.",
+      "evidence": "Node 24 Docker: normalize.test.ts 73/73; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending.",
+      "reviewer": "Codex (CareerScope owner item 5.09 review)",
+      "sha256": "18d6f8efa972fb7ba9cad4ff5066c93973c2424ff554ea6bdb16df2c522f3e6f",
+      "history": [
+        {
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "bce85b972952a14231f83a364e905b6c723b19b799c21f57f957698d9cf08ace",
+          "observations": "Read in full. Lists service/provider/live-environment limitations, CSP style exception, removal of external AI and limits of the admin test identity. Off-host backup/live infrastructure work is explicitly outside the current roadmap scope.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit."
+        }
+      ]
     },
     {
       "path": "docs/PRIVACY.md",
@@ -2026,7 +2193,7 @@
     {
       "path": "docs/PROGRESS.md",
       "category": "documentation",
-      "reviewMethod": "content-read-and-diff-review; Stage 04 item 4.11 final exact-SHA CI and ChatGPT approval follow-up",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -2038,10 +2205,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Recorded PR #85 synchronized-head CI success and the reviewer-identified audit-history regression; corrected-head CI and review remain pending.",
-      "evidence": "PR #85 head 93fd84073d78ce2d95d596024f33151250cfc064; run 43359979550; review required restoration of original 4.10 audit records.",
-      "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
-      "sha256": "95f57f4592d11fb5fc3c6fe240911481d86891a5f6b7f9d67f85b653b79b047f",
+      "observations": "Retained current-dev status history; documented the historical nature of #85 approvals, the narrower Firefox test predicate and partial-only status.",
+      "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #85 Windows refresh review",
+      "sha256": "b575a9c65d04bdf51532497d977c81d047bca3d2befc28e9bf14fd622c7c18da",
       "history": [
         {
           "observations": "Reviewed corrected browser evidence and partial status; prior exact-head findings and remaining gates are stated accurately.",
@@ -2060,6 +2227,144 @@
           "evidence": "Exact-head run 43176172908 passed all three required jobs on 07f10cf3933d14139dd7278557808172dc1cf6f4. Performance, soak and recovery were skipped by workflow inputs. Audit history preserves the superseded record.",
           "reviewer": "Codex (Stage 04 item 4.07 CI follow-up)",
           "sha256": "163991b76a46b5cee698343d42d736b589374423e8eca95529f55ecce34e073b"
+        },
+        {
+          "observations": "Updated the file audit after Stage 04 item 4.10 deletion test and progress evidence changes; the checklist item remains partial pending hosted integration/browser CI and independent approval.",
+          "evidence": "Source or documentation reviewed on codex/stage04-item410-resume-deletion; this hash pins current bytes and does not claim checklist completion.",
+          "reviewer": "Codex (Stage 04 item 4.10 evidence update)",
+          "sha256": "ccc10224cfba14de5b1688e2a4b94eb40f5e7de767a51494211ac509524451cc"
+        },
+        {
+          "observations": "Corrected Stage 04 item 4.10 API fixture after exact-head CI found a foreign-key failure: the parse result now uses the upload row command id rather than a random id. The item remains partial pending corrected hosted CI and independent review.",
+          "evidence": "Failure: hosted run 43346619700 on 185e9cd921977525ef07904f6e98ee2972d07d75 failed F-024 at resume_results command_id foreign key. Corrected fixture locally; npm run check passed 372/0/3 on this worktree. New exact-head hosted CI pending.",
+          "reviewer": "Codex (Stage 04 item 4.10 CI correction)",
+          "sha256": "622e0969d60a8df8c9337bc22e58425130d5e3205c313e0f4911969aee0e9a03"
+        },
+        {
+          "observations": "Updated Stage 04 item 4.10 records after conditional exact-SHA review: added explicit random unknown-ID response parity and clarified the superseded historical 404 observation. Item remains partial pending new exact-head CI and final approval.",
+          "evidence": "ChatGPT conditional review was tied to 5ed4c58e780cc068e51cd9377fd2dfc7ca25fc44. This documentation/source revision requires CI and review at its own new SHA.",
+          "reviewer": "Codex (Stage 04 item 4.10 review correction)",
+          "sha256": "fdc543e9ca5a7e7ebf96e94b13d6e89a223074cb097bb93a2c516048dbfa56bd"
+        },
+        {
+          "observations": "Recorded owner item 4.10 final exact-SHA review approval, PR #90 merge and successful post-merge verification; inventory is 42/328 with sourceStatus Partial preserved.",
+          "evidence": "ChatGPT final approval at https://chatgpt.com/c/6af66e5b-8e44-83ee-ad9c-5ddae68b3ece; PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8 passed run 43349595125 attempt 2; merge commit f11c50714f1840f43263010257e617b0294ce733 passed post-merge run 43352484181. Production image was skipped on push.",
+          "reviewer": "Codex (Stage 04 item 4.10 closeout)",
+          "sha256": "dfa5320ed0f63ac9aac51df12296ebe346727dfd567ea57ff1d5d1c90bc08c6f"
+        },
+        {
+          "observations": "Reviewed current item statuses, evidence paths and explicit remaining gaps. Items 5.10, 5.11 and 5.12 are recorded partial; no verification is claimed without item-specific exact-head acceptance.",
+          "evidence": "Content reviewed for CareerScope owner items 5.10 to 5.12 on codex/stage05-item510-salary-location-normalization.",
+          "reviewer": "Codex (CareerScope Stage 05 evidence update)",
+          "sha256": "b17aa1934fa51d3961280e8b6e0957577f497ddef6e712cc25d5972100feacc7"
+        },
+        {
+          "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Reviewed current content on codex/stage05-item510-salary-location-normalization; earlier CI evidence is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "99b9d839d8a4bd9f2357313f895fb2886d1d54520d34e96a28006c9d5cee4de2"
+        },
+        {
+          "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "180ac9747b99c6edbb6e62e11ba634eb32d669edf55380343703f4f191e43095"
+        },
+        {
+          "observations": "Updated owner item 5.10 record to reflect the final exact-head CI and independent review results while retaining partial status until merge.",
+          "evidence": "Hosted CI run 43845065922 passed on 0a943ccbd06074dc2e43522eed0b63df6c4fdc18; independent exact-SHA review approved that head.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 documentation sync)",
+          "sha256": "4aee605b5f54ee1a14b9392eb8bdaadb42b59b66964a631b08b9a0763064abe0"
+        },
+        {
+          "observations": "Reviewed the post-merge closeout evidence for owner item 5.10; verified implementation CI, independent exact-SHA reviews and dev integration, with deployment exclusions preserved.",
+          "evidence": "PR #94 exact head 3d2c0159cd96e7913b607b7f4469ca2aca1fa9a1 passed run 43847246428 and merged as ed6fef64e4051bf83b02a5bb1816ea8682b43ea7; post-merge run 43849480366 passed Quality and Services/integration/browser.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 closeout)",
+          "sha256": "98f75aed062e5e2d05491694b6aa319e71aacfbf66ca230f6c333561c332eda9"
+        },
+        {
+          "observations": "Recorded Stage 05 item 5.01 adapter evidence and current verified count after PR #94; external permitted-use review remains open.",
+          "evidence": "PR #86 head 8286568cc22d0dd996f8cdfdaf1a9890c75300e2 passed all three required jobs in run 43365717442. Focused fixtures passed 162/162 locally on Node 22.23.2; no live provider calls or rights verification occurred. Item remains partial pending independent exact-head review and source-specific permitted-use evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.01 evidence update)",
+          "sha256": "dd9d857a51fa6d0a24c9f97fb1213536fe8e019103dc8b1f49513ef84a734bd9"
+        },
+        {
+          "observations": "Recorded owner item 5.02 evidence and external restrictions; no verified status or provider activation is claimed.",
+          "evidence": "Local Node 22.23.2 synthetic suites for JSearch adapters, registry and source policy passed 81/81. The repository requires Node 24; hosted exact-head CI is pending. No live provider request or permitted-use verification was performed.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.02 evidence review)",
+          "sha256": "ea89568d506e713b2f83d15fadf61d3289e4c26d37f8ff5d89fecd9e006525e0"
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.03 evidence review)",
+          "sha256": "faf2e300c58763f5221b6fb892cab650dac266d555735491b3fbcac767bfd338",
+          "observations": "Recorded owner item 5.03 as partial and preserved the permitted-use gate.",
+          "evidence": "Focused adapter, registry, and source-policy suites passed 66/66 on local Node 22.23.2; repository requires Node 24 and exact-head hosted CI is pending. Tests use synthetic fixtures. No live Greenhouse request, permitted-use verification, owner approval, or production activation was performed."
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.04 evidence update)",
+          "sha256": "77b4e68e97df62504eb7bf86d9e2cadb066eaa6a3bfe81998b473a6a32bbb7ff",
+          "observations": "Updated Stage 05 progress, exact CI/review/merge evidence for items 5.02 and 5.03, and accurate 328-item status totals.",
+          "evidence": "Item 5.04 remains partial; source rights and local Node/dependency limitations are explicit."
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.04 evidence update)",
+          "sha256": "77b4e68e97df62504eb7bf86d9e2cadb066eaa6a3bfe81998b473a6a32bbb7ff",
+          "observations": "Updated Stage 05 inventory totals and post-merge evidence for items 5.02 and 5.03; recorded Lever item 5.04 as partial.",
+          "evidence": "Provider source rights and current live schema remain external gaps; no provider activation occurred."
+        },
+        {
+          "observations": "Updated Stage 05 inventory totals and post-merge evidence for items 5.02 and 5.03; recorded Lever item 5.04 as partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes.",
+          "evidence": "The prior CI run rejected CRLF worktree hashes against LF Git content; SHA-256 now matches the committed file bytes.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.04 LF hash correction)",
+          "sha256": "8fdaf5fcffc2b3eedea6fbcfbae26f64f31be280f5facd60dcb66ad74f1b9a2b"
+        },
+        {
+          "observations": "Updated and reviewed for owner item 5.05 Ashby; recorded current item evidence and remaining source-permission gates.",
+          "evidence": "Focused Node 24 Docker run passed 68/68 adapter, registry and job-source policy tests. Current status remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "d12479447c731406ab11d14ec4a87d96a64629cf7034261e4353a46efe271f10"
+        },
+        {
+          "observations": "Reviewed for owner item 5.05 Ashby; recorded evidence and remaining external permission gaps.",
+          "evidence": "Focused Node 24 Docker run passed 69/69 adapter, registry and job-source policy tests; item remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "6ed313128de4f8e2e0a01f23420b80767a709d67c874a9f20685005bd875b11e"
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "6ed313128de4f8e2e0a01f23420b80767a709d67c874a9f20685005bd875b11e",
+          "observations": "Reviewed for owner item 5.05 Ashby; item evidence and remaining source-permission gaps recorded.",
+          "evidence": "Focused Node 24 Docker run passed 69/69 adapter, registry and job-source policy tests; provider type build and ESLint passed; item remains partial pending live-response and source-rights/owner-permission evidence."
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+          "sha256": "6b70cf6bc80c4127f817aacfb120000fcc2280b7b9fb44f229ccc78471964647",
+          "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+          "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed."
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.09 review)",
+          "sha256": "9dcdfecb8ac4591ecf0fc959813bbd5bb6f74411ddd3c2c0374fc03bd52208b4",
+          "observations": "Reviewed Stage 05 item 5.08 and 5.09 status, focused test/build evidence, and remaining adapter-mapping and false-merge limitations.",
+          "evidence": "Node 24 Docker: normalize.test.ts 73/73; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending."
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.13 review)",
+          "observations": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review.",
+          "evidence": "Updated Stage 05 item 5.13 progress with superseded-head hosted CI success, current exact-head run 43953804376, 56/56 focused tests, and pending independent review.",
+          "sha256": "e878a870fc401f347557e5e9045aec73e85e155f55dc79b5013345420b6a45dd"
+        },
+        {
+          "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
+          "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
+          "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
+          "sha256": "b0e6fb73c4a09b60dea3580d653ebecd5602d240f54554b7e2166f475a455734"
+        },
+        {
+          "observations": "Reviewed the owner item 2.11 progress paragraph. It records existing evidence, preserves partial status, and explicitly identifies the missing owner acceptance criteria.",
+          "evidence": "Focused documentation review for owner item 2.11; exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (CareerScope Stage 02 item 2.11 audit refresh)",
+          "sha256": "6b95f231c487dc57309f332f5d57a766289bb38aee720da84a878f465fe9c71c"
         },
         {
           "observations": "Recorded exact-head approval, merge to dev, and successful post-merge verification for owner item 4.07; currentStatus verified and sourceStatus Partial preserved.",
@@ -2098,33 +2403,21 @@
           "sha256": "6a77fe403b7dc68f893ade079f4b20491bd64a628d9090e632739cb53e5b5dd9"
         },
         {
-          "observations": "Updated the file audit after Stage 04 item 4.10 deletion test and progress evidence changes; the checklist item remains partial pending hosted integration/browser CI and independent approval.",
-          "evidence": "Source or documentation reviewed on codex/stage04-item410-resume-deletion; this hash pins current bytes and does not claim checklist completion.",
-          "reviewer": "Codex (Stage 04 item 4.10 evidence update)",
-          "sha256": "ccc10224cfba14de5b1688e2a4b94eb40f5e7de767a51494211ac509524451cc"
-        },
-        {
-          "observations": "Corrected Stage 04 item 4.10 API fixture after exact-head CI found a foreign-key failure: the parse result now uses the upload row command id rather than a random id. The item remains partial pending corrected hosted CI and independent review.",
-          "evidence": "Failure: hosted run 43346619700 on 185e9cd921977525ef07904f6e98ee2972d07d75 failed F-024 at resume_results command_id foreign key. Corrected fixture locally; npm run check passed 372/0/3 on this worktree. New exact-head hosted CI pending.",
-          "reviewer": "Codex (Stage 04 item 4.10 CI correction)",
-          "sha256": "622e0969d60a8df8c9337bc22e58425130d5e3205c313e0f4911969aee0e9a03"
-        },
-        {
-          "observations": "Updated Stage 04 item 4.10 records after conditional exact-SHA review: added explicit random unknown-ID response parity and clarified the superseded historical 404 observation. Item remains partial pending new exact-head CI and final approval.",
-          "evidence": "ChatGPT conditional review was tied to 5ed4c58e780cc068e51cd9377fd2dfc7ca25fc44. This documentation/source revision requires CI and review at its own new SHA.",
-          "reviewer": "Codex (Stage 04 item 4.10 review correction)",
-          "sha256": "fdc543e9ca5a7e7ebf96e94b13d6e89a223074cb097bb93a2c516048dbfa56bd"
-        },
-        {
-          "observations": "Recorded owner item 4.10 final exact-SHA review approval, PR #90 merge and successful post-merge verification; inventory is 42/328 with sourceStatus Partial preserved.",
-          "evidence": "ChatGPT final approval at https://chatgpt.com/c/6af66e5b-8e44-83ee-ad9c-5ddae68b3ece; PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8 passed run 43349595125 attempt 2; merge commit f11c50714f1840f43263010257e617b0294ce733 passed post-merge run 43352484181. Production image was skipped on push.",
-          "reviewer": "Codex (Stage 04 item 4.10 closeout)",
-          "sha256": "dfa5320ed0f63ac9aac51df12296ebe346727dfd567ea57ff1d5d1c90bc08c6f"
-        },
-        {
           "observations": "Corrected the historical item 4.11 paragraph to distinguish its earlier 41/328 checkpoint from the current 42/328 inventory after item 4.10 closeout; current PR #85 synchronization still needs exact-head validation.",
           "evidence": "Current dev base 8d109aec7e25a9f106be07a36feca2f13da357b0; item 4.10 merge f11c50714f1840f43263010257e617b0294ce733.",
           "reviewer": "Codex (Stage 04 item 4.11 dev synchronization review)",
+          "sha256": "95f57f4592d11fb5fc3c6fe240911481d86891a5f6b7f9d67f85b653b79b047f"
+        },
+        {
+          "observations": "Reconciled the existing dev evidence and the reviewed owner item 2.11 regression. The new-device notice item remains partial; no delivery or real-device identity is claimed.",
+          "evidence": "Verified both source histories and reviewed the combined documentation diff when refreshing PR #113 over dev 0547a34. Fresh exact-head hosted CI is pending.",
+          "reviewer": "Dot (CareerScope PR #113 conflict review)",
+          "sha256": "79b370f9dec46a53e7171fccdbd239e50b1a4696b744a82a4f9bc7a2d93b5123"
+        },
+        {
+          "observations": "Recorded PR #85 synchronized-head CI success and the reviewer-identified audit-history regression; corrected-head CI and review remain pending.",
+          "evidence": "PR #85 head 93fd84073d78ce2d95d596024f33151250cfc064; run 43359979550; review required restoration of original 4.10 audit records.",
+          "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
           "sha256": "95f57f4592d11fb5fc3c6fe240911481d86891a5f6b7f9d67f85b653b79b047f"
         }
       ]
@@ -2136,10 +2429,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Separates implemented adapters, request identifiers and permitted launch candidates; states current rights profiles are empty and gates fail closed. No live rights or provider call is claimed.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "a1e58339cdbb9c4caf21495fd49480c0f550811f11990da5a1aea5e20bc73cf3"
+      "observations": "Reviewed candidate-source allowlist and empty production permission profile; no live source use is claimed.",
+      "evidence": "Focused adapter, registry, and source-policy suites passed 66/66 on local Node 22.23.2; repository requires Node 24 and exact-head hosted CI is pending. Tests use synthetic fixtures. No live Greenhouse request, permitted-use verification, owner approval, or production activation was performed.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.03 evidence review)",
+      "sha256": "a1e58339cdbb9c4caf21495fd49480c0f550811f11990da5a1aea5e20bc73cf3",
+      "history": [
+        {
+          "observations": "Read in full. Separates implemented adapters, request identifiers and permitted launch candidates; states current rights profiles are empty and gates fail closed. No live rights or provider call is claimed.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "a1e58339cdbb9c4caf21495fd49480c0f550811f11990da5a1aea5e20bc73cf3"
+        }
+      ]
     },
     {
       "path": "docs/README.md",
@@ -2161,21 +2462,21 @@
       "concerns": [],
       "findings": [],
       "observations": "Reviewed current security guidance; records zero current npm audit findings and explains the closed minimatch classification using the publisher affected range.",
-      "evidence": "Current content inspected and updated for owner Stage 01 item 1.10 on codex/stage01-item-110-critical-debt; SHA-256 records the reviewed bytes.",
+      "evidence": "Current content inspected and updated for owner Stage 01 item 1.10 on codex/stage01-item-110-critical-debt; SHA-256 records the reviewed bytes. Prior review SHA-256: 75b6fc256d37e88dbb3be0f2fbc4f4e3b6bb9a7e6d12dcfe7a8091f79967b858. Reviewed the focused December security dependency change and associated coverage.",
       "reviewer": "Codex (owner Stage 01 item 1.10)",
-      "sha256": "75b6fc256d37e88dbb3be0f2fbc4f4e3b6bb9a7e6d12dcfe7a8091f79967b858"
+      "sha256": "3f42354148c50295a8731fd3f90b9fba1a4b31bc51808b92a5775bd193ea5ee0"
     },
     {
       "path": "docs/TEST-MATRIX.md",
       "category": "documentation",
-      "reviewMethod": "content-read-and-diff-review; Stage 04 item 4.11 final exact-SHA CI and ChatGPT approval follow-up",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Updated item 4.11 evidence to record run 43359979550 success and the audit-history correction required by exact-head review; item remains partial.",
-      "evidence": "PR #85 head 93fd84073d78ce2d95d596024f33151250cfc064; corrected-head CI/review pending.",
-      "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
-      "sha256": "95c2b935ddec32e8a7d22a349c5a99c0c38645c1cc1bf4fd03e57fb9334426a6",
+      "observations": "Preserved current dev evidence for items 4.08 through 4.10 and added item 4.11 parser output checks, current Firefox restriction and fresh-gate requirement.",
+      "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #85 Windows refresh review",
+      "sha256": "c927c47ed5a8a66f81f6b0bb1dafc844bea954f5bb5f500f7288ca1c95713cc1",
       "history": [
         {
           "observations": "Reviewed 4.07 migration and lifecycle/concurrency/browser regression mapping; hosted CI and review remain pending.",
@@ -2194,6 +2495,132 @@
           "evidence": "Exact-head run 43176172908 passed all three required jobs on 07f10cf3933d14139dd7278557808172dc1cf6f4. Performance, soak and recovery were skipped by workflow inputs. Audit history preserves the superseded record.",
           "reviewer": "Codex (Stage 04 item 4.07 CI follow-up)",
           "sha256": "3ea4af0af90b41558ec9c0fca9dc522ed0e8941b4d49834566de484b0d631e99"
+        },
+        {
+          "observations": "Updated the file audit after Stage 04 item 4.10 deletion test and progress evidence changes; the checklist item remains partial pending hosted integration/browser CI and independent approval.",
+          "evidence": "Source or documentation reviewed on codex/stage04-item410-resume-deletion; this hash pins current bytes and does not claim checklist completion.",
+          "reviewer": "Codex (Stage 04 item 4.10 evidence update)",
+          "sha256": "dde8245ebff7f1ac6160ecb577ffbe720013e0d71817154734093b85ef9e91cd"
+        },
+        {
+          "observations": "Corrected Stage 04 item 4.10 API fixture after exact-head CI found a foreign-key failure: the parse result now uses the upload row command id rather than a random id. The item remains partial pending corrected hosted CI and independent review.",
+          "evidence": "Failure: hosted run 43346619700 on 185e9cd921977525ef07904f6e98ee2972d07d75 failed F-024 at resume_results command_id foreign key. Corrected fixture locally; npm run check passed 372/0/3 on this worktree. New exact-head hosted CI pending.",
+          "reviewer": "Codex (Stage 04 item 4.10 CI correction)",
+          "sha256": "d011a48a8c52e3e17bcc1e3d662e0c55a1e729563bd698ff9651522a63110cf7"
+        },
+        {
+          "observations": "Updated Stage 04 item 4.10 records after conditional exact-SHA review: added explicit random unknown-ID response parity and clarified the superseded historical 404 observation. Item remains partial pending new exact-head CI and final approval.",
+          "evidence": "ChatGPT conditional review was tied to 5ed4c58e780cc068e51cd9377fd2dfc7ca25fc44. This documentation/source revision requires CI and review at its own new SHA.",
+          "reviewer": "Codex (Stage 04 item 4.10 review correction)",
+          "sha256": "616d63d84f313fd856fcd480ecf753a2e92c3439eae1d1105b24e9e4e721b4c0"
+        },
+        {
+          "observations": "Updated item 4.10 with exact-head CI attempt 2, final approval, merge commit and post-merge CI evidence; item scope and skipped push-only image build are stated precisely.",
+          "evidence": "ChatGPT final approval at https://chatgpt.com/c/6af66e5b-8e44-83ee-ad9c-5ddae68b3ece; PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8 passed run 43349595125 attempt 2; merge commit f11c50714f1840f43263010257e617b0294ce733 passed post-merge run 43352484181. Production image was skipped on push.",
+          "reviewer": "Codex (Stage 04 item 4.10 closeout)",
+          "sha256": "d4565a161c6a4d0dabb3f25b502b789a0dde5f56ec798b9f6362d2267cf041a9"
+        },
+        {
+          "observations": "Reviewed the updated owner item 5.10 test evidence and remaining gates; the item remains partial pending exact-head hosted CI and independent acceptance.",
+          "evidence": "Current content diff reviewed for CareerScope owner item 5.10 on codex/stage05-item510-salary-location-normalization.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "b3c8bdf06151f2da2a8eb4b6709e9240a73dfd6358c778e6537a07640330c8e2"
+        },
+        {
+          "observations": "Recorded item 5.01 fixture coverage, local Node version limitation, exact-head CI, and pending owner permitted-use evidence.",
+          "evidence": "PR #86 head 8286568cc22d0dd996f8cdfdaf1a9890c75300e2 passed all three required jobs in run 43365717442. Focused fixtures passed 162/162 locally on Node 22.23.2; no live provider calls or rights verification occurred. Item remains partial pending independent exact-head review and source-specific permitted-use evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.01 evidence update)",
+          "sha256": "1f56cc957f50340c0364e3a8880a4032d912f9a21b2c5f5c1243be2537c1d703"
+        },
+        {
+          "observations": "Recorded 81/81 synthetic JSearch, registry and source-policy test results on Node 22.23.2 and explicitly noted no live call.",
+          "evidence": "Local Node 22.23.2 synthetic suites for JSearch adapters, registry and source policy passed 81/81. The repository requires Node 24; hosted exact-head CI is pending. No live provider request or permitted-use verification was performed.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.02 evidence review)",
+          "sha256": "4b102019e05ba5bc0291b08da6946a50befbe2ddc844c602c35897b3efe9349e"
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.03 evidence review)",
+          "sha256": "fd7a79821a2ae9752edf4351b52926ad45020b5b101e8d21f0361e6400edf942",
+          "observations": "Recorded focused Greenhouse synthetic test counts, local Node version, and no-live-call limitation.",
+          "evidence": "Focused adapter, registry, and source-policy suites passed 66/66 on local Node 22.23.2; repository requires Node 24 and exact-head hosted CI is pending. Tests use synthetic fixtures. No live Greenhouse request, permitted-use verification, owner approval, or production activation was performed."
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.04 evidence update)",
+          "sha256": "6a12d22959c55d78895632d8a24a31fb06cbec5fcd7dcba2dbede72ea1186819",
+          "observations": "Updated Stage 05 test and exact-SHA results for JSearch and Greenhouse; added Lever coverage with local execution limitations.",
+          "evidence": "PR #97 and #98 required checks and final independent approvals are recorded; no provider live call is claimed."
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.04 evidence update)",
+          "sha256": "6a12d22959c55d78895632d8a24a31fb06cbec5fcd7dcba2dbede72ea1186819",
+          "observations": "Updated exact CI/review/merge evidence for items 5.02 and 5.03 and added Lever evidence for item 5.04.",
+          "evidence": "Local Lever rerun could not start because dependencies are absent and Node 22 is below the required Node 24; item 5.04 exact-head gates remain pending."
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.04 LF hash correction)",
+          "sha256": "85bf3653bac6e617a61d8e00cb14270e5b623d5e30022d46cf7f69ef7a6278da",
+          "observations": "Updated exact CI/review/merge evidence for items 5.02 and 5.03 and added Lever evidence for item 5.04. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes.",
+          "evidence": "The prior CI run rejected CRLF worktree hashes against LF Git content; SHA-256 now matches the committed file bytes."
+        },
+        {
+          "observations": "Updated exact CI/review/merge evidence for items 5.02 and 5.03 and added Lever evidence for item 5.04. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes. Formatted with repository Prettier settings and refreshed current content hash.",
+          "evidence": "Prettier 3.9.9 formatted this file; SHA-256 is calculated from the final LF bytes.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.04 formatting correction)",
+          "sha256": "c7e41d73a15804eb5f79aa7c641a414afef5d91b1e1ea105a2532af8ac1282a6"
+        },
+        {
+          "observations": "Updated and reviewed for owner item 5.05 Ashby; recorded current item evidence and remaining source-permission gates.",
+          "evidence": "Focused Node 24 Docker run passed 68/68 adapter, registry and job-source policy tests. Current status remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "bce9f0d491231075db00644d481b14067473797e6bcf6c4ee3e61199215188e2"
+        },
+        {
+          "observations": "Updated and reviewed for owner item 5.05 Ashby; evidence and current source-permission gaps are recorded.",
+          "evidence": "Focused Node 24 Docker run passed 68/68 adapter, registry and job-source policy tests. Current status remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "30d167140717ce9848135060e8e83938d1797e056dbfa2a01f1ce37e1fad6d2b"
+        },
+        {
+          "observations": "Reviewed for owner item 5.05 Ashby; recorded evidence and remaining external permission gaps.",
+          "evidence": "Focused Node 24 Docker run passed 69/69 adapter, registry and job-source policy tests; item remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "0ca33a8a176816fa4f370d0833fdf13e84a11d6ec1efcf818ba2b8885c646513"
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "0ca33a8a176816fa4f370d0833fdf13e84a11d6ec1efcf818ba2b8885c646513",
+          "observations": "Reviewed for owner item 5.05 Ashby; item evidence and remaining source-permission gaps recorded.",
+          "evidence": "Focused Node 24 Docker run passed 69/69 adapter, registry and job-source policy tests; provider type build and ESLint passed; item remains partial pending live-response and source-rights/owner-permission evidence."
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+          "sha256": "b77ec0ba4f65ddbc0bd1652351ff60bcd6e1b219bf4a28a3408e51551f13d480",
+          "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+          "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed."
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.09 review)",
+          "sha256": "d08de3ad68f62e21c10744dc048c1e91a6c2f831382d1e8efe31b8ee32ab3b4d",
+          "observations": "Reviewed item-specific Stage 05 normalization and deduplication test evidence and exact-head gates.",
+          "evidence": "Node 24 Docker: normalize.test.ts 73/73; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending."
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.13 review)",
+          "observations": "Updated item 5.13 regression coverage to 56/56, including stale completion and concurrent failure cases.",
+          "evidence": "Updated item 5.13 regression coverage to 56/56, including stale completion and concurrent failure cases.",
+          "sha256": "bc2dcbe130ca060969ea27f2b5e73f258b37a8b44a831a99a8ff810d9f8fc2b4"
+        },
+        {
+          "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
+          "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
+          "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
+          "sha256": "c00d4e347597403f833eee6076a5eaedfa6b475d4c80abecb0b3a3607d930c31"
+        },
+        {
+          "observations": "Reviewed the canonical Owner 2.11 test-matrix row and preserved the current dev rows for other owner items while adding the new route regression reference.",
+          "evidence": "Focused table review; the new PostgreSQL integration assertions are awaiting exact-head CI.",
+          "reviewer": "Codex (CareerScope Stage 02 item 2.11 audit refresh)",
+          "sha256": "f82f47b82643bc5ef69f440d3c5e5c0b559105424f88a16a3301d73e352f23c7"
         },
         {
           "observations": "Recorded exact-head approval, merge to dev, and successful post-merge verification for owner item 4.07; currentStatus verified and sourceStatus Partial preserved.",
@@ -2226,34 +2653,22 @@
           "sha256": "a0787f7c1df9f969d3949bff79a09ee7e0f1daf7f18176aaad7df8224a2a9ecd"
         },
         {
-          "observations": "Updated the file audit after Stage 04 item 4.10 deletion test and progress evidence changes; the checklist item remains partial pending hosted integration/browser CI and independent approval.",
-          "evidence": "Source or documentation reviewed on codex/stage04-item410-resume-deletion; this hash pins current bytes and does not claim checklist completion.",
-          "reviewer": "Codex (Stage 04 item 4.10 evidence update)",
-          "sha256": "dde8245ebff7f1ac6160ecb577ffbe720013e0d71817154734093b85ef9e91cd"
-        },
-        {
-          "observations": "Corrected Stage 04 item 4.10 API fixture after exact-head CI found a foreign-key failure: the parse result now uses the upload row command id rather than a random id. The item remains partial pending corrected hosted CI and independent review.",
-          "evidence": "Failure: hosted run 43346619700 on 185e9cd921977525ef07904f6e98ee2972d07d75 failed F-024 at resume_results command_id foreign key. Corrected fixture locally; npm run check passed 372/0/3 on this worktree. New exact-head hosted CI pending.",
-          "reviewer": "Codex (Stage 04 item 4.10 CI correction)",
-          "sha256": "d011a48a8c52e3e17bcc1e3d662e0c55a1e729563bd698ff9651522a63110cf7"
-        },
-        {
-          "observations": "Updated Stage 04 item 4.10 records after conditional exact-SHA review: added explicit random unknown-ID response parity and clarified the superseded historical 404 observation. Item remains partial pending new exact-head CI and final approval.",
-          "evidence": "ChatGPT conditional review was tied to 5ed4c58e780cc068e51cd9377fd2dfc7ca25fc44. This documentation/source revision requires CI and review at its own new SHA.",
-          "reviewer": "Codex (Stage 04 item 4.10 review correction)",
-          "sha256": "616d63d84f313fd856fcd480ecf753a2e92c3439eae1d1105b24e9e4e721b4c0"
-        },
-        {
-          "observations": "Updated item 4.10 with exact-head CI attempt 2, final approval, merge commit and post-merge CI evidence; item scope and skipped push-only image build are stated precisely.",
-          "evidence": "ChatGPT final approval at https://chatgpt.com/c/6af66e5b-8e44-83ee-ad9c-5ddae68b3ece; PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8 passed run 43349595125 attempt 2; merge commit f11c50714f1840f43263010257e617b0294ce733 passed post-merge run 43352484181. Production image was skipped on push.",
-          "reviewer": "Codex (Stage 04 item 4.10 closeout)",
-          "sha256": "d4565a161c6a4d0dabb3f25b502b789a0dde5f56ec798b9f6362d2267cf041a9"
-        },
-        {
           "observations": "Updated Stage 04 rows 4.08 through 4.11 against current PR and dev evidence: 4.08/4.09/4.11 remain partial, and 4.10 remains verified after merge and post-merge checks.",
           "evidence": "PR #83 head b98d88a5c0ec789265ae8a918e362ee2d54b4b0e CI 43357944430; PR #89 head c190b95402b296edb2b2f3135a1fcfe94276072a; PR #90 merge f11c50714f1840f43263010257e617b0294ce733; PR #85 synchronization base 8d109aec7e25a9f106be07a36feca2f13da357b0.",
           "reviewer": "Codex (Stage 04 item 4.11 dev synchronization review)",
           "sha256": "4cf5d27b13ba7ea67f27e345260dbe743f6f92aa4f01e1ee7285683b89c1337d"
+        },
+        {
+          "observations": "Reconciled the existing dev evidence and the reviewed owner item 2.11 regression. The new-device notice item remains partial; no delivery or real-device identity is claimed.",
+          "evidence": "Verified both source histories and reviewed the combined documentation diff when refreshing PR #113 over dev 0547a34. Fresh exact-head hosted CI is pending.",
+          "reviewer": "Dot (CareerScope PR #113 conflict review)",
+          "sha256": "45bef8718aa938df7c9d2875213c0a14867db4981edc9b8c53496116514b1fb6"
+        },
+        {
+          "observations": "Updated item 4.11 evidence to record run 43359979550 success and the audit-history correction required by exact-head review; item remains partial.",
+          "evidence": "PR #85 head 93fd84073d78ce2d95d596024f33151250cfc064; corrected-head CI/review pending.",
+          "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
+          "sha256": "95c2b935ddec32e8a7d22a349c5a99c0c38645c1cc1bf4fd03e57fb9334426a6"
         }
       ]
     },
@@ -2272,14 +2687,22 @@
     {
       "path": "docs/TRACEABILITY.md",
       "category": "documentation",
-      "reviewMethod": "content-read-and-diff-review",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed requirement-to-test mapping for resume versioning.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
-      "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
-      "sha256": "e86830a96ec8a5b58cae326a3d4bb30730cd596336baafaae70cd58d48abb5c4"
+      "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+      "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+      "sha256": "801d8e5468fb585d8147825f646930bc2513c7f071dd71eb1bcc1b6f1a39e613",
+      "history": [
+        {
+          "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
+          "sha256": "e86830a96ec8a5b58cae326a3d4bb30730cd596336baafaae70cd58d48abb5c4",
+          "observations": "Reviewed requirement-to-test mapping for resume versioning.",
+          "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report."
+        }
+      ]
     },
     {
       "path": "docs/UI-VERIFICATION.md",
@@ -2324,10 +2747,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Records PostgreSQL/Drizzle architecture scope, verified constraints and migration guarantees, test evidence, review limits, and disposition.",
-      "evidence": "Owner Stage 01 checklist item 1.04 review, based on dev 3aabf663; manifest SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (owner Stage 01 item 1.04)",
-      "sha256": "a9c29205e7444d3dde8b28733adfb8fdf3cc55eeba292f96146422175a879834"
+      "observations": "Reviewed the historical architecture assessment and added a dated current-journal follow-up. Confirmed active migrations 0000-0006 and matched the journal to SQL files.",
+      "evidence": "Stage 01 item 1.04 follow-up on 2026-11-19; current journal and SQL directory each contain seven migrations; migration tests and CI gate are identified in the review.",
+      "reviewer": "Codex (Stage 01 item 1.04 follow-up)",
+      "sha256": "46a5bec69ff012635b639f0f16738ddc970383019bc4850e9b2143ffc4c40ae0"
     },
     {
       "path": "docs/architecture/DESIGN-SYSTEM.md",
@@ -2411,7 +2834,7 @@
       "observations": "Self-referential human summary of this audit. Its figures are taken from the JSON record at each revision; it is not reviewed as source.",
       "evidence": "",
       "reviewer": "",
-      "sha256": "3a415414d399550ba267bdff0c2fa9f27d735d15dd5d8bc0aef37ad08ba8143a"
+      "sha256": ""
     },
     {
       "path": "docs/decisions/CSP-STRICT-SCRIPT-SRC.md",
@@ -2680,14 +3103,14 @@
     {
       "path": "docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
       "category": "documentation",
-      "reviewMethod": "content-read-and-diff-review; Stage 04 item 4.11 final exact-SHA CI and ChatGPT approval follow-up",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Retained the prior traceability file formatting while recording item 4.11 synchronized-head CI success and the reviewer-required restoration of item 4.10 audit history.",
-      "evidence": "PR #85 synchronized head 93fd84073d78ce2d95d596024f33151250cfc064; run 43359979550 passed; corrected-head CI and review pending.",
-      "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
-      "sha256": "1b76332ab397e7873741fa2e180be3e5b4e793131b98a26cee4170f4ca482288",
+      "observations": "Preserved current-dev owner records and kept 4.11 partial; diagnosed parser-output presence only and stated native-speaker and exact hosted verification limits.",
+      "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #85 Windows refresh review",
+      "sha256": "4204fb9cb7b1e5fab480bd20e8b09feed4fb36fc2ec65536a3bb494a583f4755",
       "history": [
         {
           "observations": "Reviewed 4.07 evidence and test links; item remains partial pending exact-head CI, independent review and post-merge verification.",
@@ -2706,6 +3129,126 @@
           "evidence": "Exact-head run 43176172908 passed all three required jobs on 07f10cf3933d14139dd7278557808172dc1cf6f4. Performance, soak and recovery were skipped by workflow inputs. Audit history preserves the superseded record.",
           "reviewer": "Codex (Stage 04 item 4.07 CI follow-up)",
           "sha256": "db3df24cde8f5d4b533b075a352b8ef53fc0ca1a2631f6df264945c55309cfc5"
+        },
+        {
+          "observations": "Updated the file audit after Stage 04 item 4.10 deletion test and progress evidence changes; the checklist item remains partial pending hosted integration/browser CI and independent approval.",
+          "evidence": "Source or documentation reviewed on codex/stage04-item410-resume-deletion; this hash pins current bytes and does not claim checklist completion.",
+          "reviewer": "Codex (Stage 04 item 4.10 evidence update)",
+          "sha256": "ac9e962ff57c003cb35d0c1cfb89065dcdf48a9bdc09f150edaedf07d43112c1"
+        },
+        {
+          "observations": "Updated Stage 04 item 4.10 records after conditional exact-SHA review: added explicit random unknown-ID response parity and clarified the superseded historical 404 observation. Item remains partial pending new exact-head CI and final approval.",
+          "evidence": "ChatGPT conditional review was tied to 5ed4c58e780cc068e51cd9377fd2dfc7ca25fc44. This documentation/source revision requires CI and review at its own new SHA.",
+          "reviewer": "Codex (Stage 04 item 4.10 review correction)",
+          "sha256": "ce04688de306ee7c08ed339cc90f4d690cee02acb16a56bd0ac279774330080c"
+        },
+        {
+          "observations": "Marked owner item 4.10 verified after exact-SHA review approval, successful exact-head CI, merge to dev and successful post-merge CI; sourceStatus Partial remains unchanged.",
+          "evidence": "ChatGPT final approval at https://chatgpt.com/c/6af66e5b-8e44-83ee-ad9c-5ddae68b3ece; PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8 passed run 43349595125 attempt 2; merge commit f11c50714f1840f43263010257e617b0294ce733 passed post-merge run 43352484181. Production image was skipped on push.",
+          "reviewer": "Codex (Stage 04 item 4.10 closeout)",
+          "sha256": "2dd62fad43450f9c3b64011c274c06b4d329149aba8571b6452e8ada0928a083"
+        },
+        {
+          "observations": "Reviewed the updated canonical item 5.10 evidence and remaining gates; the item remains partial pending exact-head hosted CI and independent acceptance.",
+          "evidence": "Current content diff reviewed for CareerScope owner item 5.10 on codex/stage05-item510-salary-location-normalization.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "44202e23dcc06122ed82fd41c8956e055c3118f8b1e4f13f42321c7b49f23014"
+        },
+        {
+          "observations": "Reviewed the post-merge closeout evidence for owner item 5.10; verified implementation CI, independent exact-SHA reviews and dev integration, with deployment exclusions preserved.",
+          "evidence": "PR #94 exact head 3d2c0159cd96e7913b607b7f4469ca2aca1fa9a1 passed run 43847246428 and merged as ed6fef64e4051bf83b02a5bb1816ea8682b43ea7; post-merge run 43849480366 passed Quality and Services/integration/browser.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 closeout)",
+          "sha256": "c6ac3602ca9d36101455c690733d3a7cb76fcb6c8a75bbbeb4d9e6ca141705cc"
+        },
+        {
+          "observations": "Recorded owner item 5.01 as partial with fixture evidence, production sources disabled, and permitted-use evidence pending.",
+          "evidence": "PR #86 head 8286568cc22d0dd996f8cdfdaf1a9890c75300e2 passed all three required jobs in run 43365717442. Focused fixtures passed 162/162 locally on Node 22.23.2; no live provider calls or rights verification occurred. Item remains partial pending independent exact-head review and source-specific permitted-use evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.01 evidence update)",
+          "sha256": "3a24672238402a3a4a7990375cdd2ea666e8a0a2e6aa516dc2e1649fe064f68c"
+        },
+        {
+          "observations": "Recorded owner item 5.02 as partial with fixture evidence, no live schema verification, and permitted-use gap.",
+          "evidence": "Local Node 22.23.2 synthetic suites for JSearch adapters, registry and source policy passed 81/81. The repository requires Node 24; hosted exact-head CI is pending. No live provider request or permitted-use verification was performed.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.02 evidence review)",
+          "sha256": "86476629a27fa159c7e85952ed739b810d995e9ee24b8be05af872c12ec3cb37"
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.03 evidence review)",
+          "sha256": "1dcc4f1c2f6987c31ad91ca1339f8b8e3f66942ceeaa72c2aee0a09139e5e050",
+          "observations": "Recorded item 5.03 partial status with adapter, fixture, registry, and source-policy evidence.",
+          "evidence": "Focused adapter, registry, and source-policy suites passed 66/66 on local Node 22.23.2; repository requires Node 24 and exact-head hosted CI is pending. Tests use synthetic fixtures. No live Greenhouse request, permitted-use verification, owner approval, or production activation was performed."
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.04 evidence update)",
+          "sha256": "ba7e4f177746b3649378e9bcd704b31f72880cb8d5245874ca0a71d1c5f7e371",
+          "observations": "Updated exact current evidence for items 5.02 and 5.03 and retained item 5.04 partial with cited Lever implementation/tests.",
+          "evidence": "Inventory has 328 items; 43 verified, 16 partial, 1 gated, and 268 not started. No live provider permission is claimed."
+        },
+        {
+          "observations": "Recorded final CI/review/merge evidence for items 5.02 and 5.03 and detailed item 5.04 Lever evidence.",
+          "evidence": "Inventory totals are 328 items: 43 verified, 16 partial, 1 gated, 268 not started; provider rights remain unverified.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.04 evidence update)",
+          "sha256": "ba7e4f177746b3649378e9bcd704b31f72880cb8d5245874ca0a71d1c5f7e371"
+        },
+        {
+          "observations": "Updated and reviewed for owner item 5.05 Ashby; recorded current item evidence and remaining source-permission gates.",
+          "evidence": "Focused Node 24 Docker run passed 68/68 adapter, registry and job-source policy tests. Current status remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "2aa2ff3e0abc6d60b8c8027d8e77f7fa4400b2a8a4eb72303666c71815b29025"
+        },
+        {
+          "observations": "Reviewed for owner item 5.05 Ashby; recorded evidence and remaining external permission gaps.",
+          "evidence": "Focused Node 24 Docker run passed 69/69 adapter, registry and job-source policy tests; item remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "e30c23d877d68b800084b10a2353699892c746e8ddb27f91015ab454ef689084"
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "e30c23d877d68b800084b10a2353699892c746e8ddb27f91015ab454ef689084",
+          "observations": "Reviewed for owner item 5.05 Ashby; item evidence and remaining source-permission gaps recorded.",
+          "evidence": "Focused Node 24 Docker run passed 69/69 adapter, registry and job-source policy tests; provider type build and ESLint passed; item remains partial pending live-response and source-rights/owner-permission evidence."
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+          "sha256": "f5f9ab140398f897114d80c1a6c4368b76e0ee3da08e75aed342c831a56d9af8",
+          "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+          "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed."
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.09 review)",
+          "sha256": "4e3eaccbcc98045302d00b8f01028076c50642cd48fa6418cd3f7969620043d6",
+          "observations": "Reviewed canonical 5.08 and 5.09 records, evidence, gaps, and 328-item status totals.",
+          "evidence": "Node 24 Docker: normalize.test.ts 73/73; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending."
+        },
+        {
+          "reviewer": "Codex (CareerScope owner item 5.13 review)",
+          "observations": "Updated canonical item 5.13 status evidence and outstanding exact-head acceptance gap.",
+          "evidence": "Updated canonical item 5.13 status evidence and outstanding exact-head acceptance gap.",
+          "sha256": "ba3b3fab9a0b2355bd948cc55738f7da33e6a5e3f5522d260520101d719aed90"
+        },
+        {
+          "observations": "Recorded existing provider-declared expiry filtering and strict URL-safety evidence for owner item 6.06. The item remains partial because generic application-link reachability and candidate-facing availability are not implemented.",
+          "evidence": "Himalayas provider expiry fixture and normalize URL fallback tests; no live link checks or provider permissions are claimed.",
+          "reviewer": "Codex (CareerScope Stage 06 item 6.06 evidence audit)",
+          "sha256": "b089849f80b2653f78df9ab423c26d0eb2f14e0304a3d7b71e1913fa0135f884"
+        },
+        {
+          "observations": "Reviewed the canonical owner item 2.11 record, its evidence/test paths, partial status, and explicit acceptance-criteria gap; the rest of the inventory was parsed and preserved.",
+          "evidence": "JSON structure validation and roadmap traceability passed before dependency restoration failed; item 2.11 stays partial.",
+          "reviewer": "Codex (CareerScope Stage 02 item 2.11 audit refresh)",
+          "sha256": "ce6a12a9f73de01358fea6b66dba613569c61ef4e0eb84e5a56f4159a0a11458"
+        },
+        {
+          "observations": "Reconciled the existing dev evidence and the reviewed owner item 2.11 regression. The new-device notice item remains partial; no delivery or real-device identity is claimed.",
+          "evidence": "Verified both source histories and reviewed the combined documentation diff when refreshing PR #113 over dev 0547a34. Fresh exact-head hosted CI is pending.",
+          "reviewer": "Dot (CareerScope PR #113 conflict review)",
+          "sha256": "940eed58881ad9503e1fd443571c6d06d62b46b0e809fcba69bda6cf97321da9"
+        },
+        {
+          "observations": "Corrected Stage 01 item 1.04 migration-test evidence to reference the migration integrity integration test.",
+          "evidence": "Stage 01 item 1.04 follow-up on 2026-11-19; linked tests/integration/migrations.integration.test.ts, which validates journal application and schema integrity.",
+          "reviewer": "Codex (Stage 01 item 1.04 follow-up)",
+          "sha256": "8dfa6c2267e35d47bf80359143cab86602f82cdfb0c212e4d70479ee3f6f5521"
         },
         {
           "observations": "Recorded exact-head approval, merge to dev, and successful post-merge verification for owner item 4.07; currentStatus verified and sourceStatus Partial preserved.",
@@ -2738,24 +3281,6 @@
           "sha256": "f910e4d3c900405c688afeb163995dca55a9cada40e67fd4b3fda68926f447e4"
         },
         {
-          "observations": "Updated the file audit after Stage 04 item 4.10 deletion test and progress evidence changes; the checklist item remains partial pending hosted integration/browser CI and independent approval.",
-          "evidence": "Source or documentation reviewed on codex/stage04-item410-resume-deletion; this hash pins current bytes and does not claim checklist completion.",
-          "reviewer": "Codex (Stage 04 item 4.10 evidence update)",
-          "sha256": "ac9e962ff57c003cb35d0c1cfb89065dcdf48a9bdc09f150edaedf07d43112c1"
-        },
-        {
-          "observations": "Updated Stage 04 item 4.10 records after conditional exact-SHA review: added explicit random unknown-ID response parity and clarified the superseded historical 404 observation. Item remains partial pending new exact-head CI and final approval.",
-          "evidence": "ChatGPT conditional review was tied to 5ed4c58e780cc068e51cd9377fd2dfc7ca25fc44. This documentation/source revision requires CI and review at its own new SHA.",
-          "reviewer": "Codex (Stage 04 item 4.10 review correction)",
-          "sha256": "ce04688de306ee7c08ed339cc90f4d690cee02acb16a56bd0ac279774330080c"
-        },
-        {
-          "observations": "Marked owner item 4.10 verified after exact-SHA review approval, successful exact-head CI, merge to dev and successful post-merge CI; sourceStatus Partial remains unchanged.",
-          "evidence": "ChatGPT final approval at https://chatgpt.com/c/6af66e5b-8e44-83ee-ad9c-5ddae68b3ece; PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8 passed run 43349595125 attempt 2; merge commit f11c50714f1840f43263010257e617b0294ce733 passed post-merge run 43352484181. Production image was skipped on push.",
-          "reviewer": "Codex (Stage 04 item 4.10 closeout)",
-          "sha256": "2dd62fad43450f9c3b64011c274c06b4d329149aba8571b6452e8ada0928a083"
-        },
-        {
           "observations": "Reviewed item 4.11 evidence and clarified that its synchronized branch still requires exact-head CI and review; currentStatus remains partial.",
           "evidence": "Current dev base 8d109aec7e25a9f106be07a36feca2f13da357b0; prior exact-head item 4.11 CI run 43305195451.",
           "reviewer": "Codex (Stage 04 item 4.11 dev synchronization review)",
@@ -2772,13 +3297,25 @@
           "evidence": "PR #85 synchronized head 93fd84073d78ce2d95d596024f33151250cfc064; run 43359979550 passed; corrected-head CI and review pending.",
           "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
           "sha256": "212d435b076cff5141876858c16e63c3ff7f1239eaf766db43b454b4861604b5"
+        },
+        {
+          "observations": "Preserved the reviewed 1.04 migration evidence alongside other current owner records without promoting any unrelated checklist item.",
+          "evidence": "Verified the combined current-dev record and both parent histories while refreshing PR #108. Fresh exact-head CI is pending.",
+          "reviewer": "Dot (CareerScope PR #108 conflict review)",
+          "sha256": "f4b287c71813b618c1776cce2329122b2d5bab3ae467c5369494f5109f4a20d4"
+        },
+        {
+          "observations": "Retained the prior traceability file formatting while recording item 4.11 synchronized-head CI success and the reviewer-required restoration of item 4.10 audit history.",
+          "evidence": "PR #85 synchronized head 93fd84073d78ce2d95d596024f33151250cfc064; run 43359979550 passed; corrected-head CI and review pending.",
+          "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
+          "sha256": "1b76332ab397e7873741fa2e180be3e5b4e793131b98a26cee4170f4ca482288"
         }
       ]
     },
     {
       "path": "docs/requirements/V12-RECONCILIATION.md",
       "category": "documentation",
-      "reviewMethod": "generated-report-and-checker",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -2790,22 +3327,38 @@
           "remediation": "Item 1.02 records Hostinger, server backup and restore-only clauses as OUT_OF_SCOPE_OWNER under the owner-revised checklist, and the inventory checker enforces the non-blocking scope disposition."
         }
       ],
-      "observations": "Reviewed the regenerated report against the updated inventory. It records 319 clauses, 11 owner-scoped Hostinger/backup/restore exclusions, 153 in-scope launch-blocking gaps, and preserves release-engineering requirements. Generated-summary validation passes.",
-      "evidence": "Stage 01 item 1.02 review on commit adc49246f4ef4047f0b93dbdf11fddc1ac56fe63; npm run requirements:check, npm run traceability:check, node --test scripts/ci/check-requirements-inventory.test.mjs (25/25), Prettier check, and git diff --check passed.",
-      "reviewer": "Codex (Stage 01 item 1.02)",
-      "sha256": "e0d50641930a3ec732b9d784cbb76ef90e39046fadafeb817d0add061b020c9b"
+      "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+      "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+      "sha256": "e1cbcfc6915a04f151d2cd8ad7d00cff6daa157f306e1d70b3c18ab06fd5eefd",
+      "history": [
+        {
+          "reviewer": "Codex (Stage 01 item 1.02)",
+          "sha256": "e0d50641930a3ec732b9d784cbb76ef90e39046fadafeb817d0add061b020c9b",
+          "observations": "Reviewed the regenerated report against the updated inventory. It records 319 clauses, 11 owner-scoped Hostinger/backup/restore exclusions, 153 in-scope launch-blocking gaps, and preserves release-engineering requirements. Generated-summary validation passes.",
+          "evidence": "Stage 01 item 1.02 review on commit adc49246f4ef4047f0b93dbdf11fddc1ac56fe63; npm run requirements:check, npm run traceability:check, node --test scripts/ci/check-requirements-inventory.test.mjs (25/25), Prettier check, and git diff --check passed."
+        }
+      ]
     },
     {
       "path": "docs/requirements/V12-REQUIREMENT-INVENTORY.json",
       "category": "documentation",
-      "reviewMethod": "structured-data-and-checker",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-read the 319-clause inventory and checked all 11 owner-scoped exclusions plus mixed clauses retained in scope. Owner-scoped records are non-blocking with a rationale; backup portions of mixed clauses are excluded while other gaps remain. The pinned source digest and clause correspondence still pass. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending.",
-      "evidence": "Stage 01 item 1.02 review on commit adc49246f4ef4047f0b93dbdf11fddc1ac56fe63; npm run requirements:check, npm run traceability:check, node --test scripts/ci/check-requirements-inventory.test.mjs (25/25), Prettier check, and git diff --check passed.",
-      "reviewer": "Codex (Stage 03 item 3.12)",
-      "sha256": "a13d7491ea60cefc4ca785aa5985f05fc8de8409dde6af6f67471ca5225d10b9"
+      "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+      "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+      "sha256": "9dadebe8adc2049084505928f8856a70e6f4ee4bbaaf71534c33735c482539c2",
+      "history": [
+        {
+          "reviewer": "Codex (Stage 03 item 3.12)",
+          "sha256": "a13d7491ea60cefc4ca785aa5985f05fc8de8409dde6af6f67471ca5225d10b9",
+          "observations": "Re-read the 319-clause inventory and checked all 11 owner-scoped exclusions plus mixed clauses retained in scope. Owner-scoped records are non-blocking with a rationale; backup portions of mixed clauses are excluded while other gaps remain. The pinned source digest and clause correspondence still pass. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending.",
+          "evidence": "Stage 01 item 1.02 review on commit adc49246f4ef4047f0b93dbdf11fddc1ac56fe63; npm run requirements:check, npm run traceability:check, node --test scripts/ci/check-requirements-inventory.test.mjs (25/25), Prettier check, and git diff --check passed."
+        }
+      ]
     },
     {
       "path": "docs/security/DATA-CLASSIFICATION.md",
@@ -3930,20 +4483,38 @@
     {
       "path": "package.json",
       "category": "repository-configuration",
-      "reviewMethod": "focused source and test review; Stage 04 item 4.11 test wiring reviewed",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the root test command delta: it registers the profile completeness node:test file in the explicit unit suite. No dependency or runtime command changed. Updated the canonical unit-test script to run the Stage 04 item 4.11 resume-quality test.",
-      "evidence": "Stage 04 item 4.11 working branch; package script wiring inspected; exact-head CI remains pending.",
-      "reviewer": "Codex (Stage 04 item 4.11)",
-      "sha256": "4b5ff6d519782927f4dbea7c36c92a6822a1c1523afa7d0d2f206afb33c2d0b6",
+      "observations": "Reconciled the existing unit-test list with one additional resume quality test; preserved current-dev scripts and dependencies.",
+      "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #85 Windows refresh review",
+      "sha256": "64cac1ca4b90001b40bac15dacfde7c3ca8f73791085b0a416287d38c0759575",
       "history": [
+        {
+          "reviewer": "Codex (Stage 03 item 3.16)",
+          "sha256": "6b71db79c2e0c943a5e51833a4703d66d01d1deae90b10101e9327b8efd8a373",
+          "observations": "Reviewed the root test command delta: it registers the profile completeness node:test file in the explicit unit suite. No dependency or runtime command changed.",
+          "evidence": "npm test passed 371 tests with 3 skips and no failures on the Stage 03 item 3.16 revision."
+        },
         {
           "observations": "Reviewed the root test command delta: it registers the profile completeness node:test file in the explicit unit suite. No dependency or runtime command changed.",
           "evidence": "npm test passed 371 tests with 3 skips and no failures on the Stage 03 item 3.16 revision.",
           "reviewer": "Codex (Stage 03 item 3.16)",
           "sha256": "6b71db79c2e0c943a5e51833a4703d66d01d1deae90b10101e9327b8efd8a373"
+        },
+        {
+          "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+          "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed. Prior review SHA-256: 7e588f96ae3e7b89fe8894a4dcc982e1f9ff9a8e33608140caf93e05a4f38dfa. Reviewed the focused December security dependency change and associated coverage.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+          "sha256": "39ab671e3dfb295aa3e9603cfef8ccdfafce83d8b24f8a00ea5972b165d7a35e"
+        },
+        {
+          "observations": "Reviewed the root test command delta: it registers the profile completeness node:test file in the explicit unit suite. No dependency or runtime command changed. Updated the canonical unit-test script to run the Stage 04 item 4.11 resume-quality test.",
+          "evidence": "Stage 04 item 4.11 working branch; package script wiring inspected; exact-head CI remains pending.",
+          "reviewer": "Codex (Stage 04 item 4.11)",
+          "sha256": "4b5ff6d519782927f4dbea7c36c92a6822a1c1523afa7d0d2f206afb33c2d0b6"
         }
       ]
     },
@@ -4907,9 +5478,17 @@
       "concerns": [],
       "findings": [],
       "observations": "Prior dev audit: Added candidate-context coverage proving the structured salary floor and its currency reach matching when free-text expected compensation is blank; retained range/currency parsing tests. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending.\n\nStage 04 PR #72 audit history: Added candidate-context coverage proving the structured salary floor and its currency reach matching when free-text expected compensation is blank; retained range/currency parsing tests. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending. Current Stage 04 item 4.05 change reviewed: resume education lines are copied only from the explicit education section, preserved verbatim as unverified candidate claims, bounded by the shared schema, and covered by focused tests. This record pins current candidate bytes; exact-head CI and independent review for PR #72 remain pending.\n\nUpdated item 4.05 type/test fixture or assertions for bounded field-level resume extraction evidence; current local domain suite and typecheck pass.\n\nItem 4.05 follow-up test or typed fixture: bounded source evidence coverage for derived skills, titles, experience-years and education is validated; test suite and canonical test typecheck pass.\nStage 04 item 4.05 follow-up reviewed: schema/parser plumbing adds a backward-compatible bounded experienceClaims array whose employment claims remain unverified; tests cover explicit-section provenance, dates, duplicate role lines, dated project bullets and no employer invention. Local domain suite passed 934 tests across 33 files, typecheck passed (97 canonical test files), formatting and traceability passed, lint had zero errors. Runtime Node is below required Node 24; exact-head CI and independent review are pending.",
-      "evidence": "Prior dev audit: Focused review on codex/stage03-item-311-salary-expectations. Shared schema, matching context/dimensions and core profile tests passed; full typecheck including 96 canonical test files and owner-roadmap traceability check passed. Hosted exact-SHA CI and independent review remain pending.\n\nStage 04 PR #72 audit history: Focused review of the current item 4.05 change and its tests; local Node 24 domain suite, build, typecheck, traceability and formatting passed. Hosted exact-head CI failed the file-audit gate because these hashes were stale; this refresh corrects hashes only and does not close item 4.05. Independent review remains pending.\nCurrent item 4.05 follow-up: local domain tests passed (923 tests across 33 files); typecheck passed including 97 canonical test files; traceability passed for 328 items across 22 stages. Exact-head hosted CI and independent review remain pending.\nCurrent item 4.05 follow-up: local domain suite passed (923 tests across 33 files), typecheck passed (97 canonical test files), and roadmap traceability passed (328 items across 22 stages). Exact-head hosted CI and independent review remain pending.\nLocal validation on current worktree: 934 domain tests passed across 33 files; typecheck including 97 canonical test files, format, lint (zero errors), and 328-item/22-stage traceability passed. Stage 01 manifest hash refreshed for the reviewed bytes. Exact-head hosted CI and independent review pending; this does not close item 4.05.",
+      "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
       "reviewer": "Codex (Stage 03 item 3.12)",
-      "sha256": "a335bd518f4b541a6b53f8618acf4eefd51d5e5e39a5034bd7e31626f16b7dd9"
+      "sha256": "61081ac2d4e809e1e98adf149b0f4615aed78ed398bce84d6cbbb20217c8df2c",
+      "history": [
+        {
+          "observations": "Prior dev audit: Added candidate-context coverage proving the structured salary floor and its currency reach matching when free-text expected compensation is blank; retained range/currency parsing tests. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending.\n\nStage 04 PR #72 audit history: Added candidate-context coverage proving the structured salary floor and its currency reach matching when free-text expected compensation is blank; retained range/currency parsing tests. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending. Current Stage 04 item 4.05 change reviewed: resume education lines are copied only from the explicit education section, preserved verbatim as unverified candidate claims, bounded by the shared schema, and covered by focused tests. This record pins current candidate bytes; exact-head CI and independent review for PR #72 remain pending.\n\nUpdated item 4.05 type/test fixture or assertions for bounded field-level resume extraction evidence; current local domain suite and typecheck pass.\n\nItem 4.05 follow-up test or typed fixture: bounded source evidence coverage for derived skills, titles, experience-years and education is validated; test suite and canonical test typecheck pass.\nStage 04 item 4.05 follow-up reviewed: schema/parser plumbing adds a backward-compatible bounded experienceClaims array whose employment claims remain unverified; tests cover explicit-section provenance, dates, duplicate role lines, dated project bullets and no employer invention. Local domain suite passed 934 tests across 33 files, typecheck passed (97 canonical test files), formatting and traceability passed, lint had zero errors. Runtime Node is below required Node 24; exact-head CI and independent review are pending.",
+          "evidence": "Prior dev audit: Focused review on codex/stage03-item-311-salary-expectations. Shared schema, matching context/dimensions and core profile tests passed; full typecheck including 96 canonical test files and owner-roadmap traceability check passed. Hosted exact-SHA CI and independent review remain pending.\n\nStage 04 PR #72 audit history: Focused review of the current item 4.05 change and its tests; local Node 24 domain suite, build, typecheck, traceability and formatting passed. Hosted exact-head CI failed the file-audit gate because these hashes were stale; this refresh corrects hashes only and does not close item 4.05. Independent review remains pending.\nCurrent item 4.05 follow-up: local domain tests passed (923 tests across 33 files); typecheck passed including 97 canonical test files; traceability passed for 328 items across 22 stages. Exact-head hosted CI and independent review remain pending.\nCurrent item 4.05 follow-up: local domain suite passed (923 tests across 33 files), typecheck passed (97 canonical test files), and roadmap traceability passed (328 items across 22 stages). Exact-head hosted CI and independent review remain pending.\nLocal validation on current worktree: 934 domain tests passed across 33 files; typecheck including 97 canonical test files, format, lint (zero errors), and 328-item/22-stage traceability passed. Stage 01 manifest hash refreshed for the reviewed bytes. Exact-head hosted CI and independent review pending; this does not close item 4.05.",
+          "reviewer": "Codex (Stage 03 item 3.12)",
+          "sha256": "a335bd518f4b541a6b53f8618acf4eefd51d5e5e39a5034bd7e31626f16b7dd9"
+        }
+      ]
     },
     {
       "path": "packages/matching/src/context.ts",
@@ -4918,10 +5497,24 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Added minSalaryCurrency propagation to candidate context. Existing free-text expected compensation still takes precedence and continues to determine its parsed annual floor and currency.",
-      "evidence": "Focused review on codex/stage03-item-311-salary-expectations. Shared schema, matching context/dimensions and core profile tests passed; full typecheck including 96 canonical test files and owner-roadmap traceability check passed. Hosted exact-SHA CI and independent review remain pending.",
-      "reviewer": "Codex (Stage 03 item 3.11)",
-      "sha256": "046eca2e031605a72a4b8c8270d43f1bdf84dd672eee7e5cf748c53344439e46"
+      "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+      "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+      "sha256": "c11e5c10ecde836d0e84465ab373937723e82441e58a26ee2bb25e15d568372e",
+      "history": [
+        {
+          "observations": "Added minSalaryCurrency propagation to candidate context. Existing free-text expected compensation still takes precedence and continues to determine its parsed annual floor and currency.",
+          "evidence": "Focused review on codex/stage03-item-311-salary-expectations. Shared schema, matching context/dimensions and core profile tests passed; full typecheck including 96 canonical test files and owner-roadmap traceability check passed. Hosted exact-SHA CI and independent review remain pending.",
+          "reviewer": "Codex (Stage 03 item 3.11)",
+          "sha256": "046eca2e031605a72a4b8c8270d43f1bdf84dd672eee7e5cf748c53344439e46"
+        },
+        {
+          "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Reviewed current content on codex/stage05-item510-salary-location-normalization; earlier CI evidence is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "5e4dd8b9fdb6bce2eaa4209100f0c29c75c572ab20e041ed934e2f23c114b458"
+        }
+      ]
     },
     {
       "path": "packages/matching/src/demands.test.ts",
@@ -5090,10 +5683,42 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete file. ATS adapter tests use routed fake responses and synthetic posting payloads; outbound URL construction, pagination, mapping, contact filtering, and page ceilings are asserted. No finding.",
-      "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "e82c9200037bfaca7a7de3848ea6c0d243ae1bfd3e71e43c57878a3bf92b4b99"
+      "observations": "Reviewed for owner item 5.05 Ashby; workplace classification and zero-valued salary regressions added.",
+      "evidence": "Focused Node 24 Docker run passed 69/69 adapter, registry and job-source policy tests; provider type build and ESLint passed; item remains partial pending live-response and source-rights/owner-permission evidence.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+      "sha256": "a380d4282509c11686c848dc892a1891190215a1a196da85c398539a580afa75",
+      "history": [
+        {
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "e82c9200037bfaca7a7de3848ea6c0d243ae1bfd3e71e43c57878a3bf92b4b99",
+          "observations": "Read the complete file. ATS adapter tests use routed fake responses and synthetic posting payloads; outbound URL construction, pagination, mapping, contact filtering, and page ceilings are asserted. No finding.",
+          "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes."
+        },
+        {
+          "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "78e2d50ffe7f31ed0f29d2cfd0b8acef3d447dd21e11b42dbc8b9482bde9508d"
+        },
+        {
+          "observations": "Reviewed Greenhouse synthetic fixtures for listing mapping, description decoding, and detail handling.",
+          "evidence": "Focused adapter, registry, and source-policy suites passed 66/66 on local Node 22.23.2; repository requires Node 24 and exact-head hosted CI is pending. Tests use synthetic fixtures. No live Greenhouse request, permitted-use verification, owner approval, or production activation was performed.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.03 evidence review)",
+          "sha256": "78e2d50ffe7f31ed0f29d2cfd0b8acef3d447dd21e11b42dbc8b9482bde9508d"
+        },
+        {
+          "observations": "Updated and reviewed for owner item 5.05 Ashby; regression distinguishes fully remote from hybrid workplace type.",
+          "evidence": "Focused Node 24 Docker run passed 68/68 adapter, registry and job-source policy tests. Current status remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "1b685df88332118b799d21874129f10e2829c2bb730f4ed76a5c3461f69a7dce"
+        },
+        {
+          "observations": "Reviewed for owner item 5.05 Ashby; added precise workplace and salary mapping regressions.",
+          "evidence": "Focused Node 24 Docker run passed 69/69 adapter, registry and job-source policy tests; item remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "a380d4282509c11686c848dc892a1891190215a1a196da85c398539a580afa75"
+        }
+      ]
     },
     {
       "path": "packages/providers/src/ats/ashby.ts",
@@ -5102,10 +5727,30 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "20e0bcaacbbd56978a9de684bd4282e6ad10d8befafb0b7c758712fbc32ac15b"
+      "observations": "Reviewed for owner item 5.05 Ashby; workplace classification and zero-valued salary regressions added.",
+      "evidence": "Focused Node 24 Docker run passed 69/69 adapter, registry and job-source policy tests; provider type build and ESLint passed; item remains partial pending live-response and source-rights/owner-permission evidence.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+      "sha256": "339f35dda9bc67a5b344b5a3e49bd5156efc1035fe85fd7493705cc59577324d",
+      "history": [
+        {
+          "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+          "evidence": "",
+          "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
+          "sha256": "20e0bcaacbbd56978a9de684bd4282e6ad10d8befafb0b7c758712fbc32ac15b"
+        },
+        {
+          "observations": "Updated and reviewed for owner item 5.05 Ashby; regression distinguishes fully remote from hybrid workplace type.",
+          "evidence": "Focused Node 24 Docker run passed 68/68 adapter, registry and job-source policy tests. Current status remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "b164227c0ef72df21a38ec42f474ffbe667e6a5d52d423266d802f6751c2becb"
+        },
+        {
+          "observations": "Reviewed for owner item 5.05 Ashby; added precise workplace and salary mapping regressions.",
+          "evidence": "Focused Node 24 Docker run passed 69/69 adapter, registry and job-source policy tests; item remains partial pending live-response and source-rights/owner-permission evidence.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.05 Ashby)",
+          "sha256": "339f35dda9bc67a5b344b5a3e49bd5156efc1035fe85fd7493705cc59577324d"
+        }
+      ]
     },
     {
       "path": "packages/providers/src/ats/base.test.ts",
@@ -5138,10 +5783,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "bc1e8c7983d3e9402aa93f1526278593ad69cb72b66ffec223477de18d5902f7"
+      "observations": "Reviewed existing Greenhouse board mapping and detail-fetch behavior; no live call or production permission change was made.",
+      "evidence": "Focused adapter, registry, and source-policy suites passed 66/66 on local Node 22.23.2; repository requires Node 24 and exact-head hosted CI is pending. Tests use synthetic fixtures. No live Greenhouse request, permitted-use verification, owner approval, or production activation was performed.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.03 evidence review)",
+      "sha256": "bc1e8c7983d3e9402aa93f1526278593ad69cb72b66ffec223477de18d5902f7",
+      "history": [
+        {
+          "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+          "evidence": "",
+          "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
+          "sha256": "bc1e8c7983d3e9402aa93f1526278593ad69cb72b66ffec223477de18d5902f7"
+        }
+      ]
     },
     {
       "path": "packages/providers/src/ats/lever.ts",
@@ -5214,6 +5867,30 @@
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "934675d2e7f29027c966c4cc9de41504e4c6b7f3d2351ac4dde2d751eeb596a6"
+    },
+    {
+      "path": "packages/providers/src/career-markup.test.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Reviewed for CareerScope owner item 5.07. The JSON-LD scanner respects quoted attributes with linear bounded scanning; regression tests cover both quote styles, graph structures, URL handling and malformed/oversized inputs.",
+      "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 4/4. Provider build and targeted ESLint passed; exact-head hosted CI and independent review are tracked separately.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+      "sha256": "65175b83c0287858e890a56097473dfcfc9ba27a33a0a075b957b03ea587dac3"
+    },
+    {
+      "path": "packages/providers/src/career-markup.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Reviewed for CareerScope owner item 5.07. The JSON-LD scanner respects quoted attributes with linear bounded scanning; regression tests cover both quote styles, graph structures, URL handling and malformed/oversized inputs.",
+      "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 4/4. Provider build and targeted ESLint passed; exact-head hosted CI and independent review are tracked separately.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+      "sha256": "0451d5c8604081ce90c6f33d50a47a1d86e36b0be08b3ba0388c32651ae24a40"
     },
     {
       "path": "packages/providers/src/email/gmail.test.ts",
@@ -5346,26 +6023,42 @@
     {
       "path": "packages/providers/src/http.test.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Covers retries/backoff/Retry-After bounds, cancellation/timeouts, stream byte caps and body cancellation, JSON shape, accepted statuses, cache collapse/LRU/no POST caching, per-host pacing and error surfaces.",
-      "evidence": "",
-      "reviewer": "Codex (Stage 01 implementation audit)",
-      "sha256": "4fc82e75f6339e32280581466f73838a8246bb30747f43230bb906ceeebdb844"
+      "observations": "Added deterministic regressions for pre-recovery stale failure, stale success during a closed-state failure streak, and concurrent failures admitted within one generation.",
+      "evidence": "Node 24 Docker: http.test.ts 56/56. Providers build, targeted ESLint, and formatting passed; fresh exact-head CI and independent review remain pending.",
+      "reviewer": "Codex (CareerScope owner item 5.13 review)",
+      "sha256": "77e5db42b1cdfd5663eaed601a8da83239fb1fbed90905f455b8c4ad4baf57f3",
+      "history": [
+        {
+          "reviewer": "Codex (Stage 01 implementation audit)",
+          "sha256": "4fc82e75f6339e32280581466f73838a8246bb30747f43230bb906ceeebdb844",
+          "observations": "Read in full. Covers retries/backoff/Retry-After bounds, cancellation/timeouts, stream byte caps and body cancellation, JSON shape, accepted statuses, cache collapse/LRU/no POST caching, per-host pacing and error surfaces.",
+          "evidence": ""
+        }
+      ]
     },
     {
       "path": "packages/providers/src/http.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (657 lines). Retries apply only to statuses that are transient; pacing is per host; GETs are cached and in-flight duplicates share one request; every failure is an HttpError with a kind; the body is read under a streamed byte cap. Observation, not a defect: postJson goes through the same retry loop, so a POST that failed after the server acted could be sent again. Every POST in this codebase is an idempotent search, so no change is needed now; the constraint should be kept if a non-idempotent POST is added.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "363c0b99ba6a9327426cbe675367e558d61ed15c82562470b19f9ffcc011f808"
+      "observations": "Circuit generation now guards every lifecycle transition; failure revisions prevent stale success resets while concurrent same-generation failures still count.",
+      "evidence": "Node 24 Docker: http.test.ts 56/56. Providers build, targeted ESLint, and formatting passed; fresh exact-head CI and independent review remain pending.",
+      "reviewer": "Codex (CareerScope owner item 5.13 review)",
+      "sha256": "bc4760056c8bee43470244ed6d345368dcf9a06d46a08c6bf88e65a833a9cba6",
+      "history": [
+        {
+          "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
+          "sha256": "363c0b99ba6a9327426cbe675367e558d61ed15c82562470b19f9ffcc011f808",
+          "observations": "Read in full (657 lines). Retries apply only to statuses that are transient; pacing is per host; GETs are cached and in-flight duplicates share one request; every failure is an HttpError with a kind; the body is read under a streamed byte cap. Observation, not a defect: postJson goes through the same retry loop, so a POST that failed after the server acted could be sent again. Every POST in this codebase is an idempotent search, so no change is needed now; the constraint should be kept if a non-idempotent POST is added.",
+          "evidence": ""
+        }
+      ]
     },
     {
       "path": "packages/providers/src/index.ts",
@@ -5374,10 +6067,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Exports the registry and normalized provider contracts, then adapter factories; comments distinguish public entry points from worker/script/test internals and document browser shutdown responsibility.",
-      "evidence": "",
-      "reviewer": "Codex (Stage 01 implementation audit)",
-      "sha256": "d8dd8a8bf1772a25032e15205c909c1c4e589384a6524eee25f75613507657dc"
+      "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+      "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+      "sha256": "dcb0fc62584be4c368106baadc65d48427adc659f5e6fe7694da16507017018c",
+      "history": [
+        {
+          "reviewer": "Codex (Stage 01 implementation audit)",
+          "sha256": "d8dd8a8bf1772a25032e15205c909c1c4e589384a6524eee25f75613507657dc",
+          "observations": "Read in full. Exports the registry and normalized provider contracts, then adapter factories; comments distinguish public entry points from worker/script/test internals and document browser shutdown responsibility.",
+          "evidence": ""
+        }
+      ]
     },
     {
       "path": "packages/providers/src/keyed/adzuna.ts",
@@ -5458,19 +6159,39 @@
     {
       "path": "packages/providers/src/normalize.test.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete file. Synthetic payload tests cover normalization, salary/date/url parsing, duplicate identity and hostile long strings; no network, file writes or personal data. No finding.",
-      "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "6eac0417f65ad802faf7aae2fba234d02a19cb425fe8875502114e426fc38f60"
+      "observations": "Reviewed 74 focused normalization tests, including explicit employment-type and disjoint-experience conflicts, compatible-subset preservation, and input-order determinism.",
+      "evidence": "Node 24 Docker: normalize.test.ts 74/74; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending.",
+      "reviewer": "Codex (CareerScope owner item 5.09 review)",
+      "sha256": "ddd5e3fd8db3029ee6b826b3bc30e56f5475355108e041fef4628a8680b0d1f8",
+      "history": [
+        {
+          "observations": "Reviewed current file content for salary, location and experience normalization scope. No unrelated checklist item was marked verified; owner item 5.10 remains partial pending representative provider-output coverage, exact-head Node 24 CI and independent acceptance.",
+          "evidence": "Content reviewed for owner item 5.10 on codex/stage05-item510-salary-location-normalization; behavior and remaining acceptance gaps recorded in docs/PROGRESS.md and docs/GAP-MATRIX.md.",
+          "reviewer": "Codex (CareerScope owner item 5.10)",
+          "sha256": "e4673e510295a88ad471f9e8b6b78d79b5696abaf889992159bca60848b8beb4"
+        },
+        {
+          "observations": "Reviewed the Stage 05 item 5.10 change: unknown salary periods remain non-annual; tests and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Reviewed current content on codex/stage05-item510-salary-location-normalization; earlier CI evidence is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "d58b22c1922cd21ad03b64283d42d3fdde9ba73544f3d62910763298c891744b"
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "1a9a3360e70dc01ba4a48be6789df8a7496343a87718711c13a60344231a8928",
+          "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only."
+        }
+      ]
     },
     {
       "path": "packages/providers/src/normalize.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -5482,10 +6203,30 @@
           "remediation": "Annual figures outside (0, 1e10] are left null (plausibleAnnual); normalize.test.ts regression tests."
         }
       ],
-      "observations": "Read in full in this and the previous pass. Checked: the normalised job is built only through this module; an absent salary stays null; unparseable dates stay null and future dates are clamped to now; URLs must be http or https and are upgraded, and javascript: links are dropped; fingerprints and the deduplication rule keep distinct reqs from the same source apart; merging backfills the winner from the loser without inventing values. Finding S1-F026 (low): a finite but absurd salary (for example 1e300 an hour) was annualised to a finite, implausible figure. Annual figures above 1e10 or not positive are now left null, and the raw wording is kept. Canonicaliser and location defects were fixed earlier (S1-F024, S1-F025). normalize.test.ts asserts the implausible-figure case and that an ordinary hourly rate still annualises (63 pass).",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "b35ffcb84ad634cd217a1fc8dbf16bb9622830cf6022eabe526b1d29806741a7"
+      "observations": "Reviewed deterministic compatible-subset partitioning, preserving compatible merges while splitting explicit employment-type and disjoint-experience conflicts; source-ID collision behavior remains conservative.",
+      "evidence": "Node 24 Docker: normalize.test.ts 74/74; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending.",
+      "reviewer": "Codex (CareerScope owner item 5.09 review)",
+      "sha256": "e84b8e7c94e3565746c5d6afa767a575a0713e639427298c383e1c2d53433d1a",
+      "history": [
+        {
+          "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
+          "sha256": "b35ffcb84ad634cd217a1fc8dbf16bb9622830cf6022eabe526b1d29806741a7",
+          "observations": "Read in full in this and the previous pass. Checked: the normalised job is built only through this module; an absent salary stays null; unparseable dates stay null and future dates are clamped to now; URLs must be http or https and are upgraded, and javascript: links are dropped; fingerprints and the deduplication rule keep distinct reqs from the same source apart; merging backfills the winner from the loser without inventing values. Finding S1-F026 (low): a finite but absurd salary (for example 1e300 an hour) was annualised to a finite, implausible figure. Annual figures above 1e10 or not positive are now left null, and the raw wording is kept. Canonicaliser and location defects were fixed earlier (S1-F024, S1-F025). normalize.test.ts asserts the implausible-figure case and that an ordinary hourly rate still annualises (63 pass).",
+          "evidence": ""
+        },
+        {
+          "observations": "Reviewed current file content for salary, location and experience normalization scope. No unrelated checklist item was marked verified; owner item 5.10 remains partial pending representative provider-output coverage, exact-head Node 24 CI and independent acceptance.",
+          "evidence": "Content reviewed for owner item 5.10 on codex/stage05-item510-salary-location-normalization; behavior and remaining acceptance gaps recorded in docs/PROGRESS.md and docs/GAP-MATRIX.md.",
+          "reviewer": "Codex (CareerScope owner item 5.10)",
+          "sha256": "bc14848b4114ee1b919bf0a9b68a5c0df7f08a43e9a8e086a250cbc9992d9d4c"
+        },
+        {
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "d8f9f2c09168e1cb460cb9c8ff190601b0a5986e01d9025583e1b767a96c4192",
+          "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only."
+        }
+      ]
     },
     {
       "path": "packages/providers/src/rank.ts",
@@ -5506,10 +6247,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Checks credential-gated availability, source registration completeness, scraper opt-in, result order, source grouping, no ambient env reads and no credential echo.",
-      "evidence": "",
-      "reviewer": "Codex (Stage 01 implementation audit)",
-      "sha256": "910e230b1cb47eb767a6d4061f1125cdf663348e16f6722af9ba7708696d8aeb"
+      "observations": "Reviewed registry test evidence for Greenhouse availability and credential/policy behavior.",
+      "evidence": "Focused adapter, registry, and source-policy suites passed 66/66 on local Node 22.23.2; repository requires Node 24 and exact-head hosted CI is pending. Tests use synthetic fixtures. No live Greenhouse request, permitted-use verification, owner approval, or production activation was performed.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.03 evidence review)",
+      "sha256": "910e230b1cb47eb767a6d4061f1125cdf663348e16f6722af9ba7708696d8aeb",
+      "history": [
+        {
+          "observations": "Read in full. Checks credential-gated availability, source registration completeness, scraper opt-in, result order, source grouping, no ambient env reads and no credential echo.",
+          "evidence": "",
+          "reviewer": "Codex (Stage 01 implementation audit)",
+          "sha256": "910e230b1cb47eb767a6d4061f1125cdf663348e16f6722af9ba7708696d8aeb"
+        }
+      ]
     },
     {
       "path": "packages/providers/src/registry.ts",
@@ -5518,10 +6267,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (194 lines). Every source is listed with its availability and reason, and resolution keeps only runnable providers. The scrapers are off unless explicitly enabled, which is recorded as a deliberate choice. Option plumbing adds no property when a value is absent, so no explicit undefined reaches an adapter. The completeness rule (foundit and cutshort have no provider) is asserted in its test. No finding.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "05e607e8e6e5bfaa988479e5918ffbfe3912203bd5156d024df639deb89fb977"
+      "observations": "Reviewed provider registry wiring; existing Greenhouse registration is not production authorization.",
+      "evidence": "Focused adapter, registry, and source-policy suites passed 66/66 on local Node 22.23.2; repository requires Node 24 and exact-head hosted CI is pending. Tests use synthetic fixtures. No live Greenhouse request, permitted-use verification, owner approval, or production activation was performed.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.03 evidence review)",
+      "sha256": "05e607e8e6e5bfaa988479e5918ffbfe3912203bd5156d024df639deb89fb977",
+      "history": [
+        {
+          "observations": "Read in full (194 lines). Every source is listed with its availability and reason, and resolution keeps only runnable providers. The scrapers are off unless explicitly enabled, which is recorded as a deliberate choice. Option plumbing adds no property when a value is absent, so no explicit undefined reaches an adapter. The completeness rule (foundit and cutshort have no provider) is asserted in its test. No finding.",
+          "evidence": "",
+          "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
+          "sha256": "05e607e8e6e5bfaa988479e5918ffbfe3912203bd5156d024df639deb89fb977"
+        }
+      ]
     },
     {
       "path": "packages/providers/src/remote/base.ts",
@@ -5542,10 +6299,24 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete file. Adapter tests document fixture provenance, attribution and feed-specific legal notice; all HTTP calls are stubbed, and source attribution is asserted. No new finding.",
-      "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "0d251a9413fe4a98736b1d61263de154fd5970b227ea2c551d1a515bcf607760"
+      "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+      "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+      "sha256": "7f4f56f354247d044106ee6b820c84592f7a9e1c1c3e27806f5461bd76b0ed30",
+      "history": [
+        {
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "0d251a9413fe4a98736b1d61263de154fd5970b227ea2c551d1a515bcf607760",
+          "observations": "Read the complete file. Adapter tests document fixture provenance, attribution and feed-specific legal notice; all HTTP calls are stubbed, and source attribution is asserted. No new finding.",
+          "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes."
+        },
+        {
+          "observations": "Reviewed the changed Remotive adapter-to-normalizer regression and its salary, description, and candidate-location fixture fields. The feed suite passes with source mapping isolated from network calls.",
+          "evidence": "Current content diff and all 44 remote-feed tests reviewed on codex/stage05-item510-salary-location-normalization.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "374d01026a27a536daafce364e5544e6681df3f8854ab8176f918c7aaf8b3f35"
+        }
+      ]
     },
     {
       "path": "packages/providers/src/remote/himalayas.ts",
@@ -6072,10 +6843,30 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete formatting tests. They exercise Indian and western salary formats, annualization, boundary handling, unknown compensation semantics, salary formatting, and date recency/invalid values.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "6bbaccc00371bb29029caa269780561da6e55ee502c9c1c6e217c16f5866f769"
+      "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+      "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+      "sha256": "6ba8694b43cbbcab704f82aae32e9ba37d38808b1ae03eecbf4819ad4dc01448",
+      "history": [
+        {
+          "observations": "Read the complete formatting tests. They exercise Indian and western salary formats, annualization, boundary handling, unknown compensation semantics, salary formatting, and date recency/invalid values.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "6bbaccc00371bb29029caa269780561da6e55ee502c9c1c6e217c16f5866f769"
+        },
+        {
+          "observations": "Reviewed the Stage 05 item 5.10 change: unknown salary periods remain non-annual; tests and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Reviewed current content on codex/stage05-item510-salary-location-normalization; earlier CI evidence is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "01d023cb9dd4147ccc1b91c43a0393da78ec2421a723ea594f151285ac23d973"
+        },
+        {
+          "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "9390db2a5dad16c9301bdd041ad348bf7ca385aee83b6017e5f16408420683a8"
+        }
+      ]
     },
     {
       "path": "packages/shared/src/format.ts",
@@ -6084,10 +6875,30 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (217 lines). The compensation parser handles lakh, crore, currency symbols and period words, rejects duration phrases such as '2 years', returns null for undisclosed pay, and the annualisation constants are documented. A bare number without a currency or period is annualised as given. This is a documented ambiguity, not a defect. Formatting helpers are display-only. No finding.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "a633967834970eee81aafaababd6629835abd00c27dc41db71b1bc54af8b2fd1"
+      "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+      "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+      "sha256": "cc7539cbe49da01ce2829d33a444ad0ee72a36718cc79aefb3233037eb169d38",
+      "history": [
+        {
+          "observations": "Read in full (217 lines). The compensation parser handles lakh, crore, currency symbols and period words, rejects duration phrases such as '2 years', returns null for undisclosed pay, and the annualisation constants are documented. A bare number without a currency or period is annualised as given. This is a documented ambiguity, not a defect. Formatting helpers are display-only. No finding.",
+          "evidence": "",
+          "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
+          "sha256": "a633967834970eee81aafaababd6629835abd00c27dc41db71b1bc54af8b2fd1"
+        },
+        {
+          "observations": "Reviewed the Stage 05 item 5.10 change: unknown salary periods remain non-annual; tests and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Reviewed current content on codex/stage05-item510-salary-location-normalization; earlier CI evidence is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "38318dc8272d0d60ea1dacf225eb62f1f35fac6b95629fe18a593de19e596a83"
+        },
+        {
+          "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
+          "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
+          "sha256": "405a954c7de977911152639fe021bb3eddc08af8ac9032d5aca9e36bd7239d97"
+        }
+      ]
     },
     {
       "path": "packages/shared/src/index.ts",
@@ -6120,10 +6931,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete source-permission tests. They assert no sources are enabled by default, restrict launch candidates, enforce current approval/review dates and required private-discovery rights, and keep AI/public/redistribution rights separate.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "8c5cfd79d1749a6d2638e490f386856c5360f056e662bb22d90acfea97c0f8f4"
+      "observations": "Reviewed synthetic permission-policy tests; they do not establish external permitted-use rights.",
+      "evidence": "Focused adapter, registry, and source-policy suites passed 66/66 on local Node 22.23.2; repository requires Node 24 and exact-head hosted CI is pending. Tests use synthetic fixtures. No live Greenhouse request, permitted-use verification, owner approval, or production activation was performed.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.03 evidence review)",
+      "sha256": "8c5cfd79d1749a6d2638e490f386856c5360f056e662bb22d90acfea97c0f8f4",
+      "history": [
+        {
+          "observations": "Read the complete source-permission tests. They assert no sources are enabled by default, restrict launch candidates, enforce current approval/review dates and required private-discovery rights, and keep AI/public/redistribution rights separate.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "8c5cfd79d1749a6d2638e490f386856c5360f056e662bb22d90acfea97c0f8f4"
+        }
+      ]
     },
     {
       "path": "packages/shared/src/job-source-policy.ts",
@@ -6132,10 +6951,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (102 lines). Discovery is closed by default: no approved profile exists, and a source needs a current profile with collection, storage, transformation and candidate-display rights. Expired and not-yet-approved profiles fail closed; the review date must come after approval; credentials are refused by the schema. No finding.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "1eb832cc63d1e97965258d1ed5f7fb4378ce06848dd315a844ca69c6accd4e3c"
+      "observations": "Reviewed fail-closed source permission policy; no approved production source profile is present.",
+      "evidence": "Focused adapter, registry, and source-policy suites passed 66/66 on local Node 22.23.2; repository requires Node 24 and exact-head hosted CI is pending. Tests use synthetic fixtures. No live Greenhouse request, permitted-use verification, owner approval, or production activation was performed.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.03 evidence review)",
+      "sha256": "1eb832cc63d1e97965258d1ed5f7fb4378ce06848dd315a844ca69c6accd4e3c",
+      "history": [
+        {
+          "observations": "Read in full (102 lines). Discovery is closed by default: no approved profile exists, and a source needs a current profile with collection, storage, transformation and candidate-display rights. Expired and not-yet-approved profiles fail closed; the review date must come after approval; credentials are refused by the schema. No finding.",
+          "evidence": "",
+          "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
+          "sha256": "1eb832cc63d1e97965258d1ed5f7fb4378ce06848dd315a844ca69c6accd4e3c"
+        }
+      ]
     },
     {
       "path": "packages/shared/src/keywords.test.ts",
@@ -6436,10 +7263,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-read the inventory validator and its summary generation. OUT_OF_SCOPE_OWNER requires a rationale and launchBlocking=false, and cannot retain gap/evidence fields; its count appears in the generated status and section tables. Requirements and traceability checks pass.",
-      "evidence": "Stage 01 item 1.02 review on commit adc49246f4ef4047f0b93dbdf11fddc1ac56fe63; npm run requirements:check, npm run traceability:check, node --test scripts/ci/check-requirements-inventory.test.mjs (25/25), Prettier check, and git diff --check passed.",
-      "reviewer": "Codex (Stage 01 item 1.02)",
-      "sha256": "6452730277d1b97e26a177d556e55847c8329106e015fd0e16b6bb5ef5468a2e"
+      "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+      "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed.",
+      "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+      "sha256": "07365885eb0c9027e15c3c4cdb29eddf8909342c71f0c3171f4177065bcc6e71",
+      "history": [
+        {
+          "reviewer": "Codex (Stage 01 item 1.02)",
+          "sha256": "6452730277d1b97e26a177d556e55847c8329106e015fd0e16b6bb5ef5468a2e",
+          "observations": "Re-read the inventory validator and its summary generation. OUT_OF_SCOPE_OWNER requires a rationale and launchBlocking=false, and cannot retain gap/evidence fields; its count appears in the generated status and section tables. Requirements and traceability checks pass.",
+          "evidence": "Stage 01 item 1.02 review on commit adc49246f4ef4047f0b93dbdf11fddc1ac56fe63; npm run requirements:check, npm run traceability:check, node --test scripts/ci/check-requirements-inventory.test.mjs (25/25), Prettier check, and git diff --check passed."
+        }
+      ]
     },
     {
       "path": "scripts/ci/check-requirements-inventory.test.mjs",
@@ -6577,9 +7412,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Reviewed the full dependency remediation suite: lockfile checks reject vulnerable chains; compatibility probes use synthetic files and clean their temp directories. No finding.",
-      "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
+      "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes. Prior review SHA-256: 83165427fd5a7971853159613f108d9336692a8c92b887fcdfc2266acdaa6206. Reviewed the focused December security dependency change and associated coverage.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "83165427fd5a7971853159613f108d9336692a8c92b887fcdfc2266acdaa6206"
+      "sha256": "0e5fd7befe3b75155c93b908b791b226ef8a9976e5adc89c35326d5125bfb4af"
     },
     {
       "path": "scripts/ci/require-ci-success.mjs",
@@ -6945,16 +7780,34 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Preserved item 4.10 history and reviewed current merged browser assertions; the item 4.11 browser suite passed on PR #85 synchronized SHA before the audit-only correction.",
-      "evidence": "PR #85 head 93fd84073d78ce2d95d596024f33151250cfc064; run 43359979550 browser, axe, keyboard and responsive checks passed.",
-      "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
-      "sha256": "9231bfe873403e632b8ca7cec09e17878f1960a907a65ce75d276183b55b581f",
+      "observations": "Reconciled current-dev browser scenarios with the parser-diagnostics assertions and explicit prefetch header evidence at both existing settlement call sites; hosted browser verification remains pending.",
+      "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #85 Windows refresh review",
+      "sha256": "51eebcd44fe1e5b95600aa2ba188e7148134a0288a29a09040a1bc93f3212641",
       "history": [
         {
           "observations": "Reviewed the search-start browser assertion: the publisher may mark the command published before the UI test queries the pending-only queue. The test now selects the durable outbox record by the response run id, validates the command through commandSchema, and no longer depends on publishedAt timing. Database-backed execution is pending hosted CI.",
           "evidence": "PR #82 exact head 179bc1645052d41235d3bec1e854fab0b29c6a15 exposed the pending-only queue race in run 43061560382. This change fixes the assertion at its durable source; local typecheck passes, and hosted exact-head CI after this commit remains required.",
           "reviewer": "Codex (Stage 04 item 4.07 CI follow-up)",
           "sha256": "e040ae1ea4ea64f9707a43d7d7684a542b8fd16625304fd0bc5c73621f56e344"
+        },
+        {
+          "observations": "Reviewed Stage 04 item 4.10 deletion regressions: foreign-owner deletion remains not found; storage failure preserves database rows; successful deletion removes resume and result; cancelling the browser confirmation preserves the version.",
+          "evidence": "Source and test review on the Stage 04 item 4.10 branch. This file audit does not close item 4.10; exact-head hosted CI and independent checklist approval are pending.",
+          "reviewer": "Codex (Stage 04 item 4.10 deletion coverage)",
+          "sha256": "a4cc328f963509454dad382298195ea1f0b3d4820730acc4006de8e6902ba8dd"
+        },
+        {
+          "observations": "Updated the file audit after Stage 04 item 4.10 deletion test and progress evidence changes; the checklist item remains partial pending hosted integration/browser CI and independent approval.",
+          "evidence": "Source or documentation reviewed on codex/stage04-item410-resume-deletion; this hash pins current bytes and does not claim checklist completion.",
+          "reviewer": "Codex (Stage 04 item 4.10 evidence update)",
+          "sha256": "a4cc328f963509454dad382298195ea1f0b3d4820730acc4006de8e6902ba8dd"
+        },
+        {
+          "observations": "Reviewed both search-start browser assertions: the publisher can mark a command published before the UI test reads the pending-only queue. Both now query durable outbox records by search aggregate id and command type, then validate with commandSchema. Exact-head run 43173577319 passed the production image build; Quality gates failed on the stale test-file audit hash, and the browser job found the remaining four-source occurrence. The refreshed hash and second assertion fix are submitted for new hosted verification. Updated for Stage 04 item 4.10 deletion regression coverage; checklist acceptance remains pending. Updated for Stage 04 item 4.10 evidence; item acceptance remains pending.",
+          "evidence": "On SHA 8a81ccf90e2be3314ae93cba5ed3fea97eec784d, run 43173577319 passed the image build, failed Quality gates because scripts/tests/check-ui.ts changed without a corresponding manifest hash refresh, and failed browser acceptance at the four-source command lookup on line 4975. The new revision refreshes the audit hash and reads both durable search.collect events by aggregate id. New exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (Stage 04 item 4.07 CI follow-up)",
+          "sha256": "a4cc328f963509454dad382298195ea1f0b3d4820730acc4006de8e6902ba8dd"
         },
         {
           "observations": "Reviewed both search-start browser assertions: the publisher can mark a command published before the UI test reads the pending-only queue. Both now query durable outbox records by search aggregate id and command type, then validate with commandSchema. Exact-head run 43173577319 passed the production image build; Quality gates failed on the stale test-file audit hash, and the browser job found the remaining four-source occurrence. The refreshed hash and second assertion fix are submitted for new hosted verification.",
@@ -6987,27 +7840,21 @@
           "sha256": "6e4484ffe5a6f2292b71a63391ace42dfccd36145ee8112b2e250cdabe1bf19e"
         },
         {
-          "observations": "Reviewed Stage 04 item 4.10 deletion regressions: foreign-owner deletion remains not found; storage failure preserves database rows; successful deletion removes resume and result; cancelling the browser confirmation preserves the version.",
-          "evidence": "Source and test review on the Stage 04 item 4.10 branch. This file audit does not close item 4.10; exact-head hosted CI and independent checklist approval are pending.",
-          "reviewer": "Codex (Stage 04 item 4.10 deletion coverage)",
-          "sha256": "a4cc328f963509454dad382298195ea1f0b3d4820730acc4006de8e6902ba8dd"
-        },
-        {
-          "observations": "Updated the file audit after Stage 04 item 4.10 deletion test and progress evidence changes; the checklist item remains partial pending hosted integration/browser CI and independent approval.",
-          "evidence": "Source or documentation reviewed on codex/stage04-item410-resume-deletion; this hash pins current bytes and does not claim checklist completion.",
-          "reviewer": "Codex (Stage 04 item 4.10 evidence update)",
-          "sha256": "a4cc328f963509454dad382298195ea1f0b3d4820730acc4006de8e6902ba8dd"
-        },
-        {
-          "observations": "Reviewed both search-start browser assertions: the publisher can mark a command published before the UI test reads the pending-only queue. Both now query durable outbox records by search aggregate id and command type, then validate with commandSchema. Exact-head run 43173577319 passed the production image build; Quality gates failed on the stale test-file audit hash, and the browser job found the remaining four-source occurrence. The refreshed hash and second assertion fix are submitted for new hosted verification. Updated for Stage 04 item 4.10 deletion regression coverage; checklist acceptance remains pending. Updated for Stage 04 item 4.10 evidence; item acceptance remains pending.",
-          "evidence": "On SHA 8a81ccf90e2be3314ae93cba5ed3fea97eec784d, run 43173577319 passed the image build, failed Quality gates because scripts/tests/check-ui.ts changed without a corresponding manifest hash refresh, and failed browser acceptance at the four-source command lookup on line 4975. The new revision refreshes the audit hash and reads both durable search.collect events by aggregate id. New exact-head hosted CI and independent review remain pending.",
-          "reviewer": "Codex (Stage 04 item 4.07 CI follow-up)",
-          "sha256": "a4cc328f963509454dad382298195ea1f0b3d4820730acc4006de8e6902ba8dd"
-        },
-        {
           "observations": "Reviewed the merged Stage 04 item 4.10 confirmation-dismissal regression and item 4.11 diagnostics assertions plus explicitly tagged earlier-route prefetch settlement logic. Existing CI evidence predates current synchronized branch, so new exact-head CI remains required.",
           "evidence": "Item 4.10 exact-head run 43349595125 attempt 2; item 4.11 exact-head run 43305195451; current dev base 8d109aec7e25a9f106be07a36feca2f13da357b0.",
           "reviewer": "Codex (Stage 04 item 4.11 dev synchronization review)",
+          "sha256": "9231bfe873403e632b8ca7cec09e17878f1960a907a65ce75d276183b55b581f"
+        },
+        {
+          "observations": "Added a browser assertion that the empty Saved Jobs action does not leave a speculative route prefetch open.",
+          "evidence": "Stage 01 item 1.04 exact-head CI follow-up on 2026-11-19; regression coverage runs in all supported browser engines and responsive widths.",
+          "reviewer": "Codex (Stage 01 item 1.04 CI follow-up)",
+          "sha256": "3c44cd9ce2032e02454eb7d86e7ab10f74af44625f8b3921507a7f04d06f7624"
+        },
+        {
+          "observations": "Preserved item 4.10 history and reviewed current merged browser assertions; the item 4.11 browser suite passed on PR #85 synchronized SHA before the audit-only correction.",
+          "evidence": "PR #85 head 93fd84073d78ce2d95d596024f33151250cfc064; run 43359979550 browser, axe, keyboard and responsive checks passed.",
+          "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
           "sha256": "9231bfe873403e632b8ca7cec09e17878f1960a907a65ce75d276183b55b581f"
         }
       ]
@@ -7075,10 +7922,10 @@
           "remediation": "Replaced the path fixture with the synthetic candidate@example.test identity."
         }
       ],
-      "observations": "Focused tests cover earlier-route Firefox fetch prefetches, current-route prefetches, writes, and tagged Firefox script/image requests remaining in the settlement barrier. All 6 tests pass on the final reviewed branch.",
-      "evidence": "Final exact-head PR #85 review on 796cbc68e006978c5bbefe15fd8f823f4fd9e296; run 43305195451 passed all required CI jobs. Item 4.11 remains partial until merge and post-merge verification.",
-      "reviewer": "Codex (Stage 04 item 4.11 final exact-head review)",
-      "sha256": "a2734fa8be4236ac5b19e4ad653e21a2a636f4666fc38fe13c1c5b36930bd9c6",
+      "observations": "Reviewed added positive coverage only for earlier-route marked Firefox GET fetches and negatives for WebKit, active routes, writes, scripts and images.",
+      "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #85 Windows refresh review",
+      "sha256": "b48ef58fb88fc6bcb90895572504d8e691afde880d14f85fe20f748a0b1f3fc1",
       "history": [
         {
           "observations": "Reviewed the focused tests for the abandoned-prefetch allowance. They verify earlier-route Firefox prefetches are excluded while active-route prefetches and writes remain counted. Focused test file passed 6/6 on the working tree.",
@@ -7097,6 +7944,12 @@
           "evidence": "Final exact-head PR #85 review on 796cbc68e006978c5bbefe15fd8f823f4fd9e296; run 43305195451 passed all required CI jobs and the independent reviewer gave final approval.",
           "reviewer": "Codex (Stage 04 item 4.11 final exact-head review)",
           "sha256": "a2734fa8be4236ac5b19e4ad653e21a2a636f4666fc38fe13c1c5b36930bd9c6"
+        },
+        {
+          "observations": "Focused tests cover earlier-route Firefox fetch prefetches, current-route prefetches, writes, and tagged Firefox script/image requests remaining in the settlement barrier. All 6 tests pass on the final reviewed branch.",
+          "evidence": "Final exact-head PR #85 review on 796cbc68e006978c5bbefe15fd8f823f4fd9e296; run 43305195451 passed all required CI jobs. Item 4.11 remains partial until merge and post-merge verification.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head review)",
+          "sha256": "a2734fa8be4236ac5b19e4ad653e21a2a636f4666fc38fe13c1c5b36930bd9c6"
         }
       ]
     },
@@ -7107,10 +7960,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "The final helper limits the cross-engine exception to explicitly tagged GET fetch prefetches from a prior route epoch. Existing Chromium stale GET fetch/script and exact image-optimizer allowances remain; current-route requests are still counted. Focused tests pass 6/6.",
-      "evidence": "Final exact-head PR #85 review on 796cbc68e006978c5bbefe15fd8f823f4fd9e296; run 43305195451 passed all required CI jobs. Item 4.11 remains partial until merge and post-merge verification.",
-      "reviewer": "Codex (Stage 04 item 4.11 final exact-head review)",
-      "sha256": "aa432875a103402521ba75e217fa26c6dcace9ed3f8354ec3a4b2824c9a06121",
+      "observations": "Restricted the additional stale-prefetch allowance to Firefox, prior route epochs, GET fetches and explicit Next router prefetch marking. Preserved the pre-existing Chromium rule; no extension to WebKit, writes, active routes or other Firefox resources.",
+      "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+      "reviewer": "CareerScope PR #85 Windows refresh review",
+      "sha256": "04915782c77056447af47d17036f09fb5e2cf82cd44002f99cfaf8c0b09a60b5",
       "history": [
         {
           "observations": "Reviewed the helper change for abandoned Next router prefetches. The allowance requires GET, an allowed fetch/script/image type, a prior route epoch and explicit prefetch marker (or the pre-existing Chromium stale-read allowance). Current-route requests remain counted. Focused tests passed 6/6 on the working tree.",
@@ -7127,6 +7980,12 @@
         {
           "observations": "The final helper limits the cross-engine exception to explicitly tagged GET fetch prefetches from a prior route epoch. Existing Chromium stale GET fetch/script and exact image-optimizer allowances remain; current-route requests are still counted. Focused tests pass 6/6.",
           "evidence": "Final exact-head PR #85 review on 796cbc68e006978c5bbefe15fd8f823f4fd9e296; run 43305195451 passed all required CI jobs and the independent reviewer gave final approval.",
+          "reviewer": "Codex (Stage 04 item 4.11 final exact-head review)",
+          "sha256": "aa432875a103402521ba75e217fa26c6dcace9ed3f8354ec3a4b2824c9a06121"
+        },
+        {
+          "observations": "The final helper limits the cross-engine exception to explicitly tagged GET fetch prefetches from a prior route epoch. Existing Chromium stale GET fetch/script and exact image-optimizer allowances remain; current-route requests are still counted. Focused tests pass 6/6.",
+          "evidence": "Final exact-head PR #85 review on 796cbc68e006978c5bbefe15fd8f823f4fd9e296; run 43305195451 passed all required CI jobs. Item 4.11 remains partial until merge and post-merge verification.",
           "reviewer": "Codex (Stage 04 item 4.11 final exact-head review)",
           "sha256": "aa432875a103402521ba75e217fa26c6dcace9ed3f8354ec3a4b2824c9a06121"
         }
