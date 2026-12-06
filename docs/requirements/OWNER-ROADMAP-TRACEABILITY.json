@@ -857,9 +857,11 @@
         "tests/integration/database.integration.test.ts"
       ],
       "externalEvidence": [
-        "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push."
+        "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push.",
+        "PR #80 exact head 9ebc65368bbd6acd13411d5cffe67153be3f08c7 passed Quality gates, Services/integration/browser and Production image build (run 43014116720); it merged as 991a105cc33bc629176ce5675efee77b31f10ffe.",
+        "Post-merge run 43033261565 on 991a105cc33bc629176ce5675efee77b31f10ffe was cancelled: Quality gates passed, Services/integration/browser was cancelled, and Production image build was skipped."
       ],
-      "gap": "The focused Node 24 run passed all 31 file-storage tests on 2026-11-11, and the traceability check passed for 328 items across 22 stages. Exact PR-head hosted CI and review remain pending. Host-volume encryption is external and unverified.",
+      "gap": "The 2026-11-11 focused Node 24 run passed all 31 file-storage tests and roadmap traceability covered 328 items across 22 stages. Host-volume encryption and encryption of parsed resume content stored in PostgreSQL remain unverified; the item remains partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -875,9 +877,10 @@
         "packages/resume/src/extract.test.ts"
       ],
       "externalEvidence": [
-        "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push."
+        "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push.",
+        "Archived PR #81 run 43015662683 passed Quality gates, Services/integration/browser and Production image build at exact head affa62eb29badfeb03352e8a60b0be15ce7bb099, not at the later PR head d73440033cd69809df80c43fd2401e201c40220d. Logs show 10 passing extraction tests and the passing isolated-parser integration test."
       ],
-      "gap": "Existing owner-scoped deletion removes stored objects and parse results transactionally; added regressions assert foreign-owner and random unknown IDs return identical non-enumerating 204 responses, storage failure atomicity, successful database cleanup and confirmation dismissal. Local quality/type/unit checks pass. Exact-head hosted PostgreSQL/Redis integration and browser CI, final item-specific approval, merge and post-merge verification remain pending.",
+      "gap": "Bounded fixtures cover a valid one-page PDF, rejection of a 51-page PDF, corrupt and oversized inputs, cancellation, concurrent use, and DOCX safety limits. They do not establish exhaustive malformed-document or parser-library coverage. Current exact-head CI and item-specific review are still required before closeout. Resume deletion evidence belongs to item 4.10.",
       "scopeDisposition": "in-scope"
     },
     {
