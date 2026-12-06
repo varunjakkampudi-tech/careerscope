@@ -457,10 +457,16 @@
       "title": "Complete authentication UI",
       "sourceStatus": "Partial",
       "currentStatus": "partial",
-      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
-      "tests": ["scripts/tests/check-ui.ts"],
+      "evidence": [
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
+        "docs/PROGRESS.md",
+        "apps/web/src/lib/api.ts",
+        "apps/web/src/components/recovery-sign-in.tsx"
+      ],
+      "tests": ["scripts/tests/check-ui.ts", "apps/web/src/lib/api.test.ts"],
       "externalEvidence": [],
-      "gap": "The program stage is recorded complete with this item-level limitation carried forward; see the cited stage evidence.",
+      "gap": "Lost-email recovery request, generic response, invalid-code handling and clearing, and successful recovery navigation have automated evidence. The source gives no full item-level acceptance criteria; owner acceptance for the complete authentication UI remains open.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1624,10 +1630,24 @@
       "title": "Skill matching",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "evidence": [
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
+        "packages/matching/src/demands.ts",
+        "packages/matching/src/dimensions.ts",
+        "packages/matching/src/context.ts",
+        "apps/web/src/components/match-evidence.tsx"
+      ],
+      "tests": [
+        "packages/matching/src/demands.test.ts",
+        "packages/matching/src/dimensions.test.ts",
+        "packages/matching/src/context.test.ts",
+        "packages/shared/src/skills.test.ts",
+        "scripts/tests/check-ui.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Synthetic local checks and PR #151 browser tests support skill extraction/scoring and visible result evidence only. Representative extraction quality, parsed skill editing or exclusion, and owner acceptance remain open.",
       "scopeDisposition": "in-scope"
     },
     {

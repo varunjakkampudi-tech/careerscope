@@ -74,4 +74,8 @@ Each row names the repository behavior, evidence, and remaining gap. Status valu
 
 ## Stage 07: fixed-input scoring evidence
 
+Owner item 2.12 remains partial. The lost-email recovery sign-in journey has exact hosted evidence in [TEST-MATRIX](TEST-MATRIX.md); the owner checklist does not separately define full item-level authentication UI acceptance.
+
+Matching item 7.02 has fixture-level engineering evidence, not owner acceptance. No labeled posting corpus, measured extraction precision or recall, or owner acceptance is recorded. This work does not add per-skill correction or exclusion for parsed résumé evidence.
+
 Matching item 7.01 has engineering evidence for reproducible scoring with a fixed clock. `scoreJob` versions its rules as `deterministic-v2`, combines seven weighted dimensions, and rounds deterministically. Pass an explicit `now` (milliseconds since the Unix epoch); the default clock makes results comparable only for a fixed evaluation time. This is evidence, not owner acceptance or an evaluation of representative relevance or fairness (7.16).
