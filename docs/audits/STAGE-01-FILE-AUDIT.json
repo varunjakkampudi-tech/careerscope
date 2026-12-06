@@ -4934,10 +4934,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read package metadata. Runtime dependencies include crypto-adjacent storage/auth, queues, PostgreSQL/Drizzle, Redis and validation libraries; test helpers remain development-only.",
-      "evidence": "",
-      "reviewer": "Codex (Stage 01 implementation audit)",
-      "sha256": "63d0e8fef3c141410f5b7114024c4ee52f3d07fabaa7b87cdb90fc3629129621"
+      "observations": "Reviewed the single Drizzle ORM patch constraint and matching lock resolution. No application, schema, migration, or rollout change.",
+      "evidence": "The published package version and integrity matched the exact lockfile entry. Fresh hosted locked installation, migration checks, integration, browser and image checks are required before merge.",
+      "reviewer": "Dot (CareerScope Drizzle patch review)",
+      "sha256": "f1bea2d32c0c766ba91e7a265b5b49310ff6b0089ef0ba60b17b8c7f8292724e",
+      "history": [
+        {
+          "observations": "Read package metadata. Runtime dependencies include crypto-adjacent storage/auth, queues, PostgreSQL/Drizzle, Redis and validation libraries; test helpers remain development-only.",
+          "evidence": "",
+          "reviewer": "Codex (Stage 01 implementation audit)",
+          "sha256": "63d0e8fef3c141410f5b7114024c4ee52f3d07fabaa7b87cdb90fc3629129621"
+        }
+      ]
     },
     {
       "path": "packages/core/src/admin-second-factor.ts",
