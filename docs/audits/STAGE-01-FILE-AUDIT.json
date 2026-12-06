@@ -97,10 +97,32 @@
           "remediation": "Browser expression changed to all for every non-manual event; regression test check-browser-coverage.test.mjs (3 pass); docs/operations/CI-CD.md updated."
         }
       ],
-      "observations": "Read lines 1 to 260 in full and the step list of lines 260 to 430 earlier. Checked: top-level read-only permissions, per-job read-only permissions, SHA-pinned actions, checkout without persisted credentials, no repository secrets, image job on pull requests only, synthetic ephemeral services. S1-F015 fixed: CAREERSCOPE_UI_BROWSER is now all for every non-manual event, so every push to dev or main runs Chromium, Firefox and WebKit. scripts/ci/check-browser-coverage.test.mjs asserts the expression, the step conditions and the install branch. Lines 300 to 430 are not yet read in full. Read the previously incomplete remainder through line 430. Confirms isolated synthetic PostgreSQL/Redis services, ephemeral cleanup, conditional browser suites, full three-engine coverage on pushes/PRs/schedule, opt-in resilience checks, read-only workflow permissions, pinned actions, no repository secrets, and run summaries that distinguish skipped suites. No additional finding.",
-      "evidence": "Complete file read: lines 1-430 on current branch; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "4a07363dbeb3136f795dd91163a1b56bf0615f90a3bed49707769afcd55064aa"
+      "observations": "Reviewed the two setup-node pins only. Both keep Node 24 and npm caching; contents:read permissions, checkout credentials, run conditions and all other steps are unchanged. Immutable upstream v7.2.0 tag matches the pin. Upstream changes stable resolution, manifest retrieval and token selection; no custom mirror or alpha opt-in is configured here.",
+      "evidence": "Official immutable actions/setup-node v7.2.0 release and exact upstream comparison; local workflow policy checks verified, exact hosted CI pending.",
+      "reviewer": "Codex (CareerScope setup-node pin follow-up)",
+      "sha256": "016415598b85d04a02b4b7b1c50f15091a5cb244e39f48f12afadabaea1052e2",
+      "history": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "category": "github-actions-or-governance",
+          "reviewMethod": "content-read",
+          "state": "reviewed",
+          "concerns": [],
+          "findings": [
+            {
+              "id": "S1-F015",
+              "severity": "medium",
+              "status": "fixed",
+              "summary": "Push runs on dev and main selected only Chromium, so Firefox and WebKit acceptance was not part of every push.",
+              "remediation": "Browser expression changed to all for every non-manual event; regression test check-browser-coverage.test.mjs (3 pass); docs/operations/CI-CD.md updated."
+            }
+          ],
+          "observations": "Read lines 1 to 260 in full and the step list of lines 260 to 430 earlier. Checked: top-level read-only permissions, per-job read-only permissions, SHA-pinned actions, checkout without persisted credentials, no repository secrets, image job on pull requests only, synthetic ephemeral services. S1-F015 fixed: CAREERSCOPE_UI_BROWSER is now all for every non-manual event, so every push to dev or main runs Chromium, Firefox and WebKit. scripts/ci/check-browser-coverage.test.mjs asserts the expression, the step conditions and the install branch. Lines 300 to 430 are not yet read in full. Read the previously incomplete remainder through line 430. Confirms isolated synthetic PostgreSQL/Redis services, ephemeral cleanup, conditional browser suites, full three-engine coverage on pushes/PRs/schedule, opt-in resilience checks, read-only workflow permissions, pinned actions, no repository secrets, and run summaries that distinguish skipped suites. No additional finding.",
+          "evidence": "Complete file read: lines 1-430 on current branch; SHA-256 records reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "4a07363dbeb3136f795dd91163a1b56bf0615f90a3bed49707769afcd55064aa"
+        }
+      ]
     },
     {
       "path": ".gitignore",
