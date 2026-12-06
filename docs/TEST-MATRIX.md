@@ -133,3 +133,5 @@ changes of this stage. Its result is recorded with the commit that ships them.
 ## Owner roadmap: Stage 07 evidence
 
 Windows Node 24.22.3 and Vitest: 27 scorer tests and 156 tests across five matching files passed against dev `6c12693dd57f22ec5682ee5d9713ae897f629a9c`. The scorer tests cover fixed-input repeatability, score bands, the dimension breakdown and gates. Historical CI run 44783482197 applies to earlier evidence head `bc6b2e0ed1895ee15665fa973265c993a679f514` only. These checks do not establish representative matching relevance, fairness or owner acceptance.
+
+Stage 06 item 6.05, duplicate listing detection (engineering evidence only): `Database.settle` counts a sighting only when the run/fingerprint row is inserted. The real `completeCollection` PostgreSQL test verifies a duplicate row cannot inflate counts, change the original title or posting date, or be mistaken for a repost. Replaying the completed command makes no change; a later run can contribute a new sighting. This does not measure cross-source duplicate precision, repair historical counts, or change owner acceptance.

@@ -2691,10 +2691,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed fixed-input scorer evidence; no owner checklist status or matching behavior changes.",
-      "evidence": "Windows Node 24.22.3 Vitest verified 27 focused and 156 matching tests on dev 6c12693. Earlier CI 44783482197 applies only to historical head bc6b2e0. No fairness or relevance evaluation claimed.",
-      "reviewer": "Dot (CareerScope scoring evidence refresh)",
-      "sha256": "f5b56beb216adc4b7b530d1accc93093bb9b0474ed1429903d5bedfffb16f224",
+      "observations": "Reviewed transactional one-sighting-per-insert behavior or its exact production-path evidence. No unrelated duplicate, timestamp, or checklist changes.",
+      "evidence": "Windows Node 24 and PostgreSQL 17.6: the prior implementation counted 2 sightings for one stored run/fingerprint; the focused suite passed 2/2 after the guard. New exact hosted checks pending.",
+      "reviewer": "Dot (CareerScope duplicate-sighting review)",
+      "sha256": "0e8c768e37b38eae8975d0514546c0a3541f34b1c3dc4073fe1de962e4759bbd",
       "history": [
         {
           "observations": "Reviewed 4.07 migration and lifecycle/concurrency/browser regression mapping; hosted CI and review remain pending.",
@@ -2947,6 +2947,12 @@
           "evidence": "CareerScope PR #81 documentation refresh; inspected GitHub Actions runs 43014116720, 43033261565 and 43015662683, source fixtures and canonical item 4.10. SHA-256 records reviewed bytes.",
           "reviewer": "Codex (PR #81 historical evidence reconciliation)",
           "sha256": "b69ce4ecdb89ac94a662eddeb3da133e1aa5bd3ae23b06aac21760d94bf1cff9"
+        },
+        {
+          "observations": "Reviewed fixed-input scorer evidence; no owner checklist status or matching behavior changes.",
+          "evidence": "Windows Node 24.22.3 Vitest verified 27 focused and 156 matching tests on dev 6c12693. Earlier CI 44783482197 applies only to historical head bc6b2e0. No fairness or relevance evaluation claimed.",
+          "reviewer": "Dot (CareerScope scoring evidence refresh)",
+          "sha256": "f5b56beb216adc4b7b530d1accc93093bb9b0474ed1429903d5bedfffb16f224"
         }
       ]
     },
@@ -5016,10 +5022,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (624 lines, in ranges 1 to 135 and 136 to 625). Checked: pool limits and timeouts; error listener; createSearch idempotency with a canonical request hash, a snapshot of profile and latest derived resume, and the command enqueued in the same transaction; cancelSearch fences the execution so a stale worker cannot settle; outbox selection with a two-minute republish rule that excludes finished or leased work; claim takes a lease with fence increment only on an expired lease; renew and release are fence-checked; settle checks fence, lease and the stored command in one transaction, derives run status from outcomes and refuses results for a different source set; job sightings are written with the job. Earlier finding S1-F002 fixed. No further finding.",
-      "evidence": "Stage 01 file audit session, read on the working tree at the hash above.",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "6abe50eada2abc65c4734ed5e42f84ce861ed051255f31078cff0949c8f98929"
+      "observations": "Reviewed transactional one-sighting-per-insert behavior or its exact production-path evidence. No unrelated duplicate, timestamp, or checklist changes.",
+      "evidence": "Windows Node 24 and PostgreSQL 17.6: the prior implementation counted 2 sightings for one stored run/fingerprint; the focused suite passed 2/2 after the guard. New exact hosted checks pending.",
+      "reviewer": "Dot (CareerScope duplicate-sighting review)",
+      "sha256": "af1b2644b83b4d37bd51bdcdd774b8f72a0baf330355d4918867f3ca5e766255",
+      "history": [
+        {
+          "observations": "Read in full (624 lines, in ranges 1 to 135 and 136 to 625). Checked: pool limits and timeouts; error listener; createSearch idempotency with a canonical request hash, a snapshot of profile and latest derived resume, and the command enqueued in the same transaction; cancelSearch fences the execution so a stale worker cannot settle; outbox selection with a two-minute republish rule that excludes finished or leased work; claim takes a lease with fence increment only on an expired lease; renew and release are fence-checked; settle checks fence, lease and the stored command in one transaction, derives run status from outcomes and refuses results for a different source set; job sightings are written with the job. Earlier finding S1-F002 fixed. No further finding.",
+          "evidence": "Stage 01 file audit session, read on the working tree at the hash above.",
+          "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
+          "sha256": "6abe50eada2abc65c4734ed5e42f84ce861ed051255f31078cff0949c8f98929"
+        }
+      ]
     },
     {
       "path": "packages/core/src/dispatch.test.ts",
@@ -5340,10 +5354,10 @@
           "remediation": "Added a loopback hostname assertion before the test opens its database connection."
         }
       ],
-      "observations": "Reviewed the production-path regression using Database.completeCollection and the owner-scoped MarketRepository. Deterministic persisted timestamps avoid a wall-clock delay. Repeated observations retain first-seen and advance last-seen; unchanged dates do not count as reposts, newer dates do, missing dates remain unknown, and the same fingerprint remains independent across owners.",
-      "evidence": "Node 24.22.3 and synthetic loopback PostgreSQL 17.6: both existing market integration tests passed. No application code, services, or checklist statuses changed; current hosted CI evidence is separate.",
-      "reviewer": "Codex (CareerScope #123 integration follow-up)",
-      "sha256": "bb05990300c6b5b79c2914d594b42388e78682503408995a3242aa93f1bb3ddb",
+      "observations": "Reviewed transactional one-sighting-per-insert behavior or its exact production-path evidence. No unrelated duplicate, timestamp, or checklist changes.",
+      "evidence": "Windows Node 24 and PostgreSQL 17.6: the prior implementation counted 2 sightings for one stored run/fingerprint; the focused suite passed 2/2 after the guard. New exact hosted checks pending.",
+      "reviewer": "Dot (CareerScope duplicate-sighting review)",
+      "sha256": "d190afa211573c17d9cb9ec48a8a8965ae69800032a9616552bdc043bc3f13b6",
       "history": [
         {
           "path": "packages/core/src/market.integration.test.ts",
@@ -5404,6 +5418,12 @@
           "evidence": "Node 24.22.1 with isolated PostgreSQL 17.6: packages/core/src/market.integration.test.ts passed 2/2; focused Prettier check and git diff --check passed. Exact-head hosted CI and independent checklist review pending.",
           "reviewer": "Codex (CareerScope Stage 06.01-06.02 integration evidence)",
           "sha256": "d1b6ace2b09095fa3c4d9801c7c12749a325ce0ea402380c349aae5f6e81a2a8"
+        },
+        {
+          "observations": "Reviewed the production-path regression using Database.completeCollection and the owner-scoped MarketRepository. Deterministic persisted timestamps avoid a wall-clock delay. Repeated observations retain first-seen and advance last-seen; unchanged dates do not count as reposts, newer dates do, missing dates remain unknown, and the same fingerprint remains independent across owners.",
+          "evidence": "Node 24.22.3 and synthetic loopback PostgreSQL 17.6: both existing market integration tests passed. No application code, services, or checklist statuses changed; current hosted CI evidence is separate.",
+          "reviewer": "Codex (CareerScope #123 integration follow-up)",
+          "sha256": "bb05990300c6b5b79c2914d594b42388e78682503408995a3242aa93f1bb3ddb"
         }
       ]
     },

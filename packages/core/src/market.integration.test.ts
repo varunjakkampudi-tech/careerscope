@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Database } from './database.js';
 import { MarketRepository } from './market.js';
+import type { CollectedJobInput, SourceOutcome } from './jobs.js';
 
 // Proves the evidence is real: sightings accumulate across runs, a refreshed
 // posting is recognised as the same role rather than a new one, and nothing is
@@ -34,7 +35,12 @@ test('posting evidence accumulates across searches and detects a refreshed listi
 
     // Use the production search lifecycle so this verifies Database.settle's
     // transactional sighting upsert, rather than duplicating that SQL here.
-    const sight = async (ownerId: string, fingerprint: string, postedAt: string | null) => {
+    const sight = async (
+      ownerId: string,
+      fingerprint: string,
+      postedAt: string | null,
+      duplicatePostedAt?: string,
+    ) => {
       const search = await database.createSearch(ownerId, randomUUID(), {
         query: 'Backend Engineer',
         sources: ['remoteok'],
@@ -46,36 +52,35 @@ test('posting evidence accumulates across searches and detects a refreshed listi
       const fence = await database.claim(entry.command.id);
       assert.ok(fence, 'a worker must claim the collection command');
       assert.equal(await database.startSearch(entry.command, fence), true);
-      assert.equal(
-        await database.completeCollection(
-          entry.command,
-          fence,
-          [
-            {
-              fingerprint,
-              sourceJobId: fingerprint,
-              title: 'Backend Engineer',
-              company: 'Acme',
-              location: 'Remote',
-              description: 'Synthetic integration fixture',
-              source: 'remoteok',
-              sourceUrl: 'https://remoteok.com/remote-jobs/synthetic',
-              applyUrl: 'https://example.test/apply',
-              postedAt,
-            },
-          ],
-          [
-            {
-              source: 'remoteok',
-              status: 'completed',
-              accepted: 1,
-              limited: false,
-              errorCode: null,
-            },
-          ],
-        ),
-        true,
-      );
+      const listing: CollectedJobInput = {
+        fingerprint,
+        sourceJobId: fingerprint,
+        title: 'Backend Engineer',
+        company: 'Acme',
+        location: 'Remote',
+        description: 'Synthetic integration fixture',
+        source: 'remoteok',
+        sourceUrl: 'https://remoteok.com/remote-jobs/synthetic',
+        applyUrl: 'https://example.test/apply',
+        postedAt,
+      };
+      const jobs = duplicatePostedAt
+        ? [listing, { ...listing, title: 'Duplicate title', postedAt: duplicatePostedAt }]
+        : [listing];
+      const outcomes: SourceOutcome[] = [
+        {
+          source: 'remoteok',
+          status: 'completed',
+          accepted: jobs.length,
+          limited: false,
+          errorCode: null,
+        },
+      ];
+      assert.equal(await database.completeCollection(entry.command, fence, jobs, outcomes), true);
+      return {
+        runId: search.id,
+        replay: () => database.completeCollection(entry.command, fence, jobs, outcomes),
+      };
     };
 
     const market = new MarketRepository(database.pool);
@@ -83,7 +88,29 @@ test('posting evidence accumulates across searches and detects a refreshed listi
     const yesterday = new Date(Date.now() - 86_400_000).toISOString();
 
     // Keep both stored timestamps well before the next real completion.
-    await sight(owner, 'long-open', ninetyDaysAgo);
+    const initial = await sight(owner, 'long-open', ninetyDaysAgo, yesterday);
+    const persisted = await database.pool.query<{ title: string }>(
+      `SELECT data->>'title' AS title FROM search_jobs WHERE run_id = $1 AND fingerprint = $2`,
+      [initial.runId, 'long-open'],
+    );
+    assert.deepEqual(persisted.rows, [{ title: 'Backend Engineer' }]);
+    const first = await market.posting(owner, 'long-open');
+    assert.ok(first);
+    assert.equal(first.sightings, 1, 'one persisted run/fingerprint must contribute one sighting');
+    assert.equal(first.repostCount, 0, 'a duplicate row is not a later search for the posting');
+    assert.equal(first.title, 'Backend Engineer');
+    const sightingDates = await database.pool.query<{ lastPostedAt: Date }>(
+      `SELECT last_posted_at AS "lastPostedAt"
+       FROM job_sightings WHERE owner_id = $1 AND fingerprint = $2`,
+      [owner, 'long-open'],
+    );
+    assert.equal(sightingDates.rows[0]?.lastPostedAt.toISOString(), ninetyDaysAgo);
+    assert.equal(
+      await initial.replay(),
+      false,
+      'the completed collection command cannot be replayed',
+    );
+    assert.deepEqual(await market.posting(owner, 'long-open'), first);
     const seeded = await database.pool.query<{ firstSeenAt: Date; lastSeenAt: Date }>(
       `UPDATE job_sightings
        SET first_seen_at = now() - interval '35 days', last_seen_at = now() - interval '1 day'
