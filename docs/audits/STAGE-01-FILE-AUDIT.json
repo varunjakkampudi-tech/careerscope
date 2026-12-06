@@ -2369,10 +2369,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Reviewed fixed-input scorer evidence; no owner checklist status or matching behavior changes.",
-      "evidence": "Windows Node 24.22.3 Vitest verified 27 focused and 156 matching tests on dev 6c12693. Earlier CI 44783482197 applies only to historical head bc6b2e0. No fairness or relevance evaluation claimed.",
-      "reviewer": "Dot (CareerScope scoring evidence refresh)",
-      "sha256": "2e988bfd2072e07449ffa727b53a4f838751485a8f24ed8edf8b9967ca5d0738",
+      "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.",
+      "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.",
+      "reviewer": "Dot (CareerScope experience evidence refresh)",
+      "sha256": "d12406a6a45c4c121d9081d8fc0e6ac937672365fe2632fbdce245aceada6e69",
       "history": [
         {
           "observations": "Reviewed corrected browser evidence and partial status; prior exact-head findings and remaining gates are stated accurately.",
@@ -2637,6 +2637,12 @@
           "evidence": "Reviewed the combined PR #140 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
           "reviewer": "CareerScope PR #140 Windows refresh review",
           "sha256": "91495e1865b45991ec2d517ddb1b5fdae4a55f306770731459b97dc9be7841a0"
+        },
+        {
+          "observations": "Reviewed fixed-input scorer evidence; no owner checklist status or matching behavior changes.",
+          "evidence": "Windows Node 24.22.3 Vitest verified 27 focused and 156 matching tests on dev 6c12693. Earlier CI 44783482197 applies only to historical head bc6b2e0. No fairness or relevance evaluation claimed.",
+          "reviewer": "Dot (CareerScope scoring evidence refresh)",
+          "sha256": "2e988bfd2072e07449ffa727b53a4f838751485a8f24ed8edf8b9967ca5d0738"
         }
       ]
     },
@@ -2691,10 +2697,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed monotonic last-seen storage or its exact PostgreSQL evidence; no metadata or owner status adjustment.",
-      "evidence": "Windows Node 24/PostgreSQL 17.6 demonstrated timestamp regression before the guard and 2/2 focused integration tests after. Full exact hosted checks pending.",
-      "reviewer": "Dot (CareerScope last-seen review)",
-      "sha256": "ce7d93e17ab31cf03f29479700ee335e05ec96d481981713950701b0897f56b2",
+      "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.",
+      "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.",
+      "reviewer": "Dot (CareerScope experience evidence refresh)",
+      "sha256": "fcfa7e1007c4e2006d12fc32c1b20362e0178b16d7ccbfff84fb8528e68d4301",
       "history": [
         {
           "observations": "Reviewed 4.07 migration and lifecycle/concurrency/browser regression mapping; hosted CI and review remain pending.",
@@ -2959,6 +2965,12 @@
           "evidence": "Windows Node 24 and PostgreSQL 17.6: the prior implementation counted 2 sightings for one stored run/fingerprint; the focused suite passed 2/2 after the guard. New exact hosted checks pending.",
           "reviewer": "Dot (CareerScope duplicate-sighting review)",
           "sha256": "0e8c768e37b38eae8975d0514546c0a3541f34b1c3dc4073fe1de962e4759bbd"
+        },
+        {
+          "observations": "Reviewed monotonic last-seen storage or its exact PostgreSQL evidence; no metadata or owner status adjustment.",
+          "evidence": "Windows Node 24/PostgreSQL 17.6 demonstrated timestamp regression before the guard and 2/2 focused integration tests after. Full exact hosted checks pending.",
+          "reviewer": "Dot (CareerScope last-seen review)",
+          "sha256": "ce7d93e17ab31cf03f29479700ee335e05ec96d481981713950701b0897f56b2"
         }
       ]
     },
@@ -3420,10 +3432,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed fixed-input scorer evidence; no owner checklist status or matching behavior changes.",
-      "evidence": "Windows Node 24.22.3 Vitest verified 27 focused and 156 matching tests on dev 6c12693. Earlier CI 44783482197 applies only to historical head bc6b2e0. No fairness or relevance evaluation claimed.",
-      "reviewer": "Dot (CareerScope scoring evidence refresh)",
-      "sha256": "02b088abfe41175dc5ae875f7995d241f987a4954ec5c0cb1088d35abd9b8788",
+      "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.",
+      "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.",
+      "reviewer": "Dot (CareerScope experience evidence refresh)",
+      "sha256": "8512cae222cdc6bc2a2413860614464025703aa3d9a1f823f8f61935b73b4082",
       "history": [
         {
           "observations": "Reviewed 4.07 evidence and test links; item remains partial pending exact-head CI, independent review and post-merge verification.",
@@ -3682,6 +3694,12 @@
           "evidence": "CareerScope PR #81 documentation refresh; inspected GitHub Actions runs 43014116720, 43033261565 and 43015662683, source fixtures and canonical item 4.10. SHA-256 records reviewed bytes.",
           "reviewer": "Codex (PR #81 historical evidence reconciliation)",
           "sha256": "4229ccafd58c3306ef474397f54f0a67f0a280d38580007c6262b646940ce038"
+        },
+        {
+          "observations": "Reviewed fixed-input scorer evidence; no owner checklist status or matching behavior changes.",
+          "evidence": "Windows Node 24.22.3 Vitest verified 27 focused and 156 matching tests on dev 6c12693. Earlier CI 44783482197 applies only to historical head bc6b2e0. No fairness or relevance evaluation claimed.",
+          "reviewer": "Dot (CareerScope scoring evidence refresh)",
+          "sha256": "02b088abfe41175dc5ae875f7995d241f987a4954ec5c0cb1088d35abd9b8788"
         }
       ]
     },

@@ -1637,10 +1637,22 @@
       "title": "Experience matching",
       "sourceStatus": "Existing/partial",
       "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "evidence": [
+        "docs/PROGRESS.md",
+        "docs/TEST-MATRIX.md",
+        "packages/matching/src/demands.ts",
+        "packages/matching/src/context.ts",
+        "packages/matching/src/dimensions.ts",
+        "packages/resume/src/derive.ts"
+      ],
+      "tests": [
+        "packages/matching/src/demands.test.ts",
+        "packages/matching/src/context.test.ts",
+        "packages/matching/src/dimensions.test.ts",
+        "packages/resume/src/derive.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Synthetic evidence for deterministic experience matching exists; owner acceptance has not started. No labeled-corpus extraction or calibration measurement or item-specific browser assertion for the displayed reason.",
       "scopeDisposition": "in-scope"
     },
     {
