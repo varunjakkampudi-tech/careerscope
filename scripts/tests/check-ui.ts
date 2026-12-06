@@ -332,7 +332,7 @@ try {
           companyName: 'Flagged Technology',
           location: 'Remote',
           isRemote: true,
-          description: 'Build React and TypeScript interfaces.',
+          description: 'Build React and TypeScript interfaces backed by PostgreSQL.',
           hasFullDescription: false,
           sourceUrl: 'https://remoteok.com/remote-jobs/scored',
           applyUrl: 'https://example.test/scored',
@@ -3461,10 +3461,30 @@ try {
         0,
       );
       assert.equal(resultBody.jobs[0].data.title, 'Scored React Engineer');
+      const scoredMatch = resultBody.jobs[0].data.match;
+      assert.ok(scoredMatch);
+      assert.deepEqual([...scoredMatch.matchedSkills].sort(), ['React', 'TypeScript']);
+      assert.deepEqual(scoredMatch.missingSkills, ['PostgreSQL']);
       assert.equal(resultBody.jobs[1].data.match, null);
       await page.getByText('Not scored', { exact: true }).waitFor();
-      await page.getByRole('heading', { name: 'Scored React Engineer', exact: true }).click();
-      await page.getByRole('region', { name: 'Match evidence' }).waitFor();
+      const scoredHeading = page.getByRole('heading', {
+        name: 'Scored React Engineer',
+        exact: true,
+      });
+      const scoredJobCard = page.locator('details.job').filter({ has: scoredHeading });
+      await scoredHeading.click();
+      const scoredEvidence = scoredJobCard.getByRole('region', { name: 'Match evidence' });
+      await scoredEvidence.waitFor();
+      for (const [label, skills] of [
+        ['Matched Skills', scoredMatch.matchedSkills],
+        ['Missing Skills', scoredMatch.missingSkills],
+      ] as const) {
+        await scoredEvidence
+          .locator('dl.match-skills > div')
+          .filter({ has: page.getByText(label, { exact: true }) })
+          .getByText(skills.join(', '), { exact: true })
+          .waitFor();
+      }
       // CS-18 copy: the low-confidence flag now explains itself instead of
       // reading "Limited Description" (match-evidence.tsx) — the assertion
       // text was stale, the behaviour it checks is unchanged.
@@ -3472,9 +3492,6 @@ try {
         .getByText('Limited description — score capped, treat as low-confidence', { exact: true })
         .waitFor();
       await page.getByText('Do Not Apply', { exact: true }).waitFor();
-      const scoredJobCard = page
-        .locator('details.job')
-        .filter({ has: page.getByRole('heading', { name: 'Scored React Engineer', exact: true }) });
       const feedbackReason = scoredJobCard.getByLabel('Report a posting issue');
       const priorFeedbackReason = resultBody.jobs[0].feedbackReason;
       const firstFeedbackReason =

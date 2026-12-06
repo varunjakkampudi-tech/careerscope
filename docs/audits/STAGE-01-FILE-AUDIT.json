@@ -8311,10 +8311,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Reviewed stable 45-job fixtures, forward and reverse keyboard boundaries with focus and native disabled state, and A via untouched B back to A using browser history or the history control. Fresh hosted browser evidence remains required.",
-      "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
-      "reviewer": "CareerScope PR #104 Windows refresh review",
-      "sha256": "591a1c4f7056e8d08fcba10789b9047da2ee10f72abd1019a10740482b609e79",
+      "observations": "Reviewed the production browser fixture additions for exact matched and missing skill content: HTTP values are independently asserted, DOM assertions are scoped to the scored job and named terms, and unscored behavior is preserved. No application or checklist state change.",
+      "evidence": "Prettier, strict file audit and test TypeScript checked on Windows; the browser regression requires current hosted services and browser CI before merge.",
+      "reviewer": "Dot (CareerScope visible skill evidence review)",
+      "sha256": "70838abe210fb552a115913a3d414a12324744b104640257f90f09736f519d05",
       "history": [
         {
           "observations": "Reviewed the search-start browser assertion: the publisher may mark the command published before the UI test queries the pending-only queue. The test now selects the durable outbox record by the response run id, validates the command through commandSchema, and no longer depends on publishedAt timing. Database-backed execution is pending hosted CI.",
@@ -8417,6 +8417,12 @@
           "evidence": "Node 24 full typecheck passed (98 canonical test files). Hosted run 44480476991 passed Quality, integration and image jobs but browser acceptance failed because the test expected page 3 to persist across runs. The corrected assertion checks the implemented reset-to-page-1 behavior; exact-head CI is pending.",
           "reviewer": "Codex (CareerScope owner item 5.14 evidence update)",
           "sha256": "6f8c6017454812f0b6f0c87a81132fd6077dc06c3652b4d092ad9d40ed7ebf0c"
+        },
+        {
+          "observations": "Reviewed stable 45-job fixtures, forward and reverse keyboard boundaries with focus and native disabled state, and A via untouched B back to A using browser history or the history control. Fresh hosted browser evidence remains required.",
+          "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #104 Windows refresh review",
+          "sha256": "591a1c4f7056e8d08fcba10789b9047da2ee10f72abd1019a10740482b609e79"
         }
       ]
     },
