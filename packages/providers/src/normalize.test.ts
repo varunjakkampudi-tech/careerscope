@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RawJob } from '@careerscope/shared';
-import { formatSalary } from '@careerscope/shared';
+import { formatSalary, jobSchema } from '@careerscope/shared';
 import {
   canonicalCompany,
   canonicalLocation,
@@ -43,6 +43,44 @@ const FULL_JD = [
 ].join('\n');
 
 describe('normalizeJob', () => {
+  it('produces a canonical job from an HTTPS source and a source-only fallback', () => {
+    const job = normalizeJob(
+      rawJob({
+        sourceUrl: 'http://boards.greenhouse.io/acme/jobs/4001',
+        applyUrl: '/not-an-absolute-url',
+      }),
+      { now: NOW },
+    );
+
+    expect(job.sourceUrl).toBe('https://boards.greenhouse.io/acme/jobs/4001');
+    expect(job.applyUrl).toBe(job.sourceUrl);
+    expect(jobSchema.parse(job)).toEqual(job);
+  });
+
+  it('rejects a missing or non-absolute provider source even when the apply URL is valid', () => {
+    for (const sourceUrl of [
+      '',
+      '   ',
+      'not-a-url',
+      '/listings/4001',
+      'mailto:jobs@example.test',
+    ]) {
+      expect(() =>
+        normalizeJob(rawJob({ sourceUrl, applyUrl: 'https://example.test/apply' }), { now: NOW }),
+      ).toThrow('Provider listing has no valid source URL');
+    }
+  });
+
+  it('keeps credential-bearing fixture links out of the emitted record', () => {
+    const supplied = new URL('https://example.test/application');
+    supplied.username = 'fixture-user';
+    const job = normalizeJob(rawJob({ applyUrl: supplied.href }), { now: NOW });
+    expect(job.applyUrl).toBe(job.sourceUrl);
+    expect(() => normalizeJob(rawJob({ sourceUrl: supplied.href }), { now: NOW })).toThrow(
+      'Provider listing has no valid source URL',
+    );
+  });
+
   it('produces a complete job from a full ATS payload', () => {
     const job = normalizeJob(
       rawJob({

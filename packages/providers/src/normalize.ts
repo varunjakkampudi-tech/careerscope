@@ -39,6 +39,8 @@ export interface NormalizeOptions {
 /** Turn one provider result into the record the rest of the app uses. */
 export function normalizeJob(raw: RawJob, options: NormalizeOptions = {}): Job {
   const nowIso = new Date(options.now ?? Date.now()).toISOString();
+  const sourceUrl = normalizeUrl(raw.sourceUrl);
+  if (!sourceUrl) throw new Error('Provider listing has no valid source URL');
 
   const title = collapse(raw.title) || 'Untitled role';
   const companyName = collapse(raw.companyName) || 'Unknown company';
@@ -91,8 +93,8 @@ export function normalizeJob(raw: RawJob, options: NormalizeOptions = {}): Job {
     hasFullDescription: raw.hasFullDescription && descriptionText.length > 0,
     techStack,
     requiredYears,
-    applyUrl: normalizeUrl(raw.applyUrl) ?? normalizeUrl(raw.sourceUrl) ?? raw.sourceUrl,
-    sourceUrl: normalizeUrl(raw.sourceUrl) ?? raw.sourceUrl,
+    applyUrl: normalizeUrl(raw.applyUrl) ?? sourceUrl,
+    sourceUrl,
     sourcePublisher: collapse(raw.sourcePublisher ?? '') || null,
     firstSeenAt: nowIso,
     lastSeenAt: nowIso,
@@ -347,6 +349,7 @@ export function normalizeUrl(input: string | undefined | null): string | null {
   try {
     const url = new URL(value);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (url.username || url.password) return null;
     url.protocol = 'https:';
     return url.toString();
   } catch {
