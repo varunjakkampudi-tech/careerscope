@@ -20,6 +20,7 @@ import {
   users,
   LeadRepository,
   ProfileRepository,
+  MarketRepository,
   sessionCookie,
   writableProfileSchema,
   logger,
@@ -2097,6 +2098,7 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
       applyUrl: 'https://example.test/apply',
       postedAt: null,
     };
+    const market = new MarketRepository(database.pool);
     const outcomes: SourceOutcome[] = [
       { source: 'remoteok', status: 'completed', accepted: 1, limited: false, errorCode: null },
       {
@@ -2168,12 +2170,32 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
       0,
     );
     assert.equal(await database.executionStatus(command.id), 'running');
+    assert.equal(
+      await market.posting(ownerId, job.fingerprint),
+      null,
+      'an aborted partial settlement must not leave a market sighting',
+    );
     await database.pool.query(
       'DROP TRIGGER reject_partial_event ON run_events; DROP FUNCTION reject_partial_event()',
     );
     assert.equal(await database.completeCollection(command, fence, [job], outcomes), true);
     assert.equal(await database.executionStatus(command.id), 'completed');
     assert.deepEqual((await database.getSearch(ownerId, search.id))?.sourceOutcomes, outcomes);
+    const firstSighting = await market.posting(ownerId, job.fingerprint);
+    assert.ok(firstSighting);
+    assert.equal(firstSighting.sightings, 1);
+    assert.equal(firstSighting.firstSeenAt, firstSighting.lastSeenAt);
+    assert.equal(await market.posting(otherOwner, job.fingerprint), null);
+    // Move only the synthetic clock fixture into the past; no sleep or timing race.
+    const agedSighting = await database.pool.query<{ firstSeenAt: Date; lastSeenAt: Date }>(
+      `UPDATE job_sightings SET first_seen_at = now() - interval '2 days',
+        last_seen_at = now() - interval '1 day'
+        WHERE owner_id = $1 AND fingerprint = $2
+        RETURNING first_seen_at AS "firstSeenAt", last_seen_at AS "lastSeenAt"`,
+      [ownerId, job.fingerprint],
+    );
+    const aged = agedSighting.rows[0];
+    assert.ok(aged);
     for (const count of [3, 4, 5]) {
       const sources = (['remoteok', 'himalayas', 'greenhouse', 'lever', 'workable'] as const).slice(
         0,
@@ -2208,6 +2230,11 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
         await database.completeCollection(expandedCommand, expandedFence, [job], expandedOutcomes),
         false,
       );
+      const repeatSighting = await market.posting(ownerId, job.fingerprint);
+      assert.ok(repeatSighting);
+      assert.equal(repeatSighting.sightings, count - 1, 'replay does not count as a distinct run');
+      assert.equal(repeatSighting.firstSeenAt, aged.firstSeenAt.toISOString());
+      assert.ok(Date.parse(repeatSighting.lastSeenAt) > aged.lastSeenAt.getTime());
     }
     assert.equal((await database.cancelSearch(ownerId, search.id))?.status, 'partial');
     assert.equal(await database.fail(command, fence), false);

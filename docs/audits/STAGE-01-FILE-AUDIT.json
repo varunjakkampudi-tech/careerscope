@@ -2697,10 +2697,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Mapped the exact hosted recovery and matching UI flows and recorded the bounded local skill suite.",
-      "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.",
+      "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Mapped the exact hosted recovery and matching UI flows and recorded the bounded local skill suite.\nDec 7 partial market-sighting verification: Recorded the mixed-source settlement, rollback and replay engineering evidence without moving owner acceptance.",
+      "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.",
       "reviewer": "Dot (CareerScope experience evidence refresh)",
-      "sha256": "3187d4548fc6bef84cb94db0166a2d4c33201040b256f0ba59200a8fddc7e8e2",
+      "sha256": "d1cc98e6707328bf699e1ede4d481a47b499ee6c75761ae11d0928e458122c87",
       "history": [
         {
           "observations": "Reviewed 4.07 migration and lifecycle/concurrency/browser regression mapping; hosted CI and review remain pending.",
@@ -8627,10 +8627,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed an isolated production-path partial collection and authenticated market-read test. It compares exact persisted and serialized timestamps on first and repeat sightings, with just the synthetic row aged by the database clock. No API, database schema, or checklist change.",
-      "evidence": "Windows Node 24 and isolated PostgreSQL 17.6: the focused HTTP timestamp test passed with both authenticated reads returning 200 and exact stored values. Full hosted checks pending.",
+      "observations": "Reviewed an isolated production-path partial collection and authenticated market-read test. It compares exact persisted and serialized timestamps on first and repeat sightings, with just the synthetic row aged by the database clock. No API, database schema, or checklist change.\nDec 7 partial market-sighting verification: Re-reviewed the original #131 mixed-source path and added deterministic assertions for rollback, first and repeated successful sightings, owner isolation and terminal replay. Hosted integration is required.",
+      "evidence": "Windows Node 24 and isolated PostgreSQL 17.6: the focused HTTP timestamp test passed with both authenticated reads returning 200 and exact stored values. Full hosted checks pending.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.",
       "reviewer": "Dot (CareerScope market timestamp contract review)",
-      "sha256": "6d49c1e0e9aaa9eddc501f63022e802303aecd9bb1907a2767342b6534448e1a",
+      "sha256": "f7fed90bdf92f005d8d10c27e4886322635e44893328ec6b8bc3528edd895a20",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",
