@@ -711,6 +711,50 @@ test(
   },
 );
 
+test('a provider deadline remains distinguishable after an invalid listing', async (context) => {
+  const deadline = new AbortController();
+  const timeout = AbortSignal.timeout;
+  context.mock.method(AbortSignal, 'timeout', (milliseconds: number) =>
+    milliseconds === 25_000 ? deadline.signal : timeout(milliseconds),
+  );
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search() {
+      const valid = {
+        source: 'remoteok' as const,
+        sourceJobId: 'retained',
+        title: 'React Engineer',
+        companyName: 'Synthetic',
+        location: 'Remote',
+        description: 'Validated fixture',
+        hasFullDescription: true,
+        sourceUrl: 'https://remoteok.com/remote-jobs/retained',
+        applyUrl: 'https://example.test/apply',
+      };
+      yield valid;
+      yield { ...valid, sourceJobId: 'invalid', sourceUrl: 'missing-listing-url' };
+      deadline.abort(new DOMException('Synthetic provider deadline', 'TimeoutError'));
+      throw deadline.signal.reason;
+    },
+  };
+
+  const result = await collect(request, signal, provider);
+  assert.equal(result.status, 'partial');
+  assert.deepEqual(
+    result.jobs.map((job) => job.sourceJobId),
+    ['retained'],
+  );
+  assert.deepEqual(result.outcomes, [
+    {
+      source: 'remoteok',
+      status: 'failed',
+      accepted: 1,
+      limited: false,
+      errorCode: 'source_timeout',
+    },
+  ]);
+});
+
 test('provider scan ceilings remain visible even when no jobs match', async () => {
   let requests = 0;
   const http = new HttpClient({
