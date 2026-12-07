@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import {
@@ -551,6 +552,108 @@ test(
         );
         assert.equal(deletedResult.rowCount, 0);
       } finally {
+        await app.close();
+      }
+    });
+  },
+);
+
+test(
+  'F-024: concurrent deletes serialize storage removal and preserve metadata until it completes',
+  { timeout: 60_000 },
+  async () => {
+    await withFixture(async ({ database, uploads, owner, other }) => {
+      const storageEntered = Promise.withResolvers<void>();
+      const finishStorage = Promise.withResolvers<void>();
+      const pending: Promise<unknown>[] = [];
+      const removed: { object: ResumeObject; version: string }[] = [];
+      const app = await createApp(database, origin, async () => true, {
+        testAccess: { mode: 'disabled' },
+        resumeStorage: storageStub({
+          delete: async (object, version) => {
+            removed.push({ object, version });
+            storageEntered.resolve();
+            await finishStorage.promise;
+          },
+        }),
+      });
+      try {
+        const upload = await uploads.reserve(owner.id, 'concurrent-delete-owner', bucket, metadata);
+        const unrelated = await uploads.reserve(
+          other.id,
+          'concurrent-delete-other',
+          bucket,
+          metadata,
+        );
+        await uploads.queueStoredUpload(owner.id, upload.id, 'concurrent-delete-storage-version');
+        await database.pool.query(
+          'INSERT INTO resume_results (upload_id, owner_id, command_id, status, parsed) SELECT id, owner_id, command_id, $2, $3::jsonb FROM resume_uploads WHERE id = $1',
+          [upload.id, 'parsed', JSON.stringify({ name: 'Synthetic Candidate' })],
+        );
+        const requestDelete = () =>
+          Promise.resolve(
+            app.inject({
+              method: 'DELETE',
+              url: '/api/resumes/' + upload.id,
+              headers: owner.headers,
+            }),
+          );
+        const first = requestDelete();
+        pending.push(first);
+        await Promise.race([
+          storageEntered.promise,
+          first.then(() => {
+            throw new Error('First delete completed without entering storage');
+          }),
+        ]);
+        const second = requestDelete();
+        pending.push(second);
+        // Wait for evidence that PostgreSQL is holding the second request at the row lock.
+        // The polling only observes that state; it does not choose which delete wins.
+        let observedWait = false;
+        const deadline = Date.now() + 5_000;
+        while (!observedWait && Date.now() < deadline && removed.length === 1) {
+          const activity = await database.pool.query<{ waiting: boolean }>(
+            "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM resume_uploads WHERE owner_id = $1 AND id = $2 FOR UPDATE%') AS waiting",
+          );
+          observedWait = activity.rows[0]?.waiting ?? false;
+          if (!observedWait) await delay(20);
+        }
+        assert.equal(observedWait, true, 'second delete must wait on the first transaction');
+        assert.equal(removed.length, 1);
+        assert.ok(await uploads.get(owner.id, upload.id));
+        const retained = await database.pool.query<{ status: string }>(
+          'SELECT status FROM resume_results WHERE owner_id = $1 AND upload_id = $2',
+          [owner.id, upload.id],
+        );
+        assert.deepEqual(retained.rows, [{ status: 'parsed' }]);
+        finishStorage.resolve();
+        const responses = await Promise.all([first, second]);
+        assert.deepEqual(
+          responses.map(({ statusCode, body }) => [statusCode, body]),
+          [
+            [204, ''],
+            [204, ''],
+          ],
+        );
+        assert.deepEqual(removed, [
+          {
+            object: {
+              ownerId: owner.id,
+              resumeId: upload.id,
+              sha256: metadata.sha256,
+              bytes: metadata.bytes,
+              contentType: metadata.contentType,
+            },
+            version: 'concurrent-delete-storage-version',
+          },
+        ]);
+        assert.equal(await uploads.get(owner.id, upload.id), null);
+        assert.equal(await uploads.result(owner.id, upload.id), null);
+        assert.ok(await uploads.get(other.id, unrelated.id));
+      } finally {
+        finishStorage.resolve();
+        await Promise.allSettled(pending);
         await app.close();
       }
     });
