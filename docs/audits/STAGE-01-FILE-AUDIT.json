@@ -8630,7 +8630,7 @@
       "observations": "Reviewed an isolated production-path partial collection and authenticated market-read test. It compares exact persisted and serialized timestamps on first and repeat sightings, with just the synthetic row aged by the database clock. No API, database schema, or checklist change.\nDec 7 partial market-sighting verification: Re-reviewed the original #131 mixed-source path and added deterministic assertions for rollback, first and repeated successful sightings, owner isolation and terminal replay. Hosted integration is required.",
       "evidence": "Windows Node 24 and isolated PostgreSQL 17.6: the focused HTTP timestamp test passed with both authenticated reads returning 200 and exact stored values. Full hosted checks pending.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.",
       "reviewer": "Dot (CareerScope market timestamp contract review)",
-      "sha256": "f7fed90bdf92f005d8d10c27e4886322635e44893328ec6b8bc3528edd895a20",
+      "sha256": "106a11b391d82c6a38d3c4db61c2e2eef16bc5f2a7b471f2e8856bd77fcee0b0",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",

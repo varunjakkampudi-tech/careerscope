@@ -2184,7 +2184,10 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
     const firstSighting = await market.posting(ownerId, job.fingerprint);
     assert.ok(firstSighting);
     assert.equal(firstSighting.sightings, 1);
-    assert.equal(firstSighting.firstSeenAt, firstSighting.lastSeenAt);
+    assert.equal(
+      new Date(firstSighting.firstSeenAt).getTime(),
+      new Date(firstSighting.lastSeenAt).getTime(),
+    );
     assert.equal(await market.posting(otherOwner, job.fingerprint), null);
     // Move only the synthetic clock fixture into the past; no sleep or timing race.
     const agedSighting = await database.pool.query<{ firstSeenAt: Date; lastSeenAt: Date }>(
@@ -2233,8 +2236,8 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
       const repeatSighting = await market.posting(ownerId, job.fingerprint);
       assert.ok(repeatSighting);
       assert.equal(repeatSighting.sightings, count - 1, 'replay does not count as a distinct run');
-      assert.equal(repeatSighting.firstSeenAt, aged.firstSeenAt.toISOString());
-      assert.ok(Date.parse(repeatSighting.lastSeenAt) > aged.lastSeenAt.getTime());
+      assert.equal(new Date(repeatSighting.firstSeenAt).getTime(), aged.firstSeenAt.getTime());
+      assert.ok(new Date(repeatSighting.lastSeenAt).getTime() > aged.lastSeenAt.getTime());
     }
     assert.equal((await database.cancelSearch(ownerId, search.id))?.status, 'partial');
     assert.equal(await database.fail(command, fence), false);
