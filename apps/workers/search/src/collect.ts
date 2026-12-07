@@ -202,9 +202,9 @@ export async function collect(
         { source: provider.id, skipped, collected, fields: [...skippedPaths].slice(0, 20) },
         'Skipped postings that failed validation',
       );
-      // Keeps the established outcome contract: a source that returned any malformed
-      // posting is reported as an invalid response, while its valid postings are kept.
-      errorCode = 'invalid_response';
+      // Keep valid rows and log malformed ones even if the source later times out.
+      // The single outcome code must report the deadline when it cut acquisition short.
+      if (errorCode !== 'source_timeout') errorCode = 'invalid_response';
     }
     outcomes.push(
       sourceOutcomeSchema.parse({
