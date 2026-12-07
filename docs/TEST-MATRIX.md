@@ -134,6 +134,8 @@ changes of this stage. Its result is recorded with the commit that ships them.
 
 Stage 06 item 6.06, provider URL shape: normalization accepts an absolute HTTP(S) listing URL, emits HTTPS, rejects credential-bearing or missing source values, and falls back to the validated source when an application destination is invalid. Fixtures use local synthetic inputs and make no URL requests. This checks URL shape, not whether a listing is open or accepts applications; owner acceptance is unchanged.
 
+Stage 04 item 4.10, concurrent delete (engineering evidence only): a synthetic, owner-authenticated PostgreSQL integration fixture observes the second deletion waiting on the first row lock while storage removal is held. Resume metadata remains visible until the storage callback completes; both deletes then return the same 204 with a single version-scoped storage removal. The other owner’s record remains intact. This does not simulate a storage provider or transaction-commit outage.
+
 ## Owner roadmap: Stage 07 evidence
 
 Windows Node 24.22.3 and Vitest: 27 scorer tests and 156 tests across five matching files passed against dev `6c12693dd57f22ec5682ee5d9713ae897f629a9c`. The scorer tests cover fixed-input repeatability, score bands, the dimension breakdown and gates. Historical CI run 44783482197 applies to earlier evidence head `bc6b2e0ed1895ee15665fa973265c993a679f514` only. These checks do not establish representative matching relevance, fairness or owner acceptance.
