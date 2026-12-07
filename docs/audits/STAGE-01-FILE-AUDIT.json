@@ -2993,16 +2993,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
-      "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed.",
-      "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
-      "sha256": "801d8e5468fb585d8147825f646930bc2513c7f071dd71eb1bcc1b6f1a39e613",
+      "observations": "API-28 now records the isolated backfill test as CI-covered.",
+      "evidence": "The standard service integration script includes the test; no checklist changes.",
+      "reviewer": "Dot (CareerScope backfill parity review)",
+      "sha256": "cce7fefd213dab7a79b1bf07dfbe2279377f6f2ba8de7bb46041402d49a4c00e",
       "history": [
         {
           "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
           "sha256": "e86830a96ec8a5b58cae326a3d4bb30730cd596336baafaae70cd58d48abb5c4",
           "observations": "Reviewed requirement-to-test mapping for resume versioning.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report."
+        },
+        {
+          "observations": "Reviewed current content for CareerScope item 5.07. The offline JSON-LD reader does not crawl or grant collection/display permission; inventory and progress retain outstanding authorization and coverage gaps.",
+          "evidence": "Node 24 domain suite passed 955/955 before final parser hardening; final focused tests passed 3/3. Provider build, targeted ESLint, traceability and audit checks passed.",
+          "reviewer": "Codex (CareerScope Stage 05 item 5.07 review)",
+          "sha256": "801d8e5468fb585d8147825f646930bc2513c7f071dd71eb1bcc1b6f1a39e613"
         }
       ]
     },
@@ -3248,10 +3254,18 @@
       "state": "not-applicable-source",
       "concerns": [],
       "findings": [],
-      "observations": "Outside the owner-revised checklist scope: Hostinger/server deployment, production hosting, backup/rollback, and production host operations are excluded. No deployment or host action was performed.",
-      "evidence": "Scope classification from the owner instruction for Stage 01 item 1.01.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "aa2d9e64250d7d92778f9e6b17cc46ff3e9168a0b898198ecd498ec883196c31"
+      "observations": "The runbook documents the replay date invariant and remaining ordering limitation.",
+      "evidence": "Windows: baseline double-counted a repost; eight tests passed after repair, including isolated PostgreSQL comparison. Hosted checks pending.",
+      "reviewer": "Dot (CareerScope backfill parity review)",
+      "sha256": "b3e6a6b5b24cfe2187e588be1ae4b30e5a750a7af461300b0a295322575274cf",
+      "history": [
+        {
+          "observations": "Outside the owner-revised checklist scope: Hostinger/server deployment, production hosting, backup/rollback, and production host operations are excluded. No deployment or host action was performed.",
+          "evidence": "Scope classification from the owner instruction for Stage 01 item 1.01.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "aa2d9e64250d7d92778f9e6b17cc46ff3e9168a0b898198ecd498ec883196c31"
+        }
+      ]
     },
     {
       "path": "docs/operations/DISCOVERY-SCHEDULE.md",
@@ -4878,10 +4892,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the single development dependency change to Vitest ^5.1.0 on current dev. Preserved scripts and production dependencies.",
-      "evidence": "Compared and carried forward only the six reviewed development lock entries and the root constraint. Verified registry integrity and Node 24 locked-dependency dry run; hosted results are tracked separately.",
-      "reviewer": "CareerScope current-dev Vitest patch review",
-      "sha256": "127dcdc62b349919612bb11a31cced24808cfc842c929efa470ef77e8d156165",
+      "observations": "The existing isolated market backfill test is also run by standard service CI.",
+      "evidence": "Windows: baseline double-counted a repost; eight tests passed after repair, including isolated PostgreSQL comparison. Hosted checks pending.",
+      "reviewer": "Dot (CareerScope backfill parity review)",
+      "sha256": "a2297ac387684637026344949366ddf62a01ceb3fac5498b765c8cbcc939dc48",
       "history": [
         {
           "reviewer": "Codex (Stage 03 item 3.16)",
@@ -4930,6 +4944,12 @@
           "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
           "reviewer": "CareerScope PR #104 Windows refresh review",
           "sha256": "c88d8f2e959d69367a00eb4330a52ae2fd6250c8902501450c060e1df78b5e65"
+        },
+        {
+          "observations": "Reviewed the single development dependency change to Vitest ^5.1.0 on current dev. Preserved scripts and production dependencies.",
+          "evidence": "Compared and carried forward only the six reviewed development lock entries and the root constraint. Verified registry integrity and Node 24 locked-dependency dry run; hosted results are tracked separately.",
+          "reviewer": "CareerScope current-dev Vitest patch review",
+          "sha256": "127dcdc62b349919612bb11a31cced24808cfc842c929efa470ef77e8d156165"
         }
       ]
     },
@@ -7996,10 +8016,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete file. Pure replay cases use synthetic rows; the database case requires loopback PostgreSQL, creates a random isolated database, and drops it in finally. No live provider call or finding.",
-      "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "6436802557e3c1d04ca31a6d853edcd4043f90c7cdbc1071ccc989ceaa4fcc4e"
+      "observations": "A synthetic stale-date regression and disposable PostgreSQL test compare live and rebuilt repost evidence, including idempotency.",
+      "evidence": "Windows: baseline double-counted a repost; eight tests passed after repair, including isolated PostgreSQL comparison. Hosted checks pending.",
+      "reviewer": "Dot (CareerScope backfill parity review)",
+      "sha256": "5ffbf95b8343115a26f35d8eb41a9c4f058675b69793d56f31f5470f067c66bd",
+      "history": [
+        {
+          "observations": "Read the complete file. Pure replay cases use synthetic rows; the database case requires loopback PostgreSQL, creates a random isolated database, and drops it in finally. No live provider call or finding.",
+          "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "6436802557e3c1d04ca31a6d853edcd4043f90c7cdbc1071ccc989ceaa4fcc4e"
+        }
+      ]
     },
     {
       "path": "scripts/jobs/backfill-job-sightings.ts",
@@ -8008,10 +8036,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete maintenance script. Replays search_jobs into a deterministic per-owner/fingerprint aggregate, notes ordering and historical-merge limitations, uses a repeatable-read transaction to replace job_sightings atomically, rolls back on failure, releases the client and closes the database. This is a data-rebuilding operator command and must only be run against an explicitly authorized database. No defect found in the reviewed logic.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "0055566b1f259753f653dbff56ca4190c785b257bb657a033b5b4642dc1e867b"
+      "observations": "Replay retains the newest claimed posting date and counts only strict advances after the first known date.",
+      "evidence": "Windows: baseline double-counted a repost; eight tests passed after repair, including isolated PostgreSQL comparison. Hosted checks pending.",
+      "reviewer": "Dot (CareerScope backfill parity review)",
+      "sha256": "11e638d12fee32098885f910d16d1cbf643e5922ac728b8a9b47246a989262cd",
+      "history": [
+        {
+          "observations": "Read the complete maintenance script. Replays search_jobs into a deterministic per-owner/fingerprint aggregate, notes ordering and historical-merge limitations, uses a repeatable-read transaction to replace job_sightings atomically, rolls back on failure, releases the client and closes the database. This is a data-rebuilding operator command and must only be run against an explicitly authorized database. No defect found in the reviewed logic.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "0055566b1f259753f653dbff56ca4190c785b257bb657a033b5b4642dc1e867b"
+        }
+      ]
     },
     {
       "path": "scripts/jobs/check-lead-liveness.integration.test.ts",

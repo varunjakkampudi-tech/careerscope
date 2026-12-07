@@ -165,6 +165,12 @@ ssh -i <DEPLOY_KEY> <DEPLOY_USER>@<DEPLOY_HOST> "
 "
 ```
 
+During replay, the most recent claimed posting date is retained if a later
+observation reports a stale or missing date. Seeing that same recent date
+again does not increase the repost count. This matches live collection's date
+comparison. Replay still orders by search-run creation time, not the historical
+commit time, so delayed settlements can leave a precision difference.
+
 Corrected 2026-09-23: the `bootstrap` service's compose definition only
 mounts `bootstrap.mjs` (`volumes: ['private:/private',
 '../host/bootstrap.mjs:/app/bootstrap.mjs:ro']`), not the rest of `CareerScope/scripts` —
