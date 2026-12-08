@@ -1,4 +1,5 @@
 'use client';
+import { resyncSearchRun } from '../lib/query-cache';
 
 import '../lib/zod-config';
 import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -282,8 +283,7 @@ function JobSearchWorkspace() {
     };
     source.addEventListener('progress', refresh);
     source.addEventListener('reset', () => {
-      cache.removeQueries({ queryKey: ['searches', selectedId] });
-      refresh();
+      void resyncSearchRun(cache, owner, selectedId);
     });
     source.addEventListener('settled', () => {
       source.close();
@@ -303,7 +303,7 @@ function JobSearchWorkspace() {
       cache.removeQueries({ queryKey: ['leads'] });
     });
     return () => source.close();
-  }, [cache, selectedId, streamActive]);
+  }, [cache, owner, selectedId, streamActive]);
 
   function startSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

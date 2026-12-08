@@ -1177,11 +1177,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the active selectedId reset, grouped page/filter state and boundary focus; an untouched intervening run cannot retain a prior page. Provider fetching and API behavior are unchanged.",
-      "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
-      "reviewer": "CareerScope PR #104 Windows refresh review",
-      "sha256": "7c4dbd0fd270097b9c5c55c5397294dd84c61f75564fd524b952a8d92118a2ca",
+      "observations": "Event replay expiry uses exact owner-list and run cache keys; authentication settlement remains unchanged.",
+      "evidence": "Old reset key retained a stale entry in a Windows QueryClient control; active owner/cache regression passes. Hosted exact CI pending.",
+      "reviewer": "Dot (CareerScope search replay cache diff review)",
+      "sha256": "10b55df71e659c97bb152b7cf3e2683c6c5e25d764b274f0cb5532eb4df3cb15",
       "history": [
+        {
+          "observations": "Reviewed the active selectedId reset, grouped page/filter state and boundary focus; an untouched intervening run cannot retain a prior page. Provider fetching and API behavior are unchanged.",
+          "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #104 Windows refresh review",
+          "sha256": "7c4dbd0fd270097b9c5c55c5397294dd84c61f75564fd524b952a8d92118a2ca"
+        },
         {
           "reviewer": "Codex (Stage 01 item 1.01)",
           "observations": "Read the complete search workspace component. Owner-scoped queries remain disabled until the authenticated session resolves; mutations include CSRF and idempotency headers; run IDs are URL-addressable; event streams close on settle/unmount and trigger centralized expiry handling. Result links open in a new tab with noopener protections. No additional finding from this file review.",
@@ -1648,11 +1654,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciles exact candidate-owned resume list and detail caches after mutations.",
-      "evidence": "Prior cache key missed the selected detail in a Windows QueryClient control; focused owner-isolation suite passes. Hosted exact review required.",
-      "reviewer": "Dot (CareerScope resume cache diff review)",
-      "sha256": "12a832ab8fe7562c3af92bb4832befd95e5f9ce6200e05d6ef3f0e0732dc0e7c",
+      "observations": "Resets and refetches exact owner/run cache after search event replay expiry.",
+      "evidence": "Old reset key retained a stale entry in a Windows QueryClient control; active owner/cache regression passes. Hosted exact CI pending.",
+      "reviewer": "Dot (CareerScope search replay cache diff review)",
+      "sha256": "7ce32e65295ef2eda13ecd630827f5eebc5c2792368f223c1ca8d12ad068f813",
       "history": [
+        {
+          "observations": "Reconciles exact candidate-owned resume list and detail caches after mutations.",
+          "evidence": "Prior cache key missed the selected detail in a Windows QueryClient control; focused owner-isolation suite passes. Hosted exact review required.",
+          "reviewer": "Dot (CareerScope resume cache diff review)",
+          "sha256": "12a832ab8fe7562c3af92bb4832befd95e5f9ce6200e05d6ef3f0e0732dc0e7c"
+        },
         {
           "observations": "Read the complete authentication cache helper. It clears the entire React Query cache on auth boundary transitions, preventing cross-session private data retention.",
           "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
@@ -1732,11 +1744,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Exercises real QueryClient invalidation and removal across two owners and a sibling detail.",
-      "evidence": "Prior cache key missed the selected detail in a Windows QueryClient control; focused owner-isolation suite passes. Hosted exact review required.",
-      "reviewer": "Dot (CareerScope resume cache diff review)",
-      "sha256": "b1bbf2ad36d5a7f00da15b2cb86e4573903368b8523bcb1a6023d916cb2108d0",
+      "observations": "Real QueryObserver proves only the active target is refreshed and unrelated cache entries remain untouched.",
+      "evidence": "Old reset key retained a stale entry in a Windows QueryClient control; active owner/cache regression passes. Hosted exact CI pending.",
+      "reviewer": "Dot (CareerScope search replay cache diff review)",
+      "sha256": "76554d5fb73f1ffc985457bdc0aad77abeaad30af05626047e68b8049cb5ee97",
       "history": [
+        {
+          "observations": "Exercises real QueryClient invalidation and removal across two owners and a sibling detail.",
+          "evidence": "Prior cache key missed the selected detail in a Windows QueryClient control; focused owner-isolation suite passes. Hosted exact review required.",
+          "reviewer": "Dot (CareerScope resume cache diff review)",
+          "sha256": "b1bbf2ad36d5a7f00da15b2cb86e4573903368b8523bcb1a6023d916cb2108d0"
+        },
         {
           "observations": "Read the complete session tests. They assert cache keys differ across owner digests and auth transitions clear all private cached data.",
           "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
