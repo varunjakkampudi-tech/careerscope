@@ -53,6 +53,24 @@ function issuePaths(error: unknown): string[] {
   );
 }
 
+function normalizeListing(raw: Parameters<typeof normalizeJob>[0], now: number) {
+  const normalized = normalizeJob(raw, { now });
+  collectedJobSchema.parse({
+    fingerprint: normalized.fingerprint,
+    sourceJobId: normalized.sourceJobId,
+    title: normalized.title,
+    company: normalized.company.name,
+    location: normalized.location,
+    description: normalized.descriptionText,
+    source: normalized.source,
+    sourceUrl: normalized.sourceUrl,
+    applyUrl: normalized.applyUrl,
+    postedAt: normalized.postedAt,
+    match: null,
+  });
+  return normalized;
+}
+
 /**
  * Runs one provider per requested source and returns scored jobs (best first, at most 100), a
  * per-source outcome and the overall status. The whole run has a 60 second limit and each source a
@@ -137,32 +155,22 @@ export async function collect(
         sourceSignal.throwIfAborted();
         try {
           if (raw.source !== provider.id) throw new Error('Source attribution mismatch');
-          let enriched = raw;
-          // At most 20 detail requests per source, so one source cannot spend the whole time budget on descriptions.
+          let normalized = normalizeListing(raw, now);
+          // Optional details must not erase an otherwise valid listing.
+          // Preserve the source and posting identity across the enrichment boundary.
           if (!raw.hasFullDescription && provider.fetchDetail && detailed < 20) {
             detailed += 1;
             try {
-              enriched = await provider.fetchDetail(raw, context);
+              const enriched = await provider.fetchDetail(raw, context);
+              if (enriched.source !== raw.source || enriched.sourceJobId !== raw.sourceJobId) {
+                throw new Error('Detail attribution mismatch');
+              }
+              normalized = normalizeListing(enriched, now);
             } catch {
               combined.throwIfAborted();
               errorCode = sourceSignal.aborted ? 'source_timeout' : 'source_failed';
             }
           }
-          if (enriched.source !== provider.id) throw new Error('Source attribution mismatch');
-          const normalized = normalizeJob(enriched, { now });
-          collectedJobSchema.parse({
-            fingerprint: normalized.fingerprint,
-            sourceJobId: normalized.sourceJobId,
-            title: normalized.title,
-            company: normalized.company.name,
-            location: normalized.location,
-            description: normalized.descriptionText,
-            source: normalized.source,
-            sourceUrl: normalized.sourceUrl,
-            applyUrl: normalized.applyUrl,
-            postedAt: normalized.postedAt,
-            match: null,
-          });
           normalizedJobs.push(normalized);
           // Recorded under both keys because dedup can later decide this
           // fingerprint is ambiguous (two different reqs, not two sources for
