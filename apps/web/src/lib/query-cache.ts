@@ -1,6 +1,7 @@
-/** Query-cache helper for authentication transitions; works with the keys built in `session.ts`. */
+/** Query-cache helpers for authentication and owner-scoped mutations; use keys built in `session.ts`. */
 
 import type { QueryClient } from '@tanstack/react-query';
+import { ownerKey } from './session';
 
 /**
  * Clear private query state on every authentication boundary transition.
@@ -9,4 +10,22 @@ import type { QueryClient } from '@tanstack/react-query';
  */
 export function clearAuthQueryCache(cache: QueryClient): void {
   cache.clear();
+}
+
+/** Resume mutations reconcile only the authenticated candidate's exact cache entries. */
+export async function refreshResumeCache(
+  cache: QueryClient,
+  owner: string | undefined,
+  detail?: { id: string; remove?: boolean },
+): Promise<void> {
+  if (!owner) return;
+  const list = cache.invalidateQueries({ queryKey: ownerKey(owner, 'resumes'), exact: true });
+  if (!detail) return list;
+
+  const key = { queryKey: ownerKey(owner, 'resume', detail.id), exact: true };
+  if (detail.remove) {
+    cache.removeQueries(key);
+    return list;
+  }
+  await Promise.all([list, cache.invalidateQueries(key)]);
 }

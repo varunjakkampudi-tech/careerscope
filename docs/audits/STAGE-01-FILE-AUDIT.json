@@ -1343,11 +1343,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed version picker eligibility: latest parsed resume remains selectable after terminal failures/deletions; active uploads block continuation; label says which version continuation starts from. Reviewed the Stage 04 item 4.11 delta; no resume accuracy or completeness claim is made.",
-      "evidence": "Stage 04 item 4.11 working branch; focused tests, typecheck, web lint, formatting, and production build run locally. Exact-head hosted CI and independent review remain pending.",
-      "reviewer": "Codex (Stage 04 item 4.11)",
-      "sha256": "7e06cb47eebd263eec57dcb20eeb914e987d33776866cabfca01379123318c7d",
+      "observations": "Refreshes owner-local resume caches on upload, recovery, and cancellation; removes only target detail on deletion.",
+      "evidence": "Prior cache key missed the selected detail in a Windows QueryClient control; focused owner-isolation suite passes. Hosted exact review required.",
+      "reviewer": "Dot (CareerScope resume cache diff review)",
+      "sha256": "321916cc5b33d2714b4e3b95a3f987c33042625e6b27bd66261fe390dde940b8",
       "history": [
+        {
+          "observations": "Reviewed version picker eligibility: latest parsed resume remains selectable after terminal failures/deletions; active uploads block continuation; label says which version continuation starts from. Reviewed the Stage 04 item 4.11 delta; no resume accuracy or completeness claim is made.",
+          "evidence": "Stage 04 item 4.11 working branch; focused tests, typecheck, web lint, formatting, and production build run locally. Exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (Stage 04 item 4.11)",
+          "sha256": "7e06cb47eebd263eec57dcb20eeb914e987d33776866cabfca01379123318c7d"
+        },
         {
           "observations": "Reviewed version picker eligibility: latest parsed resume remains selectable after terminal failures/deletions; active uploads block continuation; label says which version continuation starts from.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
@@ -1642,10 +1648,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete authentication cache helper. It clears the entire React Query cache on auth boundary transitions, preventing cross-session private data retention.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "a078362c2d85b80b462d034580975ebed8cfb40fd32de04105cb10ebbc0a9dbc"
+      "observations": "Reconciles exact candidate-owned resume list and detail caches after mutations.",
+      "evidence": "Prior cache key missed the selected detail in a Windows QueryClient control; focused owner-isolation suite passes. Hosted exact review required.",
+      "reviewer": "Dot (CareerScope resume cache diff review)",
+      "sha256": "12a832ab8fe7562c3af92bb4832befd95e5f9ce6200e05d6ef3f0e0732dc0e7c",
+      "history": [
+        {
+          "observations": "Read the complete authentication cache helper. It clears the entire React Query cache on auth boundary transitions, preventing cross-session private data retention.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "a078362c2d85b80b462d034580975ebed8cfb40fd32de04105cb10ebbc0a9dbc"
+        }
+      ]
     },
     {
       "path": "apps/web/src/lib/resume-quality.test.ts",
@@ -1718,10 +1732,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete session tests. They assert cache keys differ across owner digests and auth transitions clear all private cached data.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "f7d17c57185fe51e066ed524d5638f167c4bcbabd18dcbec254da6fa5e45fd6f"
+      "observations": "Exercises real QueryClient invalidation and removal across two owners and a sibling detail.",
+      "evidence": "Prior cache key missed the selected detail in a Windows QueryClient control; focused owner-isolation suite passes. Hosted exact review required.",
+      "reviewer": "Dot (CareerScope resume cache diff review)",
+      "sha256": "b1bbf2ad36d5a7f00da15b2cb86e4573903368b8523bcb1a6023d916cb2108d0",
+      "history": [
+        {
+          "observations": "Read the complete session tests. They assert cache keys differ across owner digests and auth transitions clear all private cached data.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "f7d17c57185fe51e066ed524d5638f167c4bcbabd18dcbec254da6fa5e45fd6f"
+        }
+      ]
     },
     {
       "path": "apps/web/src/lib/session.ts",
