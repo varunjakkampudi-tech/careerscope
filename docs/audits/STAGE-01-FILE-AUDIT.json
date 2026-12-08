@@ -1654,10 +1654,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Covers empty/missing parser detections, present detections including zero years of experience, and claims-only text without parser evidence.",
-      "evidence": "Focused test run passed. Exact-head hosted CI remains pending.",
-      "reviewer": "Codex (Stage 04 item 4.11)",
-      "sha256": "f85dbdc8711164ee5cdc99558f40288fc32dbbc7ebd2457f01835047d241be22"
+      "observations": "The regression combines Telugu, a decomposed accent, and joined emoji; trims outer spaces and counts an empty string as zero.",
+      "evidence": "Historical PR #85 and exact dev CI verified. Unicode fixture failed before the patch; exact follow-up hosted CI required.",
+      "reviewer": "Dot (CareerScope resume diagnostics diff review)",
+      "sha256": "87a6db642fcf07ba6c801540fc52b44aa2d89a9e355f9e681ebfe44a18064d11",
+      "history": [
+        {
+          "observations": "Covers empty/missing parser detections, present detections including zero years of experience, and claims-only text without parser evidence.",
+          "evidence": "Focused test run passed. Exact-head hosted CI remains pending.",
+          "reviewer": "Codex (Stage 04 item 4.11)",
+          "sha256": "f85dbdc8711164ee5cdc99558f40288fc32dbbc7ebd2457f01835047d241be22"
+        }
+      ]
     },
     {
       "path": "apps/web/src/lib/resume-quality.ts",
@@ -1666,10 +1674,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Pure parser-output assessment reports extracted character count and presence/absence of skills, experience, and education detections; it does not infer correctness or produce a quality score.",
-      "evidence": "Focused resume-quality tests pass locally. Exact-head hosted CI and independent review remain pending.",
-      "reviewer": "Codex (Stage 04 item 4.11)",
-      "sha256": "92bfd391f3ab40c6056708fe4b6f748d0b26a47bdaf3753379aeb870d96f81d2"
+      "observations": "Counts visible graphemes; falls back to Unicode code points on older engines without modifying parser detections.",
+      "evidence": "Historical PR #85 and exact dev CI verified. Unicode fixture failed before the patch; exact follow-up hosted CI required.",
+      "reviewer": "Dot (CareerScope resume diagnostics diff review)",
+      "sha256": "d8ce5dc93bb0ef056822e2273eba0e8b92b47d8bffba7e64ae16ec425665e0b8",
+      "history": [
+        {
+          "observations": "Pure parser-output assessment reports extracted character count and presence/absence of skills, experience, and education detections; it does not infer correctness or produce a quality score.",
+          "evidence": "Focused resume-quality tests pass locally. Exact-head hosted CI and independent review remain pending.",
+          "reviewer": "Codex (Stage 04 item 4.11)",
+          "sha256": "92bfd391f3ab40c6056708fe4b6f748d0b26a47bdaf3753379aeb870d96f81d2"
+        }
+      ]
     },
     {
       "path": "apps/web/src/lib/search-pagination.test.ts",
@@ -2725,11 +2741,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Mapped the exact hosted recovery and matching UI flows and recorded the bounded local skill suite.\nDec 7 partial market-sighting verification: Recorded the mixed-source settlement, rollback and replay engineering evidence without moving owner acceptance.\nDec 7 provider URL validation refresh: Documented URL shape and validated fallback coverage separately from reachability or owner acceptance.\nDec 7 resume deletion concurrency evidence: Recorded bounded concurrency and retention behavior; storage-provider and transaction-commit outages remain outside this fixture.",
-      "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
-      "reviewer": "Dot (CareerScope experience evidence refresh)",
-      "sha256": "bf4a885cbe3ac43cc9f1b55a5d0dea1cd53bc59c839b9130c879eaddfe29abfc",
+      "observations": "Corrected stale Stage 4.11 merge evidence and documented the Unicode behavior without owner status promotion.",
+      "evidence": "Historical PR #85 and exact dev CI verified. Unicode fixture failed before the patch; exact follow-up hosted CI required.",
+      "reviewer": "Dot (CareerScope resume diagnostics diff review)",
+      "sha256": "ac37fcd04df9e7c8f8bbcdfe15fc3b658068a546429d0774317bf4003cbc1933",
       "history": [
+        {
+          "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Mapped the exact hosted recovery and matching UI flows and recorded the bounded local skill suite.\nDec 7 partial market-sighting verification: Recorded the mixed-source settlement, rollback and replay engineering evidence without moving owner acceptance.\nDec 7 provider URL validation refresh: Documented URL shape and validated fallback coverage separately from reachability or owner acceptance.\nDec 7 resume deletion concurrency evidence: Recorded bounded concurrency and retention behavior; storage-provider and transaction-commit outages remain outside this fixture.",
+          "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
+          "reviewer": "Dot (CareerScope experience evidence refresh)",
+          "sha256": "bf4a885cbe3ac43cc9f1b55a5d0dea1cd53bc59c839b9130c879eaddfe29abfc"
+        },
         {
           "observations": "Reviewed 4.07 migration and lifecycle/concurrency/browser regression mapping; hosted CI and review remain pending.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
