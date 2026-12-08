@@ -1,6 +1,7 @@
 /** Query-cache helpers for authentication and owner-scoped mutations; use keys built in `session.ts`. */
 
 import type { QueryClient } from '@tanstack/react-query';
+import { ApiError } from './api';
 import { ownerKey } from './session';
 
 /**
@@ -41,4 +42,10 @@ export async function resyncSearchRun(
     cache.invalidateQueries({ queryKey: ownerKey(owner, 'searches'), exact: true }),
     cache.resetQueries({ queryKey: ownerKey(owner, 'searches', runId), exact: true }),
   ]);
+}
+
+/** Automatic watching is only for a confirmed, still-accessible active run. */
+export function canWatchSearchRun(status: string | undefined, error: unknown): boolean {
+  if (status !== 'queued' && status !== 'running') return false;
+  return !(error instanceof ApiError && [400, 401, 403, 404, 410, 422].includes(error.status));
 }

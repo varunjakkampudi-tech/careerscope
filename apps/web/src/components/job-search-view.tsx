@@ -1,5 +1,5 @@
 'use client';
-import { resyncSearchRun } from '../lib/query-cache';
+import { canWatchSearchRun, resyncSearchRun } from '../lib/query-cache';
 
 import '../lib/zod-config';
 import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -223,9 +223,7 @@ function JobSearchWorkspace() {
     queryFn: ({ signal }) => apiParsed(`/searches/${selectedId}`, parseSearchDetail, { signal }),
     retry: 1,
     refetchInterval: (query) =>
-      ['completed', 'partial', 'failed', 'cancelled'].includes(query.state.data?.status ?? '')
-        ? false
-        : 10000,
+      canWatchSearchRun(query.state.data?.status, query.state.error) ? 10000 : false,
   });
   const search = useMutation({
     mutationFn: (request: CreateSearch) =>
@@ -273,8 +271,7 @@ function JobSearchWorkspace() {
   });
 
   const streamActive =
-    session.data?.authenticated === true &&
-    ['queued', 'running'].includes(detail.data?.status ?? '');
+    session.data?.authenticated === true && canWatchSearchRun(detail.data?.status, detail.error);
   useEffect(() => {
     if (!streamActive || !selectedId) return;
     const source = new EventSource(`/api/searches/${selectedId}/events`);
