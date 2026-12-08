@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { QueryClient } from '@tanstack/react-query';
-import { clearAuthQueryCache, refreshResumeCache } from './query-cache.js';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
+import { clearAuthQueryCache, refreshResumeCache, resyncSearchRun } from './query-cache.js';
 import { NO_OWNER, ownerKey } from './session.js';
 
 test('owner query keys remain distinct across candidate identities', () => {
@@ -48,6 +48,38 @@ test('resume cleanup refreshes only the matching candidate list and detail', asy
     assert.equal(cache.getQueryData(otherOwner), 'present');
     assert.equal(cache.getQueryData(sibling), 'present');
   } finally {
+    cache.clear();
+  }
+});
+
+test('expired search replay resets and reloads only the affected active run', async () => {
+  const cache = new QueryClient();
+  const run = ownerKey('candidate-a', 'searches', 'run-a');
+  const list = ownerKey('candidate-a', 'searches');
+  const sibling = ownerKey('candidate-a', 'searches', 'run-b');
+  const otherOwner = ownerKey('candidate-b', 'searches', 'run-a');
+  for (const key of [run, list, sibling, otherOwner]) cache.setQueryData(key, 'stale');
+  let fetches = 0;
+  const active = new QueryObserver(cache, {
+    queryKey: run,
+    staleTime: Infinity,
+    queryFn: async () => {
+      fetches += 1;
+      return 'fresh';
+    },
+  });
+  const unsubscribe = active.subscribe(() => {});
+  try {
+    await resyncSearchRun(cache, 'candidate-a', 'run-a');
+    assert.equal(fetches, 1);
+    assert.equal(cache.getQueryData(run), 'fresh');
+    assert.equal(cache.getQueryState(list)?.isInvalidated, true);
+    for (const unaffected of [sibling, otherOwner]) {
+      assert.equal(cache.getQueryData(unaffected), 'stale');
+      assert.equal(cache.getQueryState(unaffected)?.isInvalidated, false);
+    }
+  } finally {
+    unsubscribe();
     cache.clear();
   }
 });

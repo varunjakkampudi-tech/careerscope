@@ -29,3 +29,16 @@ export async function refreshResumeCache(
   }
   await Promise.all([list, cache.invalidateQueries(key)]);
 }
+
+/** Resynchronize the affected search after its replay cursor expires. */
+export async function resyncSearchRun(
+  cache: QueryClient,
+  owner: string | undefined,
+  runId: string,
+): Promise<void> {
+  if (!owner) return;
+  await Promise.all([
+    cache.invalidateQueries({ queryKey: ownerKey(owner, 'searches'), exact: true }),
+    cache.resetQueries({ queryKey: ownerKey(owner, 'searches', runId), exact: true }),
+  ]);
+}
