@@ -12,6 +12,7 @@ import {
   type ResumeProposal,
 } from '../lib/api-schemas';
 import { localizedApiErrorMessage, localizedText, useInterfaceLocale } from '../lib/locale';
+import { refreshResumeCache } from '../lib/query-cache';
 import { useOwner, ownerKey } from '../lib/session';
 import ResumeQualityDiagnostics from './resume-quality-diagnostics';
 import { EmptyState, ErrorState, LoadingState } from './ui-states';
@@ -119,8 +120,7 @@ export default function ResumePanel({
       apiJson(`/resumes/${id}`, { method: 'DELETE', headers: { 'x-csrf-token': csrf } }),
     onSuccess: (_result, id) => {
       setSelected(null);
-      cache.removeQueries({ queryKey: ['resume', id] });
-      void cache.invalidateQueries({ queryKey: ['resumes'] });
+      void refreshResumeCache(cache, owner, { id, remove: true });
     },
   });
   const recover = useMutation({
@@ -132,8 +132,7 @@ export default function ResumePanel({
     onSuccess: (result) => {
       setSelected(result.id);
       setError('');
-      void cache.invalidateQueries({ queryKey: ['resumes'] });
-      void cache.invalidateQueries({ queryKey: ['resume', result.id] });
+      void refreshResumeCache(cache, owner, { id: result.id });
     },
   });
   const cancel = useMutation({
@@ -148,8 +147,7 @@ export default function ResumePanel({
       setError('');
     },
     onSettled: (_result, _error, id) => {
-      void cache.invalidateQueries({ queryKey: ['resumes'] });
-      void cache.invalidateQueries({ queryKey: ['resume', id] });
+      void refreshResumeCache(cache, owner, { id });
     },
   });
   async function upload(event: FormEvent<HTMLFormElement>) {
@@ -177,10 +175,10 @@ export default function ResumePanel({
       setFile(null);
       setVersionGroupId('');
       if (input.current) input.current.value = '';
-      await cache.invalidateQueries({ queryKey: ['resumes'] });
+      await refreshResumeCache(cache, owner);
     } catch (failure) {
       setError(failureText(locale, failure, 'upload', 'Upload failed.'));
-      await cache.invalidateQueries({ queryKey: ['resumes'] });
+      await refreshResumeCache(cache, owner);
     } finally {
       setPending(false);
     }
