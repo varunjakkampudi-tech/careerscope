@@ -1223,3 +1223,31 @@ test('an http apply link is upgraded and one invalid posting does not end the pr
   // The skipped posting is still reported, but it no longer discards the postings after it.
   assert.equal(result.outcomes[0]!.errorCode, 'invalid_response');
 });
+
+test('an invalid detail response retains the valid original listing', async () => {
+  const provider = {
+    ...createGreenhouseProvider(),
+    async *search() {
+      yield {
+        source: 'greenhouse' as const,
+        sourceJobId: 'listing-123',
+        title: 'React Engineer',
+        companyName: 'Example',
+        location: 'Remote',
+        sourceUrl: 'https://example.test/123',
+        hasFullDescription: false,
+      };
+    },
+    async fetchDetail(
+      job: Parameters<NonNullable<ReturnType<typeof createGreenhouseProvider>['fetchDetail']>>[0],
+    ) {
+      return { ...job, sourceUrl: 'not-a-listing-url' };
+    },
+  };
+  const result = await collect({ query: 'React', sources: ['greenhouse'] }, signal, provider);
+  assert.equal(result.jobs.length, 1);
+  assert.equal(result.jobs[0]!.sourceUrl, 'https://example.test/123');
+  assert.equal(result.outcomes[0]!.accepted, 1);
+  assert.equal(result.outcomes[0]!.errorCode, 'source_failed');
+  assert.equal(result.status, 'partial');
+});

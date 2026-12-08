@@ -1838,11 +1838,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "A deterministic source deadline after one accepted and one malformed listing verifies the final partial outcome and retained listing.",
-      "evidence": "The focused Windows regression reported invalid_response before the fix; the expected source_timeout now passes. Hosted checks pending.",
-      "reviewer": "Dot (CareerScope provider deadlines review)",
-      "sha256": "d21791b37df8e520936c20dd729e3c7b87ce9128999e674453730d904c319479",
+      "observations": "A synthetic ATS detail supplies an invalid source URL; the original listing survives and the source reports a partial failure.",
+      "evidence": "Windows regression reproduced loss of the original listing before the fix, then passed alongside existing deadline/cancellation and malformed listing coverage. Hosted CI pending.",
+      "reviewer": "Dot (CareerScope listing fallback diff review)",
+      "sha256": "78683b30ea10f0afb92e127b7e2a6ebea0b2fe5552267f6181b8e8a5cc1bde80",
       "history": [
+        {
+          "observations": "A deterministic source deadline after one accepted and one malformed listing verifies the final partial outcome and retained listing.",
+          "evidence": "The focused Windows regression reported invalid_response before the fix; the expected source_timeout now passes. Hosted checks pending.",
+          "reviewer": "Dot (CareerScope provider deadlines review)",
+          "sha256": "d21791b37df8e520936c20dd729e3c7b87ce9128999e674453730d904c319479"
+        },
         {
           "observations": "Prior dev audit: Read the complete file. Collection tests use synthetic profiles and provider responses, stub all HTTP calls, cover permission gates, partial failures, cancellation, deadlines, validation and attribution. No finding.\n\nStage 04 PR #72 audit history: Read the complete file. Collection tests use synthetic profiles and provider responses, stub all HTTP calls, cover permission gates, partial failures, cancellation, deadlines, validation and attribution. No finding. Current Stage 04 item 4.05 change reviewed: resume education lines are copied only from the explicit education section, preserved verbatim as unverified candidate claims, bounded by the shared schema, and covered by focused tests. This record pins current candidate bytes; exact-head CI and independent review for PR #72 remain pending.\n\nUpdated item 4.05 type/test fixture or assertions for bounded field-level resume extraction evidence; current local domain suite and typecheck pass.\n\nItem 4.05 follow-up test or typed fixture: bounded source evidence coverage for derived skills, titles, experience-years and education is validated; test suite and canonical test typecheck pass.\nStage 04 item 4.05 follow-up reviewed: schema/parser plumbing adds a backward-compatible bounded experienceClaims array whose employment claims remain unverified; tests cover explicit-section provenance, dates, duplicate role lines, dated project bullets and no employer invention. Local domain suite passed 934 tests across 33 files, typecheck passed (97 canonical test files), formatting and traceability passed, lint had zero errors. Runtime Node is below required Node 24; exact-head CI and independent review are pending.",
           "evidence": "Prior dev audit: Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.\n\nStage 04 PR #72 audit history: Focused review of the current item 4.05 change and its tests; local Node 24 domain suite, build, typecheck, traceability and formatting passed. Hosted exact-head CI failed the file-audit gate because these hashes were stale; this refresh corrects hashes only and does not close item 4.05. Independent review remains pending.\nCurrent item 4.05 follow-up: local domain tests passed (923 tests across 33 files); typecheck passed including 97 canonical test files; traceability passed for 328 items across 22 stages. Exact-head hosted CI and independent review remain pending.\nCurrent item 4.05 follow-up: local domain suite passed (923 tests across 33 files), typecheck passed (97 canonical test files), and roadmap traceability passed (328 items across 22 stages). Exact-head hosted CI and independent review remain pending.\nLocal validation on current worktree: 934 domain tests passed across 33 files; typecheck including 97 canonical test files, format, lint (zero errors), and 328-item/22-stage traceability passed. Stage 01 manifest hash refreshed for the reviewed bytes. Exact-head hosted CI and independent review pending; this does not close item 4.05.",
@@ -1858,11 +1864,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "A source deadline takes precedence over a malformed-row diagnostic, while accepted rows and redacted skip counts remain.",
-      "evidence": "The focused Windows regression reported invalid_response before the fix; the expected source_timeout now passes. Hosted checks pending.",
-      "reviewer": "Dot (CareerScope provider deadlines review)",
-      "sha256": "49484f5d40b4da93702d25014b7bac856aadcff2f618ae0f17c55fbe77a74cf8",
+      "observations": "Validate the listing before optional details; reject mismatched identities or malformed enrichment while retaining valid original data and existing cancellation/deadline handling.",
+      "evidence": "Windows regression reproduced loss of the original listing before the fix, then passed alongside existing deadline/cancellation and malformed listing coverage. Hosted CI pending.",
+      "reviewer": "Dot (CareerScope listing fallback diff review)",
+      "sha256": "543680e87d35d6d82d51d5ba7abd59c13826b8debc8b672474b829c72b87161e",
       "history": [
+        {
+          "observations": "A source deadline takes precedence over a malformed-row diagnostic, while accepted rows and redacted skip counts remain.",
+          "evidence": "The focused Windows regression reported invalid_response before the fix; the expected source_timeout now passes. Hosted checks pending.",
+          "reviewer": "Dot (CareerScope provider deadlines review)",
+          "sha256": "49484f5d40b4da93702d25014b7bac856aadcff2f618ae0f17c55fbe77a74cf8"
+        },
         {
           "observations": "Read in full (380 lines). Checked: exact source attribution; per-source and whole-run timeouts; at most 20 detail fetches; per-posting validation that skips a malformed posting without losing the rest of the results and records only field paths; outcome statuses that distinguish empty from failed; deduplication with disambiguated link buckets; fenced start and settle; permission-pending outcomes for sources without a current permission profile; empty-streak diagnostics that cannot fail a completed search. No defect found. Scoring read uses the snapshot taken at search creation.",
           "evidence": "",
