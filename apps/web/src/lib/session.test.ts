@@ -6,6 +6,7 @@ import {
   canWatchSearchRun,
   clearAuthQueryCache,
   refreshResumeCache,
+  refreshSearchCache,
   resyncSearchRun,
 } from './query-cache.js';
 import { NO_OWNER, ownerKey } from './session.js';
@@ -102,4 +103,27 @@ test('only confirmed active searches keep polling and listening to events', () =
     assert.equal(canWatchSearchRun(status, new Error('connection dropped')), true);
   }
   assert.equal(canWatchSearchRun(undefined, new ApiError(404, 'Missing run')), false);
+});
+
+test('search refresh marks only the affected owner and run stale', async () => {
+  const cache = new QueryClient();
+  const list = ownerKey('candidate-a', 'searches');
+  const run = ownerKey('candidate-a', 'searches', 'run-a');
+  const sibling = ownerKey('candidate-a', 'searches', 'run-b');
+  const otherList = ownerKey('candidate-b', 'searches');
+  const otherRun = ownerKey('candidate-b', 'searches', 'run-a');
+  try {
+    for (const key of [list, run, sibling, otherList, otherRun]) cache.setQueryData(key, 'present');
+    await refreshSearchCache(cache, undefined, 'run-a');
+    assert.equal(cache.getQueryState(run)?.isInvalidated, false);
+    await refreshSearchCache(cache, 'candidate-a');
+    assert.equal(cache.getQueryState(list)?.isInvalidated, true);
+    assert.equal(cache.getQueryState(run)?.isInvalidated, false);
+    await refreshSearchCache(cache, 'candidate-a', 'run-a');
+    assert.equal(cache.getQueryState(run)?.isInvalidated, true);
+    for (const key of [sibling, otherList, otherRun])
+      assert.equal(cache.getQueryState(key)?.isInvalidated, false);
+  } finally {
+    cache.clear();
+  }
 });

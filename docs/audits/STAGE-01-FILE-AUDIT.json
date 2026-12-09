@@ -1177,11 +1177,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Polling and event stream share the active-run predicate, while manual retry and server authorization stay unchanged.",
-      "evidence": "Windows red control reported polling for unavailable detail; five test cases passed after correction. Hosted exact CI pending.",
-      "reviewer": "Dot (CareerScope unavailable search watch diff review)",
-      "sha256": "068ad88d74ae7c54bd0c7dc5957bf5ce7eb9cb17d44a0e0587605a5bda5f6a2e",
+      "observations": [
+        "Search start refreshes the authenticated history, while cancellation and progress/settled events refresh the matching run and history. The cursor reset and expiration behavior is unchanged."
+      ],
+      "evidence": [
+        "apps/web/src/lib/session.test.ts",
+        "Windows Node test: the broad-prefix control failed the owner/run isolation regression; the exact-key implementation passed all six session tests."
+      ],
+      "reviewer": "Dot (CareerScope owner-scoped search refresh diff review)",
+      "sha256": "c836cb07510f0f96d4274aef7169960168fe5df903ddcb4f8c5d1c8198f7bf9e",
       "history": [
+        {
+          "observations": "Polling and event stream share the active-run predicate, while manual retry and server authorization stay unchanged.",
+          "evidence": "Windows red control reported polling for unavailable detail; five test cases passed after correction. Hosted exact CI pending.",
+          "reviewer": "Dot (CareerScope unavailable search watch diff review)",
+          "sha256": "068ad88d74ae7c54bd0c7dc5957bf5ce7eb9cb17d44a0e0587605a5bda5f6a2e"
+        },
         {
           "observations": "Event replay expiry uses exact owner-list and run cache keys; authentication settlement remains unchanged.",
           "evidence": "Old reset key retained a stale entry in a Windows QueryClient control; active owner/cache regression passes. Hosted exact CI pending.",
@@ -1682,11 +1693,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Watch predicate permits only known queued/running searches, stopping on permanent API detail errors.",
-      "evidence": "Windows red control reported polling for unavailable detail; five test cases passed after correction. Hosted exact CI pending.",
-      "reviewer": "Dot (CareerScope unavailable search watch diff review)",
-      "sha256": "1aa8ff2f2e8f0669bdb82f264c606d6a803a6432aeeb6fb7ed88b218b8781d73",
+      "observations": [
+        "Ordinary search invalidation now requires an owner and uses exact history/run keys rather than affecting all owners and sibling runs."
+      ],
+      "evidence": [
+        "apps/web/src/lib/session.test.ts",
+        "Windows Node test: the broad-prefix control failed the owner/run isolation regression; the exact-key implementation passed all six session tests."
+      ],
+      "reviewer": "Dot (CareerScope owner-scoped search refresh diff review)",
+      "sha256": "24413446134abb66bd7822753f8da8c421c7f81e66a863b8437d75e291989a8d",
       "history": [
+        {
+          "observations": "Watch predicate permits only known queued/running searches, stopping on permanent API detail errors.",
+          "evidence": "Windows red control reported polling for unavailable detail; five test cases passed after correction. Hosted exact CI pending.",
+          "reviewer": "Dot (CareerScope unavailable search watch diff review)",
+          "sha256": "1aa8ff2f2e8f0669bdb82f264c606d6a803a6432aeeb6fb7ed88b218b8781d73"
+        },
         {
           "observations": "Resets and refetches exact owner/run cache after search event replay expiry.",
           "evidence": "Old reset key retained a stale entry in a Windows QueryClient control; active owner/cache regression passes. Hosted exact CI pending.",
@@ -1778,11 +1800,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Confirmed active, terminal, absent, permanent HTTP failures and transient recovery cases are covered deterministically.",
-      "evidence": "Windows red control reported polling for unavailable detail; five test cases passed after correction. Hosted exact CI pending.",
-      "reviewer": "Dot (CareerScope unavailable search watch diff review)",
-      "sha256": "bdee99ffacd215e4045a1cafedc630d6f4c56d75508f84ce78bc7196d1bb58f1",
+      "observations": [
+        "The candidate cache fixture verifies that an absent owner is a no-op, creation refreshes history only, and run refresh leaves sibling and alternate-owner entries untouched."
+      ],
+      "evidence": [
+        "apps/web/src/lib/session.test.ts",
+        "Windows Node test: the broad-prefix control failed the owner/run isolation regression; the exact-key implementation passed all six session tests."
+      ],
+      "reviewer": "Dot (CareerScope owner-scoped search refresh diff review)",
+      "sha256": "c2abbc60748e1c2f9352804bfcb1a5c0895e311246f21badb433584eaaded43e",
       "history": [
+        {
+          "observations": "Confirmed active, terminal, absent, permanent HTTP failures and transient recovery cases are covered deterministically.",
+          "evidence": "Windows red control reported polling for unavailable detail; five test cases passed after correction. Hosted exact CI pending.",
+          "reviewer": "Dot (CareerScope unavailable search watch diff review)",
+          "sha256": "bdee99ffacd215e4045a1cafedc630d6f4c56d75508f84ce78bc7196d1bb58f1"
+        },
         {
           "observations": "Real QueryObserver proves only the active target is refreshed and unrelated cache entries remain untouched.",
           "evidence": "Old reset key retained a stale entry in a Windows QueryClient control; active owner/cache regression passes. Hosted exact CI pending.",
