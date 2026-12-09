@@ -577,11 +577,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Restored the full append-only item 4.10 API deletion review sequence from current dev into the synchronized audit manifest; preserved all four original records and their evidence/hash references.\nDec 7 resume deletion concurrency evidence: Observed the second of two synthetic owner deletion requests waiting on PostgreSQL, asserted metadata remained until storage completion, and verified one exact-version removal and two non-enumerating 204 responses. Another owner remains untouched.",
-      "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merge f11c50714f1840f43263010257e617b0294ce733.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
-      "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
-      "sha256": "f7cd0dc35b1f11a1756c043ed7537132f7fd90099efbcdd0b3fe371266ced1ac",
+      "observations": "Synthetic parsed resume detail remains uncached for its owner, unrelated/unknown IDs and after deletion. Only its owner receives its private synthetic parsed text before deletion.",
+      "evidence": "All 10 API resume integration tests passed against disposable localhost PostgreSQL on Windows; Windows Codex Luna reviewed the exact behavior diff without a blocker. Does not prove production cache behavior, at-rest confidentiality, or restore.",
+      "reviewer": "Dot (CareerScope private resume cache acceptance review)",
+      "sha256": "9807c1f58b9831b57df94d02093ea4d659eadd7e1f9637c5b0a0a707a44854c1",
       "history": [
+        {
+          "observations": "Restored the full append-only item 4.10 API deletion review sequence from current dev into the synchronized audit manifest; preserved all four original records and their evidence/hash references.\nDec 7 resume deletion concurrency evidence: Observed the second of two synthetic owner deletion requests waiting on PostgreSQL, asserted metadata remained until storage completion, and verified one exact-version removal and two non-enumerating 204 responses. Another owner remains untouched.",
+          "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merge f11c50714f1840f43263010257e617b0294ce733.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
+          "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
+          "sha256": "f7cd0dc35b1f11a1756c043ed7537132f7fd90099efbcdd0b3fe371266ced1ac"
+        },
         {
           "observations": "Reviewed F-025 lifecycle regressions for rejected, cancelled and deleted versions, owner isolation, idempotency, sequential allocation and concurrent appends.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
