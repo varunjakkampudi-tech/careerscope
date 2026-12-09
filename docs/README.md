@@ -56,6 +56,7 @@ This is the single index of CareerScope documentation. Every document under
 
 ## Operations
 
+- [RELEASE-READINESS](operations/RELEASE-READINESS.md) - production release evidence and outstanding approvals
 - [DEPLOYMENT](operations/DEPLOYMENT.md) - guarded manual deployment
 - [ROLLBACK](operations/ROLLBACK.md) and [SECRETS](operations/SECRETS.md)
 - [MONITORING](operations/MONITORING.md), [FIREWALL](operations/FIREWALL.md) and [PROXY-RECOVERY](operations/PROXY-RECOVERY.md)
