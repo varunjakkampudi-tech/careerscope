@@ -400,6 +400,12 @@ try {
     ],
     sourceOutcomes,
   );
+  const datedPosting = scored.jobs.find(({ title }) => title === 'Scored React Engineer');
+  assert.ok(datedPosting);
+  await database.pool.query(
+    'UPDATE job_sightings SET repost_count = 2 WHERE owner_id = $1 AND fingerprint = $2',
+    [ownerId, datedPosting.fingerprint],
+  );
   // A separate approved-source failure keeps the retry control covered without
   // making the historical Himalayas fixture look retryable before rights are
   // recorded. Both the account and provider data are synthetic.
@@ -3635,6 +3641,12 @@ try {
       await observationDates.waitFor();
       assert.equal(await observationDates.locator('time[datetime]').count(), 2);
       assert.match(await observationDates.innerText(), /Last seen in your searches:/);
+      await scoredJobCard
+        .getByText(
+          'The posting date was reported as newer in a later search. This does not confirm a new vacancy.',
+          { exact: true },
+        )
+        .waitFor();
       for (const [label, skills] of [
         ['Matched Skills', scoredMatch.matchedSkills],
         ['Missing Skills', scoredMatch.missingSkills],
@@ -3735,6 +3747,13 @@ try {
         'changing feedback updates the existing owner/job row instead of creating a duplicate',
       );
       await page.getByText('Senior React Engineer', { exact: true }).click();
+      const noDateChangeCard = page
+        .locator('details.job')
+        .filter({ hasText: 'Senior React Engineer' });
+      assert.equal(
+        await noDateChangeCard.getByText(/The posting date was reported as newer/).count(),
+        0,
+      );
       assert.equal(
         await page
           .locator('details.job')

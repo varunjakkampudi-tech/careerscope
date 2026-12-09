@@ -287,11 +287,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "The bounded search result query obtains first and last seen dates by exact owner and fingerprint; no new cross-owner or external access is added.",
-      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
-      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
-      "sha256": "e85f45def3c0f8fce6ed3c494a8deba89b0160a80dbe0738f123f12f29d432b7",
+      "observations": "Add existing owner-and-fingerprint date-advance counter to bounded search observations, with no new data reach.",
+      "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
+      "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
+      "sha256": "dc9da618f71b87b176447178f027cbf1ac9a60911d539cd6120fac07737e67f3",
       "history": [
+        {
+          "observations": "The bounded search result query obtains first and last seen dates by exact owner and fingerprint; no new cross-owner or external access is added.",
+          "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+          "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+          "sha256": "e85f45def3c0f8fce6ed3c494a8deba89b0160a80dbe0738f123f12f29d432b7"
+        },
         {
           "observations": "Reviewed route schemas and wiring for candidate resume target-role and version-group metadata; validation, listing and upload coordination are consistent.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
@@ -407,11 +413,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "A synthetic collision on fingerprint across owners is isolated, and the current owner’s dates round-trip through the search route.",
-      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
-      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
-      "sha256": "fdb57b1cec677f60c8d3d4af2c7b76a470f90d205b70268f3ced486f9964eb74",
+      "observations": "Same-fingerprint history from an alternate owner yields no observation before that candidate has a row; the owned count two, not the foreign count 99, then round-trips.",
+      "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
+      "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
+      "sha256": "8fd211ae7f74eb5ff36e9b0f214f10a2be4bc45edd7e4c095eb3a874c9b43393",
       "history": [
+        {
+          "observations": "A synthetic collision on fingerprint across owners is isolated, and the current owner’s dates round-trip through the search route.",
+          "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+          "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+          "sha256": "fdb57b1cec677f60c8d3d4af2c7b76a470f90d205b70268f3ced486f9964eb74"
+        },
         {
           "observations": "Reviewed complete loopback-PostgreSQL integration test. Seeds two synthetic owners/searches/jobs, checks unauthenticated and CSRF failures, strict reason validation, no invalid-write side effect, owner isolation, per-owner upsert behavior, readback and OpenAPI enum, rate limit, and cleanup on search-job deletion. Test database is created from template0 and dropped in finally.",
           "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
@@ -479,11 +491,17 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "The additive nullable observation shape documents timestamps separately from employer posting dates.",
-      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
-      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
-      "sha256": "fdfddefed95253ba4a82dbcb8a1d33e3bbd0f87a25455de49c57e29940cfe2f4",
+      "observations": "Document an optional nonnegative count while preserving the required timestamps and old response compatibility.",
+      "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
+      "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
+      "sha256": "ca44fb182f642ec3442742496d542e68d58b6f5095655c10ea96c682ee77c232",
       "history": [
+        {
+          "observations": "The additive nullable observation shape documents timestamps separately from employer posting dates.",
+          "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+          "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+          "sha256": "fdfddefed95253ba4a82dbcb8a1d33e3bbd0f87a25455de49c57e29940cfe2f4"
+        },
         {
           "observations": "Reviewed OpenAPI upload and listing contract additions for target role and version lineage.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
@@ -1209,11 +1227,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "The owned search card displays localized observation dates distinct from posting dates, with datetime markup only when data exists.",
-      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
-      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
-      "sha256": "6f4cfb001dc64ce34602c7ff38845f8395681ad6afe51f28bf95f6e1a9e71bf7",
+      "observations": "Display a cautious posting date observation only when the captured counter is positive.",
+      "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
+      "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
+      "sha256": "d97a3fc9944c797d6abdfd74c59bce779b95fbc8ea4649b9e8285a418ce67853",
       "history": [
+        {
+          "observations": "The owned search card displays localized observation dates distinct from posting dates, with datetime markup only when data exists.",
+          "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+          "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+          "sha256": "6f4cfb001dc64ce34602c7ff38845f8395681ad6afe51f28bf95f6e1a9e71bf7"
+        },
         {
           "observations": "Finished searches with a completely available source list offer an explicit new run using current profile data through the existing authorized search endpoint. Historical results are not overwritten.",
           "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
@@ -1597,11 +1621,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Optional/nullable observation dates accept older API fixtures and validate present ISO dates.",
-      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
-      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
-      "sha256": "2cddad0e1feb5711789e37b6068b004479abd4a8cdf125c0f44e94fa87f5523e",
+      "observations": "Accept optional count for existing payloads and require a nonnegative integer when supplied.",
+      "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
+      "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
+      "sha256": "57b31675420840bf9a893bef37517d36c7243a9e9cf3a80aa2a852abc3ce34d8",
       "history": [
+        {
+          "observations": "Optional/nullable observation dates accept older API fixtures and validate present ISO dates.",
+          "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+          "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+          "sha256": "2cddad0e1feb5711789e37b6068b004479abd4a8cdf125c0f44e94fa87f5523e"
+        },
         {
           "observations": "Reviewed response validation for resume role, group and version fields.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
@@ -1719,11 +1749,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "English, Telugu and Hindi distinguish candidate-owned observation dates from employer posting dates; Telugu and Hindi are AI-assisted.",
-      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
-      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
-      "sha256": "754632d17bfd2a07ad1cba1062ba967039af4f596240670293924fb8a265967b",
+      "observations": "English, Telugu and Hindi state that a later reported date does not confirm a new vacancy. Telugu/Hindi copy is AI-assisted.",
+      "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
+      "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
+      "sha256": "b1598178597b7eaf6958a99706d4bcc52c663c8f567aabcf7fb56d3088890561",
       "history": [
+        {
+          "observations": "English, Telugu and Hindi distinguish candidate-owned observation dates from employer posting dates; Telugu and Hindi are AI-assisted.",
+          "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+          "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+          "sha256": "754632d17bfd2a07ad1cba1062ba967039af4f596240670293924fb8a265967b"
+        },
         {
           "observations": "English, Telugu and Hindi explain the manual new-run behavior, current profile/latest parsed resume context where available, and historical result preservation; translations are AI-assisted.",
           "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
@@ -8759,8 +8795,14 @@
       "observations": "A long sterile resume fixture tests native expand/collapse, forward and reverse Tab, and actual vertical scrolling by keyboard.",
       "evidence": "Real local Windows Chromium, Firefox and WebKit styled readonly textbox probe passed keyboard disclosure navigation and scroll while typing could not edit text. Full application browser test requires exact hosted CI.",
       "reviewer": "Dot (CareerScope accessible extracted text preview review)",
-      "sha256": "23717070bf26a9d048ab34c06d4cdc9416184530fa0d7836dc1bbbf7f9ae46ce",
+      "sha256": "2310e017c25d1e1f442f632ccb50687636db66e16703599a2122d8b2a3f18893",
       "history": [
+        {
+          "observations": "The browser fixture asserts the note on a positive count and no note on a zero-count posting.",
+          "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
+          "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
+          "sha256": "5a44417d25824302e2a7fc94f645cabd2413fd9e9590256a1e9114c312123ae6"
+        },
         {
           "observations": "Existing responsive assertion now adds tag names and overage distances only; no candidate values are emitted.",
           "evidence": "Hosted run 48274618818 failed 296/280; local native fixture using actual reset/global/module CSS reproduced old Chromium 295/280. Scoped correction passed 12 geometry and keyboard cases across Chromium, Firefox and WebKit. Full hosted gate remains unchanged.",
