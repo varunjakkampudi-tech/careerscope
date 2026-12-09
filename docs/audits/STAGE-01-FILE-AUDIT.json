@@ -1177,11 +1177,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Event replay expiry uses exact owner-list and run cache keys; authentication settlement remains unchanged.",
-      "evidence": "Old reset key retained a stale entry in a Windows QueryClient control; active owner/cache regression passes. Hosted exact CI pending.",
-      "reviewer": "Dot (CareerScope search replay cache diff review)",
-      "sha256": "10b55df71e659c97bb152b7cf3e2683c6c5e25d764b274f0cb5532eb4df3cb15",
+      "observations": "Polling and event stream share the active-run predicate, while manual retry and server authorization stay unchanged.",
+      "evidence": "Windows red control reported polling for unavailable detail; five test cases passed after correction. Hosted exact CI pending.",
+      "reviewer": "Dot (CareerScope unavailable search watch diff review)",
+      "sha256": "068ad88d74ae7c54bd0c7dc5957bf5ce7eb9cb17d44a0e0587605a5bda5f6a2e",
       "history": [
+        {
+          "observations": "Event replay expiry uses exact owner-list and run cache keys; authentication settlement remains unchanged.",
+          "evidence": "Old reset key retained a stale entry in a Windows QueryClient control; active owner/cache regression passes. Hosted exact CI pending.",
+          "reviewer": "Dot (CareerScope search replay cache diff review)",
+          "sha256": "10b55df71e659c97bb152b7cf3e2683c6c5e25d764b274f0cb5532eb4df3cb15"
+        },
         {
           "observations": "Reviewed the active selectedId reset, grouped page/filter state and boundary focus; an untouched intervening run cannot retain a prior page. Provider fetching and API behavior are unchanged.",
           "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
@@ -1654,11 +1660,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Resets and refetches exact owner/run cache after search event replay expiry.",
-      "evidence": "Old reset key retained a stale entry in a Windows QueryClient control; active owner/cache regression passes. Hosted exact CI pending.",
-      "reviewer": "Dot (CareerScope search replay cache diff review)",
-      "sha256": "7ce32e65295ef2eda13ecd630827f5eebc5c2792368f223c1ca8d12ad068f813",
+      "observations": "Watch predicate permits only known queued/running searches, stopping on permanent API detail errors.",
+      "evidence": "Windows red control reported polling for unavailable detail; five test cases passed after correction. Hosted exact CI pending.",
+      "reviewer": "Dot (CareerScope unavailable search watch diff review)",
+      "sha256": "1aa8ff2f2e8f0669bdb82f264c606d6a803a6432aeeb6fb7ed88b218b8781d73",
       "history": [
+        {
+          "observations": "Resets and refetches exact owner/run cache after search event replay expiry.",
+          "evidence": "Old reset key retained a stale entry in a Windows QueryClient control; active owner/cache regression passes. Hosted exact CI pending.",
+          "reviewer": "Dot (CareerScope search replay cache diff review)",
+          "sha256": "7ce32e65295ef2eda13ecd630827f5eebc5c2792368f223c1ca8d12ad068f813"
+        },
         {
           "observations": "Reconciles exact candidate-owned resume list and detail caches after mutations.",
           "evidence": "Prior cache key missed the selected detail in a Windows QueryClient control; focused owner-isolation suite passes. Hosted exact review required.",
@@ -1744,11 +1756,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Real QueryObserver proves only the active target is refreshed and unrelated cache entries remain untouched.",
-      "evidence": "Old reset key retained a stale entry in a Windows QueryClient control; active owner/cache regression passes. Hosted exact CI pending.",
-      "reviewer": "Dot (CareerScope search replay cache diff review)",
-      "sha256": "76554d5fb73f1ffc985457bdc0aad77abeaad30af05626047e68b8049cb5ee97",
+      "observations": "Confirmed active, terminal, absent, permanent HTTP failures and transient recovery cases are covered deterministically.",
+      "evidence": "Windows red control reported polling for unavailable detail; five test cases passed after correction. Hosted exact CI pending.",
+      "reviewer": "Dot (CareerScope unavailable search watch diff review)",
+      "sha256": "bdee99ffacd215e4045a1cafedc630d6f4c56d75508f84ce78bc7196d1bb58f1",
       "history": [
+        {
+          "observations": "Real QueryObserver proves only the active target is refreshed and unrelated cache entries remain untouched.",
+          "evidence": "Old reset key retained a stale entry in a Windows QueryClient control; active owner/cache regression passes. Hosted exact CI pending.",
+          "reviewer": "Dot (CareerScope search replay cache diff review)",
+          "sha256": "76554d5fb73f1ffc985457bdc0aad77abeaad30af05626047e68b8049cb5ee97"
+        },
         {
           "observations": "Exercises real QueryClient invalidation and removal across two owners and a sibling detail.",
           "evidence": "Prior cache key missed the selected detail in a Windows QueryClient control; focused owner-isolation suite passes. Hosted exact review required.",

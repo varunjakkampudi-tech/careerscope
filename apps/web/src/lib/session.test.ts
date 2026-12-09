@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
-import { clearAuthQueryCache, refreshResumeCache, resyncSearchRun } from './query-cache.js';
+import { ApiError } from './api.js';
+import {
+  canWatchSearchRun,
+  clearAuthQueryCache,
+  refreshResumeCache,
+  resyncSearchRun,
+} from './query-cache.js';
 import { NO_OWNER, ownerKey } from './session.js';
 
 test('owner query keys remain distinct across candidate identities', () => {
@@ -82,4 +88,18 @@ test('expired search replay resets and reloads only the affected active run', as
     unsubscribe();
     cache.clear();
   }
+});
+
+test('only confirmed active searches keep polling and listening to events', () => {
+  for (const status of [undefined, 'completed', 'partial', 'failed', 'cancelled'])
+    assert.equal(canWatchSearchRun(status, null), false, status);
+  for (const status of ['queued', 'running']) {
+    assert.equal(canWatchSearchRun(status, null), true, status);
+    for (const code of [400, 401, 403, 404, 410, 422])
+      assert.equal(canWatchSearchRun(status, new ApiError(code, 'Unavailable')), false);
+    for (const code of [408, 429, 503])
+      assert.equal(canWatchSearchRun(status, new ApiError(code, 'Temporary failure')), true);
+    assert.equal(canWatchSearchRun(status, new Error('connection dropped')), true);
+  }
+  assert.equal(canWatchSearchRun(undefined, new ApiError(404, 'Missing run')), false);
 });
