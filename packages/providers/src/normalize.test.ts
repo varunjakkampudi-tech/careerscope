@@ -631,7 +631,7 @@ describe('dedupeJobs', () => {
       fingerprint: 'different-role',
       employmentType: 'contract' as const,
     };
-    const permanent = { ...atsFull, employmentType: 'full-time' as const };
+    const permanent = { ...atsFull, employmentType: 'fulltime' as const };
     expect(dedupeJobs([permanent, contract])).toHaveLength(2);
     expect(
       dedupeJobs([atsFull, { ...contract, company: { ...atsFull.company, id: 'other' } }]),
