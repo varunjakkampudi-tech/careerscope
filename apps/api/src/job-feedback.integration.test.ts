@@ -70,8 +70,15 @@ test(
           foreignJobId,
           otherOwnerId,
           foreignSearch.id,
-          'synthetic-foreign-feedback-posting',
+          job.fingerprint,
         ],
+      );
+
+      const foreignObservedAt = '2026-01-03T08:00:00.000Z';
+      await database.pool.query(
+        `INSERT INTO job_sightings (owner_id, fingerprint, title, company, first_seen_at, last_seen_at, repost_count)
+         VALUES ($1, $2, $3, $4, $5, $5, 99)`,
+        [otherOwnerId, job.fingerprint, job.title, job.company, foreignObservedAt],
       );
 
       const auth = new Auth(database);
@@ -134,6 +141,24 @@ test(
       });
       assert.equal(listBefore.statusCode, 200);
       assert.equal(listBefore.json().jobs[0].feedbackReason, null);
+      assert.equal(listBefore.json().jobs[0].observation, null);
+      const firstSeenAt = '2026-02-01T10:20:30.000Z';
+      const lastSeenAt = '2026-02-05T13:10:05.000Z';
+      await database.pool.query(
+        `INSERT INTO job_sightings (owner_id, fingerprint, title, company, first_seen_at, last_seen_at, repost_count)
+         VALUES ($1, $2, $3, $4, $5, $6, 2)`,
+        [ownerId, job.fingerprint, job.title, job.company, firstSeenAt, lastSeenAt],
+      );
+      const observed = await app.inject({
+        url: `/api/searches/${ownerSearch.id}`,
+        headers: { cookie: ownerCookie },
+      });
+      assert.equal(observed.statusCode, 200);
+      assert.deepEqual(observed.json().jobs[0].observation, {
+        firstSeenAt,
+        lastSeenAt,
+        claimedDateAdvances: 2,
+      });
       assert.equal(
         (
           await app.inject({

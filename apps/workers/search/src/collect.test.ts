@@ -711,6 +711,50 @@ test(
   },
 );
 
+test('a provider deadline remains distinguishable after an invalid listing', async (context) => {
+  const deadline = new AbortController();
+  const timeout = AbortSignal.timeout;
+  context.mock.method(AbortSignal, 'timeout', (milliseconds: number) =>
+    milliseconds === 25_000 ? deadline.signal : timeout(milliseconds),
+  );
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search() {
+      const valid = {
+        source: 'remoteok' as const,
+        sourceJobId: 'retained',
+        title: 'React Engineer',
+        companyName: 'Synthetic',
+        location: 'Remote',
+        description: 'Validated fixture',
+        hasFullDescription: true,
+        sourceUrl: 'https://remoteok.com/remote-jobs/retained',
+        applyUrl: 'https://example.test/apply',
+      };
+      yield valid;
+      yield { ...valid, sourceJobId: 'invalid', sourceUrl: 'missing-listing-url' };
+      deadline.abort(new DOMException('Synthetic provider deadline', 'TimeoutError'));
+      throw deadline.signal.reason;
+    },
+  };
+
+  const result = await collect(request, signal, provider);
+  assert.equal(result.status, 'partial');
+  assert.deepEqual(
+    result.jobs.map((job) => job.sourceJobId),
+    ['retained'],
+  );
+  assert.deepEqual(result.outcomes, [
+    {
+      source: 'remoteok',
+      status: 'failed',
+      accepted: 1,
+      limited: false,
+      errorCode: 'source_timeout',
+    },
+  ]);
+});
+
 test('provider scan ceilings remain visible even when no jobs match', async () => {
   let requests = 0;
   const http = new HttpClient({
@@ -1178,4 +1222,32 @@ test('an http apply link is upgraded and one invalid posting does not end the pr
   assert.equal(result.outcomes[0]!.accepted, 3);
   // The skipped posting is still reported, but it no longer discards the postings after it.
   assert.equal(result.outcomes[0]!.errorCode, 'invalid_response');
+});
+
+test('an invalid detail response retains the valid original listing', async () => {
+  const provider = {
+    ...createGreenhouseProvider(),
+    async *search() {
+      yield {
+        source: 'greenhouse' as const,
+        sourceJobId: 'listing-123',
+        title: 'React Engineer',
+        companyName: 'Example',
+        location: 'Remote',
+        sourceUrl: 'https://example.test/123',
+        hasFullDescription: false,
+      };
+    },
+    async fetchDetail(
+      job: Parameters<NonNullable<ReturnType<typeof createGreenhouseProvider>['fetchDetail']>>[0],
+    ) {
+      return { ...job, sourceUrl: 'not-a-listing-url' };
+    },
+  };
+  const result = await collect({ query: 'React', sources: ['greenhouse'] }, signal, provider);
+  assert.equal(result.jobs.length, 1);
+  assert.equal(result.jobs[0]!.sourceUrl, 'https://example.test/123');
+  assert.equal(result.outcomes[0]!.accepted, 1);
+  assert.equal(result.outcomes[0]!.errorCode, 'source_failed');
+  assert.equal(result.status, 'partial');
 });

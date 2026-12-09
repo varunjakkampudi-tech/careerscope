@@ -371,3 +371,44 @@ test('journal, SQL files and snapshots are consistent', async () => {
     previousId = snapshot.id;
   }
 });
+
+test('search outcome storage accepts six validated sources and rejects oversized arrays', async () => {
+  await freshDatabase(async (pool) => {
+    await applyJournal(pool);
+    const ownerId = randomUUID();
+    const runId = randomUUID();
+    const sources = ['remoteok', 'himalayas', 'greenhouse', 'lever', 'ashby', 'workable'];
+    const outcomes = sources.map((source) => ({
+      source,
+      status: 'completed',
+      accepted: 1,
+      limited: false,
+      errorCode: null,
+    }));
+    await pool.query('INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3)', [
+      ownerId,
+      ownerId + '@example.test',
+      'synthetic',
+    ]);
+    await pool.query(
+      "INSERT INTO search_runs (id, owner_id, request, request_hash, idempotency_key) VALUES ($1, $2, $3::jsonb, 'synthetic', 'six-source-boundary')",
+      [runId, ownerId, JSON.stringify({ query: 'React', origin: 'manual', sources })],
+    );
+    await pool.query('UPDATE search_runs SET source_outcomes = $1::jsonb WHERE id = $2', [
+      JSON.stringify(outcomes),
+      runId,
+    ]);
+    const saved = await pool.query<{ source_outcomes: unknown }>(
+      'SELECT source_outcomes FROM search_runs WHERE id = $1',
+      [runId],
+    );
+    assert.deepEqual(saved.rows[0]?.source_outcomes, outcomes);
+    await assert.rejects(
+      pool.query('UPDATE search_runs SET source_outcomes = $1::jsonb WHERE id = $2', [
+        JSON.stringify([...outcomes, outcomes[0]]),
+        runId,
+      ]),
+      { code: '23514', constraint: 'search_outcomes_bounded' },
+    );
+  });
+});

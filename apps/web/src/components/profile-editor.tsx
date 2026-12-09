@@ -938,6 +938,18 @@ export default function ProfileEditor({
       </div>
       <ResumePanel
         csrf={csrf}
+        onReviewDraft={(derived) => {
+          if (dirty && !window.confirm('Replace unsaved edits with the resume draft?')) return;
+          setProposalForReview(undefined);
+          setProposalResumeId(undefined);
+          setProposalResumeName('');
+          setAcceptedResumeImport(undefined);
+          setProposal(derived);
+          setGeneration((value) => value + 1);
+          setDirty(true);
+          onDirty(true);
+          setSaved(false);
+        }}
         onReview={(derived, resumeId, resumeName) => {
           if (dirty && !window.confirm('Replace unsaved edits with the resume draft?')) return;
           setProposal(undefined);
