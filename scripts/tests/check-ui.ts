@@ -4447,9 +4447,15 @@ try {
         .waitFor();
       const checkedAt = await leadJobDetails.locator('time').getAttribute('datetime');
       assert.equal(checkedAt, seededCheckedAt.toISOString());
-      assert.equal(
-        await leadDetails.getByRole('link', { name: 'Open job posting' }).getAttribute('href'),
-        'https://himalayas.app/jobs/synthetic',
+      assert.deepEqual(
+        [
+          ...new Set(
+            await leadDetails
+              .getByRole('link', { name: 'Open job posting' })
+              .evaluateAll((links) => links.map((link) => link.getAttribute('href'))),
+          ),
+        ],
+        ['https://himalayas.app/jobs/synthetic'],
         `${engine}: a historical link observation must not hide or change the posting link`,
       );
       const postingUrl = 'https://himalayas.app/jobs/synthetic';

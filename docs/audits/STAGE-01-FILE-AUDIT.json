@@ -3863,11 +3863,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
-      "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
-      "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
-      "sha256": "5857d61d232d9266332bc55c18b2780c8e4c16a8798a8151127ea26b91a8e6e1",
+      "observations": "Stage 6.06 now identifies the implemented saved-lead liveness signal separately from general discovery verification and live production evidence; status remains partial.",
+      "evidence": "Stage 6.06 paths checked against saved-lead repository, OpenAPI, script, timer, and regression tests; no host, timer or provider executed or enabled.",
+      "reviewer": "Dot (CareerScope Stage 6.06 evidence reconciliation)",
+      "sha256": "ab2bdbd94429d687eb07bcb6544f726021eed3829d8250275fb7d5dbf255cedc",
       "history": [
+        {
+          "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
+          "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
+          "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
+          "sha256": "5857d61d232d9266332bc55c18b2780c8e4c16a8798a8151127ea26b91a8e6e1"
+        },
         {
           "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Bound existing file and test evidence to owner items 2.12 and 7.02 without changing source or current status.",
           "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.",
@@ -8841,10 +8847,16 @@
         }
       ],
       "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
-      "evidence": "Synthetic browser fixture records an outcome on its owned lead without invoking a liveness job; reloaded DOM time must match the precise durable check timestamp, and the posting link stays unchanged. Exact hosted browser acceptance outstanding.",
+      "evidence": "Exact hosted 48354456328 reached the new post-reload link assertion and correctly found both existing desktop posting anchors, after confirming durable status timestamp. Regression now checks every matching anchor has the same expected URL, including zero/wrong URL rejection.",
       "reviewer": "Dot (CareerScope Stage 6.06 saved link evidence UI)",
-      "sha256": "fdf1c0d5abb4d7c665d4da787ae697cdb27f2e3a0870b8cb7a3933b44fd4f8f4",
+      "sha256": "2474b371c57ab70bb1f1549c1fbd06205cf1497da83da08ec8de80ce2fd213e8",
       "history": [
+        {
+          "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
+          "evidence": "Synthetic browser fixture records an outcome on its owned lead without invoking a liveness job; reloaded DOM time must match the precise durable check timestamp, and the posting link stays unchanged. Exact hosted browser acceptance outstanding.",
+          "reviewer": "Dot (CareerScope Stage 6.06 saved link evidence UI)",
+          "sha256": "fdf1c0d5abb4d7c665d4da787ae697cdb27f2e3a0870b8cb7a3933b44fd4f8f4"
+        },
         {
           "observations": "Scoped retry preserves a real dirty profile draft after the selected resume detail fails; the following separate draft copy still requires the normal replace confirmation.",
           "evidence": "Hosted 48316636624 reached browser final check after actual HTTP 503 retry and draft preservation passed, but failed on intentionally emitted resource diagnostics. Permanent test exercises schema-rejected synthetic 200 followed by real success, all browser runtime guard behavior unchanged.",
