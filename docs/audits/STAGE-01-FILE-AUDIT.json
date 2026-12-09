@@ -287,10 +287,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed route schemas and wiring for candidate resume target-role and version-group metadata; validation, listing and upload coordination are consistent.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
-      "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
-      "sha256": "608697156e7369b604bd0c7c9a9b05f72b4473f08f0e1e414c51fb80b9b32260"
+      "observations": "The bounded search result query obtains first and last seen dates by exact owner and fingerprint; no new cross-owner or external access is added.",
+      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+      "sha256": "e85f45def3c0f8fce6ed3c494a8deba89b0160a80dbe0738f123f12f29d432b7",
+      "history": [
+        {
+          "observations": "Reviewed route schemas and wiring for candidate resume target-role and version-group metadata; validation, listing and upload coordination are consistent.",
+          "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
+          "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
+          "sha256": "608697156e7369b604bd0c7c9a9b05f72b4473f08f0e1e414c51fb80b9b32260"
+        }
+      ]
     },
     {
       "path": "apps/api/src/application-export.test.ts",
@@ -399,10 +407,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed complete loopback-PostgreSQL integration test. Seeds two synthetic owners/searches/jobs, checks unauthenticated and CSRF failures, strict reason validation, no invalid-write side effect, owner isolation, per-owner upsert behavior, readback and OpenAPI enum, rate limit, and cleanup on search-job deletion. Test database is created from template0 and dropped in finally.",
-      "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "704316eacdbf5ede9a591d0ac1363fa3ab05570ccd676478dec32c72f7026e2f"
+      "observations": "A synthetic collision on fingerprint across owners is isolated, and the current owner’s dates round-trip through the search route.",
+      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+      "sha256": "fdb57b1cec677f60c8d3d4af2c7b76a470f90d205b70268f3ced486f9964eb74",
+      "history": [
+        {
+          "observations": "Reviewed complete loopback-PostgreSQL integration test. Seeds two synthetic owners/searches/jobs, checks unauthenticated and CSRF failures, strict reason validation, no invalid-write side effect, owner isolation, per-owner upsert behavior, readback and OpenAPI enum, rate limit, and cleanup on search-job deletion. Test database is created from template0 and dropped in finally.",
+          "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "704316eacdbf5ede9a591d0ac1363fa3ab05570ccd676478dec32c72f7026e2f"
+        }
+      ]
     },
     {
       "path": "apps/api/src/legal-acceptance.integration.test.ts",
@@ -463,10 +479,18 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Reviewed OpenAPI upload and listing contract additions for target role and version lineage.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
-      "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
-      "sha256": "214ffecd324c7f6ef0c95bd73118fe978281575bbe70d8a9abe90335183a30b8"
+      "observations": "The additive nullable observation shape documents timestamps separately from employer posting dates.",
+      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+      "sha256": "fdfddefed95253ba4a82dbcb8a1d33e3bbd0f87a25455de49c57e29940cfe2f4",
+      "history": [
+        {
+          "observations": "Reviewed OpenAPI upload and listing contract additions for target role and version lineage.",
+          "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
+          "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
+          "sha256": "214ffecd324c7f6ef0c95bd73118fe978281575bbe70d8a9abe90335183a30b8"
+        }
+      ]
     },
     {
       "path": "apps/api/src/otp-limits.test.ts",
@@ -1185,11 +1209,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Finished searches with a completely available source list offer an explicit new run using current profile data through the existing authorized search endpoint. Historical results are not overwritten.",
-      "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
-      "reviewer": "Dot (CareerScope current-profile new search diff review)",
-      "sha256": "5ac01bbe3fc3ea8b7fb4b190dca42688f4007f27c1d1bb5efc54fed6bc10448f",
+      "observations": "The owned search card displays localized observation dates distinct from posting dates, with datetime markup only when data exists.",
+      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+      "sha256": "6f4cfb001dc64ce34602c7ff38845f8395681ad6afe51f28bf95f6e1a9e71bf7",
       "history": [
+        {
+          "observations": "Finished searches with a completely available source list offer an explicit new run using current profile data through the existing authorized search endpoint. Historical results are not overwritten.",
+          "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
+          "reviewer": "Dot (CareerScope current-profile new search diff review)",
+          "sha256": "5ac01bbe3fc3ea8b7fb4b190dca42688f4007f27c1d1bb5efc54fed6bc10448f"
+        },
         {
           "observations": "Keep the posting issue form and its atomic status region mounted for an existing job; synchronize saved details with local draft state and surface errors without reporting a success.",
           "evidence": "Static reconciliation confirmed the feedback-reason key in the old path and absent in the new one. scripts/tests/check-ui.ts proves node identity at runtime when hosted browser verification passes.",
@@ -1535,10 +1565,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed response validation for resume role, group and version fields.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
-      "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
-      "sha256": "b70601872ca1f347f8a1b4a141c8f59ed184d2d357683aa947ed09197f6115b5"
+      "observations": "Optional/nullable observation dates accept older API fixtures and validate present ISO dates.",
+      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+      "sha256": "2cddad0e1feb5711789e37b6068b004479abd4a8cdf125c0f44e94fa87f5523e",
+      "history": [
+        {
+          "observations": "Reviewed response validation for resume role, group and version fields.",
+          "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
+          "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
+          "sha256": "b70601872ca1f347f8a1b4a141c8f59ed184d2d357683aa947ed09197f6115b5"
+        }
+      ]
     },
     {
       "path": "apps/web/src/lib/api.test.ts",
@@ -1649,11 +1687,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "English, Telugu and Hindi explain the manual new-run behavior, current profile/latest parsed resume context where available, and historical result preservation; translations are AI-assisted.",
-      "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
-      "reviewer": "Dot (CareerScope current-profile new search diff review)",
-      "sha256": "d43a6945a022b3e09108ffca08a31802bcda58b5c5cf3ac96327d5f46a03b3f0",
+      "observations": "English, Telugu and Hindi distinguish candidate-owned observation dates from employer posting dates; Telugu and Hindi are AI-assisted.",
+      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+      "sha256": "754632d17bfd2a07ad1cba1062ba967039af4f596240670293924fb8a265967b",
       "history": [
+        {
+          "observations": "English, Telugu and Hindi explain the manual new-run behavior, current profile/latest parsed resume context where available, and historical result preservation; translations are AI-assisted.",
+          "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
+          "reviewer": "Dot (CareerScope current-profile new search diff review)",
+          "sha256": "d43a6945a022b3e09108ffca08a31802bcda58b5c5cf3ac96327d5f46a03b3f0"
+        },
         {
           "observations": "Reviewed current-dev localized messages merged with the added pagination labels; no other labels were replaced.",
           "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
@@ -2600,11 +2644,17 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Added a bounded readiness checkpoint; clearly separates owner checklist and v12 gap counts, synthetic and live validation, and included and excluded scope.",
-      "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
-      "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
-      "sha256": "b72d03beb42695c8ddb8d296173272000e7029543f87cc11ec8e0568c993a09d",
+      "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
+      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+      "sha256": "bce30fa493549c71d7024337a625982612f54802f66e7dd4fe77c4785aa02c92",
       "history": [
+        {
+          "observations": "Added a bounded readiness checkpoint; clearly separates owner checklist and v12 gap counts, synthetic and live validation, and included and excluded scope.",
+          "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
+          "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
+          "sha256": "b72d03beb42695c8ddb8d296173272000e7029543f87cc11ec8e0568c993a09d"
+        },
         {
           "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Recorded exact hosted recovery UX and skill-matching evidence without promoting owner checklist items.",
           "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.",
@@ -8674,11 +8724,17 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Synthetic candidate discovery tests assert no rerun action for unauthorized historical sources; approved rerun must start a distinct run with the same input and latest profile revision, leaving the original status unchanged.",
-      "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
-      "reviewer": "Dot (CareerScope current-profile new search diff review)",
-      "sha256": "e6dcf1c253cfbdb90b48a67dccc4acfe05452a614094e7dca60c9a3a6e7c2858",
+      "observations": "Existing browser result fixture now checks that the expanded owned card exposes first/last observations as datetime elements.",
+      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+      "sha256": "c508c9a6023d32f1cd6abd80987b29d143365c6fbf2295c8c2f24c944a2d49a3",
       "history": [
+        {
+          "observations": "Synthetic candidate discovery tests assert no rerun action for unauthorized historical sources; approved rerun must start a distinct run with the same input and latest profile revision, leaving the original status unchanged.",
+          "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
+          "reviewer": "Dot (CareerScope current-profile new search diff review)",
+          "sha256": "e6dcf1c253cfbdb90b48a67dccc4acfe05452a614094e7dca60c9a3a6e7c2858"
+        },
         {
           "observations": "Browser assertions verify the same feedback form and status nodes survive an initial save and an update, while selection and persisted feedback stay in sync.",
           "evidence": "Static reconciliation confirmed the feedback-reason key in the old path and absent in the new one. scripts/tests/check-ui.ts proves node identity at runtime when hosted browser verification passes.",
