@@ -86,7 +86,7 @@ function relativeTime(iso: string | null, locale: 'en' | 'te' | 'hi'): string | 
 function JobFeedback({
   jobId,
   csrf,
-  reason: initialReason,
+  reason: savedReason,
   onSaved,
 }: {
   jobId: string;
@@ -96,7 +96,8 @@ function JobFeedback({
 }) {
   const locale = useInterfaceLocale();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
-  const [reason, setReason] = useState<JobFeedbackReason | ''>(initialReason ?? '');
+  const [draftReason, setDraftReason] = useState<JobFeedbackReason | '' | null>(null);
+  const reason = draftReason ?? savedReason ?? '';
   const feedback = useMutation({
     mutationFn: (nextReason: JobFeedbackReason) =>
       apiParsed(`/search-jobs/${jobId}/feedback`, parseJobFeedback, {
@@ -106,12 +107,13 @@ function JobFeedback({
       }),
     onSuccess: (result) => {
       onSaved(result.reason);
+      setDraftReason(null);
     },
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (reason) feedback.mutate(reason);
+    if (reason && reason !== savedReason && !feedback.isPending) feedback.mutate(reason);
   }
 
   return (
@@ -120,7 +122,11 @@ function JobFeedback({
         <span>{t('reportPostingIssue')}</span>
         <select
           value={reason}
-          onChange={(event) => setReason(event.target.value as JobFeedbackReason | '')}
+          onChange={(event) => {
+            feedback.reset();
+            const next = event.target.value as JobFeedbackReason | '';
+            setDraftReason(next === (savedReason ?? '') ? null : next);
+          }}
           disabled={feedback.isPending}
         >
           <option value="">{t('chooseFeedbackReason')}</option>
@@ -131,15 +137,19 @@ function JobFeedback({
           ))}
         </select>
       </label>
-      <button type="submit" disabled={!reason || feedback.isPending || reason === initialReason}>
+      <button type="submit" disabled={!reason || feedback.isPending || reason === savedReason}>
         {feedback.isPending
           ? t('savingFeedback')
-          : initialReason
+          : savedReason
             ? t('updateFeedback')
             : t('sendFeedback')}
       </button>
       {feedback.error && <p role="alert">{t('feedbackSaveError')}</p>}
-      {initialReason && !feedback.error && <p role="status">{t('feedbackRecorded')}</p>}
+      <p role="status" aria-atomic="true">
+        {savedReason && draftReason === null && !feedback.isPending && !feedback.error
+          ? t('feedbackRecorded')
+          : ''}
+      </p>
     </form>
   );
 }
@@ -768,7 +778,6 @@ function JobSearchWorkspace() {
                         {data.description || t('jobDescriptionUnavailable')}
                       </p>
                       <JobFeedback
-                        key={`${id}:${feedbackReason ?? 'none'}`}
                         jobId={id}
                         csrf={session.data?.csrf ?? ''}
                         reason={feedbackReason}

@@ -3574,6 +3574,14 @@ try {
         .waitFor();
       await page.getByText('Do Not Apply', { exact: true }).waitFor();
       const feedbackReason = scoredJobCard.getByLabel('Report a posting issue');
+      const feedbackForm = scoredJobCard.locator('form.job-feedback');
+      const feedbackStatus = feedbackForm.getByRole('status');
+      await feedbackForm.evaluate((element) => {
+        element.setAttribute('data-feedback-identity', 'before-save');
+      });
+      await feedbackStatus.evaluate((element) => {
+        element.setAttribute('data-feedback-status-identity', 'before-save');
+      });
       const priorFeedbackReason = resultBody.jobs[0].feedbackReason;
       const firstFeedbackReason =
         priorFeedbackReason === 'suspicious' ? 'irrelevant' : 'suspicious';
@@ -3598,6 +3606,12 @@ try {
         .getByRole('status')
         .filter({ hasText: 'Your feedback was recorded.' })
         .waitFor();
+      assert.equal(await feedbackForm.getAttribute('data-feedback-identity'), 'before-save');
+      assert.equal(
+        await feedbackStatus.getAttribute('data-feedback-status-identity'),
+        'before-save',
+      );
+      assert.equal(await feedbackReason.inputValue(), firstFeedbackReason);
       let feedbackRows = await database.pool.query(
         'SELECT owner_id, job_id, reason FROM job_feedback WHERE owner_id = $1 AND job_id = $2',
         [ownerId, resultBody.jobs[0].id],
@@ -3622,6 +3636,12 @@ try {
         .getByRole('status')
         .filter({ hasText: 'Your feedback was recorded.' })
         .waitFor();
+      assert.equal(await feedbackForm.getAttribute('data-feedback-identity'), 'before-save');
+      assert.equal(
+        await feedbackStatus.getAttribute('data-feedback-status-identity'),
+        'before-save',
+      );
+      assert.equal(await feedbackReason.inputValue(), secondFeedbackReason);
       feedbackRows = await database.pool.query(
         'SELECT owner_id, job_id, reason FROM job_feedback WHERE owner_id = $1 AND job_id = $2',
         [ownerId, resultBody.jobs[0].id],
