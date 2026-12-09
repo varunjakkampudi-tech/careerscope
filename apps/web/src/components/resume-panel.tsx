@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileText, LoaderCircle, RefreshCw, Trash2, Upload, X } from 'lucide-react';
-import { ApiError, apiJson, apiParsed } from '../lib/api';
+import { ApiError, apiJson, apiParsed, resumeUploadIntentHeaders } from '../lib/api';
 import {
   parseResumeDetail,
   parseResumeList,
@@ -54,7 +54,8 @@ export default function ResumePanel({
   const [targetRole, setTargetRole] = useState('');
   const [versionGroupId, setVersionGroupId] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
-  const [file, setFile] = useState<{ value: File; key: string } | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const uploadKeys = useRef(new Map<string, string>());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const resumes = useQuery({
@@ -142,6 +143,7 @@ export default function ResumePanel({
         headers: { 'x-csrf-token': csrf },
       }),
     onSuccess: () => {
+      uploadKeys.current.clear();
       setFile(null);
       if (input.current) input.current.value = '';
       setError('');
@@ -153,7 +155,7 @@ export default function ResumePanel({
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!file || pending) return;
-    if (file.value.size < 1 || file.value.size > 5 * 1024 * 1024) {
+    if (file.size < 1 || file.size > 5 * 1024 * 1024) {
       setError('Choose a PDF or DOCX file up to 5 MiB.');
       return;
     }
@@ -162,16 +164,15 @@ export default function ResumePanel({
     try {
       const result = await apiParsed('/resumes', parseResumeUpload, {
         method: 'POST',
-        body: file.value,
+        body: file,
         headers: {
           'content-type': 'application/octet-stream',
           'x-csrf-token': csrf,
-          'idempotency-key': file.key,
-          ...(targetRole.trim() ? { 'x-resume-target-role': targetRole.trim() } : {}),
-          ...(versionGroupId ? { 'x-resume-version-group': versionGroupId } : {}),
+          ...resumeUploadIntentHeaders(uploadKeys.current, targetRole, versionGroupId),
         },
       });
       setSelected(result.id);
+      uploadKeys.current.clear();
       setFile(null);
       setVersionGroupId('');
       if (input.current) input.current.value = '';
@@ -214,7 +215,8 @@ export default function ResumePanel({
                 disabled={pending}
                 onChange={(event) => {
                   const value = event.target.files?.[0];
-                  setFile(value ? { value, key: crypto.randomUUID() } : null);
+                  uploadKeys.current.clear();
+                  setFile(value ?? null);
                   setError('');
                 }}
               />

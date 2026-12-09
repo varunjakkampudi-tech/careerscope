@@ -6,6 +6,7 @@ import {
   apiParsed,
   isNotFound,
   offersDiscardAndReload,
+  resumeUploadIntentHeaders,
   SESSION_EXPIRED_EVENT,
 } from './api';
 import { parseAccountSessions, parseMarketingConsent, parseSession } from './api-schemas';
@@ -419,4 +420,23 @@ test('session parsers accept both real branches of GET /session', () => {
     owner,
   );
   assert.throws(() => parseSession({ authenticated: 'yes' }));
+});
+
+test('resume upload retry keys stay stable only for the same file and intent', () => {
+  const keys = new Map<string, string>();
+  let count = 0;
+  const key = () => 'key-' + ++count;
+  const first = resumeUploadIntentHeaders(keys, ' Developer ', '', key);
+  assert.deepEqual(first, { 'idempotency-key': 'key-1', 'x-resume-target-role': 'Developer' });
+  assert.deepEqual(resumeUploadIntentHeaders(keys, 'Developer', '', key), first);
+  assert.equal(resumeUploadIntentHeaders(keys, 'Designer', '', key)['idempotency-key'], 'key-2');
+  assert.deepEqual(resumeUploadIntentHeaders(keys, 'Developer', 'series-1', key), {
+    'idempotency-key': 'key-3',
+    'x-resume-target-role': 'Developer',
+    'x-resume-version-group': 'series-1',
+  });
+  assert.deepEqual(resumeUploadIntentHeaders(keys, 'Developer', '', key), first);
+  assert.deepEqual(resumeUploadIntentHeaders(keys, '  ', '', key), { 'idempotency-key': 'key-4' });
+  keys.clear();
+  assert.equal(resumeUploadIntentHeaders(keys, 'Developer', '', key)['idempotency-key'], 'key-5');
 });

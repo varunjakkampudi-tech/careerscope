@@ -1355,11 +1355,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Refreshes owner-local resume caches on upload, recovery, and cancellation; removes only target detail on deletion.",
-      "evidence": "Prior cache key missed the selected detail in a Windows QueryClient control; focused owner-isolation suite passes. Hosted exact review required.",
-      "reviewer": "Dot (CareerScope resume cache diff review)",
-      "sha256": "321916cc5b33d2714b4e3b95a3f987c33042625e6b27bd66261fe390dde940b8",
+      "observations": "Uses per-selected-file retry intent keys while preserving submission and cache reconciliation behavior.",
+      "evidence": "Windows red control reproduced a key collision on role edits; 15 browser API unit tests passed after correction. Hosted exact CI pending.",
+      "reviewer": "Dot (CareerScope resume retry intent diff review)",
+      "sha256": "2384902337b453ced959f93fc8ba981974b8a76bf77ab6a2b8ddf9a31afa363b",
       "history": [
+        {
+          "observations": "Refreshes owner-local resume caches on upload, recovery, and cancellation; removes only target detail on deletion.",
+          "evidence": "Prior cache key missed the selected detail in a Windows QueryClient control; focused owner-isolation suite passes. Hosted exact review required.",
+          "reviewer": "Dot (CareerScope resume cache diff review)",
+          "sha256": "321916cc5b33d2714b4e3b95a3f987c33042625e6b27bd66261fe390dde940b8"
+        },
         {
           "observations": "Reviewed version picker eligibility: latest parsed resume remains selectable after terminal failures/deletions; active uploads block continuation; label says which version continuation starts from. Reviewed the Stage 04 item 4.11 delta; no resume accuracy or completeness claim is made.",
           "evidence": "Stage 04 item 4.11 working branch; focused tests, typecheck, web lint, formatting, and production build run locally. Exact-head hosted CI and independent review remain pending.",
@@ -1488,10 +1494,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete API client test suite. It exercises supported and malformed conflicts, safe fixed messages, retry eligibility, 404 handling, OTP outages, one-time and concurrent session refresh, unread response cancellation, schema rejection and both session branches. Fetch/window globals are restored in test cleanup.\nDec 7 recovery sign-in refresh: Mocked recovery verification 401 asserts approved invalid-code message and zero refresh/expiry handling, restoring fetch and window globals.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.\nThe focused regression failed on unchanged client code; all 14 API-client tests passed with the correction.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "08cc785f9df979c939fb2196a358177be60076578944fb25ac8b1fb17a53410e"
+      "observations": "Covers same intent, altered role or version group, return to a prior intent, general upload and new file selection.",
+      "evidence": "Windows red control reproduced a key collision on role edits; 15 browser API unit tests passed after correction. Hosted exact CI pending.",
+      "reviewer": "Dot (CareerScope resume retry intent diff review)",
+      "sha256": "eabde77285cf337cd4b95dfa11daf1b0c49f26ae96232178106723566f34e3da",
+      "history": [
+        {
+          "observations": "Read the complete API client test suite. It exercises supported and malformed conflicts, safe fixed messages, retry eligibility, 404 handling, OTP outages, one-time and concurrent session refresh, unread response cancellation, schema rejection and both session branches. Fetch/window globals are restored in test cleanup.\nDec 7 recovery sign-in refresh: Mocked recovery verification 401 asserts approved invalid-code message and zero refresh/expiry handling, restoring fetch and window globals.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.\nThe focused regression failed on unchanged client code; all 14 API-client tests passed with the correction.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "08cc785f9df979c939fb2196a358177be60076578944fb25ac8b1fb17a53410e"
+        }
+      ]
     },
     {
       "path": "apps/web/src/lib/api.ts",
@@ -1500,10 +1514,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete API client. Requests are same-origin, no-store, time limited, CSRF-protected on mutations, and perform one shared refresh attempt on eligible 401s. Response bodies are parsed as unknown; server error text is not surfaced, with conflict codes allowlisted. Error response streams are canceled when unused.\nDec 7 recovery sign-in refresh: Recovery verification 401 follows the safe invalid-code path without treating a signed-out recovery form as an expired session.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.\nReviewed current diff against the original recovery coverage in PR #114; focused client tests run separately.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "648011511e59e95c9705b6609e83b470eb4a0a9d48f3764aeae2ff9b30b4c870"
+      "observations": "Builds resume upload headers with retry keys scoped to exact normalized metadata per selected file.",
+      "evidence": "Windows red control reproduced a key collision on role edits; 15 browser API unit tests passed after correction. Hosted exact CI pending.",
+      "reviewer": "Dot (CareerScope resume retry intent diff review)",
+      "sha256": "0df5bc213051d54792349fc2996dfcc46523f1154b7c35a13533ca1e0a59e690",
+      "history": [
+        {
+          "observations": "Read the complete API client. Requests are same-origin, no-store, time limited, CSRF-protected on mutations, and perform one shared refresh attempt on eligible 401s. Response bodies are parsed as unknown; server error text is not surfaced, with conflict codes allowlisted. Error response streams are canceled when unused.\nDec 7 recovery sign-in refresh: Recovery verification 401 follows the safe invalid-code path without treating a signed-out recovery form as an expired session.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.\nReviewed current diff against the original recovery coverage in PR #114; focused client tests run separately.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "648011511e59e95c9705b6609e83b470eb4a0a9d48f3764aeae2ff9b30b4c870"
+        }
+      ]
     },
     {
       "path": "apps/web/src/lib/dashboard-state.test.ts",
