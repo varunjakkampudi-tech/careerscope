@@ -4,6 +4,8 @@ Deployment is: build an archive **from a committed revision**, ship it, build
 images labelled with that revision, bring the stack up, then prove that every
 answer to "what is deployed" agrees.
 
+Before considering a release, consult the [production release evidence checklist](RELEASE-READINESS.md). It is an evidence index, not deployment authorization.
+
 Never deploy from a dirty working tree. Never `scp` a hand-edited file onto the
 host — provenance checking exists because that has happened.
 
