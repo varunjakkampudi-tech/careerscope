@@ -2905,7 +2905,11 @@ try {
             JSON.stringify({
               format: 'docx',
               text: 'Synthetic candidate resume with React and TypeScript experience.',
-              derived: { techStack: ['React'], yearsOfExperience: null },
+              derived: {
+                email: 'parsed-only@example.test',
+                techStack: ['React'],
+                yearsOfExperience: null,
+              },
             }),
           ],
         );
@@ -3033,7 +3037,25 @@ try {
             fullPage: true,
           });
       }
-      await page.getByRole('button', { name: 'Review profile draft', exact: true }).click();
+      const profileEmail = page.locator('input[name="email"]');
+      const emailBeforeReview = await profileEmail.inputValue();
+      assert.notEqual(emailBeforeReview, 'parsed-only@example.test');
+      const checkedDraftFields = page.getByRole('group', {
+        name: 'Choose extracted fields for your profile draft',
+      });
+      const emailProposal = checkedDraftFields.getByRole('checkbox', { name: /^Email:/ });
+      const skillProposal = checkedDraftFields.getByRole('checkbox', { name: /^Skills:/ });
+      assert.equal(await emailProposal.isChecked(), true);
+      await emailProposal.uncheck();
+      await skillProposal.uncheck();
+      const openResumeDraft = page.getByRole('button', {
+        name: 'Review profile draft',
+        exact: true,
+      });
+      assert.equal(await openResumeDraft.isDisabled(), true);
+      await skillProposal.check();
+      await openResumeDraft.click();
+      assert.equal(await profileEmail.inputValue(), emailBeforeReview);
       assert.match(await page.locator('textarea[name="techStack"]').inputValue(), /React/);
       const firstVersionButton = versionButtons[0]!;
       await firstVersionButton.click();
@@ -3042,6 +3064,11 @@ try {
         .getByRole('status')
         .filter({ hasText: 'Resume ready for review.' })
         .waitFor({ timeout: 45000 });
+      assert.equal(
+        await emailProposal.isChecked(),
+        true,
+        'switching resumes resets opt-out choices',
+      );
       for (const versionNumber of [2]) {
         const versionRow = page
           .locator('.resume-list li')

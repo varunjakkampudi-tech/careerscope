@@ -1385,10 +1385,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete resume upload styles. Native file input and picker button have adequate target size and themed borders/backgrounds.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "eedde3ee29ee997abbb1d5e9dcb9772f0a6effafa3f4b1b4fc442cec6017177a"
+      "observations": "Responsive, wrapping field choices use native labels and fieldset semantics, with long extracted text broken instead of overflowing.",
+      "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
+      "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
+      "sha256": "c8308e07db522bcfca7649684f7da9f7b0ae9c014c051d7e9ad852330dac3c4c",
+      "history": [
+        {
+          "observations": "Read the complete resume upload styles. Native file input and picker button have adequate target size and themed borders/backgrounds.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "eedde3ee29ee997abbb1d5e9dcb9772f0a6effafa3f4b1b4fc442cec6017177a"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/resume-panel.tsx",
@@ -1397,16 +1405,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": [
-        "A successful deletion now clears review selection only when the current selection is the deleted resume. The existing exact, owner-scoped cache removal is unchanged."
-      ],
-      "evidence": [
-        "scripts/tests/check-ui.ts",
-        "Windows Node source callback check: unrelated deletion previously erased selection; three direct state assertions passed after correction. Browser acceptance is separately exercised by hosted CI."
-      ],
-      "reviewer": "Dot (CareerScope resume selection after deletion diff review)",
-      "sha256": "c20f96edad89be8adbbe26016b5560ab85828debfc350d56ac1b34ef90262340",
+      "observations": "Per-field source review copies only selected values to the existing editable profile draft. Saved profile and raw parsed data are not changed by opening the draft.",
+      "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
+      "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
+      "sha256": "7ca8ab85b337915946573104fc7e337fbf863b328ec4b7b2af34f42fd06a497e",
       "history": [
+        {
+          "observations": [
+            "A successful deletion now clears review selection only when the current selection is the deleted resume. The existing exact, owner-scoped cache removal is unchanged."
+          ],
+          "evidence": [
+            "scripts/tests/check-ui.ts",
+            "Windows Node source callback check: unrelated deletion previously erased selection; three direct state assertions passed after correction. Browser acceptance is separately exercised by hosted CI."
+          ],
+          "reviewer": "Dot (CareerScope resume selection after deletion diff review)",
+          "sha256": "c20f96edad89be8adbbe26016b5560ab85828debfc350d56ac1b34ef90262340"
+        },
         {
           "observations": "Uses per-selected-file retry intent keys while preserving submission and cache reconciliation behavior.",
           "evidence": "Windows red control reproduced a key collision on role edits; 15 browser API unit tests passed after correction. Hosted exact CI pending.",
@@ -8648,11 +8662,17 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Synthetic candidate discovery tests assert no rerun action for unauthorized historical sources; approved rerun must start a distinct run with the same input and latest profile revision, leaving the original status unchanged.",
-      "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
-      "reviewer": "Dot (CareerScope current-profile new search diff review)",
-      "sha256": "e6dcf1c253cfbdb90b48a67dccc4acfe05452a614094e7dca60c9a3a6e7c2858",
+      "observations": "The synthetic browser review selects parsed skills while skipping a distinct parsed email, checks disabled state with no selection, and checks a different resume resets choices.",
+      "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
+      "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
+      "sha256": "b8bd0e1ae5e5e9c2f24a51f594b8aeee787e98d4c3ddc51756d78bbaf77cf03c",
       "history": [
+        {
+          "observations": "Synthetic candidate discovery tests assert no rerun action for unauthorized historical sources; approved rerun must start a distinct run with the same input and latest profile revision, leaving the original status unchanged.",
+          "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
+          "reviewer": "Dot (CareerScope current-profile new search diff review)",
+          "sha256": "e6dcf1c253cfbdb90b48a67dccc4acfe05452a614094e7dca60c9a3a6e7c2858"
+        },
         {
           "observations": "Browser assertions verify the same feedback form and status nodes survive an initial save and an update, while selection and persisted feedback stay in sync.",
           "evidence": "Static reconciliation confirmed the feedback-reason key in the old path and absent in the new one. scripts/tests/check-ui.ts proves node identity at runtime when hosted browser verification passes.",
