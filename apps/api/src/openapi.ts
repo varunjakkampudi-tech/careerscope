@@ -1062,7 +1062,16 @@ function contracts(options: {
             id: uuid,
             data: job,
             feedbackReason: nullable(text({ enum: [...jobFeedbackReasons] })),
-            observation: nullable(object({ firstSeenAt: timestamp, lastSeenAt: timestamp })),
+            observation: nullable(
+              object(
+                {
+                  firstSeenAt: timestamp,
+                  lastSeenAt: timestamp,
+                  claimedDateAdvances: integer({ minimum: 0 }),
+                },
+                ['firstSeenAt', 'lastSeenAt'],
+              ),
+            ),
           }),
         ),
         events: array(object({ cursor, type: text(), createdAt: timestamp })),
