@@ -1601,11 +1601,17 @@
           "remediation": "Expose the Applied transition from saved leads and permit tags when the record is saved or archived before the transition; retain the restriction on tag edits after entering application statuses."
         }
       ],
-      "observations": "Disabled speculative Next.js route prefetch for the empty Saved Jobs action; the other dashboard job links use the same policy.",
-      "evidence": "Stage 01 item 1.04 exact-head CI follow-up on 2026-11-19; Firefox CI exposed a pending /jobs RSC prefetch across route changes.",
-      "reviewer": "Codex (Stage 01 item 1.04 CI follow-up)",
-      "sha256": "343ed69ab39a19024b66b341ae0887216703b97b858bfe104b928bed19113ec0",
+      "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
+      "evidence": "Synthetic browser fixture records an outcome on its owned lead without invoking a liveness job; reloaded DOM time must match the precise durable check timestamp, and the posting link stays unchanged. Exact hosted browser acceptance outstanding.",
+      "reviewer": "Dot (CareerScope Stage 6.06 saved link evidence UI)",
+      "sha256": "c618d5cb1a9a4a298aa4ca5732044b9eac052f4e2516ec7def58d597a1fd5984",
       "history": [
+        {
+          "observations": "Disabled speculative Next.js route prefetch for the empty Saved Jobs action; the other dashboard job links use the same policy.",
+          "evidence": "Stage 01 item 1.04 exact-head CI follow-up on 2026-11-19; Firefox CI exposed a pending /jobs RSC prefetch across route changes.",
+          "reviewer": "Codex (Stage 01 item 1.04 CI follow-up)",
+          "sha256": "343ed69ab39a19024b66b341ae0887216703b97b858bfe104b928bed19113ec0"
+        },
         {
           "observations": "Read the complete saved-lead editor and save controls. Lead and history queries are owner-scoped; API mutations use CSRF and revision numbers; external links use safe target attributes; application evidence is explicitly candidate-reported. Found and fixed a data-loss path where status changes or evidence recording could omit unsaved tag edits; these mutations now include changed tags and confirmations disclose saving tags. Typecheck and package-scoped ESLint pass. Added a UI regression assertion for preserving tags when setting application evidence; the UI file now type-checks with the project test suite. Fixed S1-F072: the saved lead editor now offers Applied, and the core update policy keys tag-edit permission to the current saved/archived status. Full Chromium, Firefox, and WebKit UI acceptance passed.",
           "evidence": "Full scripts/tests/check-ui.ts production acceptance on 2026-11-06 passed under Chromium, Firefox, and WebKit.",
@@ -8840,11 +8846,23 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Scoped retry preserves a real dirty profile draft after the selected resume detail fails; the following separate draft copy still requires the normal replace confirmation.",
-      "evidence": "Hosted 48316636624 reached browser final check after actual HTTP 503 retry and draft preservation passed, but failed on intentionally emitted resource diagnostics. Permanent test exercises schema-rejected synthetic 200 followed by real success, all browser runtime guard behavior unchanged.",
-      "reviewer": "Dot (CareerScope resume detail outage recovery review)",
-      "sha256": "280d6d2213a4fc5b61330c5deb983d582334dd03bd797ca6a15730301f9079ba",
+      "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
+      "evidence": "Exact hosted 48354456328 reached the new post-reload link assertion and correctly found both existing desktop posting anchors, after confirming durable status timestamp. Regression now checks every matching anchor has the same expected URL, including zero/wrong URL rejection.",
+      "reviewer": "Dot (CareerScope Stage 6.06 saved link evidence UI)",
+      "sha256": "2474b371c57ab70bb1f1549c1fbd06205cf1497da83da08ec8de80ce2fd213e8",
       "history": [
+        {
+          "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
+          "evidence": "Synthetic browser fixture records an outcome on its owned lead without invoking a liveness job; reloaded DOM time must match the precise durable check timestamp, and the posting link stays unchanged. Exact hosted browser acceptance outstanding.",
+          "reviewer": "Dot (CareerScope Stage 6.06 saved link evidence UI)",
+          "sha256": "fdf1c0d5abb4d7c665d4da787ae697cdb27f2e3a0870b8cb7a3933b44fd4f8f4"
+        },
+        {
+          "observations": "Scoped retry preserves a real dirty profile draft after the selected resume detail fails; the following separate draft copy still requires the normal replace confirmation.",
+          "evidence": "Hosted 48316636624 reached browser final check after actual HTTP 503 retry and draft preservation passed, but failed on intentionally emitted resource diagnostics. Permanent test exercises schema-rejected synthetic 200 followed by real success, all browser runtime guard behavior unchanged.",
+          "reviewer": "Dot (CareerScope resume detail outage recovery review)",
+          "sha256": "280d6d2213a4fc5b61330c5deb983d582334dd03bd797ca6a15730301f9079ba"
+        },
         {
           "observations": "Scoped retry preserves a real dirty profile draft after the selected resume detail fails; the following separate draft copy still requires the normal replace confirmation.",
           "evidence": "Hosted 48311810171 reached the downstream copy assertion; the original correction changed draft dirty state. The browser test now explicitly accepts and checks the legitimate confirmation before verifying skill copy; exact fresh hosted result pending.",

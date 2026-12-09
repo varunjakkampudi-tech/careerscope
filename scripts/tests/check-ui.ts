@@ -4434,6 +4434,30 @@ try {
       const leadRepository = new LeadRepository(database);
       const linkedLead = await leadRepository.get(ownerId, leadId);
       assert.equal(linkedLead?.status, 'saved');
+      const leadJobDetails = leadDetails.getByRole('region', { name: 'Job details' });
+      await leadJobDetails.getByText('Not checked', { exact: true }).waitFor();
+      // Seed only this synthetic saved lead; no liveness worker or external link is used for this check.
+      await leadRepository.recordLivenessCheck(ownerId, leadId, 'stale');
+      const seededCheckedAt = (await leadRepository.get(ownerId, leadId))?.livenessCheckedAt;
+      assert.ok(seededCheckedAt);
+      await page.reload();
+      await page.waitForURL(`${origin}/saved?lead=${leadId}`);
+      await leadJobDetails
+        .getByText('Application URL returned not found at the last check.', { exact: false })
+        .waitFor();
+      const checkedAt = await leadJobDetails.locator('time').getAttribute('datetime');
+      assert.equal(checkedAt, seededCheckedAt.toISOString());
+      assert.deepEqual(
+        [
+          ...new Set(
+            await leadDetails
+              .getByRole('link', { name: 'Open job posting' })
+              .evaluateAll((links) => links.map((link) => link.getAttribute('href'))),
+          ),
+        ],
+        ['https://himalayas.app/jobs/synthetic'],
+        `${engine}: a historical link observation must not hide or change the posting link`,
+      );
       const postingUrl = 'https://himalayas.app/jobs/synthetic';
       const interceptPosting = (route: import('playwright').Route) =>
         route.fulfill({
