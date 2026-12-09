@@ -3209,11 +3209,22 @@ try {
         .getByRole('status')
         .filter({ hasText: 'Resume ready for review.' })
         .waitFor({ timeout: 45000 });
+      // Version 1 is worker-parsed from a DOCX without an email address.
+      await skillProposal.waitFor({ state: 'visible' });
+      assert.equal(await emailProposal.count(), 0, 'version 1 has no extracted email');
+      const secondVersionButton = versionButtons[1]!;
+      await secondVersionButton.click();
+      assert.equal(await secondVersionButton.getAttribute('aria-pressed'), 'true');
+      await emailProposal.waitFor({ state: 'visible' });
       assert.equal(
         await emailProposal.isChecked(),
         true,
-        'switching resumes resets opt-out choices',
+        'reselecting version 2 resets its prior email opt-out',
       );
+      await firstVersionButton.click();
+      assert.equal(await firstVersionButton.getAttribute('aria-pressed'), 'true');
+      await skillProposal.waitFor({ state: 'visible' });
+      assert.equal(await emailProposal.count(), 0, 'correction must start from version 1');
       const correctionDialog = page.waitForEvent('dialog');
       const openCorrection = page
         .getByRole('button', { name: 'Correct extracted fields', exact: true })
