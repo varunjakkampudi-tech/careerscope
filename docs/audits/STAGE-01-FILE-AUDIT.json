@@ -7155,11 +7155,23 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 74 focused normalization tests, including explicit employment-type and disjoint-experience conflicts, compatible-subset preservation, and input-order determinism.\nDec 7 provider URL validation refresh: Verified ordinary malformed/missing fixtures fail at the normalizer instead of later collection, valid output parses against canonical schema, and credential-bearing synthetic fixture values are discarded.",
-      "evidence": "Node 24 Docker: normalize.test.ts 74/74; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.",
-      "reviewer": "Codex (CareerScope owner item 5.09 review)",
-      "sha256": "06badc3aaac67bc8089323bde5d7f228aa712c279c0619ac7e479cf80cd153ee",
+      "observations": "Within one collection, same provider, source ID, and full URL may reconcile title/location revisions without merging conflicting employers, employment type, or experience requirements. Equal timestamps establish no recency. No cross-run identity migration.",
+      "evidence": "Exact hosted 48317578723 Services/integration/browser and image passed; Quality found the employment test fixture used an invalid enum member. Corrected it to the production fulltime enum; fresh exact hosted evidence pending.",
+      "reviewer": "Dot (CareerScope Stage 6.05 exact source revision)",
+      "sha256": "85c20e61b38b13f705e2f49fccd391ccc3b14509eacfe9c5176248410906518b",
       "history": [
+        {
+          "observations": "Within one collection, same provider, source ID, and full URL may reconcile title/location revisions without merging conflicting employers, employment type, or experience requirements. Equal timestamps establish no recency. No cross-run identity migration.",
+          "evidence": "Local Windows normalization suite reproduced duplicates before this change and passed all 82 tests afterward, including incompatible roles and employer reuse, compatible cross-source salary and same-time tie preference. No live provider used.",
+          "reviewer": "Dot (CareerScope Stage 6.05 exact source revision)",
+          "sha256": "391abf9b8e67b356f3786e83b484ba83a642678535305e09d4db4ca9b95e2f80"
+        },
+        {
+          "observations": "Reviewed 74 focused normalization tests, including explicit employment-type and disjoint-experience conflicts, compatible-subset preservation, and input-order determinism.\nDec 7 provider URL validation refresh: Verified ordinary malformed/missing fixtures fail at the normalizer instead of later collection, valid output parses against canonical schema, and credential-bearing synthetic fixture values are discarded.",
+          "evidence": "Node 24 Docker: normalize.test.ts 74/74; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.",
+          "reviewer": "Codex (CareerScope owner item 5.09 review)",
+          "sha256": "06badc3aaac67bc8089323bde5d7f228aa712c279c0619ac7e479cf80cd153ee"
+        },
         {
           "observations": "Reviewed current file content for salary, location and experience normalization scope. No unrelated checklist item was marked verified; owner item 5.10 remains partial pending representative provider-output coverage, exact-head Node 24 CI and independent acceptance.",
           "evidence": "Content reviewed for owner item 5.10 on codex/stage05-item510-salary-location-normalization; behavior and remaining acceptance gaps recorded in docs/PROGRESS.md and docs/GAP-MATRIX.md.",
@@ -7195,11 +7207,17 @@
           "remediation": "Annual figures outside (0, 1e10] are left null (plausibleAnnual); normalize.test.ts regression tests."
         }
       ],
-      "observations": "Reviewed deterministic compatible-subset partitioning, preserving compatible merges while splitting explicit employment-type and disjoint-experience conflicts; source-ID collision behavior remains conservative.\nDec 7 provider URL validation refresh: Validated provider source URL before normalizing other fields, removed raw string fallback, and made application fallback use the accepted source safely. This performs no network resolution.",
-      "evidence": "Node 24 Docker: normalize.test.ts 74/74; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.",
-      "reviewer": "Codex (CareerScope owner item 5.09 review)",
-      "sha256": "588477ebe0dd62e7a5e11373ee907a935d6849edf6b90f9c6a1103b261cf8990",
+      "observations": "Within one collection, same provider, source ID, and full URL may reconcile title/location revisions without merging conflicting employers, employment type, or experience requirements. Equal timestamps establish no recency. No cross-run identity migration.",
+      "evidence": "Local Windows normalization suite reproduced duplicates before this change and passed all 82 tests afterward, including incompatible roles and employer reuse, compatible cross-source salary and same-time tie preference. No live provider used.",
+      "reviewer": "Dot (CareerScope Stage 6.05 exact source revision)",
+      "sha256": "bb72e23c46eb005e892a28383b08314c2f6cf531a8ac69eff423c0243c65ba57",
       "history": [
+        {
+          "observations": "Reviewed deterministic compatible-subset partitioning, preserving compatible merges while splitting explicit employment-type and disjoint-experience conflicts; source-ID collision behavior remains conservative.\nDec 7 provider URL validation refresh: Validated provider source URL before normalizing other fields, removed raw string fallback, and made application fallback use the accepted source safely. This performs no network resolution.",
+          "evidence": "Node 24 Docker: normalize.test.ts 74/74; providers TypeScript build passed; targeted ESLint and Prettier checks passed. Exact-head CI and independent review for this change remain pending.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.",
+          "reviewer": "Codex (CareerScope owner item 5.09 review)",
+          "sha256": "588477ebe0dd62e7a5e11373ee907a935d6849edf6b90f9c6a1103b261cf8990"
+        },
         {
           "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
           "sha256": "b35ffcb84ad634cd217a1fc8dbf16bb9622830cf6022eabe526b1d29806741a7",

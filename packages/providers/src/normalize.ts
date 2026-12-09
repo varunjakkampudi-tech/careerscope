@@ -378,7 +378,7 @@ export function normalizeUrl(input: string | undefined | null): string | null {
  */
 export function dedupeJobs(jobs: readonly Job[]): Job[] {
   const groups = new Map<string, Job[]>();
-  for (const job of jobs) {
+  for (const job of collapseExactSourceRevisions(jobs)) {
     const list = groups.get(job.fingerprint);
     if (list) list.push(job);
     else groups.set(job.fingerprint, [job]);
@@ -386,6 +386,52 @@ export function dedupeJobs(jobs: readonly Job[]): Job[] {
   const result: Job[] = [];
   for (const group of groups.values()) result.push(...resolveFingerprintGroup(group));
   return result;
+}
+
+// Repeated observations of the very same source record may have different titles or
+// locations. Require its full source URL as well as its provider-local ID so an ID
+// reused by another tenant does not collapse distinct postings.
+function collapseExactSourceRevisions(jobs: readonly Job[]): Job[] {
+  const revisions = new Map<string, Job[]>();
+  const remaining: Job[] = [];
+  for (const job of jobs) {
+    if (!job.sourceJobId.trim()) {
+      remaining.push(job);
+      continue;
+    }
+    const key = JSON.stringify([job.source, job.sourceJobId, job.sourceUrl]);
+    const matches = revisions.get(key);
+    if (matches) matches.push(job);
+    else revisions.set(key, [job]);
+  }
+  for (const matches of revisions.values()) {
+    if (
+      new Set(matches.map((job) => job.fingerprint)).size === 1 ||
+      new Set(matches.map((job) => job.company.id)).size > 1 ||
+      hasConflictingRoleDetails(matches)
+    ) {
+      remaining.push(...matches);
+      continue;
+    }
+    // Same-time records do not establish which title is current. Prefer the richer
+    // observation, then use a stable content tie-break, never arrival order.
+    const [latest, ...other] = [...matches].sort(
+      (a, b) =>
+        b.lastSeenAt.localeCompare(a.lastSeenAt) ||
+        richness(b) - richness(a) ||
+        a.fingerprint.localeCompare(b.fingerprint) ||
+        JSON.stringify(a).localeCompare(JSON.stringify(b)),
+    );
+    if (!latest) continue;
+    remaining.push({
+      ...latest,
+      firstSeenAt: other.reduce(
+        (first, job) => earlier(first, job.firstSeenAt),
+        latest.firstSeenAt,
+      ),
+    });
+  }
+  return remaining;
 }
 
 /**
