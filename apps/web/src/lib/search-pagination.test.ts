@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { paginateSearchResults, SEARCH_RESULTS_PER_PAGE } from './search-pagination.js';
+import {
+  normalizeSearchResultFilter,
+  paginateSearchResults,
+  SEARCH_RESULTS_PER_PAGE,
+} from './search-pagination.js';
 
 test('search results are divided into stable bounded pages', () => {
   const values = Array.from({ length: 45 }, (_, index) => index + 1);
@@ -61,4 +65,15 @@ test('non-finite requested pages safely fall back to the first page', () => {
       lastItem: 3,
     });
   }
+});
+
+test('search filtering ignores pasted whitespace and Unicode canonical form differences', () => {
+  assert.equal(normalizeSearchResultFilter('  CAFÉ\u00a0\tEngineer  '), 'café engineer');
+  assert.equal(normalizeSearchResultFilter('Cafe\u0301 Engineer'), 'café engineer');
+  assert.equal(normalizeSearchResultFilter(' \t\u00a0'), '');
+});
+
+test('search filtering retains punctuation and distinct non-Latin characters', () => {
+  assert.equal(normalizeSearchResultFilter(' C++   హైదరాబాద్ '), 'c++ హైదరాబాద్');
+  assert.notEqual(normalizeSearchResultFilter('cafe'), normalizeSearchResultFilter('café'));
 });

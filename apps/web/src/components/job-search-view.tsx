@@ -35,7 +35,7 @@ import {
   type SearchDetail,
 } from '@/lib/api-schemas';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
-import { paginateSearchResults } from '@/lib/search-pagination';
+import { normalizeSearchResultFilter, paginateSearchResults } from '@/lib/search-pagination';
 import { ownerKey, useSession } from '@/lib/session';
 import { SaveJob } from '@/components/saved-leads';
 import MatchEvidence from '@/components/match-evidence';
@@ -314,7 +314,7 @@ function JobSearchWorkspace() {
       });
   }
 
-  const filtered = filter.toLowerCase();
+  const filtered = normalizeSearchResultFilter(filter);
   const availableSources = new Set(
     sourceCatalog.data?.items.filter((source) => source.available).map((source) => source.id) ?? [],
   );
@@ -327,7 +327,9 @@ function JobSearchWorkspace() {
   );
   const jobs = (
     detail.data?.jobs.filter(({ data }) =>
-      `${data.title} ${data.company} ${data.location}`.toLowerCase().includes(filtered),
+      normalizeSearchResultFilter(`${data.title} ${data.company} ${data.location}`).includes(
+        filtered,
+      ),
     ) ?? []
   ).sort((a, b) => (b.data.match?.score ?? -1) - (a.data.match?.score ?? -1));
   const resultPageWindow = paginateSearchResults(jobs, resultPage);
