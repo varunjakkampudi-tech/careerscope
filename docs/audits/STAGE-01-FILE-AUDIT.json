@@ -4993,6 +4993,18 @@
       "sha256": "d35552c187eb6dc3a885ee028bc960803ac1fbf015a1de240f8871b8fa03d216"
     },
     {
+      "path": "migrations/0007_six_source_search_outcomes.sql",
+      "category": "database-migration",
+      "reviewMethod": "content-read-and-diff-review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Additive migration replaces the old five-entry check with six, retaining the nonempty JSON array and 2048-byte cap; no historical SQL was edited.",
+      "evidence": "PostgreSQL 17 disposable Windows container: prior bound rejected six with 23514; all nine migration integration tests and Drizzle verification passed after widening.",
+      "reviewer": "Dot (CareerScope six-source outcome constraint diff review)",
+      "sha256": "f7fe4686a2d125855309c5d0c55d0a11747bb1851d368159f11245064e8598e6"
+    },
+    {
       "path": "migrations/meta/0000_snapshot.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "classification-only",
@@ -5073,16 +5085,34 @@
       "evidence": ""
     },
     {
+      "path": "migrations/meta/0007_snapshot.json",
+      "category": "generated-lockfile-or-snapshot",
+      "reviewMethod": "classification-only",
+      "state": "not-applicable-source",
+      "concerns": [],
+      "findings": [],
+      "observations": "Generated Drizzle snapshot for migration 0007. Schema integrity is checked by migration tests.",
+      "evidence": ""
+    },
+    {
       "path": "migrations/meta/_journal.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "content-read-and-diff-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed generated migration journal entry for resume version group counters.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
-      "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
-      "sha256": "f12ac6eb8e1e812a5f8891939117bfa46de80d7ddc90f2a92584511a41f3e855"
+      "observations": "Generated journal appends migration 0007 while preserving all existing migrations.",
+      "evidence": "PostgreSQL 17 disposable Windows container: prior bound rejected six with 23514; all nine migration integration tests and Drizzle verification passed after widening.",
+      "reviewer": "Dot (CareerScope six-source outcome constraint diff review)",
+      "sha256": "bf6815ff7d9298452eaad25ce1585e8bfaf13a8b941669739a8ae65ed9aee23c",
+      "history": [
+        {
+          "observations": "Reviewed generated migration journal entry for resume version group counters.",
+          "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
+          "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
+          "sha256": "f12ac6eb8e1e812a5f8891939117bfa46de80d7ddc90f2a92584511a41f3e855"
+        }
+      ]
     },
     {
       "path": "package-lock.json",
@@ -6079,10 +6109,18 @@
           "remediation": "Add a lower-case check in a migration after verifying existing data. Recorded for the next migration window; no migration is added in Stage 01 to avoid rewriting applied data."
         }
       ],
-      "observations": "Reviewed resume version group table, owner composite primary key, role constraint and next-number check.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
-      "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
-      "sha256": "25d91936158d9f95f3e6d5827fb1be9a00a18e103b813ebea15e07dbe8f3208e"
+      "observations": "Search outcomes now permit up to six entries, matching application validation, while leaving the array and byte constraints unchanged.",
+      "evidence": "PostgreSQL 17 disposable Windows container: prior bound rejected six with 23514; all nine migration integration tests and Drizzle verification passed after widening.",
+      "reviewer": "Dot (CareerScope six-source outcome constraint diff review)",
+      "sha256": "a63887e11b4467d39454bbe55fe0ceab3839d7e3259b5e7c38e3f65d16173658",
+      "history": [
+        {
+          "observations": "Reviewed resume version group table, owner composite primary key, role constraint and next-number check.",
+          "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
+          "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
+          "sha256": "25d91936158d9f95f3e6d5827fb1be9a00a18e103b813ebea15e07dbe8f3208e"
+        }
+      ]
     },
     {
       "path": "packages/core/src/sensitive-data.integration.test.ts",
@@ -8905,10 +8943,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed migration counter backfill regression against pre-0006 version rows.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
-      "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
-      "sha256": "5775d5e853949728fa129bdbc67219209fe9a9d0eab2e7ffe369b8edd89ca65e"
+      "observations": "The PostgreSQL test uses a synthetic search run to assert persistence of six entries and a constraint failure for seven.",
+      "evidence": "PostgreSQL 17 disposable Windows container: prior bound rejected six with 23514; all nine migration integration tests and Drizzle verification passed after widening.",
+      "reviewer": "Dot (CareerScope six-source outcome constraint diff review)",
+      "sha256": "d32809caa01897c9cf127af2f1fddfff9d286ee3ca3e5136e4884efc66c73433",
+      "history": [
+        {
+          "observations": "Reviewed migration counter backfill regression against pre-0006 version rows.",
+          "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
+          "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
+          "sha256": "5775d5e853949728fa129bdbc67219209fe9a9d0eab2e7ffe369b8edd89ca65e"
+        }
+      ]
     },
     {
       "path": "tests/integration/query-budget.integration.test.ts",
