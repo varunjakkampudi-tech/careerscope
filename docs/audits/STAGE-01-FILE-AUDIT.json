@@ -577,11 +577,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Restored the full append-only item 4.10 API deletion review sequence from current dev into the synchronized audit manifest; preserved all four original records and their evidence/hash references.\nDec 7 resume deletion concurrency evidence: Observed the second of two synthetic owner deletion requests waiting on PostgreSQL, asserted metadata remained until storage completion, and verified one exact-version removal and two non-enumerating 204 responses. Another owner remains untouched.",
-      "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merge f11c50714f1840f43263010257e617b0294ce733.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
-      "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
-      "sha256": "f7cd0dc35b1f11a1756c043ed7537132f7fd90099efbcdd0b3fe371266ced1ac",
+      "observations": "Synthetic parsed resume detail remains uncached for its owner, unrelated/unknown IDs and after deletion. Only its owner receives its private synthetic parsed text before deletion.",
+      "evidence": "All 10 API resume integration tests passed against disposable localhost PostgreSQL on Windows; Windows Codex Luna reviewed the exact behavior diff without a blocker. Does not prove production cache behavior, at-rest confidentiality, or restore.",
+      "reviewer": "Dot (CareerScope private resume cache acceptance review)",
+      "sha256": "9807c1f58b9831b57df94d02093ea4d659eadd7e1f9637c5b0a0a707a44854c1",
       "history": [
+        {
+          "observations": "Restored the full append-only item 4.10 API deletion review sequence from current dev into the synchronized audit manifest; preserved all four original records and their evidence/hash references.\nDec 7 resume deletion concurrency evidence: Observed the second of two synthetic owner deletion requests waiting on PostgreSQL, asserted metadata remained until storage completion, and verified one exact-version removal and two non-enumerating 204 responses. Another owner remains untouched.",
+          "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merge f11c50714f1840f43263010257e617b0294ce733.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
+          "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
+          "sha256": "f7cd0dc35b1f11a1756c043ed7537132f7fd90099efbcdd0b3fe371266ced1ac"
+        },
         {
           "observations": "Reviewed F-025 lifecycle regressions for rejected, cancelled and deleted versions, owner isolation, idempotency, sequential allocation and concurrent appends.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
@@ -8810,11 +8816,17 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Resume review can recover the exact selected detail after a failed read without page reload or losing unsaved candidate edits.",
-      "evidence": "Browser regression isolates a synthetic 503 to the first version GET, verifies the active version and unsaved draft, and requires scoped retry to restore review. Existing local lint/format and canonical test typecheck passed; exact hosted browser proof pending.",
+      "observations": "Scoped retry preserves a real dirty profile draft after the selected resume detail fails; the following separate draft copy still requires the normal replace confirmation.",
+      "evidence": "Hosted 48311810171 reached the downstream copy assertion; the original correction changed draft dirty state. The browser test now explicitly accepts and checks the legitimate confirmation before verifying skill copy; exact fresh hosted result pending.",
       "reviewer": "Dot (CareerScope resume detail outage recovery review)",
-      "sha256": "2b212e70834f19078935cef6c442579c0109733298f4ddf8bfe2b2b24188a3e7",
+      "sha256": "3565e2a1056cfed80073ccdf247e8fb976eb936fde3fd04f0c8b9939f7361c15",
       "history": [
+        {
+          "observations": "Resume review can recover the exact selected detail after a failed read without page reload or losing unsaved candidate edits.",
+          "evidence": "Browser regression isolates a synthetic 503 to the first version GET, verifies the active version and unsaved draft, and requires scoped retry to restore review. Existing local lint/format and canonical test typecheck passed; exact hosted browser proof pending.",
+          "reviewer": "Dot (CareerScope resume detail outage recovery review)",
+          "sha256": "2b212e70834f19078935cef6c442579c0109733298f4ddf8bfe2b2b24188a3e7"
+        },
         {
           "observations": "Long extracted text is read-only and focusable; unmodified page keys scroll only the overflowing preview, and Tab exits normally.",
           "evidence": "Exact hosted run 48294381085 timed out on native PageDown. The regression now distinguishes fixture overflow and requires both forward and backward keyboard paging; corrected hosted verification pending.",

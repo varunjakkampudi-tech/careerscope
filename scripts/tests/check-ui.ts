@@ -3155,7 +3155,14 @@ try {
       });
       assert.equal(await openResumeDraft.isDisabled(), true);
       await skillProposal.check();
-      await openResumeDraft.click();
+      // The retry test made a real local edit; restoring its value does not clear the dirty flag.
+      const replaceDraftConfirmation = page.waitForEvent('dialog');
+      const openDraft = openResumeDraft.click();
+      const confirmation = await replaceDraftConfirmation;
+      const message = confirmation.message();
+      await confirmation.accept();
+      await openDraft;
+      assert.equal(message, 'Replace unsaved edits with the resume draft?');
       assert.equal(await profileEmail.inputValue(), emailBeforeReview);
       assert.match(await page.locator('textarea[name="techStack"]').inputValue(), /React/);
       const firstVersionButton = versionButtons[0]!;
