@@ -495,7 +495,24 @@ export default function ResumePanel({
                     />
                     <details>
                       <summary>Extracted text</summary>
-                      <pre>{result.parsed.text}</pre>
+                      <textarea
+                        className={styles.extractedText}
+                        aria-label="Extracted résumé text"
+                        value={result.parsed.text}
+                        rows={10}
+                        readOnly
+                        onKeyDown={(event) => {
+                          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+                            return;
+                          if (event.key !== 'PageDown' && event.key !== 'PageUp') return;
+                          const field = event.currentTarget;
+                          if (field.scrollHeight <= field.clientHeight) return;
+                          // Native page keys can scroll the document instead on some platforms.
+                          event.preventDefault();
+                          const page = field.clientHeight * 0.9;
+                          field.scrollTop += event.key === 'PageDown' ? page : -page;
+                        }}
+                      />
                     </details>
                   </>
                 )}

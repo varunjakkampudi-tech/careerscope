@@ -1439,11 +1439,23 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Native checkbox dimensions override the inherited text-input width and vertical minimum while preserving fieldset semantics and no clipping.",
-      "evidence": "Hosted run 48274618818 failed 296/280; local native fixture using actual reset/global/module CSS reproduced old Chromium 295/280. Scoped correction passed 12 geometry and keyboard cases across Chromium, Firefox and WebKit. Full hosted gate remains unchanged.",
-      "reviewer": "Dot (CareerScope native resume checkbox sizing review)",
-      "sha256": "b8e4981d8acc158638411d84a2f3e6dd177125f64e39968795b821f8a0527351",
+      "observations": "Long extracted text is read-only and focusable; unmodified page keys scroll only the overflowing preview, and Tab exits normally.",
+      "evidence": "Exact hosted run 48294381085 timed out on native PageDown. The regression now distinguishes fixture overflow and requires both forward and backward keyboard paging; corrected hosted verification pending.",
+      "reviewer": "Dot (CareerScope keyboard paging review)",
+      "sha256": "5e8cdb5959a08f237f9c998bdb98b16a03077966af48799f7eed6aaabe5c38a6",
       "history": [
+        {
+          "observations": "Provide a visible focus indicator for keyboard users in the scrollable extracted-text region.",
+          "evidence": "Real local Windows Chromium, Firefox and WebKit styled readonly textbox probe passed keyboard disclosure navigation and scroll while typing could not edit text. Full application browser test requires exact hosted CI.",
+          "reviewer": "Dot (CareerScope accessible extracted text preview review)",
+          "sha256": "9064ae2b2ec5ea9451a41ad37d619fb7347c84d0b8da53c6c5fc0786001348b6"
+        },
+        {
+          "observations": "Native checkbox dimensions override the inherited text-input width and vertical minimum while preserving fieldset semantics and no clipping.",
+          "evidence": "Hosted run 48274618818 failed 296/280; local native fixture using actual reset/global/module CSS reproduced old Chromium 295/280. Scoped correction passed 12 geometry and keyboard cases across Chromium, Firefox and WebKit. Full hosted gate remains unchanged.",
+          "reviewer": "Dot (CareerScope native resume checkbox sizing review)",
+          "sha256": "b8e4981d8acc158638411d84a2f3e6dd177125f64e39968795b821f8a0527351"
+        },
         {
           "observations": "Responsive native field choices use border-box on fieldset padding and wrap the legend to prevent 360px overflow without suppressing overflow.",
           "evidence": "Exact hosted run 48267428625 failed the responsive assertion at 360px. Isolated Windows Chromium reproduced content-box overflow. The existing hosted responsive assertion is retained.",
@@ -1465,11 +1477,23 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Per-field source review copies only selected values to the existing editable profile draft. Saved profile and raw parsed data are not changed by opening the draft.",
-      "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
-      "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
-      "sha256": "7ca8ab85b337915946573104fc7e337fbf863b328ec4b7b2af34f42fd06a497e",
+      "observations": "Long extracted text is read-only and focusable; unmodified page keys scroll only the overflowing preview, and Tab exits normally.",
+      "evidence": "Exact hosted run 48294381085 timed out on native PageDown. The regression now distinguishes fixture overflow and requires both forward and backward keyboard paging; corrected hosted verification pending.",
+      "reviewer": "Dot (CareerScope keyboard paging review)",
+      "sha256": "20bd3481d4a33a31a072f611e092c16782afd2a53a0a1285b8b29aad522e8307",
       "history": [
+        {
+          "observations": "Name the extracted text in a native read-only copyable and scrollable textbox without processing markup or altering the original document.",
+          "evidence": "Real local Windows Chromium, Firefox and WebKit styled readonly textbox probe passed keyboard disclosure navigation and scroll while typing could not edit text. Full application browser test requires exact hosted CI.",
+          "reviewer": "Dot (CareerScope accessible extracted text preview review)",
+          "sha256": "e812e09bf23472d202f778796d29d403b48709916921c345467bcc3309a042e7"
+        },
+        {
+          "observations": "Per-field source review copies only selected values to the existing editable profile draft. Saved profile and raw parsed data are not changed by opening the draft.",
+          "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
+          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
+          "sha256": "7ca8ab85b337915946573104fc7e337fbf863b328ec4b7b2af34f42fd06a497e"
+        },
         {
           "observations": [
             "A successful deletion now clears review selection only when the current selection is the deleted resume. The existing exact, owner-scoped cache removal is unchanged."
@@ -8780,11 +8804,23 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "The browser fixture asserts the note on a positive count and no note on a zero-count posting.",
-      "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
-      "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
-      "sha256": "5a44417d25824302e2a7fc94f645cabd2413fd9e9590256a1e9114c312123ae6",
+      "observations": "Long extracted text is read-only and focusable; unmodified page keys scroll only the overflowing preview, and Tab exits normally.",
+      "evidence": "Exact hosted run 48294381085 timed out on native PageDown. The regression now distinguishes fixture overflow and requires both forward and backward keyboard paging; corrected hosted verification pending.",
+      "reviewer": "Dot (CareerScope keyboard paging review)",
+      "sha256": "108a66066e48cf8dde3711d6efa561ae8e5e81fcf20ace03b86dc01e9f6f13b4",
       "history": [
+        {
+          "observations": "A long sterile resume fixture tests native expand/collapse, forward and reverse Tab, and actual vertical scrolling by keyboard.",
+          "evidence": "Real local Windows Chromium, Firefox and WebKit styled readonly textbox probe passed keyboard disclosure navigation and scroll while typing could not edit text. Full application browser test requires exact hosted CI.",
+          "reviewer": "Dot (CareerScope accessible extracted text preview review)",
+          "sha256": "2310e017c25d1e1f442f632ccb50687636db66e16703599a2122d8b2a3f18893"
+        },
+        {
+          "observations": "The browser fixture asserts the note on a positive count and no note on a zero-count posting.",
+          "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
+          "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
+          "sha256": "5a44417d25824302e2a7fc94f645cabd2413fd9e9590256a1e9114c312123ae6"
+        },
         {
           "observations": "Existing responsive assertion now adds tag names and overage distances only; no candidate values are emitted.",
           "evidence": "Hosted run 48274618818 failed 296/280; local native fixture using actual reset/global/module CSS reproduced old Chromium 295/280. Scoped correction passed 12 geometry and keyboard cases across Chromium, Firefox and WebKit. Full hosted gate remains unchanged.",
