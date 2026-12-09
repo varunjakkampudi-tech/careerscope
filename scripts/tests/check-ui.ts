@@ -3504,7 +3504,9 @@ try {
         [],
         `${engine}: cancelling an unsaved replacement review must not attribute unrelated fields`,
       );
-      await page.getByRole('button', { name: 'Review profile draft', exact: true }).click();
+      await firstVersionButton.click();
+      assert.equal(await firstVersionButton.getAttribute('aria-pressed'), 'true');
+      await page.getByRole('button', { name: 'Correct extracted fields', exact: true }).click();
       await page
         .getByRole('heading', { name: 'Review extracted information', exact: true })
         .waitFor();
@@ -3514,7 +3516,7 @@ try {
         'Saved Synthetic Candidate',
         `${engine}: cancelling a new review must preserve the previously saved profile`,
       );
-      await page.getByRole('button', { name: 'Review profile draft', exact: true }).click();
+      await page.getByRole('button', { name: 'Correct extracted fields', exact: true }).click();
       await page
         .getByRole('heading', { name: 'Review extracted information', exact: true })
         .waitFor();
