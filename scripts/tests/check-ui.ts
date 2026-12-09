@@ -2910,7 +2910,10 @@ try {
             id,
             JSON.stringify({
               format: 'docx',
-              text: 'Synthetic candidate resume with React and TypeScript experience.',
+              text: Array.from(
+                { length: 56 },
+                (_, index) => `Synthetic extracted resume line ${index + 1}: React and TypeScript.`,
+              ).join('\n'),
               derived: {
                 email: 'parsed-only@example.test',
                 techStack: ['React'],
@@ -3054,6 +3057,46 @@ try {
             fullPage: true,
           });
       }
+      const extractedToggle = page
+        .locator('.resume-review summary')
+        .filter({ hasText: 'Extracted text' });
+      await extractedToggle.focus();
+      await page.keyboard.press('Enter');
+      const extractedText = page
+        .locator('.resume-review details[open] > summary + textarea[readonly]')
+        .and(page.getByRole('textbox', { name: 'Extracted résumé text' }));
+      await extractedText.waitFor();
+      assert.equal(
+        await extractedToggle.evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: opening the disclosure keeps focus on the summary before Tab`,
+      );
+      await page.keyboard.press('Tab');
+      assert.equal(
+        await extractedText.evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: keyboard Tab must reach the extracted text after expansion`,
+      );
+      assert.equal(
+        await extractedText.evaluate((element) => element.scrollHeight > element.clientHeight),
+        true,
+        `${engine}: long fixture must overflow the extracted text preview`,
+      );
+      await page.keyboard.press('PageDown');
+      await page.waitForFunction(
+        () => (document.querySelector('.resume-review textarea[readonly]')?.scrollTop ?? 0) > 0,
+      );
+      await page.keyboard.press('PageUp');
+      await page.waitForFunction(
+        () => document.querySelector('.resume-review textarea[readonly]')?.scrollTop === 0,
+      );
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(
+        await extractedToggle.evaluate((element) => document.activeElement === element),
+        true,
+      );
+      await page.keyboard.press('Enter');
+      await extractedText.waitFor({ state: 'hidden' });
       const profileEmail = page.locator('input[name="email"]');
       const emailBeforeReview = await profileEmail.inputValue();
       assert.notEqual(emailBeforeReview, 'parsed-only@example.test');
