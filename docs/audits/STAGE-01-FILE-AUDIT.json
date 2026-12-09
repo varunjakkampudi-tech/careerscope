@@ -1477,11 +1477,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Long extracted text is read-only and focusable; unmodified page keys scroll only the overflowing preview, and Tab exits normally.",
-      "evidence": "Exact hosted run 48294381085 timed out on native PageDown. The regression now distinguishes fixture overflow and requires both forward and backward keyboard paging; corrected hosted verification pending.",
-      "reviewer": "Dot (CareerScope keyboard paging review)",
-      "sha256": "20bd3481d4a33a31a072f611e092c16782afd2a53a0a1285b8b29aad522e8307",
+      "observations": "Resume review can recover the exact selected detail after a failed read without page reload or losing unsaved candidate edits.",
+      "evidence": "Browser regression isolates a synthetic 503 to the first version GET, verifies the active version and unsaved draft, and requires scoped retry to restore review. Existing local lint/format and canonical test typecheck passed; exact hosted browser proof pending.",
+      "reviewer": "Dot (CareerScope resume detail outage recovery review)",
+      "sha256": "9ba36b356800a583f850cfc4acd61f0169f7e586cdfec1ca7b228169186e8c65",
       "history": [
+        {
+          "observations": "Long extracted text is read-only and focusable; unmodified page keys scroll only the overflowing preview, and Tab exits normally.",
+          "evidence": "Exact hosted run 48294381085 timed out on native PageDown. The regression now distinguishes fixture overflow and requires both forward and backward keyboard paging; corrected hosted verification pending.",
+          "reviewer": "Dot (CareerScope keyboard paging review)",
+          "sha256": "20bd3481d4a33a31a072f611e092c16782afd2a53a0a1285b8b29aad522e8307"
+        },
         {
           "observations": "Name the extracted text in a native read-only copyable and scrollable textbox without processing markup or altering the original document.",
           "evidence": "Real local Windows Chromium, Firefox and WebKit styled readonly textbox probe passed keyboard disclosure navigation and scroll while typing could not edit text. Full application browser test requires exact hosted CI.",
@@ -8804,11 +8810,17 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Long extracted text is read-only and focusable; unmodified page keys scroll only the overflowing preview, and Tab exits normally.",
-      "evidence": "Exact hosted run 48294381085 timed out on native PageDown. The regression now distinguishes fixture overflow and requires both forward and backward keyboard paging; corrected hosted verification pending.",
-      "reviewer": "Dot (CareerScope keyboard paging review)",
-      "sha256": "108a66066e48cf8dde3711d6efa561ae8e5e81fcf20ace03b86dc01e9f6f13b4",
+      "observations": "Resume review can recover the exact selected detail after a failed read without page reload or losing unsaved candidate edits.",
+      "evidence": "Browser regression isolates a synthetic 503 to the first version GET, verifies the active version and unsaved draft, and requires scoped retry to restore review. Existing local lint/format and canonical test typecheck passed; exact hosted browser proof pending.",
+      "reviewer": "Dot (CareerScope resume detail outage recovery review)",
+      "sha256": "2b212e70834f19078935cef6c442579c0109733298f4ddf8bfe2b2b24188a3e7",
       "history": [
+        {
+          "observations": "Long extracted text is read-only and focusable; unmodified page keys scroll only the overflowing preview, and Tab exits normally.",
+          "evidence": "Exact hosted run 48294381085 timed out on native PageDown. The regression now distinguishes fixture overflow and requires both forward and backward keyboard paging; corrected hosted verification pending.",
+          "reviewer": "Dot (CareerScope keyboard paging review)",
+          "sha256": "108a66066e48cf8dde3711d6efa561ae8e5e81fcf20ace03b86dc01e9f6f13b4"
+        },
         {
           "observations": "A long sterile resume fixture tests native expand/collapse, forward and reverse Tab, and actual vertical scrolling by keyboard.",
           "evidence": "Real local Windows Chromium, Firefox and WebKit styled readonly textbox probe passed keyboard disclosure navigation and scroll while typing could not edit text. Full application browser test requires exact hosted CI.",
