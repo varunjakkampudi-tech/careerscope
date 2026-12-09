@@ -3144,20 +3144,24 @@ try {
         true,
         `${engine}: long fixture must overflow the extracted text preview`,
       );
-      const initialScroll = await extractedText.evaluate((element) => element.scrollTop);
+      // A controlled textarea can receive focus with its caret and scroll already at the
+      // end. Start inside the range so the keyboard test has room in both directions.
+      const initialScroll = await extractedText.evaluate((element) => {
+        element.scrollTop = (element.scrollHeight - element.clientHeight) / 2;
+        return element.scrollTop;
+      });
+      const preview = await extractedText.elementHandle();
       await page.keyboard.press('PageDown');
       await page.waitForFunction(
-        (before) =>
-          (document.querySelector('.resume-review textarea[readonly]')?.scrollTop ?? 0) > before,
-        initialScroll,
+        ({ element, before }) => document.activeElement === element && element.scrollTop > before,
+        { element: preview, before: initialScroll },
       );
       const scrolledDown = await extractedText.evaluate((element) => element.scrollTop);
       await page.keyboard.press('PageUp');
-      // Native textarea page sizes and fractional offsets vary by browser.
-      await page.waitForFunction((before) => {
-        const preview = document.querySelector('.resume-review textarea[readonly]');
-        return preview !== null && preview.scrollTop < before;
-      }, scrolledDown);
+      await page.waitForFunction(
+        ({ element, before }) => document.activeElement === element && element.scrollTop < before,
+        { element: preview, before: scrolledDown },
+      );
       await page.keyboard.press('Shift+Tab');
       assert.equal(
         await extractedToggle.evaluate((element) => document.activeElement === element),
