@@ -3563,6 +3563,12 @@ try {
       await scoredHeading.click();
       const scoredEvidence = scoredJobCard.getByRole('region', { name: 'Match evidence' });
       await scoredEvidence.waitFor();
+      const observationDates = scoredJobCard
+        .locator('p')
+        .filter({ hasText: 'First seen in your searches:' });
+      await observationDates.waitFor();
+      assert.equal(await observationDates.locator('time[datetime]').count(), 2);
+      assert.match(await observationDates.innerText(), /Last seen in your searches:/);
       for (const [label, skills] of [
         ['Matched Skills', scoredMatch.matchedSkills],
         ['Missing Skills', scoredMatch.missingSkills],

@@ -2211,9 +2211,11 @@ export async function createApp(
     const search = await database.getSearch(request.ownerId!, id);
     if (!search) throw new HttpError(404, 'Search not found');
     const jobs = await database.pool.query(
-      `SELECT j.id, j.data, f.reason AS "feedbackReason"
+      `SELECT j.id, j.data, f.reason AS "feedbackReason",
+              s.first_seen_at AS "firstSeenAt", s.last_seen_at AS "lastSeenAt"
        FROM search_jobs j
        LEFT JOIN job_feedback f ON f.owner_id = j.owner_id AND f.job_id = j.id
+       LEFT JOIN job_sightings s ON s.owner_id = j.owner_id AND s.fingerprint = j.fingerprint
        WHERE j.owner_id = $1 AND j.run_id = $2
        ORDER BY (j.data->'match'->>'score')::double precision DESC NULLS LAST, j.id LIMIT 100`,
       [request.ownerId, id],
@@ -2239,6 +2241,10 @@ export async function createApp(
         id: row.id,
         data: collectedJobSchema.strip().parse(row.data),
         feedbackReason: row.feedbackReason,
+        observation:
+          row.firstSeenAt && row.lastSeenAt
+            ? { firstSeenAt: row.firstSeenAt, lastSeenAt: row.lastSeenAt }
+            : null,
       })),
       events: events.rows,
     };
