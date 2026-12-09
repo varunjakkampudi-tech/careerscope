@@ -120,7 +120,7 @@ export default function ResumePanel({
     mutationFn: (id: string) =>
       apiJson(`/resumes/${id}`, { method: 'DELETE', headers: { 'x-csrf-token': csrf } }),
     onSuccess: (_result, id) => {
-      setSelected(null);
+      setSelected((current) => (current === id ? null : current));
       void refreshResumeCache(cache, owner, { id, remove: true });
     },
   });

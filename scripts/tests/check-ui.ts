@@ -3035,6 +3035,13 @@ try {
       }
       await page.getByRole('button', { name: 'Review profile draft', exact: true }).click();
       assert.match(await page.locator('textarea[name="techStack"]').inputValue(), /React/);
+      const firstVersionButton = versionButtons[0]!;
+      await firstVersionButton.click();
+      assert.equal(await firstVersionButton.getAttribute('aria-pressed'), 'true');
+      await page
+        .getByRole('status')
+        .filter({ hasText: 'Resume ready for review.' })
+        .waitFor({ timeout: 45000 });
       for (const versionNumber of [2]) {
         const versionRow = page
           .locator('.resume-list li')
@@ -3045,6 +3052,11 @@ try {
         page.once('dialog', (dialog) => dialog.accept());
         await versionRow.getByRole('button', { name: 'Delete resume', exact: true }).click();
         await versionRow.waitFor({ state: 'detached' });
+        assert.equal(
+          await firstVersionButton.getAttribute('aria-pressed'),
+          'true',
+          `${engine}: deleting another resume version must preserve the current selection`,
+        );
       }
       await page.waitForFunction(
         (id) =>
@@ -3086,9 +3098,14 @@ try {
       const thirdVersionRow = page
         .locator('.resume-list li')
         .filter({ hasText: 'Software Engineer · Version 3' });
+      const thirdVersionButton = thirdVersionRow.getByRole('button', {
+        name: /Software Engineer · Version 3/,
+      });
+      assert.equal(await thirdVersionButton.getAttribute('aria-pressed'), 'true');
       page.once('dialog', (dialog) => dialog.accept());
       await thirdVersionRow.getByRole('button', { name: 'Delete resume', exact: true }).click();
       await thirdVersionRow.waitFor({ state: 'detached' });
+      await qualityReport.waitFor({ state: 'hidden' });
       const account = await database.pool.query<{ id: string }>(
         'SELECT id FROM users WHERE email = $1',
         [accountEmail],
