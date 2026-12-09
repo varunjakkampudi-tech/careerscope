@@ -2911,7 +2911,11 @@ try {
             JSON.stringify({
               format: 'docx',
               text: 'Synthetic candidate resume with React and TypeScript experience.',
-              derived: { techStack: ['React'], yearsOfExperience: null },
+              derived: {
+                email: 'parsed-only@example.test',
+                techStack: ['React'],
+                yearsOfExperience: null,
+              },
             }),
           ],
         );
@@ -3024,10 +3028,21 @@ try {
       assert.match(await qualityReport.innerText(), /characters were extracted\./);
       for (const width of responsiveWidthsEndingAt(320)) {
         await page.setViewportSize({ width, height: 900 });
-        const resumeOverflow = await page.locator('.resume-section').evaluate((element) => ({
-          scrollWidth: element.scrollWidth,
-          clientWidth: element.clientWidth,
-        }));
+        const resumeOverflow = await page.locator('.resume-section').evaluate((element) => {
+          const right = element.getBoundingClientRect().right;
+          return {
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth,
+            // Report only layout metadata, never the candidate field values or DOM text.
+            overflowing: Array.from(element.querySelectorAll('*'))
+              .map((node) => ({
+                tag: node.tagName,
+                overBy: node.getBoundingClientRect().right - right,
+              }))
+              .filter(({ overBy }) => overBy > 1)
+              .slice(0, 10),
+          };
+        });
         assert.equal(
           resumeOverflow.scrollWidth > resumeOverflow.clientWidth,
           false,
@@ -3039,7 +3054,25 @@ try {
             fullPage: true,
           });
       }
-      await page.getByRole('button', { name: 'Review profile draft', exact: true }).click();
+      const profileEmail = page.locator('input[name="email"]');
+      const emailBeforeReview = await profileEmail.inputValue();
+      assert.notEqual(emailBeforeReview, 'parsed-only@example.test');
+      const checkedDraftFields = page.getByRole('group', {
+        name: 'Choose extracted fields for your profile draft',
+      });
+      const emailProposal = checkedDraftFields.getByRole('checkbox', { name: /^Email:/ });
+      const skillProposal = checkedDraftFields.getByRole('checkbox', { name: /^Skills:/ });
+      assert.equal(await emailProposal.isChecked(), true);
+      await emailProposal.uncheck();
+      await skillProposal.uncheck();
+      const openResumeDraft = page.getByRole('button', {
+        name: 'Review profile draft',
+        exact: true,
+      });
+      assert.equal(await openResumeDraft.isDisabled(), true);
+      await skillProposal.check();
+      await openResumeDraft.click();
+      assert.equal(await profileEmail.inputValue(), emailBeforeReview);
       assert.match(await page.locator('textarea[name="techStack"]').inputValue(), /React/);
       const firstVersionButton = versionButtons[0]!;
       await firstVersionButton.click();
@@ -3048,6 +3081,11 @@ try {
         .getByRole('status')
         .filter({ hasText: 'Resume ready for review.' })
         .waitFor({ timeout: 45000 });
+      assert.equal(
+        await emailProposal.isChecked(),
+        true,
+        'switching resumes resets opt-out choices',
+      );
       for (const versionNumber of [2]) {
         const versionRow = page
           .locator('.resume-list li')

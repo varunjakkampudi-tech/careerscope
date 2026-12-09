@@ -20,6 +20,84 @@ import styles from './resume-panel.module.css';
 
 export type { ResumeProposal };
 
+const draftFieldLabels = {
+  fullName: 'Full name',
+  email: 'Email',
+  phone: 'Phone',
+  location: 'Location',
+  linkedin: 'LinkedIn',
+  github: 'GitHub',
+  portfolio: 'Portfolio',
+  techStack: 'Skills',
+  titles: 'Role titles',
+  yearsOfExperience: 'Years of experience',
+} as const satisfies Partial<Record<keyof ResumeProposal, string>>;
+type DraftField = keyof typeof draftFieldLabels;
+const draftFields = Object.keys(draftFieldLabels) as DraftField[];
+
+function ResumeDraftSelection({
+  derived,
+  onReview,
+}: {
+  derived: ResumeProposal;
+  onReview: (proposal: ResumeProposal) => void;
+}) {
+  const extracted = draftFields.flatMap((field) => {
+    const value = derived[field];
+    const text = Array.isArray(value) ? value.join(', ') : (value?.toString() ?? '');
+    return text.trim() ? [{ field, text }] : [];
+  });
+  const [skipped, setSkipped] = useState<ReadonlySet<DraftField>>(new Set());
+  const hasSelection = extracted.some(({ field }) => !skipped.has(field));
+  if (!extracted.length) return <p>No profile fields were found to add to the draft.</p>;
+
+  function openDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!hasSelection) return;
+    const proposal = { ...derived };
+    for (const field of skipped) {
+      if (field === 'techStack' || field === 'titles') proposal[field] = [];
+      else if (field === 'yearsOfExperience') proposal[field] = null;
+      else delete proposal[field];
+    }
+    onReview(proposal);
+  }
+
+  return (
+    <form className={styles.draftSelection} onSubmit={openDraft}>
+      <fieldset>
+        <legend>Choose extracted fields for your profile draft</legend>
+        <p>
+          Only selected fields are copied from the résumé. You can edit the draft before saving.
+        </p>
+        {extracted.map(({ field, text }) => (
+          <label key={field}>
+            <input
+              type="checkbox"
+              checked={!skipped.has(field)}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setSkipped((current) => {
+                  const next = new Set(current);
+                  if (checked) next.delete(field);
+                  else next.add(field);
+                  return next;
+                });
+              }}
+            />
+            <span>
+              {draftFieldLabels[field]}: <bdi lang="und">{text}</bdi>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <button type="submit" disabled={!hasSelection}>
+        <FileText size={17} aria-hidden="true" />
+        Review profile draft
+      </button>
+    </form>
+  );
+}
 /** User-facing text for a failed resume call: 507 and 409 come from localized copy, anything else keeps the client message. */
 function failureText(
   locale: ReturnType<typeof useInterfaceLocale>,
@@ -410,10 +488,11 @@ export default function ResumePanel({
                       text={result.parsed.text}
                       derived={result.parsed.derived}
                     />
-                    <button type="button" onClick={() => onReview(result.parsed.derived)}>
-                      <FileText size={17} />
-                      Review profile draft
-                    </button>
+                    <ResumeDraftSelection
+                      key={selected}
+                      derived={result.parsed.derived}
+                      onReview={onReview}
+                    />
                     <details>
                       <summary>Extracted text</summary>
                       <pre>{result.parsed.text}</pre>
