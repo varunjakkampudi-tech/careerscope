@@ -9452,7 +9452,7 @@
       "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
       "evidence": "Refresh retains separate opt-in draft copy and explicit correction; browser checks discard dialog dismissal leaves edits intact and authorized cancellation never changes the underlying parsed result. Full exact hosted readiness pending.",
       "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "93ef4adf94c60ad0237fbaf6d1198e4cbeb94267f595ce8f20f318d8f1479276",
+      "sha256": "b0f820431296ded39316183f32899c0c14746ab9e52e281f0b6e64f3379d660c",
       "history": [
         {
           "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",

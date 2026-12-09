@@ -3175,17 +3175,23 @@ try {
       const checkedDraftFields = page.getByRole('group', {
         name: 'Choose extracted fields for your profile draft',
       });
+      const nameProposal = checkedDraftFields.getByRole('checkbox', { name: /^Full name:/ });
       const emailProposal = checkedDraftFields.getByRole('checkbox', { name: /^Email:/ });
       const skillProposal = checkedDraftFields.getByRole('checkbox', { name: /^Skills:/ });
       assert.equal(await emailProposal.isChecked(), true);
+      const selectedProposals = checkedDraftFields.getByRole('checkbox', { checked: true });
+      assert.equal(await selectedProposals.count(), 3, 'fixture extracts name, email, and skills');
+      await nameProposal.uncheck();
       await emailProposal.uncheck();
       await skillProposal.uncheck();
+      assert.equal(await selectedProposals.count(), 0, 'no proposal remains selected');
       const openResumeDraft = page.getByRole('button', {
         name: 'Review profile draft',
         exact: true,
       });
       assert.equal(await openResumeDraft.isDisabled(), true);
       await skillProposal.check();
+      assert.equal(await openResumeDraft.isEnabled(), true);
       // The retry test made a real local edit; restoring its value does not clear the dirty flag.
       const replaceDraftConfirmation = page.waitForEvent('dialog');
       const openDraft = openResumeDraft.click();
