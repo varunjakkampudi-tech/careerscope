@@ -735,7 +735,7 @@ function JobSearchWorkspace() {
                 </div>
               )}
               <div className="job-list">
-                {resultPageWindow.items.map(({ id, data, feedbackReason }) => (
+                {resultPageWindow.items.map(({ id, data, feedbackReason, observation }) => (
                   <details className="job" key={id}>
                     <summary>
                       <div>
@@ -801,6 +801,19 @@ function JobSearchWorkspace() {
                           Open Posting <ExternalLink size={14} />
                         </a>
                       </div>
+                      {observation && (
+                        <p lang={locale}>
+                          {t('jobFirstObserved')}:{' '}
+                          <time dateTime={observation.firstSeenAt}>
+                            {new Date(observation.firstSeenAt).toLocaleDateString(locale)}
+                          </time>
+                          {' · '}
+                          {t('jobLastObserved')}:{' '}
+                          <time dateTime={observation.lastSeenAt}>
+                            {new Date(observation.lastSeenAt).toLocaleDateString(locale)}
+                          </time>
+                        </p>
+                      )}
                       <p className="description" lang={data.description ? 'und' : locale}>
                         {data.description || t('jobDescriptionUnavailable')}
                       </p>
