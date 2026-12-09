@@ -3851,11 +3851,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
-      "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
-      "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
-      "sha256": "5857d61d232d9266332bc55c18b2780c8e4c16a8798a8151127ea26b91a8e6e1",
+      "observations": "Stage 6.06 now identifies the implemented saved-lead liveness signal separately from general discovery verification and live production evidence; status remains partial.",
+      "evidence": "Stage 6.06 paths checked against saved-lead repository, OpenAPI, script, timer, and regression tests; no host, timer or provider executed or enabled.",
+      "reviewer": "Dot (CareerScope Stage 6.06 evidence reconciliation)",
+      "sha256": "ab2bdbd94429d687eb07bcb6544f726021eed3829d8250275fb7d5dbf255cedc",
       "history": [
+        {
+          "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
+          "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
+          "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
+          "sha256": "5857d61d232d9266332bc55c18b2780c8e4c16a8798a8151127ea26b91a8e6e1"
+        },
         {
           "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Bound existing file and test evidence to owner items 2.12 and 7.02 without changing source or current status.",
           "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.",
