@@ -3022,10 +3022,21 @@ try {
       assert.match(await qualityReport.innerText(), /characters were extracted\./);
       for (const width of responsiveWidthsEndingAt(320)) {
         await page.setViewportSize({ width, height: 900 });
-        const resumeOverflow = await page.locator('.resume-section').evaluate((element) => ({
-          scrollWidth: element.scrollWidth,
-          clientWidth: element.clientWidth,
-        }));
+        const resumeOverflow = await page.locator('.resume-section').evaluate((element) => {
+          const right = element.getBoundingClientRect().right;
+          return {
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth,
+            // Report only layout metadata, never the candidate field values or DOM text.
+            overflowing: Array.from(element.querySelectorAll('*'))
+              .map((node) => ({
+                tag: node.tagName,
+                overBy: node.getBoundingClientRect().right - right,
+              }))
+              .filter(({ overBy }) => overBy > 1)
+              .slice(0, 10),
+          };
+        });
         assert.equal(
           resumeOverflow.scrollWidth > resumeOverflow.clientWidth,
           false,
