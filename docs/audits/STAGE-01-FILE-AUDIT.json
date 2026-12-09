@@ -2996,10 +2996,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed the audit index: it accurately links the human-readable and machine-readable Stage 01 file audit and now states that npm run audit:stage01 enforces full coverage.",
-      "evidence": "Current audit refresh commit candidate based on origin/dev 2d468d7c23b1784fe42ca3d04b1488a9a69389d2; exact candidate SHA-256 recorded; new exact-head CI/review pending.",
-      "reviewer": "Codex (Stage 01 item 1.01 audit refresh)",
-      "sha256": "d2e34505b004259829698be7adb5ac06224f377971ef6da3c367c05e8b72f1b1"
+      "observations": "Added the production release evidence index to the documentation catalog without changing release or owner authority.",
+      "evidence": "Documentation catalog and owner roadmap traceability checks on Windows.",
+      "reviewer": "Dot (CareerScope release evidence checklist audit)",
+      "sha256": "6fdd3741a254cf3dc09275827affbe73e1799110695d2ee6ba5015cf22c0e61e",
+      "history": [
+        {
+          "observations": "Re-reviewed the audit index: it accurately links the human-readable and machine-readable Stage 01 file audit and now states that npm run audit:stage01 enforces full coverage.",
+          "evidence": "Current audit refresh commit candidate based on origin/dev 2d468d7c23b1784fe42ca3d04b1488a9a69389d2; exact candidate SHA-256 recorded; new exact-head CI/review pending.",
+          "reviewer": "Codex (Stage 01 item 1.01 audit refresh)",
+          "sha256": "d2e34505b004259829698be7adb5ac06224f377971ef6da3c367c05e8b72f1b1"
+        }
+      ]
     },
     {
       "path": "docs/SECURITY.md",
@@ -3583,11 +3591,17 @@
       "state": "not-applicable-source",
       "concerns": [],
       "findings": [],
-      "observations": "The runbook documents the replay date invariant and remaining ordering limitation.",
-      "evidence": "Windows: baseline double-counted a repost; eight tests passed after repair, including isolated PostgreSQL comparison. Hosted checks pending.",
-      "reviewer": "Dot (CareerScope backfill parity review)",
-      "sha256": "b3e6a6b5b24cfe2187e588be1ae4b30e5a750a7af461300b0a295322575274cf",
+      "observations": "Linked the production release evidence index. The existing excluded-scope classification and operator-only deployment procedure remain unchanged.",
+      "evidence": "Repository documentation cross-check and scope preservation; no host activity.",
+      "reviewer": "Dot (CareerScope release evidence checklist audit)",
+      "sha256": "c44bcee176384cdf3d6ed0b71344abefa563918bfe475804722bc514c157b71e",
       "history": [
+        {
+          "observations": "The runbook documents the replay date invariant and remaining ordering limitation.",
+          "evidence": "Windows: baseline double-counted a repost; eight tests passed after repair, including isolated PostgreSQL comparison. Hosted checks pending.",
+          "reviewer": "Dot (CareerScope backfill parity review)",
+          "sha256": "b3e6a6b5b24cfe2187e588be1ae4b30e5a750a7af461300b0a295322575274cf"
+        },
         {
           "observations": "Outside the owner-revised checklist scope: Hostinger/server deployment, production hosting, backup/rollback, and production host operations are excluded. No deployment or host action was performed.",
           "evidence": "Scope classification from the owner instruction for Stage 01 item 1.01.",
@@ -3687,6 +3701,18 @@
       "evidence": "Scope classification from the owner instruction for Stage 01 item 1.01.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "4cfc53624587e05425a55b792e626a13da74514c6481848c5c0c4682de5dbd08"
+    },
+    {
+      "path": "docs/operations/RELEASE-READINESS.md",
+      "category": "documentation",
+      "reviewMethod": "content-read-and-diff-review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Production sign-off evidence index separates owner roadmap, launch inventory, required authorizations, exact isolated evidence and operational gaps without promoting any status.",
+      "evidence": "Compared against owner roadmap, v12 guard, operational policies and exact GitHub isolated suite 48255282456.",
+      "reviewer": "Dot (CareerScope release evidence checklist audit)",
+      "sha256": "751fde11a578447a9d132f3fa8ca31dd8f7fbd798f8258481ae5e873bddd8de7"
     },
     {
       "path": "docs/operations/ROLLBACK.md",
