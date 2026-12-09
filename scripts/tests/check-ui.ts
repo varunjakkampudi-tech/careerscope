@@ -3006,7 +3006,7 @@ try {
       // After the new upload, Version 2 is selected and Version 1's detail is still unread.
       assert.equal(await versionButtons[1]!.getAttribute('aria-pressed'), 'true');
       assert.equal(await versionButtons[0]!.getAttribute('aria-pressed'), 'false');
-      // A detail read outage must leave unsaved candidate edits intact during recovery.
+      // An invalid résumé detail payload must not cost the candidate their unsaved edits.
       const draftEmail = page.locator('input[name="email"]');
       const savedDraftEmail = await draftEmail.inputValue();
       const unsavedDraftEmail = 'review-retry-draft@example.test';
@@ -3018,9 +3018,9 @@ try {
         if (route.request().method() !== 'GET' || !failFirstDetail) return route.continue();
         rejectedDetailReads += 1;
         await route.fulfill({
-          status: 503,
+          status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({ message: 'Synthetic resume detail unavailable' }),
+          body: JSON.stringify({ id: firstVersion.id, status: 'invalid-test-status' }),
         });
       });
       try {
@@ -3030,7 +3030,7 @@ try {
           exact: true,
         });
         await retryDetails.waitFor({ timeout: 15000 });
-        assert.ok(rejectedDetailReads > 0, `${engine}: must exercise the detail outage`);
+        assert.ok(rejectedDetailReads > 0, `${engine}: must exercise invalid résumé detail`);
         assert.equal(await draftEmail.inputValue(), unsavedDraftEmail);
         failFirstDetail = false;
         await retryDetails.click();

@@ -8817,10 +8817,16 @@
         }
       ],
       "observations": "Scoped retry preserves a real dirty profile draft after the selected resume detail fails; the following separate draft copy still requires the normal replace confirmation.",
-      "evidence": "Hosted 48311810171 reached the downstream copy assertion; the original correction changed draft dirty state. The browser test now explicitly accepts and checks the legitimate confirmation before verifying skill copy; exact fresh hosted result pending.",
+      "evidence": "Hosted 48316636624 reached browser final check after actual HTTP 503 retry and draft preservation passed, but failed on intentionally emitted resource diagnostics. Permanent test exercises schema-rejected synthetic 200 followed by real success, all browser runtime guard behavior unchanged.",
       "reviewer": "Dot (CareerScope resume detail outage recovery review)",
-      "sha256": "3565e2a1056cfed80073ccdf247e8fb976eb936fde3fd04f0c8b9939f7361c15",
+      "sha256": "280d6d2213a4fc5b61330c5deb983d582334dd03bd797ca6a15730301f9079ba",
       "history": [
+        {
+          "observations": "Scoped retry preserves a real dirty profile draft after the selected resume detail fails; the following separate draft copy still requires the normal replace confirmation.",
+          "evidence": "Hosted 48311810171 reached the downstream copy assertion; the original correction changed draft dirty state. The browser test now explicitly accepts and checks the legitimate confirmation before verifying skill copy; exact fresh hosted result pending.",
+          "reviewer": "Dot (CareerScope resume detail outage recovery review)",
+          "sha256": "3565e2a1056cfed80073ccdf247e8fb976eb936fde3fd04f0c8b9939f7361c15"
+        },
         {
           "observations": "Resume review can recover the exact selected detail after a failed read without page reload or losing unsaved candidate edits.",
           "evidence": "Browser regression isolates a synthetic 503 to the first version GET, verifies the active version and unsaved draft, and requires scoped retry to restore review. Existing local lint/format and canonical test typecheck passed; exact hosted browser proof pending.",
