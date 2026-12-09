@@ -502,12 +502,36 @@ test(
           metadata,
         );
         await uploads.queueStoredUpload(owner.id, upload.id, 'synthetic-version');
+        const parsedText = 'Synthetic Candidate private fixture with TypeScript experience.';
         await database.pool.query(
           `INSERT INTO resume_results (upload_id, owner_id, command_id, status, parsed)
            SELECT id, owner_id, command_id, 'parsed', $2::jsonb
            FROM resume_uploads WHERE id = $1`,
-          [upload.id, JSON.stringify({ name: 'Candidate' })],
+          [
+            upload.id,
+            JSON.stringify({
+              format: 'pdf',
+              text: parsedText,
+              derived: { techStack: ['TypeScript'], yearsOfExperience: null },
+            }),
+          ],
         );
+
+        const detailUrl = `/api/resumes/${upload.id}`;
+        const ownerDetail = await app.inject({ url: detailUrl, headers: owner.headers });
+        assert.equal(ownerDetail.statusCode, 200);
+        assert.match(String(ownerDetail.headers['cache-control']), /(?:^|,\s*)no-store(?:,|$)/i);
+        assert.equal(ownerDetail.json().result.parsed.text, parsedText);
+        const foreignDetail = await app.inject({ url: detailUrl, headers: other.headers });
+        const unknownDetail = await app.inject({
+          url: `/api/resumes/${randomUUID()}`,
+          headers: other.headers,
+        });
+        for (const hidden of [foreignDetail, unknownDetail]) {
+          assert.equal(hidden.statusCode, 404);
+          assert.match(String(hidden.headers['cache-control']), /(?:^|,\s*)no-store(?:,|$)/i);
+          assert.doesNotMatch(hidden.body, /Synthetic Candidate private fixture|synthetic-version/);
+        }
 
         const foreignDelete = await app.inject({
           method: 'DELETE',
@@ -551,6 +575,13 @@ test(
           [owner.id, upload.id],
         );
         assert.equal(deletedResult.rowCount, 0);
+        const deletedDetail = await app.inject({ url: detailUrl, headers: owner.headers });
+        assert.equal(deletedDetail.statusCode, 404);
+        assert.match(String(deletedDetail.headers['cache-control']), /(?:^|,\s*)no-store(?:,|$)/i);
+        assert.doesNotMatch(
+          deletedDetail.body,
+          /Synthetic Candidate private fixture|synthetic-version/,
+        );
       } finally {
         await app.close();
       }
