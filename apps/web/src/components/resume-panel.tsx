@@ -469,7 +469,20 @@ export default function ResumePanel({
               <ErrorState
                 variant="inline"
                 what="Could not load that resume."
-                detail={`${detail.error.message} Reload the page to try again.`}
+                detail={detail.error.message}
+                action={
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      aria-busy={detail.isFetching}
+                      disabled={detail.isFetching}
+                      onClick={() => void detail.refetch()}
+                    >
+                      {detail.isFetching ? 'Retrying resume…' : 'Retry resume details'}
+                    </button>
+                  </>
+                }
               />
             ) : (
               <div className="resume-review">

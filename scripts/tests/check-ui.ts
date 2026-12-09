@@ -3003,6 +3003,47 @@ try {
         page.getByRole('button', { name: /Software Engineer · Version 1/ }),
         page.getByRole('button', { name: /Software Engineer · Version 2/ }),
       ];
+      // After the new upload, Version 2 is selected and Version 1's detail is still unread.
+      assert.equal(await versionButtons[1]!.getAttribute('aria-pressed'), 'true');
+      assert.equal(await versionButtons[0]!.getAttribute('aria-pressed'), 'false');
+      // An invalid résumé detail payload must not cost the candidate their unsaved edits.
+      const draftEmail = page.locator('input[name="email"]');
+      const savedDraftEmail = await draftEmail.inputValue();
+      const unsavedDraftEmail = 'review-retry-draft@example.test';
+      await draftEmail.fill(unsavedDraftEmail);
+      const firstDetailUrl = `**/api/resumes/${firstVersion.id}`;
+      let failFirstDetail = true;
+      let rejectedDetailReads = 0;
+      await page.route(firstDetailUrl, async (route) => {
+        if (route.request().method() !== 'GET' || !failFirstDetail) return route.continue();
+        rejectedDetailReads += 1;
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ id: firstVersion.id, status: 'invalid-test-status' }),
+        });
+      });
+      try {
+        await versionButtons[0]!.click();
+        const retryDetails = page.getByRole('button', {
+          name: 'Retry resume details',
+          exact: true,
+        });
+        await retryDetails.waitFor({ timeout: 15000 });
+        assert.ok(rejectedDetailReads > 0, `${engine}: must exercise invalid résumé detail`);
+        assert.equal(await draftEmail.inputValue(), unsavedDraftEmail);
+        failFirstDetail = false;
+        await retryDetails.click();
+        await page
+          .getByRole('status')
+          .filter({ hasText: 'Resume ready for review.' })
+          .waitFor({ timeout: 15000 });
+        assert.equal(await versionButtons[0]!.getAttribute('aria-pressed'), 'true');
+        assert.equal(await draftEmail.inputValue(), unsavedDraftEmail);
+      } finally {
+        await page.unroute(firstDetailUrl);
+        await draftEmail.fill(savedDraftEmail);
+      }
       for (const versionButton of versionButtons) {
         await versionButton.click();
         assert.equal(await versionButton.getAttribute('aria-pressed'), 'true');
@@ -3114,7 +3155,14 @@ try {
       });
       assert.equal(await openResumeDraft.isDisabled(), true);
       await skillProposal.check();
-      await openResumeDraft.click();
+      // The retry test made a real local edit; restoring its value does not clear the dirty flag.
+      const replaceDraftConfirmation = page.waitForEvent('dialog');
+      const openDraft = openResumeDraft.click();
+      const confirmation = await replaceDraftConfirmation;
+      const message = confirmation.message();
+      await confirmation.accept();
+      await openDraft;
+      assert.equal(message, 'Replace unsaved edits with the resume draft?');
       assert.equal(await profileEmail.inputValue(), emailBeforeReview);
       assert.match(await page.locator('textarea[name="techStack"]').inputValue(), /React/);
       const firstVersionButton = versionButtons[0]!;
