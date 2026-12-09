@@ -2942,6 +2942,29 @@ try {
       );
       assert.equal(parsedFirstVersion?.status, 'parsed');
       assert.equal(parsedFirstVersion?.targetRole, 'Software Engineer');
+      const account = await database.pool.query<{ id: string }>(
+        'SELECT id FROM users WHERE email = $1',
+        [accountEmail],
+      );
+      const browserOwner = account.rows[0];
+      assert.ok(browserOwner, 'Signed-in browser fixture owner is missing');
+      const readFirstVersionParse = async () => {
+        const result = await database.pool.query<{
+          status: string;
+          parsed: unknown;
+          fullName: string;
+        }>(
+          `SELECT status, parsed, parsed#>>'{derived,fullName}' AS "fullName"
+           FROM resume_results WHERE upload_id = $1 AND owner_id = $2`,
+          [firstVersion.id, browserOwner.id],
+        );
+        const record = result.rows[0];
+        assert.ok(record, 'Signed-in owner has no stored parse for version 1');
+        assert.equal(record.status, 'parsed');
+        return record;
+      };
+      const initialFirstVersionParse = await readFirstVersionParse();
+      assert.equal(initialFirstVersionParse.fullName, 'Synthetic Candidate');
       await page.route(
         '**/api/resumes',
         async (route) => {
@@ -3385,16 +3408,7 @@ try {
       page.once('dialog', (dialog) => dialog.accept());
       await cancelCorrection.click();
       await page.getByLabel('Full Name', { exact: true }).waitFor();
-      const parseAfterCorrection = await database.pool.query<{ fullName: string }>(
-        `SELECT parsed#>>'{derived,fullName}' AS "fullName"
-         FROM resume_results WHERE upload_id = $1 AND owner_id = $2`,
-        [firstVersion.id, ownerId],
-      );
-      assert.equal(parseAfterCorrection.rows[0]?.fullName, 'Synthetic Candidate');
-      const account = await database.pool.query<{ id: string }>(
-        'SELECT id FROM users WHERE email = $1',
-        [accountEmail],
-      );
+      assert.deepEqual(await readFirstVersionParse(), initialFirstVersionParse);
       const parsedResume = await database.pool.query<{ id: string }>(
         `SELECT upload.id FROM resume_uploads upload
          JOIN resume_results result ON result.upload_id = upload.id
