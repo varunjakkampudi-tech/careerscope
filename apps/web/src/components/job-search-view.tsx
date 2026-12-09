@@ -2,7 +2,7 @@
 import { canWatchSearchRun, refreshSearchCache, resyncSearchRun } from '../lib/query-cache';
 
 import '../lib/zod-config';
-import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -172,6 +172,7 @@ function JobSearchWorkspace() {
   // CS-61: present exactly when authenticated.
   const owner = session.data?.owner;
   const [selected, setSelected] = useState<string | null>(null);
+  const rerunHintId = useId();
   const [resultView, setResultView] = useState<{
     runId: string | undefined;
     filter: string;
@@ -335,6 +336,13 @@ function JobSearchWorkspace() {
   const hasAvailableSelection = sources.some((source) =>
     availableSources.has(source as LaunchSource),
   );
+  const currentRun = detail.data;
+  const canRerunCurrentSearch =
+    currentRun &&
+    ['completed', 'partial', 'failed', 'cancelled'].includes(currentRun.status) &&
+    currentRun.request.sources.length > 0 &&
+    sourceCatalog.isSuccess &&
+    currentRun.request.sources.every((source) => availableSources.has(source as LaunchSource));
   const jobs = (
     detail.data?.jobs.filter(({ data }) =>
       normalizeSearchResultFilter(`${data.title} ${data.company} ${data.location}`).includes(
@@ -593,6 +601,25 @@ function JobSearchWorkspace() {
                   </button>
                 )}
               </div>
+              {canRerunCurrentSearch && currentRun && (
+                <div lang={locale}>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={search.isPending}
+                    aria-describedby={rerunHintId}
+                    onClick={() =>
+                      search.mutate({
+                        ...currentRun.request,
+                        origin: 'manual',
+                      })
+                    }
+                  >
+                    {t('rerunWithCurrentProfile')}
+                  </button>
+                  <p id={rerunHintId}>{t('rerunWithCurrentProfileHint')}</p>
+                </div>
+              )}
               {exportSearch.variables === detail.data.runId && exportSearch.error && (
                 <ErrorState
                   variant="inline"

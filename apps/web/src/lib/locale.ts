@@ -135,6 +135,9 @@ const messages = {
     searchReturnedNoResults: 'This search returned no results. Try different keywords or sources.',
     noResultsMatchFilter: 'Nothing in this search matches your filter. Try clearing it.',
     clearSearchFilter: 'Clear filter',
+    rerunWithCurrentProfile: 'Run again with current profile',
+    rerunWithCurrentProfileHint:
+      'Starts a separate search. The previous run stays in your history. If you have a saved profile, the new search uses it and any available parsed résumé.',
     searchResultPages: 'Search result pages',
     searchPreviousPage: 'Previous page',
     searchNextPage: 'Next page',
@@ -411,6 +414,9 @@ const messages = {
     searchReturnedNoResults: 'ఈ శోధనలో ఫలితాలు లేవు. వేరే కీలకపదాలు లేదా మూలాలను ప్రయత్నించండి.',
     noResultsMatchFilter: 'ఈ శోధనలో మీ ఫిల్టర్‌కు సరిపోయేవి లేవు. ఫిల్టర్‌ను తొలగించి చూడండి.',
     clearSearchFilter: 'ఫిల్టర్ తొలగించండి',
+    rerunWithCurrentProfile: 'ప్రస్తుత ప్రొఫైల్‌తో మళ్లీ వెతకండి',
+    rerunWithCurrentProfileHint:
+      'కొత్త శోధన విడిగా ప్రారంభమవుతుంది. మునుపటి శోధన మీ చరిత్రలో ఉంటుంది. సేవ్ చేసిన ప్రొఫైల్ ఉంటే, కొత్త శోధన దానిని మరియు అందుబాటులో ఉన్న పార్స్ చేసిన రెజ్యూమేను ఉపయోగిస్తుంది.',
     searchResultPages: 'శోధన ఫలితాల పేజీలు',
     searchPreviousPage: 'మునుపటి పేజీ',
     searchNextPage: 'తదుపరి పేజీ',
@@ -696,6 +702,9 @@ const messages = {
     searchReturnedNoResults: 'इस खोज में परिणाम नहीं मिले। दूसरे शब्द या स्रोत आज़माएँ।',
     noResultsMatchFilter: 'इस खोज में फ़िल्टर से मेल नहीं मिला। फ़िल्टर हटाकर देखें।',
     clearSearchFilter: 'फ़िल्टर हटाएँ',
+    rerunWithCurrentProfile: 'वर्तमान प्रोफ़ाइल से फिर खोजें',
+    rerunWithCurrentProfileHint:
+      'एक अलग खोज शुरू होगी। पिछली खोज आपके इतिहास में रहेगी। अगर आपकी प्रोफ़ाइल सहेजी हुई है, तो नई खोज उसका और उपलब्ध पार्स किए गए रिज़्यूमे का उपयोग करेगी।',
     searchResultPages: 'खोज परिणाम पृष्ठ',
     searchPreviousPage: 'पिछला पृष्ठ',
     searchNextPage: 'अगला पृष्ठ',
