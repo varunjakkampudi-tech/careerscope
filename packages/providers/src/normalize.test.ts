@@ -564,8 +564,102 @@ describe('dedupeJobs', () => {
     expect(merged?.salary.annualMin).toBe(2_800_000);
   });
 
+  it('collapses an exact source record after its title or location changes', () => {
+    const revised = normalizeJob(
+      rawJob({
+        source: atsFull.source,
+        sourceJobId: atsFull.sourceJobId,
+        sourceUrl: atsFull.sourceUrl,
+        title: 'Staff Backend Engineer',
+        location: 'Hyderabad',
+        description: FULL_JD,
+      }),
+      { now: NOW + 1000 },
+    );
+    expect(revised.fingerprint).not.toBe(atsFull.fingerprint);
+
+    expect(dedupeJobs([atsFull, revised])).toEqual(dedupeJobs([revised, atsFull]));
+    const [current, ...extra] = dedupeJobs([atsFull, revised]);
+    expect(extra).toHaveLength(0);
+    expect(current).toMatchObject({
+      title: revised.title,
+      location: revised.location,
+      fingerprint: revised.fingerprint,
+      firstSeenAt: atsFull.firstSeenAt,
+      lastSeenAt: revised.lastSeenAt,
+    });
+  });
+
+  it('chooses a richer copy without assuming recency when observations share the same time', () => {
+    const revised = normalizeJob(
+      rawJob({
+        source: atsFull.source,
+        sourceJobId: atsFull.sourceJobId,
+        sourceUrl: atsFull.sourceUrl,
+        title: 'Staff Backend Engineer',
+        description: FULL_JD + '\n' + 'Additional role responsibilities. '.repeat(20),
+      }),
+      { now: NOW },
+    );
+    const forward = dedupeJobs([atsFull, revised]);
+    expect(forward).toHaveLength(1);
+    expect(forward[0]?.title).toBe(revised.title);
+    expect(forward).toEqual(dedupeJobs([revised, atsFull]));
+  });
+
+  it('still reconciles a compatible cross-source copy against the selected revision', () => {
+    const revised = {
+      ...atsFull,
+      title: 'Staff Engineer',
+      fingerprint: 'revised',
+      lastSeenAt: '2026-03-02T00:00:00.000Z',
+    };
+    const syndicated = { ...scrapedThin, fingerprint: revised.fingerprint };
+    const result = dedupeJobs([atsFull, syndicated, revised]);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({
+      title: revised.title,
+      fingerprint: revised.fingerprint,
+      salary: syndicated.salary,
+    });
+  });
+
+  it('retains conflicting roles even when a provider reuses the same ID and URL', () => {
+    const contract = {
+      ...atsFull,
+      title: 'Consulting Architect',
+      fingerprint: 'different-role',
+      employmentType: 'contract' as const,
+    };
+    const permanent = { ...atsFull, employmentType: 'full-time' as const };
+    expect(dedupeJobs([permanent, contract])).toHaveLength(2);
+    expect(
+      dedupeJobs([atsFull, { ...contract, company: { ...atsFull.company, id: 'other' } }]),
+    ).toHaveLength(2);
+  });
+
+  it('keeps a reused source ID on a different posting URL distinct', () => {
+    const other = normalizeJob(
+      rawJob({
+        source: atsFull.source,
+        sourceJobId: atsFull.sourceJobId,
+        title: 'Other role',
+        sourceUrl: 'https://boards.greenhouse.io/another-employer/jobs/42',
+      }),
+      { now: NOW },
+    );
+    expect(dedupeJobs([atsFull, other])).toHaveLength(2);
+  });
+
   it('keeps genuinely different jobs apart', () => {
-    const other = normalizeJob(rawJob({ title: 'Frontend Engineer' }), { now: NOW });
+    const other = normalizeJob(
+      rawJob({
+        title: 'Frontend Engineer',
+        sourceJobId: '4002',
+        sourceUrl: 'https://boards.greenhouse.io/acme/jobs/4002',
+      }),
+      { now: NOW },
+    );
 
     expect(dedupeJobs([atsFull, other])).toHaveLength(2);
   });
