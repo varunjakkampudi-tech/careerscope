@@ -814,6 +814,9 @@ function JobSearchWorkspace() {
                           </time>
                         </p>
                       )}
+                      {(observation?.claimedDateAdvances ?? 0) > 0 && (
+                        <p lang={locale}>{t('jobClaimedDateChanged')}</p>
+                      )}
                       <p className="description" lang={data.description ? 'und' : locale}>
                         {data.description || t('jobDescriptionUnavailable')}
                       </p>

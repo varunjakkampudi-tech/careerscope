@@ -375,7 +375,11 @@ const searchDetailSchema = z.object({
       data: collectedJobSchema,
       feedbackReason: jobFeedbackReasonSchema.nullable(),
       observation: z
-        .object({ firstSeenAt: z.iso.datetime(), lastSeenAt: z.iso.datetime() })
+        .object({
+          firstSeenAt: z.iso.datetime(),
+          lastSeenAt: z.iso.datetime(),
+          claimedDateAdvances: z.number().int().nonnegative().optional(),
+        })
         .nullish(),
     }),
   ),

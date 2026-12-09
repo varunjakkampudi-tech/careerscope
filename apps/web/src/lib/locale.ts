@@ -143,6 +143,8 @@ const messages = {
     searchNextPage: 'Next page',
     searchPageLabel: 'Page',
     searchPageOf: 'of',
+    jobClaimedDateChanged:
+      'The posting date was reported as newer in a later search. This does not confirm a new vacancy.',
     jobFirstObserved: 'First seen in your searches',
     jobLastObserved: 'Last seen in your searches',
     sourceUnavailable: 'This source is not currently available.',
@@ -424,6 +426,8 @@ const messages = {
     searchNextPage: 'తదుపరి పేజీ',
     searchPageLabel: 'పేజీ',
     searchPageOf: 'లో',
+    jobClaimedDateChanged:
+      'తర్వాతి శోధనలో ప్రకటన తేదీ మరింత కొత్తదిగా కనిపించింది. ఇది కొత్త ఖాళీని నిర్ధారించదు.',
     jobFirstObserved: 'మీ శోధనల్లో మొదట కనిపించిన తేదీ',
     jobLastObserved: 'మీ శోధనల్లో చివరిగా కనిపించిన తేదీ',
     sourceUnavailable: 'ఈ మూలం ప్రస్తుతం అందుబాటులో లేదు.',
@@ -714,6 +718,8 @@ const messages = {
     searchNextPage: 'अगला पृष्ठ',
     searchPageLabel: 'पृष्ठ',
     searchPageOf: 'में से',
+    jobClaimedDateChanged:
+      'बाद की खोज में पोस्टिंग की तारीख़ नई बताई गई। इससे नई रिक्ति की पुष्टि नहीं होती।',
     jobFirstObserved: 'आपकी खोजों में पहली बार दिखा',
     jobLastObserved: 'आपकी खोजों में आख़िरी बार दिखा',
     sourceUnavailable: 'यह स्रोत अभी उपलब्ध नहीं है।',

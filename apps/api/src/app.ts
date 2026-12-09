@@ -2212,7 +2212,8 @@ export async function createApp(
     if (!search) throw new HttpError(404, 'Search not found');
     const jobs = await database.pool.query(
       `SELECT j.id, j.data, f.reason AS "feedbackReason",
-              s.first_seen_at AS "firstSeenAt", s.last_seen_at AS "lastSeenAt"
+              s.first_seen_at AS "firstSeenAt", s.last_seen_at AS "lastSeenAt",
+              s.repost_count AS "claimedDateAdvances"
        FROM search_jobs j
        LEFT JOIN job_feedback f ON f.owner_id = j.owner_id AND f.job_id = j.id
        LEFT JOIN job_sightings s ON s.owner_id = j.owner_id AND s.fingerprint = j.fingerprint
@@ -2243,7 +2244,11 @@ export async function createApp(
         feedbackReason: row.feedbackReason,
         observation:
           row.firstSeenAt && row.lastSeenAt
-            ? { firstSeenAt: row.firstSeenAt, lastSeenAt: row.lastSeenAt }
+            ? {
+                firstSeenAt: row.firstSeenAt,
+                lastSeenAt: row.lastSeenAt,
+                claimedDateAdvances: row.claimedDateAdvances,
+              }
             : null,
       })),
       events: events.rows,
