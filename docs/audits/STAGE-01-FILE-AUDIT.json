@@ -2588,11 +2588,17 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Recorded exact hosted recovery UX and skill-matching evidence without promoting owner checklist items.",
-      "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.",
-      "reviewer": "Dot (CareerScope experience evidence refresh)",
-      "sha256": "ee1465b1d6373fb3db8b69d56d095f31025c604de2e7e8228d2e0d10c56192c5",
+      "observations": "Added a bounded readiness checkpoint; clearly separates owner checklist and v12 gap counts, synthetic and live validation, and included and excluded scope.",
+      "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
+      "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
+      "sha256": "b72d03beb42695c8ddb8d296173272000e7029543f87cc11ec8e0568c993a09d",
       "history": [
+        {
+          "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Recorded exact hosted recovery UX and skill-matching evidence without promoting owner checklist items.",
+          "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.",
+          "reviewer": "Dot (CareerScope experience evidence refresh)",
+          "sha256": "ee1465b1d6373fb3db8b69d56d095f31025c604de2e7e8228d2e0d10c56192c5"
+        },
         {
           "observations": "Reviewed corrected browser evidence and partial status; prior exact-head findings and remaining gates are stated accurately.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
@@ -3671,11 +3677,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Bound existing file and test evidence to owner items 2.12 and 7.02 without changing source or current status.",
-      "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.",
-      "reviewer": "Dot (CareerScope experience evidence refresh)",
-      "sha256": "adabfa56ced8137973ce3ce1a1027c39a502667e653abeca08a94cda68e50e1c",
+      "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
+      "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
+      "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
+      "sha256": "5857d61d232d9266332bc55c18b2780c8e4c16a8798a8151127ea26b91a8e6e1",
       "history": [
+        {
+          "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Bound existing file and test evidence to owner items 2.12 and 7.02 without changing source or current status.",
+          "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.",
+          "reviewer": "Dot (CareerScope experience evidence refresh)",
+          "sha256": "adabfa56ced8137973ce3ce1a1027c39a502667e653abeca08a94cda68e50e1c"
+        },
         {
           "observations": "Reviewed 4.07 evidence and test links; item remains partial pending exact-head CI, independent review and post-merge verification.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
