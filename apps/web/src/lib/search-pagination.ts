@@ -32,3 +32,8 @@ export function paginateSearchResults<T>(
     lastItem: start + pageItems.length,
   };
 }
+
+/** Normalize display text and the filter the same way without stripping scripts or punctuation. */
+export function normalizeSearchResultFilter(value: string): string {
+  return value.toLowerCase().normalize('NFC').trim().replace(/\s+/g, ' ');
+}
