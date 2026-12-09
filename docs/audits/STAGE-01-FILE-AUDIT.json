@@ -1377,11 +1377,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Uses per-selected-file retry intent keys while preserving submission and cache reconciliation behavior.",
-      "evidence": "Windows red control reproduced a key collision on role edits; 15 browser API unit tests passed after correction. Hosted exact CI pending.",
-      "reviewer": "Dot (CareerScope resume retry intent diff review)",
-      "sha256": "2384902337b453ced959f93fc8ba981974b8a76bf77ab6a2b8ddf9a31afa363b",
+      "observations": [
+        "A successful deletion now clears review selection only when the current selection is the deleted resume. The existing exact, owner-scoped cache removal is unchanged."
+      ],
+      "evidence": [
+        "scripts/tests/check-ui.ts",
+        "Windows Node source callback check: unrelated deletion previously erased selection; three direct state assertions passed after correction. Browser acceptance is separately exercised by hosted CI."
+      ],
+      "reviewer": "Dot (CareerScope resume selection after deletion diff review)",
+      "sha256": "c20f96edad89be8adbbe26016b5560ab85828debfc350d56ac1b34ef90262340",
       "history": [
+        {
+          "observations": "Uses per-selected-file retry intent keys while preserving submission and cache reconciliation behavior.",
+          "evidence": "Windows red control reproduced a key collision on role edits; 15 browser API unit tests passed after correction. Hosted exact CI pending.",
+          "reviewer": "Dot (CareerScope resume retry intent diff review)",
+          "sha256": "2384902337b453ced959f93fc8ba981974b8a76bf77ab6a2b8ddf9a31afa363b"
+        },
         {
           "observations": "Refreshes owner-local resume caches on upload, recovery, and cancellation; removes only target detail on deletion.",
           "evidence": "Prior cache key missed the selected detail in a Windows QueryClient control; focused owner-isolation suite passes. Hosted exact review required.",
@@ -8561,11 +8572,22 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Reviewed the production browser fixture additions for exact matched and missing skill content: HTTP values are independently asserted, DOM assertions are scoped to the scored job and named terms, and unscored behavior is preserved. No application or checklist state change.\nDec 7 recovery sign-in refresh: Mocked lost-email recovery journey checks the request, generic response, invalid-code handling, valid-code navigation, accessibility, and responsive overflow.",
-      "evidence": "Prettier, strict file audit and test TypeScript checked on Windows; the browser regression requires current hosted services and browser CI before merge.\nAdapted the authored PR #114 browser assertions to current dev. Current-head hosted cross-browser execution not yet verified.",
-      "reviewer": "Dot (CareerScope visible skill evidence review)",
-      "sha256": "3fa189190c075701b35b79e0602f44ffd1a8c8165d360e6e5784f2f3f64fdef2",
+      "observations": [
+        "The browser version flow now selects an older resume while deleting another and asserts its selection remains. It also asserts deleting the selected newer resume removes its review panel."
+      ],
+      "evidence": [
+        "scripts/tests/check-ui.ts",
+        "Windows Node source callback check: unrelated deletion previously erased selection; three direct state assertions passed after correction. Browser acceptance is separately exercised by hosted CI."
+      ],
+      "reviewer": "Dot (CareerScope resume selection after deletion diff review)",
+      "sha256": "b4bc295893a000dd17775791f4ae862bd7997f05f3aeab03ac85c08d3823b401",
       "history": [
+        {
+          "observations": "Reviewed the production browser fixture additions for exact matched and missing skill content: HTTP values are independently asserted, DOM assertions are scoped to the scored job and named terms, and unscored behavior is preserved. No application or checklist state change.\nDec 7 recovery sign-in refresh: Mocked lost-email recovery journey checks the request, generic response, invalid-code handling, valid-code navigation, accessibility, and responsive overflow.",
+          "evidence": "Prettier, strict file audit and test TypeScript checked on Windows; the browser regression requires current hosted services and browser CI before merge.\nAdapted the authored PR #114 browser assertions to current dev. Current-head hosted cross-browser execution not yet verified.",
+          "reviewer": "Dot (CareerScope visible skill evidence review)",
+          "sha256": "3fa189190c075701b35b79e0602f44ffd1a8c8165d360e6e5784f2f3f64fdef2"
+        },
         {
           "observations": "Reviewed the search-start browser assertion: the publisher may mark the command published before the UI test queries the pending-only queue. The test now selects the durable outbox record by the response run id, validates the command through commandSchema, and no longer depends on publishedAt timing. Database-backed execution is pending hosted CI.",
           "evidence": "PR #82 exact head 179bc1645052d41235d3bec1e854fab0b29c6a15 exposed the pending-only queue race in run 43061560382. This change fixes the assertion at its durable source; local typecheck passes, and hosted exact-head CI after this commit remains required.",
