@@ -495,7 +495,13 @@ export default function ResumePanel({
                     />
                     <details>
                       <summary>Extracted text</summary>
-                      <pre>{result.parsed.text}</pre>
+                      <textarea
+                        className={styles.extractedText}
+                        aria-label="Extracted résumé text"
+                        value={result.parsed.text}
+                        rows={10}
+                        readOnly
+                      />
                     </details>
                   </>
                 )}
