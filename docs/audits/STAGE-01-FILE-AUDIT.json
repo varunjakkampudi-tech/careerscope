@@ -915,10 +915,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed responsive sizing and box sizing for resume role controls.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
-      "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
-      "sha256": "d7d871a13b97c32da89756423ff3240913fa16be352fa26f419e1ab999f7553f"
+      "observations": "An empty mounted status region is taken out of flex flow; it is not removed, hidden or set to display none.",
+      "evidence": "Static reconciliation confirmed the feedback-reason key in the old path and absent in the new one. scripts/tests/check-ui.ts proves node identity at runtime when hosted browser verification passes.",
+      "reviewer": "Dot (CareerScope stable feedback announcement diff review)",
+      "sha256": "e001077f83d527bf97c18d71219eb97cf17adfe794d9d7f96e4fd767557c3bb6",
+      "history": [
+        {
+          "observations": "Reviewed responsive sizing and box sizing for resume role controls.",
+          "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
+          "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
+          "sha256": "d7d871a13b97c32da89756423ff3240913fa16be352fa26f419e1ab999f7553f"
+        }
+      ]
     },
     {
       "path": "apps/web/src/app/icon.svg",
@@ -1177,16 +1185,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": [
-        "The result filter applies the same whitespace and NFC normalization to the typed query and title, company, and location text. Sort order, pagination, and provider query submission are untouched."
-      ],
-      "evidence": [
-        "apps/web/src/lib/search-pagination.test.ts",
-        "Windows Node test: both new regressions failed the previous lowercasing-only behavior; all six tests passed with normalization."
-      ],
-      "reviewer": "Dot (CareerScope localized result filter diff review)",
-      "sha256": "a2f81c4bbf56733f3db0e880642989409bd2fdc7bbaeb746dfdbc1de074e2604",
+      "observations": "Keep the posting issue form and its atomic status region mounted for an existing job; synchronize saved details with local draft state and surface errors without reporting a success.",
+      "evidence": "Static reconciliation confirmed the feedback-reason key in the old path and absent in the new one. scripts/tests/check-ui.ts proves node identity at runtime when hosted browser verification passes.",
+      "reviewer": "Dot (CareerScope stable feedback announcement diff review)",
+      "sha256": "0fa946d81f6379d34f4645614fd3812d45b120ab80a68d6ebca6ca1055166e2b",
       "history": [
+        {
+          "observations": [
+            "The result filter applies the same whitespace and NFC normalization to the typed query and title, company, and location text. Sort order, pagination, and provider query submission are untouched."
+          ],
+          "evidence": [
+            "apps/web/src/lib/search-pagination.test.ts",
+            "Windows Node test: both new regressions failed the previous lowercasing-only behavior; all six tests passed with normalization."
+          ],
+          "reviewer": "Dot (CareerScope localized result filter diff review)",
+          "sha256": "a2f81c4bbf56733f3db0e880642989409bd2fdc7bbaeb746dfdbc1de074e2604"
+        },
         {
           "observations": [
             "Search start refreshes the authenticated history, while cancellation and progress/settled events refresh the matching run and history. The cursor reset and expiration behavior is unchanged."
@@ -8610,16 +8624,22 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": [
-        "The browser version flow now selects an older resume while deleting another and asserts its selection remains. It also asserts deleting the selected newer resume removes its review panel."
-      ],
-      "evidence": [
-        "scripts/tests/check-ui.ts",
-        "Windows Node source callback check: unrelated deletion previously erased selection; three direct state assertions passed after correction. Browser acceptance is separately exercised by hosted CI."
-      ],
-      "reviewer": "Dot (CareerScope resume selection after deletion diff review)",
-      "sha256": "b4bc295893a000dd17775791f4ae862bd7997f05f3aeab03ac85c08d3823b401",
+      "observations": "Browser assertions verify the same feedback form and status nodes survive an initial save and an update, while selection and persisted feedback stay in sync.",
+      "evidence": "Static reconciliation confirmed the feedback-reason key in the old path and absent in the new one. scripts/tests/check-ui.ts proves node identity at runtime when hosted browser verification passes.",
+      "reviewer": "Dot (CareerScope stable feedback announcement diff review)",
+      "sha256": "bcf0a06b43795e63ae214a076f4e168b764c1aa0e831897b0d4f9134b347d371",
       "history": [
+        {
+          "observations": [
+            "The browser version flow now selects an older resume while deleting another and asserts its selection remains. It also asserts deleting the selected newer resume removes its review panel."
+          ],
+          "evidence": [
+            "scripts/tests/check-ui.ts",
+            "Windows Node source callback check: unrelated deletion previously erased selection; three direct state assertions passed after correction. Browser acceptance is separately exercised by hosted CI."
+          ],
+          "reviewer": "Dot (CareerScope resume selection after deletion diff review)",
+          "sha256": "b4bc295893a000dd17775791f4ae862bd7997f05f3aeab03ac85c08d3823b401"
+        },
         {
           "observations": "Reviewed the production browser fixture additions for exact matched and missing skill content: HTTP values are independently asserted, DOM assertions are scoped to the scored job and named terms, and unscored behavior is preserved. No application or checklist state change.\nDec 7 recovery sign-in refresh: Mocked lost-email recovery journey checks the request, generic response, invalid-code handling, valid-code navigation, accessibility, and responsive overflow.",
           "evidence": "Prettier, strict file audit and test TypeScript checked on Windows; the browser regression requires current hosted services and browser CI before merge.\nAdapted the authored PR #114 browser assertions to current dev. Current-head hosted cross-browser execution not yet verified.",
