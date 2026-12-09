@@ -1,5 +1,5 @@
 'use client';
-import { canWatchSearchRun, resyncSearchRun } from '../lib/query-cache';
+import { canWatchSearchRun, refreshSearchCache, resyncSearchRun } from '../lib/query-cache';
 
 import '../lib/zod-config';
 import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -238,7 +238,7 @@ function JobSearchWorkspace() {
     onSuccess: (result) => {
       showRun(result.runId, 'replace');
       exportSearch.reset();
-      void cache.invalidateQueries({ queryKey: ['searches'] });
+      void refreshSearchCache(cache, owner);
     },
   });
   const cancel = useMutation({
@@ -247,8 +247,8 @@ function JobSearchWorkspace() {
         method: 'POST',
         headers: { 'x-csrf-token': session.data?.csrf ?? '' },
       }),
-    onSettled: () => {
-      void cache.invalidateQueries({ queryKey: ['searches'] });
+    onSettled: (_data, _error, runId) => {
+      void refreshSearchCache(cache, owner, runId);
     },
   });
   const exportSearch = useMutation({
@@ -276,7 +276,7 @@ function JobSearchWorkspace() {
     if (!streamActive || !selectedId) return;
     const source = new EventSource(`/api/searches/${selectedId}/events`);
     const refresh = () => {
-      void cache.invalidateQueries({ queryKey: ['searches'] });
+      void refreshSearchCache(cache, owner, selectedId);
     };
     source.addEventListener('progress', refresh);
     source.addEventListener('reset', () => {
