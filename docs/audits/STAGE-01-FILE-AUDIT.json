@@ -1185,11 +1185,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Keep the posting issue form and its atomic status region mounted for an existing job; synchronize saved details with local draft state and surface errors without reporting a success.",
-      "evidence": "Static reconciliation confirmed the feedback-reason key in the old path and absent in the new one. scripts/tests/check-ui.ts proves node identity at runtime when hosted browser verification passes.",
-      "reviewer": "Dot (CareerScope stable feedback announcement diff review)",
-      "sha256": "0fa946d81f6379d34f4645614fd3812d45b120ab80a68d6ebca6ca1055166e2b",
+      "observations": "Finished searches with a completely available source list offer an explicit new run using current profile data through the existing authorized search endpoint. Historical results are not overwritten.",
+      "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
+      "reviewer": "Dot (CareerScope current-profile new search diff review)",
+      "sha256": "5ac01bbe3fc3ea8b7fb4b190dca42688f4007f27c1d1bb5efc54fed6bc10448f",
       "history": [
+        {
+          "observations": "Keep the posting issue form and its atomic status region mounted for an existing job; synchronize saved details with local draft state and surface errors without reporting a success.",
+          "evidence": "Static reconciliation confirmed the feedback-reason key in the old path and absent in the new one. scripts/tests/check-ui.ts proves node identity at runtime when hosted browser verification passes.",
+          "reviewer": "Dot (CareerScope stable feedback announcement diff review)",
+          "sha256": "0fa946d81f6379d34f4645614fd3812d45b120ab80a68d6ebca6ca1055166e2b"
+        },
         {
           "observations": [
             "The result filter applies the same whitespace and NFC normalization to the typed query and title, company, and location text. Sort order, pagination, and provider query submission are untouched."
@@ -1643,11 +1649,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed current-dev localized messages merged with the added pagination labels; no other labels were replaced.",
-      "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
-      "reviewer": "CareerScope PR #104 Windows refresh review",
-      "sha256": "80db08daa7ddb2489d6fcef790241c861ab462b95ba9ede04878af3db0ca98b8",
+      "observations": "English, Telugu and Hindi explain the manual new-run behavior, current profile/latest parsed resume context where available, and historical result preservation; translations are AI-assisted.",
+      "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
+      "reviewer": "Dot (CareerScope current-profile new search diff review)",
+      "sha256": "d43a6945a022b3e09108ffca08a31802bcda58b5c5cf3ac96327d5f46a03b3f0",
       "history": [
+        {
+          "observations": "Reviewed current-dev localized messages merged with the added pagination labels; no other labels were replaced.",
+          "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #104 Windows refresh review",
+          "sha256": "80db08daa7ddb2489d6fcef790241c861ab462b95ba9ede04878af3db0ca98b8"
+        },
         {
           "observations": "Reviewed the typed en/te/hi message catalogue, locale allowlist, interpolation/error mapping, useSyncExternalStore storage fallback and SSR default. TypeScript enforces matching keys across locale objects, and locale.test.ts covers key groups and interpolation. Native-speaker translation quality was not independently validated; machine-drafted labels remain a release review item. Focused item 2.06 delta reviewed on the current merge candidate: privacy wording is acknowledgement-only, and the rendered accessible label plus locale assertions include the complete wording. Native Telugu/Hindi review remains outstanding.",
           "evidence": "Locale implementation and representative message groups inspected on codex/stage01-item-101-audit; structural parity is enforced by the full typecheck. Current item 2.06 delta inspected; prior exact-head hosted CI run 42486600111 passed on bdc065071a44684be93669d0a3f4bb5af1c70a4b. Current merge candidate still requires exact-head CI.",
@@ -8636,11 +8648,17 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Browser assertions verify the same feedback form and status nodes survive an initial save and an update, while selection and persisted feedback stay in sync.",
-      "evidence": "Static reconciliation confirmed the feedback-reason key in the old path and absent in the new one. scripts/tests/check-ui.ts proves node identity at runtime when hosted browser verification passes.",
-      "reviewer": "Dot (CareerScope stable feedback announcement diff review)",
-      "sha256": "bcf0a06b43795e63ae214a076f4e168b764c1aa0e831897b0d4f9134b347d371",
+      "observations": "Synthetic candidate discovery tests assert no rerun action for unauthorized historical sources; approved rerun must start a distinct run with the same input and latest profile revision, leaving the original status unchanged.",
+      "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
+      "reviewer": "Dot (CareerScope current-profile new search diff review)",
+      "sha256": "e6dcf1c253cfbdb90b48a67dccc4acfe05452a614094e7dca60c9a3a6e7c2858",
       "history": [
+        {
+          "observations": "Browser assertions verify the same feedback form and status nodes survive an initial save and an update, while selection and persisted feedback stay in sync.",
+          "evidence": "Static reconciliation confirmed the feedback-reason key in the old path and absent in the new one. scripts/tests/check-ui.ts proves node identity at runtime when hosted browser verification passes.",
+          "reviewer": "Dot (CareerScope stable feedback announcement diff review)",
+          "sha256": "bcf0a06b43795e63ae214a076f4e168b764c1aa0e831897b0d4f9134b347d371"
+        },
         {
           "observations": [
             "The browser version flow now selects an older resume while deleting another and asserts its selection remains. It also asserts deleting the selected newer resume removes its review panel."

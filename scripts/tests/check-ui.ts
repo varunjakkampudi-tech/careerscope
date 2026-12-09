@@ -3541,6 +3541,13 @@ try {
         await page.getByRole('button', { name: 'Retry failed sources', exact: true }).count(),
         0,
       );
+      assert.equal(
+        await page
+          .getByRole('button', { name: 'Run again with current profile', exact: true })
+          .count(),
+        0,
+        'archived runs with unavailable sources must not offer a fresh search',
+      );
       assert.equal(resultBody.jobs[0].data.title, 'Scored React Engineer');
       const scoredMatch = resultBody.jobs[0].data.match;
       assert.ok(scoredMatch);
@@ -5202,6 +5209,35 @@ try {
       await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
       await sidebarNav.getByRole('link', { name: 'Jobs', exact: true }).click();
       await page.waitForURL(`${origin}/jobs`);
+      await page
+        .getByRole('navigation', { name: 'Search history' })
+        .getByRole('button', { name: /^Greenhouse Retry.*failed/s })
+        .click();
+      const rerunSource = await database.getSearch(ownerId, retryableSearch.id);
+      assert.equal(rerunSource?.status, 'failed');
+      const latestProfile = await new ProfileRepository(database).get(ownerId);
+      assert.ok(latestProfile);
+      const rescored = page.waitForResponse(
+        (response) =>
+          response.url().endsWith('/api/searches') && response.request().method() === 'POST',
+      );
+      await page
+        .getByRole('button', { name: 'Run again with current profile', exact: true })
+        .click();
+      const rescoredResponse = await rescored;
+      assert.equal(rescoredResponse.status(), 202);
+      const rescoredId = (await rescoredResponse.json()).runId;
+      assert.notEqual(rescoredId, retryableSearch.id);
+      const rescoredRun = await database.getSearch(ownerId, rescoredId);
+      assert.equal(rescoredRun?.profileRevision, latestProfile.revision);
+      assert.notEqual(rescoredRun?.profileRevision, rerunSource?.profileRevision);
+      assert.deepEqual(
+        rescoredRun?.matchingProfile?.preferences,
+        latestProfile.profile.preferences,
+      );
+      assert.deepEqual(rescoredRun?.request, rerunSource?.request);
+      assert.deepEqual(await database.getSearch(ownerId, retryableSearch.id), rerunSource);
+      await database.cancelSearch(ownerId, rescoredId);
       await page
         .getByRole('navigation', { name: 'Search history' })
         .getByRole('button', { name: /^Greenhouse Retry.*failed/s })
