@@ -1415,10 +1415,24 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete resume upload styles. Native file input and picker button have adequate target size and themed borders/backgrounds.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "eedde3ee29ee997abbb1d5e9dcb9772f0a6effafa3f4b1b4fc442cec6017177a"
+      "observations": "Native checkbox dimensions override the inherited text-input width and vertical minimum while preserving fieldset semantics and no clipping.",
+      "evidence": "Hosted run 48274618818 failed 296/280; local native fixture using actual reset/global/module CSS reproduced old Chromium 295/280. Scoped correction passed 12 geometry and keyboard cases across Chromium, Firefox and WebKit. Full hosted gate remains unchanged.",
+      "reviewer": "Dot (CareerScope native resume checkbox sizing review)",
+      "sha256": "b8e4981d8acc158638411d84a2f3e6dd177125f64e39968795b821f8a0527351",
+      "history": [
+        {
+          "observations": "Responsive native field choices use border-box on fieldset padding and wrap the legend to prevent 360px overflow without suppressing overflow.",
+          "evidence": "Exact hosted run 48267428625 failed the responsive assertion at 360px. Isolated Windows Chromium reproduced content-box overflow. The existing hosted responsive assertion is retained.",
+          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
+          "sha256": "6de25b662144c4c0a7627d071ee704a1c0b3c24fe609e2d37618676ee9c7da0a"
+        },
+        {
+          "observations": "Read the complete resume upload styles. Native file input and picker button have adequate target size and themed borders/backgrounds.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "eedde3ee29ee997abbb1d5e9dcb9772f0a6effafa3f4b1b4fc442cec6017177a"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/resume-panel.tsx",
@@ -1427,16 +1441,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": [
-        "A successful deletion now clears review selection only when the current selection is the deleted resume. The existing exact, owner-scoped cache removal is unchanged."
-      ],
-      "evidence": [
-        "scripts/tests/check-ui.ts",
-        "Windows Node source callback check: unrelated deletion previously erased selection; three direct state assertions passed after correction. Browser acceptance is separately exercised by hosted CI."
-      ],
-      "reviewer": "Dot (CareerScope resume selection after deletion diff review)",
-      "sha256": "c20f96edad89be8adbbe26016b5560ab85828debfc350d56ac1b34ef90262340",
+      "observations": "Per-field source review copies only selected values to the existing editable profile draft. Saved profile and raw parsed data are not changed by opening the draft.",
+      "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
+      "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
+      "sha256": "7ca8ab85b337915946573104fc7e337fbf863b328ec4b7b2af34f42fd06a497e",
       "history": [
+        {
+          "observations": [
+            "A successful deletion now clears review selection only when the current selection is the deleted resume. The existing exact, owner-scoped cache removal is unchanged."
+          ],
+          "evidence": [
+            "scripts/tests/check-ui.ts",
+            "Windows Node source callback check: unrelated deletion previously erased selection; three direct state assertions passed after correction. Browser acceptance is separately exercised by hosted CI."
+          ],
+          "reviewer": "Dot (CareerScope resume selection after deletion diff review)",
+          "sha256": "c20f96edad89be8adbbe26016b5560ab85828debfc350d56ac1b34ef90262340"
+        },
         {
           "observations": "Uses per-selected-file retry intent keys while preserving submission and cache reconciliation behavior.",
           "evidence": "Windows red control reproduced a key collision on role edits; 15 browser API unit tests passed after correction. Hosted exact CI pending.",
@@ -8724,11 +8744,23 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Existing browser result fixture now checks that the expanded owned card exposes first/last observations as datetime elements.",
-      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
-      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
-      "sha256": "c508c9a6023d32f1cd6abd80987b29d143365c6fbf2295c8c2f24c944a2d49a3",
+      "observations": "Existing responsive assertion now adds tag names and overage distances only; no candidate values are emitted.",
+      "evidence": "Hosted run 48274618818 failed 296/280; local native fixture using actual reset/global/module CSS reproduced old Chromium 295/280. Scoped correction passed 12 geometry and keyboard cases across Chromium, Firefox and WebKit. Full hosted gate remains unchanged.",
+      "reviewer": "Dot (CareerScope native resume checkbox sizing review)",
+      "sha256": "fc134234aa738f3975e1167afd0d707c5c4861cdd6df8ebd1c8142e812844d06",
       "history": [
+        {
+          "observations": "The synthetic browser review selects parsed skills while skipping a distinct parsed email, checks disabled state with no selection, and checks a different resume resets choices.",
+          "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
+          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
+          "sha256": "ae018f307f7238d51f289b3b81abe0b8dde694a4edd75e1f7ad126731315f2b4"
+        },
+        {
+          "observations": "Existing browser result fixture now checks that the expanded owned card exposes first/last observations as datetime elements.",
+          "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+          "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+          "sha256": "c508c9a6023d32f1cd6abd80987b29d143365c6fbf2295c8c2f24c944a2d49a3"
+        },
         {
           "observations": "Synthetic candidate discovery tests assert no rerun action for unauthorized historical sources; approved rerun must start a distinct run with the same input and latest profile revision, leaving the original status unchanged.",
           "evidence": "Windows static review and existing locale tests; new browser acceptance is defined in scripts/tests/check-ui.ts and is subject to exact hosted verification.",
