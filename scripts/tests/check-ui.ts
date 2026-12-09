@@ -3144,14 +3144,20 @@ try {
         true,
         `${engine}: long fixture must overflow the extracted text preview`,
       );
+      const initialScroll = await extractedText.evaluate((element) => element.scrollTop);
       await page.keyboard.press('PageDown');
       await page.waitForFunction(
-        () => (document.querySelector('.resume-review textarea[readonly]')?.scrollTop ?? 0) > 0,
+        (before) =>
+          (document.querySelector('.resume-review textarea[readonly]')?.scrollTop ?? 0) > before,
+        initialScroll,
       );
+      const scrolledDown = await extractedText.evaluate((element) => element.scrollTop);
       await page.keyboard.press('PageUp');
-      await page.waitForFunction(
-        () => document.querySelector('.resume-review textarea[readonly]')?.scrollTop === 0,
-      );
+      // Native textarea page sizes and fractional offsets vary by browser.
+      await page.waitForFunction((before) => {
+        const preview = document.querySelector('.resume-review textarea[readonly]');
+        return preview !== null && preview.scrollTop < before;
+      }, scrolledDown);
       await page.keyboard.press('Shift+Tab');
       assert.equal(
         await extractedToggle.evaluate((element) => document.activeElement === element),
