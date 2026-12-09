@@ -18,6 +18,27 @@ export class ApiError extends Error {
   }
 }
 
+/** Retry keys belong to one selected file and its exact normalized request metadata. */
+export function resumeUploadIntentHeaders(
+  keys: Map<string, string>,
+  targetRole: string,
+  versionGroupId: string,
+  createKey: () => string = () => crypto.randomUUID(),
+): Record<string, string> {
+  const role = targetRole.trim();
+  const intent = JSON.stringify([role, versionGroupId]);
+  let key = keys.get(intent);
+  if (key === undefined) {
+    key = createKey();
+    keys.set(intent, key);
+  }
+  return {
+    'idempotency-key': key,
+    ...(role ? { 'x-resume-target-role': role } : {}),
+    ...(versionGroupId ? { 'x-resume-version-group': versionGroupId } : {}),
+  };
+}
+
 // The client's own allowlist of the conflict codes the API emits, each mapped to
 // the message this client shows. It is a client-side table rather than the
 // server's `error` string because server text is not a client contract and
