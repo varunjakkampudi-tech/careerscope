@@ -6,11 +6,7 @@
     "sha256": "427aa3fd646d1b27c535d6765411bda924755d1dfc8dae14980d73d03b056045",
     "checklistSha256": "b2fd6bfc97ec7483d7da05e5ffb35ae8c70d42fc2c6548406a9aebd63cc91602"
   },
-  "scopeExclusions": [
-    "Hostinger hosting",
-    "server backups",
-    "production deployment"
-  ],
+  "scopeExclusions": ["Hostinger hosting", "server backups", "production deployment"],
   "itemCount": 328,
   "stageCount": 22,
   "stageItemCounts": {
@@ -45,14 +41,8 @@
       "title": "Complete `dev` branch audit",
       "sourceStatus": "Required",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/audits/STAGE-01-FILE-AUDIT.md",
-        "docs/TRACEABILITY.md"
-      ],
-      "tests": [
-        "scripts/ci/check-file-audit.test.mjs",
-        "scripts/ci/check-traceability.test.mjs"
-      ],
+      "evidence": ["docs/audits/STAGE-01-FILE-AUDIT.md", "docs/TRACEABILITY.md"],
+      "tests": ["scripts/ci/check-file-audit.test.mjs", "scripts/ci/check-traceability.test.mjs"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -83,13 +73,8 @@
       "title": "Validate Next.js, Fastify and dependencies",
       "sourceStatus": "Partial",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/operations/TOOLCHAIN.md",
-        "docs/TEST-MATRIX.md"
-      ],
-      "tests": [
-        "scripts/ci/check-toolchain.test.mjs"
-      ],
+      "evidence": ["docs/operations/TOOLCHAIN.md", "docs/TEST-MATRIX.md"],
+      "tests": ["scripts/ci/check-toolchain.test.mjs"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -101,13 +86,8 @@
       "title": "Review PostgreSQL/Drizzle architecture",
       "sourceStatus": "Existing, verify",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/architecture/DATABASE-REVIEW.md",
-        "docs/DATA-MODEL.md"
-      ],
-      "tests": [
-        "tests/integration/database.integration.test.ts"
-      ],
+      "evidence": ["docs/architecture/DATABASE-REVIEW.md", "docs/DATA-MODEL.md"],
+      "tests": ["tests/integration/migrations.integration.test.ts"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -119,13 +99,8 @@
       "title": "Review Redis and workers",
       "sourceStatus": "Existing, verify",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/architecture/REDIS-WORKERS-REVIEW.md",
-        "docs/architecture/OUTBOX.md"
-      ],
-      "tests": [
-        "packages/core/src/bull-queue.integration.test.ts"
-      ],
+      "evidence": ["docs/architecture/REDIS-WORKERS-REVIEW.md", "docs/architecture/OUTBOX.md"],
+      "tests": ["packages/core/src/bull-queue.integration.test.ts"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -137,12 +112,8 @@
       "title": "Transactional outbox verification",
       "sourceStatus": "Existing, verify",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/architecture/OUTBOX.md"
-      ],
-      "tests": [
-        "packages/core/src/outbox.integration.test.ts"
-      ],
+      "evidence": ["docs/architecture/OUTBOX.md"],
+      "tests": ["packages/core/src/outbox.integration.test.ts"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -154,10 +125,7 @@
       "title": "Complete API/OpenAPI contracts",
       "sourceStatus": "Partial",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/architecture/API-OPENAPI-REVIEW.md",
-        "docs/API-SURFACE.md"
-      ],
+      "evidence": ["docs/architecture/API-OPENAPI-REVIEW.md", "docs/API-SURFACE.md"],
       "tests": [
         "apps/api/src/error-handler.test.ts",
         "tests/integration/database.integration.test.ts"
@@ -173,12 +141,8 @@
       "title": "Fix Chromium/browser test failures",
       "sourceStatus": "Required",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/UI-VERIFICATION.md"
-      ],
-      "tests": [
-        "scripts/tests/check-ui.ts"
-      ],
+      "evidence": ["docs/UI-VERIFICATION.md"],
+      "tests": ["scripts/tests/check-ui.ts"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -190,12 +154,8 @@
       "title": "Standardize error handling",
       "sourceStatus": "Partial",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/API-SURFACE.md"
-      ],
-      "tests": [
-        "apps/api/src/error-handler.test.ts"
-      ],
+      "evidence": ["docs/API-SURFACE.md"],
+      "tests": ["apps/api/src/error-handler.test.ts"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -207,10 +167,7 @@
       "title": "Eliminate critical technical debt",
       "sourceStatus": "Required",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/architecture/TECHNICAL-DEBT.md",
-        "docs/audits/STAGE-01-FILE-AUDIT.md"
-      ],
+      "evidence": ["docs/architecture/TECHNICAL-DEBT.md", "docs/audits/STAGE-01-FILE-AUDIT.md"],
       "tests": [
         "scripts/ci/check-file-audit.test.mjs",
         "scripts/ci/check-package-scripts.test.mjs"
@@ -226,10 +183,7 @@
       "title": "Enforce engineering standards",
       "sourceStatus": "Partial",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/FOUNDATIONS.md",
-        "docs/TEST-MATRIX.md"
-      ],
+      "evidence": ["docs/FOUNDATIONS.md", "docs/TEST-MATRIX.md"],
       "tests": [
         "scripts/ci/check-file-audit.test.mjs",
         "scripts/ci/check-traceability.test.mjs",
@@ -246,16 +200,9 @@
       "title": "Configure GitHub Actions quality gates",
       "sourceStatus": "Partial",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/FOUNDATIONS.md",
-        "docs/operations/CI-CD.md"
-      ],
-      "tests": [
-        "scripts/ci/check-deploy-gate.test.mjs"
-      ],
-      "externalEvidence": [
-        "PR #29 exact-SHA CI run 42276531166 passed all three jobs."
-      ],
+      "evidence": ["docs/FOUNDATIONS.md", "docs/operations/CI-CD.md"],
+      "tests": ["scripts/ci/check-deploy-gate.test.mjs"],
+      "externalEvidence": ["PR #29 exact-SHA CI run 42276531166 passed all three jobs."],
       "gap": "",
       "scopeDisposition": "in-scope"
     },
@@ -266,9 +213,7 @@
       "title": "Verify `main` ruleset only",
       "sourceStatus": "Required",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/FOUNDATIONS.md"
-      ],
+      "evidence": ["docs/FOUNDATIONS.md"],
       "tests": [],
       "externalEvidence": [
         "Live read-only GitHub rulesets API verification on 2026-11-07; ruleset 26263919."
@@ -319,9 +264,7 @@
         "apps/web/src/components/dashboard-shell.tsx",
         "apps/web/src/components/authenticated-shell.tsx"
       ],
-      "tests": [
-        "scripts/tests/design-system-doc.test.ts"
-      ],
+      "tests": ["scripts/tests/design-system-doc.test.ts"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -333,11 +276,7 @@
       "title": "Resend email OTP",
       "sourceStatus": "Existing",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/GAP-MATRIX.md",
-        "docs/TEST-MATRIX.md",
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
       "tests": [
         "packages/core/src/email-otp-delivery.test.ts",
         "apps/api/src/email-otp.integration.test.ts"
@@ -353,14 +292,8 @@
       "title": "Six-digit code",
       "sourceStatus": "Existing",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/GAP-MATRIX.md",
-        "docs/TEST-MATRIX.md",
-        "docs/PROGRESS.md"
-      ],
-      "tests": [
-        "packages/core/src/email-otp.test.mjs"
-      ],
+      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
+      "tests": ["packages/core/src/email-otp.test.mjs"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -372,11 +305,7 @@
       "title": "OTP expiry and single use",
       "sourceStatus": "Existing",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/GAP-MATRIX.md",
-        "docs/TEST-MATRIX.md",
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
       "tests": [
         "packages/core/src/email-otp-challenges.clock.test.ts",
         "packages/core/src/otp-challenges.integration.test.ts"
@@ -392,15 +321,8 @@
       "title": "Rate limiting and abuse protection",
       "sourceStatus": "Existing",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/GAP-MATRIX.md",
-        "docs/TEST-MATRIX.md",
-        "docs/PROGRESS.md"
-      ],
-      "tests": [
-        "apps/api/src/otp-limits.test.ts",
-        "apps/api/src/rate-limit.test.ts"
-      ],
+      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
+      "tests": ["apps/api/src/otp-limits.test.ts", "apps/api/src/rate-limit.test.ts"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -418,9 +340,7 @@
         "docs/PROGRESS.md",
         "docs/AUTHENTICATION.md"
       ],
-      "tests": [
-        "apps/api/src/email-otp.integration.test.ts"
-      ],
+      "tests": ["apps/api/src/email-otp.integration.test.ts"],
       "externalEvidence": [],
       "gap": "Registration remains disabled by default; counsel-approved legal text and public URLs remain a separate gate. Production deployment is excluded.",
       "scopeDisposition": "in-scope"
@@ -455,11 +375,7 @@
       "title": "Session rotation",
       "sourceStatus": "Existing",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/GAP-MATRIX.md",
-        "docs/TEST-MATRIX.md",
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
       "tests": [
         "apps/api/src/session-lookup.test.ts",
         "apps/api/src/email-otp.integration.test.ts"
@@ -475,11 +391,7 @@
       "title": "Device/session management",
       "sourceStatus": "Existing",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/GAP-MATRIX.md",
-        "docs/TEST-MATRIX.md",
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
       "tests": [
         "apps/api/src/session-lookup.test.ts",
         "apps/api/src/session-logout.integration.test.ts"
@@ -495,15 +407,8 @@
       "title": "Secure email change",
       "sourceStatus": "Existing",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/GAP-MATRIX.md",
-        "docs/TEST-MATRIX.md",
-        "docs/PROGRESS.md"
-      ],
-      "tests": [
-        "scripts/tests/check-ui.ts",
-        "apps/api/src/email-otp.integration.test.ts"
-      ],
+      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
+      "tests": ["scripts/tests/check-ui.ts", "apps/api/src/email-otp.integration.test.ts"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -515,14 +420,8 @@
       "title": "Account recovery",
       "sourceStatus": "Missing/partial",
       "currentStatus": "partial",
-      "evidence": [
-        "docs/GAP-MATRIX.md",
-        "docs/TEST-MATRIX.md",
-        "docs/PROGRESS.md"
-      ],
-      "tests": [
-        "apps/api/src/recovery.integration.test.ts"
-      ],
+      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
+      "tests": ["apps/api/src/recovery.integration.test.ts"],
       "externalEvidence": [],
       "gap": "Native Telugu and Hindi review of recovery copy remains outstanding. The owner selected AI-only review, which did not waive this gap.",
       "scopeDisposition": "in-scope"
@@ -537,14 +436,18 @@
       "evidence": [
         "docs/GAP-MATRIX.md",
         "docs/TEST-MATRIX.md",
-        "docs/PROGRESS.md"
+        "docs/PROGRESS.md",
+        "apps/api/src/app.ts",
+        "packages/core/src/auth.ts"
       ],
       "tests": [
         "apps/api/src/new-device-alert.integration.test.ts",
-        "apps/api/src/otp-limits.test.ts"
+        "apps/api/src/otp-limits.test.ts",
+        "apps/api/src/session-logout.integration.test.ts",
+        "packages/core/src/email-otp-delivery.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "The program stage is recorded complete with this item-level limitation carried forward; see the cited stage evidence.",
+      "gap": "The owner attachment specifies only the title and Partial status, without item-level acceptance criteria. Current evidence covers email-OTP sign-in, OTP failure throttling, session revocation/logout, and best-effort new-device alerts. Legacy local row 2.18 covers suspicious-activity protection and states that threshold step-up is not built because every sign-in already requires email OTP, but the source does not explicitly map that row to owner item 2.11. Keep partial until the owner confirms the intended acceptance scope or supplies the missing criteria.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -557,13 +460,13 @@
       "evidence": [
         "docs/GAP-MATRIX.md",
         "docs/TEST-MATRIX.md",
-        "docs/PROGRESS.md"
+        "docs/PROGRESS.md",
+        "apps/web/src/lib/api.ts",
+        "apps/web/src/components/recovery-sign-in.tsx"
       ],
-      "tests": [
-        "scripts/tests/check-ui.ts"
-      ],
+      "tests": ["scripts/tests/check-ui.ts", "apps/web/src/lib/api.test.ts"],
       "externalEvidence": [],
-      "gap": "The program stage is recorded complete with this item-level limitation carried forward; see the cited stage evidence.",
+      "gap": "Lost-email recovery request, generic response, invalid-code handling and clearing, and successful recovery navigation have automated evidence. The source gives no full item-level acceptance criteria; owner acceptance for the complete authentication UI remains open.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -573,14 +476,8 @@
       "title": "Production-safe test login restrictions",
       "sourceStatus": "Existing, verify",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/GAP-MATRIX.md",
-        "docs/TEST-MATRIX.md",
-        "docs/PROGRESS.md"
-      ],
-      "tests": [
-        "packages/core/src/test-users.test.ts"
-      ],
+      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
+      "tests": ["packages/core/src/test-users.test.ts"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -592,17 +489,9 @@
       "title": "Resend delivery acceptance",
       "sourceStatus": "Unverified",
       "currentStatus": "verified",
-      "evidence": [
-        "docs/GAP-MATRIX.md",
-        "docs/TEST-MATRIX.md",
-        "docs/PROGRESS.md"
-      ],
-      "tests": [
-        "packages/core/src/email-otp-delivery.test.ts"
-      ],
-      "externalEvidence": [
-        "Live Resend delivery acceptance is recorded in docs/GAP-MATRIX.md."
-      ],
+      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
+      "tests": ["packages/core/src/email-otp-delivery.test.ts"],
+      "externalEvidence": ["Live Resend delivery acceptance is recorded in docs/GAP-MATRIX.md."],
       "gap": "",
       "scopeDisposition": "in-scope"
     },
@@ -613,13 +502,8 @@
       "title": "Guided onboarding",
       "sourceStatus": "Partial",
       "currentStatus": "verified",
-      "evidence": [
-        "apps/web/src/components/profile-editor.tsx",
-        "scripts/tests/check-ui.ts"
-      ],
-      "tests": [
-        "scripts/tests/check-ui.ts"
-      ],
+      "evidence": ["apps/web/src/components/profile-editor.tsx", "scripts/tests/check-ui.ts"],
+      "tests": ["scripts/tests/check-ui.ts"],
       "externalEvidence": [
         "PR #43 merged to dev at merge commit ad7f0f7cf9423f26dda3cdc1e3eb6ce98a171a7e; implementation approved at exact head SHA efb4692fbacc97b90751be0f2f2172516fbe1b94 in the designated ChatGPT review conversation; hosted GitHub Actions run 42346547941 passed all three jobs, including Linux browser and visual checks (0 changed pixels on mobile and desktop)."
       ],
@@ -639,10 +523,7 @@
         "packages/core/src/email-otp-challenges.ts",
         "packages/core/src/auth.ts"
       ],
-      "tests": [
-        "apps/api/src/age-screen.test.ts",
-        "apps/api/src/email-otp.integration.test.ts"
-      ],
+      "tests": ["apps/api/src/age-screen.test.ts", "apps/api/src/email-otp.integration.test.ts"],
       "externalEvidence": [
         "PR #44 hosted run 42348015262 passed Quality gates, Services/integration/browser suites, and Production image build on exact SHA d5e2c724ba12c9454e2db54abd3c3e6cfac31aca; integration coverage verifies under-18 rejection before OTP/account persistence and raw birth-date non-persistence."
       ],
@@ -662,9 +543,7 @@
         "apps/api/src/app.ts",
         "apps/api/src/openapi.ts"
       ],
-      "tests": [
-        "packages/core/src/profile.test.ts"
-      ],
+      "tests": ["packages/core/src/profile.test.ts"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -676,13 +555,8 @@
       "title": "Career stage",
       "sourceStatus": "Existing",
       "currentStatus": "verified",
-      "evidence": [
-        "apps/web/src/components/profile-editor.tsx",
-        "packages/core/src/profile.ts"
-      ],
-      "tests": [
-        "packages/core/src/profile.test.ts"
-      ],
+      "evidence": ["apps/web/src/components/profile-editor.tsx", "packages/core/src/profile.ts"],
+      "tests": ["packages/core/src/profile.test.ts"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -694,13 +568,8 @@
       "title": "Education details",
       "sourceStatus": "Existing",
       "currentStatus": "verified",
-      "evidence": [
-        "apps/web/src/components/profile-editor.tsx",
-        "packages/core/src/profile.ts"
-      ],
-      "tests": [
-        "packages/core/src/profile.test.ts"
-      ],
+      "evidence": ["apps/web/src/components/profile-editor.tsx", "packages/core/src/profile.ts"],
+      "tests": ["packages/core/src/profile.test.ts"],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
@@ -910,9 +779,7 @@
       "title": "Candidate verification workflow",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -925,9 +792,7 @@
       "title": "Profile visibility/privacy",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -946,10 +811,7 @@
         "apps/web/src/lib/profile-completeness.ts",
         "apps/web/src/app/(app)/dashboard/page.tsx"
       ],
-      "tests": [
-        "apps/web/src/lib/profile-completeness.test.ts",
-        "scripts/tests/check-ui.ts"
-      ],
+      "tests": ["apps/web/src/lib/profile-completeness.test.ts", "scripts/tests/check-ui.ts"],
       "externalEvidence": [
         "PR #69 exact head c17ad6dad5e86357d6331d3975edc8339f1921e2 passed hosted CI run 42472764595 on all three jobs; the production image was built but not published.",
         "ChatGPT independently reviewed and approved implementation and tests on exact head c17ad6dad5e86357d6331d3975edc8339f1921e2.",
@@ -1001,9 +863,11 @@
         "tests/integration/database.integration.test.ts"
       ],
       "externalEvidence": [
-        "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push."
+        "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push.",
+        "PR #80 exact head 9ebc65368bbd6acd13411d5cffe67153be3f08c7 passed Quality gates, Services/integration/browser and Production image build (run 43014116720); it merged as 991a105cc33bc629176ce5675efee77b31f10ffe.",
+        "Post-merge run 43033261565 on 991a105cc33bc629176ce5675efee77b31f10ffe was cancelled: Quality gates passed, Services/integration/browser was cancelled, and Production image build was skipped."
       ],
-      "gap": "The focused Node 24 run passed all 31 file-storage tests on 2026-11-11, and the traceability check passed for 328 items across 22 stages. Exact PR-head hosted CI and review remain pending. Host-volume encryption is external and unverified.",
+      "gap": "The 2026-11-11 focused Node 24 run passed all 31 file-storage tests and roadmap traceability covered 328 items across 22 stages. Host-volume encryption and encryption of parsed resume content stored in PostgreSQL remain unverified; the item remains partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1013,18 +877,16 @@
       "title": "PDF processing",
       "sourceStatus": "Existing",
       "currentStatus": "partial",
-      "evidence": [
-        "packages/core/src/resume-parser-child.ts",
-        "packages/resume/src/extract.ts"
-      ],
+      "evidence": ["packages/core/src/resume-parser-child.ts", "packages/resume/src/extract.ts"],
       "tests": [
         "packages/core/src/resumes.integration.test.ts",
         "packages/resume/src/extract.test.ts"
       ],
       "externalEvidence": [
-        "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push."
+        "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push.",
+        "Archived PR #81 run 43015662683 passed Quality gates, Services/integration/browser and Production image build at exact head affa62eb29badfeb03352e8a60b0be15ce7bb099, not at the later PR head d73440033cd69809df80c43fd2401e201c40220d. Logs show 10 passing extraction tests and the passing isolated-parser integration test."
       ],
-      "gap": "Existing PDF/DOCX processing and test evidence are recorded, but item-specific acceptance has not completed sequential review and exact-commit approval.",
+      "gap": "Bounded fixtures cover a valid one-page PDF, rejection of a 51-page PDF, corrupt and oversized inputs, cancellation, concurrent use, and DOCX safety limits. They do not establish exhaustive malformed-document or parser-library coverage. Current exact-head CI and item-specific review are still required before closeout. Resume deletion evidence belongs to item 4.10.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1069,10 +931,7 @@
         "packages/matching/src/context.test.ts",
         "tests/integration/database.integration.test.ts"
       ],
-      "tests": [
-        "packages/resume/src/derive.test.ts",
-        "packages/shared/src/schemas.test.ts"
-      ],
+      "tests": ["packages/resume/src/derive.test.ts", "packages/shared/src/schemas.test.ts"],
       "externalEvidence": [
         "GitHub Actions run 42581255959 completed successfully on exact PR head 9a1c46fc9060e30eef58475b6f0f5cdf381ecdc3: Quality gates, production image build (not published), and services/integration/browser suites all passed.",
         "GitHub Actions run 42585568281 completed successfully on exact PR head 8734dae78e83470350b45094da9a57ef5176d644: Quality gates, production image build (not published), and services/integration/browser suites all passed. A subsequent review found a technology-evidence provenance issue and the branch was updated; this run does not validate the later correction.",
@@ -1097,9 +956,7 @@
         "apps/web/src/components/resume-panel.tsx",
         "apps/web/src/components/profile-editor.tsx"
       ],
-      "tests": [
-        "scripts/tests/check-ui.ts"
-      ],
+      "tests": ["scripts/tests/check-ui.ts"],
       "externalEvidence": [],
       "gap": "Candidates can read extracted text and preview a profile draft, but there is no full document preview, accessible rendered-document navigation, or acceptance test for resume review behavior.",
       "scopeDisposition": "in-scope"
@@ -1142,25 +999,11 @@
       "currentStatus": "partial",
       "evidence": [
         "apps/web/src/components/resume-panel.tsx",
-        "apps/web/src/components/resume-proposal-review.tsx",
-        "apps/web/src/components/resume-proposal-review.module.css",
-        "apps/web/src/components/profile-editor.tsx",
-        "apps/web/src/lib/api-schemas.ts",
-        "apps/api/src/app.ts",
-        "packages/core/src/profile.ts",
-        "packages/shared/src/schemas.ts",
-        "docs/PROGRESS.md",
-        "docs/TEST-MATRIX.md"
+        "apps/web/src/components/profile-editor.tsx"
       ],
-      "tests": [
-        "scripts/tests/check-ui.ts",
-        "packages/core/src/profile.test.ts",
-        "apps/api/src/resumes.integration.test.ts",
-        "apps/web/src/lib/locale.test.ts",
-        "apps/web/src/components/resume-proposal-validation.test.ts"
-      ],
+      "tests": ["scripts/tests/check-ui.ts"],
       "externalEvidence": [],
-      "gap": "Candidate-side correction and explicit field selection are implemented on codex/stage04-item408-manual-corrections. Every save validates attached resume ownership and parsed status; unavailable retained sources clear stale source metadata while preserving candidate values. resumeImportFields is candidate-reported selection metadata, not proof of human review. Browser coverage exercises keyboard selection, corrected-field application, cancelling an unsaved replacement review, and cancelling a new review without changing saved profile data; API regression coverage checks retained-valid, unavailable-new, foreign-owner, and stale-retained source branches. The exact 76812b2e3afc914d3a3670e446fee11e5afe2648 hosted run passed quality and image jobs but browser acceptance failed while looking up the correction field. Local investigation confirmed the persisted parser result contains the name; a localized placeholder mismatch caused the missing accessible label, and event handlers reading currentTarget in deferred state updaters caused a React error on checkbox/value changes. The follow-up fixes both, adds a parser-result assertion and localization regressions, and corrects stale browser assertions for parsed-resume status, confirm-dialog handling, and required onboarding fields. Local production build and Chromium browser, axe, keyboard, responsive, and profile persistence checks passed on Node 22.23.2; locale tests passed 9/9; formatting, lint, and typecheck passed (four existing lint warnings). Exact-head hosted CI and independent review remain pending. Telugu/Hindi translations are AI-assisted and native-speaker review is outstanding. Independent review at exact SHA 4be19f2d4d086af3275dd0ac638282c57b570f41 requested fixes for half-year number step validation and destination profile limits. Follow-up now validates against shared candidate, preferences and application field schemas, blocks invalid corrections, and adds localized accessible field errors. Focused validation and locale tests passed 13/13 and typecheck passed locally. The local browser rerun failed PostgreSQL authentication (28P01); hosted exact-head browser acceptance and independent re-review remain pending. Telugu/Hindi native-speaker review is outstanding; item remains partial. Hosted run 43168678740 on a93faa97b1b0d628b6b25bccae568836a59cd6f2 failed Quality gates because the new client validator lacked the required zod-config import before @careerscope/shared; the production image build passed and browser job remained in progress. The setup import is now first; focused config-order/validator tests pass 6/6 and typecheck passes. A new exact-head CI run and independent re-review remain pending. Latest exact-head evidence: SHA d9afd234e7e5da846089a53d7e860b8c785ace38 passed hosted run 43169443046 (Quality gates, production image build, and services/integration/browser); independent ChatGPT engineering review approved the implementation at that exact SHA. Performance, soak, recovery, and passive notification lifecycle checks were skipped; local UI testing hit disposable PostgreSQL authentication failure (28P01). Candidate-selected resumeImportFields does not establish independent verification. Telugu/Hindi copy remains AI-assisted without native-speaker review, so item 4.08 remains partial. Pre-documentation implementation SHA 76d88673ffce923c30d7924a736f9f3bbc30f11d passed automatic run 43270750798 (Quality, production image, Services/integration/browser) and manual run 43270545677 (Quality, PostgreSQL/Redis integration, browser/axe/keyboard/responsive, performance regression, soak and recovery; manual image build skipped); independent review approved that implementation/test delta. Earlier documentation-only revisions fdfa69a81fcecb6f6753722c1a79c34170e1af2f and 14cb770a5d5f6a2f75ba78c534b1c89d00e5125d were superseded after provenance corrections; their exact-head workflows were cancelled. Live documentation closeout CI/review status is tracked on PR #83 (https://github.com/varunjakkampudi-tech/careerscope/pull/83). Status remains partial pending explicit owner acceptance of the AI-only Telugu/Hindi limitation for this item, merge, and post-merge verification; no translation accuracy is certified. Exact-head CI run 43357944430 passed on PR #83 head b98d88a5c0ec789265ae8a918e362ee2d54b4b0e, and focused exact-SHA engineering review approved the source/test delta. Item remains partial pending owner acceptance of its AI-only Telugu/Hindi review limitation, authorized merge and post-merge verification.",
+      "gap": "Parsed fields can seed an editable profile draft, but the extracted resume text is read-only and there is no per-field correction/acceptance workflow tied to the parsed result.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1169,17 +1012,11 @@
       "stageTitle": "Resume management and parsing",
       "title": "Profile synchronization",
       "sourceStatus": "New",
-      "currentStatus": "partial",
-      "evidence": [
-        "apps/web/src/components/profile-editor.tsx",
-        "apps/web/src/components/resume-panel.tsx",
-        "apps/web/src/components/resume-proposal-review.tsx"
-      ],
-      "tests": [
-        "scripts/tests/check-ui.ts"
-      ],
+      "currentStatus": "not-started",
+      "evidence": ["apps/web/src/components/profile-editor.tsx", "packages/core/src/profile.ts"],
+      "tests": [],
       "externalEvidence": [],
-      "gap": "Candidate-controlled one-time sync is implemented: the candidate chooses a parsed resume version and fields, compares saved values, and saves against the current profile revision; conflicts require reload and no automatic merge occurs. Local npm run check passed on Node 24.22.1 (378 passed, 0 failed, 3 skipped). Chromium acceptance did not start because PostgreSQL authentication failed (28P01), so exact-head hosted CI and browser acceptance remain pending, as do independent review, merge and post-merge verification. Sync is not continuous. Telugu/Hindi copy is AI-assisted without native-speaker validation; the 4.08 language gate remains separate. PR #89 is synchronized with the current PR #83 base head b98d88a5c0ec789265ae8a918e362ee2d54b4b0e; exact-head CI and independent review for the synchronized stack remain pending.",
+      "gap": "No explicit profile synchronization action/version/conflict policy exists for parsed resume data; manual profile-form population is not synchronization.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1215,15 +1052,24 @@
       "sourceStatus": "New",
       "currentStatus": "partial",
       "evidence": [
-        "packages/resume/src/extract.ts",
-        "apps/web/src/components/resume-panel.tsx"
+        "apps/web/src/components/resume-panel.tsx",
+        "apps/web/src/components/resume-quality-diagnostics.tsx",
+        "apps/web/src/components/resume-quality-diagnostics.module.css",
+        "apps/web/src/lib/resume-quality.ts",
+        "apps/web/src/lib/locale.ts",
+        "docs/TEST-MATRIX.md"
       ],
       "tests": [
-        "packages/resume/src/extract.test.ts",
-        "packages/resume/src/derive.test.ts"
+        "apps/web/src/lib/resume-quality.test.ts",
+        "apps/web/src/lib/locale.test.ts",
+        "scripts/tests/check-ui.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Parser reports rejected/corrupt/unsupported/oversized inputs, but no candidate-facing quality diagnostics (missing sections, readability or actionable quality report) is implemented.",
+      "externalEvidence": [
+        "PR #85 exact head 796cbc68e006978c5bbefe15fd8f823f4fd9e296 to dev at daa9913be87535fb40612092321ed2bb49ebc596; final independent review approved the code delta after exact-head CI.",
+        "GitHub Actions run 43305195451 passed Quality gates, PostgreSQL/Redis integration and browser/axe/keyboard/responsive suites, and runtime/proxy production image builds (not published).",
+        "PR #85 final head 2b387666dd32918197c7fb17a8055ae82491a8f7 passed exact GitHub Actions run 47606579006; dev merge a3f827c7d2235c102817342288fae490d6e587a1 passed exact run 47607597565. Dev push skips the image build."
+      ],
+      "gap": "The merged UI reports extracted-text length and parser signals; it does not establish extraction accuracy, completeness, or document quality. The diagnostic count is now Unicode-aware, with code-point fallback where segmentation is unavailable. Historical exact reviews are limited to their recorded revisions; no authorized item-level closeout is recorded for the current scope. Localized Telugu and Hindi copy is AI-assisted, not native-speaker validated.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1252,13 +1098,28 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Existing provider adapters",
       "sourceStatus": "Existing",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
-        "docs/PROGRESS.md"
+        "packages/providers/src/registry.ts",
+        "packages/providers/src/ats/greenhouse.ts",
+        "packages/providers/src/ats/lever.ts",
+        "packages/providers/src/ats/ashby.ts",
+        "packages/providers/src/ats/workable.ts",
+        "packages/providers/src/remote/remoteok.ts",
+        "packages/providers/src/remote/himalayas.ts",
+        "packages/providers/src/keyed/adzuna.ts",
+        "packages/providers/src/keyed/jooble.ts",
+        "packages/providers/src/keyed/jsearch.ts",
+        "docs/PROVIDERS.md"
       ],
-      "tests": [],
+      "tests": [
+        "packages/providers/src/registry.test.ts",
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/remote/feeds.test.ts",
+        "packages/providers/src/keyed/aggregators.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Existing ATS, remote-feed and credentialed-aggregator adapters are registered and focused fixture suites pass 162/162 tests across four files on local Node 22.23.2 (repository requires Node 24). No live provider requests or permitted-use rights were verified. docs/PROVIDERS.md records an empty production permission profile and disables all sources for production discovery. Item remains partial pending exact-head Node 24 CI and source-specific owner-approved permitted-use evidence.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1267,13 +1128,25 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "JSearch, where permitted",
       "sourceStatus": "Verify",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
+        "packages/providers/src/keyed/jsearch.ts",
+        "packages/providers/src/keyed/aggregators.test.ts",
+        "packages/providers/src/registry.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.test.ts",
+        "docs/PROVIDERS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
         "docs/PROGRESS.md"
       ],
-      "tests": [],
+      "tests": [
+        "packages/providers/src/keyed/aggregators.test.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "PR #97 exact head 179b396d6301dc79142ac7c86f6c4c3b8aaf0207 passed all three required CI jobs in run 43859362745, received final independent approval, and merged to dev as e6ce13897be73436c56cff45331c5b48eb5d2d55; post-merge run 43861025732 passed Quality and Services/integration/browser, with image build skipped on push. JSearch remains partial because its response shape has not been validated against a live response. It is not a D14 launch candidate, and no source-specific permitted-use evidence or owner approval exists. No live call or production activation is claimed.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1282,13 +1155,26 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Greenhouse",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
+        "packages/providers/src/ats/greenhouse.ts",
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/registry.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.ts",
+        "packages/shared/src/job-source-policy.test.ts",
+        "docs/PROVIDERS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
         "docs/PROGRESS.md"
       ],
-      "tests": [],
+      "tests": [
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "The existing Greenhouse adapter is covered by synthetic mapping and detail-fetch fixtures. PR #98 exact head 132cc91b9d77e829b795b337be30357f3f17218d passed all three required CI jobs in run 43861515890, received final independent approval, and merged to dev as bbb9f77725683af50134374ce86039142660d2a7. Greenhouse remains partial because source-specific permitted-use evidence, explicit owner approval, and an approved production permission profile are absent; no live request or rights verification was performed.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1297,13 +1183,26 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Lever",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
+        "packages/providers/src/ats/lever.ts",
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/registry.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.ts",
+        "packages/shared/src/job-source-policy.test.ts",
+        "docs/PROVIDERS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
         "docs/PROGRESS.md"
       ],
-      "tests": [],
+      "tests": [
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Existing synthetic tests cover Lever pagination, mapping, description sections, registry, permission policy, and provider-to-normalizer fields. The local test rerun could not start because dependencies are absent and the available Node 22.23.2 is below the required Node 24. Lever remains disabled by the empty production permission profile; no current live schema or permitted-use rights were verified. Exact-head hosted CI and independent review remain pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1312,13 +1211,26 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Ashby",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
+        "packages/providers/src/ats/ashby.ts",
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/registry.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.ts",
+        "packages/shared/src/job-source-policy.test.ts",
+        "docs/PROVIDERS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
         "docs/PROGRESS.md"
       ],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "tests": [
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/registry.test.ts",
+        "packages/shared/src/job-source-policy.test.ts"
+      ],
+      "externalEvidence": ["https://developers.ashbyhq.com/docs/public-job-posting-api"],
+      "gap": "Existing synthetic fixtures cover Ashby listing and compensation mapping, descriptions, employment type, unlisted-post filtering, and compensation opt-in. Added regressions use workplaceType to distinguish Remote from Hybrid because the official API contract says isRemote is true for both, and preserve a zero salary bound. Focused Node 24 Docker tests passed 69/69 across adapter, registry and policy suites. PR #100 exact head 50840ed664011c628faafcbd484cf6e695a70c66 passed exact-head CI run 43925291040 attempt 2 and independent review; it merged as 5adc5b6cb0e46f46590e74f98b975fda281cc881 and post-merge run 43928997965 passed the required push jobs. Published documentation is not live-response verification. Ashby remains disabled by the empty production permission profile; current live schema, source-specific permitted-use rights, explicit owner approval, and an approved production profile are still required.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1328,9 +1240,7 @@
       "title": "Workday, where authorized",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1342,13 +1252,17 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Official company career feeds",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
-        "docs/PROGRESS.md"
+        "packages/providers/src/career-markup.ts",
+        "packages/providers/src/index.ts",
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/requirements/V12-REQUIREMENT-INVENTORY.json"
       ],
-      "tests": [],
+      "tests": ["packages/providers/src/career-markup.test.ts"],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "An offline, bounded reader extracts JobPosting JSON-LD snapshots and focused tests cover graph/array forms, required fields, URL safety, malformed input and size limits. No URL discovery, crawling, verified career-page set, permission profiles or coverage/quality measurements exist; do not enable collection or display until terms and coverage checks pass.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1357,13 +1271,17 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Job normalization",
       "sourceStatus": "Existing, expand",
-      "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
+      "currentStatus": "partial",
+      "evidence": ["packages/providers/src/normalize.ts", "docs/PROGRESS.md", "docs/GAP-MATRIX.md"],
+      "tests": [
+        "packages/providers/src/normalize.test.ts",
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/remote/feeds.test.ts"
       ],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "externalEvidence": [
+        "PR #101 exact-head Node 24 quality, integration and browser checks passed on implementation SHA 4b321d74dc298842e3ecafbf1908715c4e875cbd and merge SHA 061d1ad48b1e7688c089ece6407b7ff211229abf."
+      ],
+      "gap": "The canonical RawJob-to-Job normalization and focused tests exist, but item-specific acceptance of every provider adapter mapping has not been completed. Salary/location/experience behavior is separately tracked in verified item 5.10.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1372,13 +1290,16 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Cross-source deduplication",
       "sourceStatus": "Partial",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
-        "docs/PROGRESS.md"
+        "packages/providers/src/normalize.ts",
+        "docs/KNOWN-LIMITATIONS.md",
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md"
       ],
-      "tests": [],
+      "tests": ["packages/providers/src/normalize.test.ts"],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Cross-source fingerprints are partitioned to preserve compatible subsets while separating explicit employment-type conflicts and disjoint experience ranges. Exact-head CI run 43943303626 passed and independent review approved head 8897f6eae21a921c6e785159ac1494acf2f88a11 against base 061d1ad48b1e7688c089ece6407b7ff211229abf; PR #102 merged as 4c6397f784f5e39331bf8c0e901058030e5c336c, and post-merge run 43945483574 passed Quality and Services/integration/browser. Ambiguous postings with no contradictory details may still merge when each source contributes one listing. Fingerprints can change when later source coverage reveals a conflict; saved leads and market sightings are not automatically reconciled. No universal cross-source requisition identifier or measured quality gate exists; item remains partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1387,14 +1308,27 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Salary/location/experience normalization",
       "sourceStatus": "Partial",
-      "currentStatus": "not-started",
+      "currentStatus": "verified",
       "evidence": [
-        "docs/PROGRESS.md"
+        "packages/providers/src/normalize.ts",
+        "packages/matching/src/demands.ts",
+        "packages/shared/src/format.ts",
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md"
       ],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
-      "scopeDisposition": "in-scope"
+      "tests": [
+        "packages/providers/src/normalize.test.ts",
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/providers/src/remote/feeds.test.ts",
+        "packages/matching/src/demands.test.ts"
+      ],
+      "externalEvidence": [
+        "Implementation PR #94 head 3d2c0159cd96e7913b607b7f4469ca2aca1fa9a1 passed all three required Node 24 jobs in run 43847246428; independent review approved implementation at 0a943ccbd06074dc2e43522eed0b63df6c4fdc18 and documentation at 3d2c0159cd96e7913b607b7f4469ca2aca1fa9a1.",
+        "Merged to dev as ed6fef64e4051bf83b02a5bb1816ea8682b43ea7; post-merge run 43849480366 passed Quality gates and Services/integration/browser; production image job was skipped for the dev push."
+      ],
+      "gap": "",
+      "scopeDisposition": "in-scope",
+      "reviewer": "ChatGPT exact-SHA review on PR #94 implementation and closeout revisions"
     },
     {
       "id": "5.11",
@@ -1402,13 +1336,23 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Provider provenance",
       "sourceStatus": "Existing",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
-        "docs/PROGRESS.md"
+        "packages/providers/src/normalize.ts",
+        "apps/workers/search/src/collect.ts",
+        "packages/core/src/jobs.ts",
+        "packages/core/src/database.ts",
+        "packages/shared/src/types.ts",
+        "apps/web/src/components/job-search-view.tsx",
+        "apps/web/src/components/saved-leads.tsx"
       ],
-      "tests": [],
+      "tests": [
+        "apps/workers/search/src/collect.test.ts",
+        "packages/providers/src/normalize.test.ts",
+        "packages/core/src/market.integration.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Source and contributing source links are preserved and displayed; end-to-end acceptance for every launch-eligible provider and stable provenance when provider coverage changes have not been completed.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1417,13 +1361,18 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Expired-job handling",
       "sourceStatus": "Partial",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
+        "packages/providers/src/remote/himalayas.ts",
+        "packages/core/src/market.ts",
         "docs/PROGRESS.md"
       ],
-      "tests": [],
+      "tests": [
+        "packages/providers/src/remote/feeds.test.ts",
+        "packages/core/src/market.integration.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Himalayas fixture coverage proves only expiry declared by a compatibility provider that remains disabled. Stale-listing signals are not closure; coverage for authorized launch providers, employer-side closure verification, and exact-head review remain open.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1432,13 +1381,14 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Provider retries and circuit breakers",
       "sourceStatus": "Partial",
-      "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
+      "currentStatus": "partial",
+      "evidence": ["packages/providers/src/http.ts", "docs/PROGRESS.md", "docs/GAP-MATRIX.md"],
+      "tests": ["packages/providers/src/http.test.ts"],
+      "externalEvidence": [
+        "PR #103 exact head 9a8e2d0744a720113df02f480603e1efc693d5e1 received final independent approval; required Quality gates, Services/integration/browser suites, and Production image build passed in run 43954024665.",
+        "PR #103 merged to dev as fad57ea3253024983f29183acefaee59328d0d01. Post-merge dev run 43957299898 passed Quality gates and Services/integration/browser suites; the production image and optional performance, soak, recovery, and passive lifecycle steps were skipped for the push event."
       ],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "The shared HTTP client has bounded transient retries, capped Retry-After handling, and a per-host circuit breaker that opens after five exhausted transient request cycles by default and allows one recovery probe after 30 seconds. Generation and failure-revision guards reject stale completions across open, recovery, and closed failure streaks while retaining concurrent failure counting. Circuit health is host-scoped rather than provider-source policy/telemetry. Live behavior and source-specific tuning remain outstanding; no provider is activated. Optional resilience checks were skipped and the post-merge image was not built. No deployment occurred.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1447,13 +1397,24 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Search pagination",
       "sourceStatus": "New/enhancement",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
-        "docs/PROGRESS.md"
+        "apps/web/src/components/job-search-view.tsx",
+        "apps/web/src/lib/search-pagination.ts",
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md"
       ],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "tests": [
+        "apps/web/src/lib/search-pagination.test.ts",
+        "apps/web/src/lib/locale.test.ts",
+        "scripts/tests/check-ui.ts"
+      ],
+      "externalEvidence": [
+        "GitHub Actions run 44481976858 passed Quality gates, PostgreSQL/Redis integration, browser/accessibility/keyboard/responsive checks, and production image build on exact SHA 522092825650da7aefa42e655b9d1f04e7f23c41.",
+        "Independent exact-SHA review approved PR #104 at 522092825650da7aefa42e655b9d1f04e7f23c41 against base fad57ea3253024983f29183acefaee59328d0d01.",
+        "PR #170 exact GitHub Actions run 48223953627 passed all three required jobs; dev merge 05a3daac2dd4779c458078ca69601b14b49462ff passed exact run 48231044564. The full hosted browser suite includes client pagination against synthetic existing results."
+      ],
+      "gap": "Client-side 20-result paging and filter/reset behavior are covered on collected results, including case, canonical Unicode and pasted whitespace handling for local filters. The hosted browser suite does not prove server- or provider-side continuation or live provider coverage. Owner acceptance remains pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1463,9 +1424,7 @@
       "title": "Source health monitoring",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1478,9 +1437,7 @@
       "title": "First-seen/last-seen timestamps",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1493,9 +1450,7 @@
       "title": "Repost tracking",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1508,9 +1463,7 @@
       "title": "Employer domain checks",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1523,9 +1476,7 @@
       "title": "Source verification",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1538,9 +1489,7 @@
       "title": "Duplicate listing detection",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1552,13 +1501,25 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Expired/broken application links",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
-        "docs/PROGRESS.md"
+        "packages/providers/src/remote/himalayas.ts",
+        "packages/providers/src/normalize.ts",
+        "packages/core/src/jobs.ts",
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md",
+        "packages/core/src/leads.ts",
+        "apps/api/src/openapi.ts",
+        "scripts/jobs/check-lead-liveness.ts",
+        "infra/systemd/careerscope-liveness.timer"
       ],
-      "tests": [],
+      "tests": [
+        "packages/providers/src/remote/feeds.test.ts",
+        "packages/providers/src/normalize.test.ts",
+        "scripts/jobs/check-lead-liveness.integration.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Provider-declared expiry filtering and URL eligibility do not prove reachability. A separate saved-lead checker implementation stores owner-scoped live/stale/unknown and last checked time and has synthetic classifier and repository regression tests. Here live indicates only a successful HTTP response, not that applications are open; 404/410 means stale, while ambiguous statuses and transport failures remain unknown. Available systemd files do not prove the checker is enabled or permitted on any host. No general discovery-link verification, candidate-facing liveness status, authorized live-source evidence, or deployment proof is recorded; providers and hosting permissions are unchanged.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1568,9 +1529,7 @@
       "title": "Suspicious URL detection",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1583,9 +1542,7 @@
       "title": "Recruitment scam indicators",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1598,9 +1555,7 @@
       "title": "Job-trust evidence",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1614,11 +1569,15 @@
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
       "evidence": [
+        "apps/api/src/app.ts",
+        "apps/web/src/components/job-search-view.tsx",
         "docs/PROGRESS.md"
       ],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "tests": ["apps/api/src/job-feedback.integration.test.ts", "scripts/tests/check-ui.ts"],
+      "externalEvidence": [
+        "PR #173 exact head 9ba7b78f78c7245e31710580940b220e5bab4cc3 passed required GitHub Actions run 48246489706, including owner-scoped feedback integration and browser save/update coverage. Merged to dev as ce7ad55fdfe2738afd6a5e49d3f03ee8e7961d5d."
+      ],
+      "gap": "Existing owner-scoped feedback can record and update a suspicious-posting reason, with localized confirmation. It does not change post or application status. This is component-level evidence, not an item closeout; handling reports beyond the candidate view, moderation and false-positive monitoring are not established. No status promotion or production acceptance is recorded.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1628,9 +1587,7 @@
       "title": "Moderator review",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1643,9 +1600,7 @@
       "title": "False-positive monitoring",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1658,9 +1613,7 @@
       "title": "Job-trust indicators in UI",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1674,11 +1627,14 @@
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
       "evidence": [
-        "docs/PROGRESS.md"
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
+        "packages/matching/src/score.ts"
       ],
-      "tests": [],
+      "tests": ["packages/matching/src/score.test.ts"],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Engineering evidence covers deterministic scoring for fixed inputs and a fixed clock; owner acceptance has not started. Representative relevance and fairness are not established (7.16).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1689,11 +1645,23 @@
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
       "evidence": [
-        "docs/PROGRESS.md"
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
+        "packages/matching/src/demands.ts",
+        "packages/matching/src/dimensions.ts",
+        "packages/matching/src/context.ts",
+        "apps/web/src/components/match-evidence.tsx"
       ],
-      "tests": [],
+      "tests": [
+        "packages/matching/src/demands.test.ts",
+        "packages/matching/src/dimensions.test.ts",
+        "packages/matching/src/context.test.ts",
+        "packages/shared/src/skills.test.ts",
+        "scripts/tests/check-ui.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Synthetic local checks and PR #151 browser tests support skill extraction/scoring and visible result evidence only. Representative extraction quality, parsed skill editing or exclusion, and owner acceptance remain open.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1704,11 +1672,21 @@
       "sourceStatus": "Existing/partial",
       "currentStatus": "not-started",
       "evidence": [
-        "docs/PROGRESS.md"
+        "docs/PROGRESS.md",
+        "docs/TEST-MATRIX.md",
+        "packages/matching/src/demands.ts",
+        "packages/matching/src/context.ts",
+        "packages/matching/src/dimensions.ts",
+        "packages/resume/src/derive.ts"
       ],
-      "tests": [],
+      "tests": [
+        "packages/matching/src/demands.test.ts",
+        "packages/matching/src/context.test.ts",
+        "packages/matching/src/dimensions.test.ts",
+        "packages/resume/src/derive.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Synthetic evidence for deterministic experience matching exists; owner acceptance has not started. No labeled-corpus extraction or calibration measurement or item-specific browser assertion for the displayed reason.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1718,9 +1696,7 @@
       "title": "Education eligibility",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1733,9 +1709,7 @@
       "title": "Location fit",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1748,9 +1722,7 @@
       "title": "Industry/domain fit",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1763,9 +1735,7 @@
       "title": "Compensation fit",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1778,9 +1748,7 @@
       "title": "Required vs preferred skills",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1793,9 +1761,7 @@
       "title": "Missing-skills explanation",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1808,9 +1774,7 @@
       "title": "Match dimension visualization",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1823,9 +1787,7 @@
       "title": "Versioned matching weights",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1838,9 +1800,7 @@
       "title": "Candidate profile change triggers",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1853,9 +1813,7 @@
       "title": "`pgvector` evaluation",
       "sourceStatus": "Conditional",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1868,9 +1826,7 @@
       "title": "Semantic job similarity",
       "sourceStatus": "Conditional",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1883,9 +1839,7 @@
       "title": "Hybrid ranking",
       "sourceStatus": "Conditional",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1898,9 +1852,7 @@
       "title": "Relevance and fairness evaluation",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1913,9 +1865,7 @@
       "title": "Job search UI",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1928,9 +1878,7 @@
       "title": "Advanced filtering",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1943,9 +1891,7 @@
       "title": "Match/trust sorting",
       "sourceStatus": "New/enhancement",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1958,9 +1904,7 @@
       "title": "Saved searches",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1973,9 +1917,7 @@
       "title": "Search history",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -1988,9 +1930,7 @@
       "title": "SSE progress streaming",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2003,9 +1943,7 @@
       "title": "Incremental job results",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2018,9 +1956,7 @@
       "title": "Reconnection/replay",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2033,9 +1969,7 @@
       "title": "Search cancellation",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2048,9 +1982,7 @@
       "title": "Partial-provider failure states",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2063,9 +1995,7 @@
       "title": "Mobile job cards",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2078,9 +2008,7 @@
       "title": "Keyboard-first search",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2093,9 +2021,7 @@
       "title": "Saved jobs",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2108,9 +2034,7 @@
       "title": "Notes and archives",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2123,9 +2047,7 @@
       "title": "Official application links",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2138,9 +2060,7 @@
       "title": "Candidate-confirmed applications",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2153,9 +2073,7 @@
       "title": "Application status tracking",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2168,9 +2086,7 @@
       "title": "Evidence/history",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2183,9 +2099,7 @@
       "title": "Withdrawal",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2198,9 +2112,7 @@
       "title": "CSV export",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2213,9 +2125,7 @@
       "title": "Employer acknowledgements",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2228,9 +2138,7 @@
       "title": "Follow-up reminders",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2243,9 +2151,7 @@
       "title": "Interview/offer status",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2258,9 +2164,7 @@
       "title": "Duplicate application warnings",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2273,9 +2177,7 @@
       "title": "Application analytics",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2288,9 +2190,7 @@
       "title": "Mobile application workflow",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2303,9 +2203,7 @@
       "title": "Resume templates",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2318,9 +2216,7 @@
       "title": "Resume builder",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2333,9 +2229,7 @@
       "title": "Job-specific variants",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2348,9 +2242,7 @@
       "title": "ATS formatting analysis",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2363,9 +2255,7 @@
       "title": "Job/resume keyword comparison",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2378,9 +2268,7 @@
       "title": "Missing-skills view",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2393,9 +2281,7 @@
       "title": "AI bullet rewriting",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2408,9 +2294,7 @@
       "title": "Split-screen editor",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2423,9 +2307,7 @@
       "title": "Before/after comparison",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2438,9 +2320,7 @@
       "title": "Candidate approval",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2453,9 +2333,7 @@
       "title": "Role-specific PDF export",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2468,9 +2346,7 @@
       "title": "Cover letter generation",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2483,9 +2359,7 @@
       "title": "Application-answer assistance",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2498,9 +2372,7 @@
       "title": "AI quotas/cost controls",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2513,9 +2385,7 @@
       "title": "Hallucination prevention/evaluation",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2528,9 +2398,7 @@
       "title": "Interview organizer",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2543,9 +2411,7 @@
       "title": "Interview rounds",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2558,9 +2424,7 @@
       "title": "Contacts and notes",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2573,9 +2437,7 @@
       "title": "Preparation checklists",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2588,9 +2450,7 @@
       "title": "Interview reminders",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2603,9 +2463,7 @@
       "title": "Job-specific questions",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2618,9 +2476,7 @@
       "title": "Technical preparation",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2633,9 +2489,7 @@
       "title": "Behavioral preparation",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2648,9 +2502,7 @@
       "title": "System design exercises",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2663,9 +2515,7 @@
       "title": "AI mock interviews",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2678,9 +2528,7 @@
       "title": "Voice interview coaching",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2693,9 +2541,7 @@
       "title": "Interview feedback",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2708,9 +2554,7 @@
       "title": "Calendar integration",
       "sourceStatus": "Conditional",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2723,9 +2567,7 @@
       "title": "Offer comparison",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2738,9 +2580,7 @@
       "title": "In-app notification foundation",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2753,9 +2593,7 @@
       "title": "Job-match alerts",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2768,9 +2606,7 @@
       "title": "Saved-search alerts",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2783,9 +2619,7 @@
       "title": "Application reminders",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2798,9 +2632,7 @@
       "title": "Interview reminders",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2813,9 +2645,7 @@
       "title": "Recruiter notifications",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2828,9 +2658,7 @@
       "title": "Email notifications",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2843,9 +2671,7 @@
       "title": "Notification preferences",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2858,9 +2684,7 @@
       "title": "Quiet hours/digests",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2873,9 +2697,7 @@
       "title": "Localization",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2888,9 +2710,7 @@
       "title": "Scheduled workflow processing",
       "sourceStatus": "New/enhancement",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2903,9 +2723,7 @@
       "title": "Gmail read-only integration",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2918,9 +2736,7 @@
       "title": "Outlook read-only integration",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2933,9 +2749,7 @@
       "title": "Application email classification",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2948,9 +2762,7 @@
       "title": "Interview/rejection/offer detection",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2963,9 +2775,7 @@
       "title": "Candidate-approved status updates",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2978,9 +2788,7 @@
       "title": "Consent, revocation and deletion",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -2993,9 +2801,7 @@
       "title": "Recruiter registration",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3008,9 +2814,7 @@
       "title": "Employer identity verification",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3023,9 +2827,7 @@
       "title": "Company profiles",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3038,9 +2840,7 @@
       "title": "Recruiter dashboard",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3053,9 +2853,7 @@
       "title": "Job creation/drafts",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3068,9 +2866,7 @@
       "title": "Job approval/publishing",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3083,9 +2879,7 @@
       "title": "Edit/pause/expire postings",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3098,9 +2892,7 @@
       "title": "Applicant review",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3113,9 +2905,7 @@
       "title": "Consenting candidate search",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3128,9 +2918,7 @@
       "title": "Candidate matching",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3143,9 +2931,7 @@
       "title": "Invitations and messaging",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3158,9 +2944,7 @@
       "title": "Talent pipeline",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3173,9 +2957,7 @@
       "title": "Interview scheduling",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3188,9 +2970,7 @@
       "title": "Recruiting analytics",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3203,9 +2983,7 @@
       "title": "Team permissions",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3218,9 +2996,7 @@
       "title": "Employer audit history",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3233,9 +3009,7 @@
       "title": "Verified referrer identity",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3248,9 +3022,7 @@
       "title": "Company associations",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3263,9 +3035,7 @@
       "title": "Referral availability",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3278,9 +3048,7 @@
       "title": "Candidate referral requests",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3293,9 +3061,7 @@
       "title": "Consent-based introductions",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3308,9 +3074,7 @@
       "title": "Referral messaging",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3323,9 +3087,7 @@
       "title": "Approval/rejection",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3338,9 +3100,7 @@
       "title": "Abuse protection",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3353,9 +3113,7 @@
       "title": "Referral outcome tracking",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3368,9 +3126,7 @@
       "title": "Revocation and deletion",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3383,9 +3139,7 @@
       "title": "Employer salary ranges",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3398,9 +3152,7 @@
       "title": "Currency normalization",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3413,9 +3165,7 @@
       "title": "Base/bonus/equity breakdown",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3428,9 +3178,7 @@
       "title": "Source attribution",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3443,9 +3191,7 @@
       "title": "Data freshness/confidence",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3458,9 +3204,7 @@
       "title": "Candidate salary preferences",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3473,9 +3217,7 @@
       "title": "Compensation match dimension",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3488,9 +3230,7 @@
       "title": "Offer comparison",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3503,9 +3243,7 @@
       "title": "Salary benchmarks",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3518,9 +3256,7 @@
       "title": "Negotiation guidance",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3533,9 +3269,7 @@
       "title": "Skill-gap recommendations",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3548,9 +3282,7 @@
       "title": "Career insights dashboard",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3563,9 +3295,7 @@
       "title": "Market trends",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3578,9 +3308,7 @@
       "title": "Admin authentication and MFA",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3593,9 +3321,7 @@
       "title": "Admin/super-admin RBAC",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3608,9 +3334,7 @@
       "title": "Admin dashboard",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3623,9 +3347,7 @@
       "title": "User management",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3638,9 +3360,7 @@
       "title": "Candidate verification",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3653,9 +3373,7 @@
       "title": "Employer verification",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3668,9 +3386,7 @@
       "title": "Job moderation",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3683,9 +3399,7 @@
       "title": "Fraud investigation",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3698,9 +3412,7 @@
       "title": "Complaints and appeals",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3713,9 +3425,7 @@
       "title": "Privacy requests",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3728,9 +3438,7 @@
       "title": "CMS",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3743,9 +3451,7 @@
       "title": "Platform analytics",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3758,9 +3464,7 @@
       "title": "Job provider management",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3773,9 +3477,7 @@
       "title": "Queue/notification health",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3788,9 +3490,7 @@
       "title": "Feature flags",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3803,9 +3503,7 @@
       "title": "Audit logs",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3818,9 +3516,7 @@
       "title": "AI usage/billing management",
       "sourceStatus": "Conditional",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3833,9 +3529,7 @@
       "title": "Release status dashboard",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3848,9 +3542,7 @@
       "title": "Approved CareerScope branding",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3863,9 +3555,7 @@
       "title": "Shared design system",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3878,9 +3568,7 @@
       "title": "Premium light/dark mode",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3893,9 +3581,7 @@
       "title": "Responsive dashboards",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3908,9 +3594,7 @@
       "title": "High-quality job cards",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3923,9 +3607,7 @@
       "title": "Matching visuals",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3938,9 +3620,7 @@
       "title": "`Ctrl/Cmd + K` palette",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3953,9 +3633,7 @@
       "title": "Keyboard shortcuts",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3968,9 +3646,7 @@
       "title": "Split-screen resume workspace",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3983,9 +3659,7 @@
       "title": "Contextual interview drawers",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -3998,9 +3672,7 @@
       "title": "Smooth motion",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4013,9 +3685,7 @@
       "title": "Loading/error/empty states",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4028,9 +3698,7 @@
       "title": "English",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4043,9 +3711,7 @@
       "title": "Telugu",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4058,9 +3724,7 @@
       "title": "Hindi",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4073,9 +3737,7 @@
       "title": "Mobile/tablet layouts",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4088,9 +3750,7 @@
       "title": "WCAG 2.2 AA",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4103,9 +3763,7 @@
       "title": "Screen-reader testing",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4118,9 +3776,7 @@
       "title": "Visual screenshot parity",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4133,9 +3789,7 @@
       "title": "Cross-browser compatibility",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4148,9 +3802,7 @@
       "title": "Landing page",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4163,9 +3815,7 @@
       "title": "Features",
       "sourceStatus": "Design available",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4178,9 +3828,7 @@
       "title": "How it works",
       "sourceStatus": "Design available",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4193,9 +3841,7 @@
       "title": "About",
       "sourceStatus": "Design available",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4208,9 +3854,7 @@
       "title": "Contact/feedback",
       "sourceStatus": "Design available",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4223,9 +3867,7 @@
       "title": "Resources/blog",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4238,9 +3880,7 @@
       "title": "Privacy policy",
       "sourceStatus": "Approval needed",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4253,9 +3893,7 @@
       "title": "Terms",
       "sourceStatus": "Approval needed",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4268,9 +3906,7 @@
       "title": "Public rights-cleared job pages",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4283,9 +3919,7 @@
       "title": "SEO metadata",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4298,9 +3932,7 @@
       "title": "Sitemap and canonical URLs",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4313,9 +3945,7 @@
       "title": "Structured job data",
       "sourceStatus": "Gated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4328,9 +3958,7 @@
       "title": "Expired posting handling",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4343,9 +3971,7 @@
       "title": "Grievance processes",
       "sourceStatus": "New",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4358,9 +3984,7 @@
       "title": "Data export/deletion",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4373,9 +3997,7 @@
       "title": "TypeScript, ESLint, Prettier",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4388,9 +4010,7 @@
       "title": "Unit and domain tests",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4403,9 +4023,7 @@
       "title": "API/integration tests",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4418,9 +4036,7 @@
       "title": "Database/migration tests",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4433,9 +4049,7 @@
       "title": "Redis/worker/outbox tests",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4448,9 +4062,7 @@
       "title": "API contract tests",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4463,9 +4075,7 @@
       "title": "Security/privacy tests",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4478,9 +4088,7 @@
       "title": "Cross-browser E2E tests",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4493,9 +4101,7 @@
       "title": "Accessibility testing",
       "sourceStatus": "Automated + manual",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4508,9 +4114,7 @@
       "title": "Responsive/device checks",
       "sourceStatus": "Automated + manual",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4523,9 +4127,7 @@
       "title": "SSE/concurrency tests",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4538,9 +4140,7 @@
       "title": "Failure injection",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4553,9 +4153,7 @@
       "title": "Provider mock testing",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4568,9 +4166,7 @@
       "title": "AI output evaluations",
       "sourceStatus": "When enabled",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4583,9 +4179,7 @@
       "title": "Performance/load testing",
       "sourceStatus": "Required",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4598,9 +4192,7 @@
       "title": "Dependency and secret scanning",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4613,9 +4205,7 @@
       "title": "GitHub Actions CI",
       "sourceStatus": "`dev` and `main`",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4628,9 +4218,7 @@
       "title": "Scheduled regression/security checks",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4643,9 +4231,7 @@
       "title": "Test artifact/report collection",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4658,9 +4244,7 @@
       "title": "Test environment isolation/cleanup",
       "sourceStatus": "Automated",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4673,9 +4257,7 @@
       "title": "Candidate registration → onboarding",
       "sourceStatus": "Pass",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4688,9 +4270,7 @@
       "title": "Resume → parsing → matching",
       "sourceStatus": "Pass",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4703,9 +4283,7 @@
       "title": "Job discovery → trust evaluation",
       "sourceStatus": "Pass",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4718,9 +4296,7 @@
       "title": "Match review → resume tailoring",
       "sourceStatus": "Pass if enabled",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4733,9 +4309,7 @@
       "title": "Application → interview → outcome",
       "sourceStatus": "Pass",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4748,9 +4322,7 @@
       "title": "Notifications and automation",
       "sourceStatus": "Pass",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4763,9 +4335,7 @@
       "title": "Recruiter verification → job posting",
       "sourceStatus": "Pass",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4778,9 +4348,7 @@
       "title": "Candidate interaction → recruitment pipeline",
       "sourceStatus": "Pass",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4793,9 +4361,7 @@
       "title": "Admin verification and moderation",
       "sourceStatus": "Pass",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4808,9 +4374,7 @@
       "title": "Authorization and privacy",
       "sourceStatus": "Pass",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4823,9 +4387,7 @@
       "title": "Browser/device accessibility",
       "sourceStatus": "Pass",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4838,9 +4400,7 @@
       "title": "Error/failure journeys",
       "sourceStatus": "Pass",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4853,9 +4413,7 @@
       "title": "Final regression suite",
       "sourceStatus": "Pass",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4868,9 +4426,7 @@
       "title": "Independent quality review",
       "sourceStatus": "Complete",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4883,9 +4439,7 @@
       "title": "Semantic versioning",
       "sourceStatus": "Required",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4898,9 +4452,7 @@
       "title": "Automated changelog",
       "sourceStatus": "Required",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4913,9 +4465,7 @@
       "title": "Release candidate workflow",
       "sourceStatus": "Required",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4928,9 +4478,7 @@
       "title": "Full release regression",
       "sourceStatus": "Required",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4943,9 +4491,7 @@
       "title": "Build artifacts",
       "sourceStatus": "Required",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4958,9 +4504,7 @@
       "title": "Version/tag validation",
       "sourceStatus": "Required",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4973,9 +4517,7 @@
       "title": "Checksums and artifact manifest",
       "sourceStatus": "Required",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -4988,9 +4530,7 @@
       "title": "Dependency inventory/SBOM",
       "sourceStatus": "Required",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5003,9 +4543,7 @@
       "title": "Automated release notes",
       "sourceStatus": "Required",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5018,9 +4556,7 @@
       "title": "Failed-release blocking",
       "sourceStatus": "Required",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5033,9 +4569,7 @@
       "title": "Protected `main` integration",
       "sourceStatus": "Owner approval",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Later stage not started; the owner roadmap requires separate approval or authorization for this item.",
@@ -5048,9 +4582,7 @@
       "title": "GitHub Release publication",
       "sourceStatus": "Owner authorization",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Later stage not started; the owner roadmap requires separate approval or authorization for this item.",
@@ -5063,9 +4595,7 @@
       "title": "Release evidence retention",
       "sourceStatus": "Required",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5078,9 +4608,7 @@
       "title": "Rollback/version compatibility documentation",
       "sourceStatus": "Required",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5093,9 +4621,7 @@
       "title": "Complete feature matrix",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5108,9 +4634,7 @@
       "title": "Requirements-to-code mapping",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5123,9 +4647,7 @@
       "title": "Requirements-to-test mapping",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5138,9 +4660,7 @@
       "title": "Candidate journey report",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5153,9 +4673,7 @@
       "title": "Recruiter journey report",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5168,9 +4686,7 @@
       "title": "Admin journey report",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5183,9 +4699,7 @@
       "title": "Security audit",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5198,9 +4712,7 @@
       "title": "Accessibility report",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5213,9 +4725,7 @@
       "title": "Performance report",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5228,9 +4738,7 @@
       "title": "CI validation evidence",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5243,9 +4751,7 @@
       "title": "Release candidate artifact report",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5258,9 +4764,7 @@
       "title": "Blocker and gated-feature report",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5273,9 +4777,7 @@
       "title": "Final engineering review",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5288,9 +4790,7 @@
       "title": "Completion percentage",
       "sourceStatus": "Evidence-based",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
@@ -5303,9 +4803,7 @@
       "title": "Final release-readiness conclusion",
       "sourceStatus": "Yes",
       "currentStatus": "not-started",
-      "evidence": [
-        "docs/PROGRESS.md"
-      ],
+      "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
       "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",

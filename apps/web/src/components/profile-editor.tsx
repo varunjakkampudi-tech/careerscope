@@ -190,29 +190,56 @@ function ProfileForm({
     }
     const data = new FormData(form);
     const text = (name: string) => String(data.get(name) ?? '').trim();
-    const list = (name: string) => [
-      ...new Set(
-        text(name)
-          .split(/[\n,]/)
-          .map((value) => value.trim())
-          .filter(Boolean),
-      ),
-    ];
-    const lines = (name: string) => [
-      ...new Set(
-        text(name)
-          .split('\n')
-          .map((value) => value.trim())
-          .filter(Boolean),
-      ),
-    ];
-    for (const [name, limit] of Object.entries({
+    const normalizeTextareaValue = (value: string) => value.replace(/\r\n?/g, '\n');
+    const defaultLists = {
+      titles: preferences.titles,
+      techStack: preferences.techStack,
+      locations: preferences.locations,
+      excludeKeywords: preferences.excludeKeywords,
+      excludeCompanies: preferences.excludeCompanies,
+    };
+    const list = (name: keyof typeof defaultLists) => {
+      const original = defaultLists[name];
+      const raw = normalizeTextareaValue(String(data.get(name) ?? ''));
+      // Re-use saved/imported entries if the control was not edited. A literal
+      // comma in an existing entry is not an invitation to split that entry.
+      if (original && raw === normalizeTextareaValue(original.join('\n'))) return original;
+      return [
+        ...new Set(
+          raw
+            .split(/[\n,]/)
+            .map((value) => value.trim())
+            .filter(Boolean),
+        ),
+      ];
+    };
+    const defaultLineLists = {
+      education: candidate.education,
+      experience: candidate.experience,
+      projects: candidate.projects,
+    };
+    const lines = (name: keyof typeof defaultLineLists) => {
+      const original = defaultLineLists[name];
+      const raw = normalizeTextareaValue(String(data.get(name) ?? ''));
+      if (original && raw === normalizeTextareaValue(original.join('\n'))) return original;
+      return [
+        ...new Set(
+          raw
+            .split('\n')
+            .map((value) => value.trim())
+            .filter(Boolean),
+        ),
+      ];
+    };
+    const listLimits = {
       titles: 25,
       techStack: 120,
       locations: 25,
       excludeKeywords: 60,
       excludeCompanies: 200,
-    })) {
+    };
+    for (const name of Object.keys(listLimits) as Array<keyof typeof listLimits>) {
+      const limit = listLimits[name];
       if (list(name).length > limit) {
         const field = form.elements.namedItem(name) as HTMLTextAreaElement;
         field.setCustomValidity(`Enter no more than ${limit} values.`);
@@ -220,7 +247,7 @@ function ProfileForm({
         return;
       }
     }
-    for (const name of ['education', 'experience', 'projects']) {
+    for (const name of ['education', 'experience', 'projects'] as const) {
       const entries = lines(name);
       const field = form.elements.namedItem(name) as HTMLTextAreaElement;
       if (entries.length > 20) {
@@ -880,6 +907,7 @@ export default function ProfileEditor({
   const [proposalForReview, setProposalForReview] = useState<ResumeProposal>();
   const [proposalResumeId, setProposalResumeId] = useState<string>();
   const [proposalResumeName, setProposalResumeName] = useState('');
+  const [reviewBaseline, setReviewBaseline] = useState<ProfileResponse>();
   const [acceptedResumeImport, setAcceptedResumeImport] = useState<{
     resumeId: string;
     fields: ResumeImportField[];
@@ -915,6 +943,7 @@ export default function ProfileEditor({
       setProposalForReview(undefined);
       setProposalResumeId(undefined);
       setProposalResumeName('');
+      setReviewBaseline(undefined);
       setAcceptedResumeImport(undefined);
       setDirty(false);
       onDirty(false);
@@ -938,11 +967,24 @@ export default function ProfileEditor({
       </div>
       <ResumePanel
         csrf={csrf}
-        hasSavedProfile={profile.data?.profile !== null && profile.data?.profile !== undefined}
+        onReviewDraft={(derived) => {
+          if (dirty && !window.confirm('Replace unsaved edits with the resume draft?')) return;
+          setProposalForReview(undefined);
+          setProposalResumeId(undefined);
+          setProposalResumeName('');
+          setReviewBaseline(undefined);
+          setAcceptedResumeImport(undefined);
+          setProposal(derived);
+          setGeneration((value) => value + 1);
+          setDirty(true);
+          onDirty(true);
+          setSaved(false);
+        }}
         onReview={(derived, resumeId, resumeName) => {
           if (dirty && !window.confirm('Replace unsaved edits with the resume draft?')) return;
           setProposal(undefined);
           setAcceptedResumeImport(undefined);
+          setReviewBaseline(profile.data);
           setProposalForReview(derived);
           setProposalResumeId(resumeId);
           setProposalResumeName(resumeName);
@@ -967,9 +1009,11 @@ export default function ProfileEditor({
           key={generation}
           proposal={proposalForReview}
           sourceName={proposalResumeName}
-          currentProfile={profile.data.profile}
+          currentProfile={(reviewBaseline ?? profile.data).profile}
           onApply={(accepted) => {
             if (!proposalResumeId) return;
+            // Save against the same snapshot that supplied the comparison.
+            setReviewBaseline(reviewBaseline ?? profile.data);
             setAcceptedResumeImport({
               resumeId: proposalResumeId,
               fields: Object.keys(accepted) as ResumeImportField[],
@@ -991,6 +1035,7 @@ export default function ProfileEditor({
             setProposalForReview(undefined);
             setProposalResumeId(undefined);
             setProposalResumeName('');
+            setReviewBaseline(undefined);
             setProposal(undefined);
             setAcceptedResumeImport(undefined);
             setGeneration((value) => value + 1);
@@ -1001,7 +1046,7 @@ export default function ProfileEditor({
       ) : (
         <ProfileForm
           key={`${profile.data.revision}:${generation}`}
-          record={profile.data}
+          record={acceptedResumeImport && reviewBaseline ? reviewBaseline : profile.data}
           proposal={proposal}
           csrf={csrf}
           resumeId={acceptedResumeImport?.resumeId ?? profile.data.profile?.resumeId ?? null}

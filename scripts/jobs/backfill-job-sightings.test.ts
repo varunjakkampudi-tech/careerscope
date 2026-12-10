@@ -63,6 +63,32 @@ test('replay accumulates sightings and repost_count in run order, matching the l
   assert.equal(row.lastRunId, 'run-3');
 });
 
+test('an older claimed date cannot rewind history or inflate a repost on replay', () => {
+  const postedDates = [
+    '2026-01-01T00:00:00.000Z',
+    '2026-01-10T00:00:00.000Z',
+    '2026-01-02T00:00:00.000Z',
+    null,
+    '2026-01-10T00:00:00.000Z',
+  ];
+  const row = replay(
+    postedDates.map((postedAt, index) => ({
+      ownerId: owner,
+      fingerprint: 'role-with-date-correction',
+      title: 'Backend Engineer',
+      company: 'Acme',
+      postedAt,
+      runId: `run-${index}`,
+      runCreatedAt: `2026-02-0${index + 1}T00:00:00.000Z`,
+    })),
+  ).get(`${owner}:role-with-date-correction`);
+  assert.ok(row);
+  assert.equal(row.sightings, 5);
+  assert.equal(row.firstPostedAt, postedDates[0]);
+  assert.equal(row.lastPostedAt, postedDates[1]);
+  assert.equal(row.repostCount, 1);
+});
+
 test('a run with a null postedAt keeps the previous claimed date rather than clearing it', () => {
   const result = replay([
     {
@@ -229,6 +255,8 @@ test('rebuildJobSightings replaces drifted job_sightings state with a fresh repl
     });
     // Two genuinely different reqs, same title/company/city, as the relevant regression's
     // dedup fix now assigns them distinct (disambiguated) fingerprints.
+    const oldDate = '2026-01-01T00:00:00.000Z';
+    const newDate = '2026-01-15T00:00:00.000Z';
     const reqOne = {
       fingerprint: 'split-a',
       sourceJobId: 'req-1',
@@ -239,7 +267,7 @@ test('rebuildJobSightings replaces drifted job_sightings state with a fresh repl
       source: 'remoteok' as const,
       sourceUrl: 'https://remoteok.com/remote-jobs/req-1',
       applyUrl: 'https://example.test/apply',
-      postedAt: null,
+      postedAt: oldDate,
     };
     const reqTwo = {
       ...reqOne,
@@ -255,21 +283,49 @@ test('rebuildJobSightings replaces drifted job_sightings state with a fresh repl
       )!.command;
       const fence = await database.claim(command.id);
       await database.completeCollection(command, fence!, jobs, [outcomeFor(jobs.length)]);
+      await database.pool.query('UPDATE search_runs SET created_at = $1 WHERE id = $2', [
+        `2026-02-0${key.slice(-1)}T00:00:00.000Z`,
+        search.id,
+      ]);
     };
-    // Run 1 sees both reqs; run 2 only sees req-1 still open (req-2 has
-    // since closed) - split-a should end up with 2 sightings, split-b 1.
+    // The live path sees the original date, a refresh, a stale date and the
+    // same refresh again. The last observation must not count as another repost.
     await runOnce('run-1', [reqOne, reqTwo]);
-    await runOnce('run-2', [reqOne]);
+    await runOnce('run-2', [{ ...reqOne, postedAt: newDate }]);
+    await runOnce('run-3', [reqOne]);
+    await runOnce('run-4', [{ ...reqOne, postedAt: newDate }]);
 
-    const correct = (
-      await database.pool.query<{ fingerprint: string; sightings: number }>(
-        'SELECT fingerprint, sightings FROM job_sightings WHERE owner_id = $1 ORDER BY fingerprint',
-        [ownerId],
-      )
-    ).rows;
+    const readSightings = async () =>
+      (
+        await database.pool.query<{
+          fingerprint: string;
+          sightings: number;
+          firstPostedAt: Date;
+          lastPostedAt: Date;
+          repostCount: number;
+        }>(
+          `SELECT fingerprint, sightings, first_posted_at AS "firstPostedAt",
+                  last_posted_at AS "lastPostedAt", repost_count AS "repostCount"
+           FROM job_sightings WHERE owner_id = $1 ORDER BY fingerprint`,
+          [ownerId],
+        )
+      ).rows;
+    const correct = await readSightings();
     assert.deepEqual(correct, [
-      { fingerprint: 'split-a', sightings: 2 },
-      { fingerprint: 'split-b', sightings: 1 },
+      {
+        fingerprint: 'split-a',
+        sightings: 4,
+        firstPostedAt: new Date(oldDate),
+        lastPostedAt: new Date(newDate),
+        repostCount: 1,
+      },
+      {
+        fingerprint: 'split-b',
+        sightings: 1,
+        firstPostedAt: new Date(oldDate),
+        lastPostedAt: new Date(oldDate),
+        repostCount: 0,
+      },
     ]);
 
     // Simulate drift: corrupt job_sightings directly, as if the old
@@ -296,33 +352,16 @@ test('rebuildJobSightings replaces drifted job_sightings state with a fresh repl
     const summary = await rebuildJobSightings(database);
     assert.equal(summary.before, 3);
     assert.equal(summary.rebuiltRows, 2);
-    assert.equal(summary.historicalPostings, 3);
+    assert.equal(summary.historicalPostings, 5);
 
-    const rebuilt = (
-      await database.pool.query<{ fingerprint: string; sightings: number }>(
-        'SELECT fingerprint, sightings FROM job_sightings WHERE owner_id = $1 ORDER BY fingerprint',
-        [ownerId],
-      )
-    ).rows;
-    // The drift is gone and the two real postings are back to what
-    // search_jobs actually recorded - the phantom row did not survive, and
-    // split-a's corrupted counters were replaced, not merely reduced.
-    assert.deepEqual(rebuilt, [
-      { fingerprint: 'split-a', sightings: 2 },
-      { fingerprint: 'split-b', sightings: 1 },
-    ]);
+    // Rebuilding must restore the exact counters and posted dates from the live
+    // path, not just remove the phantom row.
+    assert.deepEqual(await readSightings(), correct);
 
-    // Idempotent: running it again against unchanged search_jobs history
-    // reproduces the exact same result.
+    // Re-running from unchanged history is idempotent.
     const again = await rebuildJobSightings(database);
     assert.equal(again.rebuiltRows, 2);
-    const rebuiltAgain = (
-      await database.pool.query<{ fingerprint: string; sightings: number }>(
-        'SELECT fingerprint, sightings FROM job_sightings WHERE owner_id = $1 ORDER BY fingerprint',
-        [ownerId],
-      )
-    ).rows;
-    assert.deepEqual(rebuiltAgain, rebuilt);
+    assert.deepEqual(await readSightings(), correct);
   } finally {
     await database.close();
     await admin.pool.query(`DROP DATABASE "${name}"`);

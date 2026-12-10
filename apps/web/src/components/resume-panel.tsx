@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileText, LoaderCircle, RefreshCw, Trash2, Upload, X } from 'lucide-react';
-import { ApiError, apiJson, apiParsed } from '../lib/api';
+import { ApiError, apiJson, apiParsed, resumeUploadIntentHeaders } from '../lib/api';
 import {
   parseResumeDetail,
   parseResumeList,
@@ -12,12 +12,92 @@ import {
   type ResumeProposal,
 } from '../lib/api-schemas';
 import { localizedApiErrorMessage, localizedText, useInterfaceLocale } from '../lib/locale';
+import { refreshResumeCache } from '../lib/query-cache';
 import { useOwner, ownerKey } from '../lib/session';
+import ResumeQualityDiagnostics from './resume-quality-diagnostics';
 import { EmptyState, ErrorState, LoadingState } from './ui-states';
 import styles from './resume-panel.module.css';
 
 export type { ResumeProposal };
 
+const draftFieldLabels = {
+  fullName: 'Full name',
+  email: 'Email',
+  phone: 'Phone',
+  location: 'Location',
+  linkedin: 'LinkedIn',
+  github: 'GitHub',
+  portfolio: 'Portfolio',
+  techStack: 'Skills',
+  titles: 'Role titles',
+  yearsOfExperience: 'Years of experience',
+} as const satisfies Partial<Record<keyof ResumeProposal, string>>;
+type DraftField = keyof typeof draftFieldLabels;
+const draftFields = Object.keys(draftFieldLabels) as DraftField[];
+
+function ResumeDraftSelection({
+  derived,
+  onReview,
+}: {
+  derived: ResumeProposal;
+  onReview: (proposal: ResumeProposal) => void;
+}) {
+  const extracted = draftFields.flatMap((field) => {
+    const value = derived[field];
+    const text = Array.isArray(value) ? value.join(', ') : (value?.toString() ?? '');
+    return text.trim() ? [{ field, text }] : [];
+  });
+  const [skipped, setSkipped] = useState<ReadonlySet<DraftField>>(new Set());
+  const hasSelection = extracted.some(({ field }) => !skipped.has(field));
+  if (!extracted.length) return <p>No profile fields were found to add to the draft.</p>;
+
+  function openDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!hasSelection) return;
+    const proposal = { ...derived };
+    for (const field of skipped) {
+      if (field === 'techStack' || field === 'titles') proposal[field] = [];
+      else if (field === 'yearsOfExperience') proposal[field] = null;
+      else delete proposal[field];
+    }
+    onReview(proposal);
+  }
+
+  return (
+    <form className={styles.draftSelection} onSubmit={openDraft}>
+      <fieldset>
+        <legend>Choose extracted fields for your profile draft</legend>
+        <p>
+          Only selected fields are copied from the résumé. You can edit the draft before saving.
+        </p>
+        {extracted.map(({ field, text }) => (
+          <label key={field}>
+            <input
+              type="checkbox"
+              checked={!skipped.has(field)}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setSkipped((current) => {
+                  const next = new Set(current);
+                  if (checked) next.delete(field);
+                  else next.add(field);
+                  return next;
+                });
+              }}
+            />
+            <span>
+              {draftFieldLabels[field]}: <bdi lang="und">{text}</bdi>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <button type="submit" disabled={!hasSelection}>
+        <FileText size={17} aria-hidden="true" />
+        Review profile draft
+      </button>
+    </form>
+  );
+}
 /** User-facing text for a failed resume call: 507 and 409 come from localized copy, anything else keeps the client message. */
 function failureText(
   locale: ReturnType<typeof useInterfaceLocale>,
@@ -38,11 +118,11 @@ function failureText(
 
 export default function ResumePanel({
   csrf,
-  hasSavedProfile,
   onReview,
+  onReviewDraft,
 }: {
   csrf: string;
-  hasSavedProfile: boolean;
+  onReviewDraft: (proposal: ResumeProposal) => void;
   onReview: (proposal: ResumeProposal, resumeId: string, resumeName: string) => void;
 }) {
   const cache = useQueryClient();
@@ -54,7 +134,8 @@ export default function ResumePanel({
   const [targetRole, setTargetRole] = useState('');
   const [versionGroupId, setVersionGroupId] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
-  const [file, setFile] = useState<{ value: File; key: string } | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const uploadKeys = useRef(new Map<string, string>());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const resumes = useQuery({
@@ -119,9 +200,8 @@ export default function ResumePanel({
     mutationFn: (id: string) =>
       apiJson(`/resumes/${id}`, { method: 'DELETE', headers: { 'x-csrf-token': csrf } }),
     onSuccess: (_result, id) => {
-      setSelected(null);
-      cache.removeQueries({ queryKey: ['resume', id] });
-      void cache.invalidateQueries({ queryKey: ['resumes'] });
+      setSelected((current) => (current === id ? null : current));
+      void refreshResumeCache(cache, owner, { id, remove: true });
     },
   });
   const recover = useMutation({
@@ -133,8 +213,7 @@ export default function ResumePanel({
     onSuccess: (result) => {
       setSelected(result.id);
       setError('');
-      void cache.invalidateQueries({ queryKey: ['resumes'] });
-      void cache.invalidateQueries({ queryKey: ['resume', result.id] });
+      void refreshResumeCache(cache, owner, { id: result.id });
     },
   });
   const cancel = useMutation({
@@ -144,19 +223,19 @@ export default function ResumePanel({
         headers: { 'x-csrf-token': csrf },
       }),
     onSuccess: () => {
+      uploadKeys.current.clear();
       setFile(null);
       if (input.current) input.current.value = '';
       setError('');
     },
     onSettled: (_result, _error, id) => {
-      void cache.invalidateQueries({ queryKey: ['resumes'] });
-      void cache.invalidateQueries({ queryKey: ['resume', id] });
+      void refreshResumeCache(cache, owner, { id });
     },
   });
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!file || pending) return;
-    if (file.value.size < 1 || file.value.size > 5 * 1024 * 1024) {
+    if (file.size < 1 || file.size > 5 * 1024 * 1024) {
       setError('Choose a PDF or DOCX file up to 5 MiB.');
       return;
     }
@@ -165,23 +244,22 @@ export default function ResumePanel({
     try {
       const result = await apiParsed('/resumes', parseResumeUpload, {
         method: 'POST',
-        body: file.value,
+        body: file,
         headers: {
           'content-type': 'application/octet-stream',
           'x-csrf-token': csrf,
-          'idempotency-key': file.key,
-          ...(targetRole.trim() ? { 'x-resume-target-role': targetRole.trim() } : {}),
-          ...(versionGroupId ? { 'x-resume-version-group': versionGroupId } : {}),
+          ...resumeUploadIntentHeaders(uploadKeys.current, targetRole, versionGroupId),
         },
       });
       setSelected(result.id);
+      uploadKeys.current.clear();
       setFile(null);
       setVersionGroupId('');
       if (input.current) input.current.value = '';
-      await cache.invalidateQueries({ queryKey: ['resumes'] });
+      await refreshResumeCache(cache, owner);
     } catch (failure) {
       setError(failureText(locale, failure, 'upload', 'Upload failed.'));
-      await cache.invalidateQueries({ queryKey: ['resumes'] });
+      await refreshResumeCache(cache, owner);
     } finally {
       setPending(false);
     }
@@ -217,7 +295,8 @@ export default function ResumePanel({
                 disabled={pending}
                 onChange={(event) => {
                   const value = event.target.files?.[0];
-                  setFile(value ? { value, key: crypto.randomUUID() } : null);
+                  uploadKeys.current.clear();
+                  setFile(value ?? null);
                   setError('');
                 }}
               />
@@ -392,7 +471,20 @@ export default function ResumePanel({
               <ErrorState
                 variant="inline"
                 what="Could not load that resume."
-                detail={`${detail.error.message} Reload the page to try again.`}
+                detail={detail.error.message}
+                action={
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      aria-busy={detail.isFetching}
+                      disabled={detail.isFetching}
+                      onClick={() => void detail.refetch()}
+                    >
+                      {detail.isFetching ? 'Retrying resume…' : 'Retry resume details'}
+                    </button>
+                  </>
+                }
               />
             ) : (
               <div className="resume-review">
@@ -407,6 +499,15 @@ export default function ResumePanel({
                 {result?.status === 'parsed' && (
                   <>
                     <p role="status">Resume ready for review.</p>
+                    <ResumeQualityDiagnostics
+                      text={result.parsed.text}
+                      derived={result.parsed.derived}
+                    />
+                    <ResumeDraftSelection
+                      key={selected}
+                      derived={result.parsed.derived}
+                      onReview={onReviewDraft}
+                    />
                     <button
                       type="button"
                       onClick={() => {
@@ -424,14 +525,28 @@ export default function ResumePanel({
                       }}
                     >
                       <FileText size={17} />
-                      {localizedText(
-                        locale,
-                        hasSavedProfile ? 'resumeSyncButton' : 'resumeReviewButton',
-                      )}
+                      Correct extracted fields
                     </button>
                     <details>
                       <summary>Extracted text</summary>
-                      <pre>{result.parsed.text}</pre>
+                      <textarea
+                        className={styles.extractedText}
+                        aria-label="Extracted résumé text"
+                        value={result.parsed.text}
+                        rows={10}
+                        readOnly
+                        onKeyDown={(event) => {
+                          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+                            return;
+                          if (event.key !== 'PageDown' && event.key !== 'PageUp') return;
+                          const field = event.currentTarget;
+                          if (field.scrollHeight <= field.clientHeight) return;
+                          // Native page keys can scroll the document instead on some platforms.
+                          event.preventDefault();
+                          const page = field.clientHeight * 0.9;
+                          field.scrollTop += event.key === 'PageDown' ? page : -page;
+                        }}
+                      />
                     </details>
                   </>
                 )}

@@ -78,6 +78,18 @@ function absoluteDate(iso: string): string {
   });
 }
 
+function applicationLinkCheckLabel(record: Lead): string {
+  if (!record.livenessCheckedAt) return 'Not checked';
+  switch (record.livenessStatus) {
+    case 'live':
+      return 'Link responded; applications may still be closed.';
+    case 'stale':
+      return 'Application URL returned not found at the last check.';
+    case 'unknown':
+      return 'The last check could not confirm whether the link works.';
+  }
+}
+
 function parseLeadTags(value: string): string[] {
   return value
     .split(',')
@@ -389,6 +401,18 @@ function LeadEditor({
             <dd>{record.data.postedAt ? absoluteDate(record.data.postedAt) : 'Not provided'}</dd>
             <dt>Source</dt>
             <dd>{SOURCE_NAMES[record.data.source] ?? record.data.source}</dd>
+            <dt>Application link check</dt>
+            <dd>
+              {applicationLinkCheckLabel(record)}
+              {record.livenessCheckedAt && (
+                <>
+                  {' Checked '}
+                  <time dateTime={record.livenessCheckedAt}>
+                    {absoluteDate(record.livenessCheckedAt)}
+                  </time>
+                </>
+              )}
+            </dd>
           </dl>
         </section>
 
@@ -1053,7 +1077,7 @@ export default function SavedLeads({
             />
           )}
           {scope === 'saved' && leads.data?.pages[0]?.items.length === 0 && !populatedSibling && (
-            <Link className={styles.btnSecondary} href="/jobs">
+            <Link className={styles.btnSecondary} href="/jobs" prefetch={false}>
               Find jobs
             </Link>
           )}
