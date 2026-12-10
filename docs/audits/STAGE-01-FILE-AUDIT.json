@@ -1515,11 +1515,17 @@
           "remediation": "Prevent the Continue click default and key the Continue and Save and finish buttons as distinct nodes; browser acceptance verifies no pre-final submission and clicks the final control."
         }
       ],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "f1e8d3c109d00fa61675a08de9f95d7ceb116789611400e59abf571136e714db",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+      "sha256": "a44d4b9a6c8e266f8bd6fbf6434fc82eab7d303eba2a6de93955022f0db22054",
       "history": [
+        {
+          "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
+          "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+          "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
+          "sha256": "f1e8d3c109d00fa61675a08de9f95d7ceb116789611400e59abf571136e714db"
+        },
         {
           "observations": "Re-reviewed profile-photo UI changes: client checks type and 5 MiB size while server validation remains authoritative; upload/delete mutations report accessible alert/status feedback, dispatch the shared avatar refresh event only on success, disable conflicting controls while pending, and explain the owner-only privacy boundary. Browser coverage includes keyboard access, invalid file rejection, API failure, upload, reload and delete.",
           "evidence": "Reviewed against origin/dev 2d468d7c23b1784fe42ca3d04b1488a9a69389d2; required dev CI run 42396419372 passed Quality gates and Services/integration/browser suites (production image build is skipped on dev push). SHA-256 pins this reviewed source.",
@@ -1623,11 +1629,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "ccc1e55b1fad62ec89120d88a1ee0c12246260333ae57eb5431e80c2581d9f2f",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+      "sha256": "31c9a5c41ed1acea8b7f9e28bd87c14703785051b9795ec1ca2cea07dad77286",
       "history": [
+        {
+          "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
+          "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+          "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
+          "sha256": "ccc1e55b1fad62ec89120d88a1ee0c12246260333ae57eb5431e80c2581d9f2f"
+        },
         {
           "observations": "Resume review can recover the exact selected detail after a failed read without page reload or losing unsaved candidate edits.",
           "evidence": "Browser regression isolates a synthetic 503 to the first version GET, verifies the active version and unsaved draft, and requires scoped retry to restore review. Existing local lint/format and canonical test typecheck passed; exact hosted browser proof pending.",
@@ -1714,11 +1726,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "805da32e2919d00a96efec04679351c320595b506074b7492772f50525b231de",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+      "sha256": "fee80cec7f9abc2462104bc4a503908e8e5ecc48d79d9b689c153970538c720b",
       "history": [
+        {
+          "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
+          "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+          "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
+          "sha256": "805da32e2919d00a96efec04679351c320595b506074b7492772f50525b231de"
+        },
         {
           "observations": "Reconciled the Stage 04 item 4.08 change with the verified item 4.07 dev baseline. Candidate field selection remains distinct from independent verification; Telugu/Hindi native-speaker review is outstanding. This record covers source review and hash only, not checklist completion.",
           "evidence": "Current rebased branch codex/stage04-item408-manual-corrections. Previous exact-head run 43169443046 and independent review were on pre-rebase SHA d9afd234e7e5da846089a53d7e860b8c785ace38 and do not validate this head. New exact-head CI and review remain pending.",
@@ -1734,11 +1752,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "29735586d922f562ac559b36bbcc255bba932de805813beb343c33591e22207f",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+      "sha256": "acc9c61f69416258e05fe22953fd785a90bd2294eda66555fd601b210b2b78c6",
       "history": [
+        {
+          "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
+          "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+          "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
+          "sha256": "29735586d922f562ac559b36bbcc255bba932de805813beb343c33591e22207f"
+        },
         {
           "observations": "Reconciled the Stage 04 item 4.08 change with the verified item 4.07 dev baseline. Candidate field selection remains distinct from independent verification; Telugu/Hindi native-speaker review is outstanding. This record covers source review and hash only, not checklist completion.",
           "evidence": "Current rebased branch codex/stage04-item408-manual-corrections. Previous exact-head run 43169443046 and independent review were on pre-rebase SHA d9afd234e7e5da846089a53d7e860b8c785ace38 and do not validate this head. New exact-head CI and review remain pending.",
@@ -2009,11 +2033,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "e6ee9e3579f978ac3c55d45ac73982bee09ec99b98fe18e86104e92628d33cb9",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+      "sha256": "6dcd0e9b32c9397a16efde5aa62fb4c8604803a3d7c21a56c9f1f66860b9d0e5",
       "history": [
+        {
+          "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
+          "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+          "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
+          "sha256": "e6ee9e3579f978ac3c55d45ac73982bee09ec99b98fe18e86104e92628d33cb9"
+        },
         {
           "observations": "Reviewed combined current-dev locale coverage with added pagination labels in English, Telugu and Hindi. Local diagnostics do not constitute native-speaker validation.",
           "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
@@ -2071,11 +2101,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "d9dd03fdc5be10e067af372c3a1e1a976a8b9ecaf89d5055ae7de526f8ffee9c",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+      "sha256": "005f327675d36cb18a0550342689a2318c2e289373bf6f1a2d3ac006caec908a",
       "history": [
+        {
+          "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
+          "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+          "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
+          "sha256": "d9dd03fdc5be10e067af372c3a1e1a976a8b9ecaf89d5055ae7de526f8ffee9c"
+        },
         {
           "observations": "English, Telugu and Hindi state that a later reported date does not confirm a new vacancy. Telugu/Hindi copy is AI-assisted.",
           "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
@@ -2639,11 +2675,17 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "43583ac065ce2ef955fea5df81df2c4770b119b4e4b081818715eae0bceaaf59",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+      "sha256": "cf28669c366aa4300cdd932c0460bac452de841e890c5285ed5e309ac7c87cdd",
       "history": [
+        {
+          "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
+          "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+          "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
+          "sha256": "43583ac065ce2ef955fea5df81df2c4770b119b4e4b081818715eae0bceaaf59"
+        },
         {
           "observations": "Reviewed documented resume-version eligibility and persistent allocation behavior against the implementation.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
@@ -2756,11 +2798,17 @@
           "remediation": "Corrected the active migration count to seven and verified it against the Drizzle journal and SQL files."
         }
       ],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "cf2efc0ad548e40626897703ae90edc3fbffb260ea27423ef376a127906de62a",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+      "sha256": "af51d1ce6d172852f4b8c40ae46df3a7f899f8d95185d4b608b3b544fd98b8a9",
       "history": [
+        {
+          "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
+          "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+          "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
+          "sha256": "cf2efc0ad548e40626897703ae90edc3fbffb260ea27423ef376a127906de62a"
+        },
         {
           "observations": "Read the complete data-model document. Confirmed the active journal and SQL directory each contain seven migrations, corrected the stated count, and found no other mismatch in the migration summary.",
           "evidence": "Reviewed on codex/stage01-item104-drizzle-doc-count; cross-checked migrations/meta/_journal.json and all seven migration SQL files. Stage 01 item 1.04 documentation follow-up.",
@@ -3132,11 +3180,17 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
-      "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
-      "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
-      "sha256": "bce30fa493549c71d7024337a625982612f54802f66e7dd4fe77c4785aa02c92",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+      "sha256": "4f8a53f693ef314d9cce07a5d7eb126072f9a99873b0db78c9b2e2fbf100e0a2",
       "history": [
+        {
+          "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
+          "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
+          "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
+          "sha256": "bce30fa493549c71d7024337a625982612f54802f66e7dd4fe77c4785aa02c92"
+        },
         {
           "observations": "Added a bounded readiness checkpoint; clearly separates owner checklist and v12 gap counts, synthetic and live validation, and included and excluded scope.",
           "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
@@ -3480,11 +3534,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "9bb689dc73e77121d580feae5cd9201418cfd127e3da74c7483e9c5e8208d367",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+      "sha256": "c3a2fcacd9c3988128f2f2ced796c3cbd85455278ae9c22ebbcef623b88a9b26",
       "history": [
+        {
+          "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
+          "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+          "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
+          "sha256": "9bb689dc73e77121d580feae5cd9201418cfd127e3da74c7483e9c5e8208d367"
+        },
         {
           "observations": "Corrected stale Stage 4.11 merge evidence and documented the Unicode behavior without owner status promotion.",
           "evidence": "Historical PR #85 and exact dev CI verified. Unicode fixture failed before the patch; exact follow-up hosted CI required.",
@@ -9475,11 +9535,17 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Refresh retains separate opt-in draft copy and explicit correction; browser checks discard dialog dismissal leaves edits intact and authorized cancellation never changes the underlying parsed result. Full exact hosted readiness pending.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "aef2a19e4c436c68067f12139dcdf492a27591794bbd53b3ba4560bf49777e61",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+      "sha256": "b9199bcf52925092d233ab712600fc66f8bd6086d427b737a0fb5065ce72f0a7",
       "history": [
+        {
+          "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
+          "evidence": "Refresh retains separate opt-in draft copy and explicit correction; browser checks discard dialog dismissal leaves edits intact and authorized cancellation never changes the underlying parsed result. Full exact hosted readiness pending.",
+          "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
+          "sha256": "aef2a19e4c436c68067f12139dcdf492a27591794bbd53b3ba4560bf49777e61"
+        },
         {
           "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
           "evidence": "Exact hosted 48354456328 reached the new post-reload link assertion and correctly found both existing desktop posting anchors, after confirming durable status timestamp. Regression now checks every matching anchor has the same expected URL, including zero/wrong URL rejection.",

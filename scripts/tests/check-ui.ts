@@ -3504,12 +3504,29 @@ try {
         [],
         `${engine}: cancelling an unsaved replacement review must not attribute unrelated fields`,
       );
+      assert.ok(persistedOnboardingProfile);
+      await new ProfileRepository(database).save(account.rows[0]!.id, {
+        revision: persistedOnboardingProfile.revision,
+        profile: {
+          ...persistedOnboardingProfile.profile,
+          preferences: {
+            ...persistedOnboardingProfile.profile.preferences,
+            locations: ['Hyderabad, India'],
+          },
+        },
+      });
+      await page.reload();
       await firstVersionButton.click();
       assert.equal(await firstVersionButton.getAttribute('aria-pressed'), 'true');
       await page.getByRole('button', { name: 'Correct extracted fields', exact: true }).click();
       await page
         .getByRole('heading', { name: 'Review extracted information', exact: true })
         .waitFor();
+      await page
+        .getByText('Current saved value: Saved Synthetic Candidate', { exact: true })
+        .waitFor();
+      await page.getByText(/Selected resume: Software Engineer · Version 1/).waitFor();
+      await page.getByText(/If the profile changed elsewhere, the save is rejected/).waitFor();
       await page.getByRole('button', { name: 'Cancel review', exact: true }).click();
       assert.equal(
         await page.getByLabel('Full Name', { exact: true }).inputValue(),
@@ -3520,22 +3537,94 @@ try {
       await page
         .getByRole('heading', { name: 'Review extracted information', exact: true })
         .waitFor();
+      assert.equal(
+        await page
+          .getByRole('button', { name: 'Apply selected values to profile', exact: true })
+          .isDisabled(),
+        true,
+        `${engine}: resume synchronization must require an explicit field choice`,
+      );
+      const concurrentProject = 'Concurrent profile project\r\nSecond line\rLast line';
+      const profileRepository = new ProfileRepository(database);
+      const beforeCompetingWrite = await profileRepository.get(account.rows[0]!.id);
+      assert.ok(beforeCompetingWrite);
+      await profileRepository.save(account.rows[0]!.id, {
+        revision: beforeCompetingWrite.revision,
+        profile: {
+          ...beforeCompetingWrite.profile,
+          candidate: {
+            ...beforeCompetingWrite.profile.candidate,
+            projects: [concurrentProject],
+          },
+        },
+      });
+      await page.getByLabel('Correct Full Name', { exact: true }).fill('Do not save this value');
+      await page.getByLabel('Use this value to update my profile').nth(0).check();
+      await page
+        .getByRole('button', { name: 'Apply selected values to profile', exact: true })
+        .click();
+      const saveConflict = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/api/profile' &&
+          response.request().method() === 'PUT',
+      );
+      await page.getByRole('button', { name: 'Save Profile', exact: true }).click();
+      assert.equal(
+        (await saveConflict).status(),
+        409,
+        `${engine}: a stale resume sync must not save`,
+      );
+      const afterRejectedSync = await profileRepository.get(account.rows[0]!.id);
+      assert.equal(afterRejectedSync?.profile.candidate.fullName, 'Saved Synthetic Candidate');
+      assert.deepEqual(afterRejectedSync?.profile.candidate.projects, [concurrentProject]);
+      await page.getByRole('button', { name: 'Discard Edits and Reload', exact: true }).click();
+      await page.waitForFunction(
+        (expectedValue) =>
+          document.querySelector<HTMLTextAreaElement>('textarea[name="projects"]')?.value ===
+          expectedValue,
+        concurrentProject.replace(/\r\n?/g, '\n'),
+      );
+      await page.getByRole('button', { name: 'Correct extracted fields', exact: true }).click();
       await page
         .getByLabel('Correct Full Name', { exact: true })
         .fill('Corrected Synthetic Candidate');
-      await page.getByLabel('Use this corrected value in my profile draft').nth(0).check();
+      await page.getByLabel('Use this value to update my profile').nth(0).check();
       await page
         .getByLabel('Correct Skills', { exact: true })
         .fill('React\nTypeScript\nAccessible interfaces');
       const savedProfileSkillsReview = page.getByRole('group', { name: 'Skills', exact: true });
-      await savedProfileSkillsReview
-        .getByLabel('Use this corrected value in my profile draft')
-        .check();
+      await savedProfileSkillsReview.getByLabel('Use this value to update my profile').check();
       await page
-        .getByRole('button', { name: 'Use selected fields in profile draft', exact: true })
+        .getByRole('button', { name: 'Apply selected values to profile', exact: true })
         .click();
       await page.getByRole('button', { name: 'Save Profile', exact: true }).click();
       await page.getByText('Profile saved.', { exact: true }).waitFor();
+      const synchronizedProfile = await new ProfileRepository(database).get(account.rows[0]!.id);
+      assert.equal(
+        synchronizedProfile?.profile.candidate.fullName,
+        'Corrected Synthetic Candidate',
+        `${engine}: selected resume value was not saved to the profile`,
+      );
+      assert.equal(
+        synchronizedProfile?.profile.resumeId,
+        firstVersion.id,
+        `${engine}: saved provenance must identify the exact selected resume version`,
+      );
+      assert.deepEqual(
+        synchronizedProfile?.profile.preferences.locations,
+        ['Hyderabad, India'],
+        `${engine}: untouched profile entries must not be split by commas`,
+      );
+      assert.deepEqual(
+        synchronizedProfile?.profile.candidate.projects,
+        [concurrentProject],
+        `${engine}: untouched profile entries must retain CRLF and lone CR bytes`,
+      );
+      assert.deepEqual(
+        synchronizedProfile?.profile.resumeImportFields.sort(),
+        ['fullName', 'techStack'],
+        `${engine}: synchronized field selection was not retained`,
+      );
       await page.goto(`${origin}/dashboard`);
       await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
       const completenessPanel = page.locator('section[aria-label="Profile completeness"]');
@@ -3616,7 +3705,7 @@ try {
       assert.ok(reviewed?.profile.preferences.techStack.includes('React'));
       assert.ok(reviewed?.profile.preferences.techStack.includes('Accessible interfaces'));
       assert.equal(reviewed?.profile.candidate.fullName, 'Corrected Synthetic Candidate');
-      assert.equal(reviewed?.profile.resumeId, parsedResume.rows[0]!.id);
+      assert.equal(reviewed?.profile.resumeId, firstVersion.id);
       assert.deepEqual(
         reviewed?.profile.resumeImportFields.slice().sort(),
         ['fullName', 'techStack'].sort(),

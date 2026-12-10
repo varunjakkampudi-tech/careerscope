@@ -68,6 +68,17 @@ test('resume correction review copy is localized and names its selected source',
   assert.match(localizedValue('hi', 'resumeReviewInvalidField', 'कौशल'), /कौशल/);
 });
 
+test('resume comparison displays interpolation metacharacters literally', () => {
+  assert.equal(
+    localizedValue('en', 'resumeSyncCurrentValue', 'Engineer $& / $$'),
+    'Current saved value: Engineer $& / $$',
+  );
+  assert.equal(
+    localizedValue('en', 'resumeReviewSelectedSource', 'Role $$'),
+    'Selected resume: Role $$',
+  );
+});
+
 test('privacy notice acknowledgement copy does not imply acceptance in supported languages', () => {
   const label = (locale: (typeof interfaceLocales)[number]) =>
     [
