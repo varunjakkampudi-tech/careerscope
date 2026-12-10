@@ -638,18 +638,30 @@ test('OpenAPI documents optional resume import provenance for profile reads and 
       assert.ok(!profile.required?.includes('resumeId'));
       assert.ok(!profile.required?.includes('resumeImportFields'));
       const resumeId = profile.properties?.resumeId as
-        { type?: string; format?: string; nullable?: boolean; default?: unknown } | undefined;
+        | {
+            type?: string;
+            format?: string;
+            nullable?: boolean;
+            default?: unknown;
+            description?: string;
+          }
+        | undefined;
       assert.ok(resumeId);
       assert.equal(resumeId.type, 'string');
       assert.equal(resumeId.format, 'uuid');
       assert.equal(resumeId.nullable, true);
       assert.equal(resumeId.default, null);
+      assert.match(
+        resumeId.description ?? '',
+        /non-null resumeId requires at least one resumeImportFields value/,
+      );
       const fields = profile.properties?.resumeImportFields as
         | {
             type?: string;
             items?: { enum?: string[] };
             maxItems?: number;
             uniqueItems?: boolean;
+            description?: string;
             default?: unknown;
           }
         | undefined;
@@ -659,6 +671,7 @@ test('OpenAPI documents optional resume import provenance for profile reads and 
       assert.equal(fields.maxItems, 12);
       assert.equal(fields.uniqueItems, true);
       assert.deepEqual(fields.default, []);
+      assert.match(fields.description ?? '', /nonempty list requires a non-null resumeId/);
     }
   } finally {
     await app.close();

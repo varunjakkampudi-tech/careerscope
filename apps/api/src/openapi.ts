@@ -152,13 +152,15 @@ const profileFields = {
   resumeId: nullable({
     ...uuid,
     default: null,
-    description: 'Owner-scoped parsed resume selected for this import, if any.',
+    description:
+      'Owner-scoped parsed resume selected for this import. A non-null resumeId requires at least one resumeImportFields value.',
   }),
   resumeImportFields: array(text({ enum: resumeImportFieldSchema.options }), {
     maxItems: resumeImportFieldSchema.options.length,
     uniqueItems: true,
     default: [],
-    description: 'Fields accepted from that resume. Omit both import fields if there is no import.',
+    description:
+      'Fields accepted from that resume. A nonempty list requires a non-null resumeId. With no import, omit both fields or use null and an empty list.',
   }),
 };
 const profile = object(profileFields, ['candidate', 'preferences', 'application', 'accessibility']);
