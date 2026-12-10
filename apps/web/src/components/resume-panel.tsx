@@ -119,9 +119,11 @@ function failureText(
 export default function ResumePanel({
   csrf,
   onReview,
+  onReviewDraft,
 }: {
   csrf: string;
-  onReview: (proposal: ResumeProposal) => void;
+  onReviewDraft: (proposal: ResumeProposal) => void;
+  onReview: (proposal: ResumeProposal, resumeId: string, resumeName: string) => void;
 }) {
   const cache = useQueryClient();
   const locale = useInterfaceLocale();
@@ -504,8 +506,24 @@ export default function ResumePanel({
                     <ResumeDraftSelection
                       key={selected}
                       derived={result.parsed.derived}
-                      onReview={onReview}
+                      onReview={onReviewDraft}
                     />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const selectedResume = resumes.data?.items.find(
+                          (item) => item.id === detail.data!.id,
+                        );
+                        const uploadedAt = selectedResume
+                          ? new Date(selectedResume.createdAt).toLocaleDateString()
+                          : detail.data!.id;
+                        const resumeName = `${uploadedAt} · ${detail.data!.id.slice(0, 8)}`;
+                        onReview(result.parsed.derived, detail.data!.id, resumeName);
+                      }}
+                    >
+                      <FileText size={17} />
+                      Correct extracted fields
+                    </button>
                     <details>
                       <summary>Extracted text</summary>
                       <textarea
