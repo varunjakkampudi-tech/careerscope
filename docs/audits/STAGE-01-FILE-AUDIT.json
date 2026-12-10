@@ -3180,10 +3180,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
-      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "4f8a53f693ef314d9cce07a5d7eb126072f9a99873b0db78c9b2e2fbf100e0a2",
+      "observations": "Checked the docs-only Stage 4.09 change against the independently reviewed exact source and hosted evidence; no adjacent acceptance or production-readiness status changed.",
+      "evidence": "PR #89 exact head 0d85c572 and hosted run 48501572436; dev d4ba4e4 and verified push run 48508082660. This file-level review covers documentation changes only.",
+      "reviewer": "Dot (CareerScope Stage 4.09 evidence closeout)",
+      "sha256": "055aba111d742af219d06e060a6d3d80573e31042ea834582b54544b175ffa27",
       "history": [
         {
           "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
@@ -3472,6 +3472,12 @@
           "evidence": "Windows Node 24.22.3 Vitest verified 27 focused and 156 matching tests on dev 6c12693. Earlier CI 44783482197 applies only to historical head bc6b2e0. No fairness or relevance evaluation claimed.",
           "reviewer": "Dot (CareerScope scoring evidence refresh)",
           "sha256": "2e988bfd2072e07449ffa727b53a4f838751485a8f24ed8edf8b9967ca5d0738"
+        },
+        {
+          "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+          "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+          "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+          "sha256": "4f8a53f693ef314d9cce07a5d7eb126072f9a99873b0db78c9b2e2fbf100e0a2"
         }
       ]
     },
@@ -3534,10 +3540,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
-      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "c3a2fcacd9c3988128f2f2ced796c3cbd85455278ae9c22ebbcef623b88a9b26",
+      "observations": "Checked the docs-only Stage 4.09 change against the independently reviewed exact source and hosted evidence; no adjacent acceptance or production-readiness status changed.",
+      "evidence": "PR #89 exact head 0d85c572 and hosted run 48501572436; dev d4ba4e4 and verified push run 48508082660. This file-level review covers documentation changes only.",
+      "reviewer": "Dot (CareerScope Stage 4.09 evidence closeout)",
+      "sha256": "ebec37639747ddd3174fd5ea17d1072a9fe634b512798cf7f990f7383ecb34ec",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -3911,6 +3917,12 @@
           "evidence": "Windows Node 24/PostgreSQL 17.6 demonstrated timestamp regression before the guard and 2/2 focused integration tests after. Full exact hosted checks pending.",
           "reviewer": "Dot (CareerScope last-seen review)",
           "sha256": "ce7d93e17ab31cf03f29479700ee335e05ec96d481981713950701b0897f56b2"
+        },
+        {
+          "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+          "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+          "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+          "sha256": "c3a2fcacd9c3988128f2f2ced796c3cbd85455278ae9c22ebbcef623b88a9b26"
         }
       ]
     },
@@ -4312,10 +4324,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Production sign-off evidence index separates owner roadmap, launch inventory, required authorizations, exact isolated evidence and operational gaps without promoting any status.",
-      "evidence": "Compared against owner roadmap, v12 guard, operational policies and exact GitHub isolated suite 48255282456.",
-      "reviewer": "Dot (CareerScope release evidence checklist audit)",
-      "sha256": "751fde11a578447a9d132f3fa8ca31dd8f7fbd798f8258481ae5e873bddd8de7"
+      "observations": "Checked the docs-only Stage 4.09 change against the independently reviewed exact source and hosted evidence; no adjacent acceptance or production-readiness status changed.",
+      "evidence": "PR #89 exact head 0d85c572 and hosted run 48501572436; dev d4ba4e4 and verified push run 48508082660. This file-level review covers documentation changes only.",
+      "reviewer": "Dot (CareerScope Stage 4.09 evidence closeout)",
+      "sha256": "0bb898ee1034fc7226e38ac8cceaf5d04829ea8ddbf3802f503665b04b2b1294",
+      "history": [
+        {
+          "observations": "Production sign-off evidence index separates owner roadmap, launch inventory, required authorizations, exact isolated evidence and operational gaps without promoting any status.",
+          "evidence": "Compared against owner roadmap, v12 guard, operational policies and exact GitHub isolated suite 48255282456.",
+          "reviewer": "Dot (CareerScope release evidence checklist audit)",
+          "sha256": "751fde11a578447a9d132f3fa8ca31dd8f7fbd798f8258481ae5e873bddd8de7"
+        }
+      ]
     },
     {
       "path": "docs/operations/ROLLBACK.md",
@@ -4404,10 +4424,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 6.06 now identifies the implemented saved-lead liveness signal separately from general discovery verification and live production evidence; status remains partial.",
-      "evidence": "Stage 6.06 paths checked against saved-lead repository, OpenAPI, script, timer, and regression tests; no host, timer or provider executed or enabled.",
-      "reviewer": "Dot (CareerScope Stage 6.06 evidence reconciliation)",
-      "sha256": "ab2bdbd94429d687eb07bcb6544f726021eed3829d8250275fb7d5dbf255cedc",
+      "observations": "Checked the docs-only Stage 4.09 change against the independently reviewed exact source and hosted evidence; no adjacent acceptance or production-readiness status changed.",
+      "evidence": "PR #89 exact head 0d85c572 and hosted run 48501572436; dev d4ba4e4 and verified push run 48508082660. This file-level review covers documentation changes only.",
+      "reviewer": "Dot (CareerScope Stage 4.09 evidence closeout)",
+      "sha256": "3ba52e12861e90d8ef34a12ae5f0ff9e582cae786599545f7daad0481469f589",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
@@ -4684,6 +4704,12 @@
           "evidence": "Windows Node 24.22.3 Vitest verified 27 focused and 156 matching tests on dev 6c12693. Earlier CI 44783482197 applies only to historical head bc6b2e0. No fairness or relevance evaluation claimed.",
           "reviewer": "Dot (CareerScope scoring evidence refresh)",
           "sha256": "02b088abfe41175dc5ae875f7995d241f987a4954ec5c0cb1088d35abd9b8788"
+        },
+        {
+          "observations": "Stage 6.06 now identifies the implemented saved-lead liveness signal separately from general discovery verification and live production evidence; status remains partial.",
+          "evidence": "Stage 6.06 paths checked against saved-lead repository, OpenAPI, script, timer, and regression tests; no host, timer or provider executed or enabled.",
+          "reviewer": "Dot (CareerScope Stage 6.06 evidence reconciliation)",
+          "sha256": "ab2bdbd94429d687eb07bcb6544f726021eed3829d8250275fb7d5dbf255cedc"
         }
       ]
     },

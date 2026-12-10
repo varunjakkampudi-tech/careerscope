@@ -1012,11 +1012,21 @@
       "stageTitle": "Resume management and parsing",
       "title": "Profile synchronization",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["apps/web/src/components/profile-editor.tsx", "packages/core/src/profile.ts"],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "No explicit profile synchronization action/version/conflict policy exists for parsed resume data; manual profile-form population is not synchronization.",
+      "currentStatus": "verified",
+      "evidence": [
+        "apps/web/src/components/profile-editor.tsx",
+        "apps/web/src/components/resume-panel.tsx",
+        "apps/web/src/components/resume-proposal-review.tsx",
+        "apps/api/src/app.ts",
+        "packages/core/src/profile.ts"
+      ],
+      "tests": ["scripts/tests/check-ui.ts", "apps/web/src/lib/locale.test.ts"],
+      "externalEvidence": [
+        "Independent exact-head ChatGPT source review approved 0d85c57284ff79401ce86096446cedd88b925f61 after correcting unchanged-list preservation and literal saved-value interpolation.",
+        "PR CI https://github.com/varunjakkampudi-tech/careerscope/actions/runs/48501572436 passed Quality gates, Services/integration/browser (Chromium, Firefox, WebKit) and Production image build on 0d85c57284ff79401ce86096446cedd88b925f61; images were built, not published.",
+        "PR https://github.com/varunjakkampudi-tech/careerscope/pull/89 merged to dev as d4ba4e4021fad3c5ef1e5006aeab1974e648e68e; exact post-merge CI https://github.com/varunjakkampudi-tech/careerscope/actions/runs/48508082660 passed Quality gates and Services/integration/browser. Production image build was skipped for the dev push."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {

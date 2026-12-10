@@ -4,7 +4,7 @@ This is a release evidence index, not a new release authority. The [owner roadma
 
 ## Release decision
 
-**Not ready for a full production sign-off.** On the reviewed dev baseline, 43/328 owner items are verified, 24 are partial, one is gated, and 260 are not started. The separate v12 check reports 153 launch-blocking gaps. Do not publish a partial result as a full release.
+**Not ready for a full production sign-off.** On the reviewed dev baseline, 44/328 owner items are verified, 24 are partial, one is gated, and 259 are not started. The separate v12 check reports 153 launch-blocking gaps. Do not publish a partial result as a full release.
 
 Hostinger hosting, server backups, and production deployment remain excluded from the 22-stage engineering checklist. This page records operational evidence a real production sign-off would still need under separate owner authority. It does not authorize accessing or changing a host, provisioning infrastructure, modifying the existing approval policy, enabling registration or discovery, publishing artifacts, or deploying.
 
