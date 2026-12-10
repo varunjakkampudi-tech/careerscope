@@ -3081,6 +3081,23 @@ try {
           .filter({ hasText: 'Resume ready for review.' })
           .waitFor({ timeout: 45000 });
       }
+      const originalResumeLink = page.getByRole('link', {
+        name: 'Download original résumé',
+        exact: true,
+      });
+      assert.equal(
+        await originalResumeLink.getAttribute('href'),
+        `/api/resumes/${secondVersion.id}/file`,
+        `${engine}: original attachment URL must follow the selected resume version`,
+      );
+      const resumeReviewUrl = page.url();
+      const originalDownload = page.waitForEvent('download');
+      await originalResumeLink.focus();
+      await page.keyboard.press('Enter');
+      const originalAttachment = await originalDownload;
+      assert.equal(originalAttachment.suggestedFilename(), 'resume.docx');
+      assert.equal(await originalAttachment.failure(), null);
+      assert.equal(page.url(), resumeReviewUrl, `${engine}: download must keep the review open`);
       const parserResult = await database.pool.query<{
         parsed: { derived?: { fullName?: string } };
       }>(

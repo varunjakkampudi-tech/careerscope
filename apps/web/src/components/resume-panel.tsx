@@ -499,6 +499,13 @@ export default function ResumePanel({
                 {result?.status === 'parsed' && (
                   <>
                     <p role="status">Resume ready for review.</p>
+                    {detail.data?.id === selected && (
+                      <p>
+                        <a href={`/api/resumes/${encodeURIComponent(selected)}/file`} download>
+                          Download original résumé
+                        </a>
+                      </p>
+                    )}
                     <ResumeQualityDiagnostics
                       text={result.parsed.text}
                       derived={result.parsed.derived}

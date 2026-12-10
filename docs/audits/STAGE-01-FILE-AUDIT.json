@@ -1629,10 +1629,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
-      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "31c9a5c41ed1acea8b7f9e28bd87c14703785051b9795ec1ca2cea07dad77286",
+      "observations": "Adds a native download link only for the matching selected parsed resume, using the existing owner-scoped attachment route.",
+      "evidence": "Scoped local candidate; isolated Firefox keyboard attachment smoke passed. Exact hosted browser acceptance and independent review remain required.",
+      "reviewer": "Dot (Stage 4.06 attachment action)",
+      "sha256": "b70f155255c0938a68cdbda76627762723eedd970d0d7051491eeda7919d07eb",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -1716,6 +1716,12 @@
           "evidence": "Stage 04 item 4.11 working branch; focused tests, typecheck, web lint, formatting, and production build run locally. Exact-head hosted CI and independent review remain pending.",
           "reviewer": "Codex (Stage 04 item 4.11)",
           "sha256": "7e06cb47eebd263eec57dcb20eeb914e987d33776866cabfca01379123318c7d"
+        },
+        {
+          "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+          "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+          "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+          "sha256": "31c9a5c41ed1acea8b7f9e28bd87c14703785051b9795ec1ca2cea07dad77286"
         }
       ]
     },
@@ -3180,10 +3186,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Checked the docs-only Stage 4.09 change against the independently reviewed exact source and hosted evidence; no adjacent acceptance or production-readiness status changed.",
-      "evidence": "PR #89 exact head 0d85c572 and hosted run 48501572436; dev d4ba4e4 and verified push run 48508082660. This file-level review covers documentation changes only.",
-      "reviewer": "Dot (CareerScope Stage 4.09 evidence closeout)",
-      "sha256": "055aba111d742af219d06e060a6d3d80573e31042ea834582b54544b175ffa27",
+      "observations": "Records the existing owner-only original attachment link in the review UI while keeping Stage 4.06 partial and unrendered preview/navigation outstanding.",
+      "evidence": "Scoped Stage 4.06 documentation correction; independently reviewing the attachment candidate remains separate from hosted acceptance.",
+      "reviewer": "Dot (Stage 4.06 evidence reconciliation)",
+      "sha256": "ba31986082788520343b0e0afc76965ad0a0fe3750178824d59c656047573cbc",
       "history": [
         {
           "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
@@ -3478,6 +3484,12 @@
           "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
           "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
           "sha256": "4f8a53f693ef314d9cce07a5d7eb126072f9a99873b0db78c9b2e2fbf100e0a2"
+        },
+        {
+          "observations": "Checked the docs-only Stage 4.09 change against the independently reviewed exact source and hosted evidence; no adjacent acceptance or production-readiness status changed.",
+          "evidence": "PR #89 exact head 0d85c572 and hosted run 48501572436; dev d4ba4e4 and verified push run 48508082660. This file-level review covers documentation changes only.",
+          "reviewer": "Dot (CareerScope Stage 4.09 evidence closeout)",
+          "sha256": "055aba111d742af219d06e060a6d3d80573e31042ea834582b54544b175ffa27"
         }
       ]
     },
@@ -3540,10 +3552,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Checked the docs-only Stage 4.09 change against the independently reviewed exact source and hosted evidence; no adjacent acceptance or production-readiness status changed.",
-      "evidence": "PR #89 exact head 0d85c572 and hosted run 48501572436; dev d4ba4e4 and verified push run 48508082660. This file-level review covers documentation changes only.",
-      "reviewer": "Dot (CareerScope Stage 4.09 evidence closeout)",
-      "sha256": "ebec37639747ddd3174fd5ea17d1072a9fe634b512798cf7f990f7383ecb34ec",
+      "observations": "Records only the selected version DOCX download assertions and local smoke boundary; does not claim hosted browser acceptance or preview closure.",
+      "evidence": "Scoped Stage 4.06 documentation correction; independently reviewing the attachment candidate remains separate from hosted acceptance.",
+      "reviewer": "Dot (Stage 4.06 evidence reconciliation)",
+      "sha256": "5cb39e5b51fc6489f4172f02b200647b14d5ef75e326ca3114276013f56b5d42",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -3923,6 +3935,12 @@
           "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
           "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
           "sha256": "c3a2fcacd9c3988128f2f2ced796c3cbd85455278ae9c22ebbcef623b88a9b26"
+        },
+        {
+          "observations": "Checked the docs-only Stage 4.09 change against the independently reviewed exact source and hosted evidence; no adjacent acceptance or production-readiness status changed.",
+          "evidence": "PR #89 exact head 0d85c572 and hosted run 48501572436; dev d4ba4e4 and verified push run 48508082660. This file-level review covers documentation changes only.",
+          "reviewer": "Dot (CareerScope Stage 4.09 evidence closeout)",
+          "sha256": "ebec37639747ddd3174fd5ea17d1072a9fe634b512798cf7f990f7383ecb34ec"
         }
       ]
     },
@@ -9561,10 +9579,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
-      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "b9199bcf52925092d233ab712600fc66f8bd6086d427b737a0fb5065ce72f0a7",
+      "observations": "Checks the selected version attachment URL and that Enter downloads the original DOCX without leaving the review.",
+      "evidence": "Scoped local candidate; isolated Firefox keyboard attachment smoke passed. Exact hosted browser acceptance and independent review remain required.",
+      "reviewer": "Dot (Stage 4.06 attachment action)",
+      "sha256": "bbd981619510d83baa03f6f56be83649baaf3187ce4d0b5aae24779d462dfc91",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -9882,6 +9900,12 @@
           "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
           "reviewer": "CareerScope PR #104 Windows refresh review",
           "sha256": "591a1c4f7056e8d08fcba10789b9047da2ee10f72abd1019a10740482b609e79"
+        },
+        {
+          "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+          "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+          "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+          "sha256": "b9199bcf52925092d233ab712600fc66f8bd6086d427b737a0fb5065ce72f0a7"
         }
       ]
     },
