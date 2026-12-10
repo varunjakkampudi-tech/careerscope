@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ApiError, apiJson, apiParsed, isNotFound, offersDiscardAndReload } from './api';
+import {
+  ApiError,
+  apiJson,
+  apiParsed,
+  isNotFound,
+  offersDiscardAndReload,
+  resumeUploadIntentHeaders,
+  SESSION_EXPIRED_EVENT,
+} from './api';
 import { parseAccountSessions, parseMarketingConsent, parseSession } from './api-schemas';
 
 /**
@@ -309,6 +317,47 @@ test('concurrent expired requests share one refresh operation', async () => {
   }
 });
 
+test('an invalid recovery sign-in code does not trigger session refresh or expiry handling', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  let sessionExpiredEvents = 0;
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      dispatchEvent: (event: Event) => {
+        if (event.type === SESSION_EXPIRED_EVENT) sessionExpiredEvents += 1;
+        return true;
+      },
+    },
+  });
+  let refreshCalls = 0;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url === '/api/session/refresh') refreshCalls += 1;
+    if (url === '/api/recovery/verify')
+      return Response.json(
+        { error: 'Invalid or expired recovery code', requestId: 'r-recovery' },
+        { status: 401 },
+      );
+    return Response.json({ error: 'unexpected request' }, { status: 500 });
+  };
+  try {
+    await assert.rejects(
+      apiJson('/recovery/verify', { method: 'POST', body: '{}' }),
+      (error: unknown) =>
+        error instanceof ApiError &&
+        error.status === 401 &&
+        error.message === 'The code is invalid or expired. Request a new code and try again.',
+    );
+    assert.equal(refreshCalls, 0);
+    assert.equal(sessionExpiredEvents, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+});
+
 test('CS-75: non-OK responses cancel their unread body before rejecting', async () => {
   for (const status of [400, 404]) {
     let cancelled = false;
@@ -371,4 +420,23 @@ test('session parsers accept both real branches of GET /session', () => {
     owner,
   );
   assert.throws(() => parseSession({ authenticated: 'yes' }));
+});
+
+test('resume upload retry keys stay stable only for the same file and intent', () => {
+  const keys = new Map<string, string>();
+  let count = 0;
+  const key = () => 'key-' + ++count;
+  const first = resumeUploadIntentHeaders(keys, ' Developer ', '', key);
+  assert.deepEqual(first, { 'idempotency-key': 'key-1', 'x-resume-target-role': 'Developer' });
+  assert.deepEqual(resumeUploadIntentHeaders(keys, 'Developer', '', key), first);
+  assert.equal(resumeUploadIntentHeaders(keys, 'Designer', '', key)['idempotency-key'], 'key-2');
+  assert.deepEqual(resumeUploadIntentHeaders(keys, 'Developer', 'series-1', key), {
+    'idempotency-key': 'key-3',
+    'x-resume-target-role': 'Developer',
+    'x-resume-version-group': 'series-1',
+  });
+  assert.deepEqual(resumeUploadIntentHeaders(keys, 'Developer', '', key), first);
+  assert.deepEqual(resumeUploadIntentHeaders(keys, '  ', '', key), { 'idempotency-key': 'key-4' });
+  keys.clear();
+  assert.equal(resumeUploadIntentHeaders(keys, 'Developer', '', key)['idempotency-key'], 'key-5');
 });

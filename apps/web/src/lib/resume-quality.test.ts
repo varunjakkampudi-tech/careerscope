@@ -76,3 +76,10 @@ test('resume quality report treats claims as detections even when normalized lis
     [false, true, true],
   );
 });
+
+test('resume quality counts visible characters in multilingual text', () => {
+  // Telugu letter plus vowel sign, a decomposed accent, and a joined emoji.
+  const text = '  \u0c28\u0c40 e\u0301 \u{1f469}\u200d\u{1f680}  ';
+  assert.equal(assessResumeQuality(text, emptyDerived).extractedCharacters, 5);
+  assert.equal(assessResumeQuality('  ', emptyDerived).extractedCharacters, 0);
+});

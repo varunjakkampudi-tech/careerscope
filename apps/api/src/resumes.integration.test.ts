@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import {
@@ -83,6 +84,130 @@ const storageStub = (overrides: Partial<NonNullable<Storage>> = {}): NonNullable
   delete: async () => {},
   ...overrides,
 });
+
+test(
+  'profile import provenance is owner-scoped, requires a parsed resume, and persists accepted fields',
+  { timeout: 60_000 },
+  async () => {
+    await withFixture(async ({ database, uploads, owner, other }) => {
+      const app = await createApp(database, origin, async () => true, {
+        testAccess: { mode: 'disabled' },
+        resumeStorage: storageStub(),
+      });
+      try {
+        const upload = await uploads.reserve(owner.id, 'profile-import-source', bucket, metadata);
+        await uploads.queueStoredUpload(owner.id, upload.id, 'synthetic-version');
+        await database.pool.query(
+          `INSERT INTO resume_results (upload_id, owner_id, command_id, status, parsed)
+           VALUES ($1, $2, $3, 'parsed', $4::jsonb)`,
+          [
+            upload.id,
+            owner.id,
+            (await uploads.get(owner.id, upload.id))!.commandId,
+            JSON.stringify({
+              format: 'docx',
+              text: 'Example Candidate React Engineer with relevant software experience',
+              derived: { techStack: ['React'], yearsOfExperience: 3 },
+            }),
+          ],
+        );
+        const profile = {
+          candidate: {
+            fullName: 'Example Candidate',
+            email: 'owner@example.test',
+            location: 'Hyderabad',
+          },
+          preferences: { titles: ['React Engineer'], techStack: ['React'] },
+          application: {},
+          resumeId: upload.id,
+          resumeImportFields: ['fullName', 'techStack'],
+        };
+        const accepted = await app.inject({
+          method: 'PUT',
+          url: '/api/profile',
+          headers: owner.headers,
+          payload: { revision: 0, profile },
+        });
+        assert.equal(accepted.statusCode, 200, accepted.body);
+        assert.equal(accepted.json().profile.resumeId, upload.id);
+        assert.deepEqual(accepted.json().profile.resumeImportFields, ['fullName', 'techStack']);
+
+        const retainedEdit = await app.inject({
+          method: 'PUT',
+          url: '/api/profile',
+          headers: owner.headers,
+          payload: {
+            revision: accepted.json().revision,
+            profile: {
+              ...accepted.json().profile,
+              candidate: { ...accepted.json().profile.candidate, location: 'Pune, India' },
+            },
+          },
+        });
+        assert.equal(retainedEdit.statusCode, 200, retainedEdit.body);
+        assert.equal(retainedEdit.json().profile.resumeId, upload.id);
+        assert.deepEqual(retainedEdit.json().profile.resumeImportFields, ['fullName', 'techStack']);
+
+        const newUnavailableSource = await app.inject({
+          method: 'PUT',
+          url: '/api/profile',
+          headers: owner.headers,
+          payload: {
+            revision: retainedEdit.json().revision,
+            profile: { ...retainedEdit.json().profile, resumeId: randomUUID() },
+          },
+        });
+        assert.equal(newUnavailableSource.statusCode, 409);
+        const unchangedAfterRejection = await app.inject({
+          url: '/api/profile',
+          headers: owner.headers,
+        });
+        assert.equal(unchangedAfterRejection.json().revision, retainedEdit.json().revision);
+        assert.equal(unchangedAfterRejection.json().profile.resumeId, upload.id);
+        assert.equal(unchangedAfterRejection.json().profile.candidate.location, 'Pune, India');
+
+        const forged = await app.inject({
+          method: 'PUT',
+          url: '/api/profile',
+          headers: other.headers,
+          payload: { revision: 0, profile },
+        });
+        assert.equal(forged.statusCode, 409);
+        assert.equal(
+          (await app.inject({ url: '/api/profile', headers: other.headers })).json().profile,
+          null,
+        );
+
+        await database.pool.query('DELETE FROM resume_results WHERE upload_id = $1', [upload.id]);
+        const updatedWithoutAvailableSource = await app.inject({
+          method: 'PUT',
+          url: '/api/profile',
+          headers: owner.headers,
+          payload: {
+            revision: retainedEdit.json().revision,
+            profile: {
+              ...retainedEdit.json().profile,
+              candidate: { ...retainedEdit.json().profile.candidate, location: 'Pune, India' },
+            },
+          },
+        });
+        assert.equal(
+          updatedWithoutAvailableSource.statusCode,
+          200,
+          updatedWithoutAvailableSource.body,
+        );
+        assert.equal(
+          updatedWithoutAvailableSource.json().profile.candidate.location,
+          'Pune, India',
+        );
+        assert.equal(updatedWithoutAvailableSource.json().profile.resumeId, null);
+        assert.deepEqual(updatedWithoutAvailableSource.json().profile.resumeImportFields, []);
+      } finally {
+        await app.close();
+      }
+    });
+  },
+);
 
 test(
   'F-021: the authenticated upload endpoint queues bounded PDF and DOCX bytes idempotently and keeps them owner-scoped',
@@ -501,12 +626,36 @@ test(
           metadata,
         );
         await uploads.queueStoredUpload(owner.id, upload.id, 'synthetic-version');
+        const parsedText = 'Synthetic Candidate private fixture with TypeScript experience.';
         await database.pool.query(
           `INSERT INTO resume_results (upload_id, owner_id, command_id, status, parsed)
            SELECT id, owner_id, command_id, 'parsed', $2::jsonb
            FROM resume_uploads WHERE id = $1`,
-          [upload.id, JSON.stringify({ name: 'Candidate' })],
+          [
+            upload.id,
+            JSON.stringify({
+              format: 'pdf',
+              text: parsedText,
+              derived: { techStack: ['TypeScript'], yearsOfExperience: null },
+            }),
+          ],
         );
+
+        const detailUrl = `/api/resumes/${upload.id}`;
+        const ownerDetail = await app.inject({ url: detailUrl, headers: owner.headers });
+        assert.equal(ownerDetail.statusCode, 200);
+        assert.match(String(ownerDetail.headers['cache-control']), /(?:^|,\s*)no-store(?:,|$)/i);
+        assert.equal(ownerDetail.json().result.parsed.text, parsedText);
+        const foreignDetail = await app.inject({ url: detailUrl, headers: other.headers });
+        const unknownDetail = await app.inject({
+          url: `/api/resumes/${randomUUID()}`,
+          headers: other.headers,
+        });
+        for (const hidden of [foreignDetail, unknownDetail]) {
+          assert.equal(hidden.statusCode, 404);
+          assert.match(String(hidden.headers['cache-control']), /(?:^|,\s*)no-store(?:,|$)/i);
+          assert.doesNotMatch(hidden.body, /Synthetic Candidate private fixture|synthetic-version/);
+        }
 
         const foreignDelete = await app.inject({
           method: 'DELETE',
@@ -550,7 +699,116 @@ test(
           [owner.id, upload.id],
         );
         assert.equal(deletedResult.rowCount, 0);
+        const deletedDetail = await app.inject({ url: detailUrl, headers: owner.headers });
+        assert.equal(deletedDetail.statusCode, 404);
+        assert.match(String(deletedDetail.headers['cache-control']), /(?:^|,\s*)no-store(?:,|$)/i);
+        assert.doesNotMatch(
+          deletedDetail.body,
+          /Synthetic Candidate private fixture|synthetic-version/,
+        );
       } finally {
+        await app.close();
+      }
+    });
+  },
+);
+
+test(
+  'F-024: concurrent deletes serialize storage removal and preserve metadata until it completes',
+  { timeout: 60_000 },
+  async () => {
+    await withFixture(async ({ database, uploads, owner, other }) => {
+      const storageEntered = Promise.withResolvers<void>();
+      const finishStorage = Promise.withResolvers<void>();
+      const pending: Promise<unknown>[] = [];
+      const removed: { object: ResumeObject; version: string }[] = [];
+      const app = await createApp(database, origin, async () => true, {
+        testAccess: { mode: 'disabled' },
+        resumeStorage: storageStub({
+          delete: async (object, version) => {
+            removed.push({ object, version });
+            storageEntered.resolve();
+            await finishStorage.promise;
+          },
+        }),
+      });
+      try {
+        const upload = await uploads.reserve(owner.id, 'concurrent-delete-owner', bucket, metadata);
+        const unrelated = await uploads.reserve(
+          other.id,
+          'concurrent-delete-other',
+          bucket,
+          metadata,
+        );
+        await uploads.queueStoredUpload(owner.id, upload.id, 'concurrent-delete-storage-version');
+        await database.pool.query(
+          'INSERT INTO resume_results (upload_id, owner_id, command_id, status, parsed) SELECT id, owner_id, command_id, $2, $3::jsonb FROM resume_uploads WHERE id = $1',
+          [upload.id, 'parsed', JSON.stringify({ name: 'Synthetic Candidate' })],
+        );
+        const requestDelete = () =>
+          Promise.resolve(
+            app.inject({
+              method: 'DELETE',
+              url: '/api/resumes/' + upload.id,
+              headers: owner.headers,
+            }),
+          );
+        const first = requestDelete();
+        pending.push(first);
+        await Promise.race([
+          storageEntered.promise,
+          first.then(() => {
+            throw new Error('First delete completed without entering storage');
+          }),
+        ]);
+        const second = requestDelete();
+        pending.push(second);
+        // Wait for evidence that PostgreSQL is holding the second request at the row lock.
+        // The polling only observes that state; it does not choose which delete wins.
+        let observedWait = false;
+        const deadline = Date.now() + 5_000;
+        while (!observedWait && Date.now() < deadline && removed.length === 1) {
+          const activity = await database.pool.query<{ waiting: boolean }>(
+            "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM resume_uploads WHERE owner_id = $1 AND id = $2 FOR UPDATE%') AS waiting",
+          );
+          observedWait = activity.rows[0]?.waiting ?? false;
+          if (!observedWait) await delay(20);
+        }
+        assert.equal(observedWait, true, 'second delete must wait on the first transaction');
+        assert.equal(removed.length, 1);
+        assert.ok(await uploads.get(owner.id, upload.id));
+        const retained = await database.pool.query<{ status: string }>(
+          'SELECT status FROM resume_results WHERE owner_id = $1 AND upload_id = $2',
+          [owner.id, upload.id],
+        );
+        assert.deepEqual(retained.rows, [{ status: 'parsed' }]);
+        finishStorage.resolve();
+        const responses = await Promise.all([first, second]);
+        assert.deepEqual(
+          responses.map(({ statusCode, body }) => [statusCode, body]),
+          [
+            [204, ''],
+            [204, ''],
+          ],
+        );
+        assert.deepEqual(removed, [
+          {
+            object: {
+              ownerId: owner.id,
+              resumeId: upload.id,
+              sha256: metadata.sha256,
+              bytes: metadata.bytes,
+              contentType: metadata.contentType,
+            },
+            version: 'concurrent-delete-storage-version',
+          },
+        ]);
+        assert.equal(await uploads.get(owner.id, upload.id), null);
+        assert.equal(await uploads.result(owner.id, upload.id), null);
+        assert.ok(await uploads.get(other.id, unrelated.id));
+      } finally {
+        finishStorage.resolve();
+        await Promise.allSettled(pending);
         await app.close();
       }
     });

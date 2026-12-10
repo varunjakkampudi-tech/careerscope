@@ -1,7 +1,8 @@
 'use client';
+import { canWatchSearchRun, refreshSearchCache, resyncSearchRun } from '../lib/query-cache';
 
 import '../lib/zod-config';
-import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -34,7 +35,7 @@ import {
   type SearchDetail,
 } from '@/lib/api-schemas';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
-import { paginateSearchResults } from '@/lib/search-pagination';
+import { normalizeSearchResultFilter, paginateSearchResults } from '@/lib/search-pagination';
 import { ownerKey, useSession } from '@/lib/session';
 import { SaveJob } from '@/components/saved-leads';
 import MatchEvidence from '@/components/match-evidence';
@@ -85,7 +86,7 @@ function relativeTime(iso: string | null, locale: 'en' | 'te' | 'hi'): string | 
 function JobFeedback({
   jobId,
   csrf,
-  reason: initialReason,
+  reason: savedReason,
   onSaved,
 }: {
   jobId: string;
@@ -95,7 +96,8 @@ function JobFeedback({
 }) {
   const locale = useInterfaceLocale();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
-  const [reason, setReason] = useState<JobFeedbackReason | ''>(initialReason ?? '');
+  const [draftReason, setDraftReason] = useState<JobFeedbackReason | '' | null>(null);
+  const reason = draftReason ?? savedReason ?? '';
   const feedback = useMutation({
     mutationFn: (nextReason: JobFeedbackReason) =>
       apiParsed(`/search-jobs/${jobId}/feedback`, parseJobFeedback, {
@@ -105,12 +107,13 @@ function JobFeedback({
       }),
     onSuccess: (result) => {
       onSaved(result.reason);
+      setDraftReason(null);
     },
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (reason) feedback.mutate(reason);
+    if (reason && reason !== savedReason && !feedback.isPending) feedback.mutate(reason);
   }
 
   return (
@@ -119,7 +122,11 @@ function JobFeedback({
         <span>{t('reportPostingIssue')}</span>
         <select
           value={reason}
-          onChange={(event) => setReason(event.target.value as JobFeedbackReason | '')}
+          onChange={(event) => {
+            feedback.reset();
+            const next = event.target.value as JobFeedbackReason | '';
+            setDraftReason(next === (savedReason ?? '') ? null : next);
+          }}
           disabled={feedback.isPending}
         >
           <option value="">{t('chooseFeedbackReason')}</option>
@@ -130,15 +137,19 @@ function JobFeedback({
           ))}
         </select>
       </label>
-      <button type="submit" disabled={!reason || feedback.isPending || reason === initialReason}>
+      <button type="submit" disabled={!reason || feedback.isPending || reason === savedReason}>
         {feedback.isPending
           ? t('savingFeedback')
-          : initialReason
+          : savedReason
             ? t('updateFeedback')
             : t('sendFeedback')}
       </button>
       {feedback.error && <p role="alert">{t('feedbackSaveError')}</p>}
-      {initialReason && !feedback.error && <p role="status">{t('feedbackRecorded')}</p>}
+      <p role="status" aria-atomic="true">
+        {savedReason && draftReason === null && !feedback.isPending && !feedback.error
+          ? t('feedbackRecorded')
+          : ''}
+      </p>
     </form>
   );
 }
@@ -161,6 +172,7 @@ function JobSearchWorkspace() {
   // CS-61: present exactly when authenticated.
   const owner = session.data?.owner;
   const [selected, setSelected] = useState<string | null>(null);
+  const rerunHintId = useId();
   const [resultView, setResultView] = useState<{
     runId: string | undefined;
     filter: string;
@@ -222,9 +234,7 @@ function JobSearchWorkspace() {
     queryFn: ({ signal }) => apiParsed(`/searches/${selectedId}`, parseSearchDetail, { signal }),
     retry: 1,
     refetchInterval: (query) =>
-      ['completed', 'partial', 'failed', 'cancelled'].includes(query.state.data?.status ?? '')
-        ? false
-        : 10000,
+      canWatchSearchRun(query.state.data?.status, query.state.error) ? 10000 : false,
   });
   const search = useMutation({
     mutationFn: (request: CreateSearch) =>
@@ -239,7 +249,7 @@ function JobSearchWorkspace() {
     onSuccess: (result) => {
       showRun(result.runId, 'replace');
       exportSearch.reset();
-      void cache.invalidateQueries({ queryKey: ['searches'] });
+      void refreshSearchCache(cache, owner);
     },
   });
   const cancel = useMutation({
@@ -248,8 +258,8 @@ function JobSearchWorkspace() {
         method: 'POST',
         headers: { 'x-csrf-token': session.data?.csrf ?? '' },
       }),
-    onSettled: () => {
-      void cache.invalidateQueries({ queryKey: ['searches'] });
+    onSettled: (_data, _error, runId) => {
+      void refreshSearchCache(cache, owner, runId);
     },
   });
   const exportSearch = useMutation({
@@ -272,18 +282,16 @@ function JobSearchWorkspace() {
   });
 
   const streamActive =
-    session.data?.authenticated === true &&
-    ['queued', 'running'].includes(detail.data?.status ?? '');
+    session.data?.authenticated === true && canWatchSearchRun(detail.data?.status, detail.error);
   useEffect(() => {
     if (!streamActive || !selectedId) return;
     const source = new EventSource(`/api/searches/${selectedId}/events`);
     const refresh = () => {
-      void cache.invalidateQueries({ queryKey: ['searches'] });
+      void refreshSearchCache(cache, owner, selectedId);
     };
     source.addEventListener('progress', refresh);
     source.addEventListener('reset', () => {
-      cache.removeQueries({ queryKey: ['searches', selectedId] });
-      refresh();
+      void resyncSearchRun(cache, owner, selectedId);
     });
     source.addEventListener('settled', () => {
       source.close();
@@ -303,7 +311,7 @@ function JobSearchWorkspace() {
       cache.removeQueries({ queryKey: ['leads'] });
     });
     return () => source.close();
-  }, [cache, selectedId, streamActive]);
+  }, [cache, owner, selectedId, streamActive]);
 
   function startSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -317,7 +325,7 @@ function JobSearchWorkspace() {
       });
   }
 
-  const filtered = filter.toLowerCase();
+  const filtered = normalizeSearchResultFilter(filter);
   const availableSources = new Set(
     sourceCatalog.data?.items.filter((source) => source.available).map((source) => source.id) ?? [],
   );
@@ -328,9 +336,18 @@ function JobSearchWorkspace() {
   const hasAvailableSelection = sources.some((source) =>
     availableSources.has(source as LaunchSource),
   );
+  const currentRun = detail.data;
+  const canRerunCurrentSearch =
+    currentRun &&
+    ['completed', 'partial', 'failed', 'cancelled'].includes(currentRun.status) &&
+    currentRun.request.sources.length > 0 &&
+    sourceCatalog.isSuccess &&
+    currentRun.request.sources.every((source) => availableSources.has(source as LaunchSource));
   const jobs = (
     detail.data?.jobs.filter(({ data }) =>
-      `${data.title} ${data.company} ${data.location}`.toLowerCase().includes(filtered),
+      normalizeSearchResultFilter(`${data.title} ${data.company} ${data.location}`).includes(
+        filtered,
+      ),
     ) ?? []
   ).sort((a, b) => (b.data.match?.score ?? -1) - (a.data.match?.score ?? -1));
   const resultPageWindow = paginateSearchResults(jobs, resultPage);
@@ -584,6 +601,25 @@ function JobSearchWorkspace() {
                   </button>
                 )}
               </div>
+              {canRerunCurrentSearch && currentRun && (
+                <div lang={locale}>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={search.isPending}
+                    aria-describedby={rerunHintId}
+                    onClick={() =>
+                      search.mutate({
+                        ...currentRun.request,
+                        origin: 'manual',
+                      })
+                    }
+                  >
+                    {t('rerunWithCurrentProfile')}
+                  </button>
+                  <p id={rerunHintId}>{t('rerunWithCurrentProfileHint')}</p>
+                </div>
+              )}
               {exportSearch.variables === detail.data.runId && exportSearch.error && (
                 <ErrorState
                   variant="inline"
@@ -699,7 +735,7 @@ function JobSearchWorkspace() {
                 </div>
               )}
               <div className="job-list">
-                {resultPageWindow.items.map(({ id, data, feedbackReason }) => (
+                {resultPageWindow.items.map(({ id, data, feedbackReason, observation }) => (
                   <details className="job" key={id}>
                     <summary>
                       <div>
@@ -765,11 +801,26 @@ function JobSearchWorkspace() {
                           Open Posting <ExternalLink size={14} />
                         </a>
                       </div>
+                      {observation && (
+                        <p lang={locale}>
+                          {t('jobFirstObserved')}:{' '}
+                          <time dateTime={observation.firstSeenAt}>
+                            {new Date(observation.firstSeenAt).toLocaleDateString(locale)}
+                          </time>
+                          {' · '}
+                          {t('jobLastObserved')}:{' '}
+                          <time dateTime={observation.lastSeenAt}>
+                            {new Date(observation.lastSeenAt).toLocaleDateString(locale)}
+                          </time>
+                        </p>
+                      )}
+                      {(observation?.claimedDateAdvances ?? 0) > 0 && (
+                        <p lang={locale}>{t('jobClaimedDateChanged')}</p>
+                      )}
                       <p className="description" lang={data.description ? 'und' : locale}>
                         {data.description || t('jobDescriptionUnavailable')}
                       </p>
                       <JobFeedback
-                        key={`${id}:${feedbackReason ?? 'none'}`}
                         jobId={id}
                         csrf={session.data?.csrf ?? ''}
                         reason={feedbackReason}

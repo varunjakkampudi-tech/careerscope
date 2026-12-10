@@ -24,6 +24,7 @@ import {
   writableProfileSchema,
   PrivateFileResumeStorage,
   LocalQueue,
+  publishPending,
   publishDueInterviewReminders,
 } from '@careerscope/core';
 import { createApp } from '../../apps/api/src/app.js';
@@ -399,6 +400,12 @@ try {
       ...scored.jobs,
     ],
     sourceOutcomes,
+  );
+  const datedPosting = scored.jobs.find(({ title }) => title === 'Scored React Engineer');
+  assert.ok(datedPosting);
+  await database.pool.query(
+    'UPDATE job_sightings SET repost_count = 2 WHERE owner_id = $1 AND fingerprint = $2',
+    [ownerId, datedPosting.fingerprint],
   );
   // A separate approved-source failure keeps the retry control covered without
   // making the historical Himalayas fixture look retryable before rights are
@@ -920,6 +927,10 @@ try {
       let signupVerificationCount = 0;
       let signupRequestBody: Record<string, unknown> | undefined;
       let signupVerificationBody: Record<string, unknown> | undefined;
+      let recoveryRequestCount = 0;
+      let recoveryVerificationCount = 0;
+      let recoveryRequestBody: Record<string, unknown> | undefined;
+      let recoveryVerificationBody: Record<string, unknown> | undefined;
       await signupPage.route('**/api/**', (route) =>
         route.fulfill({
           status: 404,
@@ -963,6 +974,27 @@ try {
               },
         }),
       );
+      await signupPage.route('**/api/recovery/request', (route) => {
+        recoveryRequestCount += 1;
+        recoveryRequestBody = route.request().postDataJSON() as Record<string, unknown>;
+        return route.fulfill({
+          status: 202,
+          contentType: 'application/json',
+          json: { message: 'If recovery is available for this account, check its recovery address for a code.' },
+        });
+      });
+      await signupPage.route('**/api/recovery/verify', (route) => {
+        recoveryVerificationCount += 1;
+        recoveryVerificationBody = route.request().postDataJSON() as Record<string, unknown>;
+        if (recoveryVerificationBody.code !== '654321')
+          return route.fulfill({
+            status: 401,
+            contentType: 'application/json',
+            json: { error: 'Invalid or expired recovery code', requestId: randomUUID() },
+          });
+        signupAuthenticated = true;
+        return route.fulfill({ contentType: 'application/json', json: { authenticated: true } });
+      });
       await signupPage.route('**/api/otp/request', (route) => {
         signupRequestCount += 1;
         signupRequestBody = route.request().postDataJSON() as Record<string, unknown>;
@@ -982,6 +1014,45 @@ try {
         signupAuthenticated = true;
         return route.fulfill({ contentType: 'application/json', json: { authenticated: true } });
       });
+      await signupPage.goto(origin);
+      await signupPage.getByRole('heading', { level: 1, name: 'Sign in to CareerScope' }).waitFor();
+      await signupPage.getByRole('button', { name: 'Can’t access your email?', exact: true }).click();
+      await signupPage.getByRole('heading', { level: 2, name: 'Recover access' }).waitFor();
+      await accessible(signupPage, engine, 'recovery sign-in request form', 'Sign in to CareerScope');
+      for (const width of responsiveWidthsEndingAt(1440)) {
+        await signupPage.setViewportSize({ width, height: 900 });
+        assert.equal(
+          await signupPage.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+          false,
+          `${engine} recovery sign-in form overflows at ${width}px`,
+        );
+      }
+      await signupPage.getByRole('button', { name: 'Back to sign in', exact: true }).click();
+      await signupPage.getByRole('button', { name: 'Can’t access your email?', exact: true }).waitFor();
+      await signupPage.getByRole('button', { name: 'Can’t access your email?', exact: true }).click();
+      const recoveryEmail = `recovery-${engine}@example.test`;
+      await signupPage.getByLabel('Recovery email address').fill(recoveryEmail);
+      await signupPage.getByRole('button', { name: 'Send recovery code', exact: true }).click();
+      await signupPage
+        .getByRole('status')
+        .getByText('If recovery is available for this account, check its recovery address for a code.')
+        .waitFor();
+      assert.equal(recoveryRequestCount, 1);
+      assert.deepEqual(recoveryRequestBody, { email: recoveryEmail });
+      await signupPage.getByLabel('Six-digit code').fill('000000');
+      await signupPage.getByRole('button', { name: 'Sign in with recovery code' }).click();
+      await signupPage
+        .getByRole('alert')
+        .filter({ hasText: 'The code is invalid or expired. Request a new code and try again.' })
+        .waitFor();
+      assert.equal(await signupPage.getByLabel('Six-digit code').inputValue(), '');
+      await signupPage.getByLabel('Six-digit code').fill('654321');
+      await signupPage.getByRole('button', { name: 'Sign in with recovery code' }).click();
+      await signupPage.waitForURL((url) => url.pathname === '/dashboard');
+      assert.equal(recoveryVerificationCount, 2);
+      assert.deepEqual(recoveryVerificationBody, { email: recoveryEmail, code: '654321' });
+      assert.deepEqual(await unhandledRejections(signupPage), [], `${engine} recovery UI produced an unhandled promise rejection`);
+      signupAuthenticated = false;
       await signupPage.goto(origin);
       await signupPage.getByRole('button', { name: 'Create an account', exact: true }).click();
       await accessible(
@@ -2746,7 +2817,7 @@ try {
       );
       archive.file(
         'word/document.xml',
-        '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Synthetic Candidate, React and TypeScript developer with experience building accessible web applications.</w:t></w:r></w:p></w:body></w:document>',
+        '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Synthetic Candidate</w:t></w:r></w:p><w:p><w:r><w:t>TECHNICAL SKILLS</w:t></w:r></w:p><w:p><w:r><w:t>React, TypeScript, Accessible interfaces</w:t></w:r></w:p></w:body></w:document>',
       );
       await page.getByLabel('Target role (optional)', { exact: true }).fill('Software Engineer');
       await page.getByLabel('Resume file (PDF or DOCX, up to 5 MiB)').setInputFiles({
@@ -2832,6 +2903,11 @@ try {
         recoveryGate.resolve();
       }
       assert.equal((await recoveredUpload).status(), 200);
+      await publishPending(database, { 'resume.parse': filesQueue });
+      await page
+        .getByRole('status')
+        .filter({ hasText: 'Resume ready for review.' })
+        .waitFor({ timeout: 45000 });
       const markBrowserResumeParsed = async (id: string) => {
         await database.pool.query(
           `INSERT INTO resume_results (upload_id, owner_id, command_id, status, parsed)
@@ -2840,8 +2916,16 @@ try {
             id,
             JSON.stringify({
               format: 'docx',
-              text: 'Synthetic candidate resume with React and TypeScript experience.',
-              derived: { techStack: ['React'], yearsOfExperience: null },
+              text: Array.from(
+                { length: 56 },
+                (_, index) => `Synthetic extracted resume line ${index + 1}: React and TypeScript.`,
+              ).join('\n'),
+              derived: {
+                fullName: 'Synthetic Candidate',
+                email: 'parsed-only@example.test',
+                techStack: ['React'],
+                yearsOfExperience: null,
+              },
             }),
           ],
         );
@@ -2852,13 +2936,35 @@ try {
           item.targetRole === 'Software Engineer' && item.versionNumber === 1,
       );
       assert.ok(firstVersion, `${engine}: first role-labelled resume version was not listed`);
-      await markBrowserResumeParsed(firstVersion.id);
       const parsedResumeList = await (await page.request.get(`${origin}/api/resumes`)).json();
       const parsedFirstVersion = parsedResumeList.items.find(
         (item: { id: string }) => item.id === firstVersion.id,
       );
       assert.equal(parsedFirstVersion?.status, 'parsed');
       assert.equal(parsedFirstVersion?.targetRole, 'Software Engineer');
+      const account = await database.pool.query<{ id: string }>(
+        'SELECT id FROM users WHERE email = $1',
+        [accountEmail],
+      );
+      const browserOwner = account.rows[0];
+      assert.ok(browserOwner, 'Signed-in browser fixture owner is missing');
+      const readFirstVersionParse = async () => {
+        const result = await database.pool.query<{
+          status: string;
+          parsed: unknown;
+          fullName: string;
+        }>(
+          `SELECT status, parsed, parsed#>>'{derived,fullName}' AS "fullName"
+           FROM resume_results WHERE upload_id = $1 AND owner_id = $2`,
+          [firstVersion.id, browserOwner.id],
+        );
+        const record = result.rows[0];
+        assert.ok(record, 'Signed-in owner has no stored parse for version 1');
+        assert.equal(record.status, 'parsed');
+        return record;
+      };
+      const initialFirstVersionParse = await readFirstVersionParse();
+      assert.equal(initialFirstVersionParse.fullName, 'Synthetic Candidate');
       await page.route(
         '**/api/resumes',
         async (route) => {
@@ -2926,6 +3032,47 @@ try {
         page.getByRole('button', { name: /Software Engineer · Version 1/ }),
         page.getByRole('button', { name: /Software Engineer · Version 2/ }),
       ];
+      // After the new upload, Version 2 is selected and Version 1's detail is still unread.
+      assert.equal(await versionButtons[1]!.getAttribute('aria-pressed'), 'true');
+      assert.equal(await versionButtons[0]!.getAttribute('aria-pressed'), 'false');
+      // An invalid résumé detail payload must not cost the candidate their unsaved edits.
+      const draftEmail = page.locator('input[name="email"]');
+      const savedDraftEmail = await draftEmail.inputValue();
+      const unsavedDraftEmail = 'review-retry-draft@example.test';
+      await draftEmail.fill(unsavedDraftEmail);
+      const firstDetailUrl = `**/api/resumes/${firstVersion.id}`;
+      let failFirstDetail = true;
+      let rejectedDetailReads = 0;
+      await page.route(firstDetailUrl, async (route) => {
+        if (route.request().method() !== 'GET' || !failFirstDetail) return route.continue();
+        rejectedDetailReads += 1;
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ id: firstVersion.id, status: 'invalid-test-status' }),
+        });
+      });
+      try {
+        await versionButtons[0]!.click();
+        const retryDetails = page.getByRole('button', {
+          name: 'Retry resume details',
+          exact: true,
+        });
+        await retryDetails.waitFor({ timeout: 15000 });
+        assert.ok(rejectedDetailReads > 0, `${engine}: must exercise invalid résumé detail`);
+        assert.equal(await draftEmail.inputValue(), unsavedDraftEmail);
+        failFirstDetail = false;
+        await retryDetails.click();
+        await page
+          .getByRole('status')
+          .filter({ hasText: 'Resume ready for review.' })
+          .waitFor({ timeout: 15000 });
+        assert.equal(await versionButtons[0]!.getAttribute('aria-pressed'), 'true');
+        assert.equal(await draftEmail.inputValue(), unsavedDraftEmail);
+      } finally {
+        await page.unroute(firstDetailUrl);
+        await draftEmail.fill(savedDraftEmail);
+      }
       for (const versionButton of versionButtons) {
         await versionButton.click();
         assert.equal(await versionButton.getAttribute('aria-pressed'), 'true');
@@ -2934,6 +3081,21 @@ try {
           .filter({ hasText: 'Resume ready for review.' })
           .waitFor({ timeout: 45000 });
       }
+      const parserResult = await database.pool.query<{
+        parsed: { derived?: { fullName?: string } };
+      }>(
+        `SELECT result.parsed FROM resume_results result
+         JOIN resume_uploads upload ON upload.id = result.upload_id
+         JOIN users ON users.id = upload.owner_id
+         WHERE upload.id = $1 AND result.status = 'parsed'
+         LIMIT 1`,
+        [firstVersion.id],
+      );
+      assert.equal(
+        parserResult.rows[0]?.parsed.derived?.fullName,
+        'Synthetic Candidate',
+        `${engine}: isolated parser did not persist the synthetic candidate name`,
+      );
       const qualityReport = page.getByRole('region', { name: 'Resume quality check', exact: true });
       await qualityReport.waitFor();
       assert.equal(
@@ -2954,10 +3116,21 @@ try {
       assert.match(await qualityReport.innerText(), /characters were extracted\./);
       for (const width of responsiveWidthsEndingAt(320)) {
         await page.setViewportSize({ width, height: 900 });
-        const resumeOverflow = await page.locator('.resume-section').evaluate((element) => ({
-          scrollWidth: element.scrollWidth,
-          clientWidth: element.clientWidth,
-        }));
+        const resumeOverflow = await page.locator('.resume-section').evaluate((element) => {
+          const right = element.getBoundingClientRect().right;
+          return {
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth,
+            // Report only layout metadata, never the candidate field values or DOM text.
+            overflowing: Array.from(element.querySelectorAll('*'))
+              .map((node) => ({
+                tag: node.tagName,
+                overBy: node.getBoundingClientRect().right - right,
+              }))
+              .filter(({ overBy }) => overBy > 1)
+              .slice(0, 10),
+          };
+        });
         assert.equal(
           resumeOverflow.scrollWidth > resumeOverflow.clientWidth,
           false,
@@ -2969,8 +3142,124 @@ try {
             fullPage: true,
           });
       }
-      await page.getByRole('button', { name: 'Review profile draft', exact: true }).click();
+      const extractedToggle = page
+        .locator('.resume-review summary')
+        .filter({ hasText: 'Extracted text' });
+      await extractedToggle.focus();
+      await page.keyboard.press('Enter');
+      const extractedText = page
+        .locator('.resume-review details[open] > summary + textarea[readonly]')
+        .and(page.getByRole('textbox', { name: 'Extracted résumé text' }));
+      await extractedText.waitFor();
+      assert.equal(
+        await extractedToggle.evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: opening the disclosure keeps focus on the summary before Tab`,
+      );
+      await page.keyboard.press('Tab');
+      assert.equal(
+        await extractedText.evaluate((element) => document.activeElement === element),
+        true,
+        `${engine}: keyboard Tab must reach the extracted text after expansion`,
+      );
+      assert.equal(
+        await extractedText.evaluate((element) => element.scrollHeight > element.clientHeight),
+        true,
+        `${engine}: long fixture must overflow the extracted text preview`,
+      );
+      // A controlled textarea can receive focus with its caret and scroll already at the
+      // end. Start inside the range so the keyboard test has room in both directions.
+      const initialScroll = await extractedText.evaluate((element) => {
+        element.scrollTop = (element.scrollHeight - element.clientHeight) / 2;
+        return element.scrollTop;
+      });
+      const preview = await extractedText.elementHandle();
+      await page.keyboard.press('PageDown');
+      await page.waitForFunction(
+        ({ element, before }) => document.activeElement === element && element.scrollTop > before,
+        { element: preview, before: initialScroll },
+      );
+      const scrolledDown = await extractedText.evaluate((element) => element.scrollTop);
+      await page.keyboard.press('PageUp');
+      await page.waitForFunction(
+        ({ element, before }) => document.activeElement === element && element.scrollTop < before,
+        { element: preview, before: scrolledDown },
+      );
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(
+        await extractedToggle.evaluate((element) => document.activeElement === element),
+        true,
+      );
+      await page.keyboard.press('Enter');
+      await extractedText.waitFor({ state: 'hidden' });
+      const profileEmail = page.locator('input[name="email"]');
+      const emailBeforeReview = await profileEmail.inputValue();
+      assert.notEqual(emailBeforeReview, 'parsed-only@example.test');
+      const checkedDraftFields = page.getByRole('group', {
+        name: 'Choose extracted fields for your profile draft',
+      });
+      const nameProposal = checkedDraftFields.getByRole('checkbox', { name: /^Full name:/ });
+      const emailProposal = checkedDraftFields.getByRole('checkbox', { name: /^Email:/ });
+      const skillProposal = checkedDraftFields.getByRole('checkbox', { name: /^Skills:/ });
+      assert.equal(await emailProposal.isChecked(), true);
+      const selectedProposals = checkedDraftFields.getByRole('checkbox', { checked: true });
+      assert.equal(await selectedProposals.count(), 3, 'fixture extracts name, email, and skills');
+      await nameProposal.uncheck();
+      await emailProposal.uncheck();
+      await skillProposal.uncheck();
+      assert.equal(await selectedProposals.count(), 0, 'no proposal remains selected');
+      const openResumeDraft = page.getByRole('button', {
+        name: 'Review profile draft',
+        exact: true,
+      });
+      assert.equal(await openResumeDraft.isDisabled(), true);
+      await skillProposal.check();
+      assert.equal(await openResumeDraft.isEnabled(), true);
+      // The retry test made a real local edit; restoring its value does not clear the dirty flag.
+      const replaceDraftConfirmation = page.waitForEvent('dialog');
+      const openDraft = openResumeDraft.click();
+      const confirmation = await replaceDraftConfirmation;
+      const message = confirmation.message();
+      await confirmation.accept();
+      await openDraft;
+      assert.equal(message, 'Replace unsaved edits with the resume draft?');
+      assert.equal(await profileEmail.inputValue(), emailBeforeReview);
       assert.match(await page.locator('textarea[name="techStack"]').inputValue(), /React/);
+      const firstVersionButton = versionButtons[0]!;
+      await firstVersionButton.click();
+      assert.equal(await firstVersionButton.getAttribute('aria-pressed'), 'true');
+      await page
+        .getByRole('status')
+        .filter({ hasText: 'Resume ready for review.' })
+        .waitFor({ timeout: 45000 });
+      // Version 1 is worker-parsed from a DOCX without an email address.
+      await skillProposal.waitFor({ state: 'visible' });
+      assert.equal(await emailProposal.count(), 0, 'version 1 has no extracted email');
+      const secondVersionButton = versionButtons[1]!;
+      await secondVersionButton.click();
+      assert.equal(await secondVersionButton.getAttribute('aria-pressed'), 'true');
+      await emailProposal.waitFor({ state: 'visible' });
+      assert.equal(
+        await emailProposal.isChecked(),
+        true,
+        'reselecting version 2 resets its prior email opt-out',
+      );
+      await firstVersionButton.click();
+      assert.equal(await firstVersionButton.getAttribute('aria-pressed'), 'true');
+      await skillProposal.waitFor({ state: 'visible' });
+      assert.equal(await emailProposal.count(), 0, 'correction must start from version 1');
+      const correctionDialog = page.waitForEvent('dialog');
+      const openCorrection = page
+        .getByRole('button', { name: 'Correct extracted fields', exact: true })
+        .click();
+      const dirtyDraftWarning = await correctionDialog;
+      assert.equal(dirtyDraftWarning.message(), 'Replace unsaved edits with the resume draft?');
+      await dirtyDraftWarning.accept();
+      await openCorrection;
+      await page
+        .getByRole('heading', { name: 'Review extracted information', exact: true })
+        .waitFor();
+      assert.match(await page.getByLabel('Correct Skills', { exact: true }).inputValue(), /React/);
       for (const versionNumber of [2]) {
         const versionRow = page
           .locator('.resume-list li')
@@ -2981,6 +3270,11 @@ try {
         page.once('dialog', (dialog) => dialog.accept());
         await versionRow.getByRole('button', { name: 'Delete resume', exact: true }).click();
         await versionRow.waitFor({ state: 'detached' });
+        assert.equal(
+          await firstVersionButton.getAttribute('aria-pressed'),
+          'true',
+          `${engine}: deleting another resume version must preserve the current selection`,
+        );
       }
       await page.waitForFunction(
         (id) =>
@@ -3022,15 +3316,108 @@ try {
       const thirdVersionRow = page
         .locator('.resume-list li')
         .filter({ hasText: 'Software Engineer · Version 3' });
+      const thirdVersionButton = thirdVersionRow.getByRole('button', {
+        name: /Software Engineer · Version 3/,
+      });
+      assert.equal(await thirdVersionButton.getAttribute('aria-pressed'), 'true');
       page.once('dialog', (dialog) => dialog.accept());
       await thirdVersionRow.getByRole('button', { name: 'Delete resume', exact: true }).click();
       await thirdVersionRow.waitFor({ state: 'detached' });
-      const account = await database.pool.query<{ id: string }>(
-        'SELECT id FROM users WHERE email = $1',
-        [accountEmail],
+      await qualityReport.waitFor({ state: 'hidden' });
+      await page
+        .getByRole('heading', { name: 'Review extracted information', exact: true })
+        .waitFor();
+      for (const width of [320, 375, 480, 768, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          true,
+          `${engine}: resume correction review overflows at ${width}px`,
+        );
+      }
+      await page.setViewportSize({ width: 320, height: 900 });
+      const applyResumeFields = page.getByRole('button', {
+        name: 'Use selected fields in profile draft',
+        exact: true,
+      });
+      assert.equal(
+        await applyResumeFields.isDisabled(),
+        true,
+        `${engine}: fields were accepted implicitly`,
       );
+      await page
+        .getByLabel('Correct Full Name', { exact: true })
+        .fill('Corrected Synthetic Candidate');
+      const acceptedName = page
+        .getByRole('group', { name: 'Full Name', exact: true })
+        .getByRole('checkbox');
+      await acceptedName.focus();
+      await page.keyboard.press('Space');
+      assert.equal(
+        await acceptedName.isChecked(),
+        true,
+        `${engine}: correction checkbox is not keyboard operable`,
+      );
+      await page.getByLabel('Correct Skills', { exact: true }).fill(`x`.repeat(121));
+      const skillsReview = page.getByRole('group', { name: 'Skills', exact: true });
+      await skillsReview.getByLabel('Use this corrected value in my profile draft').check();
+      await page
+        .getByText('Check the value or entries for Skills and correct the highlighted limits.')
+        .waitFor();
+      assert.equal(
+        await applyResumeFields.isDisabled(),
+        true,
+        `${engine}: invalid skill correction was allowed to apply`,
+      );
+      await page
+        .getByLabel('Correct Skills', { exact: true })
+        .fill('React\nTypeScript\nAccessible interfaces');
+      await applyResumeFields.focus();
+      await page.keyboard.press('Enter');
+      assert.equal(
+        await page.getByLabel('Full Name', { exact: true }).inputValue(),
+        'Corrected Synthetic Candidate',
+        `${engine}: corrected resume field did not populate the profile draft`,
+      );
+      assert.match(
+        await page.locator('textarea[name="techStack"]').inputValue(),
+        /Accessible interfaces/,
+      );
+      await page.getByRole('button', { name: /Software Engineer · Version 1/ }).click();
+      await page
+        .getByRole('status')
+        .filter({ hasText: 'Resume ready for review.' })
+        .waitFor({ timeout: 45000 });
+      const replaceDraftPrompt = page.waitForEvent('dialog');
+      const replaceDraftClick = page
+        .getByRole('button', { name: 'Correct extracted fields', exact: true })
+        .click();
+      const replaceDraftDialog = await replaceDraftPrompt;
+      assert.equal(replaceDraftDialog.message(), 'Replace unsaved edits with the resume draft?');
+      await replaceDraftDialog.accept();
+      await replaceDraftClick;
+      await page
+        .getByRole('heading', { name: 'Review extracted information', exact: true })
+        .waitFor();
+      const uncommittedCorrection = page.getByLabel('Correct Full Name', { exact: true });
+      await uncommittedCorrection.fill('Synthetic Uncommitted Correction');
+      const cancelCorrection = page.getByRole('button', { name: 'Cancel review', exact: true });
+      page.once('dialog', (dialog) => dialog.dismiss());
+      await cancelCorrection.click();
+      assert.equal(await uncommittedCorrection.inputValue(), 'Synthetic Uncommitted Correction');
+      page.once('dialog', (dialog) => dialog.accept());
+      await cancelCorrection.click();
+      await page.getByLabel('Full Name', { exact: true }).waitFor();
+      assert.deepEqual(await readFirstVersionParse(), initialFirstVersionParse);
+      const parsedResume = await database.pool.query<{ id: string }>(
+        `SELECT upload.id FROM resume_uploads upload
+         JOIN resume_results result ON result.upload_id = upload.id
+         WHERE upload.owner_id = $1 AND result.status = 'parsed'
+         ORDER BY upload.created_at DESC LIMIT 1`,
+        [account.rows[0]!.id],
+      );
+      assert.ok(parsedResume.rows[0]?.id, `${engine}: parsed resume fixture is missing`);
       assert.equal(await new ProfileRepository(database).get(account.rows[0]!.id), null);
-      await page.getByLabel('Full Name', { exact: true }).fill('Synthetic Candidate');
       // First-time profile creation uses guided onboarding. Verify step
       // validation focus, back-navigation preservation, and the actual final
       // submit control before checking the persisted profile.
@@ -3049,9 +3436,10 @@ try {
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
       assert.equal(
         await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.name),
-        'email',
+        'fullName',
         `${engine}: invalid contact step did not focus its first missing field`,
       );
+      await page.getByLabel('Full Name', { exact: true }).fill('Saved Synthetic Candidate');
       await page.getByLabel('Email', { exact: true }).fill(accountEmail);
       await page.getByLabel('Location', { exact: true }).fill('Hyderabad');
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -3079,7 +3467,7 @@ try {
         `${engine}: invalid job-preferences step did not focus its first missing field`,
       );
       await page.locator('textarea[name="titles"]').fill('React Engineer');
-      await page.locator('textarea[name="techStack"]').fill('React, TypeScript');
+      await page.locator('textarea[name="techStack"]').fill('React');
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
       await page.getByText('Step 4 of 5: Application details', { exact: true }).waitFor();
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -3106,6 +3494,48 @@ try {
         ['Frontend Engineer at Example Co'],
         `${engine}: saved onboarding profile must retain the background used by completeness`,
       );
+      assert.equal(
+        persistedOnboardingProfile?.profile.resumeId,
+        null,
+        `${engine}: cancelling an unsaved replacement review must clear pending resume provenance`,
+      );
+      assert.deepEqual(
+        persistedOnboardingProfile?.profile.resumeImportFields,
+        [],
+        `${engine}: cancelling an unsaved replacement review must not attribute unrelated fields`,
+      );
+      await firstVersionButton.click();
+      assert.equal(await firstVersionButton.getAttribute('aria-pressed'), 'true');
+      await page.getByRole('button', { name: 'Correct extracted fields', exact: true }).click();
+      await page
+        .getByRole('heading', { name: 'Review extracted information', exact: true })
+        .waitFor();
+      await page.getByRole('button', { name: 'Cancel review', exact: true }).click();
+      assert.equal(
+        await page.getByLabel('Full Name', { exact: true }).inputValue(),
+        'Saved Synthetic Candidate',
+        `${engine}: cancelling a new review must preserve the previously saved profile`,
+      );
+      await page.getByRole('button', { name: 'Correct extracted fields', exact: true }).click();
+      await page
+        .getByRole('heading', { name: 'Review extracted information', exact: true })
+        .waitFor();
+      await page
+        .getByLabel('Correct Full Name', { exact: true })
+        .fill('Corrected Synthetic Candidate');
+      await page.getByLabel('Use this corrected value in my profile draft').nth(0).check();
+      await page
+        .getByLabel('Correct Skills', { exact: true })
+        .fill('React\nTypeScript\nAccessible interfaces');
+      const savedProfileSkillsReview = page.getByRole('group', { name: 'Skills', exact: true });
+      await savedProfileSkillsReview
+        .getByLabel('Use this corrected value in my profile draft')
+        .check();
+      await page
+        .getByRole('button', { name: 'Use selected fields in profile draft', exact: true })
+        .click();
+      await page.getByRole('button', { name: 'Save Profile', exact: true }).click();
+      await page.getByText('Profile saved.', { exact: true }).waitFor();
       await page.goto(`${origin}/dashboard`);
       await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
       const completenessPanel = page.locator('section[aria-label="Profile completeness"]');
@@ -3184,6 +3614,14 @@ try {
         'the reviewed profile must exist before the preparation screen is driven',
       );
       assert.ok(reviewed?.profile.preferences.techStack.includes('React'));
+      assert.ok(reviewed?.profile.preferences.techStack.includes('Accessible interfaces'));
+      assert.equal(reviewed?.profile.candidate.fullName, 'Corrected Synthetic Candidate');
+      assert.equal(reviewed?.profile.resumeId, parsedResume.rows[0]!.id);
+      assert.deepEqual(
+        reviewed?.profile.resumeImportFields.slice().sort(),
+        ['fullName', 'techStack'].sort(),
+        `${engine}: saved import provenance does not match individually accepted fields`,
+      );
       assert.equal(reviewed?.profile.candidate.segment, 'experienced');
       // The sidebar is hidden below 768px and the screenshot loop above left
       // the viewport at 320px, so widen before navigating through it.
@@ -3460,6 +3898,13 @@ try {
         await page.getByRole('button', { name: 'Retry failed sources', exact: true }).count(),
         0,
       );
+      assert.equal(
+        await page
+          .getByRole('button', { name: 'Run again with current profile', exact: true })
+          .count(),
+        0,
+        'archived runs with unavailable sources must not offer a fresh search',
+      );
       assert.equal(resultBody.jobs[0].data.title, 'Scored React Engineer');
       const scoredMatch = resultBody.jobs[0].data.match;
       assert.ok(scoredMatch);
@@ -3475,6 +3920,18 @@ try {
       await scoredHeading.click();
       const scoredEvidence = scoredJobCard.getByRole('region', { name: 'Match evidence' });
       await scoredEvidence.waitFor();
+      const observationDates = scoredJobCard
+        .locator('p')
+        .filter({ hasText: 'First seen in your searches:' });
+      await observationDates.waitFor();
+      assert.equal(await observationDates.locator('time[datetime]').count(), 2);
+      assert.match(await observationDates.innerText(), /Last seen in your searches:/);
+      await scoredJobCard
+        .getByText(
+          'The posting date was reported as newer in a later search. This does not confirm a new vacancy.',
+          { exact: true },
+        )
+        .waitFor();
       for (const [label, skills] of [
         ['Matched Skills', scoredMatch.matchedSkills],
         ['Missing Skills', scoredMatch.missingSkills],
@@ -3493,6 +3950,14 @@ try {
         .waitFor();
       await page.getByText('Do Not Apply', { exact: true }).waitFor();
       const feedbackReason = scoredJobCard.getByLabel('Report a posting issue');
+      const feedbackForm = scoredJobCard.locator('form.job-feedback');
+      const feedbackStatus = feedbackForm.getByRole('status');
+      await feedbackForm.evaluate((element) => {
+        element.setAttribute('data-feedback-identity', 'before-save');
+      });
+      await feedbackStatus.evaluate((element) => {
+        element.setAttribute('data-feedback-status-identity', 'before-save');
+      });
       const priorFeedbackReason = resultBody.jobs[0].feedbackReason;
       const firstFeedbackReason =
         priorFeedbackReason === 'suspicious' ? 'irrelevant' : 'suspicious';
@@ -3517,6 +3982,12 @@ try {
         .getByRole('status')
         .filter({ hasText: 'Your feedback was recorded.' })
         .waitFor();
+      assert.equal(await feedbackForm.getAttribute('data-feedback-identity'), 'before-save');
+      assert.equal(
+        await feedbackStatus.getAttribute('data-feedback-status-identity'),
+        'before-save',
+      );
+      assert.equal(await feedbackReason.inputValue(), firstFeedbackReason);
       let feedbackRows = await database.pool.query(
         'SELECT owner_id, job_id, reason FROM job_feedback WHERE owner_id = $1 AND job_id = $2',
         [ownerId, resultBody.jobs[0].id],
@@ -3541,6 +4012,12 @@ try {
         .getByRole('status')
         .filter({ hasText: 'Your feedback was recorded.' })
         .waitFor();
+      assert.equal(await feedbackForm.getAttribute('data-feedback-identity'), 'before-save');
+      assert.equal(
+        await feedbackStatus.getAttribute('data-feedback-status-identity'),
+        'before-save',
+      );
+      assert.equal(await feedbackReason.inputValue(), secondFeedbackReason);
       feedbackRows = await database.pool.query(
         'SELECT owner_id, job_id, reason FROM job_feedback WHERE owner_id = $1 AND job_id = $2',
         [ownerId, resultBody.jobs[0].id],
@@ -3555,6 +4032,13 @@ try {
         'changing feedback updates the existing owner/job row instead of creating a duplicate',
       );
       await page.getByText('Senior React Engineer', { exact: true }).click();
+      const noDateChangeCard = page
+        .locator('details.job')
+        .filter({ hasText: 'Senior React Engineer' });
+      assert.equal(
+        await noDateChangeCard.getByText(/The posting date was reported as newer/).count(),
+        0,
+      );
       assert.equal(
         await page
           .locator('details.job')
@@ -4172,6 +4656,30 @@ try {
       const leadRepository = new LeadRepository(database);
       const linkedLead = await leadRepository.get(ownerId, leadId);
       assert.equal(linkedLead?.status, 'saved');
+      const leadJobDetails = leadDetails.getByRole('region', { name: 'Job details' });
+      await leadJobDetails.getByText('Not checked', { exact: true }).waitFor();
+      // Seed only this synthetic saved lead; no liveness worker or external link is used for this check.
+      await leadRepository.recordLivenessCheck(ownerId, leadId, 'stale');
+      const seededCheckedAt = (await leadRepository.get(ownerId, leadId))?.livenessCheckedAt;
+      assert.ok(seededCheckedAt);
+      await page.reload();
+      await page.waitForURL(`${origin}/saved?lead=${leadId}`);
+      await leadJobDetails
+        .getByText('Application URL returned not found at the last check.', { exact: false })
+        .waitFor();
+      const checkedAt = await leadJobDetails.locator('time').getAttribute('datetime');
+      assert.equal(checkedAt, seededCheckedAt.toISOString());
+      assert.deepEqual(
+        [
+          ...new Set(
+            await leadDetails
+              .getByRole('link', { name: 'Open job posting' })
+              .evaluateAll((links) => links.map((link) => link.getAttribute('href'))),
+          ),
+        ],
+        ['https://himalayas.app/jobs/synthetic'],
+        `${engine}: a historical link observation must not hide or change the posting link`,
+      );
       const postingUrl = 'https://himalayas.app/jobs/synthetic';
       const interceptPosting = (route: import('playwright').Route) =>
         route.fulfill({
@@ -5101,6 +5609,35 @@ try {
       await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
       await sidebarNav.getByRole('link', { name: 'Jobs', exact: true }).click();
       await page.waitForURL(`${origin}/jobs`);
+      await page
+        .getByRole('navigation', { name: 'Search history' })
+        .getByRole('button', { name: /^Greenhouse Retry.*failed/s })
+        .click();
+      const rerunSource = await database.getSearch(ownerId, retryableSearch.id);
+      assert.equal(rerunSource?.status, 'failed');
+      const latestProfile = await new ProfileRepository(database).get(ownerId);
+      assert.ok(latestProfile);
+      const rescored = page.waitForResponse(
+        (response) =>
+          response.url().endsWith('/api/searches') && response.request().method() === 'POST',
+      );
+      await page
+        .getByRole('button', { name: 'Run again with current profile', exact: true })
+        .click();
+      const rescoredResponse = await rescored;
+      assert.equal(rescoredResponse.status(), 202);
+      const rescoredId = (await rescoredResponse.json()).runId;
+      assert.notEqual(rescoredId, retryableSearch.id);
+      const rescoredRun = await database.getSearch(ownerId, rescoredId);
+      assert.equal(rescoredRun?.profileRevision, latestProfile.revision);
+      assert.notEqual(rescoredRun?.profileRevision, rerunSource?.profileRevision);
+      assert.deepEqual(
+        rescoredRun?.matchingProfile?.preferences,
+        latestProfile.profile.preferences,
+      );
+      assert.deepEqual(rescoredRun?.request, rerunSource?.request);
+      assert.deepEqual(await database.getSearch(ownerId, retryableSearch.id), rerunSource);
+      await database.cancelSearch(ownerId, rescoredId);
       await page
         .getByRole('navigation', { name: 'Search history' })
         .getByRole('button', { name: /^Greenhouse Retry.*failed/s })

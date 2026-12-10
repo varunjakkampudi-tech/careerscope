@@ -4,6 +4,8 @@ Deployment is: build an archive **from a committed revision**, ship it, build
 images labelled with that revision, bring the stack up, then prove that every
 answer to "what is deployed" agrees.
 
+Before considering a release, consult the [production release evidence checklist](RELEASE-READINESS.md). It is an evidence index, not deployment authorization.
+
 Never deploy from a dirty working tree. Never `scp` a hand-edited file onto the
 host — provenance checking exists because that has happened.
 
@@ -164,6 +166,12 @@ ssh -i <DEPLOY_KEY> <DEPLOY_USER>@<DEPLOY_HOST> "
   docker exec careerscope-api-1 node --import tsx /app/scripts/jobs/backfill-job-sightings.ts
 "
 ```
+
+During replay, the most recent claimed posting date is retained if a later
+observation reports a stale or missing date. Seeing that same recent date
+again does not increase the repost count. This matches live collection's date
+comparison. Replay still orders by search-run creation time, not the historical
+commit time, so delayed settlements can leave a precision difference.
 
 Corrected 2026-09-23: the `bootstrap` service's compose definition only
 mounts `bootstrap.mjs` (`volumes: ['private:/private',

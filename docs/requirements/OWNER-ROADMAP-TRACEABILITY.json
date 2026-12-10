@@ -457,10 +457,16 @@
       "title": "Complete authentication UI",
       "sourceStatus": "Partial",
       "currentStatus": "partial",
-      "evidence": ["docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md", "docs/PROGRESS.md"],
-      "tests": ["scripts/tests/check-ui.ts"],
+      "evidence": [
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
+        "docs/PROGRESS.md",
+        "apps/web/src/lib/api.ts",
+        "apps/web/src/components/recovery-sign-in.tsx"
+      ],
+      "tests": ["scripts/tests/check-ui.ts", "apps/web/src/lib/api.test.ts"],
       "externalEvidence": [],
-      "gap": "The program stage is recorded complete with this item-level limitation carried forward; see the cited stage evidence.",
+      "gap": "Lost-email recovery request, generic response, invalid-code handling and clearing, and successful recovery navigation have automated evidence. The source gives no full item-level acceptance criteria; owner acceptance for the complete authentication UI remains open.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1050,7 +1056,8 @@
         "apps/web/src/components/resume-quality-diagnostics.tsx",
         "apps/web/src/components/resume-quality-diagnostics.module.css",
         "apps/web/src/lib/resume-quality.ts",
-        "apps/web/src/lib/locale.ts"
+        "apps/web/src/lib/locale.ts",
+        "docs/TEST-MATRIX.md"
       ],
       "tests": [
         "apps/web/src/lib/resume-quality.test.ts",
@@ -1059,9 +1066,10 @@
       ],
       "externalEvidence": [
         "PR #85 exact head 796cbc68e006978c5bbefe15fd8f823f4fd9e296 to dev at daa9913be87535fb40612092321ed2bb49ebc596; final independent review approved the code delta after exact-head CI.",
-        "GitHub Actions run 43305195451 passed Quality gates, PostgreSQL/Redis integration and browser/axe/keyboard/responsive suites, and runtime/proxy production image builds (not published)."
+        "GitHub Actions run 43305195451 passed Quality gates, PostgreSQL/Redis integration and browser/axe/keyboard/responsive suites, and runtime/proxy production image builds (not published).",
+        "PR #85 final head 2b387666dd32918197c7fb17a8055ae82491a8f7 passed exact GitHub Actions run 47606579006; dev merge a3f827c7d2235c102817342288fae490d6e587a1 passed exact run 47607597565. Dev push skips the image build."
       ],
-      "gap": "This branch reports trimmed extracted-text length and parser-detected skills, experience and education without scoring or claiming source accuracy or completeness. Candidates are guided to review and correct extracted text. Telugu and Hindi copy is AI-assisted and not native-speaker verified. This refresh limits the added settlement allowance to explicitly tagged Firefox GET fetches from an earlier route; it does not exempt WebKit, active-route requests, writes or other resource types. Historical CI and approvals apply to the documented SHAs only. Fresh exact-head CI, review, merge to dev and post-merge verification remain pending.",
+      "gap": "The merged UI reports extracted-text length and parser signals; it does not establish extraction accuracy, completeness, or document quality. The diagnostic count is now Unicode-aware, with code-point fallback where segmentation is unavailable. Historical exact reviews are limited to their recorded revisions; no authorized item-level closeout is recorded for the current scope. Localized Telugu and Hindi copy is AI-assisted, not native-speaker validated.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1403,9 +1411,10 @@
       ],
       "externalEvidence": [
         "GitHub Actions run 44481976858 passed Quality gates, PostgreSQL/Redis integration, browser/accessibility/keyboard/responsive checks, and production image build on exact SHA 522092825650da7aefa42e655b9d1f04e7f23c41.",
-        "Independent exact-SHA review approved PR #104 at 522092825650da7aefa42e655b9d1f04e7f23c41 against base fad57ea3253024983f29183acefaee59328d0d01."
+        "Independent exact-SHA review approved PR #104 at 522092825650da7aefa42e655b9d1f04e7f23c41 against base fad57ea3253024983f29183acefaee59328d0d01.",
+        "PR #170 exact GitHub Actions run 48223953627 passed all three required jobs; dev merge 05a3daac2dd4779c458078ca69601b14b49462ff passed exact run 48231044564. The full hosted browser suite includes client pagination against synthetic existing results."
       ],
-      "gap": "Client-side 20-result pages over the currently collected set. Changing run, including browser Back, resets filter and page; filtering resets the displayed page. At page boundaries the status receives focus when the activating button becomes disabled. Refreshed exact hosted browser and accessibility results are not yet established. Server-side/provider-page continuation remains out of this implementation; owner acceptance remains pending.",
+      "gap": "Client-side 20-result paging and filter/reset behavior are covered on collected results, including case, canonical Unicode and pasted whitespace handling for local filters. The hosted browser suite does not prove server- or provider-side continuation or live provider coverage. Owner acceptance remains pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1498,14 +1507,19 @@
         "packages/providers/src/normalize.ts",
         "packages/core/src/jobs.ts",
         "docs/PROGRESS.md",
-        "docs/GAP-MATRIX.md"
+        "docs/GAP-MATRIX.md",
+        "packages/core/src/leads.ts",
+        "apps/api/src/openapi.ts",
+        "scripts/jobs/check-lead-liveness.ts",
+        "infra/systemd/careerscope-liveness.timer"
       ],
       "tests": [
         "packages/providers/src/remote/feeds.test.ts",
-        "packages/providers/src/normalize.test.ts"
+        "packages/providers/src/normalize.test.ts",
+        "scripts/jobs/check-lead-liveness.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Owner item 6.06 remains partial. The Himalayas adapter excludes a posting only when the provider supplies an expiryDate that has passed; its fixture test covers this provider-declared expiry. URL normalization rejects relative and non-HTTP(S) destinations, falls back to the source URL, and collected-job validation requires HTTPS without credentials. These controls do not establish that an application link is reachable or still accepts applications. No generic outbound link probe or candidate-facing availability status exists. Link checks remain unimplemented pending a source-authorized target policy and SSRF-safe request design; provider permissions are currently disabled.",
+      "gap": "Provider-declared expiry filtering and URL eligibility do not prove reachability. A separate saved-lead checker implementation stores owner-scoped live/stale/unknown and last checked time and has synthetic classifier and repository regression tests. Here live indicates only a successful HTTP response, not that applications are open; 404/410 means stale, while ambiguous statuses and transport failures remain unknown. Available systemd files do not prove the checker is enabled or permitted on any host. No general discovery-link verification, candidate-facing liveness status, authorized live-source evidence, or deployment proof is recorded; providers and hosting permissions are unchanged.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1554,10 +1568,16 @@
       "title": "Candidate reporting",
       "sourceStatus": "Partial",
       "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "evidence": [
+        "apps/api/src/app.ts",
+        "apps/web/src/components/job-search-view.tsx",
+        "docs/PROGRESS.md"
+      ],
+      "tests": ["apps/api/src/job-feedback.integration.test.ts", "scripts/tests/check-ui.ts"],
+      "externalEvidence": [
+        "PR #173 exact head 9ba7b78f78c7245e31710580940b220e5bab4cc3 passed required GitHub Actions run 48246489706, including owner-scoped feedback integration and browser save/update coverage. Merged to dev as ce7ad55fdfe2738afd6a5e49d3f03ee8e7961d5d."
+      ],
+      "gap": "Existing owner-scoped feedback can record and update a suspicious-posting reason, with localized confirmation. It does not change post or application status. This is component-level evidence, not an item closeout; handling reports beyond the candidate view, moderation and false-positive monitoring are not established. No status promotion or production acceptance is recorded.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1624,10 +1644,24 @@
       "title": "Skill matching",
       "sourceStatus": "Existing",
       "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "evidence": [
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md",
+        "packages/matching/src/demands.ts",
+        "packages/matching/src/dimensions.ts",
+        "packages/matching/src/context.ts",
+        "apps/web/src/components/match-evidence.tsx"
+      ],
+      "tests": [
+        "packages/matching/src/demands.test.ts",
+        "packages/matching/src/dimensions.test.ts",
+        "packages/matching/src/context.test.ts",
+        "packages/shared/src/skills.test.ts",
+        "scripts/tests/check-ui.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Synthetic local checks and PR #151 browser tests support skill extraction/scoring and visible result evidence only. Representative extraction quality, parsed skill editing or exclusion, and owner acceptance remain open.",
       "scopeDisposition": "in-scope"
     },
     {

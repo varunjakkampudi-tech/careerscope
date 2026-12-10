@@ -284,7 +284,7 @@ export const searches = pgTable(
     check(
       'search_outcomes_bounded',
       sql`${table.sourceOutcomes} IS NULL OR (jsonb_typeof(${table.sourceOutcomes}) = 'array'
-        AND jsonb_array_length(${table.sourceOutcomes}) BETWEEN 1 AND 5
+        AND jsonb_array_length(${table.sourceOutcomes}) BETWEEN 1 AND 6
         AND octet_length(${table.sourceOutcomes}::text) <= 2048)`,
     ),
     check(

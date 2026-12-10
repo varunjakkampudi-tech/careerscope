@@ -18,6 +18,7 @@ import {
   derivedResumeSchema,
   jobFeedbackReasonSchema,
   matchBreakdownSchema,
+  resumeImportFieldsSchema,
 } from '@careerscope/shared';
 
 /** Message for a response that parsed as JSON but not as the expected shape. Fixed, so no server content reaches the screen. */
@@ -188,6 +189,8 @@ const profileDataSchema = z.object({
         application.availabilityStatus ??
         (application.noticePeriodDays === 0 ? 'immediate' : 'notice_period'),
     })),
+  resumeId: z.string().nullable().default(null),
+  resumeImportFields: resumeImportFieldsSchema.default([]),
   accessibility: z.object({ reducedMotion: z.boolean().default(false) }).optional(),
 });
 
@@ -374,6 +377,13 @@ const searchDetailSchema = z.object({
       id: z.string(),
       data: collectedJobSchema,
       feedbackReason: jobFeedbackReasonSchema.nullable(),
+      observation: z
+        .object({
+          firstSeenAt: z.iso.datetime(),
+          lastSeenAt: z.iso.datetime(),
+          claimedDateAdvances: z.number().int().nonnegative().optional(),
+        })
+        .nullish(),
     }),
   ),
   events: z.array(z.object({ cursor: z.string(), type: z.string(), createdAt: z.string() })),

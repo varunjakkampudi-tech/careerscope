@@ -19,6 +19,7 @@ import {
   SOURCE_LABELS,
   isJobSourcePermittedForCandidateDiscovery,
   jobFeedbackReasonSchema,
+  resumeImportFieldsSchema,
   type SourceId,
 } from '@careerscope/shared';
 import { registerOpenApi } from './openapi.js';
@@ -1830,7 +1831,38 @@ export async function createApp(
   app.put('/api/profile', async (request) => {
     if (!(await consumeRateLimit(request, `profile:${request.ownerId!}`, 30, 60)))
       throw new HttpError(429, 'Too many profile updates');
-    return profiles.save(request.ownerId!, request.body);
+    let profilePayload: unknown = request.body;
+    const resumeSource = z
+      .object({
+        profile: z
+          .object({
+            resumeId: z.string().uuid().nullable(),
+            resumeImportFields: resumeImportFieldsSchema,
+          })
+          .passthrough(),
+      })
+      .passthrough()
+      .safeParse(request.body);
+    if (resumeSource.success && resumeSource.data.profile.resumeId) {
+      const existing = await profiles.get(request.ownerId!);
+      const resumeId = resumeSource.data.profile.resumeId;
+      const upload = await uploads.get(request.ownerId!, resumeId);
+      const parsed = await uploads.result(request.ownerId!, resumeId);
+      if (!upload || parsed?.status !== 'parsed') {
+        if (resumeId !== existing?.profile.resumeId)
+          throw new HttpError(409, 'The selected resume is no longer available for review');
+        // Retain the candidate's profile values while dropping stale, unverified source metadata.
+        profilePayload = {
+          ...(request.body as Record<string, unknown>),
+          profile: {
+            ...resumeSource.data.profile,
+            resumeId: null,
+            resumeImportFields: [],
+          },
+        };
+      }
+    }
+    return profiles.save(request.ownerId!, profilePayload);
   });
   // A separate endpoint from PUT /api/profile on purpose: enabling or disabling
   // unattended discovery is not an edit to the revisioned profile data, so it
@@ -2211,9 +2243,12 @@ export async function createApp(
     const search = await database.getSearch(request.ownerId!, id);
     if (!search) throw new HttpError(404, 'Search not found');
     const jobs = await database.pool.query(
-      `SELECT j.id, j.data, f.reason AS "feedbackReason"
+      `SELECT j.id, j.data, f.reason AS "feedbackReason",
+              s.first_seen_at AS "firstSeenAt", s.last_seen_at AS "lastSeenAt",
+              s.repost_count AS "claimedDateAdvances"
        FROM search_jobs j
        LEFT JOIN job_feedback f ON f.owner_id = j.owner_id AND f.job_id = j.id
+       LEFT JOIN job_sightings s ON s.owner_id = j.owner_id AND s.fingerprint = j.fingerprint
        WHERE j.owner_id = $1 AND j.run_id = $2
        ORDER BY (j.data->'match'->>'score')::double precision DESC NULLS LAST, j.id LIMIT 100`,
       [request.ownerId, id],
@@ -2239,6 +2274,14 @@ export async function createApp(
         id: row.id,
         data: collectedJobSchema.strip().parse(row.data),
         feedbackReason: row.feedbackReason,
+        observation:
+          row.firstSeenAt && row.lastSeenAt
+            ? {
+                firstSeenAt: row.firstSeenAt,
+                lastSeenAt: row.lastSeenAt,
+                claimedDateAdvances: row.claimedDateAdvances,
+              }
+            : null,
       })),
       events: events.rows,
     };
