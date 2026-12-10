@@ -815,10 +815,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the full web manifest after aligning Next.js and eslint-config-next at 16.4.5; existing build, lint, React pins and private workspace settings remain explicit.",
-      "evidence": "Stage 01 checklist item 1.03 review on codex/stage01-item-103-dependency-validation, based on dev f93be64; the manifest SHA-256 records the inspected bytes.",
+      "observations": "Reviewed the full web manifest after aligning Next.js and eslint-config-next at 16.4.5; existing build, lint, React pins and private workspace settings remain explicit. Re-reviewed against dev f82ea30 for matched exact React and React DOM 19.3.1 pins; no other manifest fields changed.",
+      "evidence": "Stage 01 checklist item 1.03 review on codex/stage01-item-103-dependency-validation, based on dev f93be64; the manifest SHA-256 records the inspected bytes. The current hash covers the matched React 19.3.1 refresh on PR #63.",
       "reviewer": "Codex (Stage 01 item 1.03)",
-      "sha256": "2db03d12aa411e5d29177cb2fde52ee189f49547f7bd01abddb92d70e26e7e82"
+      "sha256": "4a3fb1b859b156c96e57dda8002ca2d4f4530137f72d8f2944cb760d4074b795"
     },
     {
       "path": "apps/web/public/brand/logo-full-transparent.png",
