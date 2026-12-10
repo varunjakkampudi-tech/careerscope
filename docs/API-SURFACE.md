@@ -290,8 +290,10 @@ status is `uploading` or `cancelling`. The response also carries
 successfully parsed upload belonging to the signed-in owner. The response carries
 the validated media type and a fixed filename (`resume.pdf` or `resume.docx`)
 as a private, no-store attachment. Unknown, foreign, pending and rejected
-records return `404` without accessing file storage. This is a download
-endpoint, not an in-app rendering or extracted-text preview.
+records return `404` without accessing file storage. Eligibility checks only the
+owner-scoped settlement status; no extracted résumé text or derived profile
+fields are loaded. This is a download endpoint, not an in-app rendering or
+extracted-text preview.
 
 `POST /api/resumes/:id/cancel` is synchronous and owner-scoped. It moves an
 `uploading` upload to `cancelling`, writes the storage cancellation marker, then

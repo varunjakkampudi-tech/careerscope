@@ -287,10 +287,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior. Stage 4.06 prerequisite: Original download is session-authenticated, owner-scoped, rate-limited and bound to the stored version for each settled and parsed file.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed.",
+      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior. Stage 4.06 prerequisite: Original download is session-authenticated, owner-scoped, rate-limited and bound to the stored version for each settled and parsed file. Download eligibility now reads successful settlement presence only; extracted content remains outside the attachment route.",
+      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
       "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "26500ad0cfb3357ad82c3013c2b1825378c9f72c6a405890b2da197b11205e61",
+      "sha256": "fc66a1537b3975b63e2158173968a369e0a7176c26ba6cb935daa623390022a5",
       "history": [
         {
           "observations": "Add existing owner-and-fingerprint date-advance counter to bounded search observations, with no new data reach.",
@@ -627,10 +627,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior. Stage 4.06 prerequisite: Added synthetic PDF/DOCX byte, version, response header and ownership coverage without changing existing provenance tests.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed.",
+      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior. Stage 4.06 prerequisite: Added synthetic PDF/DOCX byte, version, response header and ownership coverage without changing existing provenance tests. The signed-in download regression checks the private settlement projection, parameters, other-owner absence, and queued-without-result refusal.",
+      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
       "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "af91ebdc5dd7812324327e8db53ce366976ed120a94202b9c2a676434d0ad8f0",
+      "sha256": "96f16daed99bc159003ab0662b809670429d3685e09f1aa2a79ed2b5b78ee53b",
       "history": [
         {
           "observations": "Synthetic parsed resume detail remains uncached for its owner, unrelated/unknown IDs and after deletion. Only its owner receives its private synthetic parsed text before deletion.",
@@ -2675,10 +2675,10 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion. Stage 4.06 prerequisite: Documented attachment semantics and the explicit distinction from in-app rendering.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed.",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion. Stage 4.06 prerequisite: Documented attachment semantics and the explicit distinction from in-app rendering. Documented that attachment eligibility does not load extracted text or derived profile fields.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
       "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "ca20309705128a6aab1ac031c82bd83dc254c30a84f2450afc819aece0274a6b",
+      "sha256": "a16c7f84c3222c6d4831ccb275346e4f443281037088799e6fb54e598842ee73",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -6874,10 +6874,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed transaction-locked persistent allocation, owner and role scope, parsed-anchor eligibility, active-upload exclusion and terminal-version continuation.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
+      "observations": "Reviewed transaction-locked persistent allocation, owner and role scope, parsed-anchor eligibility, active-upload exclusion and terminal-version continuation. Added a parameterized, owner-and-upload-scoped successful-settlement existence check alongside the unchanged full result path.",
+      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
       "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
-      "sha256": "494d37efaba470275e1cba78183c5ab7ef8545b01387c33cc6ca109c1a26ea64"
+      "sha256": "484715c02bf0b4b8c724c083b1423acd445bbfbf504869ee364962d277648e9a"
     },
     {
       "path": "packages/core/src/rollback.test.ts",

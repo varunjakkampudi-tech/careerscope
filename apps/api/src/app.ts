@@ -1738,7 +1738,7 @@ export async function createApp(
         upload.status !== 'queued' ||
         upload.bucket !== storage.bucket ||
         !upload.objectVersion ||
-        (await uploads.result(ownerId, id))?.status !== 'parsed'
+        !(await uploads.hasParsedResult(ownerId, id))
       )
         throw new HttpError(404, 'Resume file not found');
 
