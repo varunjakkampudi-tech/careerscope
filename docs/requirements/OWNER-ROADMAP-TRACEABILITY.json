@@ -1446,11 +1446,19 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "First-seen/last-seen timestamps",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
-      "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "currentStatus": "partial",
+      "evidence": ["docs/PROGRESS.md", "docs/GAP-MATRIX.md", "docs/TEST-MATRIX.md"],
+      "tests": [
+        "packages/core/src/market.integration.test.ts",
+        "tests/integration/database.integration.test.ts"
+      ],
+      "externalEvidence": [
+        "https://github.com/varunjakkampudi-tech/careerscope/actions/runs/47629392379",
+        "https://github.com/varunjakkampudi-tech/careerscope/actions/runs/47630540417",
+        "https://github.com/varunjakkampudi-tech/careerscope/actions/runs/47637591620",
+        "https://github.com/varunjakkampudi-tech/careerscope/actions/runs/47638809431"
+      ],
+      "gap": "Owner acceptance and representative observed behavior on authorized providers remain open. The isolated PostgreSQL fixtures verify observed timestamps, not source posting times or reconstruction of historical observations.",
       "scopeDisposition": "in-scope"
     },
     {
