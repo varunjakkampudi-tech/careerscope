@@ -2934,10 +2934,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the Stage 6.01 documentation-only reconciliation against the bounded merged timestamp evidence; no verified-count or release status change.",
-      "evidence": "Current dev 845f9aa5; merged PRs #148 and #152 and their exact hosted PR/dev workflows. Independent review of this documentation revision is separate.",
-      "reviewer": "Dot (CareerScope Stage 6.01 documentation reconciliation)",
-      "sha256": "cbb4feca12cad44edc7f98b8b551f69763697ee11da1badfa1eedb8f7836cbe8",
+      "observations": "Reviewed the Stage 6.02 documentation-only correction against merged evidence; this does not change any verified or release status.",
+      "evidence": "Current dev 550affc8; exact merged PRs #147, #150, and #161 and their successful post-merge workflows. #85 is cited separately as browser-harness context. Independent review of this documentation revision is separate.",
+      "reviewer": "Dot (CareerScope Stage 6.02 documentation reconciliation)",
+      "sha256": "1a984e09858bea259a634a43597d42bde5099261b81ff21b3f61477554ea6176",
       "history": [
         {
           "reviewer": "Codex (owner Stage 02 item 2.10)",
@@ -3124,6 +3124,12 @@
           "evidence": "Windows Node 24.22.3 Vitest verified 27 focused and 156 matching tests on dev 6c12693. Earlier CI 44783482197 applies only to historical head bc6b2e0. No fairness or relevance evaluation claimed.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.",
           "reviewer": "Dot (CareerScope scoring evidence refresh)",
           "sha256": "29ab6969c181cf4aa59d2371370268d294bbfbbf5724c68ee064aa466031f409"
+        },
+        {
+          "observations": "Reviewed the Stage 6.01 documentation-only reconciliation against the bounded merged timestamp evidence; no verified-count or release status change.",
+          "evidence": "Current dev 845f9aa5; merged PRs #148 and #152 and their exact hosted PR/dev workflows. Independent review of this documentation revision is separate.",
+          "reviewer": "Dot (CareerScope Stage 6.01 documentation reconciliation)",
+          "sha256": "cbb4feca12cad44edc7f98b8b551f69763697ee11da1badfa1eedb8f7836cbe8"
         }
       ]
     },
@@ -3198,10 +3204,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Reviewed the Stage 6.01 documentation-only reconciliation against the bounded merged timestamp evidence; no verified-count or release status change.",
-      "evidence": "Current dev 845f9aa5; merged PRs #148 and #152 and their exact hosted PR/dev workflows. Independent review of this documentation revision is separate.",
-      "reviewer": "Dot (CareerScope Stage 6.01 documentation reconciliation)",
-      "sha256": "9f3fa7b5ca3a81c6335b55061284b1f960bd2d8a0b8a0c59a3d0a7a771b0a271",
+      "observations": "Reviewed the Stage 6.02 documentation-only correction against merged evidence; this does not change any verified or release status.",
+      "evidence": "Current dev 550affc8; exact merged PRs #147, #150, and #161 and their successful post-merge workflows. #85 is cited separately as browser-harness context. Independent review of this documentation revision is separate.",
+      "reviewer": "Dot (CareerScope Stage 6.02 documentation reconciliation)",
+      "sha256": "cd796e24a3595411b1ad7b5dde42118343da55de8e6aefc861c43aacc81b74b0",
       "history": [
         {
           "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
@@ -3508,6 +3514,12 @@
           "evidence": "Scoped Stage 4.06 documentation correction; independently reviewing the attachment candidate remains separate from hosted acceptance.",
           "reviewer": "Dot (Stage 4.06 evidence reconciliation)",
           "sha256": "ba31986082788520343b0e0afc76965ad0a0fe3750178824d59c656047573cbc"
+        },
+        {
+          "observations": "Reviewed the Stage 6.01 documentation-only reconciliation against the bounded merged timestamp evidence; no verified-count or release status change.",
+          "evidence": "Current dev 845f9aa5; merged PRs #148 and #152 and their exact hosted PR/dev workflows. Independent review of this documentation revision is separate.",
+          "reviewer": "Dot (CareerScope Stage 6.01 documentation reconciliation)",
+          "sha256": "9f3fa7b5ca3a81c6335b55061284b1f960bd2d8a0b8a0c59a3d0a7a771b0a271"
         }
       ]
     },
@@ -3570,10 +3582,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the Stage 6.01 documentation-only reconciliation against the bounded merged timestamp evidence; no verified-count or release status change.",
-      "evidence": "Current dev 845f9aa5; merged PRs #148 and #152 and their exact hosted PR/dev workflows. Independent review of this documentation revision is separate.",
-      "reviewer": "Dot (CareerScope Stage 6.01 documentation reconciliation)",
-      "sha256": "1aea1290d72456c45168ba5999c6cabd42729633015232b07752a4a567e17050",
+      "observations": "Reviewed the Stage 6.02 documentation-only correction against merged evidence; this does not change any verified or release status.",
+      "evidence": "Current dev 550affc8; exact merged PRs #147, #150, and #161 and their successful post-merge workflows. #85 is cited separately as browser-harness context. Independent review of this documentation revision is separate.",
+      "reviewer": "Dot (CareerScope Stage 6.02 documentation reconciliation)",
+      "sha256": "bedebe196bd9c6ebc33468650593bd059f4ec32e31fd6986ea590ae6a99b7a3e",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -3965,6 +3977,12 @@
           "evidence": "Scoped Stage 4.06 documentation correction; independently reviewing the attachment candidate remains separate from hosted acceptance.",
           "reviewer": "Dot (Stage 4.06 evidence reconciliation)",
           "sha256": "5cb39e5b51fc6489f4172f02b200647b14d5ef75e326ca3114276013f56b5d42"
+        },
+        {
+          "observations": "Reviewed the Stage 6.01 documentation-only reconciliation against the bounded merged timestamp evidence; no verified-count or release status change.",
+          "evidence": "Current dev 845f9aa5; merged PRs #148 and #152 and their exact hosted PR/dev workflows. Independent review of this documentation revision is separate.",
+          "reviewer": "Dot (CareerScope Stage 6.01 documentation reconciliation)",
+          "sha256": "1aea1290d72456c45168ba5999c6cabd42729633015232b07752a4a567e17050"
         }
       ]
     },
@@ -4466,10 +4484,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the Stage 6.01 documentation-only reconciliation against the bounded merged timestamp evidence; no verified-count or release status change.",
-      "evidence": "Current dev 845f9aa5; merged PRs #148 and #152 and their exact hosted PR/dev workflows. Independent review of this documentation revision is separate.",
-      "reviewer": "Dot (CareerScope Stage 6.01 documentation reconciliation)",
-      "sha256": "ad76d06f57486b4b61a5ea4fe43ceaf246b4187fe1e8369b79a3521d13c98082",
+      "observations": "Reviewed the Stage 6.02 documentation-only correction against merged evidence; this does not change any verified or release status.",
+      "evidence": "Current dev 550affc8; exact merged PRs #147, #150, and #161 and their successful post-merge workflows. #85 is cited separately as browser-harness context. Independent review of this documentation revision is separate.",
+      "reviewer": "Dot (CareerScope Stage 6.02 documentation reconciliation)",
+      "sha256": "5136b7f7d43bc0bccf53d6dc28950ecc20c8cdf49d6b18ea2840430f2f1469bf",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
@@ -4758,6 +4776,12 @@
           "evidence": "PR #89 exact head 0d85c572 and hosted run 48501572436; dev d4ba4e4 and verified push run 48508082660. This file-level review covers documentation changes only.",
           "reviewer": "Dot (CareerScope Stage 4.09 evidence closeout)",
           "sha256": "3ba52e12861e90d8ef34a12ae5f0ff9e582cae786599545f7daad0481469f589"
+        },
+        {
+          "observations": "Reviewed the Stage 6.01 documentation-only reconciliation against the bounded merged timestamp evidence; no verified-count or release status change.",
+          "evidence": "Current dev 845f9aa5; merged PRs #148 and #152 and their exact hosted PR/dev workflows. Independent review of this documentation revision is separate.",
+          "reviewer": "Dot (CareerScope Stage 6.01 documentation reconciliation)",
+          "sha256": "ad76d06f57486b4b61a5ea4fe43ceaf246b4187fe1e8369b79a3521d13c98082"
         }
       ]
     },

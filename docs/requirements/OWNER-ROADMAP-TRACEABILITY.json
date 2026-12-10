@@ -1467,11 +1467,20 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Repost tracking",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/database.ts",
+        "scripts/jobs/backfill-job-sightings.ts",
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md",
+        "docs/TEST-MATRIX.md"
+      ],
+      "tests": [
+        "packages/core/src/market.integration.test.ts",
+        "scripts/jobs/backfill-job-sightings.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Merged isolated PostgreSQL and backfill regressions cover distinct saved runs and monotonic provider-claimed dates. Representative behavior on authorized providers and owner acceptance remain unverified; date changes do not prove an employer actually reposted a role.",
       "scopeDisposition": "in-scope"
     },
     {
