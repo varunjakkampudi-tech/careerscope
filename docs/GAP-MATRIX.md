@@ -4,6 +4,8 @@
 
 - **First-seen/last-seen timestamps (6.01), partial:** merged PostgreSQL regressions prove that first-seen is retained, later observations advance last-seen without changing first-seen, and an out-of-order observation cannot move last-seen backward. The authenticated market API returns the stored values for the synthetic first and repeat runs. These are collection observation times, not provider posting dates. Owner acceptance, representative behavior on authorized providers, and any historical reconstruction are unverified.
 
+- **Repost tracking (6.02), partial:** isolated PostgreSQL and rebuild regressions show that one owner-scoped posting contributes at most one sighting per saved search run. Only a strictly newer non-null provider-claimed posting date adds a repost; stale, equal, and missing dates do not advance or erase the retained maximum. This is a bounded signal about provider claims, not proof that an employer reposted a role. Representative authorized-provider validation and owner acceptance remain open.
+
 - **Expired/broken application links (6.06):** provider-declared Himalayas expiry dates are honored by excluding expired postings. Existing URL normalization and collection validation reject unsafe or malformed destinations, but do not prove application-link availability. No generic link probe or candidate-facing availability status is implemented; source-authorized targets, SSRF-safe probing, and acceptance criteria remain open. Provider permissions remain disabled.
 
 ## Stage 05: multi-provider job discovery
