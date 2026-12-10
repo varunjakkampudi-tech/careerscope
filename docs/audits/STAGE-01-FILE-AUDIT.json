@@ -2541,10 +2541,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "A synthetic ATS detail supplies an invalid source URL; the original listing survives and the source reports a partial failure.",
-      "evidence": "Windows regression reproduced loss of the original listing before the fix, then passed alongside existing deadline/cancellation and malformed listing coverage. Hosted CI pending.",
-      "reviewer": "Dot (CareerScope listing fallback diff review)",
-      "sha256": "78683b30ea10f0afb92e127b7e2a6ebea0b2fe5552267f6181b8e8a5cc1bde80",
+      "observations": "A synthetic malformed listing is skipped, and a later valid row from the same provider survives. An invalid-response outcome remains visible.",
+      "evidence": "Test-only carry-forward of the worker seam from PR #88. Existing merged source validation remains unchanged; no real provider or checklist acceptance is claimed.",
+      "reviewer": "Dot (collector regression audit)",
+      "sha256": "e4e921141aa24a9405218e72635d5d4da1e7a8bb1b74bfe261ada9aeba3eb114",
       "history": [
         {
           "observations": "A deterministic source deadline after one accepted and one malformed listing verifies the final partial outcome and retained listing.",
@@ -2557,6 +2557,12 @@
           "evidence": "Prior dev audit: Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.\n\nStage 04 PR #72 audit history: Focused review of the current item 4.05 change and its tests; local Node 24 domain suite, build, typecheck, traceability and formatting passed. Hosted exact-head CI failed the file-audit gate because these hashes were stale; this refresh corrects hashes only and does not close item 4.05. Independent review remains pending.\nCurrent item 4.05 follow-up: local domain tests passed (923 tests across 33 files); typecheck passed including 97 canonical test files; traceability passed for 328 items across 22 stages. Exact-head hosted CI and independent review remain pending.\nCurrent item 4.05 follow-up: local domain suite passed (923 tests across 33 files), typecheck passed (97 canonical test files), and roadmap traceability passed (328 items across 22 stages). Exact-head hosted CI and independent review remain pending.\nLocal validation on current worktree: 934 domain tests passed across 33 files; typecheck including 97 canonical test files, format, lint (zero errors), and 328-item/22-stage traceability passed. Stage 01 manifest hash refreshed for the reviewed bytes. Exact-head hosted CI and independent review pending; this does not close item 4.05.",
           "reviewer": "Codex (Stage 01 item 1.01)",
           "sha256": "bb3814671498c171107cf6d0662758d1ed4396f2e155eff745566e6b528aa286"
+        },
+        {
+          "observations": "A synthetic ATS detail supplies an invalid source URL; the original listing survives and the source reports a partial failure.",
+          "evidence": "Windows regression reproduced loss of the original listing before the fix, then passed alongside existing deadline/cancellation and malformed listing coverage. Hosted CI pending.",
+          "reviewer": "Dot (CareerScope listing fallback diff review)",
+          "sha256": "78683b30ea10f0afb92e127b7e2a6ebea0b2fe5552267f6181b8e8a5cc1bde80"
         }
       ]
     },

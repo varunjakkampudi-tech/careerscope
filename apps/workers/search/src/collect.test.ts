@@ -1251,3 +1251,39 @@ test('an invalid detail response retains the valid original listing', async () =
   assert.equal(result.outcomes[0]!.errorCode, 'source_failed');
   assert.equal(result.status, 'partial');
 });
+
+test('a malformed listing source does not discard a following valid row from the same provider', async () => {
+  const fixture = {
+    source: 'remoteok' as const,
+    title: 'React Engineer',
+    companyName: 'Synthetic',
+    location: 'Remote',
+    description: 'Validated fixture',
+    hasFullDescription: true,
+  };
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search() {
+      yield {
+        ...fixture,
+        sourceJobId: 'bad-listing',
+        sourceUrl: 'not-a-listing-url',
+        applyUrl: 'https://example.test/apply/bad-listing',
+      };
+      yield {
+        ...fixture,
+        sourceJobId: 'valid-listing',
+        sourceUrl: 'https://remoteok.com/remote-jobs/valid-listing',
+        applyUrl: 'https://example.test/apply/valid-listing',
+      };
+    },
+  };
+
+  const result = await collect(request, signal, provider);
+  assert.deepEqual(
+    result.jobs.map(({ sourceJobId }) => sourceJobId),
+    ['valid-listing'],
+  );
+  assert.equal(result.outcomes[0]?.accepted, 1);
+  assert.equal(result.outcomes[0]?.errorCode, 'invalid_response');
+});
