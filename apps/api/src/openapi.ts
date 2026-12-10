@@ -7,7 +7,7 @@ import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import type { FastifyInstance, FastifySchema } from 'fastify';
 import { leadStatusSchema, maximumResumeBytes, sessionCookie } from '@careerscope/core';
-import { jobFeedbackReasons } from '@careerscope/shared';
+import { jobFeedbackReasons, resumeImportFieldSchema } from '@careerscope/shared';
 import { profilePhotoContentTypes } from './profile-photo.js';
 
 /** JSON Schema fragment. The builders below (`text`, `integer`, `array`, `object`, `nullable`) produce these. */
@@ -86,7 +86,7 @@ const error = errorEnvelopeSchema;
 const stringList = (maxItems: number, minItems = 0) =>
   array(text({ minLength: 1 }), { minItems, maxItems });
 const link = text({ description: 'Empty or an HTTPS URL without credentials.', default: '' });
-const profile = object({
+const profileFields = {
   candidate: object(
     {
       fullName: text({ minLength: 1, maxLength: 120 }),
@@ -138,12 +138,32 @@ const profile = object({
         description: 'Private candidate preference; not included in matching inputs.',
       },
       willingToRelocate: { ...bool, default: true },
-      yearsOfExperience: { type: 'number', nullable: true, minimum: 0, maximum: 60, default: null },
+      yearsOfExperience: {
+        type: 'number',
+        nullable: true,
+        minimum: 0,
+        maximum: 60,
+        default: null,
+      },
     },
     [],
   ),
   accessibility: object({ reducedMotion: { ...bool, default: false } }, []),
-});
+  resumeId: nullable({
+    ...uuid,
+    default: null,
+    description:
+      'Owner-scoped parsed resume selected for this import. A non-null resumeId requires at least one resumeImportFields value.',
+  }),
+  resumeImportFields: array(text({ enum: resumeImportFieldSchema.options }), {
+    maxItems: resumeImportFieldSchema.options.length,
+    uniqueItems: true,
+    default: [],
+    description:
+      'Fields accepted from that resume. A nonempty list requires a non-null resumeId. With no import, omit both fields or use null and an empty list.',
+  }),
+};
+const profile = object(profileFields, ['candidate', 'preferences', 'application', 'accessibility']);
 const profileRecord = object({
   revision: integer({ minimum: 0 }),
   profile: nullable(profile),

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Database } from '@careerscope/core';
-import { apiErrorSchema } from '@careerscope/shared';
+import { apiErrorSchema, resumeImportFieldSchema } from '@careerscope/shared';
 import { errorEnvelope } from './errors.js';
 import { createApp } from './app.js';
 
@@ -613,4 +613,67 @@ test('the shared API error schema matches the envelope the API writes', () => {
   const withDetails = errorEnvelope(400, 'request-2', { details: { issues: [{ path: 'email' }] } });
   assert.equal(apiErrorSchema.parse(withDetails).requestId, 'request-2');
   assert.throws(() => apiErrorSchema.parse({ error: { code: 'X', message: 'y' } }));
+});
+
+test('OpenAPI documents optional resume import provenance for profile reads and saves', async () => {
+  const app = await createApp(database, origin, async () => true);
+  try {
+    await app.ready();
+    type Schema = {
+      required?: string[];
+      properties?: Record<string, Schema>;
+    };
+    type Payload = { content?: Record<string, { schema?: Schema }> };
+    type Operation = { requestBody?: Payload; responses: Record<string, Payload> };
+    const document = app.swagger() as unknown as {
+      paths: Record<string, Record<string, Operation>>;
+    };
+    const path = document.paths['/api/profile'];
+    assert.ok(path?.get);
+    assert.ok(path.put);
+    const payloads = [path.put.requestBody, path.get.responses['200'], path.put.responses['200']];
+    for (const payload of payloads) {
+      const profile = payload?.content?.['application/json']?.schema?.properties?.profile;
+      assert.ok(profile);
+      assert.ok(!profile.required?.includes('resumeId'));
+      assert.ok(!profile.required?.includes('resumeImportFields'));
+      const resumeId = profile.properties?.resumeId as
+        | {
+            type?: string;
+            format?: string;
+            nullable?: boolean;
+            default?: unknown;
+            description?: string;
+          }
+        | undefined;
+      assert.ok(resumeId);
+      assert.equal(resumeId.type, 'string');
+      assert.equal(resumeId.format, 'uuid');
+      assert.equal(resumeId.nullable, true);
+      assert.equal(resumeId.default, null);
+      assert.match(
+        resumeId.description ?? '',
+        /non-null resumeId requires at least one resumeImportFields value/,
+      );
+      const fields = profile.properties?.resumeImportFields as
+        | {
+            type?: string;
+            items?: { enum?: string[] };
+            maxItems?: number;
+            uniqueItems?: boolean;
+            description?: string;
+            default?: unknown;
+          }
+        | undefined;
+      assert.ok(fields);
+      assert.equal(fields.type, 'array');
+      assert.deepEqual(fields.items?.enum, resumeImportFieldSchema.options);
+      assert.equal(fields.maxItems, 12);
+      assert.equal(fields.uniqueItems, true);
+      assert.deepEqual(fields.default, []);
+      assert.match(fields.description ?? '', /nonempty list requires a non-null resumeId/);
+    }
+  } finally {
+    await app.close();
+  }
 });

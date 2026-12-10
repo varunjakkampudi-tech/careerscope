@@ -393,10 +393,24 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed complete test file. Exercises content-type and JSON parse errors; validation, auth, origin, CSRF, not-found, payload, rate-limit, dependency, and internal errors; private-data redaction; method/timeout mapping; health limits; OpenAPI and API-SURFACE route coverage; invalid request bodies across routes; the shared error schema; and generated profile-photo success/error media types with bodyless 204 responses. No source finding identified.",
-      "evidence": "Complete tracked file reviewed, including generated profile-photo OpenAPI assertions, on codex/stage03-item-313-profile-picture; SHA-256 records current bytes. Prior review SHA-256: 3942917322b1e94b6c040b2f72bce5a122ba294bfb9079136d0fcb07e7f33318. Reviewed the focused December security dependency change and associated coverage.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "969c661f642dd3bd1fc0cb292fcf8589a99f1240ad0cb6f3b8f9a2f956360908"
+      "observations": "Asserted the published pairing rule for request and response provenance. Existing core validation and generated API contract tests passed together.",
+      "evidence": "PR #139 draft contract correction. All 32 targeted Windows tests passed; independent review of the corrected revision is pending.",
+      "reviewer": "Dot (Stage 4.08 provenance documentation correction)",
+      "sha256": "5d265ec2687e868ae5055e4067b0f7bdfdc977f0c8de0d5c5e78bc5f5bc2fba3",
+      "history": [
+        {
+          "observations": "Reviewed complete test file. Exercises content-type and JSON parse errors; validation, auth, origin, CSRF, not-found, payload, rate-limit, dependency, and internal errors; private-data redaction; method/timeout mapping; health limits; OpenAPI and API-SURFACE route coverage; invalid request bodies across routes; the shared error schema; and generated profile-photo success/error media types with bodyless 204 responses. No source finding identified.",
+          "evidence": "Complete tracked file reviewed, including generated profile-photo OpenAPI assertions, on codex/stage03-item-313-profile-picture; SHA-256 records current bytes. Prior review SHA-256: 3942917322b1e94b6c040b2f72bce5a122ba294bfb9079136d0fcb07e7f33318. Reviewed the focused December security dependency change and associated coverage.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "969c661f642dd3bd1fc0cb292fcf8589a99f1240ad0cb6f3b8f9a2f956360908"
+        },
+        {
+          "observations": "Reviewed the generated profile OpenAPI regression on integration dev: optional resume import fields, UUID, unique field enum, and documented defaults on reads and saves. All 16 Windows API error/contract tests passed.",
+          "evidence": "Draft PR #139 refreshed on exact integration dev b2c815f; content hash records scoped reviewed bytes; independent exact review pending.",
+          "reviewer": "Dot (Stage 4.08 contract refresh self-review)",
+          "sha256": "b3bd46837b3edec0d0d6ef2eeee8c9975ae47adc6b1ab94e9c47d4a9451d2587"
+        }
+      ]
     },
     {
       "path": "apps/api/src/errors.ts",
@@ -515,10 +529,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Document an optional nonnegative count while preserving the required timestamps and old response compatibility.",
-      "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
-      "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
-      "sha256": "ca44fb182f642ec3442742496d542e68d58b6f5095655c10ea96c682ee77c232",
+      "observations": "Documented the existing bidirectional provenance pairing rule in the generated profile API contract without changing runtime validation.",
+      "evidence": "PR #139 draft contract correction. All 32 targeted Windows tests passed; independent review of the corrected revision is pending.",
+      "reviewer": "Dot (Stage 4.08 provenance documentation correction)",
+      "sha256": "afddc844b49a22f64f423766824102ec2c83d09aa8e22987fd8e196abaa61121",
       "history": [
         {
           "observations": "The additive nullable observation shape documents timestamps separately from employer posting dates.",
@@ -531,6 +545,18 @@
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
           "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
           "sha256": "214ffecd324c7f6ef0c95bd73118fe978281575bbe70d8a9abe90335183a30b8"
+        },
+        {
+          "observations": "Document an optional nonnegative count while preserving the required timestamps and old response compatibility.",
+          "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
+          "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
+          "sha256": "ca44fb182f642ec3442742496d542e68d58b6f5095655c10ea96c682ee77c232"
+        },
+        {
+          "observations": "Reviewed the existing Stage 4.08 OpenAPI draft against integration dev. Documents optional resume import identifier and distinct shared field names in profile reads and saves; no route, access, or storage behavior changed.",
+          "evidence": "Draft PR #139 refreshed on exact integration dev b2c815f; content hash records scoped reviewed bytes; independent exact review pending.",
+          "reviewer": "Dot (Stage 4.08 contract refresh self-review)",
+          "sha256": "38304939f6678a60543e07d6613699d48ea2fc2015995c6afc772bc494e86e59"
         }
       ]
     },
