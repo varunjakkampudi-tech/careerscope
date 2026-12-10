@@ -1715,6 +1715,52 @@ export async function createApp(
       const result = await uploads.result(request.ownerId!, id);
       return { id, status: result?.status ?? upload.status, result };
     });
+    resumes.get('/api/resumes/:id/file', async (request, reply) => {
+      const storage = options.resumeStorage;
+      if (!storage) throw new HttpError(503, 'Resume uploads unavailable');
+      const ownerId = request.ownerId!;
+      if (!(await consumeRateLimit(request, `resume-file:${ownerId}`, 30, 60)))
+        throw new HttpError(429, 'Too many requests');
+      const { id } = identifier.parse(request.params);
+      const upload = await uploads.get(ownerId, id);
+      const extension =
+        upload?.contentType === 'application/pdf'
+          ? 'pdf'
+          : upload?.contentType ===
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            ? 'docx'
+            : null;
+
+      // Ineligible records share the same response, before reading private storage.
+      if (
+        !upload ||
+        !extension ||
+        upload.status !== 'queued' ||
+        upload.bucket !== storage.bucket ||
+        !upload.objectVersion ||
+        (await uploads.result(ownerId, id))?.status !== 'parsed'
+      )
+        throw new HttpError(404, 'Resume file not found');
+
+      const body = await storage.get(
+        {
+          ownerId,
+          resumeId: id,
+          sha256: upload.sha256,
+          bytes: upload.bytes,
+          contentType: upload.contentType,
+        },
+        upload.objectVersion,
+        AbortSignal.timeout(15_000),
+      );
+      return reply
+        .type(upload.contentType)
+        .header('Content-Length', String(body.byteLength))
+        .header('Content-Disposition', `attachment; filename="resume.${extension}"`)
+        .header('Cache-Control', 'private, no-store')
+        .header('X-Content-Type-Options', 'nosniff')
+        .send(body);
+    });
     resumes.post('/api/resumes/:id/recover', async (request, reply) => {
       if (!coordinator) throw new HttpError(503, 'Resume uploads unavailable');
       if (!(await consumeRateLimit(request, `resume-recover:${request.ownerId!}`, 10, 3600)))

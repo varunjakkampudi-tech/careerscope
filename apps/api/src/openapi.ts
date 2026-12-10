@@ -897,6 +897,19 @@ function contracts(options: {
       }),
       { failures: [400, 404, 429, 503], description: resumeDescription },
     ),
+    'GET /api/resumes/:id/file': operation(
+      'Download the authenticated owner’s original settled resume',
+      text({ format: 'binary' }),
+      {
+        produces: [
+          'application/pdf',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ],
+        failures: [400, 404, 429, 503],
+        description:
+          'Returns a private, no-store PDF or DOCX attachment, not an inline document. Unknown, foreign, pending and rejected records are unavailable.',
+      },
+    ),
     'POST /api/resumes/:id/recover': operation('Reconcile an interrupted upload', upload, {
       failures: [400, 404, 409, 429, 503, 507],
       description: resumeDescription,

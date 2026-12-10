@@ -258,6 +258,7 @@ Preparation is deterministic. External AI elaboration has been removed.
 | GET    | `/api/resumes`             | yes  | no   | —           |
 | POST   | `/api/resumes`             | yes  | yes  | 5 / hour    |
 | GET    | `/api/resumes/:id`         | yes  | no   | —           |
+| GET    | `/api/resumes/:id/file`    | yes  | no   | 30 / minute |
 | POST   | `/api/resumes/:id/recover` | yes  | yes  | 10 / hour   |
 | POST   | `/api/resumes/:id/cancel`  | yes  | yes  | 20 / minute |
 | DELETE | `/api/resumes/:id`         | yes  | yes  | 20 / minute |
@@ -284,6 +285,13 @@ which is true only when the server has the storage cancel capability and the
 status is `uploading` or `cancelling`. The response also carries
 `cancellationEnabled`. The web panel shows the cancel control only when
 `cancellable` is true.
+
+`GET /api/resumes/:id/file` downloads the original PDF or DOCX for a settled,
+successfully parsed upload belonging to the signed-in owner. The response carries
+the validated media type and a fixed filename (`resume.pdf` or `resume.docx`)
+as a private, no-store attachment. Unknown, foreign, pending and rejected
+records return `404` without accessing file storage. This is a download
+endpoint, not an in-app rendering or extracted-text preview.
 
 `POST /api/resumes/:id/cancel` is synchronous and owner-scoped. It moves an
 `uploading` upload to `cancelling`, writes the storage cancellation marker, then

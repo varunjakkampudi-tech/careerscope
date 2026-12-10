@@ -287,10 +287,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior. Stage 4.06 prerequisite: Original download is session-authenticated, owner-scoped, rate-limited and bound to the stored version for each settled and parsed file.",
+      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed.",
       "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "600e500051decee142cc25f59f06d17276ba31c48e5d507cdf1fb341711cc6f5",
+      "sha256": "26500ad0cfb3357ad82c3013c2b1825378c9f72c6a405890b2da197b11205e61",
       "history": [
         {
           "observations": "Add existing owner-and-fingerprint date-advance counter to bounded search observations, with no new data reach.",
@@ -529,10 +529,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Documented the existing bidirectional provenance pairing rule in the generated profile API contract without changing runtime validation.",
-      "evidence": "PR #139 draft contract correction. All 32 targeted Windows tests passed; independent review of the corrected revision is pending.",
+      "observations": "Documented the existing bidirectional provenance pairing rule in the generated profile API contract without changing runtime validation. Stage 4.06 prerequisite: Documented the two binary attachment media types, owner session requirement and standard failures.",
+      "evidence": "PR #139 draft contract correction. All 32 targeted Windows tests passed; independent review of the corrected revision is pending. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed.",
       "reviewer": "Dot (Stage 4.08 provenance documentation correction)",
-      "sha256": "afddc844b49a22f64f423766824102ec2c83d09aa8e22987fd8e196abaa61121",
+      "sha256": "7e0e6e251a32db51bae745f117c42eedf59da5f3160278e2644bc3185c05fad1",
       "history": [
         {
           "observations": "The additive nullable observation shape documents timestamps separately from employer posting dates.",
@@ -627,10 +627,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior. Stage 4.06 prerequisite: Added synthetic PDF/DOCX byte, version, response header and ownership coverage without changing existing provenance tests.",
+      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed.",
       "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "a535d065cc04b47ff17e090ac6eec20e4bd3e939e50f94cdc652a6fc59ab84b2",
+      "sha256": "af91ebdc5dd7812324327e8db53ce366976ed120a94202b9c2a676434d0ad8f0",
       "history": [
         {
           "observations": "Synthetic parsed resume detail remains uncached for its owner, unrelated/unknown IDs and after deletion. Only its owner receives its private synthetic parsed text before deletion.",
@@ -2675,10 +2675,10 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion. Stage 4.06 prerequisite: Documented attachment semantics and the explicit distinction from in-app rendering.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed.",
       "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "cf28669c366aa4300cdd932c0460bac452de841e890c5285ed5e309ac7c87cdd",
+      "sha256": "ca20309705128a6aab1ac031c82bd83dc254c30a84f2450afc819aece0274a6b",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
