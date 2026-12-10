@@ -15,6 +15,26 @@ unknown provider data is shown as unknown rather than guessed.
 - Passwordless test-account selection with opaque server sessions; hosted
   tests require a private password-protected proxy
 
+## Runtime map
+
+```mermaid
+flowchart LR
+  Browser -->|Local pages and API requests| Web["Next.js web"]
+  Web -->|Local API rewrite| API["Fastify API"]
+  Browser -->|Hosted HTTPS| Edge["Caddy"]
+  Edge -->|Pages| Web
+  Edge -->|API requests| API
+  API --> Data["PostgreSQL records and transactional outbox"]
+  Data --> Publisher["Publisher"]
+  Publisher --> Queue["Private Redis queue"]
+  Queue --> Workers["Search and file workers"]
+```
+
+PostgreSQL remains the source of truth. The publisher forwards outbox commands to Redis,
+and workers handle them outside the browser request. See the
+[architecture diagrams](docs/ARCHITECTURE.md) for private storage and provider boundaries,
+and the [outbox contract](docs/architecture/OUTBOX.md) for delivery and retry behavior.
+
 ## Quick start
 
 Requires Node 24 or newer, Docker and npm.
@@ -28,9 +48,10 @@ npm run build
 npm start             # API, publisher, worker, files worker and web
 ```
 
-The web app is served on http://localhost:5280 and the API on port 5390.
-Configure optional provider values only in an approved environment, and never
-commit `.env` or credentials.
+Open [the local web app](http://localhost:5280). The API listens on port 5390;
+the browser uses the web app's same-origin API rewrite. The generated local configuration
+keeps registration and email OTP disabled and selects local test access. It does not
+configure a live provider. Never commit `.env` or credentials.
 
 ## Scripts
 
@@ -51,10 +72,11 @@ commit `.env` or credentials.
 | `npm run db:generate`, `db:migrate`                                           | Generate and apply Drizzle migrations                   |
 | `npm run services`, `services:queue`                                          | Start local Docker dependencies                         |
 
-`npm run check` runs, in order: `eol:check`, `privacy:check`, `format:check`,
-`lint`, `typecheck`, `test:unit`. It deliberately excludes `test:integration`
-(PostgreSQL and Redis; start them with `npm run services` and a sanitized
-`.env`) and the browser suites; CI runs those in the `services` job.
+`npm run check` runs line-ending and privacy checks, the Stage 01 file audit,
+architecture and traceability checks, then formatting, lint, type checks and unit tests.
+The separate service-backed suites require isolated PostgreSQL and Redis.
+The browser suite requires a built, running web app; the
+[CI and local verification guide](docs/operations/CI-CD.md) lists the setup and coverage.
 
 `eol:check` inspects tracked files, so it cannot pass in a repository with no
 commits or nothing staged. Git hooks (husky) are installed by `npm install`:

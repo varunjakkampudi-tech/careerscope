@@ -215,10 +215,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete file. Documents the stack, Node/Docker prerequisites, local setup, script purposes, test-service requirements, repository layout, and documentation entry points. It warns against committing credentials. The deployment section is existing documentation, not an authorization to deploy. No finding.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "6ac7a427ad9169fb533ad0668c7a3fc206296de7f92d9c1c5924a15df3338cb6"
+      "observations": "Reviewed the complete README against local Next.js routing, hosted Caddy routing, the transactional outbox, local setup defaults, package scripts and CI. These are contributor instructions, not release or deployment authorization.",
+      "evidence": "Exact README, linked documentation and command entry points reviewed for the contributor guide change; SHA-256 records the reviewed bytes.",
+      "reviewer": "Dot (README documentation review)",
+      "sha256": "d357552d3dc1ed009a1e23b3cdc403f1d462abf535b4514145a1d87c66c047e5"
     },
     {
       "path": "apps/api/package.json",
