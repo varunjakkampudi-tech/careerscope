@@ -517,7 +517,10 @@ export default function ResumePanel({
                         const uploadedAt = selectedResume
                           ? new Date(selectedResume.createdAt).toLocaleDateString()
                           : detail.data!.id;
-                        const resumeName = `${uploadedAt} · ${detail.data!.id.slice(0, 8)}`;
+                        const versionName = selectedResume
+                          ? `${selectedResume.targetRole ?? 'Resume'} · Version ${selectedResume.versionNumber}`
+                          : 'Resume';
+                        const resumeName = `${versionName} · ${uploadedAt} · ${detail.data!.id.slice(0, 8)}`;
                         onReview(result.parsed.derived, detail.data!.id, resumeName);
                       }}
                     >
