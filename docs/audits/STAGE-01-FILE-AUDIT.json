@@ -287,10 +287,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior. Stage 4.06 prerequisite: Original download is session-authenticated, owner-scoped, rate-limited and bound to the stored version for each settled and parsed file. Download eligibility now reads successful settlement presence only; extracted content remains outside the attachment route.",
+      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
       "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "600e500051decee142cc25f59f06d17276ba31c48e5d507cdf1fb341711cc6f5",
+      "sha256": "fc66a1537b3975b63e2158173968a369e0a7176c26ba6cb935daa623390022a5",
       "history": [
         {
           "observations": "Add existing owner-and-fingerprint date-advance counter to bounded search observations, with no new data reach.",
@@ -529,10 +529,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Documented the existing bidirectional provenance pairing rule in the generated profile API contract without changing runtime validation.",
-      "evidence": "PR #139 draft contract correction. All 32 targeted Windows tests passed; independent review of the corrected revision is pending.",
+      "observations": "Documented the existing bidirectional provenance pairing rule in the generated profile API contract without changing runtime validation. Stage 4.06 prerequisite: Documented the two binary attachment media types, owner session requirement and standard failures.",
+      "evidence": "PR #139 draft contract correction. All 32 targeted Windows tests passed; independent review of the corrected revision is pending. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed.",
       "reviewer": "Dot (Stage 4.08 provenance documentation correction)",
-      "sha256": "afddc844b49a22f64f423766824102ec2c83d09aa8e22987fd8e196abaa61121",
+      "sha256": "7e0e6e251a32db51bae745f117c42eedf59da5f3160278e2644bc3185c05fad1",
       "history": [
         {
           "observations": "The additive nullable observation shape documents timestamps separately from employer posting dates.",
@@ -627,10 +627,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior. Stage 4.06 prerequisite: Added synthetic PDF/DOCX byte, version, response header and ownership coverage without changing existing provenance tests. The signed-in download regression checks the private settlement projection, parameters, other-owner absence, and queued-without-result refusal.",
+      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
       "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "a535d065cc04b47ff17e090ac6eec20e4bd3e939e50f94cdc652a6fc59ab84b2",
+      "sha256": "96f16daed99bc159003ab0662b809670429d3685e09f1aa2a79ed2b5b78ee53b",
       "history": [
         {
           "observations": "Synthetic parsed resume detail remains uncached for its owner, unrelated/unknown IDs and after deletion. Only its owner receives its private synthetic parsed text before deletion.",
@@ -2675,10 +2675,10 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion. Stage 4.06 prerequisite: Documented attachment semantics and the explicit distinction from in-app rendering. Documented that attachment eligibility does not load extracted text or derived profile fields.",
+      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
       "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "cf28669c366aa4300cdd932c0460bac452de841e890c5285ed5e309ac7c87cdd",
+      "sha256": "a16c7f84c3222c6d4831ccb275346e4f443281037088799e6fb54e598842ee73",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -6874,10 +6874,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed transaction-locked persistent allocation, owner and role scope, parsed-anchor eligibility, active-upload exclusion and terminal-version continuation.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
+      "observations": "Reviewed transaction-locked persistent allocation, owner and role scope, parsed-anchor eligibility, active-upload exclusion and terminal-version continuation. Added a parameterized, owner-and-upload-scoped successful-settlement existence check alongside the unchanged full result path.",
+      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
       "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
-      "sha256": "494d37efaba470275e1cba78183c5ab7ef8545b01387c33cc6ca109c1a26ea64"
+      "sha256": "484715c02bf0b4b8c724c083b1423acd445bbfbf504869ee364962d277648e9a"
     },
     {
       "path": "packages/core/src/rollback.test.ts",

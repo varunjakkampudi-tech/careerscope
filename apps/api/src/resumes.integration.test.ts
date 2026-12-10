@@ -86,6 +86,131 @@ const storageStub = (overrides: Partial<NonNullable<Storage>> = {}): NonNullable
 });
 
 test(
+  'settled originals are private version-bound PDF and DOCX attachments',
+  { timeout: 60_000 },
+  async (context) => {
+    await withFixture(async ({ database, uploads, owner, other }) => {
+      const files = [
+        { extension: 'pdf', contentType: 'application/pdf', body: pdf },
+        {
+          extension: 'docx',
+          contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          body: Buffer.from('synthetic DOCX storage fixture'),
+        },
+      ] as const;
+      const stored = new Map<
+        string,
+        { id: string; object: ResumeObject; version: string; body: Buffer }
+      >();
+      const reads: string[] = [];
+      const app = await createApp(database, origin, async () => true, {
+        testAccess: { mode: 'disabled' },
+        resumeStorage: storageStub({
+          get: async (object, version) => {
+            const file = stored.get(object.resumeId);
+            assert.ok(file);
+            assert.deepEqual(object, file.object);
+            assert.equal(version, file.version);
+            reads.push(file.id);
+            return file.body;
+          },
+        }),
+      });
+      try {
+        for (const file of files) {
+          const sha256 = createHash('sha256').update(file.body).digest('hex');
+          const storedMeta = { sha256, bytes: file.body.length, contentType: file.contentType };
+          const record = await uploads.reserve(
+            owner.id,
+            `download-${file.extension}`,
+            bucket,
+            storedMeta,
+          );
+          const version = `fixture-${file.extension}`;
+          await uploads.queueStoredUpload(owner.id, record.id, version);
+          await database.pool.query(
+            `INSERT INTO resume_results (upload_id, owner_id, command_id, status, parsed)
+           SELECT id, owner_id, command_id, 'parsed', $2::jsonb FROM resume_uploads WHERE id = $1`,
+            [
+              record.id,
+              JSON.stringify({
+                format: file.extension,
+                text: 'Synthetic resume file fixture with enough text to pass parser validation.',
+                derived: { techStack: [], yearsOfExperience: null },
+              }),
+            ],
+          );
+          stored.set(record.id, {
+            id: record.id,
+            object: { ownerId: owner.id, resumeId: record.id, ...storedMeta },
+            version,
+            body: file.body,
+          });
+
+          const url = `/api/resumes/${record.id}/file`;
+          const query = context.mock.method(database.pool, 'query');
+          const download = await app
+            .inject({ url, headers: owner.headers })
+            .finally(() => query.mock.restore());
+          const settlementReads = query.mock.calls.filter(
+            ({ arguments: [sql] }) => typeof sql === 'string' && sql.includes('resume_results'),
+          );
+          assert.equal(settlementReads.length, 1);
+          const [sql, parameters] = settlementReads[0]!.arguments;
+          assert.match(
+            String(sql).replace(/\s+/g, ' '),
+            /^SELECT EXISTS \( SELECT 1 FROM resume_results WHERE owner_id = \$1 AND upload_id = \$2 AND status = 'parsed' \) AS settled$/,
+          );
+          assert.deepEqual(parameters, [owner.id, record.id]);
+          assert.equal(await uploads.hasParsedResult(other.id, record.id), false);
+          assert.equal(download.statusCode, 200, download.body);
+          assert.deepEqual(download.rawPayload, file.body);
+          assert.equal(download.headers['content-type'], file.contentType);
+          assert.equal(download.headers['content-length'], String(file.body.length));
+          assert.equal(
+            download.headers['content-disposition'],
+            `attachment; filename="resume.${file.extension}"`,
+          );
+          assert.equal(download.headers['cache-control'], 'private, no-store');
+          assert.equal(download.headers['x-content-type-options'], 'nosniff');
+          const signedOut = await app.inject({ url });
+          assert.equal(signedOut.statusCode, 401);
+          assert.equal(signedOut.headers['content-disposition'], undefined);
+        }
+
+        const pending = await uploads.reserve(owner.id, 'download-pending', bucket, metadata);
+        const queued = await uploads.reserve(owner.id, 'download-queued', bucket, metadata);
+        await uploads.queueStoredUpload(owner.id, queued.id, 'fixture-queued');
+        const rejected = await uploads.reserve(owner.id, 'download-rejected', bucket, metadata);
+        await uploads.queueStoredUpload(owner.id, rejected.id, 'fixture-rejected');
+        await database.pool.query(
+          `INSERT INTO resume_results (upload_id, owner_id, command_id, status, error_code)
+         SELECT id, owner_id, command_id, 'rejected', 'invalid_document' FROM resume_uploads WHERE id = $1`,
+          [rejected.id],
+        );
+        const firstId = reads[0];
+        const unavailable = [
+          { id: firstId, headers: other.headers },
+          { id: randomUUID(), headers: owner.headers },
+          { id: pending.id, headers: owner.headers },
+          { id: queued.id, headers: owner.headers },
+          { id: rejected.id, headers: owner.headers },
+        ];
+        for (const { id, headers } of unavailable) {
+          const response = await app.inject({ url: `/api/resumes/${id}/file`, headers });
+          assert.equal(response.statusCode, 404);
+          assert.equal(response.headers['content-disposition'], undefined);
+          assert.equal(response.json().message, 'Resume file not found');
+        }
+        assert.deepEqual(reads, [...stored.keys()]);
+      } finally {
+        await app.close();
+      }
+    });
+  },
+);
+
+test(
   'profile import provenance is owner-scoped, requires a parsed resume, and persists accepted fields',
   { timeout: 60_000 },
   async () => {
