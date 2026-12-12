@@ -540,13 +540,13 @@
         }
       ],
       "observations": [
-        "The search-list OpenAPI response matches the route’s nullable outcome field and shares the detail-route outcome shape."
+        "The additive durationMs property remains optional, nullable and bounded. Its description explicitly states that permission-pending outcomes must omit timing or use null; the OpenAPI structure is unchanged from the reader candidate."
       ],
       "evidence": [
-        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+        "Focused local contract review and 17 passing parser/client tests; the new regression fails without the web refinement. Hosted checks and rollout are separate."
       ],
-      "reviewer": "Dot (CareerScope source outcome history self-review)",
-      "sha256": "0879835993c8434a6043ed639d0f4b69eca4d409c70a8647e5d831a5b2382113",
+      "reviewer": "Dot (CareerScope timing contract parity scoped review)",
+      "sha256": "37a6df7931fcea668c0d178694e88f60560461115cc0758ccb5e935a18ec8f0c",
       "history": [
         {
           "observations": "The additive nullable observation shape documents timestamps separately from employer posting dates.",
@@ -577,6 +577,26 @@
           "evidence": "PR #139 draft contract correction. All 32 targeted Windows tests passed; independent review of the corrected revision is pending. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed.",
           "reviewer": "Dot (Stage 4.08 provenance documentation correction)",
           "sha256": "7e0e6e251a32db51bae745f117c42eedf59da5f3160278e2644bc3185c05fad1"
+        },
+        {
+          "observations": [
+            "The search-list OpenAPI response matches the route’s nullable outcome field and shares the detail-route outcome shape."
+          ],
+          "evidence": [
+            "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+          ],
+          "reviewer": "Dot (CareerScope source outcome history self-review)",
+          "sha256": "0879835993c8434a6043ed639d0f4b69eca4d409c70a8647e5d831a5b2382113"
+        },
+        {
+          "observations": [
+            "The shared search outcome contract declares optional, nullable, bounded integer collection timing without requiring it for legacy records."
+          ],
+          "evidence": [
+            "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
+          ],
+          "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
+          "sha256": "86c0dadf8a1416e477cb3ef946f065f841bba343a98e796c5fe1c75b7afffc15"
         }
       ]
     },
@@ -1370,13 +1390,13 @@
       "concerns": [],
       "findings": [],
       "observations": [
-        "The search history shows bounded historical source evidence as a labelled section rather than live provider availability."
+        "The owner history shows elapsed time only when the latest observation has one, preserving measured zero and rendering the locale-specific unit."
       ],
       "evidence": [
-        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+        "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
       ],
-      "reviewer": "Dot (CareerScope source outcome history self-review)",
-      "sha256": "6d145cb0b7fed3e9d60e2cecd759df6fb572a1d69dad4ba9a1a40e55107d40bb",
+      "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
+      "sha256": "6be93f6eac818a64796d99ce05a8aee142bc9dd7d5f613a8c569298d2a050ea1",
       "history": [
         {
           "observations": "The owned search card displays localized observation dates distinct from posting dates, with datetime markup only when data exists.",
@@ -1453,6 +1473,16 @@
           "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
           "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
           "sha256": "d97a3fc9944c797d6abdfd74c59bce779b95fbc8ea4649b9e8285a418ce67853"
+        },
+        {
+          "observations": [
+            "The search history shows bounded historical source evidence as a labelled section rather than live provider availability."
+          ],
+          "evidence": [
+            "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+          ],
+          "reviewer": "Dot (CareerScope source outcome history self-review)",
+          "sha256": "6d145cb0b7fed3e9d60e2cecd759df6fb572a1d69dad4ba9a1a40e55107d40bb"
         }
       ]
     },
@@ -1966,13 +1996,13 @@
       "concerns": [],
       "findings": [],
       "observations": [
-        "The web contract shares the per-source outcome shape, preserving compatibility with older history responses that omit it."
+        "The shared run-list and detail parser rejects numeric timing when source permission is pending, matching the server refinement. Missing or null timing remains readable and ordinary numeric values retain the existing bounds."
       ],
       "evidence": [
-        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+        "Focused local contract review and 17 passing parser/client tests; the new regression fails without the web refinement. Hosted checks and rollout are separate."
       ],
-      "reviewer": "Dot (CareerScope source outcome history self-review)",
-      "sha256": "adec8c1df844b132a236d802f67db105876c6b30543456d9626dd012a19ec2f2",
+      "reviewer": "Dot (CareerScope timing contract parity scoped review)",
+      "sha256": "cd0222b6394bde811495d8cf1318df98d83ebda4ba84da721a2e712bdd4fcdce",
       "history": [
         {
           "observations": "Accept optional count for existing payloads and require a nonnegative integer when supplied.",
@@ -2015,6 +2045,26 @@
           "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
           "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
           "sha256": "d55234462fe07891475008300027af0d35c699ed407a2909b099242a586a5bf8"
+        },
+        {
+          "observations": [
+            "The web contract shares the per-source outcome shape, preserving compatibility with older history responses that omit it."
+          ],
+          "evidence": [
+            "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+          ],
+          "reviewer": "Dot (CareerScope source outcome history self-review)",
+          "sha256": "adec8c1df844b132a236d802f67db105876c6b30543456d9626dd012a19ec2f2"
+        },
+        {
+          "observations": [
+            "The web parser preserves absent and nullable duration fields and bounds timed values to the same integer range as the API."
+          ],
+          "evidence": [
+            "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
+          ],
+          "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
+          "sha256": "a455be019638bb11dd11ada9720c2ae6eac4e0b7ecb63c94a2a0db49cf0f0e4e"
         }
       ]
     },
@@ -2026,13 +2076,13 @@
       "concerns": [],
       "findings": [],
       "observations": [
-        "The client history test proves status and permission grouping, latest observation and omission of missing records."
+        "A focused list/detail test covers pending permission with absent/null timing and rejects numeric zero. The ordinary-outcome test separately verifies negative, fractional and over-limit timing is rejected."
       ],
       "evidence": [
-        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+        "Focused local contract review and 17 passing parser/client tests; the new regression fails without the web refinement. Hosted checks and rollout are separate."
       ],
-      "reviewer": "Dot (CareerScope source outcome history self-review)",
-      "sha256": "35dc173e9a80c00f41a2336a947ab14409e1962e2e27ef797d7bbb627ed72251",
+      "reviewer": "Dot (CareerScope timing contract parity scoped review)",
+      "sha256": "9f20bfc65d5994e226bfe698dabf143981755b9cfe20e470d1e9de5b7badc716",
       "history": [
         {
           "observations": "Read the complete API client test suite. It exercises supported and malformed conflicts, safe fixed messages, retry eligibility, 404 handling, OTP outages, one-time and concurrent session refresh, unread response cancellation, schema rejection and both session branches. Fetch/window globals are restored in test cleanup.\nDec 7 recovery sign-in refresh: Mocked recovery verification 401 asserts approved invalid-code message and zero refresh/expiry handling, restoring fetch and window globals.",
@@ -2045,6 +2095,26 @@
           "evidence": "Windows red control reproduced a key collision on role edits; 15 browser API unit tests passed after correction. Hosted exact CI pending.",
           "reviewer": "Dot (CareerScope resume retry intent diff review)",
           "sha256": "eabde77285cf337cd4b95dfa11daf1b0c49f26ae96232178106723566f34e3da"
+        },
+        {
+          "observations": [
+            "The client history test proves status and permission grouping, latest observation and omission of missing records."
+          ],
+          "evidence": [
+            "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+          ],
+          "reviewer": "Dot (CareerScope source outcome history self-review)",
+          "sha256": "35dc173e9a80c00f41a2336a947ab14409e1962e2e27ef797d7bbb627ed72251"
+        },
+        {
+          "observations": [
+            "Stored history fixture preserves measured zero, excludes invalid timing, and never substitutes an older measurement for its latest unmeasured result."
+          ],
+          "evidence": [
+            "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
+          ],
+          "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
+          "sha256": "6b364c4c27d483e2980dc5ad7e3363f19e6a3d149fd146fcd6cb6b181a9eec79"
         }
       ]
     },
@@ -2167,14 +2237,12 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": [
-        "The source outcome section provides English, Telugu and Hindi interface messages."
-      ],
+      "observations": ["The elapsed-time label is present in English, Telugu and Hindi."],
       "evidence": [
-        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+        "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
       ],
-      "reviewer": "Dot (CareerScope source outcome history self-review)",
-      "sha256": "d20178294c14e7a3547a4d2d16729d24bb757cd03182225c43d987b36ee072f8",
+      "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
+      "sha256": "5f9f3f31b473bb38a548c4e6a6425a8fcd2b7f6be3563d69d6e57cca94dea800",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -2253,6 +2321,16 @@
           "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
           "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
           "sha256": "005f327675d36cb18a0550342689a2318c2e289373bf6f1a2d3ac006caec908a"
+        },
+        {
+          "observations": [
+            "The source outcome section provides English, Telugu and Hindi interface messages."
+          ],
+          "evidence": [
+            "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+          ],
+          "reviewer": "Dot (CareerScope source outcome history self-review)",
+          "sha256": "d20178294c14e7a3547a4d2d16729d24bb757cd03182225c43d987b36ee072f8"
         }
       ]
     },
@@ -2508,13 +2586,25 @@
       "concerns": [],
       "findings": [],
       "observations": [
-        "The source outcome aggregator separates missing records from observations and counts only already-visible, ordered history data."
+        "Only the latest recorded source observation supplies its own duration; missing and null are intentionally the same."
       ],
       "evidence": [
-        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+        "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
       ],
-      "reviewer": "Dot (CareerScope source outcome history self-review)",
-      "sha256": "3d5db5b318737fca3a724e41b365f13faa6f8ea1858ad12e56d3002bb54c2012"
+      "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
+      "sha256": "312e53922d45c8ccd4272ba934766ccdda6f50c841ee8a9244f3e9d3ca059b49",
+      "history": [
+        {
+          "observations": [
+            "The source outcome aggregator separates missing records from observations and counts only already-visible, ordered history data."
+          ],
+          "evidence": [
+            "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+          ],
+          "reviewer": "Dot (CareerScope source outcome history self-review)",
+          "sha256": "3d5db5b318737fca3a724e41b365f13faa6f8ea1858ad12e56d3002bb54c2012"
+        }
+      ]
     },
     {
       "path": "apps/web/src/lib/theme.ts",
@@ -2774,13 +2864,13 @@
         }
       ],
       "observations": [
-        "The search history documentation explains the owner boundary, bounded history and missing-outcome response."
+        "Document compatibility and API-reader-first rollout without asserting that collection currently writes timings."
       ],
       "evidence": [
-        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+        "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
       ],
-      "reviewer": "Dot (CareerScope source outcome history self-review)",
-      "sha256": "c386e167ab0e25f598f272a6a69b872fbed0253722c548ad40d4593cdb77fb4d",
+      "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
+      "sha256": "836c10fddf89a4256968e757f18b0326fde6f1422176a576101eeb40fcc65cf4",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -2825,6 +2915,16 @@
           "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
           "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
           "sha256": "a16c7f84c3222c6d4831ccb275346e4f443281037088799e6fb54e598842ee73"
+        },
+        {
+          "observations": [
+            "The search history documentation explains the owner boundary, bounded history and missing-outcome response."
+          ],
+          "evidence": [
+            "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+          ],
+          "reviewer": "Dot (CareerScope source outcome history self-review)",
+          "sha256": "c386e167ab0e25f598f272a6a69b872fbed0253722c548ad40d4593cdb77fb4d"
         }
       ]
     },
@@ -6590,10 +6690,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (102 lines). Checked: strict collected-job schema; HTTPS-only public links without embedded credentials; match breakdown validated and strict; per-source outcome refinements tie failed to an error code and empty to zero accepted jobs; at most six sources with no repeats; collection status rule. No finding.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "26044b3168e00eff840fd500e61081bf0951107b987373542526e09316e8bcce"
+      "observations": [
+        "Bound optional duration in the strict outcome schema; deny any numeric elapsed time for permission-blocked outcomes."
+      ],
+      "evidence": [
+        "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
+      ],
+      "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
+      "sha256": "2a809087a97c1d8e6212a376bcbb5b7b73c77d016f762685495ac51098122166",
+      "history": [
+        {
+          "observations": "Read in full (102 lines). Checked: strict collected-job schema; HTTPS-only public links without embedded credentials; match breakdown validated and strict; per-source outcome refinements tie failed to an error code and empty to zero accepted jobs; at most six sources with no repeats; collection status rule. No finding.",
+          "evidence": "",
+          "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
+          "sha256": "26044b3168e00eff840fd500e61081bf0951107b987373542526e09316e8bcce"
+        }
+      ]
     },
     {
       "path": "packages/core/src/leads.test.ts",
@@ -9730,13 +9842,13 @@
         }
       ],
       "observations": [
-        "The existing browser scenario now checks labelled historical-source context and permission-pending status."
+        "An owned history fixture distinguishes an explicitly recorded zero from an unmeasured permission-blocked result, with no changes to settling or CI gates."
       ],
       "evidence": [
-        "Dec 12 scoped browser assertion code review; hosted execution required separately."
+        "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
       ],
-      "reviewer": "Dot (CareerScope source outcome history self-review)",
-      "sha256": "15c5b58ab1c5c88c563eb7e60c2a6f00c75f3307d86069e645588379ac08637f",
+      "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
+      "sha256": "850cae348499fb151af368575b8ad203f17991e03098c064357622767ff451e5",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -10066,6 +10178,16 @@
           "evidence": "Scoped local candidate; isolated Firefox keyboard attachment smoke passed. Exact hosted browser acceptance and independent review remain required.",
           "reviewer": "Dot (Stage 4.06 attachment action)",
           "sha256": "bbd981619510d83baa03f6f56be83649baaf3187ce4d0b5aae24779d462dfc91"
+        },
+        {
+          "observations": [
+            "The existing browser scenario now checks labelled historical-source context and permission-pending status."
+          ],
+          "evidence": [
+            "Dec 12 scoped browser assertion code review; hosted execution required separately."
+          ],
+          "reviewer": "Dot (CareerScope source outcome history self-review)",
+          "sha256": "15c5b58ab1c5c88c563eb7e60c2a6f00c75f3307d86069e645588379ac08637f"
         }
       ]
     },
@@ -10257,13 +10379,13 @@
       "concerns": [],
       "findings": [],
       "observations": [
-        "The PostgreSQL-backed Fastify test checks newest-first rows, nullable outcomes, and distinct owner sessions."
+        "Cover legacy and timed rows, invalid and permission-blocked timings, and isolation on list, detail and export routes using synthetic local PostgreSQL."
       ],
       "evidence": [
-        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+        "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
       ],
-      "reviewer": "Dot (CareerScope source outcome history self-review)",
-      "sha256": "6da690c268e46c76195d0061b97600938e9a1c9956b557301a9756158d797f9c",
+      "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
+      "sha256": "cbff57f3c113c2a6a6fb70717932abb69da61f3c4d6bfb63948b57d786e9f477",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",
@@ -10276,6 +10398,16 @@
           "evidence": "Windows Node 24 and isolated PostgreSQL 17.6: the focused HTTP timestamp test passed with both authenticated reads returning 200 and exact stored values. Full hosted checks pending.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.",
           "reviewer": "Dot (CareerScope market timestamp contract review)",
           "sha256": "106a11b391d82c6a38d3c4db61c2e2eef16bc5f2a7b471f2e8856bd77fcee0b0"
+        },
+        {
+          "observations": [
+            "The PostgreSQL-backed Fastify test checks newest-first rows, nullable outcomes, and distinct owner sessions."
+          ],
+          "evidence": [
+            "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+          ],
+          "reviewer": "Dot (CareerScope source outcome history self-review)",
+          "sha256": "6da690c268e46c76195d0061b97600938e9a1c9956b557301a9756158d797f9c"
         }
       ]
     },

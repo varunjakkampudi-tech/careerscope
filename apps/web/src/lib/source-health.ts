@@ -16,6 +16,7 @@ export interface SourceHealthSummary {
   latestStatus: SearchSourceOutcome['status'];
   latestErrorCode: SearchSourceOutcome['errorCode'];
   latestRunAt: string;
+  latestDurationMs: number | null;
 }
 
 /** Summarize only owner-visible source outcomes, ordered newest source observation first. */
@@ -39,6 +40,7 @@ export function summarizeRecentSourceHealth(
           latestStatus: outcome.status,
           latestErrorCode: outcome.errorCode,
           latestRunAt: run.createdAt,
+          latestDurationMs: outcome.durationMs ?? null,
         };
         summaries.set(outcome.source, summary);
       }
