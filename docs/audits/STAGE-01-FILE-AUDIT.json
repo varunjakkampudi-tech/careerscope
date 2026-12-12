@@ -7408,10 +7408,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read package metadata. Runtime depends on matching/shared, Cheerio and Google auth; Playwright is optional and enabled only for browser-backed sources.",
-      "evidence": "",
-      "reviewer": "Codex (Stage 01 implementation audit)",
-      "sha256": "75e8e6cfa9d00e77b85e50add2c4914b97bdfcc769d85dabc3c56536bd85d82b"
+      "observations": "Reviewed the Playwright upgrade to ^1.65.2. Kept browser tooling optional in the manifest and lock rather than creating a duplicate required entry.",
+      "evidence": "Compared both lock entry preimages, verified exact npm registry integrity, and passed Node 24 lockfile dry-runs with and without optional dependencies. Hosted browser results are tracked separately.",
+      "reviewer": "CareerScope current-dev Playwright review",
+      "sha256": "870cb2aad26ade62d9dc290c9451c9c19897bb121df1fdcf67b44ed00711a101",
+      "history": [
+        {
+          "observations": "Read package metadata. Runtime depends on matching/shared, Cheerio and Google auth; Playwright is optional and enabled only for browser-backed sources.",
+          "evidence": "",
+          "reviewer": "Codex (Stage 01 implementation audit)",
+          "sha256": "75e8e6cfa9d00e77b85e50add2c4914b97bdfcc769d85dabc3c56536bd85d82b"
+        }
+      ]
     },
     {
       "path": "packages/providers/src/ats/adapters.test.ts",
