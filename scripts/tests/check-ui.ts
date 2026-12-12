@@ -368,6 +368,7 @@ try {
       accepted: 1,
       limited: false,
       errorCode: null,
+      durationMs: 0,
     },
     {
       source: 'himalayas' as const,
@@ -4498,6 +4499,19 @@ try {
       assert.deepEqual(exported.sourceOutcomes, sourceOutcomes);
       const sourceHistory = page.getByRole('region', { name: 'Recent source outcomes' });
       await sourceHistory.getByText('Remote OK', { exact: true }).waitFor();
+      await sourceHistory
+        .getByRole('listitem')
+        .filter({ has: page.getByText('Remote OK', { exact: true }) })
+        .getByText('Latest collection time: 0 ms', { exact: true })
+        .waitFor();
+      assert.equal(
+        await sourceHistory
+          .getByRole('listitem')
+          .filter({ has: page.getByText('Himalayas', { exact: true }) })
+          .getByText(/Latest collection time/)
+          .count(),
+        0,
+      );
       await sourceHistory
         .getByText(
           'Based on your last 50 searches; this does not show live provider availability.',

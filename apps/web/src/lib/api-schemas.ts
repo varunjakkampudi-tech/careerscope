@@ -328,15 +328,26 @@ const collectedJobSchema = z.object({
 /** Stored per-source results shared by history and run detail. */
 const searchSourceOutcomesSchema = z
   .array(
-    z.object({
-      source: searchSourceSchema,
-      status: z.enum(['completed', 'empty', 'failed']),
-      accepted: z.number(),
-      limited: z.boolean(),
-      errorCode: z
-        .enum(['source_failed', 'source_timeout', 'invalid_response', 'source_permission_pending'])
-        .nullable(),
-    }),
+    z
+      .object({
+        source: searchSourceSchema,
+        status: z.enum(['completed', 'empty', 'failed']),
+        accepted: z.number(),
+        limited: z.boolean(),
+        durationMs: z.number().int().min(0).max(120_000).nullable().optional(),
+        errorCode: z
+          .enum([
+            'source_failed',
+            'source_timeout',
+            'invalid_response',
+            'source_permission_pending',
+          ])
+          .nullable(),
+      })
+      .refine(
+        (outcome) =>
+          outcome.errorCode !== 'source_permission_pending' || outcome.durationMs == null,
+      ),
   )
   .nullable();
 export type SearchSourceOutcome = NonNullable<z.infer<typeof searchSourceOutcomesSchema>>[number];

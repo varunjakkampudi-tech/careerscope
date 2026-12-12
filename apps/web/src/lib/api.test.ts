@@ -12,6 +12,7 @@ import {
 import {
   parseAccountSessions,
   parseMarketingConsent,
+  parseSearchDetail,
   parseSearchRuns,
   parseSession,
 } from './api-schemas';
@@ -461,6 +462,7 @@ test('source history summarizes stored outcomes without treating legacy rows as 
           accepted: 0,
           limited: false,
           errorCode: 'source_permission_pending',
+          durationMs: null,
         },
       ],
     },
@@ -470,8 +472,22 @@ test('source history summarizes stored outcomes without treating legacy rows as 
       createdAt: '2026-11-02T08:00:00.000Z',
       request: { query: 'react' },
       sourceOutcomes: [
-        { source: 'remoteok', status: 'completed', accepted: 2, limited: true, errorCode: null },
-        { source: 'himalayas', status: 'empty', accepted: 0, limited: false, errorCode: null },
+        {
+          source: 'remoteok',
+          status: 'completed',
+          accepted: 2,
+          limited: true,
+          errorCode: null,
+          durationMs: 125,
+        },
+        {
+          source: 'himalayas',
+          status: 'empty',
+          accepted: 0,
+          limited: false,
+          errorCode: null,
+          durationMs: 0,
+        },
       ],
     },
     {
@@ -493,12 +509,68 @@ test('source history summarizes stored outcomes without treating legacy rows as 
     latestStatus: 'failed',
     latestErrorCode: 'source_permission_pending',
     latestRunAt: rows[0]!.createdAt,
+    latestDurationMs: null,
   });
   assert.equal(himalayas?.empty, 1);
+  assert.equal(himalayas?.latestDurationMs, 0);
+  for (const durationMs of [-1, 0.5, 120_001]) {
+    assert.throws(
+      () =>
+        parseSearchRuns({
+          items: [
+            {
+              ...rows[0],
+              sourceOutcomes: [{ ...rows[1]!.sourceOutcomes![0], durationMs }],
+            },
+          ],
+        }),
+      /unexpected response/,
+    );
+  }
   assert.deepEqual(
     summarizeRecentSourceHealth(
       parseSearchRuns({ items: [rows[2], { ...rows[2], sourceOutcomes: null }] }).items,
     ),
     [],
   );
+});
+
+test('history and detail reject a timed permission-pending outcome but keep absent or null timing', () => {
+  const blockedOutcome = {
+    source: 'himalayas',
+    status: 'failed',
+    accepted: 0,
+    limited: false,
+    errorCode: 'source_permission_pending',
+  };
+  const readOutcomes = [
+    (outcome: unknown) =>
+      parseSearchRuns({
+        items: [
+          {
+            id: 'run',
+            status: 'partial',
+            createdAt: '2026-11-03T08:00:00.000Z',
+            request: { query: 'react' },
+            sourceOutcomes: [outcome],
+          },
+        ],
+      }).items[0]!.sourceOutcomes,
+    (outcome: unknown) =>
+      parseSearchDetail({
+        runId: 'run',
+        status: 'partial',
+        request: { query: 'react', sources: ['himalayas'] },
+        sourceOutcomes: [outcome],
+        jobs: [],
+        events: [],
+      }).sourceOutcomes,
+  ];
+  for (const read of readOutcomes) {
+    assert.deepEqual(read(blockedOutcome), [blockedOutcome]);
+    assert.deepEqual(read({ ...blockedOutcome, durationMs: null }), [
+      { ...blockedOutcome, durationMs: null },
+    ]);
+    assert.throws(() => read({ ...blockedOutcome, durationMs: 0 }), /unexpected response/);
+  }
 });

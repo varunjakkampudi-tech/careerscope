@@ -367,7 +367,15 @@ missing from the tables in this file.
 `GET /api/searches` lists up to 50 owner-scoped runs, newest first. Each row
 includes validated `sourceOutcomes`, or `null` for missing or invalid stored
 outcomes. The search history groups them as recent recorded observations, not
-live source availability. No provider behavior or permission is changed.
+live source availability. If present, optional `durationMs` describes elapsed
+collection time for that source (integer milliseconds, 0–120,000), not
+queue time or the availability of a provider right now. Missing and null
+values are both unmeasured; a permission-blocked result cannot carry a
+duration. The UI displays a measurement only on the latest observation,
+never an older sample in its place. This compatibility change does not start
+recording durations. Confirm all API readers accept the field before enabling
+any writer; do not roll back to a pre-compatibility reader while timed rows
+remain stored. No provider behavior or permission is changed.
 
 `GET /api/searches/:id/events` is the SSE stream. See
 [SSE](#server-sent-events).

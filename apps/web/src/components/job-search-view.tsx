@@ -431,6 +431,15 @@ function JobSearchWorkspace() {
                       <span>
                         {t('sourceHealthAccepted')}: {summary.accepted}
                       </span>
+                      {summary.latestDurationMs !== null && (
+                        <span>
+                          {t('sourceHealthLatestDuration')}:{' '}
+                          {new Intl.NumberFormat(locale, {
+                            style: 'unit',
+                            unit: 'millisecond',
+                          }).format(summary.latestDurationMs)}
+                        </span>
+                      )}
                       <span>
                         {t('sourceHealthLatestRun')}:{' '}
                         {new Date(summary.latestRunAt).toLocaleString(

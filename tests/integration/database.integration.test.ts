@@ -2082,6 +2082,20 @@ test('search history returns validated recent outcomes only for the signed-in ow
     ]);
     const currentId = await insert(owner, '2026-10-03T00:00:00Z', outcomes);
     const otherId = await insert(other, '2026-10-04T00:00:00Z', outcomes);
+    const timed = [{ ...outcomes[0], durationMs: 0 }];
+    const timedId = await insert(owner, '2026-10-05T00:00:00Z', timed);
+    const invalidTimedId = await insert(owner, '2026-10-06T00:00:00Z', [
+      { ...outcomes[0], durationMs: 120_001 },
+    ]);
+    const deniedTimedId = await insert(owner, '2026-10-07T00:00:00Z', [
+      {
+        ...outcomes[0],
+        status: 'failed',
+        accepted: 0,
+        errorCode: 'source_permission_pending',
+        durationMs: 5,
+      },
+    ]);
     const app = await createApp(database, 'http://localhost:5280', async () => true);
     try {
       const auth = new Auth(database);
@@ -2099,6 +2113,9 @@ test('search history returns validated recent outcomes only for the signed-in ow
           sourceOutcomes,
         }));
       assert.deepEqual(project(ownerResponse), [
+        { id: deniedTimedId, sourceOutcomes: null },
+        { id: invalidTimedId, sourceOutcomes: null },
+        { id: timedId, sourceOutcomes: timed },
         { id: currentId, sourceOutcomes: outcomes },
         { id: unknownId, sourceOutcomes: null },
         { id: legacyId, sourceOutcomes: null },
@@ -2106,6 +2123,19 @@ test('search history returns validated recent outcomes only for the signed-in ow
       const otherResponse = await app.inject({ url, cookies: { [sessionCookie]: otherToken } });
       assert.equal(otherResponse.statusCode, 200);
       assert.deepEqual(project(otherResponse), [{ id: otherId, sourceOutcomes: outcomes }]);
+      for (const suffix of ['', '/export']) {
+        const route = `${url}/${timedId}${suffix}`;
+        const ownerDetail: typeof ownerResponse = await app.inject({
+          url: route,
+          cookies: { [sessionCookie]: ownerToken },
+        });
+        assert.equal(ownerDetail.statusCode, 200);
+        assert.deepEqual(ownerDetail.json().sourceOutcomes, timed);
+        assert.equal(
+          (await app.inject({ url: route, cookies: { [sessionCookie]: otherToken } })).statusCode,
+          404,
+        );
+      }
     } finally {
       await app.close();
     }
