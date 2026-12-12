@@ -287,10 +287,14 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior. Stage 4.06 prerequisite: Original download is session-authenticated, owner-scoped, rate-limited and bound to the stored version for each settled and parsed file. Download eligibility now reads successful settlement presence only; extracted content remains outside the attachment route.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "fc66a1537b3975b63e2158173968a369e0a7176c26ba6cb935daa623390022a5",
+      "observations": [
+        "The bounded owner-scoped search list exposes only schema-validated outcomes and keeps unavailable historical rows usable."
+      ],
+      "evidence": [
+        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+      ],
+      "reviewer": "Dot (CareerScope source outcome history self-review)",
+      "sha256": "0869b8c250397ddff76d0f0b6b9074597c43043a621f5afcd1e9171b08f63bca",
       "history": [
         {
           "observations": "Add existing owner-and-fingerprint date-advance counter to bounded search observations, with no new data reach.",
@@ -327,6 +331,12 @@
           "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
           "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
           "sha256": "e85f45def3c0f8fce6ed3c494a8deba89b0160a80dbe0738f123f12f29d432b7"
+        },
+        {
+          "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior. Stage 4.06 prerequisite: Original download is session-authenticated, owner-scoped, rate-limited and bound to the stored version for each settled and parsed file. Download eligibility now reads successful settlement presence only; extracted content remains outside the attachment route.",
+          "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
+          "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
+          "sha256": "fc66a1537b3975b63e2158173968a369e0a7176c26ba6cb935daa623390022a5"
         }
       ]
     },
@@ -529,10 +539,14 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Documented the existing bidirectional provenance pairing rule in the generated profile API contract without changing runtime validation. Stage 4.06 prerequisite: Documented the two binary attachment media types, owner session requirement and standard failures.",
-      "evidence": "PR #139 draft contract correction. All 32 targeted Windows tests passed; independent review of the corrected revision is pending. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed.",
-      "reviewer": "Dot (Stage 4.08 provenance documentation correction)",
-      "sha256": "7e0e6e251a32db51bae745f117c42eedf59da5f3160278e2644bc3185c05fad1",
+      "observations": [
+        "The search-list OpenAPI response matches the route’s nullable outcome field and shares the detail-route outcome shape."
+      ],
+      "evidence": [
+        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+      ],
+      "reviewer": "Dot (CareerScope source outcome history self-review)",
+      "sha256": "0879835993c8434a6043ed639d0f4b69eca4d409c70a8647e5d831a5b2382113",
       "history": [
         {
           "observations": "The additive nullable observation shape documents timestamps separately from employer posting dates.",
@@ -557,6 +571,12 @@
           "evidence": "Draft PR #139 refreshed on exact integration dev b2c815f; content hash records scoped reviewed bytes; independent exact review pending.",
           "reviewer": "Dot (Stage 4.08 contract refresh self-review)",
           "sha256": "38304939f6678a60543e07d6613699d48ea2fc2015995c6afc772bc494e86e59"
+        },
+        {
+          "observations": "Documented the existing bidirectional provenance pairing rule in the generated profile API contract without changing runtime validation. Stage 4.06 prerequisite: Documented the two binary attachment media types, owner session requirement and standard failures.",
+          "evidence": "PR #139 draft contract correction. All 32 targeted Windows tests passed; independent review of the corrected revision is pending. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed.",
+          "reviewer": "Dot (Stage 4.08 provenance documentation correction)",
+          "sha256": "7e0e6e251a32db51bae745f117c42eedf59da5f3160278e2644bc3185c05fad1"
         }
       ]
     },
@@ -1313,10 +1333,14 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the pagination navigation styles and visible focus for the status receiving focus when a boundary control becomes disabled.",
-      "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
-      "reviewer": "CareerScope PR #104 Windows refresh review",
-      "sha256": "8a557e72ec48249bf10ddab8773ea7b29c4c209e65c71286137f742766b90018",
+      "observations": [
+        "The recent-outcome section wraps in the existing history panel without global style changes."
+      ],
+      "evidence": [
+        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+      ],
+      "reviewer": "Dot (CareerScope source outcome history self-review)",
+      "sha256": "968b82d7e1597ef1cd99e8fd4f0df34d25518653287bf5ff0ba5b537a040a8f8",
       "history": [
         {
           "reviewer": "Codex (Stage 01 item 1.01)",
@@ -1329,6 +1353,12 @@
           "evidence": "Updated for owner item 5.14; targeted design-system test and formatting check passed.",
           "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
           "sha256": "17a1d230841c922d855751d9f144f87a067b59e36cdc1a5e475749e8129431e7"
+        },
+        {
+          "observations": "Reviewed the pagination navigation styles and visible focus for the status receiving focus when a boundary control becomes disabled.",
+          "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
+          "reviewer": "CareerScope PR #104 Windows refresh review",
+          "sha256": "8a557e72ec48249bf10ddab8773ea7b29c4c209e65c71286137f742766b90018"
         }
       ]
     },
@@ -1339,10 +1369,14 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Display a cautious posting date observation only when the captured counter is positive.",
-      "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
-      "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
-      "sha256": "d97a3fc9944c797d6abdfd74c59bce779b95fbc8ea4649b9e8285a418ce67853",
+      "observations": [
+        "The search history shows bounded historical source evidence as a labelled section rather than live provider availability."
+      ],
+      "evidence": [
+        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+      ],
+      "reviewer": "Dot (CareerScope source outcome history self-review)",
+      "sha256": "6d145cb0b7fed3e9d60e2cecd759df6fb572a1d69dad4ba9a1a40e55107d40bb",
       "history": [
         {
           "observations": "The owned search card displays localized observation dates distinct from posting dates, with datetime markup only when data exists.",
@@ -1413,6 +1447,12 @@
           "evidence": "Updated for owner item 5.14; full lint and web typecheck passed. Browser multi-page acceptance remains pending.",
           "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
           "sha256": "da16cf58e10f3a4f838e96cb9cabeb058e8e91e4accb465517c9f980e99fbd27"
+        },
+        {
+          "observations": "Display a cautious posting date observation only when the captured counter is positive.",
+          "evidence": "Three real disposable PostgreSQL integration cases passed locally, covering owner isolation and actual observed posting-date changes. New browser acceptance requires exact hosted CI.",
+          "reviewer": "Dot (CareerScope cautious claimed date observation audit)",
+          "sha256": "d97a3fc9944c797d6abdfd74c59bce779b95fbc8ea4649b9e8285a418ce67853"
         }
       ]
     },
@@ -1925,10 +1965,14 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "d55234462fe07891475008300027af0d35c699ed407a2909b099242a586a5bf8",
+      "observations": [
+        "The web contract shares the per-source outcome shape, preserving compatibility with older history responses that omit it."
+      ],
+      "evidence": [
+        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+      ],
+      "reviewer": "Dot (CareerScope source outcome history self-review)",
+      "sha256": "adec8c1df844b132a236d802f67db105876c6b30543456d9626dd012a19ec2f2",
       "history": [
         {
           "observations": "Accept optional count for existing payloads and require a nonnegative integer when supplied.",
@@ -1965,6 +2009,12 @@
           "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
           "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
           "sha256": "2cddad0e1feb5711789e37b6068b004479abd4a8cdf125c0f44e94fa87f5523e"
+        },
+        {
+          "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
+          "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+          "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
+          "sha256": "d55234462fe07891475008300027af0d35c699ed407a2909b099242a586a5bf8"
         }
       ]
     },
@@ -1975,16 +2025,26 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Covers same intent, altered role or version group, return to a prior intent, general upload and new file selection.",
-      "evidence": "Windows red control reproduced a key collision on role edits; 15 browser API unit tests passed after correction. Hosted exact CI pending.",
-      "reviewer": "Dot (CareerScope resume retry intent diff review)",
-      "sha256": "eabde77285cf337cd4b95dfa11daf1b0c49f26ae96232178106723566f34e3da",
+      "observations": [
+        "The client history test proves status and permission grouping, latest observation and omission of missing records."
+      ],
+      "evidence": [
+        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+      ],
+      "reviewer": "Dot (CareerScope source outcome history self-review)",
+      "sha256": "35dc173e9a80c00f41a2336a947ab14409e1962e2e27ef797d7bbb627ed72251",
       "history": [
         {
           "observations": "Read the complete API client test suite. It exercises supported and malformed conflicts, safe fixed messages, retry eligibility, 404 handling, OTP outages, one-time and concurrent session refresh, unread response cancellation, schema rejection and both session branches. Fetch/window globals are restored in test cleanup.\nDec 7 recovery sign-in refresh: Mocked recovery verification 401 asserts approved invalid-code message and zero refresh/expiry handling, restoring fetch and window globals.",
           "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.\nThe focused regression failed on unchanged client code; all 14 API-client tests passed with the correction.",
           "reviewer": "Codex (Stage 01 item 1.01)",
           "sha256": "08cc785f9df979c939fb2196a358177be60076578944fb25ac8b1fb17a53410e"
+        },
+        {
+          "observations": "Covers same intent, altered role or version group, return to a prior intent, general upload and new file selection.",
+          "evidence": "Windows red control reproduced a key collision on role edits; 15 browser API unit tests passed after correction. Hosted exact CI pending.",
+          "reviewer": "Dot (CareerScope resume retry intent diff review)",
+          "sha256": "eabde77285cf337cd4b95dfa11daf1b0c49f26ae96232178106723566f34e3da"
         }
       ]
     },
@@ -2107,10 +2167,14 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
-      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "005f327675d36cb18a0550342689a2318c2e289373bf6f1a2d3ac006caec908a",
+      "observations": [
+        "The source outcome section provides English, Telugu and Hindi interface messages."
+      ],
+      "evidence": [
+        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+      ],
+      "reviewer": "Dot (CareerScope source outcome history self-review)",
+      "sha256": "d20178294c14e7a3547a4d2d16729d24bb757cd03182225c43d987b36ee072f8",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -2183,6 +2247,12 @@
           "evidence": "Updated for owner item 5.14; locale parity tests passed. Native-speaker review was not performed.",
           "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
           "sha256": "ad4f8972e673f661b4bf323edf8d20cf0a2f62d7fd73fe16dde9c9ccbe619692"
+        },
+        {
+          "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+          "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+          "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+          "sha256": "005f327675d36cb18a0550342689a2318c2e289373bf6f1a2d3ac006caec908a"
         }
       ]
     },
@@ -2429,6 +2499,22 @@
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "b6c3d453b66273da14035e6d9622a1509c851e2ac303c39438b10ac10ce45bd8"
+    },
+    {
+      "path": "apps/web/src/lib/source-health.ts",
+      "category": "frontend",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": [
+        "The source outcome aggregator separates missing records from observations and counts only already-visible, ordered history data."
+      ],
+      "evidence": [
+        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+      ],
+      "reviewer": "Dot (CareerScope source outcome history self-review)",
+      "sha256": "3d5db5b318737fca3a724e41b365f13faa6f8ea1858ad12e56d3002bb54c2012"
     },
     {
       "path": "apps/web/src/lib/theme.ts",
@@ -2687,10 +2773,14 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion. Stage 4.06 prerequisite: Documented attachment semantics and the explicit distinction from in-app rendering. Documented that attachment eligibility does not load extracted text or derived profile fields.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
-      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "a16c7f84c3222c6d4831ccb275346e4f443281037088799e6fb54e598842ee73",
+      "observations": [
+        "The search history documentation explains the owner boundary, bounded history and missing-outcome response."
+      ],
+      "evidence": [
+        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+      ],
+      "reviewer": "Dot (CareerScope source outcome history self-review)",
+      "sha256": "c386e167ab0e25f598f272a6a69b872fbed0253722c548ad40d4593cdb77fb4d",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -2729,6 +2819,12 @@
           "evidence": "Current rebased branch codex/stage04-item408-manual-corrections. Previous exact-head run 43169443046 and independent review were on pre-rebase SHA d9afd234e7e5da846089a53d7e860b8c785ace38 and do not validate this head. New exact-head CI and review remain pending.",
           "reviewer": "Codex (Stage 04 item 4.08 rebase reconciliation)",
           "sha256": "43583ac065ce2ef955fea5df81df2c4770b119b4e4b081818715eae0bceaaf59"
+        },
+        {
+          "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion. Stage 4.06 prerequisite: Documented attachment semantics and the explicit distinction from in-app rendering. Documented that attachment eligibility does not load extracted text or derived profile fields.",
+          "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
+          "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+          "sha256": "a16c7f84c3222c6d4831ccb275346e4f443281037088799e6fb54e598842ee73"
         }
       ]
     },
@@ -9633,10 +9729,14 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Checks the selected version attachment URL and that Enter downloads the original DOCX without leaving the review.",
-      "evidence": "Scoped local candidate; isolated Firefox keyboard attachment smoke passed. Exact hosted browser acceptance and independent review remain required.",
-      "reviewer": "Dot (Stage 4.06 attachment action)",
-      "sha256": "bbd981619510d83baa03f6f56be83649baaf3187ce4d0b5aae24779d462dfc91",
+      "observations": [
+        "The existing browser scenario now checks labelled historical-source context and permission-pending status."
+      ],
+      "evidence": [
+        "Dec 12 scoped browser assertion code review; hosted execution required separately."
+      ],
+      "reviewer": "Dot (CareerScope source outcome history self-review)",
+      "sha256": "15c5b58ab1c5c88c563eb7e60c2a6f00c75f3307d86069e645588379ac08637f",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -9960,6 +10060,12 @@
           "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
           "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
           "sha256": "b9199bcf52925092d233ab712600fc66f8bd6086d427b737a0fb5065ce72f0a7"
+        },
+        {
+          "observations": "Checks the selected version attachment URL and that Enter downloads the original DOCX without leaving the review.",
+          "evidence": "Scoped local candidate; isolated Firefox keyboard attachment smoke passed. Exact hosted browser acceptance and independent review remain required.",
+          "reviewer": "Dot (Stage 4.06 attachment action)",
+          "sha256": "bbd981619510d83baa03f6f56be83649baaf3187ce4d0b5aae24779d462dfc91"
         }
       ]
     },
@@ -10150,16 +10256,26 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed an isolated production-path partial collection and authenticated market-read test. It compares exact persisted and serialized timestamps on first and repeat sightings, with just the synthetic row aged by the database clock. No API, database schema, or checklist change.\nDec 7 partial market-sighting verification: Re-reviewed the original #131 mixed-source path and added deterministic assertions for rollback, first and repeated successful sightings, owner isolation and terminal replay. Hosted integration is required.",
-      "evidence": "Windows Node 24 and isolated PostgreSQL 17.6: the focused HTTP timestamp test passed with both authenticated reads returning 200 and exact stored values. Full hosted checks pending.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.",
-      "reviewer": "Dot (CareerScope market timestamp contract review)",
-      "sha256": "106a11b391d82c6a38d3c4db61c2e2eef16bc5f2a7b471f2e8856bd77fcee0b0",
+      "observations": [
+        "The PostgreSQL-backed Fastify test checks newest-first rows, nullable outcomes, and distinct owner sessions."
+      ],
+      "evidence": [
+        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
+      ],
+      "reviewer": "Dot (CareerScope source outcome history self-review)",
+      "sha256": "6da690c268e46c76195d0061b97600938e9a1c9956b557301a9756158d797f9c",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; relevant local checks are recorded in the item implementation report.",
           "reviewer": "Codex (CareerScope item 4.07 implementation audit)",
           "sha256": "b0edc933184e36519e769294c25b3e43ab0972ef123cc797f0c653d0fdb0656f"
+        },
+        {
+          "observations": "Reviewed an isolated production-path partial collection and authenticated market-read test. It compares exact persisted and serialized timestamps on first and repeat sightings, with just the synthetic row aged by the database clock. No API, database schema, or checklist change.\nDec 7 partial market-sighting verification: Re-reviewed the original #131 mixed-source path and added deterministic assertions for rollback, first and repeated successful sightings, owner isolation and terminal replay. Hosted integration is required.",
+          "evidence": "Windows Node 24 and isolated PostgreSQL 17.6: the focused HTTP timestamp test passed with both authenticated reads returning 200 and exact stored values. Full hosted checks pending.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.",
+          "reviewer": "Dot (CareerScope market timestamp contract review)",
+          "sha256": "106a11b391d82c6a38d3c4db61c2e2eef16bc5f2a7b471f2e8856bd77fcee0b0"
         }
       ]
     },

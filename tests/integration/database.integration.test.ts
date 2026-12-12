@@ -2034,6 +2034,88 @@ test('market response timestamps match the persisted first and repeat sightings'
   }
 });
 
+test('search history returns validated recent outcomes only for the signed-in owner', async () => {
+  const configured = process.env.DATABASE_URL;
+  assert.ok(configured);
+  const base = new URL(configured);
+  assert.ok(['127.0.0.1', 'localhost'].includes(base.hostname));
+  const admin = new Database(configured);
+  const name = `test_${randomUUID().replaceAll('-', '')}`;
+  await admin.pool.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
+  base.pathname = `/${name}`;
+  const database = new Database(base.href);
+  try {
+    await migrate(database.db, {
+      migrationsFolder: fileURLToPath(new URL('../../migrations', import.meta.url)),
+    });
+    const owner = randomUUID();
+    const other = randomUUID();
+    const password = randomUUID();
+    const hash = await passwordHash(password);
+    const emails = new Map([owner, other].map((id) => [id, `${id}@example.test`]));
+    await database.db
+      .insert(users)
+      .values([owner, other].map((id) => ({ id, email: emails.get(id)!, passwordHash: hash })));
+
+    const outcomes: SourceOutcome[] = [
+      { source: 'remoteok', status: 'completed', accepted: 3, limited: false, errorCode: null },
+    ];
+    const insert = async (ownerId: string, createdAt: string, results: unknown) => {
+      const id = randomUUID();
+      await database.pool.query(
+        `INSERT INTO search_runs
+           (id, owner_id, request, request_hash, idempotency_key, status, created_at, source_outcomes)
+         VALUES ($1::uuid, $2, $3::jsonb, 'synthetic', $1::uuid::text, 'completed', $4, $5::jsonb)`,
+        [
+          id,
+          ownerId,
+          JSON.stringify({ query: 'React', sources: ['remoteok'] }),
+          createdAt,
+          results === null ? null : JSON.stringify(results),
+        ],
+      );
+      return id;
+    };
+    const legacyId = await insert(owner, '2026-10-01T00:00:00Z', null);
+    const unknownId = await insert(owner, '2026-10-02T00:00:00Z', [
+      { ...outcomes[0], internalNote: 'synthetic fixture' },
+    ]);
+    const currentId = await insert(owner, '2026-10-03T00:00:00Z', outcomes);
+    const otherId = await insert(other, '2026-10-04T00:00:00Z', outcomes);
+    const app = await createApp(database, 'http://localhost:5280', async () => true);
+    try {
+      const auth = new Auth(database);
+      const ownerToken = await auth.login(emails.get(owner)!, password);
+      const otherToken = await auth.login(emails.get(other)!, password);
+      assert.ok(ownerToken);
+      assert.ok(otherToken);
+      const url = '/api/searches';
+      assert.equal((await app.inject(url)).statusCode, 401);
+      const ownerResponse = await app.inject({ url, cookies: { [sessionCookie]: ownerToken } });
+      assert.equal(ownerResponse.statusCode, 200);
+      const project = (res: typeof ownerResponse) =>
+        res.json().items.map(({ id, sourceOutcomes }: { id: string; sourceOutcomes: unknown }) => ({
+          id,
+          sourceOutcomes,
+        }));
+      assert.deepEqual(project(ownerResponse), [
+        { id: currentId, sourceOutcomes: outcomes },
+        { id: unknownId, sourceOutcomes: null },
+        { id: legacyId, sourceOutcomes: null },
+      ]);
+      const otherResponse = await app.inject({ url, cookies: { [sessionCookie]: otherToken } });
+      assert.equal(otherResponse.statusCode, 200);
+      assert.deepEqual(project(otherResponse), [{ id: otherId, sourceOutcomes: outcomes }]);
+    } finally {
+      await app.close();
+    }
+  } finally {
+    await database.close();
+    await admin.pool.query(`DROP DATABASE "${name}"`);
+    await admin.close();
+  }
+});
+
 test('partial search outcomes are atomic, owner-scoped, terminal and usable through the API', async () => {
   const configured = process.env.DATABASE_URL;
   assert.ok(configured);

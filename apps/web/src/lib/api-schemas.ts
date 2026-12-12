@@ -325,11 +325,26 @@ const collectedJobSchema = z.object({
   postedAt: z.string().nullable(),
   match: matchBreakdownSchema.nullable(),
 });
-/** One job as stored for a run or lead. */
+/** Stored per-source results shared by history and run detail. */
+const searchSourceOutcomesSchema = z
+  .array(
+    z.object({
+      source: searchSourceSchema,
+      status: z.enum(['completed', 'empty', 'failed']),
+      accepted: z.number(),
+      limited: z.boolean(),
+      errorCode: z
+        .enum(['source_failed', 'source_timeout', 'invalid_response', 'source_permission_pending'])
+        .nullable(),
+    }),
+  )
+  .nullable();
+export type SearchSourceOutcome = NonNullable<z.infer<typeof searchSourceOutcomesSchema>>[number];
 const searchRunSchema = z.object({
   id: z.string(),
   status: z.string(),
   createdAt: z.string(),
+  sourceOutcomes: searchSourceOutcomesSchema.optional(),
   request: z.object({ query: z.string() }),
 });
 export const parseSearchRuns = parser(z.object({ items: z.array(searchRunSchema) }));
@@ -354,24 +369,7 @@ const searchDetailSchema = z.object({
     sources: z.array(searchSourceSchema),
     useProfileTitles: z.boolean().optional(),
   }),
-  sourceOutcomes: z
-    .array(
-      z.object({
-        source: searchSourceSchema,
-        status: z.enum(['completed', 'empty', 'failed']),
-        accepted: z.number(),
-        limited: z.boolean(),
-        errorCode: z
-          .enum([
-            'source_failed',
-            'source_timeout',
-            'invalid_response',
-            'source_permission_pending',
-          ])
-          .nullable(),
-      }),
-    )
-    .nullable(),
+  sourceOutcomes: searchSourceOutcomesSchema,
   jobs: z.array(
     z.object({
       id: z.string(),
