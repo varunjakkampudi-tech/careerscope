@@ -2101,12 +2101,23 @@ export async function createApp(
   });
   app.get('/api/searches', async (request) => {
     await readBudget(request, 'searches-read', 240);
-    const result = await database.pool.query(
-      `SELECT id, request, status, created_at AS "createdAt"
+    const result = await database.pool.query<{
+      id: string;
+      request: unknown;
+      status: string;
+      createdAt: Date;
+      sourceOutcomes: unknown;
+    }>(
+      `SELECT id, request, status, created_at AS "createdAt", source_outcomes AS "sourceOutcomes"
       FROM search_runs WHERE owner_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50`,
       [request.ownerId],
     );
-    return { items: result.rows };
+    return {
+      items: result.rows.map(({ sourceOutcomes, ...run }) => {
+        const parsed = sourceOutcomesSchema.safeParse(sourceOutcomes);
+        return { ...run, sourceOutcomes: parsed.success ? parsed.data : null };
+      }),
+    };
   });
   app.put('/api/search-jobs/:id/feedback', async (request, reply) => {
     if (!(await consumeRateLimit(request, `job-feedback:${request.ownerId!}`, 20, 3600)))
