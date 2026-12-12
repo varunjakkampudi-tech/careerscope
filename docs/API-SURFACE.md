@@ -364,6 +364,11 @@ missing from the tables in this file.
 `POST /api/searches` is idempotent per owner on `idempotencyKey`, enforced by the
 `search_owner_key` unique index rather than by a read-then-write check.
 
+`GET /api/searches` lists up to 50 owner-scoped runs, newest first. Each row
+includes validated `sourceOutcomes`, or `null` for missing or invalid stored
+outcomes. The search history groups them as recent recorded observations, not
+live source availability. No provider behavior or permission is changed.
+
 `GET /api/searches/:id/events` is the SSE stream. See
 [SSE](#server-sent-events).
 

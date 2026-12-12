@@ -1077,7 +1077,13 @@ function contracts(options: {
       'List the latest 50 searches',
       object({
         items: array(
-          object({ id: uuid, request: searchInput, status: searchStatus, createdAt: timestamp }),
+          object({
+            id: uuid,
+            request: searchInput,
+            status: searchStatus,
+            createdAt: timestamp,
+            sourceOutcomes,
+          }),
         ),
       }),
       { failures: [429] },

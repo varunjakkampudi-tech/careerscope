@@ -9,7 +9,13 @@ import {
   resumeUploadIntentHeaders,
   SESSION_EXPIRED_EVENT,
 } from './api';
-import { parseAccountSessions, parseMarketingConsent, parseSession } from './api-schemas';
+import {
+  parseAccountSessions,
+  parseMarketingConsent,
+  parseSearchRuns,
+  parseSession,
+} from './api-schemas';
+import { summarizeRecentSourceHealth } from './source-health';
 
 /**
  * CS-35 AC3, client half: every supported conflict code, an unknown code and a
@@ -439,4 +445,60 @@ test('resume upload retry keys stay stable only for the same file and intent', (
   assert.deepEqual(resumeUploadIntentHeaders(keys, '  ', '', key), { 'idempotency-key': 'key-4' });
   keys.clear();
   assert.equal(resumeUploadIntentHeaders(keys, 'Developer', '', key)['idempotency-key'], 'key-5');
+});
+
+test('source history summarizes stored outcomes without treating legacy rows as observations', () => {
+  const rows = [
+    {
+      id: 'new',
+      status: 'partial',
+      createdAt: '2026-11-03T08:00:00.000Z',
+      request: { query: 'react' },
+      sourceOutcomes: [
+        {
+          source: 'remoteok',
+          status: 'failed',
+          accepted: 0,
+          limited: false,
+          errorCode: 'source_permission_pending',
+        },
+      ],
+    },
+    {
+      id: 'previous',
+      status: 'completed',
+      createdAt: '2026-11-02T08:00:00.000Z',
+      request: { query: 'react' },
+      sourceOutcomes: [
+        { source: 'remoteok', status: 'completed', accepted: 2, limited: true, errorCode: null },
+        { source: 'himalayas', status: 'empty', accepted: 0, limited: false, errorCode: null },
+      ],
+    },
+    {
+      id: 'legacy',
+      status: 'completed',
+      createdAt: '2026-11-01T08:00:00.000Z',
+      request: { query: 'react' },
+    },
+  ];
+  const [remoteok, himalayas] = summarizeRecentSourceHealth(parseSearchRuns({ items: rows }).items);
+  assert.deepEqual(remoteok, {
+    source: 'remoteok',
+    observations: 2,
+    completed: 1,
+    empty: 0,
+    failed: 1,
+    accepted: 2,
+    permissionPending: 1,
+    latestStatus: 'failed',
+    latestErrorCode: 'source_permission_pending',
+    latestRunAt: rows[0]!.createdAt,
+  });
+  assert.equal(himalayas?.empty, 1);
+  assert.deepEqual(
+    summarizeRecentSourceHealth(
+      parseSearchRuns({ items: [rows[2], { ...rows[2], sourceOutcomes: null }] }).items,
+    ),
+    [],
+  );
 });

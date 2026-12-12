@@ -4496,6 +4496,22 @@ try {
       ]);
       assert.equal(exported.status, 'partial');
       assert.deepEqual(exported.sourceOutcomes, sourceOutcomes);
+      const sourceHistory = page.getByRole('region', { name: 'Recent source outcomes' });
+      await sourceHistory.getByText('Remote OK', { exact: true }).waitFor();
+      await sourceHistory
+        .getByText(
+          'Based on your last 50 searches; this does not show live provider availability.',
+          {
+            exact: true,
+          },
+        )
+        .waitFor();
+      await sourceHistory
+        .getByRole('listitem')
+        .filter({ has: page.getByText('Himalayas', { exact: true }) })
+        .getByText(/permission pending/)
+        .first()
+        .waitFor();
       assert.equal(exported.schemaVersion, 1);
       assert.equal(exported.runId, search.id);
       assert.deepEqual(exported.request.sources, ['himalayas', 'remoteok']);
