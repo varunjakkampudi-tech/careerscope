@@ -19,7 +19,7 @@ import {
 import { createHimalayasProvider, himalayasAdapter, type HimalayasJob } from './himalayas.js';
 import { createRemoteOkProvider, remoteOkAdapter, type RemoteOkJob } from './remoteok.js';
 import { createRemotiveProvider, remotiveAdapter, type RemotiveJob } from './remotive.js';
-import { canonicalLocation, normalizeJob } from '../normalize.js';
+import { canonicalLocation, dedupeJobs, normalizeJob } from '../normalize.js';
 
 /** A fixed instant so recency and expiry assertions do not drift. */
 const NOW = Date.parse('2026-09-05T12:00:00Z');
@@ -418,6 +418,26 @@ describe('remoteok adapter', () => {
     expect(job?.sourceUrl).toBe(REMOTEOK_JOB.url);
   });
 
+  it('leaves an omitted apply link raw and keeps the normalized listing fallback', () => {
+    for (const apply_url of [undefined, null]) {
+      const job = remoteOkAdapter.toRawJob({ ...REMOTEOK_JOB, apply_url }, NOW);
+      if (!job) throw new Error('Expected a job');
+      expect(job.applyUrl).toBeUndefined();
+      expect(job.sourceUrl).toBe(REMOTEOK_JOB.url);
+      const normalized = normalizeJob(job, { now: NOW });
+      const legacy = normalizeJob({ ...job, applyUrl: job.sourceUrl }, { now: NOW });
+      expect(normalized.applyUrl).toBe(job.sourceUrl);
+      expect(normalized).toEqual(legacy);
+      const alternate = {
+        ...normalized,
+        source: 'greenhouse' as const,
+        sourceJobId: 'alternate',
+        applyUrl: 'https://example.test/apply/alternate',
+      };
+      expect(dedupeJobs([normalized, alternate])).toEqual(dedupeJobs([legacy, alternate]));
+    }
+  });
+
   it('skips the legal notice that leads the array', () => {
     expect(remoteOkAdapter.toRawJob(REMOTEOK_NOTICE, NOW)).toBeNull();
   });
@@ -628,10 +648,24 @@ describe('himalayas adapter', () => {
     expect(job?.salaryCurrency).toBeUndefined();
   });
 
-  it('falls back to the guid when there is no application link', () => {
-    const job = himalayasAdapter.toRawJob({ ...HIMALAYAS_JOB, applicationLink: undefined }, NOW);
-
-    expect(job?.applyUrl).toBe(HIMALAYAS_JOB.guid);
+  it('leaves an omitted apply link raw and keeps the normalized guid fallback', () => {
+    for (const applicationLink of [undefined, null]) {
+      const job = himalayasAdapter.toRawJob({ ...HIMALAYAS_JOB, applicationLink }, NOW);
+      if (!job) throw new Error('Expected a job');
+      expect(job.applyUrl).toBeUndefined();
+      expect(job.sourceUrl).toBe(HIMALAYAS_JOB.guid);
+      const normalized = normalizeJob(job, { now: NOW });
+      const legacy = normalizeJob({ ...job, applyUrl: job.sourceUrl }, { now: NOW });
+      expect(normalized.applyUrl).toBe(job.sourceUrl);
+      expect(normalized).toEqual(legacy);
+      const alternate = {
+        ...normalized,
+        source: 'greenhouse' as const,
+        sourceJobId: 'alternate',
+        applyUrl: 'https://example.test/apply/alternate',
+      };
+      expect(dedupeJobs([normalized, alternate])).toEqual(dedupeJobs([legacy, alternate]));
+    }
   });
 
   it('skips an item with no guid or no title', () => {

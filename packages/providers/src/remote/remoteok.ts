@@ -60,7 +60,7 @@ interface RemoteOkJob {
   salary_min?: number;
   salary_max?: number;
   /** The employer's own link, when RemoteOK has one. */
-  apply_url?: string;
+  apply_url?: string | null;
   original?: boolean;
   /** The RemoteOK posting page. Required by the attribution terms. */
   url?: string;
@@ -95,9 +95,9 @@ const adapter: FeedAdapter<RemoteOkJob> = {
       isRemote: true,
       hasFullDescription: Boolean(description?.trim()),
       postedAt: epochSecondsToIso(item.epoch) ?? isoOrUndefined(item.date),
-      // The employer's link when there is one, but `sourceUrl` stays with
-      // RemoteOK — the link back is what the terms require.
-      applyUrl: item.apply_url ?? url,
+      // Keep provider-supplied application evidence separate from attribution.
+      // normalizeJob supplies the listing link for navigation when needed.
+      applyUrl: item.apply_url ?? undefined,
       sourceUrl: url,
     };
 

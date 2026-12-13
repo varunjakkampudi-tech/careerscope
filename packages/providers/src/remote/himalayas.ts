@@ -84,7 +84,7 @@ interface HimalayasJob {
   pubDate?: number;
   expiryDate?: number;
   /** The employer's own application link. */
-  applicationLink?: string;
+  applicationLink?: string | null;
 }
 
 const adapter: FeedAdapter<HimalayasJob> = {
@@ -169,7 +169,8 @@ const adapter: FeedAdapter<HimalayasJob> = {
       // low-confidence — that clamp is what stops a thin listing scoring 90%.
       hasFullDescription: Boolean(item.description?.trim()),
       postedAt: epochSecondsToIso(item.pubDate),
-      applyUrl: item.applicationLink ?? item.guid,
+      // normalizeJob can use the listing link for navigation, not evidence.
+      applyUrl: item.applicationLink ?? undefined,
       sourceUrl: item.guid,
     };
 
