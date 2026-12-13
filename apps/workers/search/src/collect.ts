@@ -27,7 +27,6 @@ import {
   createWorkableProvider,
   dedupeJobs,
   HttpClient,
-  jobFingerprint,
   normalizeJob,
   type JobProvider,
 } from '@careerscope/providers';
@@ -90,7 +89,6 @@ export async function collect(
   const combined = AbortSignal.any([signal, AbortSignal.timeout(60_000)]);
   const jobs: CollectedJob[] = [];
   const normalizedJobs: ReturnType<typeof normalizeJob>[] = [];
-  const sourceLinks = new Map<string, Map<string, { source: string; url: string }>>();
   const now = options.now ?? Date.now();
   const profile = options.profile;
   const titles = request.useProfileTitles
@@ -172,22 +170,6 @@ export async function collect(
             }
           }
           normalizedJobs.push(normalized);
-          // Recorded under both keys because dedup can later decide this
-          // fingerprint is ambiguous (two different reqs, not two sources for
-          // one role) and give the posting its own identity — at that point
-          // only the per-(source, id) bucket is still the right one to read
-          // back, since the shared-fingerprint bucket also holds a sibling
-          // posting's links.
-          const link = { source: normalized.source, url: normalized.sourceUrl };
-          const linkKey = `${normalized.source}:${normalized.sourceUrl}`;
-          for (const bucketKey of [
-            normalized.fingerprint,
-            `${normalized.source}:${normalized.sourceJobId}`,
-          ]) {
-            const links = sourceLinks.get(bucketKey) ?? new Map();
-            links.set(linkKey, link);
-            sourceLinks.set(bucketKey, links);
-          }
           collected += 1;
         } catch (error) {
           // One unusable posting must not end the provider's loop and discard the
@@ -228,26 +210,37 @@ export async function collect(
       }),
     );
   }
-  for (const normalized of dedupeJobs(normalizedJobs)) {
+  // Attribute only links from the resolved group, not the original fingerprint:
+  // contradictory roles can be split while one retains that fingerprint.
+  const inputOrder = new Map<string, number>();
+  const linkKey = (source: SourceId, url: string) => JSON.stringify([source, url]);
+  for (const [index, job] of normalizedJobs.entries()) {
+    const key = linkKey(job.source, job.sourceUrl);
+    if (!inputOrder.has(key)) inputOrder.set(key, index);
+  }
+  const sourceLinks = new Map<
+    ReturnType<typeof normalizeListing>,
+    { source: SourceId; url: string }[]
+  >();
+  const deduped = dedupeJobs(normalizedJobs, (job, members) => {
+    const links = new Map<string, { source: SourceId; url: string }>();
+    for (const member of members) {
+      links.set(linkKey(member.source, member.sourceUrl), {
+        source: member.source,
+        url: member.sourceUrl,
+      });
+    }
+    sourceLinks.set(
+      job,
+      [...links.entries()]
+        .sort(([a], [b]) => (inputOrder.get(a) ?? 0) - (inputOrder.get(b) ?? 0))
+        .map(([, link]) => link),
+    );
+  });
+  for (const normalized of deduped) {
     const match = candidate ? scoreJob(normalized, candidate, { now, windowDays: 30 }) : null;
     // Hard-eligibility results are advice, not discovery filters: keep the
     // posting visible with its zero score and exact explanation.
-    //
-    // A fingerprint that no longer matches this job's own title/company/city
-    // was reassigned by dedup because the fingerprint was ambiguous; read the
-    // links back from the narrower per-(source, id) bucket in that case, not
-    // the shared one, which may also hold a sibling posting's links.
-    const wasDisambiguated =
-      normalized.fingerprint !==
-      jobFingerprint(
-        normalized.title,
-        normalized.company.name,
-        normalized.location,
-        normalized.isRemote,
-      );
-    const linkBucketKey = wasDisambiguated
-      ? `${normalized.source}:${normalized.sourceJobId}`
-      : normalized.fingerprint;
     jobs.push(
       collectedJobSchema.parse({
         fingerprint: normalized.fingerprint,
@@ -258,7 +251,7 @@ export async function collect(
         description: normalized.descriptionText,
         source: normalized.source,
         sourceUrl: normalized.sourceUrl,
-        sourceLinks: [...(sourceLinks.get(linkBucketKey)?.values() ?? [])],
+        sourceLinks: sourceLinks.get(normalized) ?? [],
         applyUrl: normalized.applyUrl,
         postedAt: normalized.postedAt,
         match,

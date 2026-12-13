@@ -2713,14 +2713,14 @@
     {
       "path": "apps/workers/search/src/collect.test.ts",
       "category": "background-workers",
-      "reviewMethod": "content-read",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "A synthetic malformed listing is skipped, and a later valid row from the same provider survives. An invalid-response outcome remains visible.",
-      "evidence": "Test-only carry-forward of the worker seam from PR #88. Existing merged source validation remains unchanged; no real provider or checklist acceptance is claimed.",
-      "reviewer": "Dot (collector regression audit)",
-      "sha256": "e4e921141aa24a9405218e72635d5d4da1e7a8bb1b74bfe261ada9aeba3eb114",
+      "observations": "Two three-source cases vary which partition has two compatible postings; the singleton keeps only its own link, the compatible pair keeps both links, and both directions preserve application navigation.",
+      "evidence": "Local exact candidate review: two synthetic collector cases fail with the old worker link reconstruction; the candidate passes both and existing focused attribution tests. No live provider, employer-identity verification, persisted schema change, hosted CI or checklist closure is claimed.",
+      "reviewer": "Dot (CareerScope synthetic source-link attribution diff review)",
+      "sha256": "e7bc19a53728c4c4888048caa8cc3c5410d2558a60ac6cf9ba980492e7243c01",
       "history": [
         {
           "observations": "A deterministic source deadline after one accepted and one malformed listing verifies the final partial outcome and retained listing.",
@@ -2739,20 +2739,27 @@
           "evidence": "Windows regression reproduced loss of the original listing before the fix, then passed alongside existing deadline/cancellation and malformed listing coverage. Hosted CI pending.",
           "reviewer": "Dot (CareerScope listing fallback diff review)",
           "sha256": "78683b30ea10f0afb92e127b7e2a6ebea0b2fe5552267f6181b8e8a5cc1bde80"
+        },
+        {
+          "reviewMethod": "content-read",
+          "observations": "A synthetic malformed listing is skipped, and a later valid row from the same provider survives. An invalid-response outcome remains visible.",
+          "evidence": "Test-only carry-forward of the worker seam from PR #88. Existing merged source validation remains unchanged; no real provider or checklist acceptance is claimed.",
+          "reviewer": "Dot (collector regression audit)",
+          "sha256": "e4e921141aa24a9405218e72635d5d4da1e7a8bb1b74bfe261ada9aeba3eb114"
         }
       ]
     },
     {
       "path": "apps/workers/search/src/collect.ts",
       "category": "background-workers",
-      "reviewMethod": "content-read",
+      "reviewMethod": "focused-content-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Validate the listing before optional details; reject mismatched identities or malformed enrichment while retaining valid original data and existing cancellation/deadline handling.",
-      "evidence": "Windows regression reproduced loss of the original listing before the fix, then passed alongside existing deadline/cancellation and malformed listing coverage. Hosted CI pending.",
-      "reviewer": "Dot (CareerScope listing fallback diff review)",
-      "sha256": "543680e87d35d6d82d51d5ba7abd59c13826b8debc8b672474b829c72b87161e",
+      "observations": "Collect links from the actual compatibility group reported by deduplication, in original input-link order. Its canonical link and navigation are unchanged. A split may keep one original fingerprint, so do not recover links from that fingerprint.",
+      "evidence": "Local exact candidate review: two synthetic collector cases fail with the old worker link reconstruction; the candidate passes both and existing focused attribution tests. No live provider, employer-identity verification, persisted schema change, hosted CI or checklist closure is claimed.",
+      "reviewer": "Dot (CareerScope synthetic source-link attribution diff review)",
+      "sha256": "5a0e99dd5dc2b2c2129769dc95ad6005039b6bb656743cf085008c2b18965bfb",
       "history": [
         {
           "observations": "A source deadline takes precedence over a malformed-row diagnostic, while accepted rows and redacted skip counts remain.",
@@ -2765,6 +2772,13 @@
           "evidence": "",
           "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
           "sha256": "607a72b745e695635f3c85f95eaa527b6b47c93811df5ea53efdbf31ccf6cb9b"
+        },
+        {
+          "reviewMethod": "content-read",
+          "observations": "Validate the listing before optional details; reject mismatched identities or malformed enrichment while retaining valid original data and existing cancellation/deadline handling.",
+          "evidence": "Windows regression reproduced loss of the original listing before the fix, then passed alongside existing deadline/cancellation and malformed listing coverage. Hosted CI pending.",
+          "reviewer": "Dot (CareerScope listing fallback diff review)",
+          "sha256": "543680e87d35d6d82d51d5ba7abd59c13826b8debc8b672474b829c72b87161e"
         }
       ]
     },
@@ -8160,10 +8174,10 @@
           "remediation": "Annual figures outside (0, 1e10] are left null (plausibleAnnual); normalize.test.ts regression tests."
         }
       ],
-      "observations": "Within one collection, same provider, source ID, and full URL may reconcile title/location revisions without merging conflicting employers, employment type, or experience requirements. Equal timestamps establish no recency. No cross-run identity migration.",
-      "evidence": "Local Windows normalization suite reproduced duplicates before this change and passed all 82 tests afterward, including incompatible roles and employer reuse, compatible cross-source salary and same-time tie preference. No live provider used.",
-      "reviewer": "Dot (CareerScope Stage 6.05 exact source revision)",
-      "sha256": "bb72e23c46eb005e892a28383b08314c2f6cf531a8ac69eff423c0243c65ba57",
+      "observations": "The optional group observer receives the same selected jobs and their actual source members after compatibility partitioning. Merge winners, IDs, public job shape and the ordinary return are unchanged.",
+      "evidence": "Local exact candidate review: two synthetic collector cases fail with the old worker link reconstruction; the candidate passes both and existing focused attribution tests. No live provider, employer-identity verification, persisted schema change, hosted CI or checklist closure is claimed.",
+      "reviewer": "Dot (CareerScope synthetic source-link attribution diff review)",
+      "sha256": "cb1e16308edc2331c1c0deb312dc10185649540fa0be105b07a2ff51355545fd",
       "history": [
         {
           "observations": "Reviewed deterministic compatible-subset partitioning, preserving compatible merges while splitting explicit employment-type and disjoint-experience conflicts; source-ID collision behavior remains conservative.\nDec 7 provider URL validation refresh: Validated provider source URL before normalizing other fields, removed raw string fallback, and made application fallback use the accepted source safely. This performs no network resolution.",
@@ -8188,6 +8202,13 @@
           "sha256": "d8f9f2c09168e1cb460cb9c8ff190601b0a5986e01d9025583e1b767a96c4192",
           "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
           "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only."
+        },
+        {
+          "reviewMethod": "focused-content-review",
+          "observations": "Within one collection, same provider, source ID, and full URL may reconcile title/location revisions without merging conflicting employers, employment type, or experience requirements. Equal timestamps establish no recency. No cross-run identity migration.",
+          "evidence": "Local Windows normalization suite reproduced duplicates before this change and passed all 82 tests afterward, including incompatible roles and employer reuse, compatible cross-source salary and same-time tie preference. No live provider used.",
+          "reviewer": "Dot (CareerScope Stage 6.05 exact source revision)",
+          "sha256": "bb72e23c46eb005e892a28383b08314c2f6cf531a8ac69eff423c0243c65ba57"
         }
       ]
     },

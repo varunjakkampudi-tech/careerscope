@@ -374,9 +374,12 @@ export function normalizeUrl(input: string | undefined | null): string | null {
  * A shared fingerprint only says two postings *might* be the same opening —
  * title, company and city are not an identity, they are a resemblance. See
  * `resolveFingerprintGroup` for how a genuine collision is told apart from a
- * coincidence.
+ * coincidence. The optional observer sees only members of each resolved group.
  */
-export function dedupeJobs(jobs: readonly Job[]): Job[] {
+export function dedupeJobs(
+  jobs: readonly Job[],
+  onGroup?: (job: Job, members: readonly Job[]) => void,
+): Job[] {
   const groups = new Map<string, Job[]>();
   for (const job of collapseExactSourceRevisions(jobs)) {
     const list = groups.get(job.fingerprint);
@@ -384,7 +387,7 @@ export function dedupeJobs(jobs: readonly Job[]): Job[] {
     else groups.set(job.fingerprint, [job]);
   }
   const result: Job[] = [];
-  for (const group of groups.values()) result.push(...resolveFingerprintGroup(group));
+  for (const group of groups.values()) result.push(...resolveFingerprintGroup(group, onGroup));
   return result;
 }
 
@@ -465,7 +468,10 @@ function collapseExactSourceRevisions(jobs: readonly Job[]): Job[] {
  * one lead. See docs/KNOWN-LIMITATIONS.md ("Job identity disambiguation only
  * fires when one source proves multiplicity").
  */
-function resolveFingerprintGroup(jobs: readonly Job[]): Job[] {
+function resolveFingerprintGroup(
+  jobs: readonly Job[],
+  onGroup?: (job: Job, members: readonly Job[]) => void,
+): Job[] {
   const clusters = new Map<string, Job[]>();
   for (const job of jobs) {
     const key = `${job.source}:${job.sourceJobId}`;
@@ -473,10 +479,24 @@ function resolveFingerprintGroup(jobs: readonly Job[]): Job[] {
     if (list) list.push(job);
     else clusters.set(key, [job]);
   }
+  const membersByRepresentative = new Map<Job, Job[]>();
   const merged = [...clusters.entries()]
     .sort(([left], [right]) => left.localeCompare(right))
-    .map(([, list]) => list.reduce(mergeDuplicates));
-  if (merged.length === 1) return merged;
+    .map(([, list]) => {
+      const representative = list.reduce(mergeDuplicates);
+      membersByRepresentative.set(representative, list);
+      return representative;
+    });
+  const emit = (job: Job, group: readonly Job[]): Job => {
+    if (onGroup) {
+      onGroup(
+        job,
+        group.flatMap((member) => membersByRepresentative.get(member) ?? [member]),
+      );
+    }
+    return job;
+  };
+  if (merged.length === 1) return merged.map((job) => emit(job, [job]));
 
   const sourcesSeen = new Set<string>();
   let split = false;
@@ -484,7 +504,7 @@ function resolveFingerprintGroup(jobs: readonly Job[]): Job[] {
     if (sourcesSeen.has(job.source)) split = true;
     sourcesSeen.add(job.source);
   }
-  if (split) return merged.map(disambiguateFingerprint);
+  if (split) return merged.map((job) => emit(disambiguateFingerprint(job), [job]));
 
   // A title/company/location resemblance is not enough to merge postings when
   // their explicit role details contradict each other. This check is
@@ -497,11 +517,11 @@ function resolveFingerprintGroup(jobs: readonly Job[]): Job[] {
       const combined = group.reduce(mergeDuplicates);
       // The first compatible group is chosen deterministically from sorted
       // source ids; other groups need distinct stable fingerprints.
-      return index === 0 ? combined : disambiguateFingerprint(combined);
+      return emit(index === 0 ? combined : disambiguateFingerprint(combined), group);
     });
   }
 
-  return [merged.reduce(mergeDuplicates)];
+  return [emit(merged.reduce(mergeDuplicates), merged)];
 }
 
 function hasConflictingRoleDetails(jobs: readonly Job[]): boolean {
