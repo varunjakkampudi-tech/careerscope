@@ -276,6 +276,18 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.postingSources {
+  margin: 0;
+  padding-inline-start: 1.2em;
+}
+.postingSources a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.postingSources a:focus-visible {
+  outline: 2px solid var(--dash-focus);
+  outline-offset: 2px;
+}
 @media (max-width: 360px) {
   .detailList {
     grid-template-columns: 1fr;

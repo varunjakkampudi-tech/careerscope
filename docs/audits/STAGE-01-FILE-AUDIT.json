@@ -1918,10 +1918,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete saved/application detail stylesheet. Grid layouts collapse through tablet/mobile breakpoints, controls use visible focus and 44px targets, reduced-motion disables transitions, and long user/provider text wraps. Light/dark status tokens are reused; no external assets or imports.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "f0e50b80a664c22ec1774d607aecb773feadb2664f2c618614a9c0db565655f8"
+      "observations": "Recorded posting links show underlines and dedicated keyboard focus styling.",
+      "evidence": "Locally bundled Chromium component check confirms each source anchor can receive focus. Hosted browser and cross-platform styling checks remain separate.",
+      "reviewer": "Dot (CareerScope saved-source continuity self-review)",
+      "sha256": "3831bf38ba633c1989ac2c06f3aa55c8b9ce4648c8eab8d4eaeabd81429323cd",
+      "history": [
+        {
+          "observations": "Read the complete saved/application detail stylesheet. Grid layouts collapse through tablet/mobile breakpoints, controls use visible focus and 44px targets, reduced-motion disables transitions, and long user/provider text wraps. Light/dark status tokens are reused; no external assets or imports.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "f0e50b80a664c22ec1774d607aecb773feadb2664f2c618614a9c0db565655f8"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/saved-leads.tsx",
@@ -1945,11 +1953,17 @@
           "remediation": "Expose the Applied transition from saved leads and permit tags when the record is saved or archived before the transition; retain the restriction on tag edits after entering application statuses."
         }
       ],
-      "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
-      "evidence": "Synthetic browser fixture records an outcome on its owned lead without invoking a liveness job; reloaded DOM time must match the precise durable check timestamp, and the posting link stays unchanged. Exact hosted browser acceptance outstanding.",
-      "reviewer": "Dot (CareerScope Stage 6.06 saved link evidence UI)",
-      "sha256": "c618d5cb1a9a4a298aa4ca5732044b9eac052f4e2516ec7def58d597a1fd5984",
+      "observations": "Saved jobs show each recorded source on a lead with multiple source links; the primary posting destination and historical application-link status remain independent.",
+      "evidence": "Focused Chromium component check with synthetic authenticated query-cache data covers multiple source links, stale history and the legacy single URL, and fails against the old UI. Full hosted E2E remains separate.",
+      "reviewer": "Dot (CareerScope saved-source continuity self-review)",
+      "sha256": "ac479d0cdc334e857e1896b11fb6531827e7488a82062eb101b6ad0ea38476f6",
       "history": [
+        {
+          "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
+          "evidence": "Synthetic browser fixture records an outcome on its owned lead without invoking a liveness job; reloaded DOM time must match the precise durable check timestamp, and the posting link stays unchanged. Exact hosted browser acceptance outstanding.",
+          "reviewer": "Dot (CareerScope Stage 6.06 saved link evidence UI)",
+          "sha256": "c618d5cb1a9a4a298aa4ca5732044b9eac052f4e2516ec7def58d597a1fd5984"
+        },
         {
           "observations": "Disabled speculative Next.js route prefetch for the empty Saved Jobs action; the other dashboard job links use the same policy.",
           "evidence": "Stage 01 item 1.04 exact-head CI follow-up on 2026-11-19; Firefox CI exposed a pending /jobs RSC prefetch across route changes.",
@@ -9892,15 +9906,21 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": [
-        "An owned history fixture distinguishes an explicitly recorded zero from an unmeasured permission-blocked result, with no changes to settling or CI gates."
-      ],
-      "evidence": [
-        "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
-      ],
-      "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
-      "sha256": "850cae348499fb151af368575b8ad203f17991e03098c064357622767ff451e5",
+      "observations": "The existing search-to-saved browser journey now asserts both original source links before and after saving historical application-link evidence.",
+      "evidence": "Focused Chromium component reproduction passes; the updated full hosted browser test remains unrun here.",
+      "reviewer": "Dot (CareerScope saved-source continuity self-review)",
+      "sha256": "1516324d23cae4828f604516f8eeca34a61db4cbcdc60f5a8b90b872d3f22999",
       "history": [
+        {
+          "observations": [
+            "An owned history fixture distinguishes an explicitly recorded zero from an unmeasured permission-blocked result, with no changes to settling or CI gates."
+          ],
+          "evidence": [
+            "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
+          ],
+          "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
+          "sha256": "850cae348499fb151af368575b8ad203f17991e03098c064357622767ff451e5"
+        },
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
           "evidence": "Refresh retains separate opt-in draft copy and explicit correction; browser checks discard dialog dismissal leaves edits intact and authorized cancellation never changes the underlying parsed result. Full exact hosted readiness pending.",
