@@ -16,6 +16,7 @@ import {
   createLeverProvider,
   createWorkableProvider,
   HttpClient,
+  type JobProvider,
 } from '@careerscope/providers';
 
 const request = { query: 'React', sources: ['remoteok'] as ['remoteok'] };
@@ -332,6 +333,77 @@ test('a three-way ambiguous split keeps every posting apart with only its own so
     );
   }
 });
+
+for (const firstGroupHasCompatibleCopies of [true, false]) {
+  test(`source links follow compatible groups (first group has copies: ${firstGroupHasCompatibleCopies})`, async () => {
+    const base = {
+      title: 'Senior Backend Engineer',
+      companyName: 'Acme',
+      location: 'Bangalore',
+      isRemote: false,
+      hasFullDescription: true,
+      description: 'Works on backend services.',
+    };
+    const remote = {
+      ...createRemoteOkProvider(),
+      async *search() {
+        yield {
+          ...base,
+          source: 'remoteok' as const,
+          sourceJobId: 'r-1',
+          employmentType: 'fulltime' as const,
+          sourceUrl: 'https://remoteok.com/remote-jobs/full-time',
+        };
+      },
+    } satisfies JobProvider;
+    const himalayas = {
+      ...createHimalayasProvider(),
+      async *search() {
+        yield {
+          ...base,
+          source: 'himalayas' as const,
+          sourceJobId: 'h-1',
+          employmentType: firstGroupHasCompatibleCopies
+            ? ('contract' as const)
+            : ('fulltime' as const),
+          sourceUrl: 'https://himalayas.app/jobs/contract',
+        };
+      },
+    } satisfies JobProvider;
+    const greenhouse = {
+      ...createGreenhouseProvider(),
+      async *search() {
+        yield {
+          ...base,
+          source: 'greenhouse' as const,
+          sourceJobId: 'g-1',
+          employmentType: firstGroupHasCompatibleCopies
+            ? ('fulltime' as const)
+            : ('contract' as const),
+          sourceUrl: 'https://boards.greenhouse.io/acme/jobs/1',
+        };
+      },
+    } satisfies JobProvider;
+    const { jobs } = await collect(
+      { ...request, sources: ['remoteok', 'himalayas', 'greenhouse'] },
+      signal,
+      [remote, himalayas, greenhouse],
+    );
+    assert.equal(jobs.length, 2);
+    const greenhouseJob = jobs.find((job) => job.source === 'greenhouse');
+    const himalayasJob = jobs.find((job) => job.source === 'himalayas');
+    assert.ok(greenhouseJob && himalayasJob);
+    const single = firstGroupHasCompatibleCopies ? himalayasJob : greenhouseJob;
+    const merged = firstGroupHasCompatibleCopies ? greenhouseJob : himalayasJob;
+    assert.deepEqual(single.sourceLinks, [{ source: single.source, url: single.sourceUrl }]);
+    assert.deepEqual(merged.sourceLinks, [
+      { source: 'remoteok', url: 'https://remoteok.com/remote-jobs/full-time' },
+      { source: merged.source, url: merged.sourceUrl },
+    ]);
+    assert.equal(single.applyUrl, single.sourceUrl);
+    assert.equal(merged.applyUrl, merged.sourceUrl);
+  });
+}
 
 test('search uses the established provider normalization and attribution', async () => {
   const http = new HttpClient({
