@@ -16,6 +16,7 @@ import {
   createLeverProvider,
   createWorkableProvider,
   HttpClient,
+  type JobProvider,
 } from '@careerscope/providers';
 
 const request = { query: 'React', sources: ['remoteok'] as ['remoteok'] };
@@ -350,11 +351,11 @@ for (const firstGroupHasCompatibleCopies of [true, false]) {
           ...base,
           source: 'remoteok' as const,
           sourceJobId: 'r-1',
-          employmentType: 'full-time' as const,
+          employmentType: 'fulltime' as const,
           sourceUrl: 'https://remoteok.com/remote-jobs/full-time',
         };
       },
-    };
+    } satisfies JobProvider;
     const himalayas = {
       ...createHimalayasProvider(),
       async *search() {
@@ -364,25 +365,25 @@ for (const firstGroupHasCompatibleCopies of [true, false]) {
           sourceJobId: 'h-1',
           employmentType: firstGroupHasCompatibleCopies
             ? ('contract' as const)
-            : ('full-time' as const),
+            : ('fulltime' as const),
           sourceUrl: 'https://himalayas.app/jobs/contract',
         };
       },
-    };
+    } satisfies JobProvider;
     const greenhouse = {
-      ...createGreenhouseProvider(['acme']),
+      ...createGreenhouseProvider(),
       async *search() {
         yield {
           ...base,
           source: 'greenhouse' as const,
           sourceJobId: 'g-1',
           employmentType: firstGroupHasCompatibleCopies
-            ? ('full-time' as const)
+            ? ('fulltime' as const)
             : ('contract' as const),
           sourceUrl: 'https://boards.greenhouse.io/acme/jobs/1',
         };
       },
-    };
+    } satisfies JobProvider;
     const { jobs } = await collect(
       { ...request, sources: ['remoteok', 'himalayas', 'greenhouse'] },
       signal,

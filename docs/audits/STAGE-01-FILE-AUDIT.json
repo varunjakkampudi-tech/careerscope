@@ -2717,10 +2717,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Two three-source cases vary which partition has two compatible postings; the singleton keeps only its own link, the compatible pair keeps both links, and both directions preserve application navigation.",
-      "evidence": "Local exact candidate review: two synthetic collector cases fail with the old worker link reconstruction; the candidate passes both and existing focused attribution tests. No live provider, employer-identity verification, persisted schema change, hosted CI or checklist closure is claimed.",
+      "observations": "Two three-source cases vary which partition has two compatible postings; the singleton keeps only its own link, the compatible pair keeps both links, and both directions preserve application navigation. Fixtures use canonical fulltime employment type and the accepted Greenhouse constructor; each satisfies the provider interface.",
+      "evidence": "PR #198 initial hosted canonical test typecheck exposed fixture-only TS2559 and TS2322. Corrected fixture bytes are pinned; product implementation and external permissions are unchanged.",
       "reviewer": "Dot (CareerScope synthetic source-link attribution diff review)",
-      "sha256": "e7bc19a53728c4c4888048caa8cc3c5410d2558a60ac6cf9ba980492e7243c01",
+      "sha256": "743383e0b431d05af4f181ce0ac8d21dbd7340faa0235cf76bccb0062832170f",
       "history": [
         {
           "observations": "A deterministic source deadline after one accepted and one malformed listing verifies the final partial outcome and retained listing.",
@@ -2746,6 +2746,13 @@
           "evidence": "Test-only carry-forward of the worker seam from PR #88. Existing merged source validation remains unchanged; no real provider or checklist acceptance is claimed.",
           "reviewer": "Dot (collector regression audit)",
           "sha256": "e4e921141aa24a9405218e72635d5d4da1e7a8bb1b74bfe261ada9aeba3eb114"
+        },
+        {
+          "reviewMethod": "focused-content-review",
+          "observations": "Two three-source cases vary which partition has two compatible postings; the singleton keeps only its own link, the compatible pair keeps both links, and both directions preserve application navigation.",
+          "evidence": "Local exact candidate review: two synthetic collector cases fail with the old worker link reconstruction; the candidate passes both and existing focused attribution tests. No live provider, employer-identity verification, persisted schema change, hosted CI or checklist closure is claimed.",
+          "reviewer": "Dot (CareerScope synthetic source-link attribution diff review)",
+          "sha256": "e7bc19a53728c4c4888048caa8cc3c5410d2558a60ac6cf9ba980492e7243c01"
         }
       ]
     },
