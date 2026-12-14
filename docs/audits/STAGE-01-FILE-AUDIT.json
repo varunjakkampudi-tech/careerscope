@@ -1556,7 +1556,7 @@
       "observations": "Read the complete preparation panel. Report reads are owner-scoped, non-retryable errors are routed through the centralized auth expiry event, the component describes its output as rules-based, and evidence/limitations are rendered as escaped text with explicit empty and error states.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "5d2330be5ab447656eb6459114b8a091329f732ea318b47f800003d5c97eeb2d"
+      "sha256": "cb1761df46b3a4ca9771701c9825f88b81d849d3c047df86667581941187e40b"
     },
     {
       "path": "apps/web/src/components/profile-editor.module.css",
@@ -9927,7 +9927,7 @@
       "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",
       "evidence": "Mounted Chromium renders at 320 and 1280; durable browser test checks the guidance and Saved destination. No hosted execution claimed.",
       "reviewer": "Dot (CareerScope Applications empty-state self-review)",
-      "sha256": "8204d7a581a57a8a4553b62e42db690f4fd9349242ea73de24504edcb7bac7cc",
+      "sha256": "8c56341031ebe5f5ea703d83b13c36552b0ce49689ddbced335075753885b745",
       "history": [
         {
           "observations": "The existing search-to-saved browser journey now asserts both original source links before and after saving historical application-link evidence.",
