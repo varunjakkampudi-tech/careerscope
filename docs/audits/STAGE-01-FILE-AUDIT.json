@@ -1699,11 +1699,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Adds a native download link only for the matching selected parsed resume, using the existing owner-scoped attachment route.",
-      "evidence": "Scoped local candidate; isolated Firefox keyboard attachment smoke passed. Exact hosted browser acceptance and independent review remain required.",
-      "reviewer": "Dot (Stage 4.06 attachment action)",
-      "sha256": "b70f155255c0938a68cdbda76627762723eedd970d0d7051491eeda7919d07eb",
+      "observations": "A nonempty role filter clears the active resume when that version will be hidden. Matching and All filters preserve the active version.",
+      "evidence": "Local Chromium at 320px and 1280px uses the actual ProfileEditor and ResumePanel with synthetic owner-scoped cache data. Baseline leaves the hidden version's download visible; corrected flow clears it, retains filter focus and preserves dirty profile and correction fields. Hosted browser tests remain separate.",
+      "reviewer": "Dot (CareerScope filtered résumé review self-review)",
+      "sha256": "c4523d8766f2933ffb594a12c2f651aef614f4cb9d77b47e43bb626226d08ca6",
       "history": [
+        {
+          "observations": "Adds a native download link only for the matching selected parsed resume, using the existing owner-scoped attachment route.",
+          "evidence": "Scoped local candidate; isolated Firefox keyboard attachment smoke passed. Exact hosted browser acceptance and independent review remain required.",
+          "reviewer": "Dot (Stage 4.06 attachment action)",
+          "sha256": "b70f155255c0938a68cdbda76627762723eedd970d0d7051491eeda7919d07eb"
+        },
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
           "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
