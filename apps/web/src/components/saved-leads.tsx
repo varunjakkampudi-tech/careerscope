@@ -778,6 +778,23 @@ function LeadEditor({
       <div className={styles.lowerGrid}>
         <section className={styles.card} aria-label="Documents">
           <h2>Documents</h2>
+          {resumes.isError && (
+            <ErrorState
+              variant="inline"
+              what="Could not load account resumes."
+              detail={latestResume ? 'Showing the last loaded resume.' : ''}
+              action={
+                <button
+                  type="button"
+                  className={styles.btnSecondary}
+                  disabled={resumes.isFetching}
+                  onClick={() => void resumes.refetch()}
+                >
+                  Retry account resumes
+                </button>
+              }
+            />
+          )}
           {resumes.isPending ? (
             <LoadingState variant="inline" message="Loading…" />
           ) : latestResume ? (
@@ -792,7 +809,7 @@ function LeadEditor({
                 Account resume; not a record of what was submitted for this specific application.
               </p>
             </>
-          ) : (
+          ) : resumes.isError ? null : (
             <EmptyState variant="inline" reason="nothing-yet" message="No resume uploaded." />
           )}
         </section>
