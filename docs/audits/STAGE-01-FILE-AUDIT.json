@@ -1396,7 +1396,7 @@
         "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
       ],
       "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
-      "sha256": "6be93f6eac818a64796d99ce05a8aee142bc9dd7d5f613a8c569298d2a050ea1",
+      "sha256": "a14c03ba59a005f8d8488c8f977b544e54a67abf028cad55db832be0f25f3fbb",
       "history": [
         {
           "observations": "The owned search card displays localized observation dates distinct from posting dates, with datetime markup only when data exists.",
@@ -9927,7 +9927,7 @@
       "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",
       "evidence": "Mounted Chromium renders at 320 and 1280; durable browser test checks the guidance and Saved destination. No hosted execution claimed.",
       "reviewer": "Dot (CareerScope Applications empty-state self-review)",
-      "sha256": "8c56341031ebe5f5ea703d83b13c36552b0ce49689ddbced335075753885b745",
+      "sha256": "6666a67051aa0cf5b2bb1fc8db5a784da6c5d8c4f67f84f58afdbddec035b390",
       "history": [
         {
           "observations": "The existing search-to-saved browser journey now asserts both original source links before and after saving historical application-link evidence.",

@@ -4278,7 +4278,10 @@ try {
           body: JSON.stringify({ ...resultBody, jobs: paginatedJobs }),
         }),
       );
-      await page.reload();
+      // An empty run parameter should fall back to the latest search, not blank the workspace.
+      await page.goto(`${origin}/jobs?run=`);
+      await page.getByText('Page 1 of 3', { exact: true }).waitFor();
+      await page.goto(`${origin}/jobs?run=${search.id}`);
       await page.getByText('Page 1 of 3', { exact: true }).waitFor();
       assert.equal(await page.locator('details.job').count(), 20);
       await page

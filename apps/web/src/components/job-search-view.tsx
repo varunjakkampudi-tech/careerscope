@@ -209,7 +209,7 @@ function JobSearchWorkspace() {
   // unchanged. An unknown, foreign-owner or malformed id is simply a run the
   // API refuses (404/400) and surfaces in this view's existing error state;
   // it is never trusted client-side.
-  const runParam = params.get('run');
+  const runParam = params.get('run') || null;
   const selectedId = runParam ?? selected ?? runs.data?.items[0]?.id;
   // Reset the workspace result inputs when the actual selection changes, including
   // browser history and URL navigation. An untouched intervening run must still reset them.
