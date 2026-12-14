@@ -1990,14 +1990,14 @@ try {
         await page.evaluate(() => {
           for (let index = 0; index < 20; index += 1) {
             window.dispatchEvent(new Event('focus'));
-            document.dispatchEvent(new Event('visibilitychange'));
+            window.dispatchEvent(new Event('visibilitychange'));
           }
         });
         await notificationRefreshRequest;
         await page.evaluate(() => {
           for (let index = 0; index < 20; index += 1) {
             window.dispatchEvent(new Event('focus'));
-            document.dispatchEvent(new Event('visibilitychange'));
+            window.dispatchEvent(new Event('visibilitychange'));
           }
         });
         releaseNotificationRefresh();
@@ -5080,7 +5080,7 @@ try {
         (response) =>
           response.url().endsWith('/api/notifications') && response.request().method() === 'GET',
       );
-      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
       const notificationResult = await notificationsResponse;
       assert.equal(notificationResult.status(), 200);
       const notificationBody = await notificationResult.json();
@@ -5206,6 +5206,35 @@ try {
         .waitFor();
       await interviewOrganizer.getByRole('button', { name: 'Edit round' }).click();
       const editInterviewForm = interviewOrganizer.locator('form');
+      await editInterviewForm.locator('textarea').fill('Unsaved practice notes');
+      await database.pool.query(
+        `UPDATE interview_rounds SET revision = revision + 1, title = $1
+         WHERE owner_id = $2 AND id = $3`,
+        ['Technical interview updated', ownerId, createdRound.id],
+      );
+      // The browser fixture uses a one-second query stale time; fire the same visibility
+      // event React Query handles when the candidate returns to this tab.
+      await page.waitForFunction(
+        () => {
+          window.dispatchEvent(new Event('visibilitychange'));
+          return Array.from(document.querySelectorAll('h3')).some(
+            (heading) => heading.textContent === 'Technical interview updated',
+          );
+        },
+        undefined,
+        { polling: 250 },
+      );
+      await editInterviewForm.getByText(/This round changed while you were editing/).waitFor();
+      assert.equal(
+        await editInterviewForm.locator('textarea').inputValue(),
+        'Unsaved practice notes',
+      );
+      assert.equal(
+        await editInterviewForm.getByRole('button', { name: 'Save round' }).isDisabled(),
+        true,
+      );
+      await editInterviewForm.getByRole('button', { name: 'Cancel' }).click();
+      await interviewOrganizer.getByRole('button', { name: 'Edit round' }).click();
       await editInterviewForm.getByLabel('Status').selectOption('completed');
       const interviewUpdated = page.waitForResponse(
         (response) =>
@@ -5228,7 +5257,7 @@ try {
       const persistedOrganizer = page
         .getByRole('article', { name: 'Lead details' })
         .getByRole('region', { name: 'Interview organizer' });
-      await persistedOrganizer.getByText('Technical interview', { exact: true }).waitFor();
+      await persistedOrganizer.getByText('Technical interview updated', { exact: true }).waitFor();
       await persistedOrganizer.getByText('completed', { exact: true }).waitFor();
       await page.once('dialog', (dialog) => dialog.accept());
       const archiveApplication = page.waitForResponse(

@@ -133,7 +133,7 @@ function displayDate(value: string, timeZone: string): string {
 export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; csrf: string }) {
   const owner = useOwner();
   const cache = useQueryClient();
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; revision: number } | 'new' | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [newChecklistItem, setNewChecklistItem] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -154,12 +154,12 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
   const mutation = useMutation({
     mutationFn: (payload: WriteInput) =>
       editing && editing !== 'new'
-        ? apiParsed(`/interviews/${editing}`, parseInterviewRound, {
+        ? apiParsed(`/interviews/${editing.id}`, parseInterviewRound, {
             method: 'PUT',
             headers: { 'x-csrf-token': csrf },
             body: JSON.stringify({
               ...payload,
-              revision: rounds.data?.items.find((item) => item.id === editing)?.revision,
+              revision: editing.revision,
             }),
           })
         : apiParsed(`/leads/${leadId}/interviews`, parseInterviewRound, {
@@ -179,14 +179,21 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
     [resumes.data?.items],
   );
 
+  const roundChanged =
+    editing !== null &&
+    editing !== 'new' &&
+    rounds.data !== undefined &&
+    rounds.data.items.find((item) => item.id === editing.id)?.revision !== editing.revision;
+
   function beginEdit(round: Round): void {
-    setEditing(round.id);
+    setEditing({ id: round.id, revision: round.revision });
     setDraft(editDraft(round));
     setFormError(null);
   }
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
+    if (roundChanged) return;
     setFormError(null);
     try {
       const startsAt = instantForTimeZone(draft.startsAtLocal, draft.timeZone);
@@ -571,6 +578,12 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
               onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
             />
           </label>
+          {roundChanged && (
+            <p role="status" className={styles.notice}>
+              This round changed while you were editing. Copy any unsaved changes, then cancel and
+              reopen the round before saving.
+            </p>
+          )}
           {(formError || mutation.error) && (
             <ErrorState
               variant="inline"
@@ -579,7 +592,11 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
             />
           )}
           <div className={styles.formActions}>
-            <button type="submit" className={styles.primaryButton} disabled={mutation.isPending}>
+            <button
+              type="submit"
+              className={styles.primaryButton}
+              disabled={mutation.isPending || roundChanged}
+            >
               <Save size={16} aria-hidden="true" />
               {mutation.isPending ? 'Saving…' : 'Save round'}
             </button>

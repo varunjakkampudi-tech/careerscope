@@ -1344,7 +1344,7 @@
       "observations": "Read the complete interview organizer. Queries and writes are owner-scoped/CSRF-protected; input values are bounded; IANA timezone conversion rejects invalid, nonexistent and ambiguous local times; reminders must precede interview time; the interface clearly limits reminders to in-app notifications.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "19e01e6420dfb355983f174be51780ecc85ee9948dd60cd1597a02a84e95db4a"
+      "sha256": "e38415074de10f09d28f1eba7a68d6613a5cb77ef4e52585187eec1ab87cd777"
     },
     {
       "path": "apps/web/src/components/job-search-view.module.css",
@@ -9921,7 +9921,7 @@
       "observations": "Authenticated browser journey injects a synthetic queued resume list, then a 500 polling error. It asserts the preselected file survives keyboard Retry and successful list recovery.",
       "evidence": "Local mounted ResumePanel Chromium verified the error and retry at 320px and 1280px. The integrated browser scenario reuses the authenticated fixture; full hosted journey remains required.",
       "reviewer": "Dot (CareerScope resume polling refresh self-review)",
-      "sha256": "645216ed2691f9f2c14ff4415125dcd1af7ba16231e5b05ffd6263d34b001432",
+      "sha256": "c1da53cd0df17aab9ef530db4b4fc0415d0263e2b6fe13c10541aa0fe43500fd",
       "history": [
         {
           "observations": "The existing search-to-saved browser journey now asserts both original source links before and after saving historical application-link evidence.",
