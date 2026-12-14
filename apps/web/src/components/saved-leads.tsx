@@ -926,13 +926,11 @@ export default function SavedLeads({
   const cache = useQueryClient();
   // CS-61: owner-scoped query keys. Present exactly when authenticated.
   const owner = useOwner();
-  const [status, setStatus] = useState<Lead['status']>(() => {
-    const current = cache.getQueryData<Lead>(['lead', initialId])?.status;
-    return current && statuses.includes(current)
-      ? current
-      : (statuses[0] ?? (scope === 'saved' ? 'saved' : 'applied'));
-  });
+  const [status, setStatus] = useState<Lead['status']>(
+    statuses[0] ?? (scope === 'saved' ? 'saved' : 'applied'),
+  );
   const [selected, setSelected] = useState(initialId);
+  const [pendingDeepLink, setPendingDeepLink] = useState(initialId);
   const [dirty, setDirty] = useState(false);
   // `?lead=` can change while this screen stays mounted (a notification or
   // dashboard link followed from /saved). Keying the component on the param
@@ -944,7 +942,10 @@ export default function SavedLeads({
   const [seenInitialId, setSeenInitialId] = useState(initialId);
   if (seenInitialId !== initialId && !dirty) {
     setSeenInitialId(initialId);
-    if (shouldSyncSelection(seenInitialId, initialId, selected)) setSelected(initialId);
+    if (shouldSyncSelection(seenInitialId, initialId, selected)) {
+      setSelected(initialId);
+      setPendingDeepLink(initialId);
+    }
   }
   function markDirty(value: boolean) {
     setDirty(value);
@@ -959,6 +960,7 @@ export default function SavedLeads({
   // deferred must not replace it later when edits are saved or discarded.
   function selectManually(id: string | null) {
     setSeenInitialId(initialId);
+    setPendingDeepLink(null);
     setSelected(id);
   }
   // CS-36: clears the caller's dirty signal (and, via SavedPage/
@@ -977,6 +979,20 @@ export default function SavedLeads({
     window.addEventListener('beforeunload', protect);
     return () => window.removeEventListener('beforeunload', protect);
   }, [dirty]);
+  const detail = useQuery({
+    queryKey: ownerKey(owner, 'lead', selected),
+    enabled: !!owner && !!selected,
+    queryFn: ({ signal }) => apiParsed(`/leads/${selected}`, parseLead, { signal }),
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
+  // Resolve a deep link against its authenticated detail, not an unscoped
+  // cache lookup. An out-of-scope link can still show details without moving
+  // this screen into the other screen's status space.
+  if (pendingDeepLink && pendingDeepLink === selected && detail.data?.id === pendingDeepLink) {
+    setPendingDeepLink(null);
+    if (statuses.includes(detail.data.status)) setStatus(detail.data.status);
+  }
   const leads = useInfiniteQuery({
     queryKey: ownerKey(owner, 'leads', status),
     // CS-61: MANDATORY. Without this the query can run before the session
@@ -991,13 +1007,6 @@ export default function SavedLeads({
         { signal },
       ),
     getNextPageParam: (page) => page.nextCursor,
-    retry: 1,
-  });
-  const detail = useQuery({
-    queryKey: ownerKey(owner, 'lead', selected),
-    enabled: !!owner && !!selected,
-    queryFn: ({ signal }) => apiParsed(`/leads/${selected}`, parseLead, { signal }),
-    refetchOnWindowFocus: false,
     retry: 1,
   });
   // Read-only: whichever *other* status tab on this same screen has already

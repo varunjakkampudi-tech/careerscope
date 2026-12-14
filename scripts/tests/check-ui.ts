@@ -5116,13 +5116,15 @@ try {
         (await leadRepository.get(ownerId, leadId))?.applicationEvidence?.method,
         'Employer website',
       );
-      await page.goto(`${origin}/saved`);
+      await page.goto(`${origin}/saved?lead=${leadId}`);
       await page.getByRole('heading', { name: 'Saved Leads', exact: true }).waitFor();
-      await page.getByRole('button', { name: 'Archived', exact: true }).click();
-      await page
+      const archivedTab = page.getByRole('button', { name: 'Archived', exact: true });
+      const archivedRow = page
         .getByRole('navigation', { name: 'Saved lead list' })
-        .getByRole('button', { name: /Senior React Engineer/ })
-        .click();
+        .getByRole('button', { name: /Senior React Engineer/ });
+      await archivedRow.waitFor();
+      assert.equal(await archivedTab.getAttribute('aria-pressed'), 'true');
+      assert.equal(await archivedRow.getAttribute('aria-current'), 'true');
       const archivedDetails = page.getByRole('article', { name: 'Lead details' });
       await archivedDetails.getByText('Employer website', { exact: true }).waitFor();
       await page.once('dialog', (dialog) => dialog.accept());
