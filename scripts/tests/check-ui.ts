@@ -2830,6 +2830,73 @@ try {
       // the search view no longer exists.
       await sidebarNav.getByRole('link', { name: 'Resume', exact: true }).click();
       await page.getByRole('heading', { name: 'Candidate Profile', exact: true }).waitFor();
+      // A transient background list failure must not clear the native file input.
+      const pollResumeUrl = '**/api/resumes';
+      const pollFile = page.getByLabel('Resume file (PDF or DOCX, up to 5 MiB)');
+      let pollState: 'queued' | 'failing' | 'recovered' = 'queued';
+      let failedPollReads = 0;
+      const synthResumePoll = async (route: import('playwright').Route) => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        const headers = { 'access-control-allow-origin': origin };
+        if (pollState === 'failing') {
+          failedPollReads += 1;
+          return route.fulfill({
+            status: 500,
+            headers,
+            json: { code: 'SERVICE_UNAVAILABLE' },
+          });
+        }
+        return route.fulfill({
+          headers,
+          json: {
+            enabled: true,
+            items:
+              pollState === 'queued'
+                ? [
+                    {
+                      id: '00000000-0000-4000-8000-000000000100',
+                      bytes: 30,
+                      contentType: 'application/pdf',
+                      createdAt: '2026-01-01T00:00:00Z',
+                      targetRole: 'Synthetic polling role',
+                      versionGroupId: '00000000-0000-4000-8000-000000000101',
+                      versionNumber: 1,
+                      status: 'queued',
+                    },
+                  ]
+                : [],
+          },
+        });
+      };
+      await page.route(pollResumeUrl, synthResumePoll);
+      try {
+        await page.reload();
+        const resumeRegion = page.getByRole('region', { name: 'Resume', exact: true });
+        await resumeRegion
+          .getByRole('button', { name: /^Synthetic polling role · Version 1/ })
+          .waitFor();
+        await pollFile.setInputFiles({
+          name: 'synthetic-poll.pdf',
+          mimeType: 'application/pdf',
+          buffer: Buffer.from('%PDF-1.7'),
+        });
+        pollState = 'failing';
+        const retryAlert = resumeRegion.getByRole('alert').filter({
+          hasText: 'Could not refresh your resumes.',
+        });
+        await retryAlert.waitFor({ timeout: 15000 });
+        assert.ok(failedPollReads > 0, `${engine}: expected a failed resume background read`);
+        const fileName = () =>
+          pollFile.evaluate((input: HTMLInputElement) => input.files?.[0]?.name);
+        assert.equal(await fileName(), 'synthetic-poll.pdf');
+        pollState = 'recovered';
+        await retryAlert.getByRole('button', { name: 'Retry', exact: true }).press('Enter');
+        await resumeRegion.getByText('No resumes uploaded.', { exact: true }).waitFor();
+        assert.equal(await fileName(), 'synthetic-poll.pdf');
+        await pollFile.setInputFiles([]);
+      } finally {
+        await page.unroute(pollResumeUrl, synthResumePoll);
+      }
       const archive = new JSZip();
       archive.file(
         '[Content_Types].xml',

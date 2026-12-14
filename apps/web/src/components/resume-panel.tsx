@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileText, LoaderCircle, RefreshCw, Trash2, Upload, X } from 'lucide-react';
 import { ApiError, apiJson, apiParsed, resumeUploadIntentHeaders } from '../lib/api';
@@ -136,6 +136,14 @@ export default function ResumePanel({
   const [roleFilter, setRoleFilter] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const uploadKeys = useRef(new Map<string, string>());
+  const bindUploadInput = useCallback((field: HTMLInputElement | null) => {
+    input.current = field;
+    if (!field) {
+      // A removed native input no longer owns a browser-selected file.
+      uploadKeys.current.clear();
+      setFile(null);
+    }
+  }, []);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const resumes = useQuery({
@@ -278,22 +286,36 @@ export default function ResumePanel({
     labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
   }
   const result = detail.data?.result;
+  // A transient server failure during polling should not unmount a selected file.
+  // Keep the last successful owner-scoped list only for server errors, not 4xx.
+  const resumeList =
+    !resumes.error || (resumes.error instanceof ApiError && resumes.error.status >= 500)
+      ? resumes.data
+      : undefined;
   return (
     <section className="resume-section" aria-labelledby="resume-heading">
       <h2 id="resume-heading">
         <FileText size={19} aria-hidden="true" /> Resume
       </h2>
-      {resumes.isPending ? (
-        <LoadingState variant="inline" message="Loading resumes..." />
-      ) : resumes.isError ? (
+      {resumes.isError && (
         <div role="alert">
-          <p>Could not load your resumes. {resumes.error.message}</p>
-          <button type="button" onClick={() => resumes.refetch()}>
-            <RefreshCw size={16} />
+          <p>
+            Could not {resumeList ? 'refresh' : 'load'} your resumes. {resumes.error.message}
+          </p>
+          <button
+            type="button"
+            disabled={resumes.isFetching}
+            aria-busy={resumes.isFetching}
+            onClick={() => void resumes.refetch()}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
             Retry
           </button>
         </div>
-      ) : !resumes.data.enabled ? (
+      )}
+      {resumes.isPending ? (
+        <LoadingState variant="inline" message="Loading resumes..." />
+      ) : !resumeList ? null : !resumeList.enabled ? (
         <p>Resume uploads unavailable.</p>
       ) : (
         <>
@@ -301,7 +323,7 @@ export default function ResumePanel({
             <label>
               Resume file (PDF or DOCX, up to 5 MiB)
               <input
-                ref={input}
+                ref={bindUploadInput}
                 className={styles.fileInput}
                 type="file"
                 accept=".pdf,.docx"
@@ -362,7 +384,7 @@ export default function ResumePanel({
             )}
           </form>
           {error && <p role="alert">{error}</p>}
-          {resumes.data.items.length === 0 && (
+          {!resumes.isError && resumeList.items.length === 0 && (
             // This list has no filter — its only empty is "nothing yet".
             <EmptyState variant="inline" reason="nothing-yet" message="No resumes uploaded." />
           )}
@@ -378,7 +400,7 @@ export default function ResumePanel({
                   if (
                     role &&
                     selected &&
-                    !resumes.data.items.some(
+                    !resumeList.items.some(
                       (item) => item.id === selected && item.targetRole === role,
                     )
                   ) {
@@ -396,7 +418,7 @@ export default function ResumePanel({
             </label>
           )}
           <ul className="resume-list">
-            {resumes.data.items
+            {resumeList.items
               .filter((item) => !roleFilter || item.targetRole === roleFilter)
               .map((item) => {
                 const label = resumeLabel(item);
@@ -552,7 +574,7 @@ export default function ResumePanel({
                     <button
                       type="button"
                       onClick={() => {
-                        const selectedResume = resumes.data?.items.find(
+                        const selectedResume = resumeList.items.find(
                           (item) => item.id === detail.data!.id,
                         );
                         const uploadedAt = selectedResume

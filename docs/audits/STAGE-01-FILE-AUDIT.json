@@ -1699,11 +1699,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "A nonempty role filter clears the active resume when that version will be hidden. Matching and All filters preserve the active version.",
-      "evidence": "Local Chromium at 320px and 1280px uses the actual ProfileEditor and ResumePanel with synthetic owner-scoped cache data. Baseline leaves the hidden version's download visible; corrected flow clears it, retains filter focus and preserves dirty profile and correction fields. Hosted browser tests remain separate.",
-      "reviewer": "Dot (CareerScope filtered résumé review self-review)",
-      "sha256": "c0686a41f838efe86e9b0641eef292efdf70a621ba20bb350d4729c96d9c1b34",
+      "observations": "A transient resume-list polling server failure retains the same owner-scoped list and upload input alongside Retry. Initial failures and 4xx still hide the list; unmounting the native input clears its corresponding upload intent.",
+      "evidence": "Mounted ResumePanel in Chromium at 320px and 1280px. Synthetic 503 polling failed then recovered via keyboard Retry with the original file still selected. Initial 503 and cached 403 showed only the load error; after cached 403 recovery, no invisible file remained selected. No upload performed.",
+      "reviewer": "Dot (CareerScope resume polling refresh self-review)",
+      "sha256": "9159367f5618d76eaffe18be5a4841926077d6b4bf23a9be7de42e34e2a10963",
       "history": [
+        {
+          "observations": "A nonempty role filter clears the active resume when that version will be hidden. Matching and All filters preserve the active version.",
+          "evidence": "Local Chromium at 320px and 1280px uses the actual ProfileEditor and ResumePanel with synthetic owner-scoped cache data. Baseline leaves the hidden version's download visible; corrected flow clears it, retains filter focus and preserves dirty profile and correction fields. Hosted browser tests remain separate.",
+          "reviewer": "Dot (CareerScope filtered résumé review self-review)",
+          "sha256": "c0686a41f838efe86e9b0641eef292efdf70a621ba20bb350d4729c96d9c1b34"
+        },
         {
           "observations": "Adds a native download link only for the matching selected parsed resume, using the existing owner-scoped attachment route.",
           "evidence": "Scoped local candidate; isolated Firefox keyboard attachment smoke passed. Exact hosted browser acceptance and independent review remain required.",
@@ -9912,11 +9918,17 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "The existing search-to-saved browser journey now asserts both original source links before and after saving historical application-link evidence.",
-      "evidence": "Focused Chromium component reproduction passes; the updated full hosted browser test remains unrun here.",
-      "reviewer": "Dot (CareerScope saved-source continuity self-review)",
-      "sha256": "0de0ad558bb440351fd90f42ed7e880210874c3bd05b4dc6db6b4ac44e96ba77",
+      "observations": "Authenticated browser journey injects a synthetic queued resume list, then a 500 polling error. It asserts the preselected file survives keyboard Retry and successful list recovery.",
+      "evidence": "Local mounted ResumePanel Chromium verified the error and retry at 320px and 1280px. The integrated browser scenario reuses the authenticated fixture; full hosted journey remains required.",
+      "reviewer": "Dot (CareerScope resume polling refresh self-review)",
+      "sha256": "645216ed2691f9f2c14ff4415125dcd1af7ba16231e5b05ffd6263d34b001432",
       "history": [
+        {
+          "observations": "The existing search-to-saved browser journey now asserts both original source links before and after saving historical application-link evidence.",
+          "evidence": "Focused Chromium component reproduction passes; the updated full hosted browser test remains unrun here.",
+          "reviewer": "Dot (CareerScope saved-source continuity self-review)",
+          "sha256": "0de0ad558bb440351fd90f42ed7e880210874c3bd05b4dc6db6b4ac44e96ba77"
+        },
         {
           "observations": [
             "An owned history fixture distinguishes an explicitly recorded zero from an unmeasured permission-blocked result, with no changes to settling or CI gates."
