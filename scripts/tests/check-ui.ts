@@ -3283,8 +3283,9 @@ try {
           .locator('.resume-list li')
           .filter({ hasText: `Software Engineer · Version ${versionNumber}` });
         const deleteVersion = versionRow.getByRole('button', {
-          name: `Delete resume: Software Engineer · Version ${versionNumber}`,
-          exact: true,
+          name: new RegExp(
+            `^Delete resume: Software Engineer · Version ${versionNumber} · Uploaded `,
+          ),
         });
         const confirmation = page.waitForEvent('dialog');
         const deleting = deleteVersion.click();
@@ -3348,7 +3349,7 @@ try {
       assert.equal(await thirdVersionButton.getAttribute('aria-pressed'), 'true');
       page.once('dialog', (dialog) => dialog.accept());
       await thirdVersionRow
-        .getByRole('button', { name: 'Delete resume: Software Engineer · Version 3', exact: true })
+        .getByRole('button', { name: /^Delete resume: Software Engineer · Version 3 · Uploaded / })
         .click();
       await thirdVersionRow.waitFor({ state: 'detached' });
       await qualityReport.waitFor({ state: 'hidden' });
