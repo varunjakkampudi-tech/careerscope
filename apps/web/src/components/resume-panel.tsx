@@ -356,7 +356,23 @@ export default function ResumePanel({
           {roleLabels.length > 0 && (
             <label>
               Filter resumes by target role
-              <select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
+              <select
+                value={roleFilter}
+                onChange={(event) => {
+                  const role = event.target.value;
+                  setRoleFilter(role);
+                  // A filter change must not leave the controls for a hidden version active.
+                  if (
+                    role &&
+                    selected &&
+                    !resumes.data.items.some(
+                      (item) => item.id === selected && item.targetRole === role,
+                    )
+                  ) {
+                    setSelected(null);
+                  }
+                }}
+              >
                 <option value="">All resumes</option>
                 {roleLabels.map((role) => (
                   <option key={role} value={role}>
