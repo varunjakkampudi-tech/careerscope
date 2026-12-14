@@ -1114,7 +1114,7 @@ export default function SavedLeads({
                     : `No jobs with status “${statusLabel(status)}” yet.`
                   : populatedSibling
                     ? `No leads with status “${statusLabel(status)}”. That is this status filter only — “${statusLabel(populatedSibling)}” has leads; choose it above to see them.`
-                    : `No leads with status “${statusLabel(status)}” yet. Save a job from Search to add one here.`
+                    : `No leads with status “${statusLabel(status)}” yet. Open a saved job and record its application to start tracking it here.`
               }
             />
           )}
@@ -1123,6 +1123,14 @@ export default function SavedLeads({
               Find jobs
             </Link>
           )}
+          {scope === 'applications' &&
+            status === 'applied' &&
+            leads.data?.pages[0]?.items.length === 0 &&
+            !populatedSibling && (
+              <Link className={styles.btnSecondary} href="/saved" prefetch={false}>
+                Open saved jobs
+              </Link>
+            )}
           <nav className={styles.list} aria-label="Saved lead list">
             {leads.data?.pages
               .flatMap((page) => page.items)

@@ -6779,6 +6779,11 @@ try {
         await page.waitForURL(`**${route}`);
         await page.getByRole('heading', { name: heading, exact: true }).waitFor();
         await page.getByText(anchor, { exact: false }).first().waitFor();
+        if (route === '/applications') {
+          await page.getByText(/Open a saved job and record its application/).waitFor();
+          const savedJobs = page.getByRole('link', { name: 'Open saved jobs', exact: true });
+          assert.equal(await savedJobs.getAttribute('href'), '/saved');
+        }
         for (const secret of [
           'React Engineer',
           'Senior React Engineer',
