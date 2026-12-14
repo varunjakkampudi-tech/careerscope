@@ -1962,7 +1962,7 @@
       "observations": "Saved jobs show each recorded source on a lead with multiple source links; the primary posting destination and historical application-link status remain independent.",
       "evidence": "Focused Chromium component check with synthetic authenticated query-cache data covers multiple source links, stale history and the legacy single URL, and fails against the old UI. Full hosted E2E remains separate.",
       "reviewer": "Dot (CareerScope saved-source continuity self-review)",
-      "sha256": "ac479d0cdc334e857e1896b11fb6531827e7488a82062eb101b6ad0ea38476f6",
+      "sha256": "9a8de5190265a8555bf8707d37810d771e4855ae05eda21db693637cdb1b5ff6",
       "history": [
         {
           "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
@@ -9915,7 +9915,7 @@
       "observations": "The existing search-to-saved browser journey now asserts both original source links before and after saving historical application-link evidence.",
       "evidence": "Focused Chromium component reproduction passes; the updated full hosted browser test remains unrun here.",
       "reviewer": "Dot (CareerScope saved-source continuity self-review)",
-      "sha256": "1516324d23cae4828f604516f8eeca34a61db4cbcdc60f5a8b90b872d3f22999",
+      "sha256": "eb749ceab3f659f41757e1c905b2c567c13b60e1ac6fcbdd5bc23451c408f079",
       "history": [
         {
           "observations": [
