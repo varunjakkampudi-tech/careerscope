@@ -8152,7 +8152,7 @@
       "observations": "Within one collection, same provider, source ID, and full URL may reconcile title/location revisions without merging conflicting employers, employment type, or experience requirements. Equal timestamps establish no recency. No cross-run identity migration.",
       "evidence": "Exact hosted 48317578723 Services/integration/browser and image passed; Quality found the employment test fixture used an invalid enum member. Corrected it to the production fulltime enum; fresh exact hosted evidence pending.",
       "reviewer": "Dot (CareerScope Stage 6.05 exact source revision)",
-      "sha256": "85c20e61b38b13f705e2f49fccd391ccc3b14509eacfe9c5176248410906518b",
+      "sha256": "3396fb8f691fb6a5e84f89375d78a19ea5d228527967542f6bbfc6c9b9f38ea8",
       "history": [
         {
           "observations": "Within one collection, same provider, source ID, and full URL may reconcile title/location revisions without merging conflicting employers, employment type, or experience requirements. Equal timestamps establish no recency. No cross-run identity migration.",
@@ -8204,7 +8204,7 @@
       "observations": "The optional group observer receives the same selected jobs and their actual source members after compatibility partitioning. Merge winners, IDs, public job shape and the ordinary return are unchanged.",
       "evidence": "Local exact candidate review: two synthetic collector cases fail with the old worker link reconstruction; the candidate passes both and existing focused attribution tests. No live provider, employer-identity verification, persisted schema change, hosted CI or checklist closure is claimed.",
       "reviewer": "Dot (CareerScope synthetic source-link attribution diff review)",
-      "sha256": "cb1e16308edc2331c1c0deb312dc10185649540fa0be105b07a2ff51355545fd",
+      "sha256": "f97aed68d2192ac77ef1eadb79a79d1f37f31dcf9300184fb7192f9f5482f77f",
       "history": [
         {
           "observations": "Reviewed deterministic compatible-subset partitioning, preserving compatible merges while splitting explicit employment-type and disjoint-experience conflicts; source-ID collision behavior remains conservative.\nDec 7 provider URL validation refresh: Validated provider source URL before normalizing other fields, removed raw string fallback, and made application fallback use the accepted source safely. This performs no network resolution.",

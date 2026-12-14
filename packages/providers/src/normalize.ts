@@ -330,6 +330,15 @@ export function normalizeDate(
     const digits = Number(input.trim());
     ms = digits < 1e12 ? digits * 1000 : digits;
   } else {
+    // Date.parse can roll an impossible ISO calendar day into the next
+    // month. Validate the source day before applying any UTC offset.
+    const calendar = /^(\d{4})-(\d{2})-(\d{2})(?=$|[Tt\s])/.exec(input.trim());
+    if (calendar) {
+      const dateOnly = new Date(calendar[0]);
+      if (!Number.isFinite(dateOnly.getTime()) || !dateOnly.toISOString().startsWith(calendar[0])) {
+        return null;
+      }
+    }
     ms = Date.parse(input);
   }
 

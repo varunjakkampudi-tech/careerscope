@@ -474,6 +474,13 @@ describe('normalizeLocation', () => {
 });
 
 describe('normalizeDate', () => {
+  it('does not turn an impossible source calendar day into a valid posting date', () => {
+    const job = normalizeJob(rawJob({ postedAt: '2026-02-30' }), { now: NOW });
+    expect(job.postedAt).toBeNull();
+    expect(normalizeDate('2026-04-31T12:30:00+05:30', NOW)).toBeNull();
+    expect(normalizeDate('2024-02-29T00:30:00+05:30', NOW)).toBe('2024-02-28T19:00:00.000Z');
+  });
+
   it('accepts ISO strings', () => {
     expect(normalizeDate('2026-02-20T10:00:00Z', NOW)).toBe('2026-02-20T10:00:00.000Z');
   });
