@@ -1410,6 +1410,7 @@ try {
         await accountButton.first().click();
       };
       const errors: string[] = [];
+      let injectedInterviewFailure: { url: string; pending: number } | undefined;
       const warningDiagnostics =
         engine === 'firefox' && process.env.CAREERSCOPE_UI_WARNING_DIAGNOSTICS === '1';
       const observedWarnings: {
@@ -1421,7 +1422,19 @@ try {
         paths: string[];
       }[] = [];
       page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(browserConsoleErrorKind(message));
+        if (message.type() === 'error') {
+          const error = browserConsoleErrorKind(message);
+          if (
+            injectedInterviewFailure &&
+            injectedInterviewFailure.pending > 0 &&
+            message.location().url === injectedInterviewFailure.url &&
+            error === 'resource HTTP 503 at /api/leads/:id/interviews'
+          ) {
+            injectedInterviewFailure.pending--;
+          } else {
+            errors.push(error);
+          }
+        }
         if (warningDiagnostics && message.type() === 'warning') {
           const paths = browserWarningPaths(message.text(), message.location().url, origin);
           if (paths.length > 0) {
@@ -4903,15 +4916,17 @@ try {
       assert.equal(applicationRecord.applicationEvidence.method, 'Employer website');
       assert.equal(applicationRecord.applicationEvidence.source, 'Synthetic candidate report');
       assert.deepEqual(applicationRecord.tags, ['audit', 'preserve']);
-      const failedInterviewList = '**/api/leads/*/interviews';
+      const failedInterviewList = `${origin}/api/leads/${leadId}/interviews`;
+      injectedInterviewFailure = { url: failedInterviewList, pending: 0 };
       let failedInterviewReads = 0;
       let allowInterviewRead = false;
       await page.route(failedInterviewList, async (route) => {
-        if (route.request().method() !== 'GET' || allowInterviewRead) {
+        if (route.request().method() !== 'GET' || allowInterviewRead || !injectedInterviewFailure) {
           await route.continue();
           return;
         }
         failedInterviewReads++;
+        injectedInterviewFailure.pending++;
         await route.fulfill({ status: 503, json: { message: 'Synthetic list unavailable' } });
       });
       await page.goto(`${origin}/applications`);
@@ -4936,6 +4951,7 @@ try {
       assert.ok(failedInterviewReads > 0, 'interview GET must have hit the failing route');
       assert.equal(await interviewOrganizer.getByText('No interview rounds added yet.').count(), 0);
       allowInterviewRead = true;
+      injectedInterviewFailure = undefined;
       await interviewReadError
         .getByRole('button', { name: 'Retry interview rounds' })
         .press('Enter');

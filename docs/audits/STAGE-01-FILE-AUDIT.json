@@ -1344,7 +1344,7 @@
       "observations": "Read the complete interview organizer. Queries and writes are owner-scoped/CSRF-protected; input values are bounded; IANA timezone conversion rejects invalid, nonexistent and ambiguous local times; reminders must precede interview time; the interface clearly limits reminders to in-app notifications.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "3a7556c6785045ce2058996fe786eb6b36118b83411653cc4b93404e52967e69"
+      "sha256": "19e01e6420dfb355983f174be51780ecc85ee9948dd60cd1597a02a84e95db4a"
     },
     {
       "path": "apps/web/src/components/job-search-view.module.css",
@@ -9915,7 +9915,7 @@
       "observations": "The existing search-to-saved browser journey now asserts both original source links before and after saving historical application-link evidence.",
       "evidence": "Focused Chromium component reproduction passes; the updated full hosted browser test remains unrun here.",
       "reviewer": "Dot (CareerScope saved-source continuity self-review)",
-      "sha256": "d6c69dbcf0f59dbd5bda36df6f362d1ce18c8097cdd060e67d6a7e153eb4e1cd",
+      "sha256": "0e4223ff8ffdaece040985f4d6ca9268381722073409fda2dd01c675e4c97ea5",
       "history": [
         {
           "observations": [
