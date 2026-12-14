@@ -203,8 +203,8 @@ function JobSearchWorkspace() {
   const recentSourceHealth = summarizeRecentSourceHealth(runs.data?.items ?? []);
   // The run being viewed is addressable (CS forensic audit F-3): a link to a
   // specific discovery run must open THAT run, not whichever one happens to be
-  // newest. The URL wins when it carries `?run=`, so back/forward and a shared
-  // or bookmarked link are all authoritative; without the parameter the
+  // newest. The URL wins when it carries a nonempty `?run=`, so back/forward and a shared
+  // or bookmarked link are all authoritative; with a missing or empty parameter the
   // previous behaviour — local selection, else the most recent run — is
   // unchanged. An unknown, foreign-owner or malformed id is simply a run the
   // API refuses (404/400) and surfaces in this view's existing error state;

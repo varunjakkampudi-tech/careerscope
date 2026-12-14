@@ -4278,10 +4278,7 @@ try {
           body: JSON.stringify({ ...resultBody, jobs: paginatedJobs }),
         }),
       );
-      // An empty run parameter should fall back to the latest search, not blank the workspace.
-      await page.goto(`${origin}/jobs?run=`);
-      await page.getByText('Page 1 of 3', { exact: true }).waitFor();
-      await page.goto(`${origin}/jobs?run=${search.id}`);
+      await page.reload();
       await page.getByText('Page 1 of 3', { exact: true }).waitFor();
       assert.equal(await page.locator('details.job').count(), 20);
       await page
@@ -6169,6 +6166,16 @@ try {
         (await resultHeading.textContent()) ?? '',
         /^Four source acceptance/,
         `${engine} /jobs without ?run= no longer falls back to the most recent run`,
+      );
+      // An explicitly empty parameter has the same fallback as an absent one.
+      // Use the real newest run asserted above, not the older pagination fixture.
+      await settled('empty run fallback');
+      await page.goto(`${origin}/jobs?run=`);
+      await resultHeading.waitFor();
+      assert.match(
+        (await resultHeading.textContent()) ?? '',
+        /^Four source acceptance/,
+        `${engine} /jobs?run= did not fall back to the most recent run`,
       );
       // Selecting a run keeps the URL in sync, and Back returns to the run
       // that was showing before — the view is genuinely linkable, not merely
