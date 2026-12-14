@@ -3864,21 +3864,17 @@ try {
         { times: 1 },
       );
       await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-      // CS-13 F-1: this was a `hasText: 'Request failed.'` substring match,
-      // and the old bare text is a SUBSTRING of the new prefixed text — so it
-      // passed before the CS-13 rollout, passed after it, and would keep
-      // passing if this screen regressed to a bare `{error.message}`. It was
-      // never stale in the sense of failing, which is exactly why it was not
-      // caught alongside the two that went red. Asserting the full string
-      // makes the "what failed" prefix and the recovery instruction both
-      // load-bearing.
       await page
         .getByRole('alert')
         .getByText(
-          'Could not prepare your review. Service temporarily unavailable. Please try again shortly. Use Refresh above to try again.',
+          'Could not prepare your review. Showing the last available review. Use Refresh above to try again.',
           { exact: true },
         )
         .waitFor();
+      assert.ok(
+        await page.getByRole('heading', { name: 'Interview Practice', exact: true }).isVisible(),
+        `${engine} must preserve the last available report during a failed refresh`,
+      );
       await page.getByRole('button', { name: 'Refresh', exact: true }).click();
       await page.getByRole('heading', { name: 'Interview Practice', exact: true }).waitFor();
       await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
