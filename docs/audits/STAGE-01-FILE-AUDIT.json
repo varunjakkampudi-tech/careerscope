@@ -1702,7 +1702,7 @@
       "observations": "A transient resume-list polling server failure retains the same owner-scoped list and upload input alongside Retry. Initial failures and 4xx still hide the list; unmounting the native input clears its corresponding upload intent.",
       "evidence": "Mounted ResumePanel in Chromium at 320px and 1280px. Synthetic 503 polling failed then recovered via keyboard Retry with the original file still selected. Initial 503 and cached 403 showed only the load error; after cached 403 recovery, no invisible file remained selected. No upload performed.",
       "reviewer": "Dot (CareerScope resume polling refresh self-review)",
-      "sha256": "9159367f5618d76eaffe18be5a4841926077d6b4bf23a9be7de42e34e2a10963",
+      "sha256": "5397be787fde917d2c4e2a79c449702164c5bc11094afb340f7ed077e40d7c41",
       "history": [
         {
           "observations": "A nonempty role filter clears the active resume when that version will be hidden. Matching and All filters preserve the active version.",
@@ -2034,7 +2034,7 @@
         "Focused local contract review and 17 passing parser/client tests; the new regression fails without the web refinement. Hosted checks and rollout are separate."
       ],
       "reviewer": "Dot (CareerScope timing contract parity scoped review)",
-      "sha256": "cd0222b6394bde811495d8cf1318df98d83ebda4ba84da721a2e712bdd4fcdce",
+      "sha256": "38e2ab42f5651d78f2908fad87eeeb2b9cdfabe428b72ed88d5df1176ea566bb",
       "history": [
         {
           "observations": "Accept optional count for existing payloads and require a nonnegative integer when supplied.",
@@ -2114,7 +2114,7 @@
         "Focused local contract review and 17 passing parser/client tests; the new regression fails without the web refinement. Hosted checks and rollout are separate."
       ],
       "reviewer": "Dot (CareerScope timing contract parity scoped review)",
-      "sha256": "9f20bfc65d5994e226bfe698dabf143981755b9cfe20e470d1e9de5b7badc716",
+      "sha256": "3d9da93c8ff60a361aefe74fd70746937a0b18dd8381bfe46eec56547bb27b5c",
       "history": [
         {
           "observations": "Read the complete API client test suite. It exercises supported and malformed conflicts, safe fixed messages, retry eligibility, 404 handling, OTP outages, one-time and concurrent session refresh, unread response cancellation, schema rejection and both session branches. Fetch/window globals are restored in test cleanup.\nDec 7 recovery sign-in refresh: Mocked recovery verification 401 asserts approved invalid-code message and zero refresh/expiry handling, restoring fetch and window globals.",
@@ -9927,7 +9927,7 @@
       "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",
       "evidence": "Mounted Chromium renders at 320 and 1280; durable browser test checks the guidance and Saved destination. No hosted execution claimed.",
       "reviewer": "Dot (CareerScope Applications empty-state self-review)",
-      "sha256": "b31f60d8a3f643a49d20e0c33f23913104b62b92b9a657a60ee5419353327cbe",
+      "sha256": "8d5b53c6275f0aecff30300d95b4dd605028fb202fb40765b52ace0f7ffea3d5",
       "history": [
         {
           "observations": "The existing search-to-saved browser journey now asserts both original source links before and after saving historical application-link evidence.",

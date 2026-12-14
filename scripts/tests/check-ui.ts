@@ -3136,7 +3136,7 @@ try {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({ id: firstVersion.id, status: 'invalid-test-status' }),
+          body: JSON.stringify({ id: secondVersion.id, status: 'processing', result: null }),
         });
       });
       try {
@@ -3146,7 +3146,7 @@ try {
           exact: true,
         });
         await retryDetails.waitFor({ timeout: 15000 });
-        assert.ok(rejectedDetailReads > 0, `${engine}: must exercise invalid résumé detail`);
+        assert.ok(rejectedDetailReads > 0, `${engine}: must exercise a mismatched résumé version`);
         assert.equal(await draftEmail.inputValue(), unsavedDraftEmail);
         failFirstDetail = false;
         await retryDetails.click();
