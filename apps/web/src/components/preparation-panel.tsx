@@ -62,7 +62,9 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
         report.data && (
           <>
             <p className="muted">
-              Rules-based review | Saved profile revision {report.data.profileRevision}
+              {report.data.status === 'profile-required'
+                ? 'Rules-based review | No saved profile yet'
+                : `Rules-based review | Saved profile revision ${report.data.profileRevision}`}
             </p>
             {report.data.status === 'profile-required' ? (
               // Not a filtered empty: this report has no filter at all, so
