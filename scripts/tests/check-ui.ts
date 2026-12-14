@@ -4903,6 +4903,17 @@ try {
       assert.equal(applicationRecord.applicationEvidence.method, 'Employer website');
       assert.equal(applicationRecord.applicationEvidence.source, 'Synthetic candidate report');
       assert.deepEqual(applicationRecord.tags, ['audit', 'preserve']);
+      const failedInterviewList = '**/api/leads/*/interviews';
+      let failedInterviewReads = 0;
+      let allowInterviewRead = false;
+      await page.route(failedInterviewList, async (route) => {
+        if (route.request().method() !== 'GET' || allowInterviewRead) {
+          await route.continue();
+          return;
+        }
+        failedInterviewReads++;
+        await route.fulfill({ status: 503, json: { message: 'Synthetic list unavailable' } });
+      });
       await page.goto(`${origin}/applications`);
       await page.waitForURL(`${origin}/applications`);
       await page.getByRole('heading', { name: 'Applications', exact: true }).waitFor();
@@ -4918,6 +4929,19 @@ try {
         name: 'Interview organizer',
       });
       await interviewOrganizer.getByRole('heading', { name: 'Interview rounds' }).waitFor();
+      const interviewReadError = interviewOrganizer
+        .getByRole('alert')
+        .filter({ hasText: 'Could not load interview rounds.' });
+      await interviewReadError.waitFor();
+      assert.ok(failedInterviewReads > 0, 'interview GET must have hit the failing route');
+      assert.equal(await interviewOrganizer.getByText('No interview rounds added yet.').count(), 0);
+      allowInterviewRead = true;
+      await interviewReadError
+        .getByRole('button', { name: 'Retry interview rounds' })
+        .press('Enter');
+      await interviewOrganizer.getByText('No interview rounds added yet.').waitFor();
+      assert.equal(await interviewReadError.count(), 0);
+      await page.unroute(failedInterviewList);
       await interviewOrganizer.getByRole('button', { name: 'Add round' }).click();
       const interviewForm = interviewOrganizer.locator('form');
       await interviewForm.getByLabel('Round name').fill('Technical interview');

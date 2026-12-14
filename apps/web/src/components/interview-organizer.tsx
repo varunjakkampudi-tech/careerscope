@@ -233,14 +233,32 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
         )}
       </div>
 
-      {rounds.isPending ? (
-        <LoadingState variant="inline" message="Loading interview rounds…" />
-      ) : rounds.error ? (
+      {rounds.error && (
         <ErrorState
           variant="inline"
-          what="Could not load interview rounds."
+          what={
+            rounds.data
+              ? 'Could not refresh interview rounds. Showing previously loaded rounds.'
+              : 'Could not load interview rounds.'
+          }
           detail={rounds.error.message}
+          action={
+            <>
+              {' '}
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                disabled={rounds.isFetching}
+                onClick={() => void rounds.refetch()}
+              >
+                {rounds.isFetching ? 'Retrying…' : 'Retry interview rounds'}
+              </button>
+            </>
+          }
         />
+      )}
+      {rounds.isPending ? (
+        <LoadingState variant="inline" message="Loading interview rounds…" />
       ) : rounds.data?.items.length ? (
         <ol className={styles.roundList}>
           {rounds.data.items.map((round) => (
@@ -298,9 +316,9 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
             </li>
           ))}
         </ol>
-      ) : (
+      ) : rounds.data && !rounds.error ? (
         <p className={styles.empty}>No interview rounds added yet.</p>
-      )}
+      ) : null}
 
       {editing && (
         <form className={styles.form} onSubmit={submit}>
