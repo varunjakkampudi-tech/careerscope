@@ -162,7 +162,12 @@ export default function ResumePanel({
   const detail = useQuery({
     queryKey: ownerKey(owner, 'resume', selected),
     enabled: !!owner && !!selected,
-    queryFn: ({ signal }) => apiParsed(`/resumes/${selected}`, parseResumeDetail, { signal }),
+    queryFn: ({ signal }) => {
+      if (!selected) throw new Error('Select a résumé to review.');
+      return apiParsed(`/resumes/${encodeURIComponent(selected)}`, parseResumeDetail(selected), {
+        signal,
+      });
+    },
     retry: 1,
     refetchInterval: (query) =>
       query.state.data && ['queued', 'uploading'].includes(query.state.data.status) ? 3000 : false,

@@ -296,7 +296,16 @@ export type ResumeProposal = Extract<
   z.infer<typeof resumeParseOutcomeSchema>,
   { status: 'parsed' }
 >['parsed']['derived'];
-export const parseResumeDetail = parser(resumeDetailSchema);
+const parseResumeDetailBody = parser(resumeDetailSchema);
+
+/** Bind the response to the version the candidate selected before caching it. */
+export function parseResumeDetail(expectedId: string) {
+  return (body: unknown) => {
+    const detail = parseResumeDetailBody(body);
+    if (detail.id !== expectedId) throw new Error('The server returned the wrong résumé version.');
+    return detail;
+  };
+}
 export const parseResumeStatus = parser(z.object({ id: z.string(), status: z.string() }));
 export const parseResumeUpload = parser(z.object({ id: z.string() }));
 

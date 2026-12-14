@@ -12,6 +12,7 @@ import {
 import {
   parseAccountSessions,
   parseMarketingConsent,
+  parseResumeDetail,
   parseSearchDetail,
   parseSearchRuns,
   parseSession,
@@ -573,4 +574,16 @@ test('history and detail reject a timed permission-pending outcome but keep abse
     ]);
     assert.throws(() => read({ ...blockedOutcome, durationMs: 0 }), /unexpected response/);
   }
+});
+
+test('resume review accepts only the requested document version', async (context) => {
+  const payload = { id: 'version-two', status: 'processing', result: null };
+  context.mock.method(globalThis, 'fetch', async () => Response.json(payload));
+  assert.deepEqual(
+    await apiParsed('/resumes/version-two', parseResumeDetail('version-two')),
+    payload,
+  );
+  await assert.rejects(apiParsed('/resumes/version-one', parseResumeDetail('version-one')), {
+    message: 'The server returned the wrong résumé version.',
+  });
 });
