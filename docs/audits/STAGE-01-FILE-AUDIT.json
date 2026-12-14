@@ -1702,7 +1702,7 @@
       "observations": "A nonempty role filter clears the active resume when that version will be hidden. Matching and All filters preserve the active version.",
       "evidence": "Local Chromium at 320px and 1280px uses the actual ProfileEditor and ResumePanel with synthetic owner-scoped cache data. Baseline leaves the hidden version's download visible; corrected flow clears it, retains filter focus and preserves dirty profile and correction fields. Hosted browser tests remain separate.",
       "reviewer": "Dot (CareerScope filtered résumé review self-review)",
-      "sha256": "c4523d8766f2933ffb594a12c2f651aef614f4cb9d77b47e43bb626226d08ca6",
+      "sha256": "c0686a41f838efe86e9b0641eef292efdf70a621ba20bb350d4729c96d9c1b34",
       "history": [
         {
           "observations": "Adds a native download link only for the matching selected parsed resume, using the existing owner-scoped attachment route.",
@@ -9915,7 +9915,7 @@
       "observations": "The existing search-to-saved browser journey now asserts both original source links before and after saving historical application-link evidence.",
       "evidence": "Focused Chromium component reproduction passes; the updated full hosted browser test remains unrun here.",
       "reviewer": "Dot (CareerScope saved-source continuity self-review)",
-      "sha256": "eb749ceab3f659f41757e1c905b2c567c13b60e1ac6fcbdd5bc23451c408f079",
+      "sha256": "d6c69dbcf0f59dbd5bda36df6f362d1ce18c8097cdd060e67d6a7e153eb4e1cd",
       "history": [
         {
           "observations": [

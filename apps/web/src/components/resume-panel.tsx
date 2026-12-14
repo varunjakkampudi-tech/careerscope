@@ -264,6 +264,19 @@ export default function ResumePanel({
       setPending(false);
     }
   }
+  const resumeLabel = (item: NonNullable<typeof resumes.data>['items'][number]) => {
+    const role = (item.targetRole ?? 'General resume').replace(/\s+/g, ' ').trim();
+    const uploadedAt = Date.parse(item.createdAt);
+    const timestamp = Number.isFinite(uploadedAt)
+      ? new Date(uploadedAt).toISOString().replace('T', ' ').replace('Z', ' UTC')
+      : 'unknown';
+    return `${role} · Version ${item.versionNumber} · Uploaded ${timestamp}`;
+  };
+  const labelCounts = new Map<string, number>();
+  for (const item of resumes.data?.items ?? []) {
+    const label = resumeLabel(item);
+    labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
+  }
   const result = detail.data?.result;
   return (
     <section className="resume-section" aria-labelledby="resume-heading">
@@ -385,7 +398,13 @@ export default function ResumePanel({
           <ul className="resume-list">
             {resumes.data.items
               .filter((item) => !roleFilter || item.targetRole === roleFilter)
-              .map((item) => (
+              .map((item) => {
+                const label = resumeLabel(item);
+                const identifyingLabel =
+                  labelCounts.get(label) === 1 ? label : `${label} · Ref ${item.id}`;
+                return { item, identifyingLabel };
+              })
+              .map(({ item, identifyingLabel }) => (
                 <li key={item.id}>
                   <button
                     type="button"
@@ -398,8 +417,7 @@ export default function ResumePanel({
                     }}
                   >
                     <FileText size={17} aria-hidden="true" />
-                    {item.targetRole ?? 'General resume'} · Version {item.versionNumber} ·{' '}
-                    {new Date(item.createdAt).toLocaleDateString()}
+                    {identifyingLabel}
                     <span>{item.status}</span>
                   </button>
                   {item.status === 'uploading' && (
@@ -438,12 +456,12 @@ export default function ResumePanel({
                   <button
                     type="button"
                     title="Delete resume"
-                    aria-label="Delete resume"
+                    aria-label={`Delete resume: ${identifyingLabel}`}
                     disabled={remove.isPending || !['parsed', 'rejected'].includes(item.status)}
                     onClick={() => {
                       if (
                         window.confirm(
-                          'Delete this resume and its extracted text? Saved profile fields will remain.',
+                          `Delete ${identifyingLabel} and its extracted text? Saved profile fields will remain.`,
                         )
                       )
                         remove.mutate(item.id);
