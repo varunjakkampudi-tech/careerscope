@@ -1965,10 +1965,10 @@
           "remediation": "Expose the Applied transition from saved leads and permit tags when the record is saved or archived before the transition; retain the restriction on tag edits after entering application statuses."
         }
       ],
-      "observations": "Saved jobs show each recorded source on a lead with multiple source links; the primary posting destination and historical application-link status remain independent.",
-      "evidence": "Focused Chromium component check with synthetic authenticated query-cache data covers multiple source links, stale history and the legacy single URL, and fails against the old UI. Full hosted E2E remains separate.",
-      "reviewer": "Dot (CareerScope saved-source continuity self-review)",
-      "sha256": "c8938c695e60e5701fe96d79e4336cf39fa048bdd993e320433fc34a14d68772",
+      "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",
+      "evidence": "Mounted Chromium renders at 320 and 1280; durable browser test checks the guidance and Saved destination. No hosted execution claimed.",
+      "reviewer": "Dot (CareerScope Applications empty-state self-review)",
+      "sha256": "07c0eaea3b16e7bc82e28be14911e97629d9e86b3f13589fe28aafde07aa974f",
       "history": [
         {
           "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
@@ -1987,6 +1987,12 @@
           "evidence": "Full scripts/tests/check-ui.ts production acceptance on 2026-11-06 passed under Chromium, Firefox, and WebKit.",
           "reviewer": "Codex (Stage 01 item 1.01)",
           "sha256": "40fd54243516b2d64a2265fb7ee2e19e83052960ef5680fe0476c9402b935650"
+        },
+        {
+          "observations": "Saved jobs show each recorded source on a lead with multiple source links; the primary posting destination and historical application-link status remain independent.",
+          "evidence": "Focused Chromium component check with synthetic authenticated query-cache data covers multiple source links, stale history and the legacy single URL, and fails against the old UI. Full hosted E2E remains separate.",
+          "reviewer": "Dot (CareerScope saved-source continuity self-review)",
+          "sha256": "c8938c695e60e5701fe96d79e4336cf39fa048bdd993e320433fc34a14d68772"
         }
       ]
     },
@@ -9918,10 +9924,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Authenticated browser journey injects a synthetic queued resume list, then a 500 polling error. It asserts the preselected file survives keyboard Retry and successful list recovery.",
-      "evidence": "Local mounted ResumePanel Chromium verified the error and retry at 320px and 1280px. The integrated browser scenario reuses the authenticated fixture; full hosted journey remains required.",
-      "reviewer": "Dot (CareerScope resume polling refresh self-review)",
-      "sha256": "c1da53cd0df17aab9ef530db4b4fc0415d0263e2b6fe13c10541aa0fe43500fd",
+      "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",
+      "evidence": "Mounted Chromium renders at 320 and 1280; durable browser test checks the guidance and Saved destination. No hosted execution claimed.",
+      "reviewer": "Dot (CareerScope Applications empty-state self-review)",
+      "sha256": "8204d7a581a57a8a4553b62e42db690f4fd9349242ea73de24504edcb7bac7cc",
       "history": [
         {
           "observations": "The existing search-to-saved browser journey now asserts both original source links before and after saving historical application-link evidence.",
@@ -10277,6 +10283,12 @@
           ],
           "reviewer": "Dot (CareerScope source outcome history self-review)",
           "sha256": "15c5b58ab1c5c88c563eb7e60c2a6f00c75f3307d86069e645588379ac08637f"
+        },
+        {
+          "observations": "Authenticated browser journey injects a synthetic queued resume list, then a 500 polling error. It asserts the preselected file survives keyboard Retry and successful list recovery.",
+          "evidence": "Local mounted ResumePanel Chromium verified the error and retry at 320px and 1280px. The integrated browser scenario reuses the authenticated fixture; full hosted journey remains required.",
+          "reviewer": "Dot (CareerScope resume polling refresh self-review)",
+          "sha256": "c1da53cd0df17aab9ef530db4b4fc0415d0263e2b6fe13c10541aa0fe43500fd"
         }
       ]
     },
