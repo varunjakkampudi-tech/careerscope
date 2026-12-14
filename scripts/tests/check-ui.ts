@@ -4775,11 +4775,8 @@ try {
         .getByRole('navigation', { name: 'Saved lead list' })
         .getByRole('button', { name: /Senior React Engineer/ })
         .click();
-      // The redesigned lead details panel exposes one posting link (the
-      // lead's first recorded source link) instead of one link per source;
-      // it must still be the lead's real recorded URL, never a fabricated or
-      // wrong-source one. The loss of the per-source links is an application
-      // finding, reported rather than quietly dropped from this suite.
+      // The primary CTA keeps its existing destination. Each recorded source
+      // should also stay visible after saving without being a live availability claim.
       const leadDetails = page.getByRole('article', { name: 'Lead details' });
       const postingHrefs = await leadDetails
         .getByRole('link', { name: 'Open job posting' })
@@ -4793,6 +4790,21 @@ try {
       const linkedLead = await leadRepository.get(ownerId, leadId);
       assert.equal(linkedLead?.status, 'saved');
       const leadJobDetails = leadDetails.getByRole('region', { name: 'Job details' });
+      const assertSavedPostingSources = async () => {
+        const sourceList = leadJobDetails.getByRole('list', { name: 'Recorded posting sources' });
+        const expectedLinks = [
+          ['Himalayas', 'https://himalayas.app/jobs/synthetic'],
+          ['Remote OK', 'https://remoteok.com/remote-jobs/synthetic'],
+        ];
+        assert.equal(await sourceList.getByRole('link').count(), expectedLinks.length);
+        for (const [name, href] of expectedLinks) {
+          const link = sourceList.getByRole('link', { name, exact: true });
+          assert.equal(await link.getAttribute('href'), href);
+          assert.equal(await link.getAttribute('target'), '_blank');
+          assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+        }
+      };
+      await assertSavedPostingSources();
       await leadJobDetails.getByText('Not checked', { exact: true }).waitFor();
       // Seed only this synthetic saved lead; no liveness worker or external link is used for this check.
       await leadRepository.recordLivenessCheck(ownerId, leadId, 'stale');
@@ -4803,6 +4815,7 @@ try {
       await leadJobDetails
         .getByText('Application URL returned not found at the last check.', { exact: false })
         .waitFor();
+      await assertSavedPostingSources();
       const checkedAt = await leadJobDetails.locator('time').getAttribute('datetime');
       assert.equal(checkedAt, seededCheckedAt.toISOString());
       assert.deepEqual(

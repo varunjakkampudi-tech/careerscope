@@ -401,6 +401,22 @@ function LeadEditor({
             <dd>{record.data.postedAt ? absoluteDate(record.data.postedAt) : 'Not provided'}</dd>
             <dt>Source</dt>
             <dd>{SOURCE_NAMES[record.data.source] ?? record.data.source}</dd>
+            {links.length > 1 && (
+              <>
+                <dt>Recorded posting sources</dt>
+                <dd>
+                  <ul aria-label="Recorded posting sources" className={styles.postingSources}>
+                    {links.map((link) => (
+                      <li key={`${link.source}:${link.url}`}>
+                        <a href={link.url} target="_blank" rel="noopener noreferrer">
+                          {SOURCE_NAMES[link.source] ?? link.source}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </>
+            )}
             <dt>Application link check</dt>
             <dd>
               {applicationLinkCheckLabel(record)}
