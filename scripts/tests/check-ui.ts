@@ -3282,11 +3282,19 @@ try {
         const versionRow = page
           .locator('.resume-list li')
           .filter({ hasText: `Software Engineer · Version ${versionNumber}` });
-        page.once('dialog', (dialog) => dialog.dismiss());
-        await versionRow.getByRole('button', { name: 'Delete resume', exact: true }).click();
+        const deleteVersion = versionRow.getByRole('button', {
+          name: `Delete resume: Software Engineer · Version ${versionNumber}`,
+          exact: true,
+        });
+        const confirmation = page.waitForEvent('dialog');
+        const deleting = deleteVersion.click();
+        const dialog = await confirmation;
+        await dialog.dismiss();
+        await deleting;
+        assert.match(dialog.message(), new RegExp(`Software Engineer · Version ${versionNumber}`));
         await versionRow.waitFor({ state: 'visible' });
         page.once('dialog', (dialog) => dialog.accept());
-        await versionRow.getByRole('button', { name: 'Delete resume', exact: true }).click();
+        await deleteVersion.click();
         await versionRow.waitFor({ state: 'detached' });
         assert.equal(
           await firstVersionButton.getAttribute('aria-pressed'),
@@ -3339,7 +3347,9 @@ try {
       });
       assert.equal(await thirdVersionButton.getAttribute('aria-pressed'), 'true');
       page.once('dialog', (dialog) => dialog.accept());
-      await thirdVersionRow.getByRole('button', { name: 'Delete resume', exact: true }).click();
+      await thirdVersionRow
+        .getByRole('button', { name: 'Delete resume: Software Engineer · Version 3', exact: true })
+        .click();
       await thirdVersionRow.waitFor({ state: 'detached' });
       await qualityReport.waitFor({ state: 'hidden' });
       await page
@@ -3783,9 +3793,9 @@ try {
       await page.getByRole('button', { name: 'Refresh', exact: true }).click();
       await page.getByRole('heading', { name: 'Interview Practice', exact: true }).waitFor();
       await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
-      await page.getByRole('button', { name: 'Delete resume', exact: true }).waitFor();
+      await page.getByRole('button', { name: /^Delete resume:/ }).waitFor();
       page.once('dialog', (dialog) => dialog.accept());
-      await page.getByRole('button', { name: 'Delete resume', exact: true }).click();
+      await page.getByRole('button', { name: /^Delete resume:/ }).click();
       await page.getByText('No resumes uploaded.', { exact: true }).waitFor();
       // "Back to Search" returns to the workspace home (/dashboard) now that
       // search is its own route; the search form itself is reached through

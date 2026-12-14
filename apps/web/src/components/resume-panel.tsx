@@ -438,12 +438,12 @@ export default function ResumePanel({
                   <button
                     type="button"
                     title="Delete resume"
-                    aria-label="Delete resume"
+                    aria-label={`Delete resume: ${item.targetRole ?? 'General resume'} · Version ${item.versionNumber}`}
                     disabled={remove.isPending || !['parsed', 'rejected'].includes(item.status)}
                     onClick={() => {
                       if (
                         window.confirm(
-                          'Delete this resume and its extracted text? Saved profile fields will remain.',
+                          `Delete ${item.targetRole ?? 'General resume'} · Version ${item.versionNumber} and its extracted text? Saved profile fields will remain.`,
                         )
                       )
                         remove.mutate(item.id);
