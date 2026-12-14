@@ -3412,7 +3412,9 @@ try {
         await page.locator('textarea[name="techStack"]').inputValue(),
         /Accessible interfaces/,
       );
-      await page.getByRole('button', { name: /^Software Engineer · Version 1 · Uploaded / }).click();
+      await page
+        .getByRole('button', { name: /^Software Engineer · Version 1 · Uploaded / })
+        .click();
       await page
         .getByRole('status')
         .filter({ hasText: 'Resume ready for review.' })

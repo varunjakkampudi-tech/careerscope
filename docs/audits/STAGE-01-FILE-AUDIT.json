@@ -9915,7 +9915,7 @@
       "observations": "The existing search-to-saved browser journey now asserts both original source links before and after saving historical application-link evidence.",
       "evidence": "Focused Chromium component reproduction passes; the updated full hosted browser test remains unrun here.",
       "reviewer": "Dot (CareerScope saved-source continuity self-review)",
-      "sha256": "68bed3119c363282d1065a71238c80297002a6352becff700d119d1b12544cea",
+      "sha256": "d6c69dbcf0f59dbd5bda36df6f362d1ce18c8097cdd060e67d6a7e153eb4e1cd",
       "history": [
         {
           "observations": [
