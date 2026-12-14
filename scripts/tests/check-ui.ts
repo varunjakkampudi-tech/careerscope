@@ -3026,12 +3026,12 @@ try {
       await page.getByLabel(/Filter resumes by target role/).selectOption('Software Engineer');
       const roleVersions = page.locator('.resume-list > li');
       await page
-        .getByRole('button', { name: /Software Engineer · Version 2/ })
+        .getByRole('button', { name: /^Software Engineer · Version 2 · Uploaded / })
         .waitFor({ timeout: 45000 });
       assert.equal(await roleVersions.count(), 2, `${engine}: role filter lost a resume version`);
       const versionButtons = [
-        page.getByRole('button', { name: /Software Engineer · Version 1/ }),
-        page.getByRole('button', { name: /Software Engineer · Version 2/ }),
+        page.getByRole('button', { name: /^Software Engineer · Version 1 · Uploaded / }),
+        page.getByRole('button', { name: /^Software Engineer · Version 2 · Uploaded / }),
       ];
       // After the new upload, Version 2 is selected and Version 1's detail is still unread.
       assert.equal(await versionButtons[1]!.getAttribute('aria-pressed'), 'true');
@@ -3344,7 +3344,7 @@ try {
         .locator('.resume-list li')
         .filter({ hasText: 'Software Engineer · Version 3' });
       const thirdVersionButton = thirdVersionRow.getByRole('button', {
-        name: /Software Engineer · Version 3/,
+        name: /^Software Engineer · Version 3 · Uploaded /,
       });
       assert.equal(await thirdVersionButton.getAttribute('aria-pressed'), 'true');
       page.once('dialog', (dialog) => dialog.accept());
@@ -3412,7 +3412,7 @@ try {
         await page.locator('textarea[name="techStack"]').inputValue(),
         /Accessible interfaces/,
       );
-      await page.getByRole('button', { name: /Software Engineer · Version 1/ }).click();
+      await page.getByRole('button', { name: /^Software Engineer · Version 1 · Uploaded / }).click();
       await page
         .getByRole('status')
         .filter({ hasText: 'Resume ready for review.' })
