@@ -1061,7 +1061,7 @@ export default function SavedLeads({
       <div className={styles.layout}>
         <div>
           {leads.isPending && <LoadingState variant="inline" message="Loading leads..." />}
-          {leads.error && (
+          {leads.error && !leads.isFetchNextPageError && (
             <ErrorState
               variant="inline"
               what={`Could not load your ${scope === 'applications' ? 'applications' : 'saved leads'}.`}
@@ -1147,9 +1147,16 @@ export default function SavedLeads({
               ))}
           </nav>
           {leads.hasNextPage && (
-            <button disabled={leads.isFetchingNextPage} onClick={() => leads.fetchNextPage()}>
-              More Leads
-            </button>
+            <>
+              <button disabled={leads.isFetchingNextPage} onClick={() => leads.fetchNextPage()}>
+                {leads.isFetchNextPageError ? 'Retry more leads' : 'More Leads'}
+              </button>
+              {leads.isFetchNextPageError && (
+                <p role="status">
+                  Could not load more leads. The leads already shown are unchanged.
+                </p>
+              )}
+            </>
           )}
         </div>
         {!selected && leads.data?.pages[0]?.items.length !== 0 ? (
