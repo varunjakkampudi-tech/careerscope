@@ -2315,6 +2315,12 @@ try {
       );
       await sidebarNav.getByRole('link', { name: 'Preparation', exact: true }).click();
       await page.getByRole('status').filter({ hasText: 'Save a profile to prepare' }).waitFor();
+      await page.getByText('Rules-based review | No saved profile yet', { exact: true }).waitFor();
+      assert.equal(
+        await page.getByText(/Saved profile revision/).count(),
+        0,
+        'preparation must not present the no-profile sentinel as a saved revision',
+      );
       assert.equal(new URL(page.url()).pathname, '/preparation');
       assert.deepEqual(
         await currentLabels(sidebarNav),
