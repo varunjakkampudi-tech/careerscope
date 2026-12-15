@@ -3889,10 +3889,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the Stage 6.02 documentation-only correction against merged evidence; this does not change any verified or release status.",
-      "evidence": "Current dev 550affc8; exact merged PRs #147, #150, and #161 and their successful post-merge workflows. #85 is cited separately as browser-harness context. Independent review of this documentation revision is separate.",
-      "reviewer": "Dot (CareerScope Stage 6.02 documentation reconciliation)",
-      "sha256": "bedebe196bd9c6ebc33468650593bd059f4ec32e31fd6986ea590ae6a99b7a3e",
+      "observations": "Reconciled the Stage 4.06 evidence row with the merged PDF preview and retained the verified scope and partial owner status.",
+      "evidence": "Reviewed PR #214 evidence: run 49481822197 and dev post-merge run 49490432284; dev job policy skips the image build. No deployment or owner acceptance.",
+      "reviewer": "Dot (CareerScope Stage 4.06 evidence reconciliation)",
+      "sha256": "553bf24f4522c542a84b7c0eb3d15198a1a8a55aa3c7c2487e59653c889c8fb9",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -4290,6 +4290,18 @@
           "evidence": "Current dev 845f9aa5; merged PRs #148 and #152 and their exact hosted PR/dev workflows. Independent review of this documentation revision is separate.",
           "reviewer": "Dot (CareerScope Stage 6.01 documentation reconciliation)",
           "sha256": "1aea1290d72456c45168ba5999c6cabd42729633015232b07752a4a567e17050"
+        },
+        {
+          "path": "docs/TEST-MATRIX.md",
+          "category": "documentation",
+          "reviewMethod": "focused-content-review",
+          "state": "reviewed",
+          "concerns": [],
+          "findings": [],
+          "observations": "Reviewed the Stage 6.02 documentation-only correction against merged evidence; this does not change any verified or release status.",
+          "evidence": "Current dev 550affc8; exact merged PRs #147, #150, and #161 and their successful post-merge workflows. #85 is cited separately as browser-harness context. Independent review of this documentation revision is separate.",
+          "reviewer": "Dot (CareerScope Stage 6.02 documentation reconciliation)",
+          "sha256": "bedebe196bd9c6ebc33468650593bd059f4ec32e31fd6986ea590ae6a99b7a3e"
         }
       ]
     },
