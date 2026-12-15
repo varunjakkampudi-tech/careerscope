@@ -3889,10 +3889,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciled the Stage 4.06 evidence row with the merged PDF preview and retained the verified scope and partial owner status.",
-      "evidence": "Reviewed PR #214 evidence: run 49481822197 and dev post-merge run 49490432284; dev job policy skips the image build. No deployment or owner acceptance.",
-      "reviewer": "Dot (CareerScope Stage 4.06 evidence reconciliation)",
-      "sha256": "553bf24f4522c542a84b7c0eb3d15198a1a8a55aa3c7c2487e59653c889c8fb9",
+      "observations": "Reconciled Stage 4.06 with the merged multi-page PDF evidence while preserving partial status and remaining DOCX and native assistive-technology gaps.",
+      "evidence": "Scoped documentation review of exact PR run 49542590772 and development run 49554873034; no production deployment or owner acceptance.",
+      "reviewer": "Dot (Stage 4.06 evidence reconciliation)",
+      "sha256": "166b8c954ac4219209dcbc7710bcf063bb787d3b336df0bf0556f656cf2a1ac3",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -4803,10 +4803,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the Stage 6.02 documentation-only correction against merged evidence; this does not change any verified or release status.",
-      "evidence": "Current dev 550affc8; exact merged PRs #147, #150, and #161 and their successful post-merge workflows. #85 is cited separately as browser-harness context. Independent review of this documentation revision is separate.",
-      "reviewer": "Dot (CareerScope Stage 6.02 documentation reconciliation)",
-      "sha256": "5136b7f7d43bc0bccf53d6dc28950ecc20c8cdf49d6b18ea2840430f2f1469bf",
+      "observations": "Reconciled Stage 4.06 with the merged multi-page PDF evidence while preserving partial status and remaining DOCX and native assistive-technology gaps.",
+      "evidence": "Scoped documentation review of exact PR run 49542590772 and development run 49554873034; no production deployment or owner acceptance.",
+      "reviewer": "Dot (Stage 4.06 evidence reconciliation)",
+      "sha256": "5e2da7ad25056f50cb5c462b4c14ba9bf55a4ef22aea0bcd2a2c09c8b0c8c88d",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
