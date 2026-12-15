@@ -1832,14 +1832,14 @@
     {
       "path": "apps/web/src/components/resume-pdf-preview.tsx",
       "category": "frontend",
-      "reviewMethod": "exact-diff and new-file review",
+      "reviewMethod": "scoped source and diff review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Explicit activation, same-origin no-store fetch, lazy worker, bounded first-page canvas, timeout and abort cleanup. Canvas is decorative; extracted text and original download remain separate.",
-      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
-      "reviewer": "Dot (independent PDF preview audit)",
-      "sha256": "4372903ed88a8d3443698dec35b80610b09a0def1202628b019e56ee1972a535"
+      "observations": "Previous and Next preserve keyboard focus and render one bounded canvas at a time. The document task lives only for the open preview and is destroyed on close, failure or selection change.",
+      "evidence": "Authored multi-page PDF candidate; independent review and hosted verification pending. No checklist promotion.",
+      "reviewer": "Dot (scoped author review)",
+      "sha256": "b12cf5c300bff2266cc19be31642b0bb74e9fcf9f3851be6d0bc60b428ab3912"
     },
     {
       "path": "apps/web/src/components/resume-proposal-review.module.css",
@@ -9974,7 +9974,7 @@
     {
       "path": "scripts/tests/check-ui.ts",
       "category": "tooling-and-tests",
-      "reviewMethod": "exact-diff and new-file review",
+      "reviewMethod": "scoped source and diff review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -10000,10 +10000,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Exact-diff review: synthetic signed-in PDF preview verifies nonblank first page, version reset, owner isolation, non-cacheable response and exact original download; DOCX fallback retained. PDF parser completion is seeded, not exercised.",
-      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
-      "reviewer": "Dot (independent PDF preview audit)",
-      "sha256": "029f20cc8c423e23b18279a1d52b774ef8cdb89e234e695d6996440a75e65ead",
+      "observations": "Added keyboard navigation in both directions, current page announcements, boundary state, focus retention, and different canvas dimensions to the existing signed-in owner-only PDF scenario.",
+      "evidence": "Authored multi-page PDF candidate; independent review and hosted verification pending. No checklist promotion.",
+      "reviewer": "Dot (scoped author review)",
+      "sha256": "8978834b8e04201dece703555a8948feaaea60167665039439010a2783ca9173",
       "history": [
         {
           "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",
@@ -10401,14 +10401,14 @@
     {
       "path": "scripts/tests/fixtures/resume-preview-fiction.pdf.base64",
       "category": "tooling-and-tests",
-      "reviewMethod": "exact-diff and new-file review",
+      "reviewMethod": "scoped source and diff review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Decoded 1740-byte ReportLab fixture: two small pages, no selectable content, forms or JavaScript. Tests nonblank rendering without real personal data.",
-      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
-      "reviewer": "Dot (independent PDF preview audit)",
-      "sha256": "26a70d0380a1ee66eee48dcb0f8ff0d45bafe601a9f6f9676a6a5325084c8910"
+      "observations": "Deterministic synthetic two-page PDF with portrait and landscape dimensions and distinct shapes. No real candidate or employer data.",
+      "evidence": "Authored multi-page PDF candidate; independent review and hosted verification pending. No checklist promotion.",
+      "reviewer": "Dot (scoped author review)",
+      "sha256": "dccb56c915ca92e99799268e77d5e4040690467d703cb0eeb75c88de845b710a"
     },
     {
       "path": "scripts/tests/ui-browsers.test.ts",
