@@ -53,7 +53,7 @@
     {
       "path": ".gitattributes",
       "category": "repository-configuration",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -65,10 +65,18 @@
           "remediation": "Replaced the cross-project example with a repository-independent explanation of why parsed text files use LF."
         }
       ],
-      "observations": "Read the complete file (73 lines) after correction. Declares LF for shell, source, documentation, configuration, SQL, SVG, text, and Go module files; also marks the test environment fragment. Removed rationale that cited files and helper scripts absent from this repository. The line-ending checker derives its enforced patterns from this file. No remaining finding.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "c57953ac51409009bdf550e1ca38f92c31e3e9ac6fabae45257947f5932482a0"
+      "observations": "Declares base64 fixture text LF using the checker-supported extension pattern; no other policy changes.",
+      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
+      "reviewer": "Dot (independent PDF preview audit)",
+      "sha256": "e3eb8b4c9da49301e52dcb9fedb028a9431c11c631b39788bec69b2f710ce277",
+      "history": [
+        {
+          "observations": "Read the complete file (73 lines) after correction. Declares LF for shell, source, documentation, configuration, SQL, SVG, text, and Go module files; also marks the test environment fragment. Removed rationale that cited files and helper scripts absent from this repository. The line-ending checker derives its enforced patterns from this file. No remaining finding.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "c57953ac51409009bdf550e1ca38f92c31e3e9ac6fabae45257947f5932482a0"
+        }
+      ]
     },
     {
       "path": ".github/dependabot.yml",
@@ -851,14 +859,22 @@
     {
       "path": "apps/web/package.json",
       "category": "frontend",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the full web manifest after aligning Next.js and eslint-config-next at 16.4.5; existing build, lint, React pins and private workspace settings remain explicit. Re-reviewed against dev f82ea30 for matched exact React and React DOM 19.3.1 pins; no other manifest fields changed.",
-      "evidence": "Stage 01 checklist item 1.03 review on codex/stage01-item-103-dependency-validation, based on dev f93be64; the manifest SHA-256 records the inspected bytes. The current hash covers the matched React 19.3.1 refresh on PR #63.",
-      "reviewer": "Codex (Stage 01 item 1.03)",
-      "sha256": "4a3fb1b859b156c96e57dda8002ca2d4f4530137f72d8f2944cb760d4074b795"
+      "observations": "Pins pdfjs-dist to 5.4.296 in the web workspace; reviewed the dependency-only diff and lock alignment.",
+      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
+      "reviewer": "Dot (independent PDF preview audit)",
+      "sha256": "1951af8748c81ef832d01718ff378077375dccead58babb706b98bd7d705ba14",
+      "history": [
+        {
+          "observations": "Reviewed the full web manifest after aligning Next.js and eslint-config-next at 16.4.5; existing build, lint, React pins and private workspace settings remain explicit. Re-reviewed against dev f82ea30 for matched exact React and React DOM 19.3.1 pins; no other manifest fields changed.",
+          "evidence": "Stage 01 checklist item 1.03 review on codex/stage01-item-103-dependency-validation, based on dev f93be64; the manifest SHA-256 records the inspected bytes. The current hash covers the matched React 19.3.1 refresh on PR #63.",
+          "reviewer": "Codex (Stage 01 item 1.03)",
+          "sha256": "4a3fb1b859b156c96e57dda8002ca2d4f4530137f72d8f2944cb760d4074b795"
+        }
+      ]
     },
     {
       "path": "apps/web/public/brand/logo-full-transparent.png",
@@ -1695,15 +1711,21 @@
     {
       "path": "apps/web/src/components/resume-panel.tsx",
       "category": "frontend",
-      "reviewMethod": "content-read-and-diff-review; Stage 04 item 4.11 delta reviewed",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "A transient resume-list polling server failure retains the same owner-scoped list and upload input alongside Retry. Initial failures and 4xx still hide the list; unmounting the native input clears its corresponding upload intent.",
-      "evidence": "Mounted ResumePanel in Chromium at 320px and 1280px. Synthetic 503 polling failed then recovered via keyboard Retry with the original file still selected. Initial 503 and cached 403 showed only the load error; after cached 403 recovery, no invisible file remained selected. No upload performed.",
-      "reviewer": "Dot (CareerScope resume polling refresh self-review)",
-      "sha256": "5397be787fde917d2c4e2a79c449702164c5bc11094afb340f7ed077e40d7c41",
+      "observations": "Exact-diff review: selects the same owner and version scoped attachment endpoint; changing owner or version remounts preview; original download is retained.",
+      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
+      "reviewer": "Dot (independent PDF preview audit)",
+      "sha256": "1c1e8e14c0b3abedf72368c221bb01a274bec71c9ce6512e0432af8682432559",
       "history": [
+        {
+          "observations": "A transient resume-list polling server failure retains the same owner-scoped list and upload input alongside Retry. Initial failures and 4xx still hide the list; unmounting the native input clears its corresponding upload intent.",
+          "evidence": "Mounted ResumePanel in Chromium at 320px and 1280px. Synthetic 503 polling failed then recovered via keyboard Retry with the original file still selected. Initial 503 and cached 403 showed only the load error; after cached 403 recovery, no invisible file remained selected. No upload performed.",
+          "reviewer": "Dot (CareerScope resume polling refresh self-review)",
+          "sha256": "5397be787fde917d2c4e2a79c449702164c5bc11094afb340f7ed077e40d7c41"
+        },
         {
           "observations": "A nonempty role filter clears the active resume when that version will be hidden. Matching and All filters preserve the active version.",
           "evidence": "Local Chromium at 320px and 1280px uses the actual ProfileEditor and ResumePanel with synthetic owner-scoped cache data. Baseline leaves the hidden version's download visible; corrected flow clears it, retains filter focus and preserves dirty profile and correction fields. Hosted browser tests remain separate.",
@@ -1806,6 +1828,18 @@
           "sha256": "31c9a5c41ed1acea8b7f9e28bd87c14703785051b9795ec1ca2cea07dad77286"
         }
       ]
+    },
+    {
+      "path": "apps/web/src/components/resume-pdf-preview.tsx",
+      "category": "frontend",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Explicit activation, same-origin no-store fetch, lazy worker, bounded first-page canvas, timeout and abort cleanup. Canvas is decorative; extracted text and original download remain separate.",
+      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
+      "reviewer": "Dot (independent PDF preview audit)",
+      "sha256": "4372903ed88a8d3443698dec35b80610b09a0def1202628b019e56ee1972a535"
     },
     {
       "path": "apps/web/src/components/resume-proposal-review.module.css",
@@ -2456,6 +2490,30 @@
           "sha256": "a078362c2d85b80b462d034580975ebed8cfb40fd32de04105cb10ebbc0a9dbc"
         }
       ]
+    },
+    {
+      "path": "apps/web/src/lib/resume-preview-bytes.test.ts",
+      "category": "frontend",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Checks split signature at limit, oversized and wrong-type response cancellation, malformed magic, and cancel/release during pending read.",
+      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
+      "reviewer": "Dot (independent PDF preview audit)",
+      "sha256": "2cee36bb5b24a210302913dd4624203197079071a83ebfd2938cbf9531c432e8"
+    },
+    {
+      "path": "apps/web/src/lib/resume-preview-bytes.ts",
+      "category": "frontend",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Checks content type and PDF magic; bounds decoded bytes independent of metadata; cancels and releases stream reader on failure or abort.",
+      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
+      "reviewer": "Dot (independent PDF preview audit)",
+      "sha256": "576c32bd344a5da3a1c7264d22a8eed8ba3aea30f4bf2344017187bced234649"
     },
     {
       "path": "apps/web/src/lib/resume-quality.test.ts",
@@ -6235,15 +6293,21 @@
     {
       "path": "package.json",
       "category": "repository-configuration",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "fa66e32f40614b06835983782c4f1a526aadbf60d071b7e753ed130c3dd099ef",
+      "observations": "Exact-diff review: registers the PDF byte-reader regression in the existing unit command without removing other tests.",
+      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
+      "reviewer": "Dot (independent PDF preview audit)",
+      "sha256": "10dcd15ef41f3239aa9ac4e69d6ea0c38b2dbb48bc5b0c7dfd29fb96236cb993",
       "history": [
+        {
+          "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
+          "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
+          "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
+          "sha256": "fa66e32f40614b06835983782c4f1a526aadbf60d071b7e753ed130c3dd099ef"
+        },
         {
           "observations": "The existing isolated market backfill test is also run by standard service CI.",
           "evidence": "Windows: baseline double-counted a repost; eight tests passed after repair, including isolated PostgreSQL comparison. Hosted checks pending.",
@@ -9898,7 +9962,7 @@
     {
       "path": "scripts/tests/check-ui.ts",
       "category": "tooling-and-tests",
-      "reviewMethod": "current exact-diff and durable outbox assertion review; Stage 04 item 4.11 delta reviewed",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -9924,11 +9988,17 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",
-      "evidence": "Mounted Chromium renders at 320 and 1280; durable browser test checks the guidance and Saved destination. No hosted execution claimed.",
-      "reviewer": "Dot (CareerScope Applications empty-state self-review)",
-      "sha256": "8d5b53c6275f0aecff30300d95b4dd605028fb202fb40765b52ace0f7ffea3d5",
+      "observations": "Exact-diff review: synthetic signed-in PDF preview verifies nonblank first page, version reset, owner isolation, non-cacheable response and exact original download; DOCX fallback retained. PDF parser completion is seeded, not exercised.",
+      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
+      "reviewer": "Dot (independent PDF preview audit)",
+      "sha256": "029f20cc8c423e23b18279a1d52b774ef8cdb89e234e695d6996440a75e65ead",
       "history": [
+        {
+          "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",
+          "evidence": "Mounted Chromium renders at 320 and 1280; durable browser test checks the guidance and Saved destination. No hosted execution claimed.",
+          "reviewer": "Dot (CareerScope Applications empty-state self-review)",
+          "sha256": "8d5b53c6275f0aecff30300d95b4dd605028fb202fb40765b52ace0f7ffea3d5"
+        },
         {
           "observations": "The existing search-to-saved browser journey now asserts both original source links before and after saving historical application-link evidence.",
           "evidence": "Focused Chromium component reproduction passes; the updated full hosted browser test remains unrun here.",
@@ -10315,6 +10385,18 @@
       "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "1fb64152127d04cafc7218840d90bbe909de0ba0cc94a793a75629f4a9fb29a4"
+    },
+    {
+      "path": "scripts/tests/fixtures/resume-preview-fiction.pdf.base64",
+      "category": "tooling-and-tests",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Decoded 1740-byte ReportLab fixture: two small pages, no selectable content, forms or JavaScript. Tests nonblank rendering without real personal data.",
+      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
+      "reviewer": "Dot (independent PDF preview audit)",
+      "sha256": "26a70d0380a1ee66eee48dcb0f8ff0d45bafe601a9f6f9676a6a5325084c8910"
     },
     {
       "path": "scripts/tests/ui-browsers.test.ts",

@@ -71,3 +71,6 @@ Caddyfile.* text eol=lf
 *.mod text eol=lf
 *.sum text eol=lf
 *.go text eol=lf
+
+# Text-encoded synthetic résumé fixture for browser verification.
+*.base64 text eol=lf
