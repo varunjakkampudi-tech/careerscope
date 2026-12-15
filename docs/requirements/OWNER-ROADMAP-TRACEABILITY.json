@@ -954,11 +954,15 @@
       "currentStatus": "partial",
       "evidence": [
         "apps/web/src/components/resume-panel.tsx",
-        "apps/web/src/components/profile-editor.tsx"
+        "apps/web/src/components/profile-editor.tsx",
+        "apps/web/src/components/resume-pdf-preview.tsx"
       ],
       "tests": ["scripts/tests/check-ui.ts"],
-      "externalEvidence": [],
-      "gap": "Candidates can read extracted text and preview a profile draft, but there is no full document preview, accessible rendered-document navigation, or acceptance test for resume review behavior.",
+      "externalEvidence": [
+        "https://github.com/varunjakkampudi-tech/careerscope/actions/runs/49542590772",
+        "https://github.com/varunjakkampudi-tech/careerscope/actions/runs/49554873034"
+      ],
+      "gap": "The signed-in PDF preview supports keyboard page navigation, verified in hosted Chromium. DOCX remains download-only; in-app DOCX rendering and native assistive-technology checks remain open. No production deployment or owner acceptance is recorded.",
       "scopeDisposition": "in-scope"
     },
     {
