@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readResumePreviewPdf } from '../lib/resume-preview-bytes';
 
+type PdfTask = ReturnType<(typeof import('pdfjs-dist'))['getDocument']>;
 type State = 'closed' | 'loading' | 'ready' | 'failed';
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_EDGE = 1600;
@@ -10,21 +11,26 @@ const MAX_EDGE = 1600;
 export default function ResumePdfPreview({ filePath }: { filePath: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const controller = useRef<AbortController>(null);
+  const documentTask = useRef<PdfTask | null>(null);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [pageCount, setPageCount] = useState(0);
   const [state, setState] = useState<State>('closed');
 
   const clear = useCallback(() => {
     controller.current?.abort();
     controller.current = null;
+    const task = documentTask.current;
+    documentTask.current = null;
+    if (task) void task.destroy().catch(() => {});
     if (canvas.current) canvas.current.width = canvas.current.height = 0;
   }, []);
   useEffect(() => clear, [clear]);
 
-  async function open() {
-    clear();
+  async function showPage(target: number) {
+    if (controller.current) return;
     const request = new AbortController();
     controller.current = request;
     setState('loading');
-    let dispose: (() => Promise<void>) | undefined;
     const timeout = window.setTimeout(() => {
       if (controller.current === request) {
         clear();
@@ -32,39 +38,36 @@ export default function ResumePdfPreview({ filePath }: { filePath: string }) {
       }
     }, 15_000);
     try {
-      const response = await fetch(filePath, {
-        credentials: 'same-origin',
-        redirect: 'error',
-        cache: 'no-store',
-        signal: request.signal,
-      });
-      const data = await readResumePreviewPdf(response, request.signal, MAX_BYTES);
-      const pdf = await import('pdfjs-dist');
+      let task = documentTask.current;
+      if (!task) {
+        const response = await fetch(filePath, {
+          credentials: 'same-origin',
+          redirect: 'error',
+          cache: 'no-store',
+          signal: request.signal,
+        });
+        const data = await readResumePreviewPdf(response, request.signal, MAX_BYTES);
+        const pdf = await import('pdfjs-dist');
+        request.signal.throwIfAborted();
+        pdf.GlobalWorkerOptions.workerSrc = new URL(
+          'pdfjs-dist/build/pdf.worker.min.mjs',
+          import.meta.url,
+        ).toString();
+        task = pdf.getDocument({
+          data,
+          isEvalSupported: false,
+          enableXfa: false,
+          useSystemFonts: false,
+          useWasm: false,
+          stopAtErrors: true,
+          maxImageSize: 4_000_000,
+          canvasMaxAreaInBytes: 12_000_000,
+        });
+        documentTask.current = task;
+      }
+      const document = await task.promise;
       request.signal.throwIfAborted();
-      pdf.GlobalWorkerOptions.workerSrc = new URL(
-        'pdfjs-dist/build/pdf.worker.min.mjs',
-        import.meta.url,
-      ).toString();
-      const task = pdf.getDocument({
-        data,
-        isEvalSupported: false,
-        enableXfa: false,
-        useSystemFonts: false,
-        useWasm: false,
-        stopAtErrors: true,
-        maxImageSize: 4_000_000,
-        canvasMaxAreaInBytes: 12_000_000,
-      });
-      let destruction: Promise<void> | undefined;
-      const destroy = () => (destruction ??= task.destroy());
-      const cancel = () => void destroy().catch(() => {});
-      dispose = () => {
-        request.signal.removeEventListener('abort', cancel);
-        return destroy();
-      };
-      request.signal.addEventListener('abort', cancel, { once: true });
-
-      const page = await (await task.promise).getPage(1);
+      const page = await document.getPage(target);
       request.signal.throwIfAborted();
       const surface = canvas.current;
       if (!surface) return;
@@ -80,7 +83,11 @@ export default function ResumePdfPreview({ filePath }: { filePath: string }) {
       request.signal.addEventListener('abort', cancelRender, { once: true });
       try {
         await render.promise;
-        if (controller.current === request) setState('ready');
+        if (controller.current === request) {
+          setPageNumber(target);
+          setPageCount(document.numPages);
+          setState('ready');
+        }
       } finally {
         request.signal.removeEventListener('abort', cancelRender);
       }
@@ -91,7 +98,7 @@ export default function ResumePdfPreview({ filePath }: { filePath: string }) {
       }
     } finally {
       window.clearTimeout(timeout);
-      await dispose?.().catch(() => {});
+      if (controller.current === request) controller.current = null;
     }
   }
 
@@ -104,11 +111,13 @@ export default function ResumePdfPreview({ filePath }: { filePath: string }) {
         onClick={() => {
           if (expanded) {
             clear();
+            setPageCount(0);
+            setPageNumber(1);
             setState('closed');
-          } else void open();
+          } else void showPage(1);
         }}
       >
-        {expanded ? 'Close PDF preview' : 'Preview first PDF page'}
+        {expanded ? 'Close PDF preview' : 'Preview PDF'}
       </button>
       {expanded && (
         <p role="status">
@@ -116,8 +125,30 @@ export default function ResumePdfPreview({ filePath }: { filePath: string }) {
             ? 'Loading PDF preview…'
             : state === 'failed'
               ? 'PDF preview unavailable. Use the extracted text or download the original.'
-              : 'First PDF page ready. Use the extracted text below for an accessible version.'}
+              : `Page ${pageNumber} of ${pageCount} ready. Use the extracted text below for an accessible version.`}
         </p>
+      )}
+      {expanded && pageCount > 1 && (
+        <div role="group" aria-label="PDF pages">
+          <button
+            type="button"
+            aria-disabled={state !== 'ready' || pageNumber === 1}
+            onClick={() => {
+              if (state === 'ready' && pageNumber > 1) void showPage(pageNumber - 1);
+            }}
+          >
+            Previous PDF page
+          </button>
+          <button
+            type="button"
+            aria-disabled={state !== 'ready' || pageNumber === pageCount}
+            onClick={() => {
+              if (state === 'ready' && pageNumber < pageCount) void showPage(pageNumber + 1);
+            }}
+          >
+            Next PDF page
+          </button>
+        </div>
       )}
       <canvas
         ref={canvas}

@@ -3180,7 +3180,7 @@ try {
       const resumeReviewUrl = page.url();
       const originalFilePath = `/api/resumes/${secondVersion.id}/file`;
       const pdfPreviewToggle = page.getByRole('button', {
-        name: 'Preview first PDF page',
+        name: 'Preview PDF',
         exact: true,
       });
       assert.equal(await pdfPreviewToggle.getAttribute('aria-expanded'), 'false');
@@ -3273,7 +3273,7 @@ try {
       assert.equal(pdfResponse.status(), 200);
       assert.match(pdfResponse.headers()['content-type'] ?? '', /^application\/pdf/);
       assert.match(pdfResponse.headers()['cache-control'] ?? '', /no-store/);
-      await page.getByText('First PDF page ready.', { exact: false }).waitFor({ timeout: 20000 });
+      await page.getByText('Page 1 of 2 ready.', { exact: false }).waitFor({ timeout: 20000 });
       const paintedPreview = page.locator('canvas[aria-hidden="true"]:visible');
       assert.ok(
         await paintedPreview.evaluate((canvas: HTMLCanvasElement) => {
@@ -3283,6 +3283,26 @@ try {
             .getImageData(0, 0, canvas.width, canvas.height)
             .data.some((channel, index) => index % 4 !== 3 && channel < 240);
         }),
+      );
+      const pageWidth = await paintedPreview.evaluate((canvas: HTMLCanvasElement) => canvas.width);
+      const nextPdfPage = page.getByRole('button', { name: 'Next PDF page' });
+      const previousPdfPage = page.getByRole('button', { name: 'Previous PDF page' });
+      assert.equal(await previousPdfPage.getAttribute('aria-disabled'), 'true');
+      await nextPdfPage.focus();
+      await page.keyboard.press('Enter');
+      await page.getByText('Page 2 of 2 ready.', { exact: false }).waitFor();
+      assert.equal(await nextPdfPage.getAttribute('aria-disabled'), 'true');
+      assert.equal(await nextPdfPage.evaluate((button) => document.activeElement === button), true);
+      assert.ok(
+        (await paintedPreview.evaluate((canvas: HTMLCanvasElement) => canvas.width)) > pageWidth,
+        'second page must render with its own landscape dimensions',
+      );
+      await previousPdfPage.focus();
+      await page.keyboard.press('Enter');
+      await page.getByText('Page 1 of 2 ready.', { exact: false }).waitFor();
+      assert.equal(
+        await paintedPreview.evaluate((canvas: HTMLCanvasElement) => canvas.width),
+        pageWidth,
       );
       await versionButtons[1]!.click();
       assert.equal(await paintedPreview.count(), 0);
