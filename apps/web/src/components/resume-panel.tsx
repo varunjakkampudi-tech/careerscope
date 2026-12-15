@@ -14,6 +14,7 @@ import {
 import { localizedApiErrorMessage, localizedText, useInterfaceLocale } from '../lib/locale';
 import { refreshResumeCache } from '../lib/query-cache';
 import { useOwner, ownerKey } from '../lib/session';
+import ResumePdfPreview from './resume-pdf-preview';
 import ResumeQualityDiagnostics from './resume-quality-diagnostics';
 import { EmptyState, ErrorState, LoadingState } from './ui-states';
 import styles from './resume-panel.module.css';
@@ -561,11 +562,17 @@ export default function ResumePanel({
                   <>
                     <p role="status">Resume ready for review.</p>
                     {detail.data?.id === selected && (
-                      <p>
-                        <a href={`/api/resumes/${encodeURIComponent(selected)}/file`} download>
-                          Download original résumé
-                        </a>
-                      </p>
+                      <>
+                        <ResumePdfPreview
+                          key={JSON.stringify([owner, selected])}
+                          filePath={`/api/resumes/${encodeURIComponent(selected)}/file`}
+                        />
+                        <p>
+                          <a href={`/api/resumes/${encodeURIComponent(selected)}/file`} download>
+                            Download original résumé
+                          </a>
+                        </p>
+                      </>
                     )}
                     <ResumeQualityDiagnostics
                       text={result.parsed.text}

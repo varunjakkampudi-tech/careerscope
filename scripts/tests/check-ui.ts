@@ -2995,14 +2995,14 @@ try {
         .getByRole('status')
         .filter({ hasText: 'Resume ready for review.' })
         .waitFor({ timeout: 45000 });
-      const markBrowserResumeParsed = async (id: string) => {
+      const markBrowserResumeParsed = async (id: string, format: 'docx' | 'pdf' = 'docx') => {
         await database.pool.query(
           `INSERT INTO resume_results (upload_id, owner_id, command_id, status, parsed)
            SELECT id, owner_id, command_id, 'parsed', $2::jsonb FROM resume_uploads WHERE id = $1`,
           [
             id,
             JSON.stringify({
-              format: 'docx',
+              format,
               text: Array.from(
                 { length: 56 },
                 (_, index) => `Synthetic extracted resume line ${index + 1}: React and TypeScript.`,
@@ -3178,6 +3178,27 @@ try {
         `${engine}: original attachment URL must follow the selected resume version`,
       );
       const resumeReviewUrl = page.url();
+      const originalFilePath = `/api/resumes/${secondVersion.id}/file`;
+      const pdfPreviewToggle = page.getByRole('button', {
+        name: 'Preview first PDF page',
+        exact: true,
+      });
+      assert.equal(await pdfPreviewToggle.getAttribute('aria-expanded'), 'false');
+      const responseForPreview = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === originalFilePath &&
+          response.request().resourceType() === 'fetch',
+      );
+      await pdfPreviewToggle.focus();
+      await page.keyboard.press('Enter');
+      const previewResponse = await responseForPreview;
+      assert.match(previewResponse.headers()['content-type'] ?? '', /wordprocessingml/);
+      await page
+        .getByText('PDF preview unavailable. Use the extracted text or download the original.')
+        .waitFor();
+      await page.getByRole('button', { name: 'Close PDF preview', exact: true }).press('Enter');
+      assert.equal(await pdfPreviewToggle.getAttribute('aria-expanded'), 'false');
+      assert.equal(page.url(), resumeReviewUrl);
       const originalDownload = page.waitForEvent('download');
       await originalResumeLink.focus();
       await page.keyboard.press('Enter');
@@ -3185,6 +3206,114 @@ try {
       assert.equal(originalAttachment.suggestedFilename(), 'resume.docx');
       assert.equal(await originalAttachment.failure(), null);
       assert.equal(page.url(), resumeReviewUrl, `${engine}: download must keep the review open`);
+      const pdfBytes = Buffer.from(
+        await readFile(
+          new URL('./fixtures/resume-preview-fiction.pdf.base64', import.meta.url),
+          'ascii',
+        ),
+        'base64',
+      );
+      await page.getByLabel(/Filter resumes by target role/).selectOption('');
+      await versionSeries.selectOption('');
+      await page.getByLabel('Target role (optional)', { exact: true }).fill('PDF Test');
+      await page.getByLabel('Resume file (PDF or DOCX, up to 5 MiB)').setInputFiles({
+        name: 'synthetic-preview.pdf',
+        mimeType: 'application/pdf',
+        buffer: pdfBytes,
+      });
+      const pdfUpload = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/api/resumes' &&
+          response.request().method() === 'POST',
+      );
+      await page.getByRole('button', { name: 'Upload resume', exact: true }).click();
+      assert.equal((await pdfUpload).status(), 202);
+      const pdfUploadList = await (await page.request.get(`${origin}/api/resumes`)).json();
+      const pdfVersion = pdfUploadList.items.find(
+        (item: { targetRole: string }) => item.targetRole === 'PDF Test',
+      );
+      assert.ok(pdfVersion);
+      await markBrowserResumeParsed(pdfVersion.id, 'pdf');
+      await page
+        .getByRole('status')
+        .filter({ hasText: 'Resume ready for review.' })
+        .waitFor({ timeout: 45000 });
+      const pdfFilePath = `/api/resumes/${pdfVersion.id}/file`;
+      assert.equal(await originalResumeLink.getAttribute('href'), pdfFilePath);
+      const distinctEmail = `pdf-boundary-${engine}@example.test`;
+      const pdfBoundaryAuth = new Auth(database);
+      await pdfBoundaryAuth.register(distinctEmail, password);
+      const distinctSession = await pdfBoundaryAuth.loginSession(distinctEmail, password);
+      assert.ok(distinctSession);
+      const otherOwnerContext = await browser.newContext();
+      try {
+        await otherOwnerContext.addCookies([
+          {
+            name: 'careerscope_v2_session',
+            value: distinctSession.accessToken,
+            url: origin,
+          },
+        ]);
+        const distinctIdentity = await otherOwnerContext.request.get(`${origin}/api/session`);
+        assert.equal(distinctIdentity.status(), 200);
+        assert.equal((await distinctIdentity.json()).email, distinctEmail);
+        const deniedOriginal = await otherOwnerContext.request.get(`${origin}${pdfFilePath}`);
+        assert.equal(deniedOriginal.status(), 404);
+        assert.doesNotMatch(deniedOriginal.headers()['content-type'] ?? '', /application\/pdf/);
+      } finally {
+        await otherOwnerContext.close();
+      }
+      const pdfResponsePromise = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === pdfFilePath &&
+          response.request().resourceType() === 'fetch',
+      );
+      await pdfPreviewToggle.press('Enter');
+      const pdfResponse = await pdfResponsePromise;
+      assert.equal(pdfResponse.status(), 200);
+      assert.match(pdfResponse.headers()['content-type'] ?? '', /^application\/pdf/);
+      assert.match(pdfResponse.headers()['cache-control'] ?? '', /no-store/);
+      await page.getByText('First PDF page ready.', { exact: false }).waitFor({ timeout: 20000 });
+      const paintedPreview = page.locator('canvas[aria-hidden="true"]:visible');
+      assert.ok(
+        await paintedPreview.evaluate((canvas: HTMLCanvasElement) => {
+          const context = canvas.getContext('2d');
+          if (!context || !canvas.width || !canvas.height) return false;
+          return context
+            .getImageData(0, 0, canvas.width, canvas.height)
+            .data.some((channel, index) => index % 4 !== 3 && channel < 240);
+        }),
+      );
+      await versionButtons[1]!.click();
+      assert.equal(await paintedPreview.count(), 0);
+      await page
+        .getByRole('status')
+        .filter({ hasText: 'Resume ready for review.' })
+        .waitFor({ timeout: 45000 });
+      assert.equal(await originalResumeLink.getAttribute('href'), originalFilePath);
+      await page.getByRole('button', { name: /^PDF Test · Version 1 · Uploaded / }).click();
+      await page
+        .getByRole('status')
+        .filter({ hasText: 'Resume ready for review.' })
+        .waitFor({ timeout: 45000 });
+      const pdfOriginal = page.waitForEvent('download');
+      await originalResumeLink.press('Enter');
+      const pdfDownload = await pdfOriginal;
+      assert.equal(pdfDownload.suggestedFilename(), 'resume.pdf');
+      assert.deepEqual(await readFile((await pdfDownload.path())!), pdfBytes);
+      page.once('dialog', (dialog) => dialog.accept());
+      await page
+        .getByRole('button', { name: /^Delete resume: PDF Test · Version 1 · Uploaded / })
+        .click();
+      await page
+        .getByRole('button', { name: /^PDF Test · Version 1 · Uploaded / })
+        .waitFor({ state: 'detached' });
+      await page.getByLabel(/Filter resumes by target role/).selectOption('Software Engineer');
+      await versionButtons[1]!.click();
+      console.log(
+        `${engine}: signed-in PDF rendered, selection reset and original PDF bytes matched`,
+      );
+
       const parserResult = await database.pool.query<{
         parsed: { derived?: { fullName?: string } };
       }>(
