@@ -2299,9 +2299,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": [
-        "The elapsed-time label is present in English, Telugu and Hindi."
-      ],
+      "observations": ["The elapsed-time label is present in English, Telugu and Hindi."],
       "evidence": [
         "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
       ],
@@ -2699,9 +2697,7 @@
       "category": "frontend",
       "reviewMethod": "content-read",
       "state": "reviewed",
-      "concerns": [
-        "localStorage access may throw in restricted browser contexts"
-      ],
+      "concerns": ["localStorage access may throw in restricted browser contexts"],
       "findings": [
         {
           "id": "S1-F057",
