@@ -224,6 +224,16 @@ takes `{ enabled }` and returns `{ scheduledDiscoveryEnabled }`.
 `PUT /api/profile` carries a revision. A stale revision is a 409, not a
 last-write-wins overwrite.
 
+When a candidate applies corrections from a parsed resume, the revisioned
+profile stores `resumeId` and the `resumeImportFields` they explicitly accepted.
+For a newly selected source, the API checks that the upload belongs to the
+authenticated owner and has a parsed result. This records import provenance;
+it does not automatically synchronize later resume changes into the profile.
+For an explicit resume-to-profile sync, the candidate selects a parsed resume
+version and individual values to apply, then saves through this same revisioned
+profile endpoint. A stale revision returns the standard conflict response; no
+automatic merge is attempted.
+
 The candidate profile may include the explicitly selected career segment
 `student`, `fresher`, or `experienced`. It is optional for legacy profiles and
 is not inferred from age or experience; it does not independently establish
@@ -248,6 +258,7 @@ Preparation is deterministic. External AI elaboration has been removed.
 | GET    | `/api/resumes`             | yes  | no   | —           |
 | POST   | `/api/resumes`             | yes  | yes  | 5 / hour    |
 | GET    | `/api/resumes/:id`         | yes  | no   | —           |
+| GET    | `/api/resumes/:id/file`    | yes  | no   | 30 / minute |
 | POST   | `/api/resumes/:id/recover` | yes  | yes  | 10 / hour   |
 | POST   | `/api/resumes/:id/cancel`  | yes  | yes  | 20 / minute |
 | DELETE | `/api/resumes/:id`         | yes  | yes  | 20 / minute |
@@ -274,6 +285,15 @@ which is true only when the server has the storage cancel capability and the
 status is `uploading` or `cancelling`. The response also carries
 `cancellationEnabled`. The web panel shows the cancel control only when
 `cancellable` is true.
+
+`GET /api/resumes/:id/file` downloads the original PDF or DOCX for a settled,
+successfully parsed upload belonging to the signed-in owner. The response carries
+the validated media type and a fixed filename (`resume.pdf` or `resume.docx`)
+as a private, no-store attachment. Unknown, foreign, pending and rejected
+records return `404` without accessing file storage. Eligibility checks only the
+owner-scoped settlement status; no extracted résumé text or derived profile
+fields are loaded. This is a download endpoint, not an in-app rendering or
+extracted-text preview.
 
 `POST /api/resumes/:id/cancel` is synchronous and owner-scoped. It moves an
 `uploading` upload to `cancelling`, writes the storage cancellation marker, then
@@ -343,6 +363,19 @@ missing from the tables in this file.
 
 `POST /api/searches` is idempotent per owner on `idempotencyKey`, enforced by the
 `search_owner_key` unique index rather than by a read-then-write check.
+
+`GET /api/searches` lists up to 50 owner-scoped runs, newest first. Each row
+includes validated `sourceOutcomes`, or `null` for missing or invalid stored
+outcomes. The search history groups them as recent recorded observations, not
+live source availability. If present, optional `durationMs` describes elapsed
+collection time for that source (integer milliseconds, 0–120,000), not
+queue time or the availability of a provider right now. Missing and null
+values are both unmeasured; a permission-blocked result cannot carry a
+duration. The UI displays a measurement only on the latest observation,
+never an older sample in its place. This compatibility change does not start
+recording durations. Confirm all API readers accept the field before enabling
+any writer; do not roll back to a pre-compatibility reader while timed rows
+remain stored. No provider behavior or permission is changed.
 
 `GET /api/searches/:id/events` is the SSE stream. See
 [SSE](#server-sent-events).

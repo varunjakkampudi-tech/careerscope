@@ -19,6 +19,7 @@ import {
   SOURCE_LABELS,
   isJobSourcePermittedForCandidateDiscovery,
   jobFeedbackReasonSchema,
+  resumeImportFieldsSchema,
   type SourceId,
 } from '@careerscope/shared';
 import { registerOpenApi } from './openapi.js';
@@ -1714,6 +1715,52 @@ export async function createApp(
       const result = await uploads.result(request.ownerId!, id);
       return { id, status: result?.status ?? upload.status, result };
     });
+    resumes.get('/api/resumes/:id/file', async (request, reply) => {
+      const storage = options.resumeStorage;
+      if (!storage) throw new HttpError(503, 'Resume uploads unavailable');
+      const ownerId = request.ownerId!;
+      if (!(await consumeRateLimit(request, `resume-file:${ownerId}`, 30, 60)))
+        throw new HttpError(429, 'Too many requests');
+      const { id } = identifier.parse(request.params);
+      const upload = await uploads.get(ownerId, id);
+      const extension =
+        upload?.contentType === 'application/pdf'
+          ? 'pdf'
+          : upload?.contentType ===
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            ? 'docx'
+            : null;
+
+      // Ineligible records share the same response, before reading private storage.
+      if (
+        !upload ||
+        !extension ||
+        upload.status !== 'queued' ||
+        upload.bucket !== storage.bucket ||
+        !upload.objectVersion ||
+        !(await uploads.hasParsedResult(ownerId, id))
+      )
+        throw new HttpError(404, 'Resume file not found');
+
+      const body = await storage.get(
+        {
+          ownerId,
+          resumeId: id,
+          sha256: upload.sha256,
+          bytes: upload.bytes,
+          contentType: upload.contentType,
+        },
+        upload.objectVersion,
+        AbortSignal.timeout(15_000),
+      );
+      return reply
+        .type(upload.contentType)
+        .header('Content-Length', String(body.byteLength))
+        .header('Content-Disposition', `attachment; filename="resume.${extension}"`)
+        .header('Cache-Control', 'private, no-store')
+        .header('X-Content-Type-Options', 'nosniff')
+        .send(body);
+    });
     resumes.post('/api/resumes/:id/recover', async (request, reply) => {
       if (!coordinator) throw new HttpError(503, 'Resume uploads unavailable');
       if (!(await consumeRateLimit(request, `resume-recover:${request.ownerId!}`, 10, 3600)))
@@ -1830,7 +1877,38 @@ export async function createApp(
   app.put('/api/profile', async (request) => {
     if (!(await consumeRateLimit(request, `profile:${request.ownerId!}`, 30, 60)))
       throw new HttpError(429, 'Too many profile updates');
-    return profiles.save(request.ownerId!, request.body);
+    let profilePayload: unknown = request.body;
+    const resumeSource = z
+      .object({
+        profile: z
+          .object({
+            resumeId: z.string().uuid().nullable(),
+            resumeImportFields: resumeImportFieldsSchema,
+          })
+          .passthrough(),
+      })
+      .passthrough()
+      .safeParse(request.body);
+    if (resumeSource.success && resumeSource.data.profile.resumeId) {
+      const existing = await profiles.get(request.ownerId!);
+      const resumeId = resumeSource.data.profile.resumeId;
+      const upload = await uploads.get(request.ownerId!, resumeId);
+      const parsed = await uploads.result(request.ownerId!, resumeId);
+      if (!upload || parsed?.status !== 'parsed') {
+        if (resumeId !== existing?.profile.resumeId)
+          throw new HttpError(409, 'The selected resume is no longer available for review');
+        // Retain the candidate's profile values while dropping stale, unverified source metadata.
+        profilePayload = {
+          ...(request.body as Record<string, unknown>),
+          profile: {
+            ...resumeSource.data.profile,
+            resumeId: null,
+            resumeImportFields: [],
+          },
+        };
+      }
+    }
+    return profiles.save(request.ownerId!, profilePayload);
   });
   // A separate endpoint from PUT /api/profile on purpose: enabling or disabling
   // unattended discovery is not an edit to the revisioned profile data, so it
@@ -2023,12 +2101,23 @@ export async function createApp(
   });
   app.get('/api/searches', async (request) => {
     await readBudget(request, 'searches-read', 240);
-    const result = await database.pool.query(
-      `SELECT id, request, status, created_at AS "createdAt"
+    const result = await database.pool.query<{
+      id: string;
+      request: unknown;
+      status: string;
+      createdAt: Date;
+      sourceOutcomes: unknown;
+    }>(
+      `SELECT id, request, status, created_at AS "createdAt", source_outcomes AS "sourceOutcomes"
       FROM search_runs WHERE owner_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50`,
       [request.ownerId],
     );
-    return { items: result.rows };
+    return {
+      items: result.rows.map(({ sourceOutcomes, ...run }) => {
+        const parsed = sourceOutcomesSchema.safeParse(sourceOutcomes);
+        return { ...run, sourceOutcomes: parsed.success ? parsed.data : null };
+      }),
+    };
   });
   app.put('/api/search-jobs/:id/feedback', async (request, reply) => {
     if (!(await consumeRateLimit(request, `job-feedback:${request.ownerId!}`, 20, 3600)))
@@ -2214,9 +2303,12 @@ export async function createApp(
     const search = await database.getSearch(request.ownerId!, id);
     if (!search) throw new HttpError(404, 'Search not found');
     const jobs = await database.pool.query(
-      `SELECT j.id, j.data, f.reason AS "feedbackReason"
+      `SELECT j.id, j.data, f.reason AS "feedbackReason",
+              s.first_seen_at AS "firstSeenAt", s.last_seen_at AS "lastSeenAt",
+              s.repost_count AS "claimedDateAdvances"
        FROM search_jobs j
        LEFT JOIN job_feedback f ON f.owner_id = j.owner_id AND f.job_id = j.id
+       LEFT JOIN job_sightings s ON s.owner_id = j.owner_id AND s.fingerprint = j.fingerprint
        WHERE j.owner_id = $1 AND j.run_id = $2
        ORDER BY (j.data->'match'->>'score')::double precision DESC NULLS LAST, j.id LIMIT 100`,
       [request.ownerId, id],
@@ -2244,6 +2336,14 @@ export async function createApp(
           id: row.id,
           data: collectedJobReadSchema.parse(publicJob),
           feedbackReason: row.feedbackReason,
+          observation:
+            row.firstSeenAt && row.lastSeenAt
+              ? {
+                  firstSeenAt: row.firstSeenAt,
+                  lastSeenAt: row.lastSeenAt,
+                  claimedDateAdvances: row.claimedDateAdvances,
+                }
+              : null,
         };
       }),
       events: events.rows,

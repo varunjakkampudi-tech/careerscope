@@ -78,6 +78,18 @@ function absoluteDate(iso: string): string {
   });
 }
 
+function applicationLinkCheckLabel(record: Lead): string {
+  if (!record.livenessCheckedAt) return 'Not checked';
+  switch (record.livenessStatus) {
+    case 'live':
+      return 'Link responded; applications may still be closed.';
+    case 'stale':
+      return 'Application URL returned not found at the last check.';
+    case 'unknown':
+      return 'The last check could not confirm whether the link works.';
+  }
+}
+
 function parseLeadTags(value: string): string[] {
   return value
     .split(',')
@@ -389,6 +401,34 @@ function LeadEditor({
             <dd>{record.data.postedAt ? absoluteDate(record.data.postedAt) : 'Not provided'}</dd>
             <dt>Source</dt>
             <dd>{SOURCE_NAMES[record.data.source] ?? record.data.source}</dd>
+            {links.length > 1 && (
+              <>
+                <dt>Recorded posting sources</dt>
+                <dd>
+                  <ul aria-label="Recorded posting sources" className={styles.postingSources}>
+                    {links.map((link) => (
+                      <li key={`${link.source}:${link.url}`}>
+                        <a href={link.url} target="_blank" rel="noopener noreferrer">
+                          {SOURCE_NAMES[link.source] ?? link.source}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </>
+            )}
+            <dt>Application link check</dt>
+            <dd>
+              {applicationLinkCheckLabel(record)}
+              {record.livenessCheckedAt && (
+                <>
+                  {' Checked '}
+                  <time dateTime={record.livenessCheckedAt}>
+                    {absoluteDate(record.livenessCheckedAt)}
+                  </time>
+                </>
+              )}
+            </dd>
           </dl>
         </section>
 
@@ -738,6 +778,23 @@ function LeadEditor({
       <div className={styles.lowerGrid}>
         <section className={styles.card} aria-label="Documents">
           <h2>Documents</h2>
+          {resumes.isError && (
+            <ErrorState
+              variant="inline"
+              what="Could not load account resumes."
+              detail={latestResume ? 'Showing the last loaded resume.' : ''}
+              action={
+                <button
+                  type="button"
+                  className={styles.btnSecondary}
+                  disabled={resumes.isFetching}
+                  onClick={() => void resumes.refetch()}
+                >
+                  Retry account resumes
+                </button>
+              }
+            />
+          )}
           {resumes.isPending ? (
             <LoadingState variant="inline" message="Loading…" />
           ) : latestResume ? (
@@ -752,7 +809,7 @@ function LeadEditor({
                 Account resume; not a record of what was submitted for this specific application.
               </p>
             </>
-          ) : (
+          ) : resumes.isError ? null : (
             <EmptyState variant="inline" reason="nothing-yet" message="No resume uploaded." />
           )}
         </section>
@@ -886,13 +943,11 @@ export default function SavedLeads({
   const cache = useQueryClient();
   // CS-61: owner-scoped query keys. Present exactly when authenticated.
   const owner = useOwner();
-  const [status, setStatus] = useState<Lead['status']>(() => {
-    const current = cache.getQueryData<Lead>(['lead', initialId])?.status;
-    return current && statuses.includes(current)
-      ? current
-      : (statuses[0] ?? (scope === 'saved' ? 'saved' : 'applied'));
-  });
+  const [status, setStatus] = useState<Lead['status']>(
+    statuses[0] ?? (scope === 'saved' ? 'saved' : 'applied'),
+  );
   const [selected, setSelected] = useState(initialId);
+  const [pendingDeepLink, setPendingDeepLink] = useState(initialId);
   const [dirty, setDirty] = useState(false);
   // `?lead=` can change while this screen stays mounted (a notification or
   // dashboard link followed from /saved). Keying the component on the param
@@ -904,7 +959,10 @@ export default function SavedLeads({
   const [seenInitialId, setSeenInitialId] = useState(initialId);
   if (seenInitialId !== initialId && !dirty) {
     setSeenInitialId(initialId);
-    if (shouldSyncSelection(seenInitialId, initialId, selected)) setSelected(initialId);
+    if (shouldSyncSelection(seenInitialId, initialId, selected)) {
+      setSelected(initialId);
+      setPendingDeepLink(initialId);
+    }
   }
   function markDirty(value: boolean) {
     setDirty(value);
@@ -919,6 +977,7 @@ export default function SavedLeads({
   // deferred must not replace it later when edits are saved or discarded.
   function selectManually(id: string | null) {
     setSeenInitialId(initialId);
+    setPendingDeepLink(null);
     setSelected(id);
   }
   // CS-36: clears the caller's dirty signal (and, via SavedPage/
@@ -937,6 +996,20 @@ export default function SavedLeads({
     window.addEventListener('beforeunload', protect);
     return () => window.removeEventListener('beforeunload', protect);
   }, [dirty]);
+  const detail = useQuery({
+    queryKey: ownerKey(owner, 'lead', selected),
+    enabled: !!owner && !!selected,
+    queryFn: ({ signal }) => apiParsed(`/leads/${selected}`, parseLead, { signal }),
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
+  // Resolve a deep link against its authenticated detail, not an unscoped
+  // cache lookup. An out-of-scope link can still show details without moving
+  // this screen into the other screen's status space.
+  if (pendingDeepLink && pendingDeepLink === selected && detail.data?.id === pendingDeepLink) {
+    setPendingDeepLink(null);
+    if (statuses.includes(detail.data.status)) setStatus(detail.data.status);
+  }
   const leads = useInfiniteQuery({
     queryKey: ownerKey(owner, 'leads', status),
     // CS-61: MANDATORY. Without this the query can run before the session
@@ -951,13 +1024,6 @@ export default function SavedLeads({
         { signal },
       ),
     getNextPageParam: (page) => page.nextCursor,
-    retry: 1,
-  });
-  const detail = useQuery({
-    queryKey: ownerKey(owner, 'lead', selected),
-    enabled: !!owner && !!selected,
-    queryFn: ({ signal }) => apiParsed(`/leads/${selected}`, parseLead, { signal }),
-    refetchOnWindowFocus: false,
     retry: 1,
   });
   // Read-only: whichever *other* status tab on this same screen has already
@@ -1012,7 +1078,7 @@ export default function SavedLeads({
       <div className={styles.layout}>
         <div>
           {leads.isPending && <LoadingState variant="inline" message="Loading leads..." />}
-          {leads.error && (
+          {leads.error && !leads.isFetchNextPageError && (
             <ErrorState
               variant="inline"
               what={`Could not load your ${scope === 'applications' ? 'applications' : 'saved leads'}.`}
@@ -1048,15 +1114,23 @@ export default function SavedLeads({
                     : `No jobs with status “${statusLabel(status)}” yet.`
                   : populatedSibling
                     ? `No leads with status “${statusLabel(status)}”. That is this status filter only — “${statusLabel(populatedSibling)}” has leads; choose it above to see them.`
-                    : `No leads with status “${statusLabel(status)}” yet. Save a job from Search to add one here.`
+                    : `No leads with status “${statusLabel(status)}” yet. Open a saved job and record its application to start tracking it here.`
               }
             />
           )}
           {scope === 'saved' && leads.data?.pages[0]?.items.length === 0 && !populatedSibling && (
-            <Link className={styles.btnSecondary} href="/jobs">
+            <Link className={styles.btnSecondary} href="/jobs" prefetch={false}>
               Find jobs
             </Link>
           )}
+          {scope === 'applications' &&
+            status === 'applied' &&
+            leads.data?.pages[0]?.items.length === 0 &&
+            !populatedSibling && (
+              <Link className={styles.btnSecondary} href="/saved" prefetch={false}>
+                Open saved jobs
+              </Link>
+            )}
           <nav className={styles.list} aria-label="Saved lead list">
             {leads.data?.pages
               .flatMap((page) => page.items)
@@ -1098,9 +1172,16 @@ export default function SavedLeads({
               ))}
           </nav>
           {leads.hasNextPage && (
-            <button disabled={leads.isFetchingNextPage} onClick={() => leads.fetchNextPage()}>
-              More Leads
-            </button>
+            <>
+              <button disabled={leads.isFetchingNextPage} onClick={() => leads.fetchNextPage()}>
+                {leads.isFetchNextPageError ? 'Retry more leads' : 'More Leads'}
+              </button>
+              {leads.isFetchNextPageError && (
+                <p role="status">
+                  Could not load more leads. The leads already shown are unchanged.
+                </p>
+              )}
+            </>
           )}
         </div>
         {!selected && leads.data?.pages[0]?.items.length !== 0 ? (

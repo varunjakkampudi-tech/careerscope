@@ -18,6 +18,7 @@ import {
   derivedResumeSchema,
   jobFeedbackReasonSchema,
   matchBreakdownSchema,
+  resumeImportFieldsSchema,
 } from '@careerscope/shared';
 
 /** Message for a response that parsed as JSON but not as the expected shape. Fixed, so no server content reaches the screen. */
@@ -188,6 +189,8 @@ const profileDataSchema = z.object({
         application.availabilityStatus ??
         (application.noticePeriodDays === 0 ? 'immediate' : 'notice_period'),
     })),
+  resumeId: z.string().nullable().default(null),
+  resumeImportFields: resumeImportFieldsSchema.default([]),
   accessibility: z.object({ reducedMotion: z.boolean().default(false) }).optional(),
 });
 
@@ -293,7 +296,16 @@ export type ResumeProposal = Extract<
   z.infer<typeof resumeParseOutcomeSchema>,
   { status: 'parsed' }
 >['parsed']['derived'];
-export const parseResumeDetail = parser(resumeDetailSchema);
+const parseResumeDetailBody = parser(resumeDetailSchema);
+
+/** Bind the response to the version the candidate selected before caching it. */
+export function parseResumeDetail(expectedId: string) {
+  return (body: unknown) => {
+    const detail = parseResumeDetailBody(body);
+    if (detail.id !== expectedId) throw new Error('The server returned the wrong résumé version.');
+    return detail;
+  };
+}
 export const parseResumeStatus = parser(z.object({ id: z.string(), status: z.string() }));
 export const parseResumeUpload = parser(z.object({ id: z.string() }));
 
@@ -322,11 +334,37 @@ const collectedJobSchema = z.object({
   postedAt: z.string().nullable(),
   match: matchBreakdownSchema.nullable(),
 });
-/** One job as stored for a run or lead. */
+/** Stored per-source results shared by history and run detail. */
+const searchSourceOutcomesSchema = z
+  .array(
+    z
+      .object({
+        source: searchSourceSchema,
+        status: z.enum(['completed', 'empty', 'failed']),
+        accepted: z.number(),
+        limited: z.boolean(),
+        durationMs: z.number().int().min(0).max(120_000).nullable().optional(),
+        errorCode: z
+          .enum([
+            'source_failed',
+            'source_timeout',
+            'invalid_response',
+            'source_permission_pending',
+          ])
+          .nullable(),
+      })
+      .refine(
+        (outcome) =>
+          outcome.errorCode !== 'source_permission_pending' || outcome.durationMs == null,
+      ),
+  )
+  .nullable();
+export type SearchSourceOutcome = NonNullable<z.infer<typeof searchSourceOutcomesSchema>>[number];
 const searchRunSchema = z.object({
   id: z.string(),
   status: z.string(),
   createdAt: z.string(),
+  sourceOutcomes: searchSourceOutcomesSchema.optional(),
   request: z.object({ query: z.string() }),
 });
 export const parseSearchRuns = parser(z.object({ items: z.array(searchRunSchema) }));
@@ -351,29 +389,19 @@ const searchDetailSchema = z.object({
     sources: z.array(searchSourceSchema),
     useProfileTitles: z.boolean().optional(),
   }),
-  sourceOutcomes: z
-    .array(
-      z.object({
-        source: searchSourceSchema,
-        status: z.enum(['completed', 'empty', 'failed']),
-        accepted: z.number(),
-        limited: z.boolean(),
-        errorCode: z
-          .enum([
-            'source_failed',
-            'source_timeout',
-            'invalid_response',
-            'source_permission_pending',
-          ])
-          .nullable(),
-      }),
-    )
-    .nullable(),
+  sourceOutcomes: searchSourceOutcomesSchema,
   jobs: z.array(
     z.object({
       id: z.string(),
       data: collectedJobSchema,
       feedbackReason: jobFeedbackReasonSchema.nullable(),
+      observation: z
+        .object({
+          firstSeenAt: z.iso.datetime(),
+          lastSeenAt: z.iso.datetime(),
+          claimedDateAdvances: z.number().int().nonnegative().optional(),
+        })
+        .nullish(),
     }),
   ),
   events: z.array(z.object({ cursor: z.string(), type: z.string(), createdAt: z.string() })),

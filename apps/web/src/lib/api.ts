@@ -18,6 +18,27 @@ export class ApiError extends Error {
   }
 }
 
+/** Retry keys belong to one selected file and its exact normalized request metadata. */
+export function resumeUploadIntentHeaders(
+  keys: Map<string, string>,
+  targetRole: string,
+  versionGroupId: string,
+  createKey: () => string = () => crypto.randomUUID(),
+): Record<string, string> {
+  const role = targetRole.trim();
+  const intent = JSON.stringify([role, versionGroupId]);
+  let key = keys.get(intent);
+  if (key === undefined) {
+    key = createKey();
+    keys.set(intent, key);
+  }
+  return {
+    'idempotency-key': key,
+    ...(role ? { 'x-resume-target-role': role } : {}),
+    ...(versionGroupId ? { 'x-resume-version-group': versionGroupId } : {}),
+  };
+}
+
 // The client's own allowlist of the conflict codes the API emits, each mapped to
 // the message this client shows. It is a client-side table rather than the
 // server's `error` string because server text is not a client contract and
@@ -185,11 +206,13 @@ async function request(path: string, options: RequestInit, mayRefresh: boolean):
       : AbortSignal.timeout(15_000),
     headers,
   });
+  const isCodeVerification = path === '/otp/verify' || path === '/recovery/verify';
   if (
     response.status === 401 &&
     mayRefresh &&
     typeof window !== 'undefined' &&
-    !['/session', '/session/refresh', '/login', '/otp/request', '/otp/verify'].includes(path) &&
+    !isCodeVerification &&
+    !['/session', '/session/refresh', '/login', '/otp/request'].includes(path) &&
     !(typeof ReadableStream !== 'undefined' && options.body instanceof ReadableStream)
   ) {
     await response.body?.cancel();
@@ -219,12 +242,11 @@ async function request(path: string, options: RequestInit, mayRefresh: boolean):
   if (!response.ok) {
     const messages: Record<number, string> = {
       400: 'Check the fields and try again.',
-      401:
-        path === '/otp/verify'
-          ? 'The code is invalid or expired. Request a new code and try again.'
-          : path === '/login'
-            ? 'Invalid email or password.'
-            : 'Please sign in again.',
+      401: isCodeVerification
+        ? 'The code is invalid or expired. Request a new code and try again.'
+        : path === '/login'
+          ? 'Invalid email or password.'
+          : 'Please sign in again.',
       409: 'This record changed in another session. Your edits have not been saved.',
       413: 'The submitted data is too large.',
       429: 'Too many requests. Try again shortly.',
@@ -234,7 +256,7 @@ async function request(path: string, options: RequestInit, mayRefresh: boolean):
     if (
       response.status === 401 &&
       path !== '/login' &&
-      path !== '/otp/verify' &&
+      !isCodeVerification &&
       typeof window !== 'undefined'
     ) {
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));

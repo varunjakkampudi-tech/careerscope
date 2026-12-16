@@ -21,10 +21,11 @@ import {
   users,
   LeadRepository,
   ProfileRepository,
+  MarketRepository,
   sessionCookie,
   writableProfileSchema,
   logger,
-} from '@careerscope/core';
+} from '../../packages/core/dist/index.js';
 import { matchBreakdownSchema, type DerivedResume } from '@careerscope/shared';
 import { buildCandidateContext, scoreJob } from '@careerscope/matching';
 import { LocalQueue } from '../../packages/core/src/queue.js';
@@ -1909,6 +1910,248 @@ test('password account compatibility is atomic while executable API registration
   }
 });
 
+test('market response timestamps match the persisted first and repeat sightings', async () => {
+  const configured = process.env.DATABASE_URL;
+  assert.ok(configured);
+  const base = new URL(configured);
+  assert.ok(['127.0.0.1', 'localhost'].includes(base.hostname));
+  const admin = new Database(configured);
+  const name = `test_${randomUUID().replaceAll('-', '')}`;
+  await admin.pool.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
+  base.pathname = `/${name}`;
+  const database = new Database(base.href);
+  try {
+    await migrate(database.db, {
+      migrationsFolder: fileURLToPath(new URL('../../migrations', import.meta.url)),
+    });
+    const ownerId = randomUUID();
+    const email = `${ownerId}@example.test`;
+    const password = randomUUID();
+    await database.db
+      .insert(users)
+      .values({ id: ownerId, email, passwordHash: await passwordHash(password) });
+
+    const fingerprint = 'synthetic-timestamp-contract';
+    const job = {
+      fingerprint,
+      sourceJobId: fingerprint,
+      title: 'React Engineer',
+      company: 'Synthetic',
+      location: 'Remote',
+      description: 'Synthetic sighting timestamp contract',
+      source: 'remoteok' as const,
+      sourceUrl: 'https://remoteok.com/remote-jobs/synthetic',
+      applyUrl: 'https://example.test/apply',
+      postedAt: null,
+    };
+    const outcomes: SourceOutcome[] = [
+      { source: 'remoteok', status: 'completed', accepted: 1, limited: false, errorCode: null },
+      {
+        source: 'himalayas',
+        status: 'failed',
+        accepted: 0,
+        limited: false,
+        errorCode: 'source_failed',
+      },
+    ];
+    const settle = async () => {
+      const run = await database.createSearch(ownerId, randomUUID(), {
+        query: 'React',
+        sources: ['remoteok', 'himalayas'],
+      });
+      const item = (await database.unpublished()).find(
+        (entry) => entry.command.aggregateId === run.id,
+      );
+      assert.ok(item);
+      const fence = await database.claim(item.command.id);
+      assert.ok(fence);
+      assert.equal(await database.startSearch(item.command, fence), true);
+      assert.equal(await database.completeCollection(item.command, fence, [job], outcomes), true);
+      assert.equal((await database.getSearch(ownerId, run.id))?.status, 'partial');
+      return run.id;
+    };
+
+    const origin = 'http://localhost:5280';
+    const app = await createApp(database, origin, async () => true);
+    try {
+      const login = await app.inject({
+        method: 'POST',
+        url: '/api/login',
+        headers: { origin },
+        payload: { email, password },
+      });
+      assert.equal(login.statusCode, 200);
+      const session = login.cookies[0];
+      assert.ok(session);
+      const cookies = { [session.name]: session.value };
+      const readPair = async () => {
+        const observed = await database.pool.query<{
+          firstSeenAt: Date;
+          lastSeenAt: Date;
+          sightings: number;
+          lastRunId: string;
+        }>(
+          `SELECT first_seen_at AS "firstSeenAt", last_seen_at AS "lastSeenAt", sightings,
+                  last_run_id AS "lastRunId"
+           FROM job_sightings WHERE owner_id = $1 AND fingerprint = $2`,
+          [ownerId, fingerprint],
+        );
+        assert.equal(observed.rowCount, 1);
+        const row = observed.rows[0]!;
+        const response = await app.inject({ url: `/api/market/postings/${fingerprint}`, cookies });
+        assert.equal(response.statusCode, 200);
+        const body = response.json();
+        assert.equal(body.fingerprint, fingerprint);
+        assert.equal(body.firstSeenAt, row.firstSeenAt.toISOString());
+        assert.equal(body.lastSeenAt, row.lastSeenAt.toISOString());
+        assert.equal(body.sightings, row.sightings);
+        return row;
+      };
+
+      const firstRun = await settle();
+      const first = await readPair();
+      assert.equal(first.sightings, 1);
+      assert.equal(first.lastRunId, firstRun);
+      assert.equal(first.firstSeenAt.valueOf(), first.lastSeenAt.valueOf());
+
+      // Age only this synthetic row relative to the database clock, to make
+      // the comparison independent of how much time the second run takes.
+      const aged = await database.pool.query<{ firstSeenAt: Date; lastSeenAt: Date }>(
+        `UPDATE job_sightings SET first_seen_at = now() - interval '2 days',
+                                 last_seen_at = now() - interval '1 day'
+         WHERE owner_id = $1 AND fingerprint = $2
+         RETURNING first_seen_at AS "firstSeenAt", last_seen_at AS "lastSeenAt"`,
+        [ownerId, fingerprint],
+      );
+      assert.equal(aged.rowCount, 1);
+      const repeatRun = await settle();
+      const repeat = await readPair();
+      assert.equal(repeat.sightings, 2);
+      assert.equal(repeat.lastRunId, repeatRun);
+      assert.equal(repeat.firstSeenAt.valueOf(), aged.rows[0]!.firstSeenAt.valueOf());
+      assert.ok(repeat.lastSeenAt.valueOf() > aged.rows[0]!.lastSeenAt.valueOf());
+    } finally {
+      await app.close();
+    }
+  } finally {
+    await database.pool.end();
+    await admin.pool.query(`DROP DATABASE IF EXISTS "${name}"`);
+    await admin.pool.end();
+  }
+});
+
+test('search history returns validated recent outcomes only for the signed-in owner', async () => {
+  const configured = process.env.DATABASE_URL;
+  assert.ok(configured);
+  const base = new URL(configured);
+  assert.ok(['127.0.0.1', 'localhost'].includes(base.hostname));
+  const admin = new Database(configured);
+  const name = `test_${randomUUID().replaceAll('-', '')}`;
+  await admin.pool.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
+  base.pathname = `/${name}`;
+  const database = new Database(base.href);
+  try {
+    await migrate(database.db, {
+      migrationsFolder: fileURLToPath(new URL('../../migrations', import.meta.url)),
+    });
+    const owner = randomUUID();
+    const other = randomUUID();
+    const password = randomUUID();
+    const hash = await passwordHash(password);
+    const emails = new Map([owner, other].map((id) => [id, `${id}@example.test`]));
+    await database.db
+      .insert(users)
+      .values([owner, other].map((id) => ({ id, email: emails.get(id)!, passwordHash: hash })));
+
+    const outcomes: SourceOutcome[] = [
+      { source: 'remoteok', status: 'completed', accepted: 3, limited: false, errorCode: null },
+    ];
+    const insert = async (ownerId: string, createdAt: string, results: unknown) => {
+      const id = randomUUID();
+      await database.pool.query(
+        `INSERT INTO search_runs
+           (id, owner_id, request, request_hash, idempotency_key, status, created_at, source_outcomes)
+         VALUES ($1::uuid, $2, $3::jsonb, 'synthetic', $1::uuid::text, 'completed', $4, $5::jsonb)`,
+        [
+          id,
+          ownerId,
+          JSON.stringify({ query: 'React', sources: ['remoteok'] }),
+          createdAt,
+          results === null ? null : JSON.stringify(results),
+        ],
+      );
+      return id;
+    };
+    const legacyId = await insert(owner, '2026-10-01T00:00:00Z', null);
+    const unknownId = await insert(owner, '2026-10-02T00:00:00Z', [
+      { ...outcomes[0], internalNote: 'synthetic fixture' },
+    ]);
+    const currentId = await insert(owner, '2026-10-03T00:00:00Z', outcomes);
+    const otherId = await insert(other, '2026-10-04T00:00:00Z', outcomes);
+    const timed = [{ ...outcomes[0], durationMs: 0 }];
+    const timedId = await insert(owner, '2026-10-05T00:00:00Z', timed);
+    const invalidTimedId = await insert(owner, '2026-10-06T00:00:00Z', [
+      { ...outcomes[0], durationMs: 120_001 },
+    ]);
+    const deniedTimedId = await insert(owner, '2026-10-07T00:00:00Z', [
+      {
+        ...outcomes[0],
+        status: 'failed',
+        accepted: 0,
+        errorCode: 'source_permission_pending',
+        durationMs: 5,
+      },
+    ]);
+    const app = await createApp(database, 'http://localhost:5280', async () => true);
+    try {
+      const auth = new Auth(database);
+      const ownerToken = await auth.login(emails.get(owner)!, password);
+      const otherToken = await auth.login(emails.get(other)!, password);
+      assert.ok(ownerToken);
+      assert.ok(otherToken);
+      const url = '/api/searches';
+      assert.equal((await app.inject(url)).statusCode, 401);
+      const ownerResponse = await app.inject({ url, cookies: { [sessionCookie]: ownerToken } });
+      assert.equal(ownerResponse.statusCode, 200);
+      const project = (res: typeof ownerResponse) =>
+        res.json().items.map(({ id, sourceOutcomes }: { id: string; sourceOutcomes: unknown }) => ({
+          id,
+          sourceOutcomes,
+        }));
+      assert.deepEqual(project(ownerResponse), [
+        { id: deniedTimedId, sourceOutcomes: null },
+        { id: invalidTimedId, sourceOutcomes: null },
+        { id: timedId, sourceOutcomes: timed },
+        { id: currentId, sourceOutcomes: outcomes },
+        { id: unknownId, sourceOutcomes: null },
+        { id: legacyId, sourceOutcomes: null },
+      ]);
+      const otherResponse = await app.inject({ url, cookies: { [sessionCookie]: otherToken } });
+      assert.equal(otherResponse.statusCode, 200);
+      assert.deepEqual(project(otherResponse), [{ id: otherId, sourceOutcomes: outcomes }]);
+      for (const suffix of ['', '/export']) {
+        const route = `${url}/${timedId}${suffix}`;
+        const ownerDetail: typeof ownerResponse = await app.inject({
+          url: route,
+          cookies: { [sessionCookie]: ownerToken },
+        });
+        assert.equal(ownerDetail.statusCode, 200);
+        assert.deepEqual(ownerDetail.json().sourceOutcomes, timed);
+        assert.equal(
+          (await app.inject({ url: route, cookies: { [sessionCookie]: otherToken } })).statusCode,
+          404,
+        );
+      }
+    } finally {
+      await app.close();
+    }
+  } finally {
+    await database.close();
+    await admin.pool.query(`DROP DATABASE "${name}"`);
+    await admin.close();
+  }
+});
+
 test('partial search outcomes are atomic, owner-scoped, terminal and usable through the API', async () => {
   const configured = process.env.DATABASE_URL;
   assert.ok(configured);
@@ -1972,7 +2215,23 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
       sourceUrl: 'https://remoteok.com/remote-jobs/synthetic',
       applyUrl: 'https://example.test/apply',
       postedAt: null,
+      matchingInput: normalizeJob(
+        {
+          source: 'remoteok',
+          sourceJobId: 'partial-test',
+          title: 'React Engineer',
+          companyName: 'Synthetic',
+          location: 'Remote',
+          isRemote: true,
+          hasFullDescription: true,
+          description: 'Validated partial result',
+          sourceUrl: 'https://remoteok.com/remote-jobs/synthetic',
+          applyUrl: 'https://example.test/apply',
+        },
+        { now: search.createdAt.getTime() },
+      ),
     };
+    const market = new MarketRepository(database.pool);
     const outcomes: SourceOutcome[] = [
       { source: 'remoteok', status: 'completed', accepted: 1, limited: false, errorCode: null },
       {
@@ -2044,12 +2303,35 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
       0,
     );
     assert.equal(await database.executionStatus(command.id), 'running');
+    assert.equal(
+      await market.posting(ownerId, job.fingerprint),
+      null,
+      'an aborted partial settlement must not leave a market sighting',
+    );
     await database.pool.query(
       'DROP TRIGGER reject_partial_event ON run_events; DROP FUNCTION reject_partial_event()',
     );
     assert.equal(await database.completeCollection(command, fence, [job], outcomes), true);
     assert.equal(await database.executionStatus(command.id), 'completed');
     assert.deepEqual((await database.getSearch(ownerId, search.id))?.sourceOutcomes, outcomes);
+    const firstSighting = await market.posting(ownerId, job.fingerprint);
+    assert.ok(firstSighting);
+    assert.equal(firstSighting.sightings, 1);
+    assert.equal(
+      new Date(firstSighting.firstSeenAt).getTime(),
+      new Date(firstSighting.lastSeenAt).getTime(),
+    );
+    assert.equal(await market.posting(otherOwner, job.fingerprint), null);
+    // Move only the synthetic clock fixture into the past; no sleep or timing race.
+    const agedSighting = await database.pool.query<{ firstSeenAt: Date; lastSeenAt: Date }>(
+      `UPDATE job_sightings SET first_seen_at = now() - interval '2 days',
+        last_seen_at = now() - interval '1 day'
+        WHERE owner_id = $1 AND fingerprint = $2
+        RETURNING first_seen_at AS "firstSeenAt", last_seen_at AS "lastSeenAt"`,
+      [ownerId, job.fingerprint],
+    );
+    const aged = agedSighting.rows[0];
+    assert.ok(aged);
     for (const count of [3, 4, 5]) {
       const sources = (['remoteok', 'himalayas', 'greenhouse', 'lever', 'workable'] as const).slice(
         0,
@@ -2084,6 +2366,11 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
         await database.completeCollection(expandedCommand, expandedFence, [job], expandedOutcomes),
         false,
       );
+      const repeatSighting = await market.posting(ownerId, job.fingerprint);
+      assert.ok(repeatSighting);
+      assert.equal(repeatSighting.sightings, count - 1, 'replay does not count as a distinct run');
+      assert.equal(new Date(repeatSighting.firstSeenAt).getTime(), aged.firstSeenAt.getTime());
+      assert.ok(new Date(repeatSighting.lastSeenAt).getTime() > aged.lastSeenAt.getTime());
     }
     assert.equal((await database.cancelSearch(ownerId, search.id))?.status, 'partial');
     assert.equal(await database.fail(command, fence), false);
@@ -2124,9 +2411,18 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
         );
       }
       const jobId = detail.json().jobs[0].id;
+      const persisted = await database.pool.query('SELECT data FROM search_jobs WHERE id = $1', [
+        jobId,
+      ]);
+      assert.ok(persisted.rows[0].data.matchingInput);
+      assert.equal(Object.hasOwn(detail.json().jobs[0].data, 'matchingInput'), false);
+      assert.equal(Object.hasOwn(exported.json().jobs[0], 'matchingInput'), false);
       const leads = new LeadRepository(database);
       const savedLead = await leads.save(ownerId, { jobId });
       assert.ok(savedLead);
+      const leadDetail = await app.inject({ url: `/api/leads/${savedLead.id}`, cookies });
+      assert.equal(leadDetail.statusCode, 200);
+      assert.doesNotMatch(JSON.stringify(leadDetail.json()), /"matchingInput"/);
       assert.equal(await leads.save(otherOwner, { jobId }), null);
 
       // CS-33 (Security review, 2026-09-24): every read surface over stored
@@ -4092,6 +4388,169 @@ test('createSearch snapshots the latest parsed resume and recompute retries stal
     const refreshedContext = buildCandidateContext(refreshedExistingSearch!.matchingProfile!);
     assert.equal(refreshedContext.resumeConsidered, true);
     assert.deepEqual(refreshedContext.resumeSkills, ['Go']);
+
+    const command = (await database.unpublished(['search.recompute'])).at(-1)!.command;
+    // Create new durable commands using the exact stored envelope shape.
+    async function seed(owner: string) {
+      const cmd = { ...command, id: randomUUID(), ownerId: owner };
+      await database.pool.query('INSERT INTO outbox_events(id,command) VALUES ($1,$2::jsonb)', [
+        cmd.id,
+        JSON.stringify(cmd),
+      ]);
+      const fence = await database.claim(cmd.id);
+      assert.ok(fence);
+      return { cmd, fence };
+    }
+    const first = await seed(ownerId);
+    const other = await seed(otherOwner);
+    const own = await database.resumeRecomputeSnapshot(ownerId);
+    const different = await database.resumeRecomputeSnapshot(otherOwner);
+    const result = {
+      ...own,
+      searches: own.searches.map((search) => ({
+        ...search,
+        profileRevision: 987,
+        jobs: search.jobs.map((job) => ({ fingerprint: job.fingerprint, match: null })),
+      })),
+    };
+    const read = async () =>
+      (
+        await database.pool.query(
+          `SELECT r.profile_revision AS revision, j.data->'match' AS job_match, l.data->'match' AS lead_match,
+          (SELECT status FROM command_executions WHERE id=$4) AS command_status
+        FROM search_runs r JOIN search_jobs j ON r.id=j.run_id AND r.owner_id=j.owner_id
+          JOIN saved_leads l ON l.owner_id=j.owner_id AND l.fingerprint=j.fingerprint
+        WHERE r.owner_id=$1 AND r.id=$2 AND j.id=$3`,
+          [ownerId, beforeResume.id, storedJobId, first.cmd.id],
+        )
+      ).rows[0];
+    const old = await read();
+    assert.notEqual(old.revision, 987);
+    assert.notEqual(old.job_match, null);
+    assert.notEqual(old.lead_match, null);
+    await database.pool
+      .query(`CREATE FUNCTION pause_recompute_test() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN PERFORM pg_advisory_xact_lock(73001, 17); RETURN NEW; END $$;
+      CREATE TRIGGER pause_recompute_test BEFORE UPDATE ON saved_leads FOR EACH ROW EXECUTE FUNCTION pause_recompute_test()`);
+    const lock = await database.pool.connect();
+    const lockPid = (await lock.query('SELECT pg_backend_pid() as pid')).rows[0].pid;
+    await lock.query('SELECT pg_advisory_lock(73001,17)');
+    async function waiter(pid: number) {
+      for (let i = 0; i < 200; i++) {
+        const r = await database.pool.query(
+          'SELECT pid FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))',
+          [pid],
+        );
+        if (r.rowCount) return r.rows[0].pid;
+        await delay(15);
+      }
+      throw new Error('backend did not block as expected');
+    }
+    let a: Promise<boolean> | undefined;
+    let b: Promise<boolean> | undefined;
+    try {
+      a = database.completeResumeRecompute(first.cmd, first.fence, result);
+      const firstPid = await waiter(lockPid);
+      assert.deepEqual(
+        await read(),
+        old,
+        'no partial projection or command state visible while SQL is blocked',
+      );
+      b = database.completeResumeRecompute(first.cmd, first.fence, result);
+      await waiter(firstPid);
+      assert.equal(
+        await database.completeResumeRecompute(other.cmd, other.fence, {
+          ...different,
+          searches: different.searches.map((s) => ({ ...s, jobs: [], profileRevision: 999 })),
+        }),
+        true,
+      );
+      assert.deepEqual(await read(), old, 'other-owner commit does not change held owner');
+      assert.equal((await database.getSearch(otherOwner, otherSearch.id))?.profileRevision, 999);
+    } finally {
+      await lock.query('SELECT pg_advisory_unlock(73001,17)');
+      lock.release();
+      await Promise.allSettled([a, b]);
+    }
+    assert.equal(await a, true);
+    assert.equal(await b, false);
+    assert.deepEqual(await read(), {
+      revision: 987,
+      job_match: null,
+      lead_match: null,
+      command_status: 'completed',
+    });
+    const duplicate = await seed(ownerId);
+    await assert.rejects(
+      database.completeResumeRecompute(duplicate.cmd, duplicate.fence, {
+        ...result,
+        searches: [result.searches[0], result.searches[0]],
+      }),
+      /Duplicate recompute run/,
+    );
+    assert.equal(
+      (
+        await database.pool.query('SELECT status FROM command_executions WHERE id=$1', [
+          duplicate.cmd.id,
+        ])
+      ).rows[0].status,
+      'running',
+    );
+    assert.deepEqual(await read(), {
+      revision: 987,
+      job_match: null,
+      lead_match: null,
+      command_status: 'completed',
+    });
+
+    const latest = await database.pool.query(
+      `SELECT r.id FROM search_runs r JOIN search_jobs j ON j.run_id=r.id AND j.owner_id=r.owner_id
+      WHERE r.owner_id=$1 AND j.fingerprint=$2 AND r.status IN ('completed','partial')
+      ORDER BY r.created_at DESC, r.id DESC LIMIT 1`,
+      [ownerId, storedJob.fingerprint],
+    );
+    assert.notEqual(latest.rows[0].id, beforeResume.id);
+    const oldOnly = await seed(ownerId);
+    const oldRun = result.searches.find((s) => s.id === beforeResume.id)!;
+    assert.equal(
+      await database.completeResumeRecompute(oldOnly.cmd, oldOnly.fence, {
+        sourceUploadId: result.sourceUploadId,
+        searches: [
+          { ...oldRun, jobs: [{ fingerprint: storedJob.fingerprint, match: old.job_match }] },
+        ],
+      }),
+      true,
+    );
+    assert.deepEqual((await read()).job_match, old.job_match);
+    assert.equal(
+      (await read()).lead_match,
+      null,
+      'unsubmitted latest run still prevents stale lead propagation',
+    );
+    const absent = await seed(ownerId);
+    const latestRun = result.searches.find((s) => s.id === latest.rows[0].id)!;
+    assert.equal(
+      (
+        await database.pool.query(
+          'DELETE FROM search_jobs WHERE owner_id=$1 AND run_id=$2 AND fingerprint=$3',
+          [ownerId, latestRun.id, storedJob.fingerprint],
+        )
+      ).rowCount,
+      1,
+    );
+    assert.equal(
+      await database.completeResumeRecompute(absent.cmd, absent.fence, {
+        sourceUploadId: result.sourceUploadId,
+        searches: [
+          { ...latestRun, jobs: [{ fingerprint: storedJob.fingerprint, match: old.job_match }] },
+        ],
+      }),
+      true,
+    );
+    assert.equal((await read()).lead_match, null, 'absent job cannot refresh an existing lead');
+    console.log(
+      'PROVED concurrency, atomic visibility, duplicate rollback, latest unsubmitted and absent job',
+    );
   } finally {
     await database.close();
     await admin.pool.query(`DROP DATABASE "${name}"`);

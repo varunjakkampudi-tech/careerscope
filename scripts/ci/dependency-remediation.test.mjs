@@ -50,9 +50,13 @@ function vulnerableLockEntries(lock) {
       return major === 0 && minor < 25;
     }
     if (path.endsWith('/vite')) return /^8\.3\.[012]$/.test(entry.version);
-    if (/(?:^|[/])node_modules[/]glob$/.test(path)) return belowVersion(entry.version, [14, 0, 2]);
-    if (/(?:^|[/])node_modules[/]minimatch$/.test(path) && !isLintOnlyMinimatch(path))
-      return belowVersion(entry.version, [11, 0, 1]);
+    if (/(?:^|[/])node_modules[/]glob$/.test(path)) return belowVersion(entry.version, [14, 0, 6]);
+    if (/(?:^|[/])node_modules[/]cross-spawn$/.test(path))
+      return belowVersion(entry.version, [7, 1, 0]);
+    if (/(?:^|[/])node_modules[/]minimatch$/.test(path)) {
+      if (entry.version.startsWith('3.') && isLintOnlyMinimatch(path)) return false;
+      return belowVersion(entry.version, [11, 0, 8]);
+    }
     return false;
   });
 }
@@ -76,8 +80,10 @@ test('lockfile guard rejects vulnerable versions, including inherited audit chai
     'node_modules/mammoth/node_modules/argparse': { version: '1.0.10' },
     'node_modules/core-utils/node_modules/esbuild': { version: '0.18.20' },
     'node_modules/vite': { version: '8.3.2' },
-    'node_modules/glob': { version: '13.0.6' },
-    'node_modules/glob/node_modules/minimatch': { version: '10.2.6' },
+    'node_modules/glob': { version: '14.0.5' },
+    'node_modules/cross-spawn': { version: '7.0.6' },
+    'node_modules/eslint/node_modules/minimatch': { version: '11.0.7' },
+    'node_modules/glob/node_modules/minimatch': { version: '11.0.7' },
     'node_modules/minimatch': { version: '10.2.6' },
   };
   assert.equal(vulnerableLockEntries({ packages }).length, Object.keys(packages).length);
@@ -87,8 +93,9 @@ test('lockfile guard rejects vulnerable versions, including inherited audit chai
         'node_modules/argparse': { version: '2.0.1' },
         'node_modules/esbuild': { version: '0.25.12' },
         'node_modules/vite': { version: '8.3.4' },
-        'node_modules/glob': { version: '14.0.3' },
-        'node_modules/glob/node_modules/minimatch': { version: '11.0.3' },
+        'node_modules/glob': { version: '14.0.6' },
+        'node_modules/cross-spawn': { version: '7.1.0' },
+        'node_modules/glob/node_modules/minimatch': { version: '11.0.8' },
         'node_modules/eslint/node_modules/minimatch': { version: '3.1.5' },
       },
     }),

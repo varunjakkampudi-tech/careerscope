@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileText, LoaderCircle, RefreshCw, Trash2, Upload, X } from 'lucide-react';
-import { ApiError, apiJson, apiParsed } from '../lib/api';
+import { ApiError, apiJson, apiParsed, resumeUploadIntentHeaders } from '../lib/api';
 import {
   parseResumeDetail,
   parseResumeList,
@@ -12,12 +12,93 @@ import {
   type ResumeProposal,
 } from '../lib/api-schemas';
 import { localizedApiErrorMessage, localizedText, useInterfaceLocale } from '../lib/locale';
+import { refreshResumeCache } from '../lib/query-cache';
 import { useOwner, ownerKey } from '../lib/session';
+import ResumePdfPreview from './resume-pdf-preview';
+import ResumeQualityDiagnostics from './resume-quality-diagnostics';
 import { EmptyState, ErrorState, LoadingState } from './ui-states';
 import styles from './resume-panel.module.css';
 
 export type { ResumeProposal };
 
+const draftFieldLabels = {
+  fullName: 'Full name',
+  email: 'Email',
+  phone: 'Phone',
+  location: 'Location',
+  linkedin: 'LinkedIn',
+  github: 'GitHub',
+  portfolio: 'Portfolio',
+  techStack: 'Skills',
+  titles: 'Role titles',
+  yearsOfExperience: 'Years of experience',
+} as const satisfies Partial<Record<keyof ResumeProposal, string>>;
+type DraftField = keyof typeof draftFieldLabels;
+const draftFields = Object.keys(draftFieldLabels) as DraftField[];
+
+function ResumeDraftSelection({
+  derived,
+  onReview,
+}: {
+  derived: ResumeProposal;
+  onReview: (proposal: ResumeProposal) => void;
+}) {
+  const extracted = draftFields.flatMap((field) => {
+    const value = derived[field];
+    const text = Array.isArray(value) ? value.join(', ') : (value?.toString() ?? '');
+    return text.trim() ? [{ field, text }] : [];
+  });
+  const [skipped, setSkipped] = useState<ReadonlySet<DraftField>>(new Set());
+  const hasSelection = extracted.some(({ field }) => !skipped.has(field));
+  if (!extracted.length) return <p>No profile fields were found to add to the draft.</p>;
+
+  function openDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!hasSelection) return;
+    const proposal = { ...derived };
+    for (const field of skipped) {
+      if (field === 'techStack' || field === 'titles') proposal[field] = [];
+      else if (field === 'yearsOfExperience') proposal[field] = null;
+      else delete proposal[field];
+    }
+    onReview(proposal);
+  }
+
+  return (
+    <form className={styles.draftSelection} onSubmit={openDraft}>
+      <fieldset>
+        <legend>Choose extracted fields for your profile draft</legend>
+        <p>
+          Only selected fields are copied from the résumé. You can edit the draft before saving.
+        </p>
+        {extracted.map(({ field, text }) => (
+          <label key={field}>
+            <input
+              type="checkbox"
+              checked={!skipped.has(field)}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setSkipped((current) => {
+                  const next = new Set(current);
+                  if (checked) next.delete(field);
+                  else next.add(field);
+                  return next;
+                });
+              }}
+            />
+            <span>
+              {draftFieldLabels[field]}: <bdi lang="und">{text}</bdi>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <button type="submit" disabled={!hasSelection}>
+        <FileText size={17} aria-hidden="true" />
+        Review profile draft
+      </button>
+    </form>
+  );
+}
 /** User-facing text for a failed resume call: 507 and 409 come from localized copy, anything else keeps the client message. */
 function failureText(
   locale: ReturnType<typeof useInterfaceLocale>,
@@ -39,9 +120,11 @@ function failureText(
 export default function ResumePanel({
   csrf,
   onReview,
+  onReviewDraft,
 }: {
   csrf: string;
-  onReview: (proposal: ResumeProposal) => void;
+  onReviewDraft: (proposal: ResumeProposal) => void;
+  onReview: (proposal: ResumeProposal, resumeId: string, resumeName: string) => void;
 }) {
   const cache = useQueryClient();
   const locale = useInterfaceLocale();
@@ -52,7 +135,16 @@ export default function ResumePanel({
   const [targetRole, setTargetRole] = useState('');
   const [versionGroupId, setVersionGroupId] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
-  const [file, setFile] = useState<{ value: File; key: string } | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const uploadKeys = useRef(new Map<string, string>());
+  const bindUploadInput = useCallback((field: HTMLInputElement | null) => {
+    input.current = field;
+    if (!field) {
+      // A removed native input no longer owns a browser-selected file.
+      uploadKeys.current.clear();
+      setFile(null);
+    }
+  }, []);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const resumes = useQuery({
@@ -71,7 +163,12 @@ export default function ResumePanel({
   const detail = useQuery({
     queryKey: ownerKey(owner, 'resume', selected),
     enabled: !!owner && !!selected,
-    queryFn: ({ signal }) => apiParsed(`/resumes/${selected}`, parseResumeDetail, { signal }),
+    queryFn: ({ signal }) => {
+      if (!selected) throw new Error('Select a résumé to review.');
+      return apiParsed(`/resumes/${encodeURIComponent(selected)}`, parseResumeDetail(selected), {
+        signal,
+      });
+    },
     retry: 1,
     refetchInterval: (query) =>
       query.state.data && ['queued', 'uploading'].includes(query.state.data.status) ? 3000 : false,
@@ -117,9 +214,8 @@ export default function ResumePanel({
     mutationFn: (id: string) =>
       apiJson(`/resumes/${id}`, { method: 'DELETE', headers: { 'x-csrf-token': csrf } }),
     onSuccess: (_result, id) => {
-      setSelected(null);
-      cache.removeQueries({ queryKey: ['resume', id] });
-      void cache.invalidateQueries({ queryKey: ['resumes'] });
+      setSelected((current) => (current === id ? null : current));
+      void refreshResumeCache(cache, owner, { id, remove: true });
     },
   });
   const recover = useMutation({
@@ -131,8 +227,7 @@ export default function ResumePanel({
     onSuccess: (result) => {
       setSelected(result.id);
       setError('');
-      void cache.invalidateQueries({ queryKey: ['resumes'] });
-      void cache.invalidateQueries({ queryKey: ['resume', result.id] });
+      void refreshResumeCache(cache, owner, { id: result.id });
     },
   });
   const cancel = useMutation({
@@ -142,19 +237,19 @@ export default function ResumePanel({
         headers: { 'x-csrf-token': csrf },
       }),
     onSuccess: () => {
+      uploadKeys.current.clear();
       setFile(null);
       if (input.current) input.current.value = '';
       setError('');
     },
     onSettled: (_result, _error, id) => {
-      void cache.invalidateQueries({ queryKey: ['resumes'] });
-      void cache.invalidateQueries({ queryKey: ['resume', id] });
+      void refreshResumeCache(cache, owner, { id });
     },
   });
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!file || pending) return;
-    if (file.value.size < 1 || file.value.size > 5 * 1024 * 1024) {
+    if (file.size < 1 || file.size > 5 * 1024 * 1024) {
       setError('Choose a PDF or DOCX file up to 5 MiB.');
       return;
     }
@@ -163,44 +258,70 @@ export default function ResumePanel({
     try {
       const result = await apiParsed('/resumes', parseResumeUpload, {
         method: 'POST',
-        body: file.value,
+        body: file,
         headers: {
           'content-type': 'application/octet-stream',
           'x-csrf-token': csrf,
-          'idempotency-key': file.key,
-          ...(targetRole.trim() ? { 'x-resume-target-role': targetRole.trim() } : {}),
-          ...(versionGroupId ? { 'x-resume-version-group': versionGroupId } : {}),
+          ...resumeUploadIntentHeaders(uploadKeys.current, targetRole, versionGroupId),
         },
       });
       setSelected(result.id);
+      uploadKeys.current.clear();
       setFile(null);
       setVersionGroupId('');
       if (input.current) input.current.value = '';
-      await cache.invalidateQueries({ queryKey: ['resumes'] });
+      await refreshResumeCache(cache, owner);
     } catch (failure) {
       setError(failureText(locale, failure, 'upload', 'Upload failed.'));
-      await cache.invalidateQueries({ queryKey: ['resumes'] });
+      await refreshResumeCache(cache, owner);
     } finally {
       setPending(false);
     }
   }
+  const resumeLabel = (item: NonNullable<typeof resumes.data>['items'][number]) => {
+    const role = (item.targetRole ?? 'General resume').replace(/\s+/g, ' ').trim();
+    const uploadedAt = Date.parse(item.createdAt);
+    const timestamp = Number.isFinite(uploadedAt)
+      ? new Date(uploadedAt).toISOString().replace('T', ' ').replace('Z', ' UTC')
+      : 'unknown';
+    return `${role} · Version ${item.versionNumber} · Uploaded ${timestamp}`;
+  };
+  const labelCounts = new Map<string, number>();
+  for (const item of resumes.data?.items ?? []) {
+    const label = resumeLabel(item);
+    labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
+  }
   const result = detail.data?.result;
+  // A transient server failure during polling should not unmount a selected file.
+  // Keep the last successful owner-scoped list only for server errors, not 4xx.
+  const resumeList =
+    !resumes.error || (resumes.error instanceof ApiError && resumes.error.status >= 500)
+      ? resumes.data
+      : undefined;
   return (
     <section className="resume-section" aria-labelledby="resume-heading">
       <h2 id="resume-heading">
         <FileText size={19} aria-hidden="true" /> Resume
       </h2>
-      {resumes.isPending ? (
-        <LoadingState variant="inline" message="Loading resumes..." />
-      ) : resumes.isError ? (
+      {resumes.isError && (
         <div role="alert">
-          <p>Could not load your resumes. {resumes.error.message}</p>
-          <button type="button" onClick={() => resumes.refetch()}>
-            <RefreshCw size={16} />
+          <p>
+            Could not {resumeList ? 'refresh' : 'load'} your resumes. {resumes.error.message}
+          </p>
+          <button
+            type="button"
+            disabled={resumes.isFetching}
+            aria-busy={resumes.isFetching}
+            onClick={() => void resumes.refetch()}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
             Retry
           </button>
         </div>
-      ) : !resumes.data.enabled ? (
+      )}
+      {resumes.isPending ? (
+        <LoadingState variant="inline" message="Loading resumes..." />
+      ) : !resumeList ? null : !resumeList.enabled ? (
         <p>Resume uploads unavailable.</p>
       ) : (
         <>
@@ -208,14 +329,15 @@ export default function ResumePanel({
             <label>
               Resume file (PDF or DOCX, up to 5 MiB)
               <input
-                ref={input}
+                ref={bindUploadInput}
                 className={styles.fileInput}
                 type="file"
                 accept=".pdf,.docx"
                 disabled={pending}
                 onChange={(event) => {
                   const value = event.target.files?.[0];
-                  setFile(value ? { value, key: crypto.randomUUID() } : null);
+                  uploadKeys.current.clear();
+                  setFile(value ?? null);
                   setError('');
                 }}
               />
@@ -268,14 +390,30 @@ export default function ResumePanel({
             )}
           </form>
           {error && <p role="alert">{error}</p>}
-          {resumes.data.items.length === 0 && (
+          {!resumes.isError && resumeList.items.length === 0 && (
             // This list has no filter — its only empty is "nothing yet".
             <EmptyState variant="inline" reason="nothing-yet" message="No resumes uploaded." />
           )}
           {roleLabels.length > 0 && (
             <label>
               Filter resumes by target role
-              <select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
+              <select
+                value={roleFilter}
+                onChange={(event) => {
+                  const role = event.target.value;
+                  setRoleFilter(role);
+                  // A filter change must not leave the controls for a hidden version active.
+                  if (
+                    role &&
+                    selected &&
+                    !resumeList.items.some(
+                      (item) => item.id === selected && item.targetRole === role,
+                    )
+                  ) {
+                    setSelected(null);
+                  }
+                }}
+              >
                 <option value="">All resumes</option>
                 {roleLabels.map((role) => (
                   <option key={role} value={role}>
@@ -286,9 +424,15 @@ export default function ResumePanel({
             </label>
           )}
           <ul className="resume-list">
-            {resumes.data.items
+            {resumeList.items
               .filter((item) => !roleFilter || item.targetRole === roleFilter)
-              .map((item) => (
+              .map((item) => {
+                const label = resumeLabel(item);
+                const identifyingLabel =
+                  labelCounts.get(label) === 1 ? label : `${label} · Ref ${item.id}`;
+                return { item, identifyingLabel };
+              })
+              .map(({ item, identifyingLabel }) => (
                 <li key={item.id}>
                   <button
                     type="button"
@@ -301,8 +445,7 @@ export default function ResumePanel({
                     }}
                   >
                     <FileText size={17} aria-hidden="true" />
-                    {item.targetRole ?? 'General resume'} · Version {item.versionNumber} ·{' '}
-                    {new Date(item.createdAt).toLocaleDateString()}
+                    {identifyingLabel}
                     <span>{item.status}</span>
                   </button>
                   {item.status === 'uploading' && (
@@ -341,12 +484,12 @@ export default function ResumePanel({
                   <button
                     type="button"
                     title="Delete resume"
-                    aria-label="Delete resume"
+                    aria-label={`Delete resume: ${identifyingLabel}`}
                     disabled={remove.isPending || !['parsed', 'rejected'].includes(item.status)}
                     onClick={() => {
                       if (
                         window.confirm(
-                          'Delete this resume and its extracted text? Saved profile fields will remain.',
+                          `Delete ${identifyingLabel} and its extracted text? Saved profile fields will remain.`,
                         )
                       )
                         remove.mutate(item.id);
@@ -390,7 +533,20 @@ export default function ResumePanel({
               <ErrorState
                 variant="inline"
                 what="Could not load that resume."
-                detail={`${detail.error.message} Reload the page to try again.`}
+                detail={detail.error.message}
+                action={
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      aria-busy={detail.isFetching}
+                      disabled={detail.isFetching}
+                      onClick={() => void detail.refetch()}
+                    >
+                      {detail.isFetching ? 'Retrying resume…' : 'Retry resume details'}
+                    </button>
+                  </>
+                }
               />
             ) : (
               <div className="resume-review">
@@ -405,13 +561,67 @@ export default function ResumePanel({
                 {result?.status === 'parsed' && (
                   <>
                     <p role="status">Resume ready for review.</p>
-                    <button type="button" onClick={() => onReview(result.parsed.derived)}>
+                    {detail.data?.id === selected && (
+                      <>
+                        <ResumePdfPreview
+                          key={JSON.stringify([owner, selected])}
+                          filePath={`/api/resumes/${encodeURIComponent(selected)}/file`}
+                        />
+                        <p>
+                          <a href={`/api/resumes/${encodeURIComponent(selected)}/file`} download>
+                            Download original résumé
+                          </a>
+                        </p>
+                      </>
+                    )}
+                    <ResumeQualityDiagnostics
+                      text={result.parsed.text}
+                      derived={result.parsed.derived}
+                    />
+                    <ResumeDraftSelection
+                      key={selected}
+                      derived={result.parsed.derived}
+                      onReview={onReviewDraft}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const selectedResume = resumeList.items.find(
+                          (item) => item.id === detail.data!.id,
+                        );
+                        const uploadedAt = selectedResume
+                          ? new Date(selectedResume.createdAt).toLocaleDateString()
+                          : detail.data!.id;
+                        const versionName = selectedResume
+                          ? `${selectedResume.targetRole ?? 'Resume'} · Version ${selectedResume.versionNumber}`
+                          : 'Resume';
+                        const resumeName = `${versionName} · ${uploadedAt} · ${detail.data!.id.slice(0, 8)}`;
+                        onReview(result.parsed.derived, detail.data!.id, resumeName);
+                      }}
+                    >
                       <FileText size={17} />
-                      Review profile draft
+                      Correct extracted fields
                     </button>
                     <details>
                       <summary>Extracted text</summary>
-                      <pre>{result.parsed.text}</pre>
+                      <textarea
+                        className={styles.extractedText}
+                        aria-label="Extracted résumé text"
+                        value={result.parsed.text}
+                        rows={10}
+                        readOnly
+                        onKeyDown={(event) => {
+                          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+                            return;
+                          if (event.key !== 'PageDown' && event.key !== 'PageUp') return;
+                          const field = event.currentTarget;
+                          if (field.scrollHeight <= field.clientHeight) return;
+                          // Native page keys can scroll the document instead on some platforms.
+                          event.preventDefault();
+                          const page = field.clientHeight * 0.9;
+                          field.scrollTop += event.key === 'PageDown' ? page : -page;
+                        }}
+                      />
                     </details>
                   </>
                 )}

@@ -1,11 +1,14 @@
 'use client';
+import { canWatchSearchRun, refreshSearchCache, resyncSearchRun } from '../lib/query-cache';
 
 import '../lib/zod-config';
-import { Suspense, useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Download,
   ExternalLink,
   LoaderCircle,
@@ -31,7 +34,9 @@ import {
   parseSearchRuns,
   type SearchDetail,
 } from '@/lib/api-schemas';
+import { summarizeRecentSourceHealth } from '@/lib/source-health';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
+import { normalizeSearchResultFilter, paginateSearchResults } from '@/lib/search-pagination';
 import { ownerKey, useSession } from '@/lib/session';
 import { SaveJob } from '@/components/saved-leads';
 import MatchEvidence from '@/components/match-evidence';
@@ -82,7 +87,7 @@ function relativeTime(iso: string | null, locale: 'en' | 'te' | 'hi'): string | 
 function JobFeedback({
   jobId,
   csrf,
-  reason: initialReason,
+  reason: savedReason,
   onSaved,
 }: {
   jobId: string;
@@ -92,7 +97,8 @@ function JobFeedback({
 }) {
   const locale = useInterfaceLocale();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
-  const [reason, setReason] = useState<JobFeedbackReason | ''>(initialReason ?? '');
+  const [draftReason, setDraftReason] = useState<JobFeedbackReason | '' | null>(null);
+  const reason = draftReason ?? savedReason ?? '';
   const feedback = useMutation({
     mutationFn: (nextReason: JobFeedbackReason) =>
       apiParsed(`/search-jobs/${jobId}/feedback`, parseJobFeedback, {
@@ -102,12 +108,13 @@ function JobFeedback({
       }),
     onSuccess: (result) => {
       onSaved(result.reason);
+      setDraftReason(null);
     },
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (reason) feedback.mutate(reason);
+    if (reason && reason !== savedReason && !feedback.isPending) feedback.mutate(reason);
   }
 
   return (
@@ -116,7 +123,11 @@ function JobFeedback({
         <span>{t('reportPostingIssue')}</span>
         <select
           value={reason}
-          onChange={(event) => setReason(event.target.value as JobFeedbackReason | '')}
+          onChange={(event) => {
+            feedback.reset();
+            const next = event.target.value as JobFeedbackReason | '';
+            setDraftReason(next === (savedReason ?? '') ? null : next);
+          }}
           disabled={feedback.isPending}
         >
           <option value="">{t('chooseFeedbackReason')}</option>
@@ -127,15 +138,19 @@ function JobFeedback({
           ))}
         </select>
       </label>
-      <button type="submit" disabled={!reason || feedback.isPending || reason === initialReason}>
+      <button type="submit" disabled={!reason || feedback.isPending || reason === savedReason}>
         {feedback.isPending
           ? t('savingFeedback')
-          : initialReason
+          : savedReason
             ? t('updateFeedback')
             : t('sendFeedback')}
       </button>
       {feedback.error && <p role="alert">{t('feedbackSaveError')}</p>}
-      {initialReason && !feedback.error && <p role="status">{t('feedbackRecorded')}</p>}
+      <p role="status" aria-atomic="true">
+        {savedReason && draftReason === null && !feedback.isPending && !feedback.error
+          ? t('feedbackRecorded')
+          : ''}
+      </p>
     </form>
   );
 }
@@ -158,7 +173,13 @@ function JobSearchWorkspace() {
   // CS-61: present exactly when authenticated.
   const owner = session.data?.owner;
   const [selected, setSelected] = useState<string | null>(null);
-  const [filter, setFilter] = useState('');
+  const rerunHintId = useId();
+  const [resultView, setResultView] = useState<{
+    runId: string | undefined;
+    filter: string;
+    page: number;
+  }>({ runId: undefined, filter: '', page: 1 });
+  const pageStatusRef = useRef<HTMLSpanElement>(null);
   const [sourceSelection, setSourceSelection] = useState<CreateSearch['sources'] | null>(null);
   const [useProfileTitles, setUseProfileTitles] = useState(false);
 
@@ -179,16 +200,24 @@ function JobSearchWorkspace() {
     refetchInterval: 5000,
     retry: 1,
   });
+  const recentSourceHealth = summarizeRecentSourceHealth(runs.data?.items ?? []);
   // The run being viewed is addressable (CS forensic audit F-3): a link to a
   // specific discovery run must open THAT run, not whichever one happens to be
-  // newest. The URL wins when it carries `?run=`, so back/forward and a shared
-  // or bookmarked link are all authoritative; without the parameter the
+  // newest. The URL wins when it carries a nonempty `?run=`, so back/forward and a shared
+  // or bookmarked link are all authoritative; with a missing or empty parameter the
   // previous behaviour — local selection, else the most recent run — is
   // unchanged. An unknown, foreign-owner or malformed id is simply a run the
   // API refuses (404/400) and surfaces in this view's existing error state;
   // it is never trusted client-side.
-  const runParam = params.get('run');
+  const runParam = params.get('run') || null;
   const selectedId = runParam ?? selected ?? runs.data?.items[0]?.id;
+  // Reset the workspace result inputs when the actual selection changes, including
+  // browser history and URL navigation. An untouched intervening run must still reset them.
+  if (resultView.runId !== selectedId) {
+    setResultView({ runId: selectedId, filter: '', page: 1 });
+  }
+  const { filter, page: resultPage } =
+    resultView.runId === selectedId ? resultView : { filter: '', page: 1 };
   // Keeps the address bar in step with the selection so the view stays
   // linkable. `push` for a deliberate pick (back returns to the previous run),
   // `replace` for a run this view just created on the owner's behalf — that
@@ -207,9 +236,7 @@ function JobSearchWorkspace() {
     queryFn: ({ signal }) => apiParsed(`/searches/${selectedId}`, parseSearchDetail, { signal }),
     retry: 1,
     refetchInterval: (query) =>
-      ['completed', 'partial', 'failed', 'cancelled'].includes(query.state.data?.status ?? '')
-        ? false
-        : 10000,
+      canWatchSearchRun(query.state.data?.status, query.state.error) ? 10000 : false,
   });
   const search = useMutation({
     mutationFn: (request: CreateSearch) =>
@@ -223,9 +250,8 @@ function JobSearchWorkspace() {
       }),
     onSuccess: (result) => {
       showRun(result.runId, 'replace');
-      setFilter('');
       exportSearch.reset();
-      void cache.invalidateQueries({ queryKey: ['searches'] });
+      void refreshSearchCache(cache, owner);
     },
   });
   const cancel = useMutation({
@@ -234,8 +260,8 @@ function JobSearchWorkspace() {
         method: 'POST',
         headers: { 'x-csrf-token': session.data?.csrf ?? '' },
       }),
-    onSettled: () => {
-      void cache.invalidateQueries({ queryKey: ['searches'] });
+    onSettled: (_data, _error, runId) => {
+      void refreshSearchCache(cache, owner, runId);
     },
   });
   const exportSearch = useMutation({
@@ -258,18 +284,16 @@ function JobSearchWorkspace() {
   });
 
   const streamActive =
-    session.data?.authenticated === true &&
-    ['queued', 'running'].includes(detail.data?.status ?? '');
+    session.data?.authenticated === true && canWatchSearchRun(detail.data?.status, detail.error);
   useEffect(() => {
     if (!streamActive || !selectedId) return;
     const source = new EventSource(`/api/searches/${selectedId}/events`);
     const refresh = () => {
-      void cache.invalidateQueries({ queryKey: ['searches'] });
+      void refreshSearchCache(cache, owner, selectedId);
     };
     source.addEventListener('progress', refresh);
     source.addEventListener('reset', () => {
-      cache.removeQueries({ queryKey: ['searches', selectedId] });
-      refresh();
+      void resyncSearchRun(cache, owner, selectedId);
     });
     source.addEventListener('settled', () => {
       source.close();
@@ -289,7 +313,7 @@ function JobSearchWorkspace() {
       cache.removeQueries({ queryKey: ['leads'] });
     });
     return () => source.close();
-  }, [cache, selectedId, streamActive]);
+  }, [cache, owner, selectedId, streamActive]);
 
   function startSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -303,7 +327,7 @@ function JobSearchWorkspace() {
       });
   }
 
-  const filtered = filter.toLowerCase();
+  const filtered = normalizeSearchResultFilter(filter);
   const availableSources = new Set(
     sourceCatalog.data?.items.filter((source) => source.available).map((source) => source.id) ?? [],
   );
@@ -314,11 +338,21 @@ function JobSearchWorkspace() {
   const hasAvailableSelection = sources.some((source) =>
     availableSources.has(source as LaunchSource),
   );
+  const currentRun = detail.data;
+  const canRerunCurrentSearch =
+    currentRun &&
+    ['completed', 'partial', 'failed', 'cancelled'].includes(currentRun.status) &&
+    currentRun.request.sources.length > 0 &&
+    sourceCatalog.isSuccess &&
+    currentRun.request.sources.every((source) => availableSources.has(source as LaunchSource));
   const jobs = (
     detail.data?.jobs.filter(({ data }) =>
-      `${data.title} ${data.company} ${data.location}`.toLowerCase().includes(filtered),
+      normalizeSearchResultFilter(`${data.title} ${data.company} ${data.location}`).includes(
+        filtered,
+      ),
     ) ?? []
   ).sort((a, b) => (b.data.match?.score ?? -1) - (a.data.match?.score ?? -1));
+  const resultPageWindow = paginateSearchResults(jobs, resultPage);
 
   return (
     <div className="workspace">
@@ -349,7 +383,6 @@ function JobSearchWorkspace() {
               aria-current={selectedId === run.id ? 'true' : undefined}
               onClick={() => {
                 showRun(run.id);
-                setFilter('');
                 cancel.reset();
                 exportSearch.reset();
               }}
@@ -364,6 +397,62 @@ function JobSearchWorkspace() {
             </button>
           ))}
         </nav>
+        {runs.data && runs.data.items.length > 0 && (
+          <section className={styles.sourceHealth} aria-labelledby="source-health-heading">
+            <h3 id="source-health-heading">{t('sourceHealthHeading')}</h3>
+            <p>{t('sourceHealthScope')}</p>
+            {recentSourceHealth.length === 0 ? (
+              <p>{t('sourceHealthNone')}</p>
+            ) : (
+              <ul>
+                {recentSourceHealth.map((summary) => {
+                  const latest =
+                    summary.latestStatus === 'completed'
+                      ? t('sourceHealthCompleted')
+                      : summary.latestStatus === 'empty'
+                        ? t('sourceHealthEmpty')
+                        : summary.latestErrorCode === 'source_permission_pending'
+                          ? t('sourceHealthPermissionPending')
+                          : t('sourceHealthFailed');
+                  return (
+                    <li key={summary.source}>
+                      <strong>{sourceNames[summary.source]}</strong>
+                      <span>
+                        {t('sourceHealthLatest')}: {latest} · {t('sourceHealthObservations')}:{' '}
+                        {summary.observations}
+                      </span>
+                      <span>
+                        {summary.completed} {t('sourceHealthCompleted')} · {summary.empty}{' '}
+                        {t('sourceHealthEmpty')} · {summary.failed - summary.permissionPending}{' '}
+                        {t('sourceHealthFailed')}
+                        {summary.permissionPending > 0 &&
+                          ` · ${summary.permissionPending} ${t('sourceHealthPermissionPending')}`}
+                      </span>
+                      <span>
+                        {t('sourceHealthAccepted')}: {summary.accepted}
+                      </span>
+                      {summary.latestDurationMs !== null && (
+                        <span>
+                          {t('sourceHealthLatestDuration')}:{' '}
+                          {new Intl.NumberFormat(locale, {
+                            style: 'unit',
+                            unit: 'millisecond',
+                          }).format(summary.latestDurationMs)}
+                        </span>
+                      )}
+                      <span>
+                        {t('sourceHealthLatestRun')}:{' '}
+                        {new Date(summary.latestRunAt).toLocaleString(
+                          locale === 'en' ? 'en-IN' : locale === 'te' ? 'te-IN' : 'hi-IN',
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        )}
       </aside>
       <section className="results">
         <div className="section-heading" lang={locale}>
@@ -570,6 +659,25 @@ function JobSearchWorkspace() {
                   </button>
                 )}
               </div>
+              {canRerunCurrentSearch && currentRun && (
+                <div lang={locale}>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={search.isPending}
+                    aria-describedby={rerunHintId}
+                    onClick={() =>
+                      search.mutate({
+                        ...currentRun.request,
+                        origin: 'manual',
+                      })
+                    }
+                  >
+                    {t('rerunWithCurrentProfile')}
+                  </button>
+                  <p id={rerunHintId}>{t('rerunWithCurrentProfileHint')}</p>
+                </div>
+              )}
               {exportSearch.variables === detail.data.runId && exportSearch.error && (
                 <ErrorState
                   variant="inline"
@@ -651,7 +759,9 @@ function JobSearchWorkspace() {
                   <input
                     placeholder="Filter results"
                     value={filter}
-                    onChange={(event) => setFilter(event.target.value)}
+                    onChange={(event) => {
+                      setResultView({ runId: selectedId, filter: event.target.value, page: 1 });
+                    }}
                   />
                 </label>
               )}
@@ -671,14 +781,19 @@ function JobSearchWorkspace() {
                     }
                     action={
                       detail.data.jobs.length > 0 && filter
-                        ? { label: t('clearSearchFilter'), onClick: () => setFilter('') }
+                        ? {
+                            label: t('clearSearchFilter'),
+                            onClick: () => {
+                              setResultView({ runId: selectedId, filter: '', page: 1 });
+                            },
+                          }
                         : undefined
                     }
                   />
                 </div>
               )}
               <div className="job-list">
-                {jobs.map(({ id, data, feedbackReason }) => (
+                {resultPageWindow.items.map(({ id, data, feedbackReason, observation }) => (
                   <details className="job" key={id}>
                     <summary>
                       <div>
@@ -744,11 +859,26 @@ function JobSearchWorkspace() {
                           Open Posting <ExternalLink size={14} />
                         </a>
                       </div>
+                      {observation && (
+                        <p lang={locale}>
+                          {t('jobFirstObserved')}:{' '}
+                          <time dateTime={observation.firstSeenAt}>
+                            {new Date(observation.firstSeenAt).toLocaleDateString(locale)}
+                          </time>
+                          {' · '}
+                          {t('jobLastObserved')}:{' '}
+                          <time dateTime={observation.lastSeenAt}>
+                            {new Date(observation.lastSeenAt).toLocaleDateString(locale)}
+                          </time>
+                        </p>
+                      )}
+                      {(observation?.claimedDateAdvances ?? 0) > 0 && (
+                        <p lang={locale}>{t('jobClaimedDateChanged')}</p>
+                      )}
                       <p className="description" lang={data.description ? 'und' : locale}>
                         {data.description || t('jobDescriptionUnavailable')}
                       </p>
                       <JobFeedback
-                        key={`${id}:${feedbackReason ?? 'none'}`}
                         jobId={id}
                         csrf={session.data?.csrf ?? ''}
                         reason={feedbackReason}
@@ -771,6 +901,40 @@ function JobSearchWorkspace() {
                   </details>
                 ))}
               </div>
+              {resultPageWindow.pageCount > 1 && (
+                <nav className={styles.resultPagination} aria-label={t('searchResultPages')}>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={resultPageWindow.page === 1}
+                    onClick={() => {
+                      const page = resultPageWindow.page - 1;
+                      if (page === 1) pageStatusRef.current?.focus();
+                      setResultView({ runId: selectedId, filter, page });
+                    }}
+                  >
+                    <ChevronLeft size={16} aria-hidden="true" />
+                    {t('searchPreviousPage')}
+                  </button>
+                  <span aria-live="polite" ref={pageStatusRef} tabIndex={-1}>
+                    {t('searchPageLabel')} {resultPageWindow.page} {t('searchPageOf')}{' '}
+                    {resultPageWindow.pageCount}
+                  </span>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={resultPageWindow.page === resultPageWindow.pageCount}
+                    onClick={() => {
+                      const page = resultPageWindow.page + 1;
+                      if (page === resultPageWindow.pageCount) pageStatusRef.current?.focus();
+                      setResultView({ runId: selectedId, filter, page });
+                    }}
+                  >
+                    {t('searchNextPage')}
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </nav>
+              )}
             </>
           )
         )}

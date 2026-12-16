@@ -7,7 +7,7 @@ import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import type { FastifyInstance, FastifySchema } from 'fastify';
 import { leadStatusSchema, maximumResumeBytes, sessionCookie } from '@careerscope/core';
-import { jobFeedbackReasons } from '@careerscope/shared';
+import { jobFeedbackReasons, resumeImportFieldSchema } from '@careerscope/shared';
 import { profilePhotoContentTypes } from './profile-photo.js';
 
 /** JSON Schema fragment. The builders below (`text`, `integer`, `array`, `object`, `nullable`) produce these. */
@@ -86,7 +86,7 @@ const error = errorEnvelopeSchema;
 const stringList = (maxItems: number, minItems = 0) =>
   array(text({ minLength: 1 }), { minItems, maxItems });
 const link = text({ description: 'Empty or an HTTPS URL without credentials.', default: '' });
-const profile = object({
+const profileFields = {
   candidate: object(
     {
       fullName: text({ minLength: 1, maxLength: 120 }),
@@ -138,12 +138,32 @@ const profile = object({
         description: 'Private candidate preference; not included in matching inputs.',
       },
       willingToRelocate: { ...bool, default: true },
-      yearsOfExperience: { type: 'number', nullable: true, minimum: 0, maximum: 60, default: null },
+      yearsOfExperience: {
+        type: 'number',
+        nullable: true,
+        minimum: 0,
+        maximum: 60,
+        default: null,
+      },
     },
     [],
   ),
   accessibility: object({ reducedMotion: { ...bool, default: false } }, []),
-});
+  resumeId: nullable({
+    ...uuid,
+    default: null,
+    description:
+      'Owner-scoped parsed resume selected for this import. A non-null resumeId requires at least one resumeImportFields value.',
+  }),
+  resumeImportFields: array(text({ enum: resumeImportFieldSchema.options }), {
+    maxItems: resumeImportFieldSchema.options.length,
+    uniqueItems: true,
+    default: [],
+    description:
+      'Fields accepted from that resume. A nonempty list requires a non-null resumeId. With no import, omit both fields or use null and an empty list.',
+  }),
+};
+const profile = object(profileFields, ['candidate', 'preferences', 'application', 'accessibility']);
 const profileRecord = object({
   revision: integer({ minimum: 0 }),
   profile: nullable(profile),
@@ -161,22 +181,33 @@ const searchInput = object(
 );
 const sourceOutcomes = nullable(
   array(
-    object({
-      source: text({ enum: sources }),
-      status: text({ enum: ['completed', 'empty', 'failed'] }),
-      accepted: integer({ minimum: 0, maximum: 100 }),
-      limited: bool,
-      errorCode: nullable(
-        text({
-          enum: [
-            'source_failed',
-            'source_timeout',
-            'invalid_response',
-            'source_permission_pending',
-          ],
-        }),
-      ),
-    }),
+    object(
+      {
+        source: text({ enum: sources }),
+        status: text({ enum: ['completed', 'empty', 'failed'] }),
+        accepted: integer({ minimum: 0, maximum: 100 }),
+        limited: bool,
+        durationMs: nullable(
+          integer({
+            minimum: 0,
+            maximum: 120_000,
+            description:
+              'Recorded acquisition elapsed time; absent for older rows, null for unmeasured attempts. Permission-pending outcomes must omit the value or use null.',
+          }),
+        ),
+        errorCode: nullable(
+          text({
+            enum: [
+              'source_failed',
+              'source_timeout',
+              'invalid_response',
+              'source_permission_pending',
+            ],
+          }),
+        ),
+      },
+      ['source', 'status', 'accepted', 'limited', 'errorCode'],
+    ),
   ),
 );
 const job = object(
@@ -877,6 +908,19 @@ function contracts(options: {
       }),
       { failures: [400, 404, 429, 503], description: resumeDescription },
     ),
+    'GET /api/resumes/:id/file': operation(
+      'Download the authenticated owner’s original settled resume',
+      text({ format: 'binary' }),
+      {
+        produces: [
+          'application/pdf',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ],
+        failures: [400, 404, 429, 503],
+        description:
+          'Returns a private, no-store PDF or DOCX attachment, not an inline document. Unknown, foreign, pending and rejected records are unavailable.',
+      },
+    ),
     'POST /api/resumes/:id/recover': operation('Reconcile an interrupted upload', upload, {
       failures: [400, 404, 409, 429, 503, 507],
       description: resumeDescription,
@@ -1044,7 +1088,13 @@ function contracts(options: {
       'List the latest 50 searches',
       object({
         items: array(
-          object({ id: uuid, request: searchInput, status: searchStatus, createdAt: timestamp }),
+          object({
+            id: uuid,
+            request: searchInput,
+            status: searchStatus,
+            createdAt: timestamp,
+            sourceOutcomes,
+          }),
         ),
       }),
       { failures: [429] },
@@ -1062,6 +1112,16 @@ function contracts(options: {
             id: uuid,
             data: job,
             feedbackReason: nullable(text({ enum: [...jobFeedbackReasons] })),
+            observation: nullable(
+              object(
+                {
+                  firstSeenAt: timestamp,
+                  lastSeenAt: timestamp,
+                  claimedDateAdvances: integer({ minimum: 0 }),
+                },
+                ['firstSeenAt', 'lastSeenAt'],
+              ),
+            ),
           }),
         ),
         events: array(object({ cursor, type: text(), createdAt: timestamp })),

@@ -82,13 +82,16 @@ export const sourceOutcomeSchema = z
     status: z.enum(['completed', 'empty', 'failed']),
     accepted: z.number().int().min(0).max(100),
     limited: z.boolean(),
+    // Optional so readers remain compatible with history written before timing was captured.
+    durationMs: z.number().int().min(0).max(120_000).nullable().optional(),
     errorCode: z
       .enum(['source_failed', 'source_timeout', 'invalid_response', 'source_permission_pending'])
       .nullable(),
   })
   .strict()
   .refine((value) => (value.status !== 'failed') === (value.errorCode === null))
-  .refine((value) => value.status !== 'empty' || value.accepted === 0);
+  .refine((value) => value.status !== 'empty' || value.accepted === 0)
+  .refine((value) => value.errorCode !== 'source_permission_pending' || value.durationMs == null);
 
 /** One to six outcomes, one per source with no repeats. */
 export const sourceOutcomesSchema = z

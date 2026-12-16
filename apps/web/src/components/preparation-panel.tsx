@@ -22,6 +22,8 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
     gcTime: 0,
   });
   const expired = report.error instanceof ApiError && report.error.status === 401;
+  const retainLastReport =
+    !!report.data && report.error instanceof ApiError && report.error.status >= 500;
   useEffect(() => {
     // The API client already dispatches SESSION_EXPIRED_EVENT on every 401, which
     // AuthenticatedShell is the single listener for (Independent Reviewer
@@ -52,7 +54,7 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
           message="Preparing review..."
           icon={<LoaderCircle size={18} className="spin" />}
         />
-      ) : report.isError ? (
+      ) : report.isError && !retainLastReport ? (
         <ErrorState
           variant="inline"
           what="Could not prepare your review."
@@ -61,8 +63,17 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
       ) : (
         report.data && (
           <>
+            {retainLastReport && (
+              <ErrorState
+                variant="inline"
+                what="Could not prepare your review."
+                detail="Showing the last available review. Use Refresh above to try again."
+              />
+            )}
             <p className="muted">
-              Rules-based review | Saved profile revision {report.data.profileRevision}
+              {report.data.status === 'profile-required'
+                ? 'Rules-based review | No saved profile yet'
+                : `Rules-based review | Saved profile revision ${report.data.profileRevision}`}
             </p>
             {report.data.status === 'profile-required' ? (
               // Not a filtered empty: this report has no filter at all, so

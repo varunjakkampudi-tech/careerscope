@@ -84,7 +84,7 @@ interface HimalayasJob {
   pubDate?: number;
   expiryDate?: number;
   /** The employer's own application link. */
-  applicationLink?: string;
+  applicationLink?: string | null;
 }
 
 const adapter: FeedAdapter<HimalayasJob> = {
@@ -133,8 +133,17 @@ const adapter: FeedAdapter<HimalayasJob> = {
 
   toRawJob(item, now) {
     if (!item.guid || !item.title) return null;
-    // An expired posting is not a lead, however well it scores.
-    if (typeof item.expiryDate === 'number' && item.expiryDate * 1000 < now) return null;
+    // Only usable provider evidence can establish expiry. The injected run
+    // clock is in milliseconds; the feed declares its cutoff in Unix seconds.
+    const expiresAt = typeof item.expiryDate === 'number' ? item.expiryDate * 1000 : NaN;
+    if (
+      Number.isSafeInteger(item.expiryDate) &&
+      Number.isSafeInteger(expiresAt) &&
+      expiresAt > 0 &&
+      expiresAt <= now
+    ) {
+      return null;
+    }
 
     const body = item.description?.trim() || item.excerpt?.trim() || '';
     const description = body
@@ -160,7 +169,8 @@ const adapter: FeedAdapter<HimalayasJob> = {
       // low-confidence — that clamp is what stops a thin listing scoring 90%.
       hasFullDescription: Boolean(item.description?.trim()),
       postedAt: epochSecondsToIso(item.pubDate),
-      applyUrl: item.applicationLink ?? item.guid,
+      // normalizeJob can use the listing link for navigation, not evidence.
+      applyUrl: item.applicationLink ?? undefined,
       sourceUrl: item.guid,
     };
 

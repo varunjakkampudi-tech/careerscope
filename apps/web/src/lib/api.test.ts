@@ -1,7 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ApiError, apiJson, apiParsed, isNotFound, offersDiscardAndReload } from './api';
-import { parseAccountSessions, parseMarketingConsent, parseSession } from './api-schemas';
+import {
+  ApiError,
+  apiJson,
+  apiParsed,
+  isNotFound,
+  offersDiscardAndReload,
+  resumeUploadIntentHeaders,
+  SESSION_EXPIRED_EVENT,
+} from './api';
+import {
+  parseAccountSessions,
+  parseMarketingConsent,
+  parseResumeDetail,
+  parseSearchDetail,
+  parseSearchRuns,
+  parseSession,
+} from './api-schemas';
+import { summarizeRecentSourceHealth } from './source-health';
 
 /**
  * CS-35 AC3, client half: every supported conflict code, an unknown code and a
@@ -309,6 +325,47 @@ test('concurrent expired requests share one refresh operation', async () => {
   }
 });
 
+test('an invalid recovery sign-in code does not trigger session refresh or expiry handling', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  let sessionExpiredEvents = 0;
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      dispatchEvent: (event: Event) => {
+        if (event.type === SESSION_EXPIRED_EVENT) sessionExpiredEvents += 1;
+        return true;
+      },
+    },
+  });
+  let refreshCalls = 0;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url === '/api/session/refresh') refreshCalls += 1;
+    if (url === '/api/recovery/verify')
+      return Response.json(
+        { error: 'Invalid or expired recovery code', requestId: 'r-recovery' },
+        { status: 401 },
+      );
+    return Response.json({ error: 'unexpected request' }, { status: 500 });
+  };
+  try {
+    await assert.rejects(
+      apiJson('/recovery/verify', { method: 'POST', body: '{}' }),
+      (error: unknown) =>
+        error instanceof ApiError &&
+        error.status === 401 &&
+        error.message === 'The code is invalid or expired. Request a new code and try again.',
+    );
+    assert.equal(refreshCalls, 0);
+    assert.equal(sessionExpiredEvents, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+});
+
 test('CS-75: non-OK responses cancel their unread body before rejecting', async () => {
   for (const status of [400, 404]) {
     let cancelled = false;
@@ -371,4 +428,162 @@ test('session parsers accept both real branches of GET /session', () => {
     owner,
   );
   assert.throws(() => parseSession({ authenticated: 'yes' }));
+});
+
+test('resume upload retry keys stay stable only for the same file and intent', () => {
+  const keys = new Map<string, string>();
+  let count = 0;
+  const key = () => 'key-' + ++count;
+  const first = resumeUploadIntentHeaders(keys, ' Developer ', '', key);
+  assert.deepEqual(first, { 'idempotency-key': 'key-1', 'x-resume-target-role': 'Developer' });
+  assert.deepEqual(resumeUploadIntentHeaders(keys, 'Developer', '', key), first);
+  assert.equal(resumeUploadIntentHeaders(keys, 'Designer', '', key)['idempotency-key'], 'key-2');
+  assert.deepEqual(resumeUploadIntentHeaders(keys, 'Developer', 'series-1', key), {
+    'idempotency-key': 'key-3',
+    'x-resume-target-role': 'Developer',
+    'x-resume-version-group': 'series-1',
+  });
+  assert.deepEqual(resumeUploadIntentHeaders(keys, 'Developer', '', key), first);
+  assert.deepEqual(resumeUploadIntentHeaders(keys, '  ', '', key), { 'idempotency-key': 'key-4' });
+  keys.clear();
+  assert.equal(resumeUploadIntentHeaders(keys, 'Developer', '', key)['idempotency-key'], 'key-5');
+});
+
+test('source history summarizes stored outcomes without treating legacy rows as observations', () => {
+  const rows = [
+    {
+      id: 'new',
+      status: 'partial',
+      createdAt: '2026-11-03T08:00:00.000Z',
+      request: { query: 'react' },
+      sourceOutcomes: [
+        {
+          source: 'remoteok',
+          status: 'failed',
+          accepted: 0,
+          limited: false,
+          errorCode: 'source_permission_pending',
+          durationMs: null,
+        },
+      ],
+    },
+    {
+      id: 'previous',
+      status: 'completed',
+      createdAt: '2026-11-02T08:00:00.000Z',
+      request: { query: 'react' },
+      sourceOutcomes: [
+        {
+          source: 'remoteok',
+          status: 'completed',
+          accepted: 2,
+          limited: true,
+          errorCode: null,
+          durationMs: 125,
+        },
+        {
+          source: 'himalayas',
+          status: 'empty',
+          accepted: 0,
+          limited: false,
+          errorCode: null,
+          durationMs: 0,
+        },
+      ],
+    },
+    {
+      id: 'legacy',
+      status: 'completed',
+      createdAt: '2026-11-01T08:00:00.000Z',
+      request: { query: 'react' },
+    },
+  ];
+  const [remoteok, himalayas] = summarizeRecentSourceHealth(parseSearchRuns({ items: rows }).items);
+  assert.deepEqual(remoteok, {
+    source: 'remoteok',
+    observations: 2,
+    completed: 1,
+    empty: 0,
+    failed: 1,
+    accepted: 2,
+    permissionPending: 1,
+    latestStatus: 'failed',
+    latestErrorCode: 'source_permission_pending',
+    latestRunAt: rows[0]!.createdAt,
+    latestDurationMs: null,
+  });
+  assert.equal(himalayas?.empty, 1);
+  assert.equal(himalayas?.latestDurationMs, 0);
+  for (const durationMs of [-1, 0.5, 120_001]) {
+    assert.throws(
+      () =>
+        parseSearchRuns({
+          items: [
+            {
+              ...rows[0],
+              sourceOutcomes: [{ ...rows[1]!.sourceOutcomes![0], durationMs }],
+            },
+          ],
+        }),
+      /unexpected response/,
+    );
+  }
+  assert.deepEqual(
+    summarizeRecentSourceHealth(
+      parseSearchRuns({ items: [rows[2], { ...rows[2], sourceOutcomes: null }] }).items,
+    ),
+    [],
+  );
+});
+
+test('history and detail reject a timed permission-pending outcome but keep absent or null timing', () => {
+  const blockedOutcome = {
+    source: 'himalayas',
+    status: 'failed',
+    accepted: 0,
+    limited: false,
+    errorCode: 'source_permission_pending',
+  };
+  const readOutcomes = [
+    (outcome: unknown) =>
+      parseSearchRuns({
+        items: [
+          {
+            id: 'run',
+            status: 'partial',
+            createdAt: '2026-11-03T08:00:00.000Z',
+            request: { query: 'react' },
+            sourceOutcomes: [outcome],
+          },
+        ],
+      }).items[0]!.sourceOutcomes,
+    (outcome: unknown) =>
+      parseSearchDetail({
+        runId: 'run',
+        status: 'partial',
+        request: { query: 'react', sources: ['himalayas'] },
+        sourceOutcomes: [outcome],
+        jobs: [],
+        events: [],
+      }).sourceOutcomes,
+  ];
+  for (const read of readOutcomes) {
+    assert.deepEqual(read(blockedOutcome), [blockedOutcome]);
+    assert.deepEqual(read({ ...blockedOutcome, durationMs: null }), [
+      { ...blockedOutcome, durationMs: null },
+    ]);
+    assert.throws(() => read({ ...blockedOutcome, durationMs: 0 }), /unexpected response/);
+  }
+});
+
+test('resume review accepts only the requested document version', async (context) => {
+  const payload = { id: 'version-two', status: 'processing', result: null };
+  context.mock.method(globalThis, 'fetch', async () => Response.json(payload));
+  assert.deepEqual(
+    await apiParsed('/resumes/version-two', parseResumeDetail('version-two')),
+    payload,
+  );
+  await assert.rejects(apiParsed('/resumes/version-one', parseResumeDetail('version-one')), {
+    message: 'The server returned the wrong résumé version.',
+  });
 });

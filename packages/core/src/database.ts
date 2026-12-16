@@ -305,49 +305,57 @@ export class Database {
         await rollback(client);
         return false;
       }
-      for (const search of result.searches) {
-        const saved = await client.query(
-          `UPDATE search_runs SET matching_profile = $3::jsonb, profile_revision = $4
-           WHERE id = $1 AND owner_id = $2 AND status IN ('queued', 'running', 'completed', 'partial')
-           RETURNING id`,
-          [
-            search.id,
-            command.ownerId,
-            JSON.stringify(search.matchingProfile),
-            search.profileRevision,
-          ],
-        );
-        if (!saved.rowCount) continue;
-        for (const job of search.jobs) {
-          const match = job.match == null ? null : matchBreakdownSchema.parse(job.match);
-          await client.query(
-            `UPDATE search_jobs SET data = jsonb_set(data, '{match}', $4::jsonb, true)
-             WHERE owner_id = $1 AND run_id = $2 AND fingerprint = $3`,
-            [command.ownerId, search.id, job.fingerprint, JSON.stringify(match)],
-          );
-          // Saved leads keep a private job snapshot separate from search_jobs. Refresh only its
-          // match projection so notes, tags, status and application evidence remain owner-managed.
-          await client.query(
-            `UPDATE saved_leads SET data = jsonb_set(data, '{match}', $3::jsonb, true)
-             WHERE owner_id = $1 AND fingerprint = $2
-               AND EXISTS (
-                 SELECT 1 FROM search_runs current_run
-                 JOIN search_jobs current_job ON current_job.run_id = current_run.id
-                   AND current_job.owner_id = current_run.owner_id
-                 WHERE current_run.owner_id = $1 AND current_job.fingerprint = $2
-                   AND current_run.id = (
-                     SELECT latest_run.id FROM search_runs latest_run
-                     JOIN search_jobs latest_job ON latest_job.run_id = latest_run.id
-                       AND latest_job.owner_id = latest_run.owner_id
-                     WHERE latest_run.owner_id = $1 AND latest_job.fingerprint = $2
-                       AND latest_run.status IN ('completed', 'partial')
-                     ORDER BY latest_run.created_at DESC, latest_run.id DESC LIMIT 1
-                   ) AND current_run.id = $4
-               )`,
-            [command.ownerId, job.fingerprint, JSON.stringify(match), search.id],
-          );
-        }
-      }
+      // A joined update needs at most one input per target. Validate before writing projections.
+      const runIds = new Set<string>();
+      const searches = result.searches.map((search) => {
+        if (runIds.has(search.id)) throw new Conflict('Duplicate recompute run');
+        runIds.add(search.id);
+        const fingerprints = new Set<string>();
+        return {
+          id: search.id,
+          profile_revision: search.profileRevision,
+          matching_profile: search.matchingProfile,
+          jobs: search.jobs.map(({ fingerprint, match }) => {
+            if (fingerprints.has(fingerprint)) throw new Conflict('Duplicate recompute job');
+            fingerprints.add(fingerprint);
+            return { fingerprint, match: match == null ? null : matchBreakdownSchema.parse(match) };
+          }),
+        };
+      });
+      await client.query(
+        `WITH incoming_runs AS MATERIALIZED (
+           SELECT * FROM jsonb_to_recordset($2::jsonb)
+             AS x(id uuid, profile_revision integer, matching_profile jsonb, jobs jsonb)
+         ), updated_runs AS (
+           UPDATE search_runs r SET matching_profile = COALESCE(x.matching_profile, 'null'::jsonb),
+             profile_revision = x.profile_revision
+           FROM incoming_runs x
+           WHERE r.id = x.id AND r.owner_id = $1
+             AND r.status IN ('queued', 'running', 'completed', 'partial')
+           RETURNING r.id
+         ), incoming_jobs AS (
+           SELECT x.id AS run_id, j.fingerprint, COALESCE(j.match, 'null'::jsonb) AS match
+           FROM incoming_runs x JOIN updated_runs u ON u.id = x.id
+           CROSS JOIN LATERAL jsonb_to_recordset(x.jobs) AS j(fingerprint text, match jsonb)
+         ), updated_jobs AS (
+           UPDATE search_jobs j SET data = jsonb_set(j.data, '{match}', x.match, true)
+           FROM incoming_jobs x
+           WHERE j.owner_id = $1 AND j.run_id = x.run_id AND j.fingerprint = x.fingerprint
+           RETURNING j.run_id, j.fingerprint, x.match
+         ), affected AS (
+           SELECT DISTINCT fingerprint FROM updated_jobs
+         ), latest AS (
+           SELECT DISTINCT ON (j.fingerprint) j.fingerprint, r.id
+           FROM affected a JOIN search_jobs j ON j.fingerprint = a.fingerprint AND j.owner_id = $1
+           JOIN search_runs r ON r.id = j.run_id AND r.owner_id = j.owner_id
+           WHERE r.status IN ('completed', 'partial')
+           ORDER BY j.fingerprint, r.created_at DESC, r.id DESC
+         )
+         UPDATE saved_leads l SET data = jsonb_set(l.data, '{match}', j.match, true)
+         FROM updated_jobs j JOIN latest r ON r.fingerprint = j.fingerprint AND r.id = j.run_id
+         WHERE l.owner_id = $1 AND l.fingerprint = j.fingerprint`,
+        [command.ownerId, JSON.stringify(searches)],
+      );
       await client.query('COMMIT');
       return true;
     } catch (error) {
@@ -750,7 +758,7 @@ export class Database {
       );
       if (!updated.rowCount) throw new Conflict('Search is not eligible for completion');
       for (const job of validated) {
-        await client.query(
+        const inserted = await client.query(
           `INSERT INTO search_jobs (id, run_id, owner_id, fingerprint, data)
           VALUES ($1, $2, $3, $4, $5::jsonb) ON CONFLICT (run_id, fingerprint) DO NOTHING`,
           [
@@ -764,16 +772,18 @@ export class Database {
         // In the same transaction as the job itself: a sighting that could be
         // committed without its posting would be evidence of something that
         // never happened.
+        // Conflicts must not count as sightings or overwrite posting metadata.
+        if (inserted.rowCount !== 1) continue;
         await client.query(
           `INSERT INTO job_sightings
              (owner_id, fingerprint, title, company, first_posted_at, last_posted_at, last_run_id)
            VALUES ($1, $2, $3, $4, $5, $5, $6)
            ON CONFLICT (owner_id, fingerprint) DO UPDATE SET
-             last_seen_at = now(),
+             last_seen_at = GREATEST(job_sightings.last_seen_at, EXCLUDED.last_seen_at),
              sightings = job_sightings.sightings + 1,
              title = EXCLUDED.title,
              company = EXCLUDED.company,
-             last_posted_at = COALESCE(EXCLUDED.last_posted_at, job_sightings.last_posted_at),
+             last_posted_at = GREATEST(EXCLUDED.last_posted_at, job_sightings.last_posted_at),
              -- A posting that comes back claiming a newer date is the same role
              -- refreshed, not a new one. That is the signal worth counting.
              repost_count = job_sightings.repost_count + CASE

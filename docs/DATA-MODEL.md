@@ -5,6 +5,19 @@ includes owner-scoped profiles/preferences, encrypted resume metadata and
 processing state, provider jobs/provenance, saved jobs, searches, and explicit
 application lifecycle/history records.
 
+The revisioned candidate profile JSON can retain `resumeId` and
+`resumeImportFields` when the owner explicitly accepts corrected values from a
+parsed upload. The API validates the selected source against the session owner
+and parsed status on every save. If a previously linked source is no longer
+available, the API clears its stale source link and field list while preserving
+the candidate's profile values. `resumeImportFields` records the candidate's
+reported selection; it is not a server-verifiable audit record proving that a
+person reviewed each field. The candidate chooses a specific parsed resume
+version and the fields to update. The revision-guarded profile save rejects
+stale revisions, so a conflicting change must be reloaded before applying the
+sync. This is a one-time, candidate-controlled update, not continuous
+synchronization after later resume or profile edits.
+
 Candidate application records are stored in `saved_leads`. The optional
 `application_evidence` JSON value records a candidate's own method, reported
 timestamp, confirmation, source and confidence; it is not an employer/ATS
@@ -34,7 +47,7 @@ requests. If that timer runs as configured, an abandoned address is removed by
 the next weekly sweep after its five-minute challenge expiry. Live timer
 operation and the legal retention policy remain unverified.
 
-The active Drizzle journal contains six migrations. `0000_initial_schema.sql`
+The active Drizzle journal contains seven migrations. `0000_initial_schema.sql`
 establishes the baseline, including the OTP/session/consent/email-change and
 application-evidence tables. `0001_recovery_email_and_intents.sql` adds recovery
 email fields and recovery OTP intents; `0002_admin_role_and_totp.sql` adds the

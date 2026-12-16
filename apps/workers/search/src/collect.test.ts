@@ -17,6 +17,7 @@ import {
   createLeverProvider,
   createWorkableProvider,
   HttpClient,
+  type JobProvider,
 } from '@careerscope/providers';
 
 const request = { query: 'React', sources: ['remoteok'] as ['remoteok'] };
@@ -333,6 +334,77 @@ test('a three-way ambiguous split keeps every posting apart with only its own so
     );
   }
 });
+
+for (const firstGroupHasCompatibleCopies of [true, false]) {
+  test(`source links follow compatible groups (first group has copies: ${firstGroupHasCompatibleCopies})`, async () => {
+    const base = {
+      title: 'Senior Backend Engineer',
+      companyName: 'Acme',
+      location: 'Bangalore',
+      isRemote: false,
+      hasFullDescription: true,
+      description: 'Works on backend services.',
+    };
+    const remote = {
+      ...createRemoteOkProvider(),
+      async *search() {
+        yield {
+          ...base,
+          source: 'remoteok' as const,
+          sourceJobId: 'r-1',
+          employmentType: 'fulltime' as const,
+          sourceUrl: 'https://remoteok.com/remote-jobs/full-time',
+        };
+      },
+    } satisfies JobProvider;
+    const himalayas = {
+      ...createHimalayasProvider(),
+      async *search() {
+        yield {
+          ...base,
+          source: 'himalayas' as const,
+          sourceJobId: 'h-1',
+          employmentType: firstGroupHasCompatibleCopies
+            ? ('contract' as const)
+            : ('fulltime' as const),
+          sourceUrl: 'https://himalayas.app/jobs/contract',
+        };
+      },
+    } satisfies JobProvider;
+    const greenhouse = {
+      ...createGreenhouseProvider(),
+      async *search() {
+        yield {
+          ...base,
+          source: 'greenhouse' as const,
+          sourceJobId: 'g-1',
+          employmentType: firstGroupHasCompatibleCopies
+            ? ('fulltime' as const)
+            : ('contract' as const),
+          sourceUrl: 'https://boards.greenhouse.io/acme/jobs/1',
+        };
+      },
+    } satisfies JobProvider;
+    const { jobs } = await collect(
+      { ...request, sources: ['remoteok', 'himalayas', 'greenhouse'] },
+      signal,
+      [remote, himalayas, greenhouse],
+    );
+    assert.equal(jobs.length, 2);
+    const greenhouseJob = jobs.find((job) => job.source === 'greenhouse');
+    const himalayasJob = jobs.find((job) => job.source === 'himalayas');
+    assert.ok(greenhouseJob && himalayasJob);
+    const single = firstGroupHasCompatibleCopies ? himalayasJob : greenhouseJob;
+    const merged = firstGroupHasCompatibleCopies ? greenhouseJob : himalayasJob;
+    assert.deepEqual(single.sourceLinks, [{ source: single.source, url: single.sourceUrl }]);
+    assert.deepEqual(merged.sourceLinks, [
+      { source: 'remoteok', url: 'https://remoteok.com/remote-jobs/full-time' },
+      { source: merged.source, url: merged.sourceUrl },
+    ]);
+    assert.equal(single.applyUrl, single.sourceUrl);
+    assert.equal(merged.applyUrl, merged.sourceUrl);
+  });
+}
 
 test('search uses the established provider normalization and attribution', async () => {
   const http = new HttpClient({
@@ -711,6 +783,50 @@ test(
     assert.ok(result.outcomes.every((outcome) => outcome.errorCode === 'source_timeout'));
   },
 );
+
+test('a provider deadline remains distinguishable after an invalid listing', async (context) => {
+  const deadline = new AbortController();
+  const timeout = AbortSignal.timeout;
+  context.mock.method(AbortSignal, 'timeout', (milliseconds: number) =>
+    milliseconds === 25_000 ? deadline.signal : timeout(milliseconds),
+  );
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search() {
+      const valid = {
+        source: 'remoteok' as const,
+        sourceJobId: 'retained',
+        title: 'React Engineer',
+        companyName: 'Synthetic',
+        location: 'Remote',
+        description: 'Validated fixture',
+        hasFullDescription: true,
+        sourceUrl: 'https://remoteok.com/remote-jobs/retained',
+        applyUrl: 'https://example.test/apply',
+      };
+      yield valid;
+      yield { ...valid, sourceJobId: 'invalid', sourceUrl: 'missing-listing-url' };
+      deadline.abort(new DOMException('Synthetic provider deadline', 'TimeoutError'));
+      throw deadline.signal.reason;
+    },
+  };
+
+  const result = await collect(request, signal, provider);
+  assert.equal(result.status, 'partial');
+  assert.deepEqual(
+    result.jobs.map((job) => job.sourceJobId),
+    ['retained'],
+  );
+  assert.deepEqual(result.outcomes, [
+    {
+      source: 'remoteok',
+      status: 'failed',
+      accepted: 1,
+      limited: false,
+      errorCode: 'source_timeout',
+    },
+  ]);
+});
 
 test('provider scan ceilings remain visible even when no jobs match', async () => {
   let requests = 0;
@@ -1186,4 +1302,68 @@ test('an http apply link is upgraded and one invalid posting does not end the pr
   assert.equal(result.outcomes[0]!.accepted, 3);
   // The skipped posting is still reported, but it no longer discards the postings after it.
   assert.equal(result.outcomes[0]!.errorCode, 'invalid_response');
+});
+
+test('an invalid detail response retains the valid original listing', async () => {
+  const provider = {
+    ...createGreenhouseProvider(),
+    async *search() {
+      yield {
+        source: 'greenhouse' as const,
+        sourceJobId: 'listing-123',
+        title: 'React Engineer',
+        companyName: 'Example',
+        location: 'Remote',
+        sourceUrl: 'https://example.test/123',
+        hasFullDescription: false,
+      };
+    },
+    async fetchDetail(
+      job: Parameters<NonNullable<ReturnType<typeof createGreenhouseProvider>['fetchDetail']>>[0],
+    ) {
+      return { ...job, sourceUrl: 'not-a-listing-url' };
+    },
+  };
+  const result = await collect({ query: 'React', sources: ['greenhouse'] }, signal, provider);
+  assert.equal(result.jobs.length, 1);
+  assert.equal(result.jobs[0]!.sourceUrl, 'https://example.test/123');
+  assert.equal(result.outcomes[0]!.accepted, 1);
+  assert.equal(result.outcomes[0]!.errorCode, 'source_failed');
+  assert.equal(result.status, 'partial');
+});
+
+test('a malformed listing source does not discard a following valid row from the same provider', async () => {
+  const fixture = {
+    source: 'remoteok' as const,
+    title: 'React Engineer',
+    companyName: 'Synthetic',
+    location: 'Remote',
+    description: 'Validated fixture',
+    hasFullDescription: true,
+  };
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search() {
+      yield {
+        ...fixture,
+        sourceJobId: 'bad-listing',
+        sourceUrl: 'not-a-listing-url',
+        applyUrl: 'https://example.test/apply/bad-listing',
+      };
+      yield {
+        ...fixture,
+        sourceJobId: 'valid-listing',
+        sourceUrl: 'https://remoteok.com/remote-jobs/valid-listing',
+        applyUrl: 'https://example.test/apply/valid-listing',
+      };
+    },
+  };
+
+  const result = await collect(request, signal, provider);
+  assert.deepEqual(
+    result.jobs.map(({ sourceJobId }) => sourceJobId),
+    ['valid-listing'],
+  );
+  assert.equal(result.outcomes[0]?.accepted, 1);
+  assert.equal(result.outcomes[0]?.errorCode, 'invalid_response');
 });

@@ -91,6 +91,17 @@ export class ResumeUploadRepository {
     );
   }
 
+  /** Whether the owning upload has a successful parse settlement, without reading extracted data. */
+  async hasParsedResult(ownerId: string, uploadId: string): Promise<boolean> {
+    const result = await this.database.pool.query<{ settled: boolean }>(
+      `SELECT EXISTS (
+        SELECT 1 FROM resume_results WHERE owner_id = $1 AND upload_id = $2 AND status = 'parsed'
+      ) AS settled`,
+      [identifier.parse(ownerId), identifier.parse(uploadId)],
+    );
+    return result.rows[0]?.settled === true;
+  }
+
   /**
    * Records the parse result and finishes the command execution in one transaction. Returns false,
    * changing nothing, if the fence or live lease was lost. Throws `Conflict` if the upload is no longer

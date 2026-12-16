@@ -776,6 +776,10 @@ h3 {
   flex-basis: 100%;
   margin: 0;
 }
+/* Leave the empty feedback live region mounted without adding a blank flex row. */
+.job-feedback [role='status']:empty {
+  position: absolute;
+}
 .state {
   min-height: 220px;
   display: flex;

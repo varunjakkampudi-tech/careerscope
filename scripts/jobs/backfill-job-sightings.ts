@@ -117,12 +117,12 @@ export function replay(rows: readonly HistoryRow[]): Map<string, Aggregate> {
     // refreshed, not a new one — mirrors the CASE in the live upsert.
     if (
       row.postedAt !== null &&
-      existing.lastPostedAt !== null &&
-      Date.parse(row.postedAt) > Date.parse(existing.lastPostedAt)
+      (existing.lastPostedAt === null ||
+        Date.parse(row.postedAt) > Date.parse(existing.lastPostedAt))
     ) {
-      existing.repostCount += 1;
+      if (existing.lastPostedAt !== null) existing.repostCount += 1;
+      existing.lastPostedAt = row.postedAt;
     }
-    existing.lastPostedAt = row.postedAt ?? existing.lastPostedAt;
   }
   return rebuilt;
 }

@@ -27,7 +27,6 @@ import {
   createWorkableProvider,
   dedupeJobs,
   HttpClient,
-  jobFingerprint,
   normalizeJob,
   type JobProvider,
 } from '@careerscope/providers';
@@ -53,6 +52,24 @@ function issuePaths(error: unknown): string[] {
   );
 }
 
+function normalizeListing(raw: Parameters<typeof normalizeJob>[0], now: number) {
+  const normalized = normalizeJob(raw, { now });
+  collectedJobSchema.parse({
+    fingerprint: normalized.fingerprint,
+    sourceJobId: normalized.sourceJobId,
+    title: normalized.title,
+    company: normalized.company.name,
+    location: normalized.location,
+    description: normalized.descriptionText,
+    source: normalized.source,
+    sourceUrl: normalized.sourceUrl,
+    applyUrl: normalized.applyUrl,
+    postedAt: normalized.postedAt,
+    match: null,
+  });
+  return normalized;
+}
+
 /**
  * Runs one provider per requested source and returns scored jobs (best first, at most 100), a
  * per-source outcome and the overall status. The whole run has a 60 second limit and each source a
@@ -72,7 +89,6 @@ export async function collect(
   const combined = AbortSignal.any([signal, AbortSignal.timeout(60_000)]);
   const jobs: CollectedJob[] = [];
   const normalizedJobs: ReturnType<typeof normalizeJob>[] = [];
-  const sourceLinks = new Map<string, Map<string, { source: string; url: string }>>();
   const now = options.now ?? Date.now();
   const profile = options.profile;
   const titles = request.useProfileTitles
@@ -137,49 +153,23 @@ export async function collect(
         sourceSignal.throwIfAborted();
         try {
           if (raw.source !== provider.id) throw new Error('Source attribution mismatch');
-          let enriched = raw;
-          // At most 20 detail requests per source, so one source cannot spend the whole time budget on descriptions.
+          let normalized = normalizeListing(raw, now);
+          // Optional details must not erase an otherwise valid listing.
+          // Preserve the source and posting identity across the enrichment boundary.
           if (!raw.hasFullDescription && provider.fetchDetail && detailed < 20) {
             detailed += 1;
             try {
-              enriched = await provider.fetchDetail(raw, context);
+              const enriched = await provider.fetchDetail(raw, context);
+              if (enriched.source !== raw.source || enriched.sourceJobId !== raw.sourceJobId) {
+                throw new Error('Detail attribution mismatch');
+              }
+              normalized = normalizeListing(enriched, now);
             } catch {
               combined.throwIfAborted();
               errorCode = sourceSignal.aborted ? 'source_timeout' : 'source_failed';
             }
           }
-          if (enriched.source !== provider.id) throw new Error('Source attribution mismatch');
-          const normalized = normalizeJob(enriched, { now });
-          collectedJobSchema.parse({
-            fingerprint: normalized.fingerprint,
-            sourceJobId: normalized.sourceJobId,
-            title: normalized.title,
-            company: normalized.company.name,
-            location: normalized.location,
-            description: normalized.descriptionText,
-            source: normalized.source,
-            sourceUrl: normalized.sourceUrl,
-            applyUrl: normalized.applyUrl,
-            postedAt: normalized.postedAt,
-            match: null,
-          });
           normalizedJobs.push(normalized);
-          // Recorded under both keys because dedup can later decide this
-          // fingerprint is ambiguous (two different reqs, not two sources for
-          // one role) and give the posting its own identity — at that point
-          // only the per-(source, id) bucket is still the right one to read
-          // back, since the shared-fingerprint bucket also holds a sibling
-          // posting's links.
-          const link = { source: normalized.source, url: normalized.sourceUrl };
-          const linkKey = `${normalized.source}:${normalized.sourceUrl}`;
-          for (const bucketKey of [
-            normalized.fingerprint,
-            `${normalized.source}:${normalized.sourceJobId}`,
-          ]) {
-            const links = sourceLinks.get(bucketKey) ?? new Map();
-            links.set(linkKey, link);
-            sourceLinks.set(bucketKey, links);
-          }
           collected += 1;
         } catch (error) {
           // One unusable posting must not end the provider's loop and discard the
@@ -202,9 +192,9 @@ export async function collect(
         { source: provider.id, skipped, collected, fields: [...skippedPaths].slice(0, 20) },
         'Skipped postings that failed validation',
       );
-      // Keeps the established outcome contract: a source that returned any malformed
-      // posting is reported as an invalid response, while its valid postings are kept.
-      errorCode = 'invalid_response';
+      // Keep valid rows and log malformed ones even if the source later times out.
+      // The single outcome code must report the deadline when it cut acquisition short.
+      if (errorCode !== 'source_timeout') errorCode = 'invalid_response';
     }
     outcomes.push(
       sourceOutcomeSchema.parse({
@@ -220,26 +210,37 @@ export async function collect(
       }),
     );
   }
-  for (const normalized of dedupeJobs(normalizedJobs)) {
+  // Attribute only links from the resolved group, not the original fingerprint:
+  // contradictory roles can be split while one retains that fingerprint.
+  const inputOrder = new Map<string, number>();
+  const linkKey = (source: SourceId, url: string) => JSON.stringify([source, url]);
+  for (const [index, job] of normalizedJobs.entries()) {
+    const key = linkKey(job.source, job.sourceUrl);
+    if (!inputOrder.has(key)) inputOrder.set(key, index);
+  }
+  const sourceLinks = new Map<
+    ReturnType<typeof normalizeListing>,
+    { source: SourceId; url: string }[]
+  >();
+  const deduped = dedupeJobs(normalizedJobs, (job, members) => {
+    const links = new Map<string, { source: SourceId; url: string }>();
+    for (const member of members) {
+      links.set(linkKey(member.source, member.sourceUrl), {
+        source: member.source,
+        url: member.sourceUrl,
+      });
+    }
+    sourceLinks.set(
+      job,
+      [...links.entries()]
+        .sort(([a], [b]) => (inputOrder.get(a) ?? 0) - (inputOrder.get(b) ?? 0))
+        .map(([, link]) => link),
+    );
+  });
+  for (const normalized of deduped) {
     const match = candidate ? scoreJob(normalized, candidate, { now, windowDays: 30 }) : null;
     // Hard-eligibility results are advice, not discovery filters: keep the
     // posting visible with its zero score and exact explanation.
-    //
-    // A fingerprint that no longer matches this job's own title/company/city
-    // was reassigned by dedup because the fingerprint was ambiguous; read the
-    // links back from the narrower per-(source, id) bucket in that case, not
-    // the shared one, which may also hold a sibling posting's links.
-    const wasDisambiguated =
-      normalized.fingerprint !==
-      jobFingerprint(
-        normalized.title,
-        normalized.company.name,
-        normalized.location,
-        normalized.isRemote,
-      );
-    const linkBucketKey = wasDisambiguated
-      ? `${normalized.source}:${normalized.sourceJobId}`
-      : normalized.fingerprint;
     jobs.push(
       collectedJobSchema.parse({
         fingerprint: normalized.fingerprint,
@@ -250,7 +251,7 @@ export async function collect(
         description: normalized.descriptionText,
         source: normalized.source,
         sourceUrl: normalized.sourceUrl,
-        sourceLinks: [...(sourceLinks.get(linkBucketKey)?.values() ?? [])],
+        sourceLinks: sourceLinks.get(normalized) ?? [],
         applyUrl: normalized.applyUrl,
         postedAt: normalized.postedAt,
         match,
