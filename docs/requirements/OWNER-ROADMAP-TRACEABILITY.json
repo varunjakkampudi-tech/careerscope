@@ -1095,15 +1095,16 @@
       "currentStatus": "partial",
       "evidence": [
         "packages/core/src/database.ts",
-        "packages/core/src/profile.ts",
+        "packages/core/src/resumes.ts",
+        "apps/workers/search/src/recompute.ts",
         "tests/integration/database.integration.test.ts"
       ],
       "tests": [
         "tests/integration/database.integration.test.ts",
-        "apps/workers/search/src/collect.test.ts"
+        "apps/workers/search/src/recompute.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "New searches snapshot the latest parsed derived profile; existing searches are not invalidated or recomputed on resume changes, and there is no resume-change recomputation event/acceptance flow.",
+      "gap": "Development candidate covers asynchronous resume-triggered owner-scoped re-scoring and stale-snapshot retry. Larger owner-history behavior under the owner lock and exact hosted acceptance remain unverified.",
       "scopeDisposition": "in-scope"
     },
     {

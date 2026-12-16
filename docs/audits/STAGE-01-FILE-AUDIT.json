@@ -291,18 +291,14 @@
     {
       "path": "apps/api/src/app.ts",
       "category": "backend-api",
-      "reviewMethod": "content-read-and-diff-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": [
-        "The bounded owner-scoped search list exposes only schema-validated outcomes and keeps unavailable historical rows usable."
-      ],
-      "evidence": [
-        "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
-      ],
-      "reviewer": "Dot (CareerScope source outcome history self-review)",
-      "sha256": "0869b8c250397ddff76d0f0b6b9074597c43043a621f5afcd1e9171b08f63bca",
+      "observations": "Preserves first/last observation fields and omits stored matching input from search detail and export.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "0e9415477e9f995a79f535c248382b45315b515964dd824f5abc54c880b591ac",
       "history": [
         {
           "observations": "Add existing owner-and-fingerprint date-advance counter to bounded search observations, with no new data reach.",
@@ -2803,14 +2799,14 @@
     {
       "path": "apps/workers/search/src/collect.test.ts",
       "category": "background-workers",
-      "reviewMethod": "focused-content-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Two three-source cases vary which partition has two compatible postings; the singleton keeps only its own link, the compatible pair keeps both links, and both directions preserve application navigation. Fixtures use canonical fulltime employment type and the accepted Greenhouse constructor; each satisfies the provider interface.",
-      "evidence": "PR #198 initial hosted canonical test typecheck exposed fixture-only TS2559 and TS2322. Corrected fixture bytes are pinned; product implementation and external permissions are unchanged.",
-      "reviewer": "Dot (CareerScope synthetic source-link attribution diff review)",
-      "sha256": "743383e0b431d05af4f181ce0ac8d21dbd7340faa0235cf76bccb0062832170f",
+      "observations": "Verifies the worker persists its normalized score input without making that input part of the public projection.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "fa6744ac24e4713dc5acd3106704267898254df70c71739d6d4402a55d338d79",
       "history": [
         {
           "observations": "A deterministic source deadline after one accepted and one malformed listing verifies the final partial outcome and retained listing.",
@@ -2849,14 +2845,14 @@
     {
       "path": "apps/workers/search/src/collect.ts",
       "category": "background-workers",
-      "reviewMethod": "focused-content-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Collect links from the actual compatibility group reported by deduplication, in original input-link order. Its canonical link and navigation are unchanged. A split may keep one original fingerprint, so do not recover links from that fingerprint.",
-      "evidence": "Local exact candidate review: two synthetic collector cases fail with the old worker link reconstruction; the candidate passes both and existing focused attribution tests. No live provider, employer-identity verification, persisted schema change, hosted CI or checklist closure is claimed.",
-      "reviewer": "Dot (CareerScope synthetic source-link attribution diff review)",
-      "sha256": "5a0e99dd5dc2b2c2129769dc95ad6005039b6bb656743cf085008c2b18965bfb",
+      "observations": "Persists normalized scoring input and passes the collection-time resume snapshot to settlement on both result paths.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "a9b6f5a82f842ebb523094a844685b1e74b0b19153aea0250a95f5e9dc4febed",
       "history": [
         {
           "observations": "A source deadline takes precedence over a malformed-row diagnostic, while accepted rows and redacted skip counts remain.",
@@ -2914,26 +2910,50 @@
     {
       "path": "apps/workers/search/src/main.ts",
       "category": "background-workers",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (91 lines). Checked: BullMQ and Redis LocalQueue transports; the LocalQueue receive loop breaks on shutdown and keeps failed messages for retry or dead-letter handling; consumeMessage is fenced by the database; worker cancellation before close; bounded startup failure exit. No finding.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "e3d0d2b8e4873928ef564c02fcf5ef1069b6499445449e9b9ba98ab0cb8b3bd5"
+      "observations": "Dispatches recomputes with existing search handlers on both supported queue transports.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "76508d3b7c697438bb17573fae9ad655b31f7a93c7f382ccfc342e17cae8c899"
     },
     {
       "path": "apps/workers/search/src/publisher.ts",
       "category": "background-workers",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (145 lines). Checked: outbox publish loop with one-second cadence and abortable delay; dead-letter reconciliation isolated from the other reconciliations; backlog warnings for expired leases, aged work and dead letters; cleanup in finally; bounded startup failure exit. Observation: the files queue is enabled by reading RESUME_STORAGE_DIRECTORY and RESUME_STORAGE_KEY_FILE straight from process.env rather than the validated configuration. Both are needed for resume parsing, so the worker does not start a files queue when either is missing, which is intended but worth a configuration test. No defect claimed.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "30cfd2d5148b4e282c055d0c5d876f52309ccc7331440bfd763f84392090d590"
+      "observations": "Routes recompute and collect to the existing search queue without changing resume parse routing.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "3be67f3398c91be36f24f4894804e6ed19369d154509e32d6b6ce5dc3ee021b5"
+    },
+    {
+      "path": "apps/workers/search/src/recompute.test.ts",
+      "category": "background-workers",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Covers refreshed capabilities, legacy fallback, exact-input exclusion changes and cancelled execution.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "4d0fb8074b618a22eed604f49d2cd2b44ad5d034d9f143591d7fe375a27fdc35"
+    },
+    {
+      "path": "apps/workers/search/src/recompute.ts",
+      "category": "background-workers",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Uses normalized private inputs when present, retains legacy limitations and fences result settlement; historical volume is unverified.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "e41c4aaca03bc7faaa4ba8610955597ca1f69ed15e485a4e3c2f617793428f52"
     },
     {
       "path": "apps/workers/search/tsconfig.json",
@@ -3885,14 +3905,14 @@
     {
       "path": "docs/TEST-MATRIX.md",
       "category": "documentation",
-      "reviewMethod": "focused-content-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciled Stage 4.06 with the merged multi-page PDF evidence while preserving partial status and remaining DOCX and native assistive-technology gaps.",
-      "evidence": "Scoped documentation review of exact PR run 49542590772 and development run 49554873034; no production deployment or owner acceptance.",
-      "reviewer": "Dot (Stage 4.06 evidence reconciliation)",
-      "sha256": "166b8c954ac4219209dcbc7710bcf063bb787d3b336df0bf0556f656cf2a1ac3",
+      "observations": "Records partial development evidence and remaining volume and hosted gates.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "62dc1ab058765452695e938084d1442d5b10c195591bd06a09315f230460b072",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -4406,14 +4426,14 @@
     {
       "path": "docs/architecture/DOMAIN-EVENTS.md",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed complete event-contract guide. Documents durable command/outbox guarantees, run events, notification delivery (explicitly no live producers/transports), in-app reminders, SSE, direct OTP emails and a field inventory; it points to source-backed guards that detect contract drift. No production provider calls are implied.",
-      "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "0d6043a01af557a643839b572d293dd2d0b80f7068523a530238a51089fe24c2"
+      "observations": "Documents command triggers, identifier-only inputs and publisher routing.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "c709fc01bf26fecafdfb379b5e321fbcfaabb538e3de6271898dcf7d79c22a70"
     },
     {
       "path": "docs/architecture/OUTBOX.md",
@@ -4799,14 +4819,14 @@
     {
       "path": "docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
       "category": "documentation",
-      "reviewMethod": "focused-content-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciled Stage 4.06 with the merged multi-page PDF evidence while preserving partial status and remaining DOCX and native assistive-technology gaps.",
-      "evidence": "Scoped documentation review of exact PR run 49542590772 and development run 49554873034; no production deployment or owner acceptance.",
-      "reviewer": "Dot (Stage 4.06 evidence reconciliation)",
-      "sha256": "5e2da7ad25056f50cb5c462b4c14ba9bf55a4ef22aea0bcd2a2c09c8b0c8c88d",
+      "observations": "Keeps owner item 4.12 partial and names exact implementation and test files.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "91e12eb8d0d4997396d9d0ac299dd2555e77d17bfadd51b2d1c31a1b13003a59",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
@@ -6309,10 +6329,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Exact-diff review: registers the PDF byte-reader regression in the existing unit command without removing other tests.",
-      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
-      "reviewer": "Dot (independent PDF preview audit)",
-      "sha256": "10dcd15ef41f3239aa9ac4e69d6ea0c38b2dbb48bc5b0c7dfd29fb96236cb993",
+      "observations": "Adds the recompute worker test to the existing unit gate.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "2a02f99aebccfa4f35b5b8788fc001ee33e9697b2fcfa8c73634ecdf41bedfa0",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -6487,38 +6507,38 @@
     {
       "path": "packages/core/src/bull-queue.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (259 lines). Checked: loopback-only connection; command must match the durable command before any claim; fence and lease gate every settle; heartbeat every 15 seconds against a 60-second lock, aborting the handler when renewal fails; fence above five is dead-lettered; busy results are delayed rather than run; UnrecoverableError for invalid or permanently failed commands; send is idempotent by job id and refuses a data mismatch; initialise checks noeviction and AOF with a bounded wait. No finding.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "3efdbb8299c261e80efebc297f46a4075dd0541157d4a7080da4be3049d9a45a"
+      "observations": "Extends existing BullMQ validation and dispatch to recompute while retaining command validation.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "b932f39a31ebd3d9e6651467d40d2c1557b50ee9393e57efd00d40a0b9d77dad"
     },
     {
       "path": "packages/core/src/commands.test.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Commands reject private/arbitrary payloads and unsupported providers; scheduled origin is explicit; retries are bounded; Redis ACL username/password parsing preserves secret handling and rejects non-loopback hosts.",
-      "evidence": "",
-      "reviewer": "Codex (Stage 01 implementation audit)",
-      "sha256": "acdb70e5dca9f4c116be1063e2f02b2dd1dda514f680d31c5361889f9fdafaee"
+      "observations": "Checks validation accepts recompute with identifiers in the existing strict command schema.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "e04d86b093c9a1f0aa70c7705431d1f0701fcabcaae75796651c82c6b9a4c16a"
     },
     {
       "path": "packages/core/src/commands.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (80 lines). Strict envelope schema, the closed command type list, the search schema with sorted and de-duplicated sources, origin defaults with a separate input type, and bounded full-jitter retry delay were checked. No finding.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "8c69f0c437ed8a295aaf9a1e640dd5854a79ccb0415e162f346bef051fc80c34"
+      "observations": "Adds the recompute discriminator to the existing strict durable command schema.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "c94c3f7fb317f21374f6c77bcb44bec716c87392869d44725aacb8f01c2967d1"
     },
     {
       "path": "packages/core/src/database.timeout.test.ts",
@@ -6535,14 +6555,14 @@
     {
       "path": "packages/core/src/database.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the posting-date high-water mark in the transactional upsert and its production-path regression. No migration, backfill, API, or checklist-state change.",
-      "evidence": "Windows Node 24 with isolated PostgreSQL 17.6 reproduced a stale date overwrite before the fix. Both focused integration tests passed after it, including missing, stale, repeated, and strictly newer dates.",
-      "reviewer": "Dot (CareerScope posting-date review)",
-      "sha256": "ccfec222159cdb0624386619a75fbcdf307fee62a37de91f91618008e76e72f0",
+      "observations": "Reviews owner-scoped snapshot, command fence and stale-resume guard, compensating command and lead refresh; transaction lock scaling remains unverified.",
+      "evidence": "Exact bytes refreshed after set-based settlement semantic review and disposable PostgreSQL concurrency, rollback, latest-run, and absent-job tests.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "88e96ff6b27a55b19560af925d8f6ddef565b389402540eff5f9a224653c53ba",
       "history": [
         {
           "observations": "Read in full (624 lines, in ranges 1 to 135 and 136 to 625). Checked: pool limits and timeouts; error listener; createSearch idempotency with a canonical request hash, a snapshot of profile and latest derived resume, and the command enqueued in the same transaction; cancelSearch fences the execution so a stale worker cannot settle; outbox selection with a two-minute republish rule that excludes finished or leased work; claim takes a lease with fence increment only on an expired lease; renew and release are fence-checked; settle checks fence, lease and the stored command in one transaction, derives run status from outcomes and refuses results for a different source set; job sightings are written with the job. Earlier finding S1-F002 fixed. No further finding.",
@@ -6567,19 +6587,19 @@
     {
       "path": "packages/core/src/dispatch.test.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Written in this change and read in full before commit. Uses fake database and queue objects to exercise only the error path, which is the regression for S1-F011. Wired into test:unit.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "c2acecce6b97b1740c585b6f4d4d615056b7d332caa1b5bf44f93204b40a9229"
+      "observations": "Checks recompute delivery through the same lease path and search publisher.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "2fd8ec5365f686347a738791706a843cfb93b71388ddeb84e42c85f151df6872"
     },
     {
       "path": "packages/core/src/dispatch.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -6591,10 +6611,10 @@
           "remediation": "The hand-back failure is logged and the handler error is rethrown; dispatch.test.ts asserts it (passes)."
         }
       ],
-      "observations": "Read in full (179 lines). Checked: outbox publish then mark published (duplicates resolved by fences); message must match the stored command exactly; claim and fence; more than five attempts dead-letter; lease heartbeat every 15 seconds with a 60-second visibility; handler success requires durable completion before acknowledge; release with backoff on failure. Defect S1-F011: a failed visibility call in the error path replaced the handler error, so the caller saw a queue error and lost the cause. Now logged and the handler error is rethrown. Regression test: dispatch.test.ts.",
-      "evidence": "node --import tsx --test packages/core/src/dispatch.test.ts: 1 pass, 0 fail. queue and outbox integration tests: 9 pass, 0 fail.",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "2f185c899b4a955f664cdc8d6d817a9cb81d4858782fd1b12d4a4c279c2fef85"
+      "observations": "Reconciles both search command types in dead-letter processing.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "ea6c424bc215da81ef5201c8de4faef9edf409c0d8e7f6c72ea64b254de6e4ab"
     },
     {
       "path": "packages/core/src/email-change-requests.integration.test.ts",
@@ -6815,18 +6835,14 @@
     {
       "path": "packages/core/src/jobs.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": [
-        "Bound optional duration in the strict outcome schema; deny any numeric elapsed time for permission-blocked outcomes."
-      ],
-      "evidence": [
-        "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
-      ],
-      "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
-      "sha256": "2a809087a97c1d8e6212a376bcbb5b7b73c77d016f762685495ac51098122166",
+      "observations": "Separates optional normalized storage input from the stripped public read schema.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "a9d39bbfe1fe87ee1607979ef18fbc8a29d2c364d6f3f5bfc2b27ea866becd73",
       "history": [
         {
           "observations": "Read in full (102 lines). Checked: strict collected-job schema; HTTPS-only public links without embedded credentials; match breakdown validated and strict; per-source outcome refinements tie failed to an error code and empty to zero accepted jobs; at most six sources with no repeats; collection status rule. No finding.",
@@ -6851,14 +6867,14 @@
     {
       "path": "packages/core/src/leads.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (514 lines). Checked: every read and write is scoped by owner id; rows are re-validated on each read with a stripping parse, so stored JSON cannot leak unknown fields; revisions are guarded and the edit takes a row lock; history is appended in the same transaction; application evidence is candidate-reported, validated with no future date, and cannot be removed; the evidence and tag rules match the status rules; an unchanged resubmission creates no revision; keyset pagination uses an owner-scoped cursor, so another owner's cursor returns no rows; liveness checks always stamp the check time so an erroring URL cannot starve the queue. No finding. Fixed S1-F072 so tags may be included when transitioning from a saved or archived state to an application status, while subsequent tag edits remain restricted.",
-      "evidence": "Node 24.22.1 production build and full Chromium, Firefox, and WebKit UI acceptance passed.",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "7293aa9232c7fa877def321d92862c3f8181166f00502e9d5db743b9c65244ed"
+      "observations": "Scopes recompute serialization and latest-result selection to the owner; hydrated lead data excludes private input.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "9428d85ff5e350fc1b16b6a4884db21a65c98b95d837c1f4fae6970e335112f2"
     },
     {
       "path": "packages/core/src/legal-acceptance.ts",
@@ -7279,14 +7295,14 @@
     {
       "path": "packages/core/src/resumes.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read-and-diff-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed transaction-locked persistent allocation, owner and role scope, parsed-anchor eligibility, active-upload exclusion and terminal-version continuation. Added a parameterized, owner-and-upload-scoped successful-settlement existence check alongside the unchanged full result path.",
-      "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
-      "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
-      "sha256": "484715c02bf0b4b8c724c083b1423acd445bbfbf504869ee364962d277648e9a"
+      "observations": "Atomically enqueues recompute only on successful parse under the owner lock.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "a71aec2eda5c0be9dad33c352c761373eb83c2944a11680ba40bb0b4caedd72e"
     },
     {
       "path": "packages/core/src/rollback.test.ts",
@@ -9691,14 +9707,14 @@
     {
       "path": "scripts/jobs/check-lead-liveness.integration.test.ts",
       "category": "tooling-and-tests",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete test. Unit cases cover IPv4, IPv4-mapped IPv6, globally routable IPv6, reserved/documentation ranges, DNS pinning, redirect revalidation, response classification, and 405 fallback. The PostgreSQL case requires a loopback host and uses a random disposable database to verify due-check ordering, freshness, archived exclusion, and persistence. All 8 tests passed against local services.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; targeted liveness integration test passed against local PostgreSQL; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "a0c383cc821480056a54392450c421fb9848f71ed265b8559927452156233f53"
+      "observations": "Asserts legacy private scoring input and internal fields do not enter public lead data.",
+      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "58ebc2ad333c71e871ff1a54fb11cbfbdaf2517084618f5e00f6806c8137da62"
     },
     {
       "path": "scripts/jobs/check-lead-liveness.ts",
@@ -10569,18 +10585,14 @@
     {
       "path": "tests/integration/database.integration.test.ts",
       "category": "tests",
-      "reviewMethod": "content-read-and-diff-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": [
-        "Cover legacy and timed rows, invalid and permission-blocked timings, and isolation on list, detail and export routes using synthetic local PostgreSQL."
-      ],
-      "evidence": [
-        "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
-      ],
-      "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
-      "sha256": "cbff57f3c113c2a6a6fb70717932abb69da61f3c4d6bfb63948b57d786e9f477",
+      "observations": "Exercises stale settlement, compensation, owner lead projections and verifies private input exists in storage but not public read responses.",
+      "evidence": "Exact bytes refreshed after set-based settlement semantic review and disposable PostgreSQL concurrency, rollback, latest-run, and absent-job tests.",
+      "reviewer": "ChatGPT (independent #87 successor review)",
+      "sha256": "db04e72b89bd813985de621612ec632515baaae46087bf81caed77f34a1bc4c7",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",
