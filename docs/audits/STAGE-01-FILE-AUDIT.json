@@ -3905,14 +3905,14 @@
     {
       "path": "docs/TEST-MATRIX.md",
       "category": "documentation",
-      "reviewMethod": "exact-diff and new-file review",
+      "reviewMethod": "exact-diff documentation reconciliation",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Records partial development evidence and remaining volume and hosted gates.",
-      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
-      "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "62dc1ab058765452695e938084d1442d5b10c195591bd06a09315f230460b072",
+      "observations": "Records verified development merge and CI without changing owner Stage 4.12 partial status.",
+      "evidence": "Compared merged dev and exact pre/post workflows; no owner acceptance or production evidence claimed.",
+      "reviewer": "ChatGPT (documentation reconciliation)",
+      "sha256": "ed4ff0b5b66bab3fe348b5a7e3b9bbb57f2bbe82afca8599f0d0089e7e2739e7",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -4322,6 +4322,18 @@
           "evidence": "Current dev 550affc8; exact merged PRs #147, #150, and #161 and their successful post-merge workflows. #85 is cited separately as browser-harness context. Independent review of this documentation revision is separate.",
           "reviewer": "Dot (CareerScope Stage 6.02 documentation reconciliation)",
           "sha256": "bedebe196bd9c6ebc33468650593bd059f4ec32e31fd6986ea590ae6a99b7a3e"
+        },
+        {
+          "path": "docs/TEST-MATRIX.md",
+          "category": "documentation",
+          "reviewMethod": "exact-diff and new-file review",
+          "state": "reviewed",
+          "concerns": [],
+          "findings": [],
+          "observations": "Records partial development evidence and remaining volume and hosted gates.",
+          "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+          "reviewer": "ChatGPT (independent #87 successor review)",
+          "sha256": "62dc1ab058765452695e938084d1442d5b10c195591bd06a09315f230460b072"
         }
       ]
     },
@@ -4819,14 +4831,14 @@
     {
       "path": "docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
       "category": "documentation",
-      "reviewMethod": "exact-diff and new-file review",
+      "reviewMethod": "exact-diff documentation reconciliation",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Keeps owner item 4.12 partial and names exact implementation and test files.",
-      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
-      "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "91e12eb8d0d4997396d9d0ac299dd2555e77d17bfadd51b2d1c31a1b13003a59",
+      "observations": "Records verified development merge and CI without changing owner Stage 4.12 partial status.",
+      "evidence": "Compared merged dev and exact pre/post workflows; no owner acceptance or production evidence claimed.",
+      "reviewer": "ChatGPT (documentation reconciliation)",
+      "sha256": "4663957f69f7d57554df5b4e662542b0b1022e002281daee549a23d9fa9724a3",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
@@ -5121,6 +5133,18 @@
           "evidence": "Current dev 845f9aa5; merged PRs #148 and #152 and their exact hosted PR/dev workflows. Independent review of this documentation revision is separate.",
           "reviewer": "Dot (CareerScope Stage 6.01 documentation reconciliation)",
           "sha256": "ad76d06f57486b4b61a5ea4fe43ceaf246b4187fe1e8369b79a3521d13c98082"
+        },
+        {
+          "path": "docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
+          "category": "documentation",
+          "reviewMethod": "exact-diff and new-file review",
+          "state": "reviewed",
+          "concerns": [],
+          "findings": [],
+          "observations": "Keeps owner item 4.12 partial and names exact implementation and test files.",
+          "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+          "reviewer": "ChatGPT (independent #87 successor review)",
+          "sha256": "91e12eb8d0d4997396d9d0ac299dd2555e77d17bfadd51b2d1c31a1b13003a59"
         }
       ]
     },

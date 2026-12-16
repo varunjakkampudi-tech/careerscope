@@ -1104,7 +1104,7 @@
         "apps/workers/search/src/recompute.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Development candidate covers asynchronous resume-triggered owner-scoped re-scoring and stale-snapshot retry. Larger owner-history behavior under the owner lock and exact hosted acceptance remain unverified.",
+      "gap": "PR #87 merged to dev with exact PR and post-merge CI evidence in docs/TEST-MATRIX.md. Recompute has no hard workload bound for eligible run and job history under the owner lock; owner acceptance remains outstanding. No production deployment or image publication is claimed.",
       "scopeDisposition": "in-scope"
     },
     {
