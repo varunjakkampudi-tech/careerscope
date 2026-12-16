@@ -10592,7 +10592,7 @@
       "observations": "Exercises stale settlement, compensation, owner lead projections and verifies private input exists in storage but not public read responses.",
       "evidence": "Exact bytes refreshed after set-based settlement semantic review and disposable PostgreSQL concurrency, rollback, latest-run, and absent-job tests.",
       "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "296529084ea59ef4ef544decd6087907de6b84feb21db8fd50d8f07c3bece7b3",
+      "sha256": "db04e72b89bd813985de621612ec632515baaae46087bf81caed77f34a1bc4c7",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",

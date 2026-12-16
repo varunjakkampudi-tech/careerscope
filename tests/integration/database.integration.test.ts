@@ -25,7 +25,7 @@ import {
   sessionCookie,
   writableProfileSchema,
   logger,
-} from '../../packages/core/dist/index.js';
+} from '@careerscope/core';
 import { matchBreakdownSchema, type DerivedResume } from '@careerscope/shared';
 import { buildCandidateContext, scoreJob } from '@careerscope/matching';
 import { LocalQueue } from '../../packages/core/src/queue.js';
@@ -4481,10 +4481,12 @@ test('createSearch snapshots the latest parsed resume and recompute retries stal
       command_status: 'completed',
     });
     const duplicate = await seed(ownerId);
+    const duplicateRun = result.searches[0];
+    assert.ok(duplicateRun);
     await assert.rejects(
       database.completeResumeRecompute(duplicate.cmd, duplicate.fence, {
         ...result,
-        searches: [result.searches[0], result.searches[0]],
+        searches: [duplicateRun, duplicateRun],
       }),
       /Duplicate recompute run/,
     );
