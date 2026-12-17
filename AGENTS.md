@@ -20,9 +20,12 @@ Use Node 24 or newer.
 
 ## Branches
 
-- `main` is production. Do not commit or push to it directly.
-- `dev` is the integration branch. Branch from `dev`, open a pull request
-  back into `dev`, and promote `dev` to `main` through a reviewed release.
+Only two branches exist: `main` and `develop`.
+
+- Work directly on `develop`. Do not create feature or other branches.
+- `main` is production/deployment only. Sync `develop` to `main` only when
+  the work is ready and checks are green, then verify checks on `main`.
+  Always deploy from `main`.
 
 ## Layout
 
@@ -37,7 +40,7 @@ Use Node 24 or newer.
 
 ## Documentation
 
-Start at [docs/README.md](docs/README.md). Key pages: [ARCHITECTURE](docs/ARCHITECTURE.md),
+Start at [docs/README.md](docs/README.md). Key pages: [PRODUCTION-CHECKLIST](docs/PRODUCTION-CHECKLIST.md), [ARCHITECTURE](docs/ARCHITECTURE.md),
 [API-SURFACE](docs/API-SURFACE.md), [DATA-MODEL](docs/DATA-MODEL.md),
 [SECURITY](docs/SECURITY.md) and [DEPLOYMENT](docs/operations/DEPLOYMENT.md).
 

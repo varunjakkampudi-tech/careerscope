@@ -1,5 +1,17 @@
 # CareerScope
 
+![CareerScope](apps/web/public/brand/logo-full-transparent.png)
+
+**Candidate-controlled job discovery and application tracking.**
+Deterministic matching, provenance-aware listings, private encrypted resumes,
+and explicit candidate-confirmed application states. No automatic
+applications, no guessed provider data, no fabricated employer events.
+
+> Status: active development on `develop`. Checklist progress and honest
+> deployment-readiness percentage live in
+> [docs/PRODUCTION-CHECKLIST.md](docs/PRODUCTION-CHECKLIST.md). Registration
+> stays disabled until counsel-approved legal text and public URLs exist.
+
 CareerScope is a candidate-controlled job discovery and application-tracking
 product. It combines deterministic resume and job matching with
 provenance-aware provider adapters, saved jobs and an explicit application
@@ -34,6 +46,24 @@ PostgreSQL remains the source of truth. The publisher forwards outbox commands t
 and workers handle them outside the browser request. See the
 [architecture diagrams](docs/ARCHITECTURE.md) for private storage and provider boundaries,
 and the [outbox contract](docs/architecture/OUTBOX.md) for delivery and retry behavior.
+
+## Candidate flow
+
+```mermaid
+flowchart TD
+  A["Sign in with email code"] --> B["Build profile and preferences"]
+  B --> C["Upload private resume (encrypted)"]
+  C --> D["Review parsed fields and correct them"]
+  D --> E["Discover jobs with source provenance"]
+  E --> F["Read deterministic match and trust evidence"]
+  F --> G["Save jobs worth pursuing"]
+  G --> H["Apply on the official employer link"]
+  H --> I["Confirm the application yourself"]
+  I --> J["Track interviews, offers and outcomes"]
+```
+
+Every lifecycle transition is candidate-confirmed. CareerScope records only
+explicit candidate actions or verified permitted provider events.
 
 ## Quick start
 
@@ -102,11 +132,24 @@ dependencies. Report them as not executed when those are unavailable.
 ## Documentation
 
 Start at [docs/README.md](docs/README.md). See also
-[ARCHITECTURE](docs/ARCHITECTURE.md), [API-SURFACE](docs/API-SURFACE.md) and
-[SECURITY](docs/SECURITY.md). Contributor and agent conventions are in
+[PRODUCTION-CHECKLIST](docs/PRODUCTION-CHECKLIST.md),
+[ARCHITECTURE](docs/ARCHITECTURE.md), [API-SURFACE](docs/API-SURFACE.md),
+[SECURITY](docs/SECURITY.md),
+[ENV-REQUIREMENTS](docs/operations/ENV-REQUIREMENTS.md) and
+[BLOCKERS](docs/BLOCKERS.md). Contributor and agent conventions are in
 [AGENTS.md](AGENTS.md).
 
 ## Deployment
 
 Deployment is manual and guarded; see
 [docs/operations/DEPLOYMENT.md](docs/operations/DEPLOYMENT.md).
+
+## Branches
+
+Only `main` and `develop` exist. Work happens directly on `develop`; `main`
+is production/deployment only and syncs only ready, green work.
+
+## License
+
+Proprietary, all rights reserved. See [LICENSE](LICENSE). Viewing this
+repository grants no right to use the software.

@@ -19,6 +19,7 @@ This is the single index of CareerScope documentation. Every document under
 - [TRACEABILITY](TRACEABILITY.md) - requirement to code and test matrix
 - [FOUNDATIONS](FOUNDATIONS.md) - status, evidence, gate and verification command for Foundation items 1.01 to 1.13
 - [PROGRESS](PROGRESS.md) - stage-by-stage status for the full roadmap
+- [PRODUCTION-CHECKLIST](PRODUCTION-CHECKLIST.md) - honest verified percentage and deployment-readiness rules
 - [GAP-MATRIX](GAP-MATRIX.md) - per-item gaps and evidence for the current stage
 - [TEST-MATRIX](TEST-MATRIX.md) - which test proves each item
 - [BLOCKERS](BLOCKERS.md) - what needs owner action before a stage can close
@@ -58,7 +59,7 @@ This is the single index of CareerScope documentation. Every document under
 
 - [RELEASE-READINESS](operations/RELEASE-READINESS.md) - production release evidence and outstanding approvals
 - [DEPLOYMENT](operations/DEPLOYMENT.md) - guarded manual deployment
-- [ROLLBACK](operations/ROLLBACK.md) and [SECRETS](operations/SECRETS.md)
+- [ROLLBACK](operations/ROLLBACK.md), [SECRETS](operations/SECRETS.md) and [ENV-REQUIREMENTS](operations/ENV-REQUIREMENTS.md) - every env value, required vs generated vs optional
 - [MONITORING](operations/MONITORING.md), [FIREWALL](operations/FIREWALL.md) and [PROXY-RECOVERY](operations/PROXY-RECOVERY.md)
 - [HOSTINGER](operations/HOSTINGER.md) - host description and access
 - [SUPPORT-CASES](operations/SUPPORT-CASES.md) - inaccessible mailbox procedure

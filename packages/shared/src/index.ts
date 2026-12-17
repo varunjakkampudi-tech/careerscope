@@ -13,3 +13,4 @@ export * from './job-source-policy.js';
 export * from './job-feedback.js';
 export * from './keywords.js';
 export * from './locations.js';
+export * from './suspicious-url.js';

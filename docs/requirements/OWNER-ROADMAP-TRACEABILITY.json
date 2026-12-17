@@ -1438,11 +1438,16 @@
       "stageTitle": "Multi-provider job discovery",
       "title": "Source health monitoring",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/jobs.ts",
+        "apps/workers/search/src/collect.ts",
+        "apps/web/src/lib/source-health.ts",
+        "apps/web/src/components/job-search-view.tsx"
+      ],
+      "tests": ["apps/web/src/lib/api.test.ts", "scripts/tests/check-ui.ts"],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Per-source outcomes with duration are persisted and shown to the owner with localized source-health summary. Missing: system-level monitoring, alerting, and automated suspension on repeated errors or terms changes.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1520,11 +1525,18 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Duplicate listing detection",
       "sourceStatus": "Partial",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/normalize.ts",
+        "packages/shared/src/job-feedback.ts",
+        "docs/KNOWN-LIMITATIONS.md"
+      ],
+      "tests": [
+        "packages/providers/src/normalize.test.ts",
+        "apps/api/src/job-feedback.integration.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Cross-source deduplication and a duplicate feedback reason exist. Missing: candidate-facing duplicate grouping in the UI and within-source duplicate detection.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1560,11 +1572,11 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Suspicious URL detection",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": ["packages/shared/src/suspicious-url.ts"],
+      "tests": ["packages/shared/src/suspicious-url.test.ts"],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Offline suspicious-URL classifier implemented 2026-12-17 with 12 passing fixture tests (shorteners, IP hosts, punycode, free-hosting subdomains, credentials, display-text mismatch). Missing: wiring into collection/API/UI trust evidence (6.09/6.13) and false-positive monitoring (6.12).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1599,7 +1611,7 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Candidate reporting",
       "sourceStatus": "Partial",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
         "apps/api/src/app.ts",
         "apps/web/src/components/job-search-view.tsx",
