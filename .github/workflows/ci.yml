@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - dev
+      - develop
   pull_request:
     branches:
       - main
       - dev
+      - develop
     types:
       - opened
       - synchronize
@@ -186,7 +188,7 @@ jobs:
     if: >-
       github.event_name == 'schedule' ||
       github.event_name == 'pull_request' ||
-      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/develop')) ||
       (github.event_name == 'workflow_dispatch' &&
       contains(fromJSON('["all","integration","browser","cross-browser","performance","soak","recovery"]'), inputs.suite))
     env:
@@ -311,7 +313,7 @@ jobs:
         if: >-
           github.event_name == 'schedule' ||
           github.event_name == 'pull_request' ||
-          (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
+          (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/develop')) ||
           (github.event_name == 'workflow_dispatch' &&
           contains(fromJSON('["all","browser","cross-browser"]'), inputs.suite))
         run: |
@@ -348,7 +350,7 @@ jobs:
         if: >-
           github.event_name == 'schedule' ||
           github.event_name == 'pull_request' ||
-          (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
+          (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/develop')) ||
           (github.event_name == 'workflow_dispatch' &&
           contains(fromJSON('["all","browser","cross-browser"]'), inputs.suite))
         run: |
@@ -362,7 +364,7 @@ jobs:
         if: >-
           github.event_name == 'schedule' ||
           github.event_name == 'pull_request' ||
-          (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
+          (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/develop')) ||
           (github.event_name == 'workflow_dispatch' &&
           contains(fromJSON('["all","browser","cross-browser"]'), inputs.suite))
         run: npm run test:ui
