@@ -10569,10 +10569,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Added keyboard navigation in both directions, current page announcements, boundary state, focus retention, and different canvas dimensions to the existing signed-in owner-only PDF scenario.",
-      "evidence": "Authored multi-page PDF candidate; independent review and hosted verification pending. No checklist promotion.",
-      "reviewer": "Dot (scoped author review)",
-      "sha256": "8978834b8e04201dece703555a8948feaaea60167665039439010a2783ca9173",
+      "observations": "Sign-in 503 browser assertion aligned with the localised apiError503 production copy rendered by the account form alert; other 503 assertions (photo upload, search export) still expect the API client English message those paths render.",
+      "evidence": "CI #1115 browser step timed out waiting for the pre-localisation string; source review confirms account-form renders localizedApiErrorMessage (en: \"The service is temporarily unavailable. Please try again shortly.\") in role=alert. Exact-head hosted CI required after this fix.",
+      "reviewer": "Muse (Stage 1-4 CI browser-step fix review)",
+      "sha256": "a357c6ca144c9e6243854625b88fa821345299cf5e4df9db72936f94b77e34c2",
       "history": [
         {
           "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",
@@ -10940,6 +10940,12 @@
           "evidence": "Local mounted ResumePanel Chromium verified the error and retry at 320px and 1280px. The integrated browser scenario reuses the authenticated fixture; full hosted journey remains required.",
           "reviewer": "Dot (CareerScope resume polling refresh self-review)",
           "sha256": "c1da53cd0df17aab9ef530db4b4fc0415d0263e2b6fe13c10541aa0fe43500fd"
+        },
+        {
+          "observations": "Added keyboard navigation in both directions, current page announcements, boundary state, focus retention, and different canvas dimensions to the existing signed-in owner-only PDF scenario.",
+          "evidence": "Authored multi-page PDF candidate; independent review and hosted verification pending. No checklist promotion.",
+          "reviewer": "Dot (scoped author review)",
+          "sha256": "8978834b8e04201dece703555a8948feaaea60167665039439010a2783ca9173"
         }
       ]
     },

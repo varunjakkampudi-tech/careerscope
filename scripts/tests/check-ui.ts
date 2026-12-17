@@ -1793,9 +1793,13 @@ try {
         { times: 1 },
       );
       await selectFixtureAccount(accountEmail);
+      // The sign-in screen renders the localised apiError503 copy, not the API
+      // client's English message.
       await page
         .getByRole('alert')
-        .getByText('Service temporarily unavailable. Please try again shortly.', { exact: true })
+        .getByText('The service is temporarily unavailable. Please try again shortly.', {
+          exact: true,
+        })
         .waitFor();
       const initialNotificationsLoaded = page.waitForResponse(
         (response) =>
