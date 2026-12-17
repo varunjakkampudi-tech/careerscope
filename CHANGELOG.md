@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to CareerScope are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). See
+[docs/operations/RELEASE.md](docs/operations/RELEASE.md) for the release process.
+
+No tagged release has been published yet. The `version` field in `package.json`
+(and every workspace `package.json`) is the candidate version for the first
+release; it is not evidence that a release, a GitHub Release, or a deployment
+exists. Entries move from **Unreleased** into a versioned section only when that
+version is actually tagged under the release process.
+
+## [Unreleased]
+
+### Added
+
+- Owner-roadmap traceability evidence for Stages 17–22 in
+  `docs/requirements/OWNER-ROADMAP-TRACEABILITY.json`, with honest partial and
+  gated states where acceptance, legal approval, provider permission, hosting,
+  or a final audit is still outstanding.
+- Release process documentation (`docs/operations/RELEASE.md`) covering
+  versioning, tags, release candidates, SBOM generation, checksums, evidence
+  retention, and rollback.
+- `scripts/ci/generate-sbom.mjs`, a tested wrapper around `npm sbom` that
+  emits a CycloneDX software bill of materials from the lockfile.
+
+### Changed
+
+- Nothing user-facing in this entry set. Registration remains disabled pending
+  counsel-approved legal text and public URLs, no discovery provider is
+  activated by this work, and no server is provisioned or deployed.

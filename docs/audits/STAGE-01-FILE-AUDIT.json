@@ -79,16 +79,76 @@
       ]
     },
     {
+      "path": ".github/CODEOWNERS",
+      "category": "github-actions-or-governance",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: .github/CODEOWNERS",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "4e29a8a4899c763e71ca781b97d1d10ff9048f1249d138c0a57975ec840b61f8"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.yml",
+      "category": "github-actions-or-governance",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: .github/ISSUE_TEMPLATE/bug_report.yml",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "e0ee6b321e923d4a6741dd2c3f3b72428979ea80cad682023d580e875ce2ecf0"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/config.yml",
+      "category": "github-actions-or-governance",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: .github/ISSUE_TEMPLATE/config.yml",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "d6d79d55d1428d197f96a3491983fb792958d30830855dd79d4dcea4be50dedd"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/feature_request.yml",
+      "category": "github-actions-or-governance",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: .github/ISSUE_TEMPLATE/feature_request.yml",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "646764e0519064ad7bd58730fd8f16f20a3fb16f3a0c86598295013046ddd0fa"
+    },
+    {
+      "path": ".github/PULL_REQUEST_TEMPLATE.md",
+      "category": "documentation",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: .github/PULL_REQUEST_TEMPLATE.md",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "0189b703fa648602d4b22c1501ae9bdb6a3358b101c1f38a40abc6fa64c136b0"
+    },
+    {
       "path": ".github/dependabot.yml",
       "category": "github-actions-or-governance",
       "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (27 lines). Weekly updates for npm, GitHub Actions and the Docker build context, all targeting dev and with prefixed commit messages. Pull request count is limited for npm. No finding.",
+      "observations": "Develop trigger/target-branch change reviewed 2026-12-17; audit gate unchanged.",
       "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "e8c93b3283a0669f583f389bd52a040f2f37f9de41ca96ea17a8c97532dc6b27"
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "9d80a7b6c220a38a80dd9fb872ef8b5617684a87f9f258219f5a8e921965468a"
     },
     {
       "path": ".github/workflows/ci.yml",
@@ -105,10 +165,10 @@
           "remediation": "Browser expression changed to all for every non-manual event; regression test check-browser-coverage.test.mjs (3 pass); docs/operations/CI-CD.md updated."
         }
       ],
-      "observations": "Reviewed the two setup-node pins only. Both keep Node 24 and npm caching; contents:read permissions, checkout credentials, run conditions and all other steps are unchanged. Immutable upstream v7.2.0 tag matches the pin. Upstream changes stable resolution, manifest retrieval and token selection; no custom mirror or alpha opt-in is configured here.",
+      "observations": "Develop trigger/target-branch change reviewed 2026-12-17; audit gate unchanged.",
       "evidence": "Official immutable actions/setup-node v7.2.0 release and exact upstream comparison; local workflow policy checks verified, exact hosted CI pending.",
-      "reviewer": "Codex (CareerScope setup-node pin follow-up)",
-      "sha256": "016415598b85d04a02b4b7b1c50f15091a5cb244e39f48f12afadabaea1052e2",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "2b740fa4eb1dfddda96efff795b1b046f3c80a23c3f987b1e08f7462c582bdbf",
       "history": [
         {
           "path": ".github/workflows/ci.yml",
@@ -217,6 +277,42 @@
       "sha256": "2ebf874ff513d631999c8e8f5e956bb60d8c6331fabf1ca4562fec10d2d1077c"
     },
     {
+      "path": "CHANGELOG.md",
+      "category": "documentation",
+      "reviewMethod": "full-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: CHANGELOG.md",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "e24a476315888fa1eadeed9fbbc3baef1c9ae366dd69cbeca259c1cb9409f5fd"
+    },
+    {
+      "path": "CODE_OF_CONDUCT.md",
+      "category": "documentation",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: CODE_OF_CONDUCT.md",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "11167cadc1422abe97235355882017e0baafaa23c8d65f57964ed1340d12a2b9"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "category": "documentation",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: CONTRIBUTING.md",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "14ed30b4dbee65be2dea2c5e766abe85203d6d98c2dea0214f51bd57523b1c5a"
+    },
+    {
       "path": "LICENSE",
       "category": "repository-configuration",
       "reviewMethod": "full-read",
@@ -235,10 +331,34 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Premium README: brand image, candidate-flow and runtime mermaid diagrams, status/checklist links, branch rule, license. No invented claims.",
-      "evidence": "Exact README, linked documentation and command entry points reviewed for the contributor guide change; SHA-256 records the reviewed bytes.",
-      "reviewer": "Muse (coordinator, 2026-12-17)",
-      "sha256": "165392a213c5152a81343a33dd9d74abe01ac6dfbc43f4c4b37b8977b77a9a3e"
+      "observations": "Badges row added; no fake screenshots; reviewed 2026-12-17.",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "edb7026e5d130b88a247c6ae86b17a2eef0959ff258a3bcec6854c2c50742b65"
+    },
+    {
+      "path": "SECURITY.md",
+      "category": "documentation",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: SECURITY.md",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "f00b3811f3a39fefb904f0398876fc9e4dceb2f445f57309c9ea8057ac0d574c"
+    },
+    {
+      "path": "SUPPORT.md",
+      "category": "documentation",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: SUPPORT.md",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "bf011a70d7b6800a38a8d3944d2f3ecd4cf4a2bedad9e5811607f5eb5c9593f0"
     },
     {
       "path": "apps/api/package.json",
@@ -871,10 +991,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Pins pdfjs-dist to 5.4.296 in the web workspace; reviewed the dependency-only diff and lock alignment.",
-      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
-      "reviewer": "Dot (independent PDF preview audit)",
-      "sha256": "1951af8748c81ef832d01718ff378077375dccead58babb706b98bd7d705ba14",
+      "observations": "Next upgraded 16.4.5 to 16.5.3 for audit advisories; reviewed 2026-12-17.",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "de030cfc1d89b9ce1bc3171b1f266eaae81d4c906840e7915c902e2e9e237b26",
       "history": [
         {
           "observations": "Reviewed the full web manifest after aligning Next.js and eslint-config-next at 16.4.5; existing build, lint, React pins and private workspace settings remain explicit. Re-reviewed against dev f82ea30 for matched exact React and React DOM 19.3.1 pins; no other manifest fields changed.",
@@ -3273,10 +3393,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the Stage 6.02 documentation-only correction against merged evidence; this does not change any verified or release status.",
-      "evidence": "Current dev 550affc8; exact merged PRs #147, #150, and #161 and their successful post-merge workflows. #85 is cited separately as browser-harness context. Independent review of this documentation revision is separate.",
-      "reviewer": "Dot (CareerScope Stage 6.02 documentation reconciliation)",
-      "sha256": "1a984e09858bea259a634a43597d42bde5099261b81ff21b3f61477554ea6176",
+      "observations": "Stage 7-9 evidence rows updated; reviewed 2026-12-17.",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "9afe2eeeb5a97e50bf8a529edf964ee632057640a374f5628c63fbdc6c0c0002",
       "history": [
         {
           "reviewer": "Codex (owner Stage 02 item 2.10)",
@@ -3535,10 +3655,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Honest checklist status 44/328 verified, stage table, never-bend rules.",
-      "evidence": "",
-      "reviewer": "Muse (coordinator, 2026-12-17)",
-      "sha256": "f4d3e77d81a89c31b71e7ef7b247389b23a85d9938e5975776a17b9ae7eef294"
+      "observations": "Counts regenerated from traceability: 48 verified/198 partial/12 gated/70 not-started; reviewed 2026-12-17.",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "90807a8d03c006e5a38f3851fda354aef240c2ec0c83d5a5992694a961f0086e"
     },
     {
       "path": "docs/PROGRESS.md",
@@ -3555,10 +3675,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Reviewed the Stage 6.02 documentation-only correction against merged evidence; this does not change any verified or release status.",
-      "evidence": "Current dev 550affc8; exact merged PRs #147, #150, and #161 and their successful post-merge workflows. #85 is cited separately as browser-harness context. Independent review of this documentation revision is separate.",
-      "reviewer": "Dot (CareerScope Stage 6.02 documentation reconciliation)",
-      "sha256": "cd796e24a3595411b1ad7b5dde42118343da55de8e6aefc861c43aacc81b74b0",
+      "observations": "Stage 7-9 progress synced; reviewed 2026-12-17.",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "bec6947f280501b083d182966270f037ba08cdb438a22888f0d2f892e0cd2cb9",
       "history": [
         {
           "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
@@ -4773,6 +4893,18 @@
       ]
     },
     {
+      "path": "docs/operations/RELEASE.md",
+      "category": "documentation",
+      "reviewMethod": "full-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: docs/operations/RELEASE.md",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "6eab8c829b9a1b76ab593773149ca913cfe9d65404beac1e4fb139e9dedd6d5f"
+    },
+    {
       "path": "docs/operations/ROLLBACK.md",
       "category": "documentation",
       "reviewMethod": "scope-classification",
@@ -4859,10 +4991,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reclassified 5.15, 6.05, 6.07, 6.10 to partial with evidence; none promoted to verified.",
-      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
-      "reviewer": "Muse (coordinator, 2026-12-17)",
-      "sha256": "46a488afe37e55f2c4b49bbed39e835fcbf1358be723d2266d56850450be82f6",
+      "observations": "All 328 items audited; promotions only with tests run; reviewed 2026-12-17.",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "365a4f34044ff6a658dd6497da58fc76ecee0ed72bacd80adb44069922a231db",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
@@ -5157,6 +5289,12 @@
           "evidence": "Current dev 845f9aa5; merged PRs #148 and #152 and their exact hosted PR/dev workflows. Independent review of this documentation revision is separate.",
           "reviewer": "Dot (CareerScope Stage 6.01 documentation reconciliation)",
           "sha256": "ad76d06f57486b4b61a5ea4fe43ceaf246b4187fe1e8369b79a3521d13c98082"
+        },
+        {
+          "observations": "Reclassified 5.15, 6.05, 6.07, 6.10 to partial with evidence; none promoted to verified.",
+          "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+          "reviewer": "Muse (coordinator, 2026-12-17)",
+          "sha256": "46a488afe37e55f2c4b49bbed39e835fcbf1358be723d2266d56850450be82f6"
         }
       ]
     },
@@ -6365,10 +6503,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Added suspicious-url test to test:domain list only.",
-      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
-      "reviewer": "Muse (coordinator, 2026-12-17)",
-      "sha256": "cacc394d41e97e2030790ab3d57d6b868986307cc2721a66edfc1a30a23cbee8",
+      "observations": "Vite 8.4.4/vitest 5.1.2 audit fix, sbom script, shared tests registered; reviewed 2026-12-17.",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "032e75a78c14cc98554b84820673ee88be3aaed9d196e361cfd5f7f82bf590c5",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -6465,6 +6603,12 @@
           "evidence": "Compared and carried forward only the six reviewed development lock entries and the root constraint. Verified registry integrity and Node 24 locked-dependency dry run; hosted results are tracked separately.",
           "reviewer": "CareerScope current-dev Vitest patch review",
           "sha256": "127dcdc62b349919612bb11a31cced24808cfc842c929efa470ef77e8d156165"
+        },
+        {
+          "observations": "Added suspicious-url test to test:domain list only.",
+          "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+          "reviewer": "Muse (coordinator, 2026-12-17)",
+          "sha256": "cacc394d41e97e2030790ab3d57d6b868986307cc2721a66edfc1a30a23cbee8"
         }
       ]
     },
@@ -7135,10 +7279,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Spawns isolated startup/crash children with malformed synthetic secrets; asserts prompt nonzero exit and no leaked URL password/stack, handler idempotence, signal registration order and dependency-order cleanup.",
-      "evidence": "",
-      "reviewer": "Codex (Stage 01 implementation audit)",
-      "sha256": "30aaba19be9800d868b7ed769cf8405d9e85cd2f20de25f9f3b45a560026a111"
+      "observations": "Startup timeouts raised 10/15s to 30/45s for shared-CPU flakes; assertions unchanged; reviewed 2026-12-17.",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "749aed773b9c139617a9359cf2433e1f6edb823ce759afdf445042255ebdb6c2"
     },
     {
       "path": "packages/core/src/profile-photos.ts",
@@ -7673,10 +7817,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Added compensation-scoring cases for a currency mismatch and same-currency structured salary floor; existing unknown salary and parsed expected salary behavior remains covered.",
-      "evidence": "Focused review on codex/stage03-item-311-salary-expectations. Shared schema, matching context/dimensions and core profile tests passed; full typecheck including 96 canonical test files and owner-roadmap traceability check passed. Hosted exact-SHA CI and independent review remain pending.",
-      "reviewer": "Codex (Stage 03 item 3.11)",
-      "sha256": "f711663bbccd11793d4c55ec18607c9dc9c1afff0e9929cd511e3e3633665554"
+      "observations": "Token-boundary metro matching regression tests (705 integration); 63 tests pass; reviewed 2026-12-17.",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "7ea21b22762b0a390ffb2851348f2b64523f3a82118ba36b3c1fd2b87dbb3b14"
     },
     {
       "path": "packages/matching/src/dimensions.ts",
@@ -7693,10 +7837,10 @@
           "remediation": "Blank places are filtered before comparison in scoreLocation; regression test in dimensions.test.ts."
         }
       ],
-      "observations": "Compensation scoring now selects the currency belonging to the expectation that supplied the target amount and returns a neutral score for known currency mismatches. Legacy unqualified floors keep their existing comparison behavior.",
-      "evidence": "Focused review on codex/stage03-item-311-salary-expectations. Shared schema, matching context/dimensions and core profile tests passed; full typecheck including 96 canonical test files and owner-roadmap traceability check passed. Hosted exact-SHA CI and independent review remain pending.",
-      "reviewer": "Codex (Stage 03 item 3.11)",
-      "sha256": "61d71be4d3f6c1291682d47dd0c6b3cfe1305853b87bd9531549a6ef2537789b"
+      "observations": "Token-boundary metro matching; no substring inheritance; reviewed 2026-12-17.",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "72949b2bdd82be0d194de02fc2281956df2cd9ad3ff40260c6c76c2cf4b3693a"
     },
     {
       "path": "packages/matching/src/index.ts",
@@ -9089,16 +9233,40 @@
       ]
     },
     {
+      "path": "packages/shared/src/ics.test.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: packages/shared/src/ics.test.ts",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "113eb6385d1590f474248e3c4ef78890ced48624744ecb8edfe2bd6d2df9f43c"
+    },
+    {
+      "path": "packages/shared/src/ics.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: packages/shared/src/ics.ts",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "627009fa64dcaca07ee56782f68efe664066ba49adedaf6eae8045306ba94f00"
+    },
+    {
       "path": "packages/shared/src/index.ts",
       "category": "shared-domain-package",
       "reviewMethod": "full-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Exports suspicious-url classifier.",
-      "evidence": "",
-      "reviewer": "Muse (coordinator, 2026-12-17)",
-      "sha256": "a731ad41950477629da49e340275abb9adeffe536174d269df9d263f7359f82c"
+      "observations": "Exports ics and offer-comparison modules; reviewed 2026-12-17.",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "92414584d4e1155831032218d14a69cc4d8db05701ae85e71c89744a31112623"
     },
     {
       "path": "packages/shared/src/job-feedback.ts",
@@ -9187,6 +9355,30 @@
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "c66650257c0907f6a3d56a941854f3b36d7ccb18358f28222239afec2918a633"
+    },
+    {
+      "path": "packages/shared/src/offer-comparison.test.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: packages/shared/src/offer-comparison.test.ts",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "2fbde82586e2911d4dc09742c4bbc522761427788a150d7304b5f4cf2af70862"
+    },
+    {
+      "path": "packages/shared/src/offer-comparison.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: packages/shared/src/offer-comparison.ts",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "342d1b9d5110d17c57f9d824bf4a42467a9c8ee0d2587f357bb1b470501f339a"
     },
     {
       "path": "packages/shared/src/schemas.test.ts",
@@ -9687,6 +9879,30 @@
       "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes. Prior review SHA-256: 83165427fd5a7971853159613f108d9336692a8c92b887fcdfc2266acdaa6206. Reviewed the focused December security dependency change and associated coverage.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "0e5fd7befe3b75155c93b908b791b226ef8a9976e5adc89c35326d5125bfb4af"
+    },
+    {
+      "path": "scripts/ci/generate-sbom.mjs",
+      "category": "source",
+      "reviewMethod": "full-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: scripts/ci/generate-sbom.mjs",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "bfe68b5aa142b8aeb4d4e4a9615d15d093781cf02d4175e62197ba43e7bfc983"
+    },
+    {
+      "path": "scripts/ci/generate-sbom.test.mjs",
+      "category": "test",
+      "reviewMethod": "full-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: scripts/ci/generate-sbom.test.mjs",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "8382ec3e519a3871229fab9ec04a2cfcc230393fb2c58d3cbaa07b8cbe2978a0"
     },
     {
       "path": "scripts/ci/require-ci-success.mjs",
@@ -10717,10 +10933,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete file. Tests enforce loopback-only access, proxy secret/origin checks, CSRF, owner isolation and session revocation using synthetic identities and a random database dropped in finally. No finding.",
-      "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "a767a146bfb90b314c93a4eb41ff380b126102c439cba34a42188ddf0c35715e"
+      "observations": "Teardown drains sessions before DROP to fix administrator-command race (CI 1107); reviewed 2026-12-17.",
+      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+      "reviewer": "Muse coordinator (2026-12-17 batch review)",
+      "sha256": "95c4a5af4b1dbf5c17345c0689d7a21b12f25ff1aafa4214d26f85db8cd5f1a5"
     },
     {
       "path": "tsconfig.base.json",

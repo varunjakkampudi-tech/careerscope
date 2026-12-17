@@ -2,6 +2,10 @@
 
 ![CareerScope](apps/web/public/brand/logo-full-transparent.png)
 
+[![CI](https://github.com/varunjakkampudi-tech/careerscope/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/varunjakkampudi-tech/careerscope/actions/workflows/ci.yml)
+[![License: Proprietary](https://img.shields.io/badge/license-proprietary-red.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](https://nodejs.org/)
+
 **Candidate-controlled job discovery and application tracking.**
 Deterministic matching, provenance-aware listings, private encrypted resumes,
 and explicit candidate-confirmed application states. No automatic

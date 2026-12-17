@@ -14,3 +14,5 @@ export * from './job-feedback.js';
 export * from './keywords.js';
 export * from './locations.js';
 export * from './suspicious-url.js';
+export * from './ics.js';
+export * from './offer-comparison.js';

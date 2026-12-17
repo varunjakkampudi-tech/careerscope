@@ -83,3 +83,15 @@ Owner item 2.12 remains partial. The lost-email recovery sign-in journey has exa
 Matching item 7.02 has fixture-level engineering evidence, not owner acceptance. No labeled posting corpus, measured extraction precision or recall, or owner acceptance is recorded. This work does not add per-skill correction or exclusion for parsed résumé evidence.
 
 Matching item 7.01 has engineering evidence for reproducible scoring with a fixed clock. `scoreJob` versions its rules as `deterministic-v2`, combines seven weighted dimensions, and rounds deterministically. Pass an explicit `now` (milliseconds since the Unix epoch); the default clock makes results comparable only for a fixed evaluation time. This is evidence, not owner acceptance or an evaluation of representative relevance or fairness (7.16).
+
+Stages 07–09 evidence promotion (2026-12-17): items with implemented code and tests were moved
+from not-started to partial in the canonical inventory (7.01–7.03, 7.05, 7.07–7.12, 8.01–8.03,
+8.05, 8.06, 8.08–8.11, 9.01–9.09, 9.11, 9.13, 9.14); none is verified, because owner acceptance,
+representative-quality measurement, or a database/browser rerun remains open on each. Still
+not-started with named gaps: 7.04 education eligibility, 7.06 industry/domain fit, 7.13 pgvector
+evaluation, 7.14 semantic similarity, 7.15 hybrid ranking, 7.16 relevance/fairness evaluation,
+8.04 saved searches, 8.07 incremental job results, 8.12 keyboard-first search, 9.10 follow-up
+reminders and 9.12 duplicate-application warnings. Local reruns that day: matching/shared vitest
+190/190 and focused node:test suites (collect, recompute, leads, application-export,
+search-pagination, api, commands, dispatch) 66/66. No live provider, legal, recruiter or
+auto-apply behaviour is claimed; registration remains disabled (B-03).

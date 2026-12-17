@@ -1,0 +1,55 @@
+name: Feature request
+description: Suggest an improvement that respects CareerScope's product rules
+title: 'feat: '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        CareerScope is candidate-controlled: no automatic applications, no
+        fabricated provider data, registration stays disabled until
+        counsel-approved legal text and public URLs exist, photos are
+        owner-only, and recruiter access is restricted. Requests that
+        conflict with these rules will be closed.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem does this solve, and for whom?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should CareerScope do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches, including doing nothing.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Job discovery / matching
+        - Application tracking
+        - Resume / profile
+        - Interviews / offers
+        - Trust & safety
+        - Developer experience / docs
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: This request does not require auto-applying, fabricated data, or exposing candidate photos/data.
+          required: true
