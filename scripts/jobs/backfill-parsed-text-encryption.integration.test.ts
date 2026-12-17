@@ -43,8 +43,8 @@ test('backfill encrypts legacy plaintext rows in PostgreSQL and is idempotent', 
       await database.pool.query(
         `INSERT INTO resume_uploads
            (id, owner_id, idempotency_key, bucket, sha256, bytes, content_type,
-            version_group_id, command_id, status)
-         VALUES ($1, $2, $3, 'synthetic-resumes', $4, 100, 'application/pdf', $5, $6, 'queued')`,
+            version_group_id, object_version, command_id, status)
+         VALUES ($1, $2, $3, 'synthetic-resumes', $4, 100, 'application/pdf', $5, 'synthetic-version', $6, 'queued')`,
         [uploadId, ownerId, key, 'a'.repeat(64), randomUUID(), commandId],
       );
       await database.pool.query(

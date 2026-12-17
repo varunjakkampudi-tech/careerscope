@@ -10231,7 +10231,7 @@
       "observations": "PostgreSQL integration test: legacy row encrypted and cleared, rejected row untouched, re-run no-op. Runs in CI integration suite.",
       "evidence": "Authored and read in full 2026-12-18; unit tests run locally where applicable.",
       "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
-      "sha256": "6c61044d80ffe92566a4bb36ce17988037ab19916ed92f597f5fc2db648f78d3"
+      "sha256": "50da4f26bf0f4c5773cc5af3a69b6f70b6405670c26fb391a6d589e8c80a45da"
     },
     {
       "path": "scripts/jobs/backfill-parsed-text-encryption.test.ts",
