@@ -62,6 +62,30 @@ separate from the percentage.
 | 21    | Release automation and versioning                    | 1/14     | 11      | 2     | 0           |
 | 22    | Final 100% completion audit and handoff              | 0/15     | 14      | 1     | 0           |
 
+## Stage 1–4 promotion evidence (prepared 2026-12-18)
+
+Implementation for the 14 unverified Stage 1–4 items has landed on `develop`;
+no item is promoted until exact-head CI (Quality gates + Services,
+integration and browser suites) is green on the promotion revision and the
+human gates below close. Promotion order once CI is green:
+
+| Items                              | Evidence ready                                                                             | Still needed before promotion                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| 2.06, 2.10                         | Localized auth errors + te/hi fixes, unit/integration tests                                | Native Telugu/Hindi review                                               |
+| 2.11, 2.12                         | Unauthorized-access tests, localized errors                                                | Owner acceptance (2.12 also native review)                               |
+| 3.14, 3.15                         | Claimed-unverified verification model (no KYC), private-only visibility                    | Owner acceptance                                                         |
+| 4.02                               | Parsed-text encryption + legacy backfill job with unit/integration tests                   | Deploy-time backfill run, host-volume encryption proof, owner acceptance |
+| 4.03, 4.04, 4.06, 4.08, 4.11, 4.12 | Malformed fixtures, DOCX text preview, per-field corrections, diagnostics, recompute tests | Exact-head CI + owner acceptance of Stage 4                              |
+| 2.05                               | Registration gate implemented and disabled by default                                      | Counsel-approved legal text + public HTTPS URLs (B-03)                   |
+
+CI failure on `e198bb7` (run #1111, both jobs fast-failed) root causes found
+and fixed 2026-12-18: `LICENSE`/`CODEOWNERS` had no `eol` attribute so
+`eol:check` failed the Quality job, and the Next.js 16.5.3 dependency update
+de-hoisted `next` into `apps/web/node_modules` while the web build script,
+CI start step, compose files and runtime image still assumed the repository
+root copy. Fixes resolve `next` from the web workspace everywhere; gates were
+not weakened.
+
 ## Rules that never bend
 
 - Registration stays disabled until counsel-approved legal text and public

@@ -151,6 +151,27 @@ serves while the stack is down. `/api/health` stays reachable throughout.
 
 ---
 
+## One-time follow-up required for the Stage 4 parsed-text encryption release
+
+Legacy `resume_results` rows hold extracted text in plaintext
+(`parsed -> 'text'`, `parsed_text_encrypted` null). After migrations, with
+the production storage key present, re-encrypt them in place:
+
+```bash
+ssh -i <DEPLOY_KEY> <DEPLOY_USER>@<DEPLOY_HOST> "
+  cd /opt/careerscope/infra &&
+  docker exec careerscope-api-1 node --import tsx /app/scripts/jobs/backfill-parsed-text-encryption.ts
+"
+```
+
+The job (`npm run db:backfill-parsed-text` locally) is idempotent and
+batched: it encrypts each legacy row with the storage master key, verifies
+the envelope decrypts back to the exact original, then clears `parsed.text`
+in the same guarded update. It refuses to run without configured resume
+storage, logs counts only, and is safe to re-run after an interruption.
+Remove this section once the step has been exercised against production and
+a re-run reports zero rows scanned.
+
 ## One-time follow-up required for the CS-28 release
 
 CS-28 ("two different openings can be merged into one") changed how a job

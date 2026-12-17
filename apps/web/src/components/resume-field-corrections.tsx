@@ -1,5 +1,7 @@
 'use client';
 
+import '../lib/zod-config';
+
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import {

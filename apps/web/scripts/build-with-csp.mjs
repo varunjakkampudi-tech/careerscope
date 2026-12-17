@@ -1,10 +1,18 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 
 const root = process.cwd();
-const nextEntry = join(root, '..', '..', 'node_modules', 'next', 'dist', 'bin', 'next');
+// Resolve next from this workspace: npm may install it under
+// apps/web/node_modules instead of hoisting it to the repository root.
+const nextEntry = join(
+  dirname(createRequire(join(root, 'package.json')).resolve('next/package.json')),
+  'dist',
+  'bin',
+  'next',
+);
 
 function runBuild(env) {
   const result = spawnSync(process.execPath, [nextEntry, 'build'], {

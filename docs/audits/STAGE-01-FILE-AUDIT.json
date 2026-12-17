@@ -65,10 +65,10 @@
           "remediation": "Replaced the cross-project example with a repository-independent explanation of why parsed text files use LF."
         }
       ],
-      "observations": "Declares base64 fixture text LF using the checker-supported extension pattern; no other policy changes.",
+      "observations": "Declares base64 fixture text LF using the checker-supported extension pattern; no other policy changes. | 2026-12-18: Added LICENSE and CODEOWNERS eol=lf attributes; eol:check passes (570 declared, 6 binary).",
       "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
-      "reviewer": "Dot (independent PDF preview audit)",
-      "sha256": "e3eb8b4c9da49301e52dcb9fedb028a9431c11c631b39788bec69b2f710ce277",
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "449ca0f6c90de68dfadfcc0f4a0851a27b7477b8ab5f1cf589309d3879b793d7",
       "history": [
         {
           "observations": "Read the complete file (73 lines) after correction. Declares LF for shell, source, documentation, configuration, SQL, SVG, text, and Go module files; also marks the test environment fragment. Removed rationale that cited files and helper scripts absent from this repository. The line-ending checker derives its enforced patterns from this file. No remaining finding.",
@@ -165,10 +165,10 @@
           "remediation": "Browser expression changed to all for every non-manual event; regression test check-browser-coverage.test.mjs (3 pass); docs/operations/CI-CD.md updated."
         }
       ],
-      "observations": "Develop trigger/target-branch change reviewed 2026-12-17; audit gate unchanged.",
+      "observations": "Develop trigger/target-branch change reviewed 2026-12-17; audit gate unchanged. | 2026-12-18: Web start step resolves next from apps/web/node_modules after Next 16.5.3 de-hoisting.",
       "evidence": "Official immutable actions/setup-node v7.2.0 release and exact upstream comparison; local workflow policy checks verified, exact hosted CI pending.",
-      "reviewer": "Muse coordinator (2026-12-17 batch review)",
-      "sha256": "2b740fa4eb1dfddda96efff795b1b046f3c80a23c3f987b1e08f7462c582bdbf",
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "c62b4bcc04cd6e0a91292805c7b16fcdf3edac8fadfc4d31e7f51130ccaf8700",
       "history": [
         {
           "path": ".github/workflows/ci.yml",
@@ -603,7 +603,7 @@
       "sha256": "8fd211ae7f74eb5ff36e9b0f214f10a2be4bc45edd7e4c095eb3a874c9b43393",
       "history": [
         {
-          "observations": "A synthetic collision on fingerprint across owners is isolated, and the current owner\u2019s dates round-trip through the search route.",
+          "observations": "A synthetic collision on fingerprint across owners is isolated, and the current owner’s dates round-trip through the search route.",
           "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
           "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
           "sha256": "fdb57b1cec677f60c8d3d4af2c7b76a470f90d205b70268f3ced486f9964eb74"
@@ -712,7 +712,7 @@
         },
         {
           "observations": [
-            "The search-list OpenAPI response matches the route\u2019s nullable outcome field and shares the detail-route outcome shape."
+            "The search-list OpenAPI response matches the route’s nullable outcome field and shares the detail-route outcome shape."
           ],
           "evidence": [
             "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
@@ -866,7 +866,7 @@
         },
         {
           "observations": "Restored the full append-only item 4.10 API deletion review sequence from current dev into the synchronized audit manifest; preserved all four original records and their evidence/hash references.\nDec 7 resume deletion concurrency evidence: Observed the second of two synthetic owner deletion requests waiting on PostgreSQL, asserted metadata remained until storage completion, and verified one exact-version removal and two non-enumerating 204 responses. Another owner remains untouched.",
-          "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merge f11c50714f1840f43263010257e617b0294ce733.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 r\u00e9sum\u00e9 API integration tests. Hosted current-head gates required.",
+          "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merge f11c50714f1840f43263010257e617b0294ce733.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
           "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
           "sha256": "f7cd0dc35b1f11a1756c043ed7537132f7fd90099efbcdd0b3fe371266ced1ac"
         },
@@ -1067,10 +1067,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete 62-line build wrapper. Discovery build extracts hashes from generated HTML; enforcement passes rebuild with a union of hashes, verify convergence, and fail after four passes or when no hashes are found. The root build and Dockerfile invoke the web workspace build script.",
+      "observations": "Read the complete 62-line build wrapper. Discovery build extracts hashes from generated HTML; enforcement passes rebuild with a union of hashes, verify convergence, and fail after four passes or when no hashes are found. The root build and Dockerfile invoke the web workspace build script. | 2026-12-18: Resolves next entry via createRequire from the web workspace instead of assuming root hoisting.",
       "evidence": "Compared current source and documentation on codex/stage01-item-101-audit.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "f82ff3d8d9954a019008486984850671c87a2092d43e6719a6fc5ef2076a3e00"
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "d0bfd1261a1a500accaf13044a6cd3f16d1e2e4f895d40e982175f682ce9c445"
     },
     {
       "path": "apps/web/src/app/(app)/applications/page.tsx",
@@ -1869,10 +1869,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/resume-field-corrections.tsx",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/resume-field-corrections.tsx | 2026-12-18: Imports zod-config before @careerscope/shared (CSP zod probe guard).",
       "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "46d0d538194bc09a869d6b94e849760662a4c6c0f6035c45901f5db430de398d"
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "18d652eee96efb181843a5dd87f9413c0a922bc948fe86361bb97ef483669870"
     },
     {
       "path": "apps/web/src/components/resume-panel.module.css",
@@ -1901,7 +1901,7 @@
         {
           "observations": "Responsive native field choices use border-box on fieldset padding and wrap the legend to prevent 360px overflow without suppressing overflow.",
           "evidence": "Exact hosted run 48267428625 failed the responsive assertion at 360px. Isolated Windows Chromium reproduced content-box overflow. The existing hosted responsive assertion is retained.",
-          "reviewer": "Dot (CareerScope per-field r\u00e9sum\u00e9 proposal audit)",
+          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
           "sha256": "6de25b662144c4c0a7627d071ee704a1c0b3c24fe609e2d37618676ee9c7da0a"
         },
         {
@@ -1919,10 +1919,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/resume-panel.tsx",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/resume-panel.tsx | 2026-12-18: Imports zod-config before @careerscope/shared (CSP zod probe guard).",
       "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "e64e75cd69a9d2969825734203f2cada9ab1b977613a8416ce4ee1c0eea7ec96",
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "0d54967ef80b47748b0574e35fe2841725fba2018da1b348032c201b58d7f443",
       "history": [
         {
           "observations": "A transient resume-list polling server failure retains the same owner-scoped list and upload input alongside Retry. Initial failures and 4xx still hide the list; unmounting the native input clears its corresponding upload intent.",
@@ -1933,7 +1933,7 @@
         {
           "observations": "A nonempty role filter clears the active resume when that version will be hidden. Matching and All filters preserve the active version.",
           "evidence": "Local Chromium at 320px and 1280px uses the actual ProfileEditor and ResumePanel with synthetic owner-scoped cache data. Baseline leaves the hidden version's download visible; corrected flow clears it, retains filter focus and preserves dirty profile and correction fields. Hosted browser tests remain separate.",
-          "reviewer": "Dot (CareerScope filtered r\u00e9sum\u00e9 review self-review)",
+          "reviewer": "Dot (CareerScope filtered résumé review self-review)",
           "sha256": "c0686a41f838efe86e9b0641eef292efdf70a621ba20bb350d4729c96d9c1b34"
         },
         {
@@ -1993,7 +1993,7 @@
         {
           "observations": "Per-field source review copies only selected values to the existing editable profile draft. Saved profile and raw parsed data are not changed by opening the draft.",
           "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
-          "reviewer": "Dot (CareerScope per-field r\u00e9sum\u00e9 proposal audit)",
+          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
           "sha256": "7ca8ab85b337915946573104fc7e337fbf863b328ec4b7b2af34f42fd06a497e"
         },
         {
@@ -2342,13 +2342,14 @@
       "concerns": [],
       "findings": [],
       "observations": [
-        "A focused list/detail test covers pending permission with absent/null timing and rejects numeric zero. The ordinary-outcome test separately verifies negative, fractional and over-limit timing is rejected."
+        "A focused list/detail test covers pending permission with absent/null timing and rejects numeric zero. The ordinary-outcome test separately verifies negative, fractional and over-limit timing is rejected.",
+        "2026-12-18: Resume detail fixture includes corrections: [] from the Stage 4 corrections contract."
       ],
       "evidence": [
         "Focused local contract review and 17 passing parser/client tests; the new regression fails without the web refinement. Hosted checks and rollout are separate."
       ],
-      "reviewer": "Dot (CareerScope timing contract parity scoped review)",
-      "sha256": "3d9da93c8ff60a361aefe74fd70746937a0b18dd8381bfe46eec56547bb27b5c",
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "5b012568c72c1971d2c8ffc108261a145e1dcafded41c8c3500a4046c39c5761",
       "history": [
         {
           "observations": "Read the complete API client test suite. It exercises supported and malformed conflicts, safe fixed messages, retry eligibility, 404 handling, OTP outages, one-time and concurrent session refresh, unread response cancellation, schema rejection and both session branches. Fetch/window globals are restored in test cleanup.\nDec 7 recovery sign-in refresh: Mocked recovery verification 401 asserts approved invalid-code message and zero refresh/expiry handling, restoring fetch and window globals.",
@@ -2971,7 +2972,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete import-order regression test. It checks the detector\u2019s type-only handling and scans client modules for zod/shared runtime imports that precede configuration.",
+      "observations": "Read the complete import-order regression test. It checks the detector’s type-only handling and scans client modules for zod/shared runtime imports that precede configuration.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "6ce2ff57d576604df8060aea0a4657ad2f8f4a96c0bf681563c42e84eb25c791"
@@ -3230,7 +3231,7 @@
           "id": "S1-F047",
           "severity": "low",
           "status": "fixed",
-          "summary": "The API contract documented an obsolete 409 fallback message (\u201cIdempotency conflict\u201d) after the handler had been corrected.",
+          "summary": "The API contract documented an obsolete 409 fallback message (“Idempotency conflict”) after the handler had been corrected.",
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
@@ -3268,7 +3269,7 @@
               "id": "S1-F047",
               "severity": "low",
               "status": "fixed",
-              "summary": "The API contract documented an obsolete 409 fallback message (\u201cIdempotency conflict\u201d) after the handler had been corrected.",
+              "summary": "The API contract documented an obsolete 409 fallback message (“Idempotency conflict”) after the handler had been corrected.",
               "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
             }
           ],
@@ -3587,17 +3588,17 @@
         {
           "reviewer": "Codex (CareerScope Stage 05 item 5.04 evidence update)",
           "sha256": "95ea168cb67e690a6e3a26e2ab3e5e95c12cb6ea96bd59f1ae0c2cec241799d0",
-          "observations": "Updated Stage 05 gap evidence for owner items 5.02\u20135.04; merged verification for #97/#98 is recorded and Lever remains partial.",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial.",
           "evidence": "Source permission, live schema/rights evidence, and production activation are not claimed for Lever."
         },
         {
           "reviewer": "Codex (CareerScope Stage 05 item 5.04 LF hash correction)",
           "sha256": "b57f9d20a3415ecda803093274d998aae647a7ccc82ee5fbcadb01d13ba1d0ad",
-          "observations": "Updated Stage 05 gap evidence for owner items 5.02\u20135.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes.",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes.",
           "evidence": "The prior CI run rejected CRLF worktree hashes against LF Git content; SHA-256 now matches the committed file bytes."
         },
         {
-          "observations": "Updated Stage 05 gap evidence for owner items 5.02\u20135.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes. Formatted with repository Prettier settings and refreshed current content hash.",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes. Formatted with repository Prettier settings and refreshed current content hash.",
           "evidence": "Prettier 3.9.9 formatted this file; SHA-256 is calculated from the final LF bytes.",
           "reviewer": "Codex (CareerScope Stage 05 item 5.04 formatting correction)",
           "sha256": "7e04253e56e0acc656b9ed4d4653fd997413d767bbc1a511fdf7e4fe93c0495d"
@@ -3781,10 +3782,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/PRODUCTION-CHECKLIST.md",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/PRODUCTION-CHECKLIST.md | 2026-12-18: Added Stage 1-4 promotion evidence table and CI #1111 root-cause record.",
       "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "8d69bd10e93e2296312aa1870743c8ca90259a3b33163a6364239b1038ce0fbd"
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "f144a648cd88f3a07115ee2d88aefe762ca72e6c9e34b360cf841242364ecb73"
     },
     {
       "path": "docs/PROGRESS.md",
@@ -3815,7 +3816,7 @@
         {
           "observations": "Added a bounded readiness checkpoint; clearly separates owner checklist and v12 gap counts, synthetic and live validation, and included and excluded scope.",
           "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
-          "reviewer": "Dot (CareerScope Stage 4\u20136 readiness evidence review)",
+          "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
           "sha256": "b72d03beb42695c8ddb8d296173272000e7029543f87cc11ec8e0568c993a09d"
         },
         {
@@ -4415,7 +4416,7 @@
         },
         {
           "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Mapped the exact hosted recovery and matching UI flows and recorded the bounded local skill suite.\nDec 7 partial market-sighting verification: Recorded the mixed-source settlement, rollback and replay engineering evidence without moving owner acceptance.\nDec 7 provider URL validation refresh: Documented URL shape and validated fallback coverage separately from reachability or owner acceptance.\nDec 7 resume deletion concurrency evidence: Recorded bounded concurrency and retention behavior; storage-provider and transaction-commit outages remain outside this fixture.",
-          "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 r\u00e9sum\u00e9 API integration tests. Hosted current-head gates required.",
+          "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
           "reviewer": "Dot (CareerScope experience evidence refresh)",
           "sha256": "bf4a885cbe3ac43cc9f1b55a5d0dea1cd53bc59c839b9130c879eaddfe29abfc"
         },
@@ -4878,13 +4879,13 @@
       "path": "docs/operations/DEPLOYMENT.md",
       "category": "documentation",
       "reviewMethod": "scope-classification",
-      "state": "not-applicable-source",
+      "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Linked the production release evidence index. The existing excluded-scope classification and operator-only deployment procedure remain unchanged.",
+      "observations": "Linked the production release evidence index. The existing excluded-scope classification and operator-only deployment procedure remain unchanged. | 2026-12-18: Added one-time legacy parsed-text backfill deploy step.",
       "evidence": "Repository documentation cross-check and scope preservation; no host activity.",
-      "reviewer": "Dot (CareerScope release evidence checklist audit)",
-      "sha256": "c44bcee176384cdf3d6ed0b71344abefa563918bfe475804722bc514c157b71e",
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "34f84aefff4ee4828ae5fc1d011c6442b166f0ade13d776459cde4ac89f1fd31",
       "history": [
         {
           "observations": "The runbook documents the replay date invariant and remaining ordering limitation.",
@@ -5123,15 +5124,15 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json | 2026-12-18: Item 4.02 evidence/tests/gap updated for the built backfill job; status stays partial.",
       "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "8821f3c01518b8c30c5d0e9609566881f8c1833ad8a765517ed93be6a78b1d2f",
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "b494d53993130eea335330a918981f035c0113d1973f9b375cdfd57333fc2c45",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
           "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
-          "reviewer": "Dot (CareerScope Stage 4\u20136 readiness evidence review)",
+          "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
           "sha256": "5857d61d232d9266332bc55c18b2780c8e4c16a8798a8151127ea26b91a8e6e1"
         },
         {
@@ -5839,10 +5840,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (about 130 lines). Base images are digest pinned; the Caddy proxy is rebuilt from committed, pinned Go modules with -mod=readonly; the proxy and runtime stages run as uid 1000 and node; no apt or apk upgrade runs at build time; production dependencies are pruned before the runtime copy; no secret is copied into an image. No finding.",
+      "observations": "Read in full (about 130 lines). Base images are digest pinned; the Caddy proxy is rebuilt from committed, pinned Go modules with -mod=readonly; the proxy and runtime stages run as uid 1000 and node; no apt or apk upgrade runs at build time; production dependencies are pruned before the runtime copy; no secret is copied into an image. No finding. | 2026-12-18: Copies apps/web/node_modules into runtime (next de-hoisted) and the parsed-text backfill script.",
       "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "7f94fa6980d143700b6c502728458d744b39a6e4af48870ab1c24fdad3f43e0c"
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "a90283ce6cce5a3ca86b59afa10873da5d9276af5e9208f41391776196fbc5f3"
     },
     {
       "path": "infra/docker/Dockerfile.dockerignore",
@@ -5899,10 +5900,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed complete local acceptance Compose file. Requires synthetic image/password variables, binds the sole published port to loopback, isolates services in the network-anchor namespace, uses read-only/cap-drop/no-new-privileges defaults, private service binds, health checks, resource limits, and dedicated temporary/persistent test volumes. Test access is explicitly local; no provider credentials or production values are included.",
+      "observations": "Reviewed complete local acceptance Compose file. Requires synthetic image/password variables, binds the sole published port to loopback, isolates services in the network-anchor namespace, uses read-only/cap-drop/no-new-privileges defaults, private service binds, health checks, resource limits, and dedicated temporary/persistent test volumes. Test access is explicitly local; no provider credentials or production values are included. | 2026-12-18: Web command points at /app/apps/web/node_modules/next.",
       "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "a89a3f6be8423e957f9812ef26f598ae5478f3ea81f24113be78f388d754a530"
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "10bbd1e7814049701d04f130d158dba81fe74d885c5c49419ab5b684bb1899f6"
     },
     {
       "path": "infra/docker/compose.canonical.yml",
@@ -5931,10 +5932,10 @@
           "remediation": "File secret database-password, written by infra/host/render-database-password.sh; infra/checks/check-production-config.mjs asserts the new topology."
         }
       ],
-      "observations": "Read in full (323 lines). Checked: every application service runs read-only with dropped capabilities, no-new-privileges, pids and memory limits, and a non-root user; all services share a network namespace that only the anchor publishes, with loopback binding; images must be explicit required values; the web service receives no database, key or Redis secret; Redis passwords are file secrets. Defect S1-F016 (medium): DATABASE_URL and POSTGRES_PASSWORD carried the database password as container environment values. Fixed: DATABASE_PASSWORD_FILE and POSTGRES_PASSWORD_FILE from the database-password file secret, mounted only by the six services that need it.",
+      "observations": "Read in full (323 lines). Checked: every application service runs read-only with dropped capabilities, no-new-privileges, pids and memory limits, and a non-root user; all services share a network namespace that only the anchor publishes, with loopback binding; images must be explicit required values; the web service receives no database, key or Redis secret; Redis passwords are file secrets. Defect S1-F016 (medium): DATABASE_URL and POSTGRES_PASSWORD carried the database password as container environment values. Fixed: DATABASE_PASSWORD_FILE and POSTGRES_PASSWORD_FILE from the database-password file secret, mounted only by the six services that need it. | 2026-12-18: Web command points at /app/apps/web/node_modules/next.",
       "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "aacf2cdeab7d0972374a83c244e0bdfe146d819593551f10686285650d662775"
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "6d0fbe42e582b8c670f68a28846614a044c46b456c93265f0a1aae960dd55984"
     },
     {
       "path": "infra/host/apply-migrations.sh",
@@ -6689,10 +6690,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: package.json",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: package.json | 2026-12-18: Wired db:backfill-parsed-text and backfill unit/integration tests into suites.",
       "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "1ec2a1609e9ecb4c9f1ca88ec9a76056ef4f565534d13feadd908d40a2aa2b34",
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "37dfb84ce0667cbe8b34414736e5aa46d67504a1cf44d1b0767ac2b97b16851e",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -7927,7 +7928,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. RFC 4226 HOTP and RFC 6238 step matching use constant-time comparison per candidate and a \u00b11 drift window. Base32 encode and decode are bounded for the 20-byte secret. AES-256-GCM uses a fresh 12-byte nonce per encryption, stores the 16-byte tag, and derives its key with HKDF from the master secret under a fixed info string. Decryption throws on tag mismatch, which is the intended failure. No finding.",
+      "observations": "Read in full. RFC 4226 HOTP and RFC 6238 step matching use constant-time comparison per candidate and a ±1 drift window. Base32 encode and decode are bounded for the 20-byte secret. AES-256-GCM uses a fresh 12-byte nonce per encryption, stores the 16-byte tag, and derives its key with HKDF from the master secret under a fixed info string. Decryption throws on tag mismatch, which is the intended failure. No finding.",
       "evidence": "Stage 01 file audit session, read on the working tree at the hash above.",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "c0aaecc1d5e0ab319fb64a447da18baabd8a13d6182fe7e5245e224d2a5c4633"
@@ -8219,7 +8220,7 @@
       "sha256": "339f35dda9bc67a5b344b5a3e49bd5156efc1035fe85fd7493705cc59577324d",
       "history": [
         {
-          "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+          "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
           "evidence": "",
           "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
           "sha256": "20e0bcaacbbd56978a9de684bd4282e6ad10d8befafb0b7c758712fbc32ac15b"
@@ -8275,7 +8276,7 @@
       "sha256": "bc1e8c7983d3e9402aa93f1526278593ad69cb72b66ffec223477de18d5902f7",
       "history": [
         {
-          "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+          "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
           "evidence": "",
           "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
           "sha256": "bc1e8c7983d3e9402aa93f1526278593ad69cb72b66ffec223477de18d5902f7"
@@ -8289,7 +8290,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "3ffb39a17ae1d98e0f66f33f23e7055048e555cb0bb54e8bc91845385a1263fe"
@@ -8301,7 +8302,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "5d11faddf4d9311b614544ba160a1f1fd0526f94008f6bd81d50009673629017"
@@ -8313,7 +8314,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "3bb894810fcc04d0b9ed394b8d901fe87bdff9e11dd29629d11c9aab82968c83"
@@ -8325,7 +8326,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "e56a5615ab0dfe65a8ceb5e91e24bd5157ae6e6bd1766d47c903c53441ab831c"
@@ -9835,10 +9836,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Written in this change and read in full. Three tests read the workflow text and assert the all-engine expression, that the acceptance step runs on pushes to dev and main, and that the install step installs all engines for the same events. Wired into test:unit.",
+      "observations": "Written in this change and read in full. Three tests read the workflow text and assert the all-engine expression, that the acceptance step runs on pushes to dev and main, and that the install step installs all engines for the same events. Wired into test:unit. | 2026-12-18: Browser acceptance assertions cover develop in addition to main and legacy dev.",
       "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "8c1f8279e3bdc6a836c514e34cab2b006cc92edbf255ee2f0dc021c9276950d4"
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "196fb42df057430e2fd7e9ccb770e83ebab7d1a4ff1054673cd99732e2e91992"
     },
     {
       "path": "scripts/ci/check-deploy-gate.mjs",
@@ -9859,10 +9860,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed complete CI deployment guard tests: temp-only fixtures are cleaned in finally; checks reject secret use, write permissions, mutable actions, CI deploy invocation, and production environment selection. No finding.",
+      "observations": "Reviewed complete CI deployment guard tests: temp-only fixtures are cleaned in finally; checks reject secret use, write permissions, mutable actions, CI deploy invocation, and production environment selection. No finding. | 2026-12-18: Trigger branches updated to main+develop with legacy dev documented until deletion; services-if assertions strengthened.",
       "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "2a6dcf85b264dfb67496f7c0f4cc83fe62bde5f08b5f99e75a511ec416f69cf6"
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "a8cffb28f10c74f02a7c839708a013e89f9e0785024e2538a81522c97361e405"
     },
     {
       "path": "scripts/ci/check-file-audit.mjs",
@@ -10219,6 +10220,42 @@
           "sha256": "0055566b1f259753f653dbff56ca4190c785b257bb657a033b5b4642dc1e867b"
         }
       ]
+    },
+    {
+      "path": "scripts/jobs/backfill-parsed-text-encryption.integration.test.ts",
+      "category": "tooling-and-tests",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "PostgreSQL integration test: legacy row encrypted and cleared, rejected row untouched, re-run no-op. Runs in CI integration suite.",
+      "evidence": "Authored and read in full 2026-12-18; unit tests run locally where applicable.",
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "6c61044d80ffe92566a4bb36ce17988037ab19916ed92f597f5fc2db648f78d3"
+    },
+    {
+      "path": "scripts/jobs/backfill-parsed-text-encryption.test.ts",
+      "category": "tooling-and-tests",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Unit tests with fake pool: batches, changed-row skip, idempotent no-op, batch-size validation. 4/4 pass locally.",
+      "evidence": "Authored and read in full 2026-12-18; unit tests run locally where applicable.",
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "c2215da29675c93c89e6cf826d623b6c5f730d0d6b97a387bcc7ce1a7a5c9dae"
+    },
+    {
+      "path": "scripts/jobs/backfill-parsed-text-encryption.ts",
+      "category": "tooling-and-tests",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New legacy parsed-text re-encryption job: batched, idempotent, fail-closed, round-trip verified, counts-only logging.",
+      "evidence": "Authored and read in full 2026-12-18; unit tests run locally where applicable.",
+      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+      "sha256": "dc5014e9eb60b1e6653b004a5ba4a4828d18505068670512294c3ad7f3f4804d"
     },
     {
       "path": "scripts/jobs/check-lead-liveness.integration.test.ts",
@@ -10754,7 +10791,7 @@
         {
           "observations": "The synthetic browser review selects parsed skills while skipping a distinct parsed email, checks disabled state with no selection, and checks a different resume resets choices.",
           "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
-          "reviewer": "Dot (CareerScope per-field r\u00e9sum\u00e9 proposal audit)",
+          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
           "sha256": "ae018f307f7238d51f289b3b81abe0b8dde694a4edd75e1f7ad126731315f2b4"
         },
         {

@@ -298,14 +298,16 @@ test('the root CI service topology is disposable, loopback-only and recovery-com
   assert.match(workflow, /Stop production frontend test server\s+if: always\(\)/);
 });
 
-test('dev and main pushes and pull requests run the read-only service-backed CI checks', () => {
+// Repository standard is main + develop. The legacy dev branch stays in the
+// trigger list only until it is deleted; then remove it here and in ci.yml.
+test('main, develop and legacy dev pushes and pull requests run the read-only service-backed CI checks', () => {
   const workflow = readFileSync(resolve('.github/workflows/ci.yml'), 'utf8');
   const document = parseDocument(workflow);
   assert.equal(document.errors.length, 0, document.errors.map((error) => error.message).join('\n'));
   const parsed = document.toJS();
 
-  assert.deepEqual(parsed.on.push.branches, ['main', 'dev']);
-  assert.deepEqual(parsed.on.pull_request.branches, ['main', 'dev']);
+  assert.deepEqual(parsed.on.push.branches, ['main', 'dev', 'develop']);
+  assert.deepEqual(parsed.on.pull_request.branches, ['main', 'dev', 'develop']);
   assert.deepEqual(parsed.on.pull_request.types, [
     'opened',
     'synchronize',
@@ -314,6 +316,8 @@ test('dev and main pushes and pull requests run the read-only service-backed CI 
   ]);
   assert.match(parsed.jobs.services.if, /github\.event_name == 'pull_request'/);
   assert.match(parsed.jobs.services.if, /refs\/heads\/dev/);
+  assert.match(parsed.jobs.services.if, /refs\/heads\/develop/);
+  assert.match(parsed.jobs.services.if, /refs\/heads\/main/);
   for (const stepName of [
     'Start production frontend for browser acceptance',
     'Install selected Playwright browser and system dependencies',

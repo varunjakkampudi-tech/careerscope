@@ -897,20 +897,23 @@
         "packages/core/src/resumes.ts",
         "migrations/0008_resume_corrections_and_parsed_text_encryption.sql",
         "infra/checks/check-volume-encryption.sh",
-        "docs/operations/DEPLOYMENT.md"
+        "docs/operations/DEPLOYMENT.md",
+        "scripts/jobs/backfill-parsed-text-encryption.ts"
       ],
       "tests": [
         "packages/core/src/file-storage.test.ts",
         "tests/integration/database.integration.test.ts",
         "packages/core/src/parsed-content-crypto.test.ts",
-        "packages/core/src/resumes.integration.test.ts"
+        "packages/core/src/resumes.integration.test.ts",
+        "scripts/jobs/backfill-parsed-text-encryption.test.ts",
+        "scripts/jobs/backfill-parsed-text-encryption.integration.test.ts"
       ],
       "externalEvidence": [
         "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push.",
         "PR #80 exact head 9ebc65368bbd6acd13411d5cffe67153be3f08c7 passed Quality gates, Services/integration/browser and Production image build (run 43014116720); it merged as 991a105cc33bc629176ce5675efee77b31f10ffe.",
         "Post-merge run 43033261565 on 991a105cc33bc629176ce5675efee77b31f10ffe was cancelled: Quality gates passed, Services/integration/browser was cancelled, and Production image build was skipped."
       ],
-      "gap": "Stage 4 closeout bundle: new parsed rows encrypt extracted text at rest (CSP1 AES-256-GCM envelope in resume_results.parsed_text_encrypted, HKDF-separated from the file-storage key, AAD-bound to owner+upload; parsed.text stored empty; legacy plaintext rows stay readable). Cipher unit tests passed locally (round-trip, wrong owner/upload/key, tamper). Remaining gates: (1) database integration assertions for encrypted settle/read and corrections were added but not run locally (no PostgreSQL in this environment) - run test:integration in CI; (2) legacy plaintext rows need a backfill re-encryption job run with the storage key present (not built); derived fields/corrections are not field-encrypted; (3) host-volume encryption is a deploy-time gate (infra/checks/check-volume-encryption.sh, documented in DEPLOYMENT.md) and no production host exists, so it has never passed; (4) exact-head CI on the bundle commit. Item stays partial until all four close.",
+      "gap": "Stage 4 closeout bundle: new parsed rows encrypt extracted text at rest (CSP1 AES-256-GCM envelope in resume_results.parsed_text_encrypted, HKDF-separated from the file-storage key, AAD-bound to owner+upload; parsed.text stored empty; legacy plaintext rows stay readable). Cipher unit tests passed locally (round-trip, wrong owner/upload/key, tamper). Remaining gates: (1) database integration assertions for encrypted settle/read and corrections were added but not run locally (no PostgreSQL in this environment) - run test:integration in CI; (2) legacy plaintext backfill job is now built (scripts/jobs/backfill-parsed-text-encryption.ts, batched/idempotent/fail-closed, unit tests pass locally, PostgreSQL integration test wired into test:integration) but must be run once at deploy with the production storage key and a re-run must scan zero rows; derived fields/corrections are not field-encrypted; (3) host-volume encryption is a deploy-time gate (infra/checks/check-volume-encryption.sh, documented in DEPLOYMENT.md) and no production host exists, so it has never passed; (4) exact-head CI on the bundle commit. Item stays partial until all four close.",
       "scopeDisposition": "in-scope"
     },
     {

@@ -74,3 +74,7 @@ Caddyfile.* text eol=lf
 
 # Text-encoded synthetic résumé fixture for browser verification.
 *.base64 text eol=lf
+
+# Extensionless governance files added with the premium repo layer.
+LICENSE text eol=lf
+CODEOWNERS text eol=lf

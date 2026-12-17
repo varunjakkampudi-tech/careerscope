@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-// Stage 01 (S1-F015): every push to dev or main runs browser acceptance on Chromium, Firefox and WebKit.
+// Stage 01 (S1-F015): every push to main or develop (and legacy dev until it is
+// deleted) runs browser acceptance on Chromium, Firefox and WebKit.
 // These checks read the workflow text, so a later edit that narrows a push back to Chromium fails the gate.
 const workflow = readFileSync(
   fileURLToPath(new URL('../../.github/workflows/ci.yml', import.meta.url)),
@@ -17,13 +18,14 @@ test('the browser engine for non-manual runs, including every push, is all three
   );
 });
 
-test('the browser acceptance step runs on pushes to dev and main', () => {
+test('the browser acceptance step runs on pushes to main, develop and legacy dev', () => {
   const step = workflow.slice(
     workflow.indexOf('name: Run browser, axe accessibility'),
     workflow.indexOf('run: npm run test:ui'),
   );
   assert.match(step, /github\.ref == 'refs\/heads\/dev'/);
   assert.match(step, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(step, /github\.ref == 'refs\/heads\/develop'/);
 });
 
 test('the Playwright install step installs all engines for the same events', () => {
