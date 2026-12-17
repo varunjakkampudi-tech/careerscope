@@ -188,7 +188,7 @@ services:
     command:
       [
         'node',
-        '/app/apps/web/node_modules/next/dist/bin/next',
+        '/app/node_modules/next/dist/bin/next',
         'start',
         '--hostname',
         '127.0.0.1',

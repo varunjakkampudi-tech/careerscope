@@ -70,8 +70,6 @@ COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY --from=build /app/apps/workers/search/package.json ./apps/workers/search/package.json
 COPY --from=build /app/apps/workers/search/dist ./apps/workers/search/dist
 COPY --from=build /app/apps/web/package.json ./apps/web/package.json
-# next is installed under the web workspace, not hoisted to /app/node_modules.
-COPY --from=build /app/apps/web/node_modules ./apps/web/node_modules
 COPY --from=build /app/apps/web/next.config.ts ./apps/web/next.config.ts
 COPY --from=build /app/apps/web/.next ./apps/web/.next
 COPY --from=build /app/migrations ./migrations

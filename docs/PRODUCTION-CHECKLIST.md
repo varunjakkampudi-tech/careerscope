@@ -83,8 +83,10 @@ and fixed 2026-12-18: `LICENSE`/`CODEOWNERS` had no `eol` attribute so
 `eol:check` failed the Quality job, and the Next.js 16.5.3 dependency update
 de-hoisted `next` into `apps/web/node_modules` while the web build script,
 CI start step, compose files and runtime image still assumed the repository
-root copy. Fixes resolve `next` from the web workspace everywhere; gates were
-not weakened.
+root copy. Fixes: the web build script resolves `next` from the web workspace, and
+`next` is also declared at the root (same exact version) so npm hoists one
+copy to the repository root that CI, compose and the runtime image invoke;
+gates were not weakened.
 
 ## Rules that never bend
 

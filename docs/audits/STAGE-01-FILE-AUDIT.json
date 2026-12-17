@@ -3785,7 +3785,7 @@
       "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/PRODUCTION-CHECKLIST.md | 2026-12-18: Added Stage 1-4 promotion evidence table and CI #1111 root-cause record.",
       "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
       "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
-      "sha256": "f144a648cd88f3a07115ee2d88aefe762ca72e6c9e34b360cf841242364ecb73"
+      "sha256": "c9df535eecd3e541c0495ad1f9f283c9a6208a34a047fcb76707be7072678dc4"
     },
     {
       "path": "docs/PROGRESS.md",
@@ -5843,7 +5843,7 @@
       "observations": "Read in full (about 130 lines). Base images are digest pinned; the Caddy proxy is rebuilt from committed, pinned Go modules with -mod=readonly; the proxy and runtime stages run as uid 1000 and node; no apt or apk upgrade runs at build time; production dependencies are pruned before the runtime copy; no secret is copied into an image. No finding. | 2026-12-18: Copies apps/web/node_modules into runtime (next de-hoisted) and the parsed-text backfill script.",
       "evidence": "",
       "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
-      "sha256": "a90283ce6cce5a3ca86b59afa10873da5d9276af5e9208f41391776196fbc5f3"
+      "sha256": "f68d09cf2fca46482495e30721f7a1dec4bf6a4b51b6f115341e322a1c1157a7"
     },
     {
       "path": "infra/docker/Dockerfile.dockerignore",
@@ -5903,7 +5903,7 @@
       "observations": "Reviewed complete local acceptance Compose file. Requires synthetic image/password variables, binds the sole published port to loopback, isolates services in the network-anchor namespace, uses read-only/cap-drop/no-new-privileges defaults, private service binds, health checks, resource limits, and dedicated temporary/persistent test volumes. Test access is explicitly local; no provider credentials or production values are included. | 2026-12-18: Web command points at /app/apps/web/node_modules/next.",
       "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
-      "sha256": "10bbd1e7814049701d04f130d158dba81fe74d885c5c49419ab5b684bb1899f6"
+      "sha256": "a89a3f6be8423e957f9812ef26f598ae5478f3ea81f24113be78f388d754a530"
     },
     {
       "path": "infra/docker/compose.canonical.yml",
@@ -5935,7 +5935,7 @@
       "observations": "Read in full (323 lines). Checked: every application service runs read-only with dropped capabilities, no-new-privileges, pids and memory limits, and a non-root user; all services share a network namespace that only the anchor publishes, with loopback binding; images must be explicit required values; the web service receives no database, key or Redis secret; Redis passwords are file secrets. Defect S1-F016 (medium): DATABASE_URL and POSTGRES_PASSWORD carried the database password as container environment values. Fixed: DATABASE_PASSWORD_FILE and POSTGRES_PASSWORD_FILE from the database-password file secret, mounted only by the six services that need it. | 2026-12-18: Web command points at /app/apps/web/node_modules/next.",
       "evidence": "",
       "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
-      "sha256": "6d0fbe42e582b8c670f68a28846614a044c46b456c93265f0a1aae960dd55984"
+      "sha256": "aacf2cdeab7d0972374a83c244e0bdfe146d819593551f10686285650d662775"
     },
     {
       "path": "infra/host/apply-migrations.sh",
@@ -6693,7 +6693,7 @@
       "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: package.json | 2026-12-18: Wired db:backfill-parsed-text and backfill unit/integration tests into suites.",
       "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
       "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
-      "sha256": "37dfb84ce0667cbe8b34414736e5aa46d67504a1cf44d1b0767ac2b97b16851e",
+      "sha256": "a1eac2231f8675cbacfa01f81d011a2beab78bc23ecf82d104d77767451475a1",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
