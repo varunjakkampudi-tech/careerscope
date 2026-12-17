@@ -168,7 +168,7 @@
       "observations": "Develop trigger/target-branch change reviewed 2026-12-17; audit gate unchanged. | 2026-12-18: Web start step resolves next from apps/web/node_modules after Next 16.5.3 de-hoisting.",
       "evidence": "Official immutable actions/setup-node v7.2.0 release and exact upstream comparison; local workflow policy checks verified, exact hosted CI pending.",
       "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
-      "sha256": "c62b4bcc04cd6e0a91292805c7b16fcdf3edac8fadfc4d31e7f51130ccaf8700",
+      "sha256": "2b740fa4eb1dfddda96efff795b1b046f3c80a23c3f987b1e08f7462c582bdbf",
       "history": [
         {
           "path": ".github/workflows/ci.yml",
