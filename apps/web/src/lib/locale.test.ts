@@ -5,6 +5,7 @@ import {
   interfaceLocales,
   isInterfaceLocale,
   localizedApiErrorMessage,
+  localizedAuthErrorMessage,
   localizedText,
   localizedValue,
 } from './locale.js';
@@ -290,4 +291,97 @@ test('sign-in and one-time-code messages have parity and distinct translations a
     localizedValue('en', 'termsOfServiceWithVersion', 'v1.0'),
     'Terms of Service (v1.0)',
   );
+});
+
+test('terms acceptance label puts the verb after the document in Telugu and Hindi', () => {
+  const label = (locale: (typeof interfaceLocales)[number]) =>
+    [
+      localizedText(locale, 'acceptTermsPrefix'),
+      localizedValue(locale, 'termsOfServiceWithVersion', 'v1.0'),
+      localizedText(locale, 'acceptTermsSuffix'),
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+  assert.equal(label('en'), 'I accept the Terms of Service (v1.0)');
+  assert.equal(label('te'), 'నేను సేవా నిబంధనలు (v1.0) ను అంగీకరిస్తున్నాను');
+  assert.equal(label('hi'), 'मैं सेवा की शर्तें (v1.0) स्वीकार करता/करती हूँ');
+});
+
+test('re-acceptance copy accepts the terms and only acknowledges the privacy notice', () => {
+  assert.equal(
+    localizedText('en', 'legalAcceptCheckbox'),
+    'I have read and accept the current terms and acknowledge the privacy notice.',
+  );
+  assert.match(localizedText('te', 'legalAcceptCheckbox'), /అంగీకరిస్తున్నాను.*గుర్తిస్తున్నాను/);
+  assert.match(localizedText('hi', 'legalAcceptCheckbox'), /स्वीकार.*प्राप्ति की पुष्टि/);
+  for (const locale of interfaceLocales) {
+    assert.ok(localizedText(locale, 'legalUpdatedBody').length > 0, locale);
+    assert.ok(localizedText(locale, 'legalUpdatedTitle').length > 0, locale);
+  }
+});
+
+test('authentication errors are localized by status, never the English client message', () => {
+  // The English invalid-code text is the exact string the browser suite asserts.
+  assert.equal(
+    localizedAuthErrorMessage('en', 401),
+    'The code is invalid or expired. Request a new code and try again.',
+  );
+  assert.equal(localizedAuthErrorMessage('en', 429), localizedText('en', 'noticeRateLimited'));
+  assert.equal(
+    localizedAuthErrorMessage('en', 503),
+    localizedText('en', 'signInTemporarilyUnavailable'),
+  );
+  assert.equal(
+    localizedAuthErrorMessage('en', 404),
+    localizedText('en', 'signInTemporarilyUnavailable'),
+  );
+  assert.equal(localizedAuthErrorMessage('en', 599), localizedText('en', 'apiErrorDefault'));
+  for (const status of [400, 401, 403, 404, 429, 503]) {
+    const values = interfaceLocales.map((locale) => localizedAuthErrorMessage(locale, status));
+    assert.ok(
+      values.every((value) => value.trim().length > 0),
+      String(status),
+    );
+    assert.equal(new Set(values).size, interfaceLocales.length, String(status));
+  }
+});
+
+test('recovery and legal-acceptance messages have parity across languages', () => {
+  const keys = [
+    'recoveryVerify',
+    'recoveryBack',
+    'recoverySetupTitle',
+    'recoverySetupIntro',
+    'recoveryAddressLabel',
+    'recoveryCodeLabel',
+    'recoverySendCode',
+    'recoveryConfirm',
+    'recoveryRemove',
+    'recoveryConfigured',
+    'recoveryNotConfigured',
+    'recoveryCooldown',
+    'recoverySent',
+    'recoveryFindTitle',
+    'recoveryFindIntro',
+    'recoveryFindStart',
+    'recoverySignInButton',
+    'recoveryRequestNote',
+    'legalUpdatedTitle',
+    'legalUpdatedBody',
+    'legalTermsLink',
+    'legalPrivacyLink',
+    'legalAcceptCheckbox',
+    'legalAcceptButton',
+    'codeInvalidOrExpired',
+    'signInTemporarilyUnavailable',
+  ] as const;
+  for (const key of keys) {
+    const values = interfaceLocales.map((locale) => localizedText(locale, key));
+    assert.ok(
+      values.every((value) => value.trim().length > 0),
+      key,
+    );
+    assert.equal(new Set(values).size, interfaceLocales.length, key);
+  }
 });

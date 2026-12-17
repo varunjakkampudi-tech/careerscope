@@ -34,6 +34,41 @@ describe('extractText', () => {
     const header = bytes(0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a);
     await expect(extractText(header)).rejects.toBeInstanceOf(ResumeParseError);
   });
+
+  it('rejects a truncated PDF whose objects and cross-reference are cut off', async () => {
+    const truncated = new TextEncoder().encode(
+      '%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pa',
+    );
+    await expect(extractText(truncated)).rejects.toMatchObject({
+      name: 'ResumeParseError',
+      code: 'extraction_failed',
+    });
+  });
+
+  it('rejects wrong-magic content even when a format is declared for it', async () => {
+    const png = bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4);
+    await expect(extractText(png, 'pdf')).rejects.toBeInstanceOf(ResumeParseError);
+    await expect(extractText(png, 'docx')).rejects.toBeInstanceOf(ResumeParseError);
+    // A PDF signature over a zip body, and the reverse, must not parse either.
+    const pdfOverZip = bytes(0x25, 0x50, 0x44, 0x46, 0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0);
+    await expect(extractText(pdfOverZip)).rejects.toBeInstanceOf(ResumeParseError);
+    const zipOverPdf = bytes(0x50, 0x4b, 0x03, 0x04, 0x25, 0x50, 0x44, 0x46, 0, 0, 0, 0);
+    await expect(extractText(zipOverPdf)).rejects.toBeInstanceOf(ResumeParseError);
+  });
+
+  it('rejects a truncated DOCX archive and an empty file', async () => {
+    const truncatedZip = bytes(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x08, 0x00);
+    await expect(extractText(truncatedZip)).rejects.toMatchObject({
+      name: 'ResumeParseError',
+      code: 'extraction_failed',
+    });
+    await expect(extractText(new Uint8Array())).rejects.toMatchObject({
+      code: 'unsupported_format',
+    });
+    await expect(extractText(bytes(0x25, 0x50, 0x44))).rejects.toMatchObject({
+      code: 'unsupported_format',
+    });
+  });
 });
 
 describe('splitSections', () => {

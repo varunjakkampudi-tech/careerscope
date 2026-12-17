@@ -187,3 +187,64 @@ establish that legal content is approved merely because an operator has
 configured a version and URL. No real provider delivery, legal acceptance, or
 production behavior was exercised by local tests. Email sending to opted-in users
 is not implemented; the marketing preference is only a recorded preference.
+
+## Unauthorized access protection (owner item 2.11)
+
+The owner checklist names this item without item-level acceptance criteria.
+The criteria below are derived from the behavior the repository already
+implements and tests; they are the engineering acceptance scope for 2.11
+until the owner replaces them. Owner confirmation of this scope is still
+outstanding, so the item stays partial in the traceability inventory even
+where every criterion has a passing test.
+
+| #   | Criterion                                                                                                                                                                                                                                                                                                                               | Evidence                                                                                                                                          |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Sign-in is email-OTP only in production configuration: no password login, no OAuth, and requesting or verifying a code never creates an account.                                                                                                                                                                                        | `apps/api/src/email-otp.integration.test.ts`; retired password route refused in `apps/api/src/rate-limit.test.ts`                                 |
+| 2   | Codes are six digits, expire after five minutes, are single-use, and allow at most five verification attempts; request and verify are rate-limited.                                                                                                                                                                                     | `apps/api/src/otp-limits.test.ts`, `packages/core/src/email-otp-challenges.clock.test.ts`, `packages/core/src/otp-challenges.integration.test.ts` |
+| 3   | Enumeration prevention: known and unknown addresses get the same OTP and recovery responses; a rejected code is one generic 401; admin second-factor failure is indistinguishable from a wrong email code.                                                                                                                              | `apps/api/src/email-otp.integration.test.ts`, `apps/api/src/recovery.integration.test.ts`, `apps/api/src/admin-second-factor.integration.test.ts` |
+| 4   | Every route except health, session read, the public OTP/recovery routes, refresh and logout requires a live server-side session; anonymous, malformed-cookie and unknown/expired/revoked-token callers get the same 401 `AUTHENTICATION_REQUIRED` envelope, before any handler or (for a missing/malformed cookie) any database access. | `apps/api/src/unauthorized-access.test.ts` (representative profile, leads, resumes, notifications, market, export, account and search routes)     |
+| 5   | Mutations additionally require an exact `Origin` match (403 `Origin denied`, checked before authentication) and, once authenticated, a valid CSRF token (403 `CSRF check failed`).                                                                                                                                                      | `apps/api/src/unauthorized-access.test.ts`                                                                                                        |
+| 6   | Owner identity comes only from the server session, never from request input; another account's session id is indistinguishable from an unknown id (404).                                                                                                                                                                                | `apps/api/src/session-lookup.test.ts`                                                                                                             |
+| 7   | Sessions are opaque, hashed at rest, short-lived for access, rotated on refresh, and revocable per device or all-others; refresh-token reuse revokes the family.                                                                                                                                                                        | `apps/api/src/session-lookup.test.ts`, `apps/api/src/session-logout.integration.test.ts`, `apps/api/src/email-otp.integration.test.ts`            |
+| 8   | A sign-in from a new device sends a code-free alert to the account address; recovery use and recovery-address changes also send notices. No threshold step-up exists because every sign-in already requires an email code.                                                                                                              | `apps/api/src/new-device-alert.integration.test.ts`, `packages/core/src/email-otp-delivery.test.ts`                                               |
+| 9   | Abuse controls fail closed: an unavailable shared rate limiter yields a sanitized 503, never an unthrottled request, and error bodies carry only `code`, `message` and `requestId` (plus field paths for validation).                                                                                                                   | `apps/api/src/rate-limit.test.ts`, `apps/api/src/error-handler.test.ts`                                                                           |
+| 10  | Anonymous responses reveal nothing extra: session read returns no CSRF token, owner digest, email or legal documents, registration reports disabled, and an unmatched route answers 401 like any protected route.                                                                                                                       | `apps/api/src/unauthorized-access.test.ts`                                                                                                        |
+| 11  | An account that owes a terms/privacy re-acceptance can read and sign out but every other mutation is 403 until it accepts.                                                                                                                                                                                                              | `apps/api/src/legal-acceptance.integration.test.ts`                                                                                               |
+
+401 means "no live session" and 403 means "session or origin present but
+this action is not permitted" (origin, CSRF, private test access, or owed
+legal acceptance). Neither response distinguishes unknown, expired and
+revoked credentials.
+
+## Authentication UI states (owner item 2.12)
+
+The sign-in surface (`apps/web/src/components/account-form.tsx`,
+`recovery-sign-in.tsx`, `legal-acceptance.tsx`) covers these states in
+English, Telugu and Hindi; error text is localized by HTTP status through
+`localizedAuthErrorMessage` / `localizedApiErrorMessage` in
+`apps/web/src/lib/locale.ts`, never the API client's English message:
+
+- sign-in email entry, and sign-up entry (date of birth, terms acceptance,
+  privacy acknowledgement, optional marketing consent) only when the server
+  reports registration enabled with legal documents;
+- code entry with focus moved to the code field, five-minute expiry help,
+  resend countdown, and use-a-different-email;
+- pending (sending/verifying) and disabled-while-pending controls;
+- invalid or expired code (401), rate-limited (429), unavailable sign-in
+  (404/503) and generic failure copy, with the code field cleared after a
+  rejected code;
+- expired-session notice, sign-in-unavailable state, and the private
+  test-account selector in its configured boundary only;
+- lost-email recovery request (generic response), recovery code entry,
+  invalid-code handling and back-to-sign-in; recovery has no in-place
+  resend or change-address control — going back and re-entering the address
+  is the supported path;
+- blocking terms/privacy re-acceptance dialog for a signed-in account that
+  owes acceptance (accept the terms, acknowledge the privacy notice).
+
+Browser evidence for the OTP and recovery journeys is in
+`scripts/tests/check-ui.ts`; copy parity and the status-to-message mapping
+are asserted in `apps/web/src/lib/locale.test.ts`. Telugu and Hindi wording
+is AI-reviewed only: native-speaker review remains outstanding (owner items
+2.06 and 2.10), and owner acceptance of the complete authentication UI
+remains open, so 2.12 stays partial.

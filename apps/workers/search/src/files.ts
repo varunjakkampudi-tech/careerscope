@@ -41,7 +41,7 @@ try {
     const filesQueue = new LocalQueue(env.QUEUE_REDIS_URL);
     queue = filesQueue;
     logger.info({ transport: 'bullmq', queue: 'files' }, 'files worker transport');
-    const uploads = new ResumeUploadRepository(database);
+    const uploads = new ResumeUploadRepository(database, storage.parsedContentCipher());
     const db = database;
     // Storage capacity is reported every five minutes, and a warning is logged when headroom or the marker quota is exhausted.
     const capacityIntervalMs = 300000;
@@ -76,7 +76,7 @@ try {
               filesQueue,
               message,
               'resume.parse',
-              resumeParseHandler(db, storage),
+              resumeParseHandler(db, storage, undefined, storage.parsedContentCipher()),
               shutdown.signal,
               (command, fence) =>
                 uploads.settleParse(command, fence, {

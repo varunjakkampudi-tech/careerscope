@@ -19,6 +19,7 @@ import {
   SOURCE_LABELS,
   isJobSourcePermittedForCandidateDiscovery,
   jobFeedbackReasonSchema,
+  resumeFieldCorrectionsSchema,
   resumeImportFieldsSchema,
   type SourceId,
 } from '@careerscope/shared';
@@ -76,6 +77,7 @@ import {
   maximumResumeBytes,
   MarketRepository,
   type UploadStorage,
+  type ParsedContentCipher,
   type EmailOtpProvider,
   type Database,
 } from '@careerscope/core';
@@ -288,6 +290,8 @@ export async function createApp(
     /** Test-only policy injection for isolated synthetic browser/integration fixtures. */
     sourcePermitted?: (source: SourceId) => boolean;
     resumeStorage?: UploadStorage & {
+      /** Cipher for parsed resume text at rest; production wiring always supplies it with storage. */
+      parsedContentCipher?: () => ParsedContentCipher;
       cancelUpload?: (
         object: import('@careerscope/core').ResumeObject,
         signal?: AbortSignal,
@@ -388,7 +392,10 @@ export async function createApp(
   const leads = new LeadRepository(database);
   const interviews = new InterviewRepository(database);
   const notifications = new InAppNotificationRepository(database);
-  const uploads = new ResumeUploadRepository(database);
+  const uploads = new ResumeUploadRepository(
+    database,
+    options.resumeStorage?.parsedContentCipher?.(),
+  );
   const coordinator = options.resumeStorage
     ? new ResumeUploadCoordinator(uploads, options.resumeStorage)
     : undefined;
@@ -524,6 +531,7 @@ export async function createApp(
     LEAD_REVISION_CONFLICT: 'Record changed; reload before saving',
     INTERVIEW_REVISION_CONFLICT: 'Interview round changed; reload before saving',
     PROFILE_NOT_SAVED: 'Save your profile before enabling this option',
+    CLAIM_LIMIT_REACHED: 'Remove a verification claim before adding another',
     MISSING_TARGET_ROLES: 'Add target roles to your profile before starting this search',
     IDEMPOTENCY_KEY_REUSED: 'This request already completed with different details; try again',
     UPLOAD_CANCELLED: 'This upload was already cancelled',
@@ -1713,7 +1721,26 @@ export async function createApp(
       const upload = await uploads.get(request.ownerId!, id);
       if (!upload) throw new HttpError(404, 'Resume not found');
       const result = await uploads.result(request.ownerId!, id);
-      return { id, status: result?.status ?? upload.status, result };
+      const corrections =
+        result?.status === 'parsed' ? await uploads.corrections(request.ownerId!, id) : [];
+      return { id, status: result?.status ?? upload.status, result, corrections };
+    });
+    // Per-field manual correction of the parsed result (accept/edit/reject).
+    // Owner-scoped like every resume route; a resume that is not the owner's,
+    // or has no parsed result yet, is the same 404. The full correction set
+    // is replaced atomically; the parsed result itself is never rewritten.
+    resumes.put('/api/resumes/:id/corrections', { bodyLimit: 65_536 }, async (request) => {
+      if (!coordinator) throw new HttpError(503, 'Resume uploads unavailable');
+      if (!(await consumeRateLimit(request, `resume-corrections:${request.ownerId!}`, 30, 60)))
+        throw new HttpError(429, 'Too many requests');
+      const { id } = identifier.parse(request.params);
+      const { corrections } = z
+        .object({ corrections: resumeFieldCorrectionsSchema })
+        .strict()
+        .parse(request.body);
+      const saved = await uploads.saveCorrections(request.ownerId!, id, corrections);
+      if (!saved) throw new HttpError(404, 'Resume not found');
+      return { id, corrections: saved };
     });
     resumes.get('/api/resumes/:id/file', async (request, reply) => {
       const storage = options.resumeStorage;
@@ -1922,6 +1949,45 @@ export async function createApp(
       enabled,
     );
     return { scheduledDiscoveryEnabled };
+  });
+  // Verification claims (3.14) and visibility (3.15). Owner comes only from
+  // the session; every route here sits behind the authenticated hook, so
+  // there is no public or recruiter read path. Claims are always returned as
+  // claimed-unverified and visibility only ever as private.
+  app.get('/api/profile/verification-claims', async (request) => {
+    await readBudget(request, 'profile-claims-read', 120);
+    return { claims: await profiles.listVerificationClaims(request.ownerId!) };
+  });
+  app.post('/api/profile/verification-claims', async (request, reply) => {
+    if (!(await consumeRateLimit(request, `profile-claims:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many profile updates');
+    const claim = await profiles.addVerificationClaim(request.ownerId!, request.body);
+    return reply.code(201).send({ claim });
+  });
+  app.put('/api/profile/verification-claims/:id', async (request) => {
+    if (!(await consumeRateLimit(request, `profile-claims:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many profile updates');
+    const { id } = z.object({ id: z.string().uuid() }).strict().parse(request.params);
+    const claim = await profiles.updateVerificationClaim(request.ownerId!, id, request.body);
+    if (!claim) throw new HttpError(404, 'Verification claim not found');
+    return { claim };
+  });
+  app.delete('/api/profile/verification-claims/:id', async (request, reply) => {
+    if (!(await consumeRateLimit(request, `profile-claims:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many profile updates');
+    const { id } = z.object({ id: z.string().uuid() }).strict().parse(request.params);
+    if (!(await profiles.deleteVerificationClaim(request.ownerId!, id)))
+      throw new HttpError(404, 'Verification claim not found');
+    return reply.code(204).send();
+  });
+  app.get('/api/profile/visibility', async (request) => {
+    await readBudget(request, 'profile-visibility-read', 120);
+    return profiles.getVisibility(request.ownerId!);
+  });
+  app.put('/api/profile/visibility', async (request) => {
+    if (!(await consumeRateLimit(request, `profile-visibility:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many profile updates');
+    return profiles.setVisibility(request.ownerId!, request.body);
   });
   // Market evidence. Read-only and user-scoped, derived entirely from what this
   // user's own searches have already seen: no shared corpus, no other user's

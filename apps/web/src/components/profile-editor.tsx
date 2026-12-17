@@ -8,6 +8,7 @@ import { localizedText, useInterfaceLocale } from '../lib/locale';
 import { PROFILE_PHOTO_UPDATED_EVENT } from '../lib/profile-photo';
 import { useOwner, ownerKey } from '../lib/session';
 import styles from './profile-editor.module.css';
+import ProfilePrivacyClaims from './profile-privacy-claims';
 import ResumePanel, { type ResumeProposal } from './resume-panel';
 import ResumeProposalReview, { type AcceptedResumeProposal } from './resume-proposal-review';
 import { ErrorState, LoadingState } from './ui-states';
@@ -324,6 +325,10 @@ function ProfileForm({
       accessibility: {
         reducedMotion: data.has('reducedMotion'),
       },
+      // Managed by their own endpoints; echoed here for the profile shape.
+      // The server preserves the stored values on update regardless.
+      verificationClaims: record.profile?.verificationClaims ?? [],
+      privacy: record.profile?.privacy ?? { visibility: 'private' },
       resumeId,
       resumeImportFields,
     });
@@ -1076,6 +1081,9 @@ export default function ProfileEditor({
         <p className="saved" role="status">
           Profile saved.
         </p>
+      )}
+      {profile.data && profile.data.profile !== null && !proposalForReview && (
+        <ProfilePrivacyClaims csrf={csrf} />
       )}
     </section>
   );

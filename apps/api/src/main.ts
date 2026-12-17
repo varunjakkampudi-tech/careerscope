@@ -104,6 +104,7 @@ try {
       resumeStorage: resumeStorage
         ? {
             bucket: resumeStorage.bucket,
+            parsedContentCipher: resumeStorage.parsedContentCipher.bind(resumeStorage),
             initialize: resumeStorage.initialize.bind(resumeStorage),
             put: resumeStorage.put.bind(resumeStorage),
             get: resumeStorage.get.bind(resumeStorage),

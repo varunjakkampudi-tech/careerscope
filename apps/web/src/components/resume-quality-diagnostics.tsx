@@ -13,10 +13,16 @@ export default function ResumeQualityDiagnostics({
   const locale = useInterfaceLocale();
   const report = assessResumeQuality(text, derived);
   const sectionLabels = {
+    contact: localizedText(locale, 'resumeQualityContact'),
     skills: localizedText(locale, 'resumeQualitySkills'),
     experience: localizedText(locale, 'resumeQualityExperience'),
     education: localizedText(locale, 'resumeQualityEducation'),
   };
+  const contactChannels = [
+    report.contact.email ? 'email' : null,
+    report.contact.phone ? 'phone' : null,
+    report.contact.profileLink ? 'profile link' : null,
+  ].filter(Boolean);
 
   return (
     <section
@@ -27,6 +33,13 @@ export default function ResumeQualityDiagnostics({
       <h3 id="resume-quality-heading">{localizedText(locale, 'resumeQualityHeading')}</h3>
       <p id="resume-quality-description">{localizedText(locale, 'resumeQualityDescription')}</p>
       <p>{localizedValue(locale, 'resumeQualityCharacterCount', report.extractedCharacters)}</p>
+      <p>
+        {localizedValue(
+          locale,
+          'resumeQualitySectionsDetected',
+          `${report.sectionsDetected} of ${report.sectionsChecked}`,
+        )}
+      </p>
       <ul>
         {report.checks.map(({ section, detected }) => (
           <li key={section}>
@@ -40,6 +53,20 @@ export default function ResumeQualityDiagnostics({
           </li>
         ))}
       </ul>
+      <p>
+        {localizedValue(
+          locale,
+          'resumeQualityContactChannels',
+          contactChannels.length ? contactChannels.join(', ') : 'none',
+        )}
+      </p>
+      <p>
+        {localizedValue(
+          locale,
+          'resumeQualityDatedClaims',
+          `${report.experienceClaims} work, ${report.educationClaimsWithYear} of ${report.educationClaims} education with a year`,
+        )}
+      </p>
       <p className={styles.guidance}>{localizedText(locale, 'resumeQualityGuidance')}</p>
     </section>
   );

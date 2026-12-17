@@ -209,6 +209,13 @@ export const derivedResumeSchema = z.object({
   yearsOfExperience: z.number().nullable(),
   /** Candidate-supplied education text copied from the labeled resume section; not verified. */
   education: z.array(z.string().trim().min(1).max(200)).max(20).default([]),
+  /**
+   * Owner-corrected experience lines (see resume-corrections.ts). The parser
+   * itself only fills `experienceClaims`; this list exists so an edited or
+   * rejected experience field has an effective value to carry. Defaulted so
+   * results parsed before corrections existed still validate.
+   */
+  experience: z.array(z.string().trim().min(1).max(200)).max(20).default([]),
   /** Structured, explicitly unverified claims with source text retained for review. */
   educationClaims: z
     .array(

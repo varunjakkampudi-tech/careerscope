@@ -775,7 +775,13 @@ export const notificationPreferences = pgTable('notification_preferences', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
-/** Parse outcome per upload: either parsed content or a rejection code, enforced by a check constraint. */
+/**
+ * Parse outcome per upload: either parsed content or a rejection code, enforced by a check constraint.
+ * New parsed rows keep the extracted text only in `parsedTextEncrypted` (a `CSP1` envelope, see
+ * `parsed-content-crypto.ts`) and store `parsed.text` empty; legacy rows hold plaintext text in
+ * `parsed` and a null envelope, and stay readable until a backfill re-encrypts them. The derived
+ * sub-document stays in `parsed` because matching snapshots project it in SQL.
+ */
 export const resumeResults = pgTable(
   'resume_results',
   {
@@ -786,6 +792,7 @@ export const resumeResults = pgTable(
       .references(() => outbox.id),
     status: text('status').$type<'parsed' | 'rejected'>().notNull(),
     parsed: jsonb('parsed').$type<z.infer<typeof parsedResumeSchema>>(),
+    parsedTextEncrypted: text('parsed_text_encrypted'),
     errorCode: text('error_code').$type<'invalid_document' | 'processing_failed'>(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -799,9 +806,49 @@ export const resumeResults = pgTable(
       'resume_result_state_valid',
       sql`
       (${table.status} = 'parsed' AND ${table.parsed} IS NOT NULL AND ${table.errorCode} IS NULL
-        AND jsonb_typeof(${table.parsed}) = 'object' AND octet_length(${table.parsed}::text) <= 1048576)
+        AND jsonb_typeof(${table.parsed}) = 'object' AND octet_length(${table.parsed}::text) <= 1048576
+        AND (${table.parsedTextEncrypted} IS NULL
+          OR (length(${table.parsedTextEncrypted}) BETWEEN 1 AND 1048576
+            AND ${table.parsedTextEncrypted} LIKE 'CSP1.%')))
       OR (${table.status} = 'rejected' AND ${table.parsed} IS NULL
+        AND ${table.parsedTextEncrypted} IS NULL
         AND ${table.errorCode} IS NOT NULL AND ${table.errorCode} IN ('invalid_document', 'processing_failed'))`,
+    ),
+  ],
+);
+
+/**
+ * The owner's per-field decisions about one parsed resume (accept/edit/reject, Stage 4.08).
+ * Keyed by owner and upload with a composite foreign key, so a correction can never attach to
+ * another owner's upload, and deleted with the upload. Only an `edited` decision carries a
+ * value; the parsed result itself is never rewritten.
+ */
+export const resumeFieldCorrections = pgTable(
+  'resume_field_corrections',
+  {
+    ownerId: uuid('owner_id').notNull(),
+    uploadId: uuid('upload_id').notNull(),
+    field: text('field').notNull(),
+    decision: text('decision').$type<'accepted' | 'edited' | 'rejected'>().notNull(),
+    value: text('value'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.ownerId, table.uploadId, table.field] }),
+    foreignKey({
+      columns: [table.ownerId, table.uploadId],
+      foreignColumns: [resumeUploads.ownerId, resumeUploads.id],
+    }).onDelete('cascade'),
+    check(
+      'resume_field_correction_field_valid',
+      sql`${table.field} IN ('fullName', 'email', 'phone', 'location', 'linkedin', 'github', 'portfolio', 'techStack', 'titles', 'yearsOfExperience', 'education', 'experience')`,
+    ),
+    check(
+      'resume_field_correction_state_valid',
+      sql`
+      (${table.decision} = 'edited' AND ${table.value} IS NOT NULL AND length(${table.value}) BETWEEN 1 AND 4200)
+      OR (${table.decision} IN ('accepted', 'rejected') AND ${table.value} IS NULL)`,
     ),
   ],
 );

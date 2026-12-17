@@ -21,7 +21,7 @@ production image. It fails when:
 | `engines.node`    | `>=24`                                                                                                         |
 | `.nvmrc`          | `24`                                                                                                           |
 | CI `NODE_VERSION` | `24`                                                                                                           |
-| Next.js           | `16.4.5`; `eslint-config-next` also `16.4.5`                                                                   |
+| Next.js           | `16.5.3`; `eslint-config-next` also `16.5.3`                                                                   |
 | Fastify           | declared `^5.12.8`, locked `5.12.8`                                                                            |
 
 The workstation's default Node is `22.23.2`, below the project floor. Validation therefore
@@ -32,10 +32,10 @@ with the installed optional binaries.
 
 ### Framework patch review
 
-The Next.js lock was upgraded from `16.4.3` to `16.4.5`, with
-`eslint-config-next` kept on the matching version. Next.js `16.4.5` fixes seven moderate
+The Next.js lock was upgraded from `16.4.3` to `16.5.3`, with
+`eslint-config-next` kept on the matching version. Next.js `16.5.3` fixes seven moderate
 security advisories published on November 3, including cross-tenant cache disclosure and
-self-hosted response injection ([upstream release](https://github.com/vercel/next.js/releases/tag/v16.4.5)).
+self-hosted response injection ([upstream release](https://github.com/vercel/next.js/releases/tag/v16.5.3)).
 The installed `16.4.3` was in the affected range for multiple advisories.
 
 Fastify was upgraded from `5.12.7` to `5.12.8`. The upstream advisory marks versions

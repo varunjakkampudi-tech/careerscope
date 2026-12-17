@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { apiJson } from '../lib/api';
-import { localizedText, useInterfaceLocale } from '../lib/locale';
+import { ApiError, apiJson } from '../lib/api';
+import { localizedAuthErrorMessage, localizedText, useInterfaceLocale } from '../lib/locale';
 
 /**
  * Signs in with the confirmed recovery address when the sign-in email is lost (2.17). The request
@@ -38,7 +38,11 @@ export default function RecoverySignIn({
       setSent(true);
       setMessage(t('recoveryRequestNote'));
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('apiErrorDefault'));
+      setError(
+        failure instanceof ApiError
+          ? localizedAuthErrorMessage(locale, failure.status)
+          : t('apiErrorDefault'),
+      );
     } finally {
       setPending(false);
     }
@@ -57,7 +61,11 @@ export default function RecoverySignIn({
       setCode('');
       await onAuthenticated();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('couldNotVerifyCode'));
+      setError(
+        failure instanceof ApiError
+          ? localizedAuthErrorMessage(locale, failure.status)
+          : t('couldNotVerifyCode'),
+      );
       setCode('');
     } finally {
       setPending(false);
@@ -81,7 +89,7 @@ export default function RecoverySignIn({
             />
           </label>
           <button className="primary" type="submit" disabled={pending}>
-            {t('recoverySignInButton')}
+            {pending ? t('sending') : t('recoverySignInButton')}
           </button>
         </form>
       ) : (
@@ -95,11 +103,11 @@ export default function RecoverySignIn({
               maxLength={6}
               required
               value={code}
-              onChange={(event) => setCode(event.target.value)}
+              onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
             />
           </label>
           <button className="primary" type="submit" disabled={pending || code.length !== 6}>
-            {t('recoveryVerify')}
+            {pending ? t('verifying') : t('recoveryVerify')}
           </button>
         </form>
       )}

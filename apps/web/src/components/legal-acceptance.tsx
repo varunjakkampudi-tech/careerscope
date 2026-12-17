@@ -2,10 +2,10 @@
 
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiJson, apiParsed } from '../lib/api';
+import { ApiError, apiJson, apiParsed } from '../lib/api';
 import { parseLegalStatus } from '../lib/api-schemas';
 import { NO_OWNER, useSession } from '../lib/session';
-import { localizedText, useInterfaceLocale } from '../lib/locale';
+import { localizedApiErrorMessage, localizedText, useInterfaceLocale } from '../lib/locale';
 import styles from './legal-acceptance.module.css';
 
 /**
@@ -48,7 +48,11 @@ export default function LegalAcceptance() {
       });
       await cache.invalidateQueries({ queryKey: ['legalStatus'] });
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('apiErrorDefault'));
+      setError(
+        failure instanceof ApiError
+          ? localizedApiErrorMessage(locale, failure.status)
+          : t('apiErrorDefault'),
+      );
     } finally {
       setPending(false);
     }

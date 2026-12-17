@@ -88,10 +88,13 @@ function proposalFields(proposal: ResumeProposal): ProposalField[] {
         ...evidenceFor('education'),
       ],
     });
-  if (proposal.experienceClaims.length)
+  if (proposal.experienceClaims.length || proposal.experience.length)
     fields.push({
       id: 'experience',
-      value: proposal.experienceClaims.map((claim) => claim.normalizedText).join('\n'),
+      value: (proposal.experienceClaims.length
+        ? proposal.experienceClaims.map((claim) => claim.normalizedText)
+        : proposal.experience
+      ).join('\n'),
       kind: 'list',
       evidence: [
         ...proposal.experienceClaims.map((claim) => claim.sourceText),

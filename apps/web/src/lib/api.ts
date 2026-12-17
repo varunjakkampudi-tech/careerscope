@@ -60,6 +60,10 @@ const CONFLICT_MESSAGES = new Map<string, string>([
     'PROFILE_NOT_SAVED',
     'Save your profile before enabling this option. Your edits are still here.',
   ],
+  [
+    'CLAIM_LIMIT_REACHED',
+    'Remove a verification claim before adding another. Your edits are still here.',
+  ],
   ['MISSING_TARGET_ROLES', 'Add target roles to your profile before starting this search.'],
   ['IDEMPOTENCY_KEY_REUSED', 'This request already completed with different details. Try again.'],
   ['UPLOAD_CANCELLED', 'This upload was already cancelled.'],

@@ -76,6 +76,25 @@ Each row names the repository behavior, evidence, and remaining gap. Status valu
   [AUTHENTICATION](AUTHENTICATION.md)). Owner checklist item 2.05 remains gated until that evidence
   is documented. Deployment is outside the current roadmap scope.
 
+- **Unauthorized access (owner item 2.11):** the checklist gives no item-level
+  criteria, so the acceptance scope is now written down in
+  [AUTHENTICATION](AUTHENTICATION.md) from existing behavior (OTP-only
+  sign-in, throttling, enumeration prevention, 401/403 matrix, CSRF/origin,
+  session revocation, new-device alerts, fail-closed limiter).
+  `apps/api/src/unauthorized-access.test.ts` proves anonymous, malformed-cookie
+  and cross-origin refusal on representative protected routes without a
+  database, plus the four-part registration gate. The item stays partial
+  until the owner confirms this derived scope.
+- **Authentication UI (owner item 2.12) and localized copy (owner items 2.06,
+  2.10):** auth, recovery and legal-acceptance errors were shown in English
+  regardless of interface language; they now resolve through
+  `localizedAuthErrorMessage`/`localizedApiErrorMessage`. AI copy review also
+  fixed Telugu/Hindi terms-acceptance word order and re-acceptance copy that
+  implied accepting (rather than acknowledging) the privacy notice, with
+  regression assertions in `apps/web/src/lib/locale.test.ts`. Native-speaker
+  review and owner acceptance of the complete UI remain outstanding; no
+  native review is claimed.
+
 ## Stage 07: fixed-input scoring evidence
 
 Owner item 2.12 remains partial. The lost-email recovery sign-in journey has exact hosted evidence in [TEST-MATRIX](TEST-MATRIX.md); the owner checklist does not separately define full item-level authentication UI acceptance.

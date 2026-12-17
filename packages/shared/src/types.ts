@@ -225,12 +225,33 @@ export type CollectedJob = {
   match: MatchBreakdown | null;
 };
 
+/**
+ * Candidate-declared verification claim. Nothing has checked it: the status
+ * is always `claimed-unverified` and must never be shown as verified.
+ */
+export type VerificationClaim = {
+  type:
+    'education' | 'employment' | 'certification' | 'identity-document' | 'profile-link' | 'other';
+  issuer: string;
+  reference: string;
+  date: string;
+  id: string;
+  status: 'claimed-unverified';
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Profile visibility. Private-only until an approved consent model exists. */
+export type ProfilePrivacy = { visibility: 'private' };
+
 /** Validated profile content a client may write. */
 export type WritableProfile = {
   candidate: Candidate;
   preferences: Preferences;
   application: ApplicationDetails;
   accessibility: { reducedMotion: boolean };
+  verificationClaims: VerificationClaim[];
+  privacy: ProfilePrivacy;
   resumeId: string | null;
   resumeImportFields: ResumeImportField[];
 };

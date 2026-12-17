@@ -21,6 +21,7 @@ test('resume quality report labels parser omissions without assigning a quality 
   assert.deepEqual(
     report.checks.map(({ section, detected }) => [section, detected]),
     [
+      ['contact', false],
       ['skills', false],
       ['experience', false],
       ['education', false],
@@ -42,8 +43,10 @@ test('resume quality report recognizes parser evidence for each section', () => 
   assert.equal(report.extractedCharacters, 11);
   assert.deepEqual(
     report.checks.map(({ detected }) => detected),
-    [true, true, true],
+    [false, true, true, true],
   );
+  assert.equal(report.sectionsDetected, 3);
+  assert.equal(report.sectionsChecked, 4);
 });
 
 test('resume quality report treats claims as detections even when normalized lists are empty', () => {
@@ -71,10 +74,14 @@ test('resume quality report treats claims as detections even when normalized lis
     ],
   });
 
+  const report = assessResumeQuality('Experience and education', derived);
   assert.deepEqual(
-    assessResumeQuality('Experience and education', derived).checks.map(({ detected }) => detected),
-    [false, true, true],
+    report.checks.map(({ detected }) => detected),
+    [false, false, true, true],
   );
+  assert.equal(report.experienceClaims, 1);
+  assert.equal(report.educationClaims, 1);
+  assert.equal(report.educationClaimsWithYear, 0);
 });
 
 test('resume quality counts visible characters in multilingual text', () => {
@@ -82,4 +89,34 @@ test('resume quality counts visible characters in multilingual text', () => {
   const text = '  \u0c28\u0c40 e\u0301 \u{1f469}\u200d\u{1f680}  ';
   assert.equal(assessResumeQuality(text, emptyDerived).extractedCharacters, 5);
   assert.equal(assessResumeQuality('  ', emptyDerived).extractedCharacters, 0);
+});
+
+test('resume quality report counts contact channels and dated education claims', () => {
+  const derived = derivedResumeSchema.parse({
+    ...emptyDerived,
+    email: 'synthetic@example.test',
+    linkedin: 'https://example.test/in/synthetic',
+    educationClaims: [
+      {
+        normalizedText: 'BSc Computer Science',
+        sourceText: 'Bachelor of Science in Computer Science 2019',
+        sourceSection: 'education',
+        extractionConfidence: 'probable',
+        credentialStatus: 'unverified',
+        endYear: 2019,
+      },
+      {
+        normalizedText: 'MSc Computer Science',
+        sourceText: 'Master of Science in Computer Science',
+        sourceSection: 'education',
+        extractionConfidence: 'unverified',
+        credentialStatus: 'unverified',
+      },
+    ],
+  });
+  const report = assessResumeQuality('Resume text', derived);
+  assert.deepEqual(report.contact, { email: true, phone: false, profileLink: true });
+  assert.equal(report.checks[0]?.detected, true);
+  assert.equal(report.educationClaims, 2);
+  assert.equal(report.educationClaimsWithYear, 1);
 });

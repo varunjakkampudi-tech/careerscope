@@ -27,7 +27,7 @@ test('resume reservations are owner-scoped and queue exactly one durable parse c
   await admin.pool.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
   url.pathname = `/${name}`;
   const database = new Database(url.href);
-  const uploads = new ResumeUploadRepository(database);
+  let uploads = new ResumeUploadRepository(database);
   const metadata = { sha256: 'a'.repeat(64), bytes: 100, contentType: 'application/pdf' };
   const bucket = 'synthetic-resumes';
   try {
@@ -259,6 +259,9 @@ test('resume reservations are owner-scoped and queue exactly one durable parse c
       encryptionKey: randomBytes(32).toString('hex'),
     });
     const objectBucket = storage.bucket;
+    // From here the repository carries the parsed-content cipher, as in
+    // production wiring, so settled parses encrypt extracted text at rest.
+    uploads = new ResumeUploadRepository(database, storage.parsedContentCipher());
     try {
       const coordinator = new ResumeUploadCoordinator(uploads, storage);
       const data = Buffer.from('%PDF-1.7\nSynthetic quarantine fixture, not a parser fixture');
@@ -389,7 +392,12 @@ test('resume reservations are owner-scoped and queue exactly one durable parse c
         false,
       );
       assert.equal(await uploads.result(ownerId, completed.id), null);
-      const handler = resumeParseHandler(database, storage);
+      const handler = resumeParseHandler(
+        database,
+        storage,
+        undefined,
+        storage.parsedContentCipher(),
+      );
       await assert.rejects(
         handler(
           { ...parseCommand, ownerId: otherOwner },
@@ -457,6 +465,50 @@ test('resume reservations are owner-scoped and queue exactly one durable parse c
           .count,
         0,
         'Parsing must not apply unreviewed facts',
+      );
+      // Parsed text is encrypted at rest: the JSONB document carries no text
+      // and the envelope column holds a CSP1 value, while the owner read
+      // through the cipher still returns the extracted text.
+      const storedResult = (
+        await database.pool.query(
+          `SELECT parsed->>'text' AS text, parsed_text_encrypted AS envelope
+           FROM resume_results WHERE upload_id = $1`,
+          [documentUpload!.id],
+        )
+      ).rows[0];
+      assert.equal(storedResult.text, '');
+      assert.match(storedResult.envelope, /^CSP1\./);
+      assert.ok(
+        parsedResult?.status === 'parsed' && parsedResult.parsed.text.includes('Synthetic'),
+      );
+      await assert.rejects(
+        new ResumeUploadRepository(database).result(ownerId, documentUpload!.id),
+        /encrypted/,
+      );
+      // Per-field corrections persist against the parsed result, owner-only.
+      const corrections = [
+        { field: 'techStack', decision: 'edited', value: 'TypeScript\nReact' },
+        { field: 'fullName', decision: 'rejected', value: null },
+      ] as const;
+      assert.deepEqual(
+        await uploads.saveCorrections(ownerId, documentUpload!.id, corrections),
+        corrections,
+      );
+      assert.deepEqual(
+        (await uploads.corrections(ownerId, documentUpload!.id)).sort((a, b) =>
+          a.field.localeCompare(b.field),
+        ),
+        [...corrections].sort((a, b) => a.field.localeCompare(b.field)),
+      );
+      assert.equal(
+        await uploads.saveCorrections(otherOwner, documentUpload!.id, corrections),
+        null,
+      );
+      assert.deepEqual(await uploads.corrections(otherOwner, documentUpload!.id), []);
+      await assert.rejects(
+        uploads.saveCorrections(ownerId, documentUpload!.id, [
+          { field: 'email', decision: 'edited', value: 'not-an-email' },
+        ]),
       );
 
       const failedCommand = commandSchema.parse(await database.command(resumed!.commandId!));
@@ -670,4 +722,37 @@ test('isolated parser accepts synthetic documents and rejects unsafe or excessiv
   assert.equal(parsedPdf.format, 'pdf');
   assert.ok(parsedPdf.text.includes('Synthetic Candidate'));
   await assert.rejects(parseResumeIsolated(pdfFixture(51), now), /rejected/);
+
+  // Malformed-document fixtures (Stages 4.03/4.04): every one must be a
+  // clean rejection from the isolated parser, never a crash or a hang.
+  const truncatedPdf = pdfFixture(1).subarray(0, Math.floor(pdfFixture(1).length / 2));
+  await assert.rejects(parseResumeIsolated(truncatedPdf, now), /rejected/);
+  await assert.rejects(
+    parseResumeIsolated(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), now),
+    /rejected/,
+  );
+  const noDocument = new JSZip();
+  noDocument.file('[Content_Types].xml', '<Types/>');
+  await assert.rejects(
+    parseResumeIsolated(await noDocument.generateAsync({ type: 'nodebuffer' }), now),
+    /rejected/,
+  );
+  const embedded = new JSZip();
+  embedded.file('[Content_Types].xml', '<Types/>');
+  embedded.file(
+    'word/document.xml',
+    `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:body></w:document>`,
+  );
+  embedded.file('word/embeddings/oleObject1.bin', 'synthetic embedded object placeholder');
+  await assert.rejects(
+    parseResumeIsolated(await embedded.generateAsync({ type: 'nodebuffer' }), now),
+    /rejected/,
+  );
+  const malformedXml = new JSZip();
+  malformedXml.file('[Content_Types].xml', '<Types/>');
+  malformedXml.file('word/document.xml', '<w:document><unclosed');
+  await assert.rejects(
+    parseResumeIsolated(await malformedXml.generateAsync({ type: 'nodebuffer' }), now),
+    /rejected/,
+  );
 });

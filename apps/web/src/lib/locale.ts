@@ -14,10 +14,12 @@ const messages = {
     recoveryVerify: 'Sign in with recovery code',
     recoveryBack: 'Back to sign in',
     legalUpdatedTitle: 'Our terms have been updated',
-    legalUpdatedBody: 'Review the current terms and privacy notice, then accept them to continue.',
+    legalUpdatedBody:
+      'Review the current terms and privacy notice, then accept the terms and acknowledge the privacy notice to continue.',
     legalTermsLink: 'Terms of service',
     legalPrivacyLink: 'Privacy notice',
-    legalAcceptCheckbox: 'I have read and accept the current terms and privacy notice.',
+    legalAcceptCheckbox:
+      'I have read and accept the current terms and acknowledge the privacy notice.',
     legalAcceptButton: 'Accept and continue',
     recoverySetupTitle: 'Recovery address',
     recoverySetupIntro:
@@ -259,6 +261,11 @@ const messages = {
     resumeQualityDescription:
       'These checks show what the parser recognized. They do not verify accuracy or completeness.',
     resumeQualityCharacterCount: '{value} characters were extracted.',
+    resumeQualityContact: 'Contact details',
+    resumeQualitySectionsDetected: 'Parser detected something in {value} sections.',
+    resumeQualityContactChannels: 'Contact channels found: {value}.',
+    resumeQualityDatedClaims:
+      'Structured entries with parsed dates: {value}. Entries without a parsed date may still be correct in the document.',
     resumeQualitySkills: 'Skills',
     resumeQualityExperience: 'Work experience',
     resumeQualityEducation: 'Education',
@@ -303,6 +310,8 @@ const messages = {
     signInUnavailable: 'Sign-in unavailable',
     couldNotRequestCode: 'Could not request a code. Try again.',
     couldNotVerifyCode: 'Could not verify the code. Try again.',
+    codeInvalidOrExpired: 'The code is invalid or expired. Request a new code and try again.',
+    signInTemporarilyUnavailable: 'Sign-in is temporarily unavailable. Please try again shortly.',
     selectTestAccount: 'Select test account',
     chooseRoleToEnter: 'Choose a role to enter the workspace. No password required.',
     sessionExpiredUnsaved: 'Your session has expired. Any unsaved changes were not saved.',
@@ -332,6 +341,7 @@ const messages = {
       'We use this only to check age eligibility. We do not retain your date of birth; only the screening result is kept.',
     legalNotices: 'Legal notices',
     acceptTermsPrefix: 'I accept the',
+    acceptTermsSuffix: '',
     termsOfServiceWithVersion: 'Terms of Service ({value})',
     acknowledgePrivacyPrefix: 'I acknowledge the',
     privacyNoticeWithVersion: 'Privacy Notice ({value})',
@@ -347,10 +357,12 @@ const messages = {
     recoveryVerify: 'రికవరీ కోడ్‌తో సైన్ ఇన్ చేయండి',
     recoveryBack: 'సైన్ ఇన్‌కు తిరిగి వెళ్ళండి',
     legalUpdatedTitle: 'మా నిబంధనలు నవీకరించబడ్డాయి',
-    legalUpdatedBody: 'ప్రస్తుత నిబంధనలు మరియు గోప్యతా నోటీసును చదివి, కొనసాగడానికి అంగీకరించండి.',
+    legalUpdatedBody:
+      'ప్రస్తుత నిబంధనలు మరియు గోప్యతా నోటీసును చదవండి, తర్వాత కొనసాగడానికి నిబంధనలను అంగీకరించి గోప్యతా నోటీసును గుర్తించండి.',
     legalTermsLink: 'సేవా నిబంధనలు',
     legalPrivacyLink: 'గోప్యతా నోటీసు',
-    legalAcceptCheckbox: 'నేను ప్రస్తుత నిబంధనలు మరియు గోప్యతా నోటీసును చదివి అంగీకరిస్తున్నాను.',
+    legalAcceptCheckbox:
+      'నేను ప్రస్తుత నిబంధనలను చదివి అంగీకరిస్తున్నాను మరియు గోప్యతా నోటీసును గుర్తిస్తున్నాను.',
     legalAcceptButton: 'అంగీకరించి కొనసాగండి',
     recoverySetupTitle: 'రికవరీ చిరునామా',
     recoverySetupIntro:
@@ -371,7 +383,7 @@ const messages = {
     recoveryFindStart: 'మీ ఇమెయిల్ యాక్సెస్ చేయలేరా?',
     recoverySignInButton: 'రికవరీ కోడ్ పంపండి',
     recoveryRequestNote:
-      'ఈ ఖాతాకు రికవరీ అందుబాటులో ఉంటే, దాని రికవరీ చిరునామాలో కోడ్ కోసం తనిఖీ చేయండి.',
+      'ఈ ఖాతాకు రికవరీ అందుబాటులో ఉంటే, రికవరీ చిరునామా ఇన్‌బాక్స్‌లో కోడ్ చూడండి.',
     dashboard: 'డాష్‌బోర్డ్',
     jobs: 'ఉద్యోగాలు',
     applications: 'దరఖాస్తులు',
@@ -594,6 +606,11 @@ const messages = {
     resumeQualityDescription:
       'పార్సర్ గుర్తించిన విషయాలను ఈ తనిఖీలు చూపిస్తాయి. అవి ఖచ్చితత్వం లేదా సంపూర్ణతను నిర్ధారించవు.',
     resumeQualityCharacterCount: '{value} అక్షరాలు వెలికితీయబడ్డాయి.',
+    resumeQualityContact: 'సంప్రదింపు వివరాలు',
+    resumeQualitySectionsDetected: '{value} విభాగాల్లో పార్సర్ ఏదో గుర్తించింది.',
+    resumeQualityContactChannels: 'కనుగొన్న సంప్రదింపు మార్గాలు: {value}.',
+    resumeQualityDatedClaims:
+      'పార్స్ చేసిన తేదీలు ఉన్న నిర్మాణాత్మక ఎంట్రీలు: {value}. పార్స్ చేసిన తేదీ లేని ఎంట్రీలు పత్రంలో సరైనవే కావచ్చు.',
     resumeQualitySkills: 'నైపుణ్యాలు',
     resumeQualityExperience: 'పని అనుభవం',
     resumeQualityEducation: 'విద్య',
@@ -641,6 +658,10 @@ const messages = {
     signInUnavailable: 'సైన్-ఇన్ అందుబాటులో లేదు',
     couldNotRequestCode: 'కోడ్‌ను అభ్యర్థించలేకపోయాం. మళ్లీ ప్రయత్నించండి.',
     couldNotVerifyCode: 'కోడ్‌ను ధృవీకరించలేకపోయాం. మళ్లీ ప్రయత్నించండి.',
+    codeInvalidOrExpired:
+      'కోడ్ చెల్లదు లేదా గడువు ముగిసింది. కొత్త కోడ్‌ను అభ్యర్థించి మళ్లీ ప్రయత్నించండి.',
+    signInTemporarilyUnavailable:
+      'సైన్-ఇన్ తాత్కాలికంగా అందుబాటులో లేదు. కాసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.',
     selectTestAccount: 'పరీక్ష ఖాతాను ఎంచుకోండి',
     chooseRoleToEnter:
       'వర్క్‌స్పేస్‌లోకి ప్రవేశించడానికి పాత్రను ఎంచుకోండి. పాస్‌వర్డ్ అవసరం లేదు.',
@@ -653,7 +674,8 @@ const messages = {
     createCareerScopeAccount: 'మీ CareerScope ఖాతాను సృష్టించండి',
     signInToCareerScope: 'CareerScope‌లోకి సైన్ ఇన్ చేయండి',
     verifyEmailSignUp: 'అభ్యర్థి యాజమాన్యంలోని ఖాతాను సృష్టించడానికి మీ ఇమెయిల్‌ను ధృవీకరించండి.',
-    verifyEmailSignIn: 'మేము మీ ఖాతాలోని చిరునామాకు ఒక సారి ధృవీకరణ కోడ్‌ను ఇమెయిల్ చేస్తాము.',
+    verifyEmailSignIn:
+      'మేము మీ ఖాతాలోని చిరునామాకు ఒక్కసారి మాత్రమే ఉపయోగించే ధృవీకరణ కోడ్‌ను ఇమెయిల్ చేస్తాము.',
     checkInboxForCode:
       'అభ్యర్థన పూర్తయితే, ధృవీకరణ కోడ్ కోసం మీ ఇన్‌బాక్స్‌ను తనిఖీ చేయండి. కోడ్‌లు ఐదు నిమిషాల్లో ముగుస్తాయి.',
     emailAddress: 'ఇమెయిల్ చిరునామా',
@@ -670,7 +692,8 @@ const messages = {
     ageScreenHelp:
       'వయో అర్హతను తనిఖీ చేయడానికి మాత్రమే మేము దీన్ని ఉపయోగిస్తాము. మేము మీ పుట్టిన తేదీని ఉంచము; స్క్రీనింగ్ ఫలితం మాత్రమే ఉంచబడుతుంది.',
     legalNotices: 'చట్టపరమైన నోటీసులు',
-    acceptTermsPrefix: 'నేను అంగీకరిస్తున్నాను',
+    acceptTermsPrefix: 'నేను',
+    acceptTermsSuffix: 'ను అంగీకరిస్తున్నాను',
     termsOfServiceWithVersion: 'సేవా నిబంధనలు ({value})',
     acknowledgePrivacyPrefix: 'నేను',
     privacyNoticeWithVersion: 'గోప్యతా నోటీసు ({value})',
@@ -686,11 +709,12 @@ const messages = {
     recoveryVerify: 'रिकवरी कोड से साइन इन करें',
     recoveryBack: 'साइन इन पर वापस जाएँ',
     legalUpdatedTitle: 'हमारी शर्तें अपडेट की गई हैं',
-    legalUpdatedBody: 'वर्तमान शर्तें और गोपनीयता सूचना देखें, फिर जारी रखने के लिए स्वीकार करें।',
+    legalUpdatedBody:
+      'वर्तमान शर्तें और गोपनीयता सूचना पढ़ें, फिर जारी रखने के लिए शर्तें स्वीकार करें और गोपनीयता सूचना की प्राप्ति की पुष्टि करें।',
     legalTermsLink: 'सेवा की शर्तें',
     legalPrivacyLink: 'गोपनीयता सूचना',
     legalAcceptCheckbox:
-      'मैंने वर्तमान शर्तें और गोपनीयता सूचना पढ़ ली हैं और उन्हें स्वीकार करता/करती हूँ।',
+      'मैंने वर्तमान शर्तें पढ़कर स्वीकार की हैं और गोपनीयता सूचना की प्राप्ति की पुष्टि करता/करती हूँ।',
     legalAcceptButton: 'स्वीकार करें और जारी रखें',
     recoverySetupTitle: 'रिकवरी पता',
     recoverySetupIntro:
@@ -929,6 +953,11 @@ const messages = {
     resumeQualityDescription:
       'ये जाँचें दिखाती हैं कि पार्सर ने क्या पहचाना। ये सटीकता या पूर्णता की पुष्टि नहीं करतीं।',
     resumeQualityCharacterCount: '{value} अक्षर निकाले गए।',
+    resumeQualityContact: 'संपर्क विवरण',
+    resumeQualitySectionsDetected: 'पार्सर ने {value} अनुभागों में कुछ पहचाना।',
+    resumeQualityContactChannels: 'मिले संपर्क माध्यम: {value}।',
+    resumeQualityDatedClaims:
+      'पार्स की गई तिथियों वाली संरचित प्रविष्टियाँ: {value}। बिना पार्स तिथि वाली प्रविष्टियाँ दस्तावेज़ में सही हो सकती हैं।',
     resumeQualitySkills: 'कौशल',
     resumeQualityExperience: 'कार्य अनुभव',
     resumeQualityEducation: 'शिक्षा',
@@ -974,6 +1003,9 @@ const messages = {
     signInUnavailable: 'साइन-इन उपलब्ध नहीं है',
     couldNotRequestCode: 'कोड का अनुरोध नहीं किया जा सका। फिर कोशिश करें।',
     couldNotVerifyCode: 'कोड सत्यापित नहीं किया जा सका। फिर कोशिश करें।',
+    codeInvalidOrExpired: 'कोड अमान्य है या समाप्त हो गया है। नया कोड माँगकर फिर कोशिश करें।',
+    signInTemporarilyUnavailable:
+      'साइन-इन अस्थायी रूप से उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।',
     selectTestAccount: 'परीक्षण खाता चुनें',
     chooseRoleToEnter:
       'कार्यक्षेत्र में प्रवेश के लिए एक भूमिका चुनें। पासवर्ड की आवश्यकता नहीं है।',
@@ -1003,7 +1035,8 @@ const messages = {
     ageScreenHelp:
       'हम इसका उपयोग केवल आयु पात्रता जाँचने के लिए करते हैं। हम आपकी जन्म तिथि नहीं रखते; केवल स्क्रीनिंग परिणाम रखा जाता है।',
     legalNotices: 'कानूनी नोटिस',
-    acceptTermsPrefix: 'मैं स्वीकार करता/करती हूँ',
+    acceptTermsPrefix: 'मैं',
+    acceptTermsSuffix: 'स्वीकार करता/करती हूँ',
     termsOfServiceWithVersion: 'सेवा की शर्तें ({value})',
     acknowledgePrivacyPrefix: 'मैं',
     privacyNoticeWithVersion: 'गोपनीयता सूचना ({value})',
@@ -1059,6 +1092,24 @@ export function localizedApiErrorMessage(locale: InterfaceLocale, status: number
     429: 'apiError429',
     503: 'apiError503',
     507: 'apiError507',
+  };
+  return localizedText(locale, keyByStatus[status] ?? 'apiErrorDefault');
+}
+
+/**
+ * Localised message for a failed sign-in, code or recovery request. The auth
+ * screens use this instead of the API client's English `Error.message`, so an
+ * invalid/expired code, a rate limit and an unavailable sign-in read the same
+ * in every interface language and never echo server text.
+ */
+export function localizedAuthErrorMessage(locale: InterfaceLocale, status: number): string {
+  const keyByStatus: Partial<Record<number, InterfaceMessage>> = {
+    400: 'apiError400',
+    401: 'codeInvalidOrExpired',
+    403: 'apiError403',
+    404: 'signInTemporarilyUnavailable',
+    429: 'noticeRateLimited',
+    503: 'signInTemporarilyUnavailable',
   };
   return localizedText(locale, keyByStatus[status] ?? 'apiErrorDefault');
 }

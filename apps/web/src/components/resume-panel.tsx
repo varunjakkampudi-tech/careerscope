@@ -14,6 +14,10 @@ import {
 import { localizedApiErrorMessage, localizedText, useInterfaceLocale } from '../lib/locale';
 import { refreshResumeCache } from '../lib/query-cache';
 import { useOwner, ownerKey } from '../lib/session';
+import { applyResumeCorrections } from '@careerscope/shared';
+import { previewPageScrollTop } from '../lib/resume-text-preview';
+import ResumeDocxPreview from './resume-docx-preview';
+import ResumeFieldCorrections from './resume-field-corrections';
 import ResumePdfPreview from './resume-pdf-preview';
 import ResumeQualityDiagnostics from './resume-quality-diagnostics';
 import { EmptyState, ErrorState, LoadingState } from './ui-states';
@@ -563,10 +567,19 @@ export default function ResumePanel({
                     <p role="status">Resume ready for review.</p>
                     {detail.data?.id === selected && (
                       <>
-                        <ResumePdfPreview
-                          key={JSON.stringify([owner, selected])}
-                          filePath={`/api/resumes/${encodeURIComponent(selected)}/file`}
-                        />
+                        {result.parsed.format === 'docx' ||
+                        resumeList.items.find((item) => item.id === selected)?.contentType ===
+                          'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ? (
+                          <ResumeDocxPreview
+                            key={JSON.stringify([owner, selected])}
+                            text={result.parsed.text}
+                          />
+                        ) : (
+                          <ResumePdfPreview
+                            key={JSON.stringify([owner, selected])}
+                            filePath={`/api/resumes/${encodeURIComponent(selected)}/file`}
+                          />
+                        )}
                         <p>
                           <a href={`/api/resumes/${encodeURIComponent(selected)}/file`} download>
                             Download original résumé
@@ -578,9 +591,22 @@ export default function ResumePanel({
                       text={result.parsed.text}
                       derived={result.parsed.derived}
                     />
+                    <ResumeFieldCorrections
+                      key={`${selected}:${JSON.stringify(detail.data?.corrections ?? [])}`}
+                      resumeId={selected}
+                      derived={result.parsed.derived}
+                      corrections={detail.data?.corrections ?? []}
+                      csrf={csrf}
+                      onSaved={() => {
+                        void refreshResumeCache(cache, owner, { id: selected });
+                      }}
+                    />
                     <ResumeDraftSelection
                       key={selected}
-                      derived={result.parsed.derived}
+                      derived={applyResumeCorrections(
+                        result.parsed.derived,
+                        detail.data?.corrections ?? [],
+                      )}
                       onReview={onReviewDraft}
                     />
                     <button
@@ -596,7 +622,14 @@ export default function ResumePanel({
                           ? `${selectedResume.targetRole ?? 'Resume'} · Version ${selectedResume.versionNumber}`
                           : 'Resume';
                         const resumeName = `${versionName} · ${uploadedAt} · ${detail.data!.id.slice(0, 8)}`;
-                        onReview(result.parsed.derived, detail.data!.id, resumeName);
+                        onReview(
+                          applyResumeCorrections(
+                            result.parsed.derived,
+                            detail.data?.corrections ?? [],
+                          ),
+                          detail.data!.id,
+                          resumeName,
+                        );
                       }}
                     >
                       <FileText size={17} />
@@ -613,13 +646,17 @@ export default function ResumePanel({
                         onKeyDown={(event) => {
                           if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
                             return;
-                          if (event.key !== 'PageDown' && event.key !== 'PageUp') return;
                           const field = event.currentTarget;
-                          if (field.scrollHeight <= field.clientHeight) return;
                           // Native page keys can scroll the document instead on some platforms.
+                          const next = previewPageScrollTop(
+                            event.key,
+                            field.scrollTop,
+                            field.clientHeight,
+                            field.scrollHeight,
+                          );
+                          if (next === null) return;
                           event.preventDefault();
-                          const page = field.clientHeight * 0.9;
-                          field.scrollTop += event.key === 'PageDown' ? page : -page;
+                          field.scrollTop = next;
                         }}
                       />
                     </details>

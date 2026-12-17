@@ -5,8 +5,9 @@ The machine-readable record at [STAGE-01-FILE-AUDIT.json](STAGE-01-FILE-AUDIT.js
 ## Baseline and current coverage
 
 - Audit baseline: `dev` at `8008736`, with 478 tracked files.
-- Current candidate checkpoint: 520 tracked files, all accounted for.
-- 451 files are reviewed; 69 are classified not applicable as source. There are no partially reviewed or unreviewed files.
+- Current candidate checkpoint: 573 tracked files, all accounted for.
+- 502 files are reviewed; 71 are classified not applicable as source. There are no partially reviewed or unreviewed files.
+- The Stage 04 closeout bundle re-reviewed its 37 changed or new records (corrections, parsed-text encryption, DOCX preview, diagnostics, malformed-document fixtures, recompute history) against `a06770a`; database/browser suites and exact-head CI remain separate gates recorded in the roadmap traceability gaps.
 - Finding disposition: 72 fixed, one accepted low-severity risk (S1-F014), zero open findings.
 - The 2026-11-08 refresh re-reviewed 25 stale or new records after the profile-picture merge. It is based on `origin/dev` SHA `2d468d7c23b1784fe42ca3d04b1488a9a69389d2`; candidate PR approval and exact-head CI are recorded in [PROGRESS](../PROGRESS.md).
 - The 2026-11-19 Stage 01 item 1.04 follow-up corrected a data-model migration-count mismatch and refreshed its audit record against the seven-entry Drizzle journal.

@@ -2,10 +2,16 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { LoaderCircle, ShieldCheck, User } from 'lucide-react';
-import { apiJson, apiParsed } from '../lib/api';
+import { ApiError, apiJson, apiParsed } from '../lib/api';
 import { parseOtpRequest } from '../lib/api-schemas';
 import RecoverySignIn from './recovery-sign-in';
-import { localizedText, localizedValue, useInterfaceLocale } from '../lib/locale';
+import {
+  localizedApiErrorMessage,
+  localizedAuthErrorMessage,
+  localizedText,
+  localizedValue,
+  useInterfaceLocale,
+} from '../lib/locale';
 
 type Account = { email: string; role: 'candidate' | 'admin' };
 
@@ -89,7 +95,11 @@ export default function AccountForm({
       });
       await onAuthenticated();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('apiErrorDefault'));
+      setError(
+        failure instanceof ApiError
+          ? localizedApiErrorMessage(locale, failure.status)
+          : t('apiErrorDefault'),
+      );
     } finally {
       setPending(null);
     }
@@ -115,7 +125,11 @@ export default function AccountForm({
       setCodeSent(true);
       setCode('');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('couldNotRequestCode'));
+      setError(
+        failure instanceof ApiError
+          ? localizedAuthErrorMessage(locale, failure.status)
+          : t('couldNotRequestCode'),
+      );
     } finally {
       if (intent === 'sign-up') setDateOfBirth('');
       setPending(null);
@@ -136,7 +150,11 @@ export default function AccountForm({
       setCode('');
       await onAuthenticated();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('couldNotVerifyCode'));
+      setError(
+        failure instanceof ApiError
+          ? localizedAuthErrorMessage(locale, failure.status)
+          : t('couldNotVerifyCode'),
+      );
       setCode('');
     } finally {
       setPending(null);
@@ -301,6 +319,7 @@ export default function AccountForm({
                     <a href={legalDocuments.termsUrl} target="_blank" rel="noreferrer">
                       {t('termsOfServiceWithVersion', legalDocuments.termsVersion)}
                     </a>
+                    {t('acceptTermsSuffix') ? <> {t('acceptTermsSuffix')}</> : null}
                   </label>
                   <label>
                     <input

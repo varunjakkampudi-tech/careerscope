@@ -3,6 +3,7 @@
  * `matchingProfile` produces the minimal snapshot copied onto a search run for `@careerscope/matching`.
  */
 
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
   candidateSchema,
@@ -21,6 +22,110 @@ const link = candidateSchema.shape.portfolio.refine((value) => {
   return url.protocol === 'https:' && !url.username && !url.password;
 }, 'Profile links must use HTTPS without credentials');
 
+/**
+ * Candidate verification claims (item 3.14) and profile visibility (item 3.15).
+ *
+ * A claim is candidate-declared evidence metadata only: no identity check, KYC,
+ * issuer lookup or document review happens, so the server always stores and
+ * returns status `claimed-unverified` and no surface may present a claim as
+ * verified. Visibility is private-only until an owner-approved consent model
+ * and the B-03 legal gate allow anything else; the only accepted value is
+ * `private`, enforced here rather than by hiding options in the client.
+ * Both live in the existing profile JSONB document: the list is bounded and
+ * owner-scoped, so a separate table/migration would add risk without changing
+ * access semantics. Their dedicated endpoints are the only writers after
+ * profile creation (a profile save preserves the stored values), which keeps
+ * them out of the revision-guarded form save.
+ */
+export const verificationClaimTypes = [
+  'education',
+  'employment',
+  'certification',
+  'identity-document',
+  'profile-link',
+  'other',
+] as const;
+export const maximumVerificationClaims = 20;
+
+const claimDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a YYYY-MM-DD date')
+  .refine((value) => {
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return (
+      !Number.isNaN(parsed.getTime()) &&
+      parsed.toISOString().slice(0, 10) === value &&
+      value <= new Date().toISOString().slice(0, 10)
+    );
+  }, 'Date must be a real date that is not in the future');
+
+/** What a candidate may declare. Status is never client-writable. */
+export const verificationClaimInputSchema = z
+  .object({
+    type: z.enum(verificationClaimTypes),
+    issuer: z.string().trim().min(1).max(120),
+    reference: z
+      .string()
+      .trim()
+      .min(1)
+      .max(300)
+      .refine((value) => {
+        if (!value.includes('://')) return true;
+        try {
+          const url = new URL(value);
+          return url.protocol === 'https:' && !url.username && !url.password;
+        } catch {
+          return false;
+        }
+      }, 'A reference link must use HTTPS without credentials'),
+    date: claimDate,
+  })
+  .strict();
+export type VerificationClaimInput = z.infer<typeof verificationClaimInputSchema>;
+
+/** A stored claim. The status literal makes a verified claim unrepresentable. */
+export const verificationClaimSchema = verificationClaimInputSchema
+  .extend({
+    id: z.string().uuid(),
+    status: z.literal('claimed-unverified'),
+    createdAt: z.string().datetime(),
+    updatedAt: z.string().datetime(),
+  })
+  .strict();
+export type VerificationClaim = z.infer<typeof verificationClaimSchema>;
+
+export const profilePrivacySchema = z.object({ visibility: z.literal('private') }).strict();
+export type ProfilePrivacy = z.infer<typeof profilePrivacySchema>;
+
+/**
+ * Reads stored claims defensively: malformed entries are dropped and any
+ * stored status is forced back to `claimed-unverified`, so legacy or tampered
+ * rows can never surface as verified.
+ */
+export function normalizeVerificationClaims(value: unknown): VerificationClaim[] {
+  if (!Array.isArray(value)) return [];
+  const claims: VerificationClaim[] = [];
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (claims.length >= maximumVerificationClaims) break;
+    if (entry === null || typeof entry !== 'object') continue;
+    const parsed = verificationClaimSchema.safeParse({
+      ...(entry as Record<string, unknown>),
+      status: 'claimed-unverified',
+    });
+    if (!parsed.success || seen.has(parsed.data.id)) continue;
+    seen.add(parsed.data.id);
+    claims.push(parsed.data);
+  }
+  return claims;
+}
+
+/** Visibility is private-only; any stored value other than `private` is coerced, never honoured. */
+export function normalizeProfilePrivacy(value: unknown): ProfilePrivacy {
+  void value;
+  return { visibility: 'private' };
+}
+
 /** Per-section strict schemas; the shared schemas are reused and unknown keys are rejected. */
 const fields = {
   candidate: candidateSchema
@@ -34,6 +139,14 @@ const fields = {
   preferences: preferencesSchema.strict(),
   application: applicationSchema,
   accessibility: z.object({ reducedMotion: z.boolean().default(false) }).strict(),
+  verificationClaims: z
+    .array(verificationClaimSchema)
+    .max(maximumVerificationClaims)
+    .refine(
+      (claims) => new Set(claims.map((claim) => claim.id)).size === claims.length,
+      'Claim ids must be unique',
+    ),
+  privacy: profilePrivacySchema,
 };
 
 /** What a client may write. Sections are validated together so one failure yields a single generic issue and no field details. */
@@ -43,6 +156,8 @@ export const writableProfileSchema = z
     preferences: z.unknown(),
     application: z.unknown(),
     accessibility: z.unknown().optional(),
+    verificationClaims: z.unknown().optional(),
+    privacy: z.unknown().optional(),
     resumeId: z.string().uuid().nullable().default(null),
     resumeImportFields: resumeImportFieldsSchema.default([]),
   })
@@ -52,6 +167,8 @@ export const writableProfileSchema = z
     const preferences = fields.preferences.safeParse(input.preferences);
     const application = fields.application.safeParse(input.application);
     const accessibility = fields.accessibility.safeParse(input.accessibility ?? {});
+    const verificationClaims = fields.verificationClaims.safeParse(input.verificationClaims ?? []);
+    const privacy = fields.privacy.safeParse(input.privacy ?? { visibility: 'private' });
     const resumeImportFields = resumeImportFieldsSchema.safeParse(input.resumeImportFields);
     const resumeId = z.string().uuid().nullable().safeParse(input.resumeId);
     if (
@@ -59,6 +176,8 @@ export const writableProfileSchema = z
       !preferences.success ||
       !application.success ||
       !accessibility.success ||
+      !verificationClaims.success ||
+      !privacy.success ||
       !resumeImportFields.success ||
       !resumeId.success ||
       (resumeId.data === null && resumeImportFields.data.length > 0) ||
@@ -72,6 +191,8 @@ export const writableProfileSchema = z
       preferences: preferences.data,
       application: application.data,
       accessibility: accessibility.data,
+      verificationClaims: verificationClaims.data,
+      privacy: privacy.data,
       resumeId: resumeId.data,
       resumeImportFields: resumeImportFields.data,
     };
@@ -135,11 +256,15 @@ export class ProfileRevisionConflict extends Conflict {
   }
 }
 
+/** Stored claims as a JSON array even for legacy/corrupt rows, so SQL never errors on shape. */
+const storedClaimsSql = `CASE WHEN jsonb_typeof(data->'verificationClaims') = 'array'
+  THEN data->'verificationClaims' ELSE '[]'::jsonb END`;
+
 /** Postgres access for `candidate_profiles`, keyed by user. */
 export class ProfileRepository {
   constructor(private readonly database: Database) {}
 
-  /** The user's profile, or null if none was saved. */
+  /** The user's profile, or null if none was saved. Claims/privacy are normalized on every read. */
   async get(ownerId: string): Promise<ProfileRecord | null> {
     const result = await this.database.pool.query<ProfileRecord>(
       `SELECT revision, data AS profile, updated_at AS "updatedAt",
@@ -147,7 +272,127 @@ export class ProfileRepository {
        FROM candidate_profiles WHERE owner_id = $1`,
       [ownerId],
     );
-    return result.rows[0] ?? null;
+    const record = result.rows[0];
+    if (!record) return null;
+    return {
+      ...record,
+      profile: {
+        ...record.profile,
+        verificationClaims: normalizeVerificationClaims(record.profile.verificationClaims),
+        privacy: normalizeProfilePrivacy(record.profile.privacy),
+      },
+    };
+  }
+
+  /** The owner's claims only; there is no cross-owner or public read path. */
+  async listVerificationClaims(ownerId: string): Promise<VerificationClaim[]> {
+    const record = await this.get(ownerId);
+    return record?.profile.verificationClaims ?? [];
+  }
+
+  /**
+   * Adds one claimed-unverified claim atomically. Requires a saved profile;
+   * the append and the bound check are one statement scoped to the owner row.
+   */
+  async addVerificationClaim(ownerId: string, input: unknown): Promise<VerificationClaim> {
+    const parsed = verificationClaimInputSchema.parse(input);
+    const now = new Date().toISOString();
+    const claim: VerificationClaim = {
+      ...parsed,
+      id: randomUUID(),
+      status: 'claimed-unverified',
+      createdAt: now,
+      updatedAt: now,
+    };
+    const result = await this.database.pool.query(
+      `UPDATE candidate_profiles
+       SET data = jsonb_set(data, '{verificationClaims}',
+             (${storedClaimsSql}) || $2::jsonb),
+           updated_at = now()
+       WHERE owner_id = $1
+         AND jsonb_array_length(${storedClaimsSql}) < ${maximumVerificationClaims}`,
+      [ownerId, JSON.stringify(claim)],
+    );
+    if (result.rowCount === 0) {
+      if (!(await this.get(ownerId)))
+        throw new Conflict('Save your profile before adding a claim', 'PROFILE_NOT_SAVED');
+      throw new Conflict('Verification claim limit reached', 'CLAIM_LIMIT_REACHED');
+    }
+    return claim;
+  }
+
+  /**
+   * Edits one of the owner's claims; status stays claimed-unverified and the
+   * original id/createdAt are preserved by merging only the editable fields.
+   * Returns null when the id is not one of the owner's claims (including when
+   * it belongs to another owner), so callers answer a plain 404.
+   */
+  async updateVerificationClaim(
+    ownerId: string,
+    claimId: string,
+    input: unknown,
+  ): Promise<VerificationClaim | null> {
+    const id = z.string().uuid().parse(claimId);
+    const parsed = verificationClaimInputSchema.parse(input);
+    const patch = { ...parsed, status: 'claimed-unverified', updatedAt: new Date().toISOString() };
+    const result = await this.database.pool.query<{ claims: unknown }>(
+      `UPDATE candidate_profiles
+       SET data = jsonb_set(data, '{verificationClaims}', COALESCE((
+             SELECT jsonb_agg(
+               CASE WHEN elem->>'id' = $2 THEN elem || $3::jsonb ELSE elem END)
+             FROM jsonb_array_elements(${storedClaimsSql}) AS elem), '[]'::jsonb)),
+           updated_at = now()
+       WHERE owner_id = $1
+         AND EXISTS (SELECT 1 FROM jsonb_array_elements(${storedClaimsSql}) AS elem
+                     WHERE elem->>'id' = $2)
+       RETURNING data->'verificationClaims' AS claims`,
+      [ownerId, id, JSON.stringify(patch)],
+    );
+    if (!result.rows[0]) return null;
+    return (
+      normalizeVerificationClaims(result.rows[0].claims).find((claim) => claim.id === id) ?? null
+    );
+  }
+
+  /** Deletes one of the owner's claims; false when the id is not theirs. */
+  async deleteVerificationClaim(ownerId: string, claimId: string): Promise<boolean> {
+    const id = z.string().uuid().parse(claimId);
+    const result = await this.database.pool.query(
+      `UPDATE candidate_profiles
+       SET data = jsonb_set(data, '{verificationClaims}', COALESCE((
+             SELECT jsonb_agg(elem)
+             FROM jsonb_array_elements(${storedClaimsSql}) AS elem
+             WHERE elem->>'id' <> $2), '[]'::jsonb)),
+           updated_at = now()
+       WHERE owner_id = $1
+         AND EXISTS (SELECT 1 FROM jsonb_array_elements(${storedClaimsSql}) AS elem
+                     WHERE elem->>'id' = $2)`,
+      [ownerId, id],
+    );
+    return result.rowCount === 1;
+  }
+
+  /** Current visibility. Private-only by construction, for every owner and for no profile. */
+  async getVisibility(ownerId: string): Promise<ProfilePrivacy> {
+    const record = await this.get(ownerId);
+    return normalizeProfilePrivacy(record?.profile.privacy);
+  }
+
+  /**
+   * Records the explicit visibility setting. Only `private` parses; any
+   * public/recruiter value is rejected before storage is touched.
+   */
+  async setVisibility(ownerId: string, input: unknown): Promise<ProfilePrivacy> {
+    const privacy = profilePrivacySchema.parse(input);
+    const result = await this.database.pool.query(
+      `UPDATE candidate_profiles
+       SET data = jsonb_set(data, '{privacy}', $2::jsonb), updated_at = now()
+       WHERE owner_id = $1`,
+      [ownerId, JSON.stringify(privacy)],
+    );
+    if (result.rowCount === 0)
+      throw new Conflict('Save your profile before changing visibility', 'PROFILE_NOT_SAVED');
+    return privacy;
   }
 
   /**
@@ -181,14 +426,29 @@ export class ProfileRepository {
             [ownerId, JSON.stringify(profile)],
           )
         : await this.database.pool.query<ProfileRecord>(
+            // Claims and privacy have their own endpoints as sole writers after
+            // creation; a form save (possibly holding a stale snapshot) must
+            // never overwrite them, so the stored values win on update.
             `UPDATE candidate_profiles
-          SET data = $2::jsonb, revision = revision + 1, updated_at = now()
+          SET data = $2::jsonb || jsonb_build_object(
+                'verificationClaims', ${storedClaimsSql},
+                'privacy', CASE WHEN data->'privacy' = '{"visibility":"private"}'::jsonb
+                  THEN data->'privacy' ELSE '{"visibility":"private"}'::jsonb END),
+              revision = revision + 1, updated_at = now()
           WHERE owner_id = $1 AND revision = $3
           RETURNING revision, data AS profile, updated_at AS "updatedAt",
                     scheduled_discovery_enabled AS "scheduledDiscoveryEnabled"`,
             [ownerId, JSON.stringify(profile), revision],
           );
-    if (!result.rows[0]) throw new ProfileRevisionConflict('Profile revision changed');
-    return result.rows[0];
+    const record = result.rows[0];
+    if (!record) throw new ProfileRevisionConflict('Profile revision changed');
+    return {
+      ...record,
+      profile: {
+        ...record.profile,
+        verificationClaims: normalizeVerificationClaims(record.profile.verificationClaims),
+        privacy: normalizeProfilePrivacy(record.profile.privacy),
+      },
+    };
   }
 }

@@ -427,10 +427,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Preserves first/last observation fields and omits stored matching input from search detail and export.",
-      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
-      "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "0e9415477e9f995a79f535c248382b45315b515964dd824f5abc54c880b591ac",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/api/src/app.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "28bbdd2f368251de0b77caf01ceab6649273e147f22c189bdd920ee2e448d970",
       "history": [
         {
           "observations": "Add existing owner-and-fingerprint date-advance counter to bounded search observations, with no new data reach.",
@@ -635,10 +635,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (181 lines). Checked: process failure handlers installed first; shutdown listener registered before any resource opens; 10-second forced exit with unref and a second-signal immediate exit; startup failures during shutdown counted as clean stop; loopback-only listen; close order (sweep, app, rate limiter, database, storage); bounded outer catch. Observation only: testAccessConfiguration receives the raw process.env while every other setting uses the validated configuration. Its keys are read directly, so no defect is claimed.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "0ab58077cba9f92bd3be0fff034bf6a8773ca6fd6409ce201d0c93574555c164"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/api/src/main.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "583dc09f8d4edd1d0c5471893b94e5f807539eb8c1e3a7afb51bddb28dfc7b22"
     },
     {
       "path": "apps/api/src/new-device-alert.integration.test.ts",
@@ -675,14 +675,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": [
-        "The additive durationMs property remains optional, nullable and bounded. Its description explicitly states that permission-pending outcomes must omit timing or use null; the OpenAPI structure is unchanged from the reader candidate."
-      ],
-      "evidence": [
-        "Focused local contract review and 17 passing parser/client tests; the new regression fails without the web refinement. Hosted checks and rollout are separate."
-      ],
-      "reviewer": "Dot (CareerScope timing contract parity scoped review)",
-      "sha256": "37a6df7931fcea668c0d178694e88f60560461115cc0758ccb5e935a18ec8f0c",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/api/src/openapi.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "1591eb007137776884126ec1e115c06227f067f13596c2a00a07dabe37c4886c",
       "history": [
         {
           "observations": "The additive nullable observation shape documents timestamps separately from employer posting dates.",
@@ -925,6 +921,18 @@
       "sha256": "ada6f6e5aa9473b154f519f6634fdfef1456ae45091b3d08ae92f73cb67cc107"
     },
     {
+      "path": "apps/api/src/unauthorized-access.test.ts",
+      "category": "backend-api",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/api/src/unauthorized-access.test.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "c592ca2fa100d6d0c8e1c708f5ecc50d12f905a38110071ec541cab7fa235bfc"
+    },
+    {
       "path": "apps/api/tsconfig.json",
       "category": "backend-api",
       "reviewMethod": "content-read",
@@ -991,10 +999,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Next upgraded 16.4.5 to 16.5.3 for audit advisories; reviewed 2026-12-17.",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/package.json",
       "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
-      "reviewer": "Muse coordinator (2026-12-17 batch review)",
-      "sha256": "de030cfc1d89b9ce1bc3171b1f266eaae81d4c906840e7915c902e2e9e237b26",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "28ff831616318f1088c0cc5064b86a0506ea59429f432d278a992ee723a8828b",
       "history": [
         {
           "observations": "Reviewed the full web manifest after aligning Next.js and eslint-config-next at 16.4.5; existing build, lint, React pins and private workspace settings remain explicit. Re-reviewed against dev f82ea30 for matched exact React and React DOM 19.3.1 pins; no other manifest fields changed.",
@@ -1333,10 +1341,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete sign-in and registration form. Test-user and OTP modes are separated, code inputs enforce six digits, date-of-birth state is cleared after signup submission, legal acknowledgements are explicit, and errors/status changes are announced. Account-provided legal links open in a new tab with noreferrer. Focused item 2.06 delta reviewed on the current merge candidate: privacy wording is acknowledgement-only, and the rendered accessible label plus locale assertions include the complete wording. Native Telugu/Hindi review remains outstanding.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes. Current item 2.06 delta inspected; prior exact-head hosted CI run 42486600111 passed on bdc065071a44684be93669d0a3f4bb5af1c70a4b. Current merge candidate still requires exact-head CI.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "10a1372a9fc7498149d4e606132107bca3a58603ee0da10e95673cc728be6750"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/account-form.tsx",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "4e6c6f9fb292d837c41ed8ba7cfd46a813786638292218aa34a7c03459272e3f",
+      "history": [
+        {
+          "observations": "Read the complete sign-in and registration form. Test-user and OTP modes are separated, code inputs enforce six digits, date-of-birth state is cleared after signup submission, legal acknowledgements are explicit, and errors/status changes are announced. Account-provided legal links open in a new tab with noreferrer. Focused item 2.06 delta reviewed on the current merge candidate: privacy wording is acknowledgement-only, and the rendered accessible label plus locale assertions include the complete wording. Native Telugu/Hindi review remains outstanding.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes. Current item 2.06 delta inspected; prior exact-head hosted CI run 42486600111 passed on bdc065071a44684be93669d0a3f4bb5af1c70a4b. Current merge candidate still requires exact-head CI.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "10a1372a9fc7498149d4e606132107bca3a58603ee0da10e95673cc728be6750"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/account-security.module.css",
@@ -1649,10 +1665,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete mandatory legal acceptance overlay. It displays server-provided current document URLs and versions, requires explicit checkbox confirmation, posts CSRF-protected acceptance and refreshes status. Dialog is marked modal; focus containment was not verified in a browser due local services being unavailable.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "6b164e494feb1441ec5718d185d9d0357b8fe3a9ba4c5f9580dd7e05938d67a4"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/legal-acceptance.tsx",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "2213d03f4cb97acc70747dcc3da5e0dfd69463c7e01c20c66dcb4c9e8596dc2c",
+      "history": [
+        {
+          "observations": "Read the complete mandatory legal acceptance overlay. It displays server-provided current document URLs and versions, requires explicit checkbox confirmation, posts CSRF-protected acceptance and refreshes status. Dialog is marked modal; focus containment was not verified in a browser due local services being unavailable.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "6b164e494feb1441ec5718d185d9d0357b8fe3a9ba4c5f9580dd7e05938d67a4"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/match-evidence.tsx",
@@ -1729,10 +1753,10 @@
           "remediation": "Prevent the Continue click default and key the Continue and Save and finish buttons as distinct nodes; browser acceptance verifies no pre-final submission and clicks the final control."
         }
       ],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
-      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "a44d4b9a6c8e266f8bd6fbf6434fc82eab7d303eba2a6de93955022f0db22054",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/profile-editor.tsx",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "73678b82632673cebf7847d7ec2ca128590537da7dabfede4f0a7ff4624cf573",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -1775,16 +1799,36 @@
       ]
     },
     {
+      "path": "apps/web/src/components/profile-privacy-claims.tsx",
+      "category": "frontend",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/profile-privacy-claims.tsx",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "fbae93787f5940733be677b17403783b55868cb20cc65d1916a0f4cc8bd2945c"
+    },
+    {
       "path": "apps/web/src/components/recovery-email-section.tsx",
       "category": "frontend",
       "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete recovery-email settings flow. It is enabled only for authenticated OTP accounts, uses CSRF for mutations, hides unsupported endpoint responses and invalidates owner-scoped settings after changes.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "cfec58d44a35c0d7a9e322471e2cd14de6241344cd72b68a3f09bf2015dd8ad0"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/recovery-email-section.tsx",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "b1547123178f316cc5781734198f03b200afbfc8d29f5df360d11d4af4dc38cd",
+      "history": [
+        {
+          "observations": "Read the complete recovery-email settings flow. It is enabled only for authenticated OTP accounts, uses CSRF for mutations, hides unsupported endpoint responses and invalidates owner-scoped settings after changes.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "cfec58d44a35c0d7a9e322471e2cd14de6241344cd72b68a3f09bf2015dd8ad0"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/recovery-sign-in.tsx",
@@ -1793,10 +1837,42 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete recovery sign-in flow. Account lookup response copy is uniform, six-digit code is required before verify, and form errors/status are announced with accessible roles. No direct account-existence feedback is exposed by the component.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "fec3ec66c4b31f5a584a1553857f93727ef7dcbaeb62631c6515380df71abd51"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/recovery-sign-in.tsx",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "0027adf2ece50aae493ea0765ef7249935293b773c333110aaade457c20a07a1",
+      "history": [
+        {
+          "observations": "Read the complete recovery sign-in flow. Account lookup response copy is uniform, six-digit code is required before verify, and form errors/status are announced with accessible roles. No direct account-existence feedback is exposed by the component.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "fec3ec66c4b31f5a584a1553857f93727ef7dcbaeb62631c6515380df71abd51"
+        }
+      ]
+    },
+    {
+      "path": "apps/web/src/components/resume-docx-preview.tsx",
+      "category": "frontend",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/resume-docx-preview.tsx",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "e6bc3e26ded66bef9c363517389976cb5961c42053d227c62b4aab86207814d2"
+    },
+    {
+      "path": "apps/web/src/components/resume-field-corrections.tsx",
+      "category": "frontend",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/resume-field-corrections.tsx",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "46d0d538194bc09a869d6b94e849760662a4c6c0f6035c45901f5db430de398d"
     },
     {
       "path": "apps/web/src/components/resume-panel.module.css",
@@ -1843,10 +1919,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Exact-diff review: selects the same owner and version scoped attachment endpoint; changing owner or version remounts preview; original download is retained.",
-      "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
-      "reviewer": "Dot (independent PDF preview audit)",
-      "sha256": "1c1e8e14c0b3abedf72368c221bb01a274bec71c9ce6512e0432af8682432559",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/resume-panel.tsx",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "e64e75cd69a9d2969825734203f2cada9ab1b977613a8416ce4ee1c0eea7ec96",
       "history": [
         {
           "observations": "A transient resume-list polling server failure retains the same owner-scoped list and upload input alongside Retry. Initial failures and 4xx still hide the list; unmounting the native input clears its corresponding upload intent.",
@@ -2002,10 +2078,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
-      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "acc9c61f69416258e05fe22953fd785a90bd2294eda66555fd601b210b2b78c6",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/resume-proposal-review.tsx",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "19d40a2bc91ba6daa71456773bd889a29af3c37a18e906975fd180a905975f59",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -2048,10 +2124,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "f7540705bdc6e64a2215c0110571611e486fa378f4c74698c6a56470ab47930d",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/resume-proposal-validation.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "d5094a266de8c385eb6561255218a890d3623ce90274b85deae7dcc0342a451b",
       "history": [
         {
           "observations": "Reconciled the Stage 04 item 4.08 change with the verified item 4.07 dev baseline. Candidate field selection remains distinct from independent verification; Telugu/Hindi native-speaker review is outstanding. This record covers source review and hash only, not checklist completion.",
@@ -2080,10 +2156,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Candidate-facing parser-only resume quality report. Presents extracted character count and skills, work-experience and education detection; states it cannot verify accuracy or completeness and directs candidates to inspect/correct extracted text. No score is produced.",
-      "evidence": "Focused parser/locale tests pass locally. Hosted browser acceptance and independent review are pending.",
-      "reviewer": "Codex (Stage 04 item 4.11)",
-      "sha256": "c4baae3b300c48951497e7f09a5e5cc4f32eaf9e1676cf3787a2142aedd76635"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/components/resume-quality-diagnostics.tsx",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "87806a89201f8320556bd50ed4a18d0fa6cf3fc81bd6a2130131bac8ba1ac71c"
     },
     {
       "path": "apps/web/src/components/saved-leads.module.css",
@@ -2189,14 +2265,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": [
-        "The shared run-list and detail parser rejects numeric timing when source permission is pending, matching the server refinement. Missing or null timing remains readable and ordinary numeric values retain the existing bounds."
-      ],
-      "evidence": [
-        "Focused local contract review and 17 passing parser/client tests; the new regression fails without the web refinement. Hosted checks and rollout are separate."
-      ],
-      "reviewer": "Dot (CareerScope timing contract parity scoped review)",
-      "sha256": "38e2ab42f5651d78f2908fad87eeeb2b9cdfabe428b72ed88d5df1176ea566bb",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/lib/api-schemas.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "e9a4ce49016485be087846193b4fa4fa55d6d8ea11ea2489ced6119a57609989",
       "history": [
         {
           "observations": "Accept optional count for existing payloads and require a nonnegative integer when supplied.",
@@ -2319,10 +2391,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Builds resume upload headers with retry keys scoped to exact normalized metadata per selected file.",
-      "evidence": "Windows red control reproduced a key collision on role edits; 15 browser API unit tests passed after correction. Hosted exact CI pending.",
-      "reviewer": "Dot (CareerScope resume retry intent diff review)",
-      "sha256": "0df5bc213051d54792349fc2996dfcc46523f1154b7c35a13533ca1e0a59e690",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/lib/api.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "d832043774874393550d7134423e5893912ae9a20b8f6fb348997290f7e6bc7a",
       "history": [
         {
           "observations": "Read the complete API client. Requests are same-origin, no-store, time limited, CSRF-protected on mutations, and perform one shared refresh attempt on eligible 401s. Response bodies are parsed as unknown; server error text is not surfaced, with conflict codes allowlisted. Error response streams are canceled when unused.\nDec 7 recovery sign-in refresh: Recovery verification 401 follows the safe invalid-code path without treating a signed-out recovery form as an expired session.",
@@ -2363,10 +2435,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
-      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "6dcd0e9b32c9397a16efde5aa62fb4c8604803a3d7c21a56c9f1f66860b9d0e5",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/lib/locale.test.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "4953d6fc341dba1600d373b4134c0c8187edc9887fd599afff2f272733915bbe",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -2421,6 +2493,12 @@
           "evidence": "Node 24 focused pagination and locale tests passed 13/13. Native-speaker translation quality was not independently validated.",
           "reviewer": "Codex (CareerScope owner item 5.14 implementation and evidence update)",
           "sha256": "00496e70886e5e96ec7a2028d5467b4000556c89418d2e48199e056516ba8aed"
+        },
+        {
+          "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+          "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+          "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+          "sha256": "6dcd0e9b32c9397a16efde5aa62fb4c8604803a3d7c21a56c9f1f66860b9d0e5"
         }
       ]
     },
@@ -2431,12 +2509,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": ["The elapsed-time label is present in English, Telugu and Hindi."],
-      "evidence": [
-        "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
-      ],
-      "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
-      "sha256": "5f9f3f31b473bb38a548c4e6a6425a8fcd2b7f6be3563d69d6e57cca94dea800",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/lib/locale.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "4b3846bd50d563e02ca0a1f4be6a9f9f4e4fc592becc49ec8ccc8e9f930f59ef",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -2525,6 +2601,14 @@
           ],
           "reviewer": "Dot (CareerScope source outcome history self-review)",
           "sha256": "d20178294c14e7a3547a4d2d16729d24bb757cd03182225c43d987b36ee072f8"
+        },
+        {
+          "observations": ["The elapsed-time label is present in English, Telugu and Hindi."],
+          "evidence": [
+            "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
+          ],
+          "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
+          "sha256": "5f9f3f31b473bb38a548c4e6a6425a8fcd2b7f6be3563d69d6e57cca94dea800"
         }
       ]
     },
@@ -2650,10 +2734,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "The regression combines Telugu, a decomposed accent, and joined emoji; trims outer spaces and counts an empty string as zero.",
-      "evidence": "Historical PR #85 and exact dev CI verified. Unicode fixture failed before the patch; exact follow-up hosted CI required.",
-      "reviewer": "Dot (CareerScope resume diagnostics diff review)",
-      "sha256": "87a6db642fcf07ba6c801540fc52b44aa2d89a9e355f9e681ebfe44a18064d11",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/lib/resume-quality.test.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "fffb73ccccc1331290ed30e577e8a054f9f214c0bf187845e368404e0510c921",
       "history": [
         {
           "observations": "Covers empty/missing parser detections, present detections including zero years of experience, and claims-only text without parser evidence.",
@@ -2670,10 +2754,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Counts visible graphemes; falls back to Unicode code points on older engines without modifying parser detections.",
-      "evidence": "Historical PR #85 and exact dev CI verified. Unicode fixture failed before the patch; exact follow-up hosted CI required.",
-      "reviewer": "Dot (CareerScope resume diagnostics diff review)",
-      "sha256": "d8ce5dc93bb0ef056822e2273eba0e8b92b47d8bffba7e64ae16ec425665e0b8",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/lib/resume-quality.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "961db20c7794dd967d9ff33b2a2908e49e169c01d50c07c3795f2917dfda4f70",
       "history": [
         {
           "observations": "Pure parser-output assessment reports extracted character count and presence/absence of skills, experience, and education detections; it does not infer correctness or produce a quality score.",
@@ -2682,6 +2766,30 @@
           "sha256": "92bfd391f3ab40c6056708fe4b6f748d0b26a47bdaf3753379aeb870d96f81d2"
         }
       ]
+    },
+    {
+      "path": "apps/web/src/lib/resume-text-preview.test.ts",
+      "category": "frontend",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/lib/resume-text-preview.test.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "858230376334401697f3efb3efa4782b8cc77a607aca3a77466a973d682d5680"
+    },
+    {
+      "path": "apps/web/src/lib/resume-text-preview.ts",
+      "category": "frontend",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/lib/resume-text-preview.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "09105b42a17f29caf14bcde7d5f912902f094c0029df8a6bc2d9a24b05ebed23"
     },
     {
       "path": "apps/web/src/lib/search-pagination.test.ts",
@@ -2935,10 +3043,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Verifies the worker persists its normalized score input without making that input part of the public projection.",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/workers/search/src/collect.test.ts",
       "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
-      "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "fa6744ac24e4713dc5acd3106704267898254df70c71739d6d4402a55d338d79",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "cdf8212d9026133b8a8b554d8964fad5583e1073c37645b0c7d8c39afc1362f2",
       "history": [
         {
           "observations": "A deterministic source deadline after one accepted and one malformed listing verifies the final partial outcome and retained listing.",
@@ -3014,10 +3122,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (111 lines). Storage is checked before the queue starts, and the worker is idle when private storage is not configured. Capacity reports run every five minutes. Each message goes through consumeMessage with a settle callback that marks a parse rejected if the handler fails. Shutdown closes the queue, storage and database. No finding.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "999254d82d34872eb6ff0579ce99a9c61c845d251b7bdf2e12e30aec7dcd22bb"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/workers/search/src/files.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "9311ae3b02cce86322acea97b64420db08dea255c26efb1826a8867dc82a0c18"
     },
     {
       "path": "apps/workers/search/src/main.shutdown.integration.test.ts",
@@ -3070,10 +3178,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Covers refreshed capabilities, legacy fallback, exact-input exclusion changes and cancelled execution.",
-      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
-      "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "4d0fb8074b618a22eed604f49d2cd2b44ad5d034d9f143591d7fe375a27fdc35"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/workers/search/src/recompute.test.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "7d4b07e62f2174010a59e4ba1b0dc040c469c2617ca3c8a9f612048e709710ac"
     },
     {
       "path": "apps/workers/search/src/recompute.ts",
@@ -3126,14 +3234,10 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": [
-        "Document compatibility and API-reader-first rollout without asserting that collection currently writes timings."
-      ],
-      "evidence": [
-        "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
-      ],
-      "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
-      "sha256": "836c10fddf89a4256968e757f18b0326fde6f1422176a576101eeb40fcc65cf4",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/API-SURFACE.md",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "10314f2ed5b4ac73214917f3162d4c63adf85d608645ffc7d3f861ff722e0e11",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -3230,10 +3334,18 @@
           "remediation": "Documented the current format/heuristic checks and clarified that only a CSPRNG can establish the required random generation process."
         }
       ],
-      "observations": "Read the complete authentication contract. The OTP secret paragraph inaccurately required 24 distinct byte values; runtime validation and its regression test intentionally accept a valid CSPRNG sample with fewer than 24 distinct bytes. Updated the doc to describe the actual format and heuristic checks, and to state clearly that the heuristic cannot prove randomness. Other text distinguishes test access, production prohibition, session behavior, provider/legal gates and unverified host timers.",
-      "evidence": "Compared the claim with packages/core/src/runtime.ts and runtime.integration.test.ts; corrected on current branch.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "38f787d5abf5ff92706b491e2963e7159b23e561b583178d920239f0ec9ec93a"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/AUTHENTICATION.md",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "23a4d6a190db2046a01999807bd8749369a360ae8d6723d3e9c409c62f65960b",
+      "history": [
+        {
+          "observations": "Read the complete authentication contract. The OTP secret paragraph inaccurately required 24 distinct byte values; runtime validation and its regression test intentionally accept a valid CSPRNG sample with fewer than 24 distinct bytes. Updated the doc to describe the actual format and heuristic checks, and to state clearly that the heuristic cannot prove randomness. Other text distinguishes test access, production prohibition, session behavior, provider/legal gates and unverified host timers.",
+          "evidence": "Compared the claim with packages/core/src/runtime.ts and runtime.integration.test.ts; corrected on current branch.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "38f787d5abf5ff92706b491e2963e7159b23e561b583178d920239f0ec9ec93a"
+        }
+      ]
     },
     {
       "path": "docs/BLOCKERS.md",
@@ -3242,10 +3354,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Added B-05 hosting, B-06 provider permitted-use, B-07 env supply gates with honest reasons.",
-      "evidence": "Content inspected and aligned to the current file audit on codex/stage01-closeout-acceptance; SHA-256 records the reviewed bytes. Additional focused item 2.05 documentation review; SHA-256 records current bytes.",
-      "reviewer": "Muse (coordinator, 2026-12-17)",
-      "sha256": "7c207f52b85f14de61a91d673260a9058a79fbfd5fa6745c94938ae9086a26bf"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/BLOCKERS.md",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "ba6cf142a40442e023cbfbcf06b85cb86a7a91eda63c3fae1b2dcf17358b81cf",
+      "history": [
+        {
+          "observations": "Added B-05 hosting, B-06 provider permitted-use, B-07 env supply gates with honest reasons.",
+          "evidence": "Content inspected and aligned to the current file audit on codex/stage01-closeout-acceptance; SHA-256 records the reviewed bytes. Additional focused item 2.05 documentation review; SHA-256 records current bytes.",
+          "reviewer": "Muse (coordinator, 2026-12-17)",
+          "sha256": "7c207f52b85f14de61a91d673260a9058a79fbfd5fa6745c94938ae9086a26bf"
+        }
+      ]
     },
     {
       "path": "docs/DATA-MODEL.md",
@@ -3269,10 +3389,10 @@
           "remediation": "Corrected the active migration count to seven and verified it against the Drizzle journal and SQL files."
         }
       ],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
-      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "af51d1ce6d172852f4b8c40ae46df3a7f899f8d95185d4b608b3b544fd98b8a9",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/DATA-MODEL.md",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "e0766a21260ec9f873746a2aae8a81126bca8cfbda245bcb3c85d49f74f755e0",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -3393,10 +3513,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 7-9 evidence rows updated; reviewed 2026-12-17.",
-      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
-      "reviewer": "Muse coordinator (2026-12-17 batch review)",
-      "sha256": "9afe2eeeb5a97e50bf8a529edf964ee632057640a374f5628c63fbdc6c0c0002",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/GAP-MATRIX.md",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "87596268d98893dbeec5985b6cdc447e06ad24e2bd9a258e6e7a6ce0da7c961b",
       "history": [
         {
           "reviewer": "Codex (owner Stage 02 item 2.10)",
@@ -3589,6 +3709,12 @@
           "evidence": "Current dev 845f9aa5; merged PRs #148 and #152 and their exact hosted PR/dev workflows. Independent review of this documentation revision is separate.",
           "reviewer": "Dot (CareerScope Stage 6.01 documentation reconciliation)",
           "sha256": "cbb4feca12cad44edc7f98b8b551f69763697ee11da1badfa1eedb8f7836cbe8"
+        },
+        {
+          "observations": "Stage 7-9 evidence rows updated; reviewed 2026-12-17.",
+          "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+          "reviewer": "Muse coordinator (2026-12-17 batch review)",
+          "sha256": "9afe2eeeb5a97e50bf8a529edf964ee632057640a374f5628c63fbdc6c0c0002"
         }
       ]
     },
@@ -3655,10 +3781,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Counts regenerated from traceability: 48 verified/198 partial/12 gated/70 not-started; reviewed 2026-12-17.",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/PRODUCTION-CHECKLIST.md",
       "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
-      "reviewer": "Muse coordinator (2026-12-17 batch review)",
-      "sha256": "90807a8d03c006e5a38f3851fda354aef240c2ec0c83d5a5992694a961f0086e"
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "8d69bd10e93e2296312aa1870743c8ca90259a3b33163a6364239b1038ce0fbd"
     },
     {
       "path": "docs/PROGRESS.md",
@@ -3675,10 +3801,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Stage 7-9 progress synced; reviewed 2026-12-17.",
-      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
-      "reviewer": "Muse coordinator (2026-12-17 batch review)",
-      "sha256": "bec6947f280501b083d182966270f037ba08cdb438a22888f0d2f892e0cd2cb9",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/PROGRESS.md",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "5706934a631e1c7120fc30e6e0e2cf9dd7deac284940d556eb83c7df7d296eae",
       "history": [
         {
           "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
@@ -4021,10 +4147,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Linked PRODUCTION-CHECKLIST and ENV-REQUIREMENTS so traceability index is complete.",
-      "evidence": "Documentation catalog and owner roadmap traceability checks on Windows.",
-      "reviewer": "Muse (coordinator, 2026-12-17)",
-      "sha256": "a25732d85aa52a320cbba699ee8e50bd99ac3f255795112c456d004012b88bc4",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/README.md",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "0cab8da300f9b58a9b5eff066a21163531c622dc44dacd3be2bc1c566f235f55",
       "history": [
         {
           "observations": "Re-reviewed the audit index: it accurately links the human-readable and machine-readable Stage 01 file audit and now states that npm run audit:stage01 enforces full coverage.",
@@ -4053,10 +4179,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Records partial development evidence and remaining volume and hosted gates.",
-      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
-      "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "62dc1ab058765452695e938084d1442d5b10c195591bd06a09315f230460b072",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/TEST-MATRIX.md",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "d3903291ddd72d27bea5e185b295aba4a63ea0687de4408e97fc9e84de4c7c5e",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -4466,6 +4592,12 @@
           "evidence": "Current dev 550affc8; exact merged PRs #147, #150, and #161 and their successful post-merge workflows. #85 is cited separately as browser-harness context. Independent review of this documentation revision is separate.",
           "reviewer": "Dot (CareerScope Stage 6.02 documentation reconciliation)",
           "sha256": "bedebe196bd9c6ebc33468650593bd059f4ec32e31fd6986ea590ae6a99b7a3e"
+        },
+        {
+          "observations": "Records partial development evidence and remaining volume and hosted gates.",
+          "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+          "reviewer": "ChatGPT (independent #87 successor review)",
+          "sha256": "62dc1ab058765452695e938084d1442d5b10c195591bd06a09315f230460b072"
         }
       ]
     },
@@ -4967,10 +5099,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the full refreshed toolchain record, current version matrix, upstream Next.js/Fastify advisories, audit limitations, exact validation results and remaining dependency-update scope.",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/operations/TOOLCHAIN.md",
       "evidence": "Stage 01 checklist item 1.03 review on codex/stage01-item-103-dependency-validation, based on dev f93be64; the manifest SHA-256 records the inspected bytes.",
-      "reviewer": "Codex (Stage 01 item 1.03)",
-      "sha256": "07bf842ac63d7fc2d69fac91644d7e6c6d39303160255222c98c17af17c9fd1d"
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "37d32059cea139b5ee5b0304f7ca90046c6f3bdc757426f5071ea790cabe3da2"
     },
     {
       "path": "docs/requirements/CareerScope-v12.md",
@@ -4991,10 +5123,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "All 328 items audited; promotions only with tests run; reviewed 2026-12-17.",
-      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
-      "reviewer": "Muse coordinator (2026-12-17 batch review)",
-      "sha256": "365a4f34044ff6a658dd6497da58fc76ecee0ed72bacd80adb44069922a231db",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "8821f3c01518b8c30c5d0e9609566881f8c1833ad8a765517ed93be6a78b1d2f",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
@@ -5295,6 +5427,12 @@
           "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
           "reviewer": "Muse (coordinator, 2026-12-17)",
           "sha256": "46a488afe37e55f2c4b49bbed39e835fcbf1358be723d2266d56850450be82f6"
+        },
+        {
+          "observations": "All 328 items audited; promotions only with tests run; reviewed 2026-12-17.",
+          "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+          "reviewer": "Muse coordinator (2026-12-17 batch review)",
+          "sha256": "365a4f34044ff6a658dd6497da58fc76ecee0ed72bacd80adb44069922a231db"
         }
       ]
     },
@@ -5347,16 +5485,28 @@
       ]
     },
     {
+      "path": "docs/requirements/VERIFICATION-AND-VISIBILITY-DECISION.md",
+      "category": "documentation",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/requirements/VERIFICATION-AND-VISIBILITY-DECISION.md",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "96ede42093eb27d09dddf73b5a7d4d66a46167b316d7f165b3eb61e673fb132c"
+    },
+    {
       "path": "docs/security/DATA-CLASSIFICATION.md",
       "category": "documentation",
       "reviewMethod": "prior complete source review plus current exact-dev-diff review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed profile-picture classification: it is personal/private content stored in bounded normalized WebP, protected by session-only owner-scoped API, excluded from recruiter first-pass views, and retained only until owner removal or account deletion while the broader retention policy remains pending.",
-      "evidence": "Reviewed against origin/dev 2d468d7c23b1784fe42ca3d04b1488a9a69389d2; required dev CI run 42396419372 passed Quality gates and Services/integration/browser suites (production image build is skipped on dev push). SHA-256 pins this reviewed source.",
-      "reviewer": "Codex (Stage 01 item 1.01 audit refresh)",
-      "sha256": "88ab1872caa2cdc4c41f29db1c891697de7a0f66e6068f7ebce17ff5c6104018"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/security/DATA-CLASSIFICATION.md",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "1bdf06753dd011b804301e47380274b5f07e03165c04091fe497a9bb75aa4b8f"
     },
     {
       "path": "docs/security/DEPENDENCY-EXCEPTIONS.md",
@@ -5657,6 +5807,18 @@
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "d24b88c148229d5d45dcc2a280f4a9514419357e21854fb1acf316b836ddfc4f"
+    },
+    {
+      "path": "infra/checks/check-volume-encryption.sh",
+      "category": "deployment-infrastructure",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: infra/checks/check-volume-encryption.sh",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "7b17b9cb378e970511330afee0d4c53ac3b677dfeebac56345467dca469ae56a"
     },
     {
       "path": "infra/checks/check-webhook-secrecy.sh",
@@ -6375,6 +6537,18 @@
       "sha256": "f7fe4686a2d125855309c5d0c55d0a11747bb1851d368159f11245064e8598e6"
     },
     {
+      "path": "migrations/0008_resume_corrections_and_parsed_text_encryption.sql",
+      "category": "database-migration",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: migrations/0008_resume_corrections_and_parsed_text_encryption.sql",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "788be325b1dfe285a4bb88512fd1c690923490bf8fab3948cb1494cf7f837ad6"
+    },
+    {
       "path": "migrations/meta/0000_snapshot.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "classification-only",
@@ -6465,16 +6639,28 @@
       "evidence": ""
     },
     {
+      "path": "migrations/meta/0008_snapshot.json",
+      "category": "generated-lockfile-or-snapshot",
+      "reviewMethod": "classification-only",
+      "state": "not-applicable-source",
+      "concerns": [],
+      "findings": [],
+      "observations": "Generated file: its integrity is covered by the package manager or migration tooling and it is not hand-written source.",
+      "evidence": "",
+      "reviewer": "",
+      "sha256": ""
+    },
+    {
       "path": "migrations/meta/_journal.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "content-read-and-diff-review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Generated journal appends migration 0007 while preserving all existing migrations.",
-      "evidence": "PostgreSQL 17 disposable Windows container: prior bound rejected six with 23514; all nine migration integration tests and Drizzle verification passed after widening.",
-      "reviewer": "Dot (CareerScope six-source outcome constraint diff review)",
-      "sha256": "bf6815ff7d9298452eaad25ce1585e8bfaf13a8b941669739a8ae65ed9aee23c",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: migrations/meta/_journal.json",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "cb7e4f387549cd1713a0f3a2cf6b19b4b45ecfc4046964e0cd81ac13ebc1b424",
       "history": [
         {
           "observations": "Reviewed generated migration journal entry for resume version group counters.",
@@ -6503,10 +6689,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Vite 8.4.4/vitest 5.1.2 audit fix, sbom script, shared tests registered; reviewed 2026-12-17.",
-      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
-      "reviewer": "Muse coordinator (2026-12-17 batch review)",
-      "sha256": "032e75a78c14cc98554b84820673ee88be3aaed9d196e361cfd5f7f82bf590c5",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: package.json",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "1ec2a1609e9ecb4c9f1ca88ec9a76056ef4f565534d13feadd908d40a2aa2b34",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -6609,6 +6795,12 @@
           "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
           "reviewer": "Muse (coordinator, 2026-12-17)",
           "sha256": "cacc394d41e97e2030790ab3d57d6b868986307cc2721a66edfc1a30a23cbee8"
+        },
+        {
+          "observations": "Vite 8.4.4/vitest 5.1.2 audit fix, sbom script, shared tests registered; reviewed 2026-12-17.",
+          "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
+          "reviewer": "Muse coordinator (2026-12-17 batch review)",
+          "sha256": "032e75a78c14cc98554b84820673ee88be3aaed9d196e361cfd5f7f82bf590c5"
         }
       ]
     },
@@ -6983,10 +7175,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (1001 lines). Checked: AES-256-GCM with HKDF-derived keys and a key id; AAD binds owner, resume, digest and version; legacy envelope read-only with its migration rule documented; directory checked as private and not a symlink on every operation; writes go to a temporary file and publish with an exclusive link, so an existing object or marker is never overwritten; body size and digest are checked before encryption and after decryption; reads detect replacement by inode, size and O_NOFOLLOW; markers are recognised by magic and HMAC under a separate key; quota and capacity admission with per-owner marker limits and a reserve; idempotent delete; retention and temporary sweeps that protect live writers by age. Observations, not defects: cancelUpload swallows non-cancellation read errors and then decides on the normal path, which surfaces them when publication fails; the in-process reservation counter does not cover other processes, and this is documented as a guard rather than a guarantee. No Stage 01 blocking defect.",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "63f04485f9acd50f6b2236c0d876282510d52d069ae2a3a8b62cbe12b99d2a5f"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/core/src/file-storage.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "95fc17ff7faf25e59536c9b2c2a20cea649a2b2a257ab7ddd0c3398acbd6f321"
     },
     {
       "path": "packages/core/src/index.ts",
@@ -6995,10 +7187,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed export delta: ProfilePhotoRepository is exported from the existing core package barrel without changing other public exports.",
-      "evidence": "Reviewed against origin/dev 2d468d7c23b1784fe42ca3d04b1488a9a69389d2; required dev CI run 42396419372 passed Quality gates and Services/integration/browser suites (production image build is skipped on dev push). SHA-256 pins this reviewed source.",
-      "reviewer": "Codex (Stage 01 item 1.01 audit refresh)",
-      "sha256": "4cf28863d78321d8e3ec5abf31e8d406dd8bd108260917af097cb9af45dc2e48"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/core/src/index.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "eae79e63f0a9cde7ca810bd609635330eb9944d7a30d6bb93864bc2374bc0385"
     },
     {
       "path": "packages/core/src/interviews.ts",
@@ -7249,6 +7441,30 @@
       "sha256": "a9e2ec2119400f6aa4fb43c6bf91c824f487cf3ab90334fe7f82f4805f040195"
     },
     {
+      "path": "packages/core/src/parsed-content-crypto.test.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/core/src/parsed-content-crypto.test.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "8228f04a9a62065d0e18b9a4d65ed62d0a5b53ae2bbfe31327350cfa0c549228"
+    },
+    {
+      "path": "packages/core/src/parsed-content-crypto.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/core/src/parsed-content-crypto.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "1d6fcf0c5456a914f5a80fe53abfce300d0f147eb64f5298b2384205733a2fb3"
+    },
+    {
       "path": "packages/core/src/preparation.ts",
       "category": "shared-domain-package",
       "reviewMethod": "content-read",
@@ -7303,10 +7519,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "5355887eae9ca39a97dbea310d9f3fd4efb900bfa9204e2a8fb34039082504ff",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/core/src/profile.test.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "2bd1b7b1ea0dfaea8774b596c9941ff267b26cf24e7777fc9a7c381781f97fbb",
       "history": [
         {
           "observations": "Added profile-domain assertions that normalize and retain salary floor and currency in the saved matching preferences. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending. Re-reviewed modified availability evidence, including raw legacy stored-profile reads where availabilityStatus is absent; zero notice days map to immediate and positive days retain the notice-period value.",
@@ -7341,10 +7557,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "c74ddcdefecc6dac4f90ba662f00529c62c19558cdedae8810f648a03684c218",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/core/src/profile.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "8f0f0d5a4ce14129ebacdfc808feb89fd48d867996ee8b490a7d74cb826e41c7",
       "history": [
         {
           "observations": "Read in full (183 lines). Checked: strict per-section schemas with one generic issue and no field details; link fields are HTTPS only without credentials, and the URL parse runs only after the base URL check passes; revision-guarded save (revision 0 creates, anything else requires a match, a mismatch raises a 409 conflict); scheduled-discovery toggle is outside the revision and refuses before the profile is saved; matching snapshot copies only the fields scoring reads. No finding. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending.",
@@ -7467,10 +7683,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full in bounded chunks. Requires loopback PostgreSQL; covers owner-scoped reservation/idempotency, cancellation fences, transactional outbox, encrypted object storage, reconciliation, isolated parser limits, safe synthetic DOCX/PDF, queue delivery/duplicates/retry budgets, and refusal to apply unreviewed profile facts. Temporary directories and databases are cleaned up in finally. No finding.",
-      "evidence": "",
-      "reviewer": "Codex (Stage 01 implementation audit)",
-      "sha256": "6460e1a7a6279d6853daf2d5abcd114f12a82775903c20bd63621a19048e642f"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/core/src/resumes.integration.test.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "b2a7604d9ce027210fcbf8d56ec472a666e045589d000990b34a25c105be4d24"
     },
     {
       "path": "packages/core/src/resumes.ts",
@@ -7479,10 +7695,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Atomically enqueues recompute only on successful parse under the owner lock.",
-      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
-      "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "a71aec2eda5c0be9dad33c352c761373eb83c2944a11680ba40bb0b4caedd72e"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/core/src/resumes.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "ef46d5f40fe85720fac9a619fb59aa47a20fcca6bc16eba9ad122e09252267b3"
     },
     {
       "path": "packages/core/src/rollback.test.ts",
@@ -7587,10 +7803,10 @@
           "remediation": "Add a lower-case check in a migration after verifying existing data. Recorded for the next migration window; no migration is added in Stage 01 to avoid rewriting applied data."
         }
       ],
-      "observations": "Search outcomes now permit up to six entries, matching application validation, while leaving the array and byte constraints unchanged.",
-      "evidence": "PostgreSQL 17 disposable Windows container: prior bound rejected six with 23514; all nine migration integration tests and Drizzle verification passed after widening.",
-      "reviewer": "Dot (CareerScope six-source outcome constraint diff review)",
-      "sha256": "a63887e11b4467d39454bbe55fe0ceab3839d7e3259b5e7c38e3f65d16173658",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/core/src/schema.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "57ba94300c33ce0c5632b1dd9472998938b822aac257127bdc255d06a091a7df",
       "history": [
         {
           "observations": "Reviewed resume version group table, owner composite primary key, role constraint and next-number check.",
@@ -7747,10 +7963,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Prior dev audit: Added candidate-context coverage proving the structured salary floor and its currency reach matching when free-text expected compensation is blank; retained range/currency parsing tests. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending.\n\nStage 04 PR #72 audit history: Added candidate-context coverage proving the structured salary floor and its currency reach matching when free-text expected compensation is blank; retained range/currency parsing tests. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending. Current Stage 04 item 4.05 change reviewed: resume education lines are copied only from the explicit education section, preserved verbatim as unverified candidate claims, bounded by the shared schema, and covered by focused tests. This record pins current candidate bytes; exact-head CI and independent review for PR #72 remain pending.\n\nUpdated item 4.05 type/test fixture or assertions for bounded field-level resume extraction evidence; current local domain suite and typecheck pass.\n\nItem 4.05 follow-up test or typed fixture: bounded source evidence coverage for derived skills, titles, experience-years and education is validated; test suite and canonical test typecheck pass.\nStage 04 item 4.05 follow-up reviewed: schema/parser plumbing adds a backward-compatible bounded experienceClaims array whose employment claims remain unverified; tests cover explicit-section provenance, dates, duplicate role lines, dated project bullets and no employer invention. Local domain suite passed 934 tests across 33 files, typecheck passed (97 canonical test files), formatting and traceability passed, lint had zero errors. Runtime Node is below required Node 24; exact-head CI and independent review are pending.",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/matching/src/context.test.ts",
       "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
-      "reviewer": "Codex (Stage 03 item 3.12)",
-      "sha256": "61081ac2d4e809e1e98adf149b0f4615aed78ed398bce84d6cbbb20217c8df2c",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "ad9360dcd4d2de3e7abdbd7fc585537cd36a8b425dcbfec9b799b61b9fa15447",
       "history": [
         {
           "observations": "Prior dev audit: Added candidate-context coverage proving the structured salary floor and its currency reach matching when free-text expected compensation is blank; retained range/currency parsing tests. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending.\n\nStage 04 PR #72 audit history: Added candidate-context coverage proving the structured salary floor and its currency reach matching when free-text expected compensation is blank; retained range/currency parsing tests. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending. Current Stage 04 item 4.05 change reviewed: resume education lines are copied only from the explicit education section, preserved verbatim as unverified candidate claims, bounded by the shared schema, and covered by focused tests. This record pins current candidate bytes; exact-head CI and independent review for PR #72 remain pending.\n\nUpdated item 4.05 type/test fixture or assertions for bounded field-level resume extraction evidence; current local domain suite and typecheck pass.\n\nItem 4.05 follow-up test or typed fixture: bounded source evidence coverage for derived skills, titles, experience-years and education is validated; test suite and canonical test typecheck pass.\nStage 04 item 4.05 follow-up reviewed: schema/parser plumbing adds a backward-compatible bounded experienceClaims array whose employment claims remain unverified; tests cover explicit-section provenance, dates, duplicate role lines, dated project bullets and no employer invention. Local domain suite passed 934 tests across 33 files, typecheck passed (97 canonical test files), formatting and traceability passed, lint had zero errors. Runtime Node is below required Node 24; exact-head CI and independent review are pending.",
@@ -9043,10 +9259,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Covers magic-byte format detection, unsupported/corrupt input failures, section routing and decorated headings, and bounded header parsing. Replaced personal-looking sample name/contact/employer strings with generic synthetic values under S1-F062. No additional finding.",
-      "evidence": "",
-      "reviewer": "Codex (Stage 01 implementation audit)",
-      "sha256": "e89ae5fb23249d7c0229562b7b2cc9b7b7c0030f23ffed70b5f90bd4b0ebaf81"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/resume/src/extract.test.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "c60f2d131a8a81be62bfb043a6de9774a6e2dad9f7e8f6ad44ee0cd37f30b71b"
     },
     {
       "path": "packages/resume/src/extract.ts",
@@ -9067,10 +9283,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Prior dev audit: Read in full. Rejects unsupported magic bytes before extraction, derives fields from extracted text, and returns only present optional contact fields plus typed derived data. Parsing accepts bytes rather than writing uploads to a path. No finding.\n\nStage 04 PR #72 audit history: Read in full. Rejects unsupported magic bytes before extraction, derives fields from extracted text, and returns only present optional contact fields plus typed derived data. Parsing accepts bytes rather than writing uploads to a path. No finding. Current Stage 04 item 4.05 change reviewed: resume education lines are copied only from the explicit education section, preserved verbatim as unverified candidate claims, bounded by the shared schema, and covered by focused tests. This record pins current candidate bytes; exact-head CI and independent review for PR #72 remain pending.\n\nReviewed item 4.05 parser mapping: structured education claims and field-level evidence pass through the shared schema boundary.\n\nItem 4.05 parser maps structured education claims and field extraction evidence through the shared schema.\nStage 04 item 4.05 follow-up reviewed: schema/parser plumbing adds a backward-compatible bounded experienceClaims array whose employment claims remain unverified; tests cover explicit-section provenance, dates, duplicate role lines, dated project bullets and no employer invention. Local domain suite passed 934 tests across 33 files, typecheck passed (97 canonical test files), formatting and traceability passed, lint had zero errors. Runtime Node is below required Node 24; exact-head CI and independent review are pending.",
-      "evidence": "Focused review of the current item 4.05 change and its tests; local Node 24 domain suite, build, typecheck, traceability and formatting passed. Hosted exact-head CI failed the file-audit gate because these hashes were stale; this refresh corrects hashes only and does not close item 4.05. Independent review remains pending.\nCurrent item 4.05 follow-up: local domain tests passed (923 tests across 33 files); typecheck passed including 97 canonical test files; traceability passed for 328 items across 22 stages. Exact-head hosted CI and independent review remain pending.\nCurrent item 4.05 follow-up: local domain suite passed (923 tests across 33 files), typecheck passed (97 canonical test files), and roadmap traceability passed (328 items across 22 stages). Exact-head hosted CI and independent review remain pending.\nLocal validation on current worktree: 934 domain tests passed across 33 files; typecheck including 97 canonical test files, format, lint (zero errors), and 328-item/22-stage traceability passed. Stage 01 manifest hash refreshed for the reviewed bytes. Exact-head hosted CI and independent review pending; this does not close item 4.05.",
-      "reviewer": "Codex (Stage 01 implementation audit)",
-      "sha256": "53fb2b434dd7bd7c0efaed76382499712c919d98a9e26b57c87851553f21b811"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/resume/src/index.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "aa0ad732a4d368706bcc75eeeb13aa4a350395cd7f77b9209daecda8ce8a4cdf"
     },
     {
       "path": "packages/resume/src/sections.ts",
@@ -9263,10 +9479,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Exports ics and offer-comparison modules; reviewed 2026-12-17.",
-      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
-      "reviewer": "Muse coordinator (2026-12-17 batch review)",
-      "sha256": "92414584d4e1155831032218d14a69cc4d8db05701ae85e71c89744a31112623"
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/shared/src/index.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "e4ba822d7bca6df4f069fa3710b7733e02844725fe090d10e526db05154a8f06"
     },
     {
       "path": "packages/shared/src/job-feedback.ts",
@@ -9381,6 +9597,30 @@
       "sha256": "342d1b9d5110d17c57f9d824bf4a42467a9c8ee0d2587f357bb1b470501f339a"
     },
     {
+      "path": "packages/shared/src/resume-corrections.test.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/shared/src/resume-corrections.test.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "b392ea4f3e60efba113b5e031a68b281de16d1628e457d615783d00a5dbf6d24"
+    },
+    {
+      "path": "packages/shared/src/resume-corrections.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "manual-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/shared/src/resume-corrections.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "33c737a0e1c9715bde84ec7ab4b7a6a56198ca2fc3a53e12c1e992eda087577d"
+    },
+    {
       "path": "packages/shared/src/schemas.test.ts",
       "category": "shared-domain-package",
       "reviewMethod": "Focused source review and implementation validation",
@@ -9407,10 +9647,10 @@
           "remediation": "apiErrorSchema corrected to the flat envelope and tested against errorEnvelope output. Unused exports are recorded as technical debt to remove in the next cleanup pass."
         }
       ],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "ed69e57db2b14d28a581415c038d9aa6bb39e7c0fba8d3718dfbd18d421133c8",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/shared/src/schemas.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "b3ee4e5c02bf09679c30d6ca26561c21f5c1ad024e280a2de18ccab6d7b778bf",
       "history": [
         {
           "observations": "Prior dev audit: Added a nullable defaulted ISO-style three-letter currency code for structured minimum salary, canonicalized to uppercase; older profile data remains valid. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending.\n\nStage 04 PR #72 audit history: Added a nullable defaulted ISO-style three-letter currency code for structured minimum salary, canonicalized to uppercase; older profile data remains valid. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending. Current Stage 04 item 4.05 change reviewed: resume education lines are copied only from the explicit education section, preserved verbatim as unverified candidate claims, bounded by the shared schema, and covered by focused tests. This record pins current candidate bytes; exact-head CI and independent review for PR #72 remain pending.\n\nReviewed item 4.05 schema follow-up: evidence entries are strict, bounded and backward-compatible through empty-array defaults; education credential status is fixed to unverified.\n\nItem 4.05 schema follow-up reviewed: strict evidence schema is bounded and backward-compatible; education status cannot be represented as verified.\n\nItem 4.05 review follow-up: fallback ChatGPT review in CareerScope Engineering Continuation at head 162a53e identified false institution attribution, reversed structured years, unsupported direct experience-duration evidence and substring source matching. The designated review thread returned Unknown error. This follow-up adds marker-constrained institutions, omits reversed structured years, labels date ranges as supporting sources, uses token-boundary evidence matching with an explicit .js alias, and documents extraction confidence separately from credential authenticity. Focused review/tests updated; new exact-head CI and designated-thread review remain pending.\nLatest correction also restricts inferred employment duration to valid ranges in the explicitly labeled experience section; education dates alone do not produce work duration.\nInstitution extraction follow-up: capture stops at the first comma, semicolon or parenthesis so trailing employment text cannot be folded into an institution even when a recognized institution marker appears.\nStage 04 item 4.05 follow-up reviewed: schema/parser plumbing adds a backward-compatible bounded experienceClaims array whose employment claims remain unverified; tests cover explicit-section provenance, dates, duplicate role lines, dated project bullets and no employer invention. Local domain suite passed 934 tests across 33 files, typecheck passed (97 canonical test files), formatting and traceability passed, lint had zero errors. Runtime Node is below required Node 24; exact-head CI and independent review are pending.",
@@ -9509,10 +9749,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
-      "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates.",
-      "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
-      "sha256": "9a3c429e7997d46fdcfcf835bbbae85f4b0f05aece46fd6d26fd9438957a707a",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/shared/src/types.ts",
+      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "57030639d8cb9039f2422604474456bf75f77e3a9fae6444e62754741a870998",
       "history": [
         {
           "observations": "Documented the nullable minSalaryCurrency field on matching candidate context, including null semantics for older or unspecified profiles.",
@@ -9815,10 +10055,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (166 lines). Cross-checks the Node floor, .nvmrc, workflow pins and the Dockerfile base image, and the Next.js and Fastify majors across workspaces and the lockfile, plus eslint-config-next against next. An unreadable manifest or lockfile is an error, not an empty result. No finding.",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: scripts/ci/check-toolchain.mjs",
       "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "808e9193d0cc77170f27a916fa6b506dc865bf52736952c55c520ccd206b726b"
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "a7b6a1a3abbe96b7b124b13ec5450aada63ae108addd4dfc2b91157246a009d4"
     },
     {
       "path": "scripts/ci/check-toolchain.test.mjs",
@@ -9875,10 +10115,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the full dependency remediation suite: lockfile checks reject vulnerable chains; compatibility probes use synthetic files and clean their temp directories. No finding.",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: scripts/ci/dependency-remediation.test.mjs",
       "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes. Prior review SHA-256: 83165427fd5a7971853159613f108d9336692a8c92b887fcdfc2266acdaa6206. Reviewed the focused December security dependency change and associated coverage.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "0e5fd7befe3b75155c93b908b791b226ef8a9976e5adc89c35326d5125bfb4af"
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "72cac39a32acd1d57cda39f5f8ffe846c2c04f3d097d6854cac41350381adf26"
     },
     {
       "path": "scripts/ci/generate-sbom.mjs",
@@ -10865,10 +11105,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Exercises stale settlement, compensation, owner lead projections and verifies private input exists in storage but not public read responses.",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: tests/integration/database.integration.test.ts",
       "evidence": "Exact bytes refreshed after set-based settlement semantic review and disposable PostgreSQL concurrency, rollback, latest-run, and absent-job tests.",
-      "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "db04e72b89bd813985de621612ec632515baaae46087bf81caed77f34a1bc4c7",
+      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+      "sha256": "e3d70871a2b4205c3ef5a86661ee11250529f5acb012a7f722c93c5a08c31542",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",

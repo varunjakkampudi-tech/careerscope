@@ -18,7 +18,9 @@ import {
   type ResumeObjectStore,
 } from './storage.js';
 import { detectFormat } from '@careerscope/resume';
+import { resumeFieldCorrectionsSchema, type ResumeFieldCorrection } from '@careerscope/shared';
 import { commandSchema } from './commands.js';
+import { ParsedContentCipher } from './parsed-content-crypto.js';
 import { parsedResumeSchema, parseResumeIsolated, ResumeDocumentError } from './resume-parser.js';
 import type { Handler } from './dispatch.js';
 
@@ -68,27 +70,112 @@ const columns = `id, owner_id AS "ownerId", bucket, sha256, bytes,
 /** A quota or capacity limit was hit; a `Conflict`, so the API reports it as a refusal rather than a server fault. */
 export class ResumeStorageLimit extends Conflict {}
 
-/** Postgres persistence for uploads and parse results, scoped to the owning user. */
+/**
+ * Postgres persistence for uploads and parse results, scoped to the owning user.
+ *
+ * When a `ParsedContentCipher` is supplied (production wiring supplies one
+ * wherever resume storage is configured), parsed text is encrypted at rest in
+ * `parsed_text_encrypted` and `parsed.text` is stored empty. Without a cipher
+ * the legacy plaintext layout is written, which keeps isolated tests and the
+ * dead-letter path working; encrypted rows read without a cipher fail closed
+ * instead of returning ciphertext as if it were text. Legacy plaintext rows
+ * stay readable either way until a backfill re-encrypts them.
+ */
 export class ResumeUploadRepository {
-  constructor(private readonly database: Database) {}
+  constructor(
+    private readonly database: Database,
+    private readonly parsedContentCipher?: ParsedContentCipher,
+  ) {}
 
   /** The stored parse outcome for an upload, or null if the worker has not recorded one yet. */
   async result(ownerId: string, uploadId: string): Promise<ResumeParseOutcome | null> {
     const result = await this.database.pool.query<{
       status: string;
       parsed: unknown;
+      parsedTextEncrypted: string | null;
       errorCode: string | null;
     }>(
-      'SELECT status, parsed, error_code AS "errorCode" FROM resume_results WHERE owner_id = $1 AND upload_id = $2',
+      `SELECT status, parsed, parsed_text_encrypted AS "parsedTextEncrypted",
+              error_code AS "errorCode"
+       FROM resume_results WHERE owner_id = $1 AND upload_id = $2`,
       [identifier.parse(ownerId), identifier.parse(uploadId)],
     );
     const record = result.rows[0];
     if (!record) return null;
-    return parseOutcomeSchema.parse(
-      record.status === 'parsed'
-        ? { status: record.status, parsed: record.parsed }
-        : { status: record.status, errorCode: record.errorCode },
+    if (record.status !== 'parsed')
+      return parseOutcomeSchema.parse({ status: record.status, errorCode: record.errorCode });
+    const parsed = record.parsed as { text?: unknown } | null;
+    if (record.parsedTextEncrypted !== null) {
+      if (!this.parsedContentCipher)
+        throw new Error('Parsed resume text is encrypted but no cipher is configured');
+      const text = this.parsedContentCipher.decrypt(ownerId, uploadId, record.parsedTextEncrypted);
+      return parseOutcomeSchema.parse({
+        status: 'parsed',
+        parsed: { ...(parsed as object), text },
+      });
+    }
+    return parseOutcomeSchema.parse({ status: 'parsed', parsed: record.parsed });
+  }
+
+  /** The owner's per-field corrections for one parsed resume, in field order. */
+  async corrections(ownerId: string, uploadId: string): Promise<ResumeFieldCorrection[]> {
+    const result = await this.database.pool.query<{
+      field: string;
+      decision: string;
+      value: string | null;
+    }>(
+      `SELECT field, decision, value FROM resume_field_corrections
+       WHERE owner_id = $1 AND upload_id = $2 ORDER BY field`,
+      [identifier.parse(ownerId), identifier.parse(uploadId)],
     );
+    return resumeFieldCorrectionsSchema.parse(result.rows);
+  }
+
+  /**
+   * Replaces the owner's full correction set for one parsed resume in one
+   * transaction. Returns null when the upload is not the owner's or has no
+   * parsed result to correct, so the API can answer 404 without revealing
+   * which. The parsed result itself is never rewritten.
+   */
+  async saveCorrections(
+    ownerId: string,
+    uploadId: string,
+    input: unknown,
+  ): Promise<ResumeFieldCorrection[] | null> {
+    identifier.parse(ownerId);
+    identifier.parse(uploadId);
+    const corrections = resumeFieldCorrectionsSchema.parse(input);
+    const client = await this.database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const parsed = await client.query(
+        `SELECT 1 FROM resume_results
+         WHERE owner_id = $1 AND upload_id = $2 AND status = 'parsed' FOR UPDATE`,
+        [ownerId, uploadId],
+      );
+      if (!parsed.rowCount) {
+        await rollback(client);
+        return null;
+      }
+      await client.query(
+        'DELETE FROM resume_field_corrections WHERE owner_id = $1 AND upload_id = $2',
+        [ownerId, uploadId],
+      );
+      for (const correction of corrections) {
+        await client.query(
+          `INSERT INTO resume_field_corrections (owner_id, upload_id, field, decision, value)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [ownerId, uploadId, correction.field, correction.decision, correction.value],
+        );
+      }
+      await client.query('COMMIT');
+      return corrections;
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   /** Whether the owning upload has a successful parse settlement, without reading extracted data. */
@@ -131,16 +218,33 @@ export class ResumeUploadRepository {
         await rollback(client);
         return false;
       }
+      // With a cipher, the extracted text leaves the JSONB document entirely:
+      // `parsed.text` is stored empty and the envelope column carries it.
+      const storedParsed =
+        parsed.status === 'parsed' && this.parsedContentCipher
+          ? { ...parsed.parsed, text: '' }
+          : parsed.status === 'parsed'
+            ? parsed.parsed
+            : null;
+      const parsedTextEncrypted =
+        parsed.status === 'parsed' && this.parsedContentCipher
+          ? this.parsedContentCipher.encrypt(
+              command.ownerId,
+              command.aggregateId,
+              parsed.parsed.text,
+            )
+          : null;
       const inserted = await client.query(
-        `INSERT INTO resume_results (upload_id, owner_id, command_id, status, parsed, error_code)
-        SELECT id, owner_id, command_id, $4, $5::jsonb, $6 FROM resume_uploads
+        `INSERT INTO resume_results (upload_id, owner_id, command_id, status, parsed, parsed_text_encrypted, error_code)
+        SELECT id, owner_id, command_id, $4, $5::jsonb, $6, $7 FROM resume_uploads
         WHERE id = $1 AND owner_id = $2 AND command_id = $3 AND status = 'queued' RETURNING upload_id`,
         [
           command.aggregateId,
           command.ownerId,
           command.id,
           parsed.status,
-          parsed.status === 'parsed' ? JSON.stringify(parsed.parsed) : null,
+          storedParsed ? JSON.stringify(storedParsed) : null,
+          parsedTextEncrypted,
           parsed.status === 'rejected' ? parsed.errorCode : null,
         ],
       );
@@ -629,8 +733,9 @@ export function resumeParseHandler(
   database: Database,
   storage: Pick<ResumeObjectStore, 'bucket' | 'get'>,
   parse: typeof parseResumeIsolated = parseResumeIsolated,
+  parsedContentCipher?: ParsedContentCipher,
 ): Handler {
-  const uploads = new ResumeUploadRepository(database);
+  const uploads = new ResumeUploadRepository(database, parsedContentCipher);
   return async (command, fence, signal) => {
     signal.throwIfAborted();
     if (command.type !== 'resume.parse') throw new Conflict('Unsupported resume command');

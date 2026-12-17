@@ -18,6 +18,7 @@ import {
   derivedResumeSchema,
   jobFeedbackReasonSchema,
   matchBreakdownSchema,
+  resumeFieldCorrectionsSchema,
   resumeImportFieldsSchema,
 } from '@careerscope/shared';
 
@@ -141,6 +142,34 @@ export const parseNotificationPreferences = parser(notificationPreferencesSchema
 
 /* ---------------------------------- Profile --------------------------------- */
 
+/**
+ * A candidate-declared claim. The status literal is deliberate: if a response
+ * ever claimed a verified status, parsing fails instead of displaying it.
+ */
+const verificationClaimSchema = z.object({
+  id: z.string().uuid(),
+  type: z.enum([
+    'education',
+    'employment',
+    'certification',
+    'identity-document',
+    'profile-link',
+    'other',
+  ]),
+  issuer: z.string(),
+  reference: z.string(),
+  date: z.string(),
+  status: z.literal('claimed-unverified'),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type VerificationClaim = z.infer<typeof verificationClaimSchema>;
+export const parseVerificationClaims = parser(
+  z.object({ claims: z.array(verificationClaimSchema).max(20) }),
+);
+export const parseVerificationClaim = parser(z.object({ claim: verificationClaimSchema }));
+export const parseProfileVisibility = parser(z.object({ visibility: z.literal('private') }));
+
 const profileDataSchema = z.object({
   candidate: z.object({
     fullName: z.string(),
@@ -192,6 +221,8 @@ const profileDataSchema = z.object({
   resumeId: z.string().nullable().default(null),
   resumeImportFields: resumeImportFieldsSchema.default([]),
   accessibility: z.object({ reducedMotion: z.boolean().default(false) }).optional(),
+  verificationClaims: z.array(verificationClaimSchema).max(20).default([]),
+  privacy: z.object({ visibility: z.literal('private') }).default({ visibility: 'private' }),
 });
 
 const profileResponseSchema = z.object({
@@ -279,7 +310,13 @@ export const parseResumeList = parser(resumeListSchema);
 const resumeParseOutcomeSchema = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('parsed'),
-    parsed: z.object({ text: z.string(), derived: derivedResumeSchema }),
+    parsed: z.object({
+      // Optional only so older stored fixtures without a format still read;
+      // the parser always records one.
+      format: z.enum(['pdf', 'docx']).optional(),
+      text: z.string(),
+      derived: derivedResumeSchema,
+    }),
   }),
   z.object({
     status: z.literal('rejected'),
@@ -290,7 +327,14 @@ const resumeDetailSchema = z.object({
   id: z.string(),
   status: z.string(),
   result: resumeParseOutcomeSchema.nullable(),
+  /** Owner's saved per-field corrections for this parsed result. */
+  corrections: resumeFieldCorrectionsSchema.default([]),
 });
+export type ResumeFieldCorrection = z.infer<typeof resumeFieldCorrectionsSchema>[number];
+/** Body of PUT /api/resumes/:id/corrections. */
+export const parseResumeCorrections = parser(
+  z.object({ id: z.string(), corrections: resumeFieldCorrectionsSchema }),
+);
 /** Facts a parsed resume proposes for the profile form. */
 export type ResumeProposal = Extract<
   z.infer<typeof resumeParseOutcomeSchema>,

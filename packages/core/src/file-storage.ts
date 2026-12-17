@@ -33,6 +33,7 @@ import { resumeUploadMetadataSchema, type ResumeObject } from './storage.js';
 import { Conflict } from './errors.js';
 import { logFailure } from './failure.js';
 import { ResumeStorageLimit } from './resumes.js';
+import { ParsedContentCipher } from './parsed-content-crypto.js';
 
 /** Storage-side view of an object: the upload metadata plus owner and resume ids, with unknown keys rejected. */
 const objectSchema = resumeUploadMetadataSchema
@@ -930,6 +931,17 @@ export class PrivateFileResumeStorage {
       await delay(5 * (attempt + 1), undefined, { signal });
     }
     throw new Error('Resume object changed during cancellation', { cause: contention });
+  }
+
+  /**
+   * Cipher for parsed resume text in PostgreSQL, derived from the same master
+   * key under its own HKDF info string (see `parsed-content-crypto.ts`). The
+   * raw key never leaves this class. Create one per process; `close()` on the
+   * store does not zero a cipher already handed out, so processes must drop
+   * it on shutdown alongside the store.
+   */
+  parsedContentCipher(): ParsedContentCipher {
+    return new ParsedContentCipher(this.key);
   }
 
   /** Marks the store unusable and zeroes the in-memory keys. */

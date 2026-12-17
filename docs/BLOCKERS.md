@@ -11,6 +11,40 @@ Each active blocker names the owner action and the stage it affects. A blocker d
 
 B-03 is an external legal approval prerequisite for owner checklist item 2.05. The checklist item remains gated until counsel-approved legal text and public HTTPS URLs are available.
 
+The drafts in `docs/legal/` (Terms of Service and Privacy Notice) are complete
+as counsel drafts and are marked NOT APPROVED, NOT EFFECTIVE, AND NOT FOR
+PUBLICATION. The gate is enforced in code: registration needs the explicit
+`REGISTRATION_ENABLED` flag, a versioned HTTPS legal policy, email OTP and no
+test-access mode, and stays 404 with no code sent and nothing persisted while
+any part is missing (`apps/api/src/unauthorized-access.test.ts`). Exact inputs
+still needed from the owner and qualified counsel before registration may be
+enabled:
+
+1. Legal entity identity: exact entity name, postal address, contact channel,
+   privacy/grievance contact, jurisdiction, governing law and dispute forum.
+2. Operative Terms clauses: eligibility/age language, account suspension and
+   termination, support and recovery commitments, candidate-content licence
+   and responsibilities, acceptable use, disclaimers, liability, indemnity
+   and consumer-rights language.
+3. Privacy decisions: retention schedule by data class (records, encrypted
+   files, parsed results, caches, queues, logs, backups, processors),
+   deletion/export/consent-withdrawal behavior and timelines, legal basis,
+   cross-border processing and processor/subprocessor disclosures, cookie
+   inventory, and breach/incident notice procedure.
+4. Marketing language and version, if the optional opt-in is offered.
+5. Approved final text with version identifiers, content hash, approver,
+   approval and effective dates, and applicable languages, published at
+   public HTTPS URLs to configure as the acceptance versions.
+6. The owner's production release decision to set `REGISTRATION_ENABLED=true`
+   with those versions and URLs; deployment itself is outside roadmap scope.
+
+Native-speaker review of the Telugu and Hindi authentication, legal-acceptance
+and recovery copy (owner items 2.06, 2.10, 2.12) is a separate human gate: the
+strings are AI-reviewed and regression-asserted, which does not substitute
+for a native reviewer. Owner confirmation of the derived 2.11 acceptance
+scope in [AUTHENTICATION](AUTHENTICATION.md) and owner acceptance of the
+complete authentication UI (2.12) are also still outstanding.
+
 B-05: the previous VPS expired and was destroyed; the owner decided on
 2026-12-17 not to renew it, so no server is running and `careerscope.tech`
 does not resolve to a live app (the domain and domain email remain active).

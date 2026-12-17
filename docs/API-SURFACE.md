@@ -206,16 +206,22 @@ requires the staging password and private proxy assertion.
 
 ### Profile
 
-| Method | Path                               | Auth | CSRF |
-| ------ | ---------------------------------- | ---- | ---- |
-| GET    | `/api/profile`                     | yes  | no   |
-| PUT    | `/api/profile`                     | yes  | yes  |
-| GET    | `/api/profile/photo`               | yes  | no   |
-| PUT    | `/api/profile/photo`               | yes  | yes  |
-| DELETE | `/api/profile/photo`               | yes  | yes  |
-| GET    | `/api/preparation`                 | yes  | no   |
-| GET    | `/api/profile/accessibility`       | yes  | no   |
-| PUT    | `/api/profile/scheduled-discovery` | yes  | yes  |
+| Method | Path                                   | Auth | CSRF |
+| ------ | -------------------------------------- | ---- | ---- |
+| GET    | `/api/profile`                         | yes  | no   |
+| PUT    | `/api/profile`                         | yes  | yes  |
+| GET    | `/api/profile/photo`                   | yes  | no   |
+| PUT    | `/api/profile/photo`                   | yes  | yes  |
+| DELETE | `/api/profile/photo`                   | yes  | yes  |
+| GET    | `/api/preparation`                     | yes  | no   |
+| GET    | `/api/profile/accessibility`           | yes  | no   |
+| PUT    | `/api/profile/scheduled-discovery`     | yes  | yes  |
+| GET    | `/api/profile/verification-claims`     | yes  | no   |
+| POST   | `/api/profile/verification-claims`     | yes  | yes  |
+| PUT    | `/api/profile/verification-claims/:id` | yes  | yes  |
+| DELETE | `/api/profile/verification-claims/:id` | yes  | yes  |
+| GET    | `/api/profile/visibility`              | yes  | no   |
+| PUT    | `/api/profile/visibility`              | yes  | yes  |
 
 `GET /api/profile/accessibility` returns `{ reducedMotion }`. `PUT /api/profile/scheduled-discovery`
 takes `{ enabled }` and returns `{ scheduledDiscoveryEnabled }`.
@@ -249,19 +255,37 @@ shape, while the profile editor displays absent lists/year as blank. The first
 successful save writes the normalized empty lists if left blank. No data
 backfill is performed.
 
+Verification claims (item 3.14) are candidate-declared metadata only: type,
+issuer, reference or HTTPS link, and date, at most 20 per profile. The server
+sets status to `claimed-unverified`; a client cannot supply a status, and no
+surface may present a claim as verified. No identity check, KYC, issuer lookup
+or document review happens. Claims are owner-only: editing or deleting an id
+that is not the caller's claim returns 404, and there is no public or
+recruiter read path. Adding a claim requires a saved profile (409
+`PROFILE_NOT_SAVED`); exceeding the bound returns 409 `CLAIM_LIMIT_REACHED`.
+
+Profile visibility (item 3.15) is private-only. `GET /api/profile/visibility`
+always returns `{ visibility: "private" }`, and `PUT` accepts only that value;
+public or recruiter values are rejected with 400 before storage is touched.
+The profile editor shows those options disabled with honest copy. Enabling
+any wider visibility requires an owner-approved consent model and the B-03
+legal gate. See
+[VERIFICATION-AND-VISIBILITY-DECISION.md](requirements/VERIFICATION-AND-VISIBILITY-DECISION.md).
+
 Preparation is deterministic. External AI elaboration has been removed.
 
 ### Resumes
 
-| Method | Path                       | Auth | CSRF | Rate limit  |
-| ------ | -------------------------- | ---- | ---- | ----------- |
-| GET    | `/api/resumes`             | yes  | no   | —           |
-| POST   | `/api/resumes`             | yes  | yes  | 5 / hour    |
-| GET    | `/api/resumes/:id`         | yes  | no   | —           |
-| GET    | `/api/resumes/:id/file`    | yes  | no   | 30 / minute |
-| POST   | `/api/resumes/:id/recover` | yes  | yes  | 10 / hour   |
-| POST   | `/api/resumes/:id/cancel`  | yes  | yes  | 20 / minute |
-| DELETE | `/api/resumes/:id`         | yes  | yes  | 20 / minute |
+| Method | Path                           | Auth | CSRF | Rate limit  |
+| ------ | ------------------------------ | ---- | ---- | ----------- |
+| GET    | `/api/resumes`                 | yes  | no   | —           |
+| POST   | `/api/resumes`                 | yes  | yes  | 5 / hour    |
+| GET    | `/api/resumes/:id`             | yes  | no   | —           |
+| GET    | `/api/resumes/:id/file`        | yes  | no   | 30 / minute |
+| POST   | `/api/resumes/:id/recover`     | yes  | yes  | 10 / hour   |
+| POST   | `/api/resumes/:id/cancel`      | yes  | yes  | 20 / minute |
+| DELETE | `/api/resumes/:id`             | yes  | yes  | 20 / minute |
+| PUT    | `/api/resumes/:id/corrections` | yes  | yes  | 30 / minute |
 
 `POST /api/resumes` takes `application/octet-stream`, requires an
 `Idempotency-Key` header, and returns `202` with the upload id and status. An

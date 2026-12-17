@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { matchingProfile, writableProfileSchema, saveProfileSchema } from './profile.js';
+import {
+  matchingProfile,
+  writableProfileSchema,
+  saveProfileSchema,
+  verificationClaimInputSchema,
+  normalizeVerificationClaims,
+  normalizeProfilePrivacy,
+  profilePrivacySchema,
+  ProfileRepository,
+} from './profile.js';
+import type { Database } from './database.js';
 import { prepareProfile, preparationReportSchema } from './preparation.js';
 
 const syntheticProfile = {
@@ -429,4 +439,144 @@ test('preparation is deterministic and makes no network call (API-10)', () => {
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+const claimInput = {
+  type: 'certification',
+  issuer: 'Example Institute',
+  reference: 'CERT-123',
+  date: '2024-05-01',
+} as const;
+const storedClaim = {
+  ...claimInput,
+  id: '11111111-1111-4111-8111-111111111111',
+  status: 'claimed-unverified',
+  createdAt: '2024-05-02T00:00:00.000Z',
+  updatedAt: '2024-05-02T00:00:00.000Z',
+};
+
+test('verification claims default to claimed-unverified and private visibility (3.14/3.15)', () => {
+  const parsed = writableProfileSchema.parse(syntheticProfile);
+  assert.deepEqual(parsed.verificationClaims, []);
+  assert.deepEqual(parsed.privacy, { visibility: 'private' });
+  const withClaim = writableProfileSchema.parse({
+    ...syntheticProfile,
+    verificationClaims: [storedClaim],
+    privacy: { visibility: 'private' },
+  });
+  assert.equal(withClaim.verificationClaims[0]?.status, 'claimed-unverified');
+  // A verified status or non-private visibility is unrepresentable in a save.
+  for (const bad of [
+    { ...syntheticProfile, verificationClaims: [{ ...storedClaim, status: 'verified' }] },
+    { ...syntheticProfile, privacy: { visibility: 'public' } },
+    { ...syntheticProfile, privacy: { visibility: 'recruiters' } },
+    { ...syntheticProfile, verificationClaims: [storedClaim, storedClaim] },
+  ])
+    assert.equal(writableProfileSchema.safeParse(bad).success, false);
+});
+
+test('claim input validation rejects status injection, bad links and future dates (3.14)', () => {
+  assert.equal(verificationClaimInputSchema.safeParse(claimInput).success, true);
+  for (const bad of [
+    { ...claimInput, status: 'verified' },
+    { ...claimInput, type: 'kyc' },
+    { ...claimInput, issuer: '  ' },
+    { ...claimInput, reference: 'http://example.test/cert' },
+    { ...claimInput, reference: 'https://user:pass@example.test/cert' },
+    { ...claimInput, date: '2024-02-30' },
+    { ...claimInput, date: '2999-01-01' },
+    { ...claimInput, date: '01/05/2024' },
+  ])
+    assert.equal(verificationClaimInputSchema.safeParse(bad).success, false, JSON.stringify(bad));
+  assert.equal(
+    verificationClaimInputSchema.safeParse({
+      ...claimInput,
+      reference: 'https://example.test/cert/123',
+    }).success,
+    true,
+  );
+});
+
+test('stored claims and visibility are coerced to safe values on read (3.14/3.15)', () => {
+  const normalized = normalizeVerificationClaims([
+    { ...storedClaim, status: 'verified' },
+    { nonsense: true },
+    storedClaim,
+    'junk',
+  ]);
+  assert.equal(normalized.length, 1);
+  assert.equal(normalized[0]?.status, 'claimed-unverified');
+  assert.deepEqual(normalizeVerificationClaims('nope'), []);
+  for (const value of [{ visibility: 'public' }, { visibility: 'recruiters' }, null, 'x'])
+    assert.deepEqual(normalizeProfilePrivacy(value), { visibility: 'private' });
+  assert.equal(profilePrivacySchema.safeParse({ visibility: 'public' }).success, false);
+  assert.equal(profilePrivacySchema.safeParse({ visibility: 'private' }).success, true);
+});
+
+/** Records queries and replays canned results; asserts owner scoping in SQL. */
+function fakeRepository(results: Array<{ rows: unknown[]; rowCount: number }>) {
+  const calls: Array<{ sql: string; params: unknown[] }> = [];
+  const database = {
+    pool: {
+      query: async (sql: string, params: unknown[]) => {
+        calls.push({ sql, params });
+        return results.shift() ?? { rows: [], rowCount: 0 };
+      },
+    },
+  } as unknown as Database;
+  return { repository: new ProfileRepository(database), calls };
+}
+const ownerId = '22222222-2222-4222-8222-222222222222';
+
+test('claim add is owner-scoped, bounded and always claimed-unverified (3.14)', async () => {
+  const { repository, calls } = fakeRepository([{ rows: [], rowCount: 1 }]);
+  const claim = await repository.addVerificationClaim(ownerId, claimInput);
+  assert.equal(claim.status, 'claimed-unverified');
+  assert.match(calls[0]!.sql, /WHERE owner_id = \$1/);
+  assert.match(calls[0]!.sql, /jsonb_array_length/);
+  assert.equal(calls[0]!.params[0], ownerId);
+  await assert.rejects(
+    repository.addVerificationClaim(ownerId, { ...claimInput, status: 'verified' }),
+  );
+});
+
+test('claim edit/delete of another owner’s id finds nothing (3.14)', async () => {
+  const edited = fakeRepository([{ rows: [], rowCount: 0 }]);
+  assert.equal(
+    await edited.repository.updateVerificationClaim(ownerId, storedClaim.id, claimInput),
+    null,
+  );
+  assert.match(edited.calls[0]!.sql, /WHERE owner_id = \$1/);
+  const deleted = fakeRepository([{ rows: [], rowCount: 0 }]);
+  assert.equal(await deleted.repository.deleteVerificationClaim(ownerId, storedClaim.id), false);
+  assert.match(deleted.calls[0]!.sql, /WHERE owner_id = \$1/);
+  const ok = fakeRepository([
+    {
+      rows: [{ claims: [{ ...storedClaim, issuer: 'New Issuer', status: 'verified' }] }],
+      rowCount: 1,
+    },
+  ]);
+  const claim = await ok.repository.updateVerificationClaim(ownerId, storedClaim.id, {
+    ...claimInput,
+    issuer: 'New Issuer',
+  });
+  assert.equal(claim?.issuer, 'New Issuer');
+  assert.equal(claim?.status, 'claimed-unverified');
+  assert.equal(claim?.createdAt, storedClaim.createdAt);
+});
+
+test('visibility refuses public/recruiter values before storage (3.15)', async () => {
+  const { repository, calls } = fakeRepository([{ rows: [], rowCount: 1 }]);
+  await assert.rejects(repository.setVisibility(ownerId, { visibility: 'public' }));
+  await assert.rejects(repository.setVisibility(ownerId, { visibility: 'recruiters' }));
+  assert.equal(calls.length, 0);
+  assert.deepEqual(await repository.setVisibility(ownerId, { visibility: 'private' }), {
+    visibility: 'private',
+  });
+  assert.match(calls[0]!.sql, /WHERE owner_id = \$1/);
+  const unsaved = fakeRepository([{ rows: [], rowCount: 0 }]);
+  await assert.rejects(
+    unsaved.repository.setVisibility(ownerId, { visibility: 'private' }),
+    /Save your profile/,
+  );
 });

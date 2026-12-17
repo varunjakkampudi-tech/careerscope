@@ -4150,6 +4150,7 @@ test('createSearch snapshots the latest parsed resume and recompute retries stal
       yearsOfExperience: 3,
       education: [],
       educationClaims: [],
+      experience: [],
       experienceClaims: [],
       extractionEvidence: [],
     });
@@ -4166,6 +4167,7 @@ test('createSearch snapshots the latest parsed resume and recompute retries stal
       yearsOfExperience: 5,
       education: [],
       educationClaims: [],
+      experience: [],
       experienceClaims: [],
       extractionEvidence: [],
     });
@@ -4192,6 +4194,7 @@ test('createSearch snapshots the latest parsed resume and recompute retries stal
                 yearsOfExperience: 6,
                 education: [],
                 educationClaims: [],
+                experience: [],
                 experienceClaims: [],
                 extractionEvidence: [],
               });

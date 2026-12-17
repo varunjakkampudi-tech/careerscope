@@ -54,10 +54,12 @@ This is the single index of CareerScope documentation. Every document under
 - [V12-RECONCILIATION](requirements/V12-RECONCILIATION.md) - generated per-clause status summary
 - [V12-REQUIREMENT-INVENTORY](requirements/V12-REQUIREMENT-INVENTORY.json) - the per-clause inventory the summary is generated from
 - [OWNER-ROADMAP-TRACEABILITY](requirements/OWNER-ROADMAP-TRACEABILITY.json) - item-level status, evidence, tests and gaps for all 328 checklist items across 22 stages
+- [VERIFICATION-AND-VISIBILITY-DECISION](requirements/VERIFICATION-AND-VISIBILITY-DECISION.md) - items 3.14/3.15 safe defaults, options and the owner decision needed
 
 ## Operations
 
 - [RELEASE-READINESS](operations/RELEASE-READINESS.md) - production release evidence and outstanding approvals
+- [RELEASE](operations/RELEASE.md) - release procedure
 - [DEPLOYMENT](operations/DEPLOYMENT.md) - guarded manual deployment
 - [ROLLBACK](operations/ROLLBACK.md), [SECRETS](operations/SECRETS.md) and [ENV-REQUIREMENTS](operations/ENV-REQUIREMENTS.md) - every env value, required vs generated vs optional
 - [MONITORING](operations/MONITORING.md), [FIREWALL](operations/FIREWALL.md) and [PROXY-RECOVERY](operations/PROXY-RECOVERY.md)

@@ -986,6 +986,7 @@ test('a skill known only from the parsed resume still reaches scoring through co
       yearsOfExperience: null,
       education: [],
       educationClaims: [],
+      experience: [],
       experienceClaims: [],
       extractionEvidence: [],
     },

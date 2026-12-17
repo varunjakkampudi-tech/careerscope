@@ -149,6 +149,40 @@ const profileFields = {
     [],
   ),
   accessibility: object({ reducedMotion: { ...bool, default: false } }, []),
+  verificationClaims: array(
+    object({
+      id: uuid,
+      type: text({
+        enum: [
+          'education',
+          'employment',
+          'certification',
+          'identity-document',
+          'profile-link',
+          'other',
+        ],
+      }),
+      issuer: text({ minLength: 1, maxLength: 120 }),
+      reference: text({ minLength: 1, maxLength: 300 }),
+      date: text({ format: 'date' }),
+      status: text({
+        enum: ['claimed-unverified'],
+        description: 'Candidate-declared only; never verified by CareerScope.',
+      }),
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    }),
+    { maxItems: 20, default: [] },
+  ),
+  privacy: object(
+    {
+      visibility: text({
+        enum: ['private'],
+        description: 'Private-only; no public or recruiter visibility exists.',
+      }),
+    },
+    [],
+  ),
   resumeId: nullable({
     ...uuid,
     default: null,
@@ -809,6 +843,89 @@ function contracts(options: {
         failures: [400, 409, 429],
       },
     ),
+    'GET /api/profile/verification-claims': operation(
+      'List the authenticated candidate’s claimed-unverified verification claims',
+      object({ claims: profileFields.verificationClaims }),
+      {
+        failures: [429],
+        description:
+          'Owner-only. Claims are candidate-declared metadata; CareerScope has not verified them and no public or recruiter read path exists.',
+      },
+    ),
+    'POST /api/profile/verification-claims': operation(
+      'Add a claimed-unverified verification claim',
+      object({ claim: profileFields.verificationClaims.items as Schema }),
+      {
+        code: 201,
+        body: object({
+          type: text({
+            enum: [
+              'education',
+              'employment',
+              'certification',
+              'identity-document',
+              'profile-link',
+              'other',
+            ],
+          }),
+          issuer: text({ minLength: 1, maxLength: 120 }),
+          reference: text({ minLength: 1, maxLength: 300 }),
+          date: text({ format: 'date' }),
+        }),
+        failures: [400, 409, 429],
+        description:
+          'Status is server-set to claimed-unverified and cannot be supplied. Requires a saved profile; at most 20 claims.',
+      },
+    ),
+    'PUT /api/profile/verification-claims/:id': operation(
+      'Edit one of the authenticated candidate’s verification claims',
+      object({ claim: profileFields.verificationClaims.items as Schema }),
+      {
+        params: object({ id: uuid }),
+        body: object({
+          type: text({
+            enum: [
+              'education',
+              'employment',
+              'certification',
+              'identity-document',
+              'profile-link',
+              'other',
+            ],
+          }),
+          issuer: text({ minLength: 1, maxLength: 120 }),
+          reference: text({ minLength: 1, maxLength: 300 }),
+          date: text({ format: 'date' }),
+        }),
+        failures: [400, 404, 429],
+        description: '404 when the id is not one of the caller’s claims.',
+      },
+    ),
+    'DELETE /api/profile/verification-claims/:id': operation(
+      'Delete one of the authenticated candidate’s verification claims',
+      { type: 'null' },
+      {
+        code: 204,
+        params: object({ id: uuid }),
+        failures: [400, 404, 429],
+        description: '404 when the id is not one of the caller’s claims.',
+      },
+    ),
+    'GET /api/profile/visibility': operation(
+      'Read profile visibility (always private)',
+      object({ visibility: text({ enum: ['private'] }) }),
+      { failures: [429] },
+    ),
+    'PUT /api/profile/visibility': operation(
+      'Record the explicit profile visibility setting (private only)',
+      object({ visibility: text({ enum: ['private'] }) }),
+      {
+        body: object({ visibility: text({ enum: ['private'] }) }),
+        failures: [400, 409, 429],
+        description:
+          'Any public or recruiter value is rejected; no such exposure exists. Requires a saved profile.',
+      },
+    ),
     'GET /api/preparation': operation(
       'Rules-based preparation from the saved profile',
       object({
@@ -884,6 +1001,13 @@ function contracts(options: {
       object({
         id: uuid,
         status: uploadStatus,
+        corrections: array(
+          object({
+            field: text(),
+            decision: text({ enum: ['accepted', 'edited', 'rejected'] }),
+            value: nullable(text({ maxLength: 4200 })),
+          }),
+        ),
         result: {
           oneOf: [
             { type: 'object', nullable: true, enum: [null] },
@@ -938,6 +1062,48 @@ function contracts(options: {
       'Delete a settled resume and its stored object',
       { type: 'null' },
       { code: 204, failures: [400, 409, 429, 503], description: resumeDescription },
+    ),
+    'PUT /api/resumes/:id/corrections': operation(
+      'Replace the owner’s per-field corrections for a parsed resume',
+      object({
+        id: uuid,
+        corrections: array(
+          object({
+            field: text({
+              enum: [
+                'fullName',
+                'email',
+                'phone',
+                'location',
+                'linkedin',
+                'github',
+                'portfolio',
+                'techStack',
+                'titles',
+                'yearsOfExperience',
+                'education',
+                'experience',
+              ],
+            }),
+            decision: text({ enum: ['accepted', 'edited', 'rejected'] }),
+            value: nullable(text({ maxLength: 4200 })),
+          }),
+        ),
+      }),
+      {
+        body: object({
+          corrections: array(
+            object({
+              field: text(),
+              decision: text({ enum: ['accepted', 'edited', 'rejected'] }),
+              value: nullable(text({ maxLength: 4200 })),
+            }),
+          ),
+        }),
+        failures: [400, 404, 413, 429, 503],
+        description:
+          'Accept, edit, or reject individual parsed fields. The full correction set is replaced atomically and stored against this parsed result, owner-scoped; the parsed result itself is never rewritten. Only an edited decision carries a value, validated against the profile field schemas. A resume that is not the owner’s, or has no parsed result, is 404.',
+      },
     ),
     'GET /api/leads': operation(
       'List saved leads by stage',

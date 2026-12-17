@@ -38,6 +38,7 @@ const profile = matchingProfile(
     yearsOfExperience: null,
     education: [],
     educationClaims: [],
+    experience: [],
     experienceClaims: [],
     extractionEvidence: [],
   },
@@ -279,4 +280,73 @@ test('cancelled recompute does not read or commit a snapshot', async () => {
   controller.abort();
   await assert.rejects(resumeRecomputeHandler(database)(command, 1, controller.signal));
   assert.equal(read, false);
+});
+
+test('large owner history re-scores every stored search and job for that owner only', async () => {
+  const job = fakeJob();
+  const searchIds = Array.from({ length: 25 }, () => randomUUID());
+  let completion: unknown;
+  let snapshotOwner: string | undefined;
+  const database = {
+    async resumeRecomputeSnapshot(ownerId: string) {
+      snapshotOwner = ownerId;
+      return {
+        sourceUploadId: command.aggregateId,
+        searches: searchIds.map((id, index) => ({
+          id,
+          createdAt: new Date(Date.UTC(2026, 10, 1) + index * 86_400_000),
+          status: 'completed' as const,
+          profileRevision: index + 1,
+          matchingProfile: { ...priorProfile, derived: profile.derived },
+          jobs: Array.from({ length: 20 }, (_, jobIndex) => ({
+            runId: id,
+            fingerprint: `${job.fingerprint}-${jobIndex}`,
+            data: { matchingInput: job },
+          })),
+        })),
+      };
+    },
+    async completeResumeRecompute(_command: Command, _fence: number, result: unknown) {
+      completion = result;
+      return true;
+    },
+  } as unknown as Database;
+
+  assert.equal(
+    await resumeRecomputeHandler(database)(command, 1, new AbortController().signal),
+    true,
+  );
+  assert.equal(snapshotOwner, command.ownerId);
+  const saved = completion as {
+    sourceUploadId: string;
+    searches: Array<{ id: string; jobs: Array<{ fingerprint: string; match: unknown }> }>;
+  };
+  assert.equal(saved.sourceUploadId, command.aggregateId);
+  assert.deepEqual(
+    saved.searches.map(({ id }) => id),
+    searchIds,
+  );
+  assert.equal(
+    saved.searches.reduce((total, search) => total + search.jobs.length, 0),
+    500,
+  );
+  assert.ok(saved.searches.every((search) => search.jobs.every(({ match }) => match !== null)));
+});
+
+test('stale snapshot under the owner lock commits nothing and reports retry', async () => {
+  // completeResumeRecompute returns false when a newer parsed resume landed
+  // while re-scoring (the owner advisory lock check in database.ts); the
+  // handler must surface that as an uncommitted, retryable outcome.
+  const database = {
+    async resumeRecomputeSnapshot() {
+      return { sourceUploadId: command.aggregateId, searches: [] };
+    },
+    async completeResumeRecompute() {
+      return false;
+    },
+  } as unknown as Database;
+  assert.equal(
+    await resumeRecomputeHandler(database)(command, 1, new AbortController().signal),
+    false,
+  );
 });

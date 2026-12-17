@@ -2,10 +2,15 @@
 
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiJson, apiParsed, isNotFound } from '../lib/api';
+import { ApiError, apiJson, apiParsed, isNotFound } from '../lib/api';
 import { parseRecoveryStatus } from '../lib/api-schemas';
 import { NO_OWNER, useSession } from '../lib/session';
-import { localizedText, useInterfaceLocale } from '../lib/locale';
+import {
+  localizedApiErrorMessage,
+  localizedAuthErrorMessage,
+  localizedText,
+  useInterfaceLocale,
+} from '../lib/locale';
 
 /** Sets, confirms and removes the recovery address used for lost-email sign-in (2.17). */
 export default function RecoveryEmailSection({ csrf }: { csrf: string }) {
@@ -32,7 +37,7 @@ export default function RecoveryEmailSection({ csrf }: { csrf: string }) {
 
   if (!enabled || (status.error && isNotFound(status.error))) return null;
   const configured = status.data?.configured === true;
-  async function run(action: () => Promise<unknown>, success: string) {
+  async function run(action: () => Promise<unknown>, success: string, codeError = false) {
     setPending(true);
     setError('');
     setMessage('');
@@ -41,7 +46,13 @@ export default function RecoveryEmailSection({ csrf }: { csrf: string }) {
       setMessage(success);
       await cache.invalidateQueries({ queryKey: ['recoveryEmail'] });
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('apiErrorDefault'));
+      setError(
+        failure instanceof ApiError
+          ? codeError
+            ? localizedAuthErrorMessage(locale, failure.status)
+            : localizedApiErrorMessage(locale, failure.status)
+          : t('apiErrorDefault'),
+      );
     } finally {
       setPending(false);
     }
@@ -61,16 +72,20 @@ export default function RecoveryEmailSection({ csrf }: { csrf: string }) {
 
   function confirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void run(async () => {
-      await apiJson('/account/recovery-email/verify', {
-        method: 'POST',
-        headers: { 'x-csrf-token': csrf },
-        body: JSON.stringify({ email: address, code }),
-      });
-      setCodeSent(false);
-      setAddress('');
-      setCode('');
-    }, t('recoveryConfigured'));
+    void run(
+      async () => {
+        await apiJson('/account/recovery-email/verify', {
+          method: 'POST',
+          headers: { 'x-csrf-token': csrf },
+          body: JSON.stringify({ email: address, code }),
+        });
+        setCodeSent(false);
+        setAddress('');
+        setCode('');
+      },
+      t('recoveryConfigured'),
+      true,
+    );
   }
 
   function remove() {
@@ -115,7 +130,7 @@ export default function RecoveryEmailSection({ csrf }: { csrf: string }) {
               maxLength={6}
               required
               value={code}
-              onChange={(event) => setCode(event.target.value)}
+              onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
             />
           </label>
           <button className="primary" type="submit" disabled={pending || code.length !== 6}>

@@ -44,6 +44,7 @@ All under [infra](../../infra), in `host/` (run on or against the host) and `che
 | `checks/check-proxy-recovery.sh`         | Proves the confirm-then-act-then-cooldown state machine against stub `curl`/`restart-stack.sh`    |
 | `checks/check-queue-contract-secrecy.sh` | Proves `check-queue-contract.sh` passes the Redis password to docker by name, never in argv       |
 | `checks/check-purge-scope.sh`            | Proves the verification purge refuses without a domain and deletes only at that domain            |
+| `checks/check-volume-encryption.sh`      | Deploy-time gate: data paths must sit on LUKS or filesystem-encrypted volumes                     |
 
 ---
 
@@ -374,6 +375,30 @@ and `ship.sh` preserves the file. `compose.production.yml` and
 Host-side scripts that connect to Redis directly (for example
 `infra/checks/check-queue-contract.sh`, which exits with an error when
 `REDIS_PASSWORD` is not exported) build the URL themselves from the exported value.
+
+---
+
+## Host-volume encryption gate
+
+Application-layer encryption covers resume objects and parsed resume text,
+but the database volume still holds derived resume fields, profile data and
+every other table, and the private volume holds the encryption key file.
+The host volumes holding Docker data and the private resume directory must
+therefore be encrypted at rest (LUKS, or the provider's encrypted volume
+with operator attestation recorded in the owner's private operations notes,
+since provider encryption is invisible from inside the guest).
+
+Before the stack first serves traffic on a host, run:
+
+```sh
+infra/checks/check-volume-encryption.sh /var/lib/docker "$RESUME_STORAGE_DIRECTORY"
+```
+
+It exits non-zero unless each path is backed by a LUKS (`crypt`) layer or a
+filesystem-level encryption type. A failing check blocks deployment; do not
+work around it by pointing it at other paths. No production host exists yet,
+so this gate has never passed and Stage 4.02 stays partial until it does on
+the real host.
 
 ---
 
