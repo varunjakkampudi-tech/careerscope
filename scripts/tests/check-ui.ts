@@ -1207,6 +1207,7 @@ try {
       assert.deepEqual(signupRequestBody, {
         email: signupEmail,
         intent: 'sign-up',
+        locale: 'en',
         termsAccepted: true,
         privacyAcknowledged: true,
         marketingOptIn: false,
