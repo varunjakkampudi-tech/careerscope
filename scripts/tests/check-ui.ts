@@ -949,6 +949,21 @@ try {
         .filter({ hasText: /^Email verification is not recorded\.$/ })
         .waitFor();
       await settleOtpRequests('legacy account without recorded email verification');
+      // Email-channel controls must be disabled until the account email is
+      // verified: email delivery only goes to a verified address.
+      for (const label of [
+        'Interview reminders — Email',
+        'Job-match alerts — Email',
+        'Application reminders — Email',
+      ]) {
+        const emailControl = otpPage.getByRole('checkbox', { name: label });
+        await emailControl.waitFor();
+        assert.equal(
+          await emailControl.isDisabled(),
+          true,
+          `settings notification control "${label}" should be disabled for an unverified email account`,
+        );
+      }
       otpEmailVerificationTimestamp = '2026-10-20T12:00:00.000Z';
       await otpPage.reload();
       await otpPage
@@ -956,6 +971,13 @@ try {
         .filter({ hasText: /^Email verified on / })
         .waitFor();
       await settleOtpRequests('account security restored verification status');
+      assert.equal(
+        await otpPage
+          .getByRole('checkbox', { name: 'Interview reminders — Email' })
+          .isDisabled(),
+        false,
+        'email notification control should enable once the account email is verified',
+      );
       await otpPage.getByLabel('New email address').fill('updated@example.test');
       await otpPage.getByRole('button', { name: 'Send verification codes' }).click();
       await otpPage.getByLabel('Code sent to current email').waitFor();

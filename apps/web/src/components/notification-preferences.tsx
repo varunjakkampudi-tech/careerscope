@@ -119,6 +119,7 @@ export default function NotificationPreferences() {
           <input
             type="checkbox"
             checked={switches.email}
+            disabled={!session.data?.emailVerifiedAt}
             onChange={(event) =>
               void changePreference({ kinds: { [kind]: { email: event.currentTarget.checked } } })
             }

@@ -1741,10 +1741,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete notification preference flow. Owner-scoped read, CSRF-aware API helper writes, and an uncertain-write refresh path prevent the checkbox from showing an unconfirmed value. Errors and save outcomes are announced.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "9bff32411fa26117d4f4b2617ea6f871c8e95bea8cdb659bca956e3e436ceea1"
+      "observations": "Read the complete notification preference flow. Owner-scoped read, CSRF-aware API helper writes, and an uncertain-write refresh path prevent the checkbox from showing an unconfirmed value. Errors and save outcomes are announced. CI #1135: email-channel notification controls disabled until account email verified, with browser assertions both ways.",
+      "evidence": "CI #1135 browser step failure; session emailVerifiedAt gates email checkboxes in notification-preferences.tsx.",
+      "reviewer": "Muse (CI #1135 fix review)",
+      "sha256": "7a76171a976761b3d30e3702d5aa29dff66b78d121f22fd32dc04b8adb34a7ef",
+      "history": [
+        {
+          "observations": "Read the complete notification preference flow. Owner-scoped read, CSRF-aware API helper writes, and an uncertain-write refresh path prevent the checkbox from showing an unconfirmed value. Errors and save outcomes are announced.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "9bff32411fa26117d4f4b2617ea6f871c8e95bea8cdb659bca956e3e436ceea1"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/preparation-panel.tsx",
@@ -10829,11 +10837,17 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders.",
-      "evidence": "CI #1134 check-ui.ts:878 timeout; mock returned pre-Batch2 shape rejected by notificationPreferencesSchema.",
-      "reviewer": "Muse (CI #1134 fix review)",
-      "sha256": "298c4ff73873f89bf2245128d08f632767ed94b89dcf856f5c5e27a3a23e8733",
+      "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. CI #1135: email-channel notification controls disabled until account email verified, with browser assertions both ways.",
+      "evidence": "CI #1135 browser step failure; session emailVerifiedAt gates email checkboxes in notification-preferences.tsx.",
+      "reviewer": "Muse (CI #1135 fix review)",
+      "sha256": "114b2d6019d64db103cac83e396a1f8d2818256e5253ee7545652c1534e236cb",
       "history": [
+        {
+          "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders.",
+          "evidence": "CI #1134 check-ui.ts:878 timeout; mock returned pre-Batch2 shape rejected by notificationPreferencesSchema.",
+          "reviewer": "Muse (CI #1134 fix review)",
+          "sha256": "298c4ff73873f89bf2245128d08f632767ed94b89dcf856f5c5e27a3a23e8733"
+        },
         {
           "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion.",
           "evidence": "CI #1117 browser step failed at check-ui.ts:3383 (Detected by parser count 2 !== 1); source review confirms assessResumeQuality checks contact/skills/experience/education and the synthetic derived fixture has email parsed-only@example.test plus techStack [React]. Exact-head hosted CI required after this fix.",
