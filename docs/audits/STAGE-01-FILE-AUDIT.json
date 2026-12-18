@@ -193,6 +193,18 @@
       ]
     },
     {
+      "path": ".github/workflows/pages.yml",
+      "category": "repository-configuration",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "GitHub Pages frontend preview workflow 2026-12-19: static export from develop, no secrets, pages/id-token write only.",
+      "evidence": "Workflow run + live URL verification.",
+      "reviewer": "Muse (frontend preview, 2026-12-19)",
+      "sha256": "eee658ba2c32693686f286b3484d756d58228c299e6db2bce26a225336131751"
+    },
+    {
       "path": ".gitignore",
       "category": "repository-configuration",
       "reviewMethod": "content-read",
@@ -1352,10 +1364,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete robots metadata route; all crawlers are disallowed for this private workspace.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "8bddda65517552b1764651e99ba86ca5d810443519f0941a86224a03c3a461b0"
+      "observations": "force-static for GitHub Pages preview export 2026-12-19; robots still disallows all.",
+      "evidence": "Preview export build.",
+      "reviewer": "Muse (frontend preview, 2026-12-19)",
+      "sha256": "043d25aa11a766787e516b49427ed75e6591b40abbae23f6f3ed0f475d4c10b9"
     },
     {
       "path": "apps/web/src/components/account-form.tsx",
