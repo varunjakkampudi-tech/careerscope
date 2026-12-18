@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
     ? {
         output: 'export' as const,
         distDir: '.next-preview',
-        basePath: '/careerscope',
+        basePath: process.env.PREVIEW_BASE_PATH ?? '/careerscope',
         trailingSlash: true,
         images: { unoptimized: true },
       }

@@ -202,7 +202,7 @@
       "observations": "GitHub Pages frontend preview workflow 2026-12-19: static export from develop, no secrets, pages/id-token write only.",
       "evidence": "Workflow run + live URL verification.",
       "reviewer": "Muse (frontend preview, 2026-12-19)",
-      "sha256": "eee658ba2c32693686f286b3484d756d58228c299e6db2bce26a225336131751"
+      "sha256": "93e742b262a3cd148c1554fe949c02b99c920d729a783775eb72c819146bc9fc"
     },
     {
       "path": ".gitignore",
@@ -1013,7 +1013,7 @@
       "observations": "GitHub Pages frontend preview 2026-12-19: static export, preview empty-state API, banner, registration/sign-in disabled, no secrets.",
       "evidence": "Preview build + live URL verification; prettier + audit:stage01.",
       "reviewer": "Muse (frontend preview, 2026-12-19)",
-      "sha256": "66e302104841e56f7c6589afac0753b2cbb585f59e4090b653185bc0b0097fe2"
+      "sha256": "b28950120d83432e1fca632c5cbe86aba9ffab80b4718e88d5f1e95a9454e377"
     },
     {
       "path": "apps/web/package.json",
@@ -1034,6 +1034,18 @@
           "sha256": "4a3fb1b859b156c96e57dda8002ca2d4f4530137f72d8f2944cb760d4074b795"
         }
       ]
+    },
+    {
+      "path": "apps/web/public/CNAME",
+      "category": "repository-configuration",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "GitHub Pages custom domain careerscope.tech 2026-12-19.",
+      "evidence": "DNS + live HTTPS verification.",
+      "reviewer": "Muse (frontend preview, 2026-12-19)",
+      "sha256": "e9be774e42f01549d00646266620d782f27bc18fa78e821e0dc1780654739ff1"
     },
     {
       "path": "apps/web/public/brand/logo-full-transparent.png",
@@ -4020,7 +4032,7 @@
       "observations": "Frontend preview doc 2026-12-19: Pages URL, disabled registration, VPS/private-repo plan.",
       "evidence": "Authored with preview build; prettier + audit:stage01.",
       "reviewer": "Muse (frontend preview, 2026-12-19)",
-      "sha256": "c76e49b5a2a6d9b6f0201389323ad7d40c4baec0efd43361db7f046846f83a9f"
+      "sha256": "e40451e045fce0dc0db44f8eb8b109d26f7837b1f919c6a85c98ca2f61600031"
     },
     {
       "path": "docs/PRIVACY.md",
