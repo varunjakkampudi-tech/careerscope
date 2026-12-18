@@ -545,12 +545,16 @@ h3 {
 .workspace {
   display: grid;
   grid-template-columns: 255px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
   min-height: calc(100vh - 70px);
 }
 .history {
   background: var(--surface);
-  border-right: 1px solid var(--border);
-  padding: 26px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+  padding: 22px 16px;
 }
 .history h2 {
   display: flex;

@@ -59,11 +59,19 @@
 .sourceOptions label {
   display: inline-flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 9px;
   min-width: 0;
   min-height: 44px;
-  padding: 5px 0;
+  /* Muse 5 card treatment for source choices, not raw checkboxes. */
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
   cursor: pointer;
+}
+.sourceOptions label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
 }
 
 .sourceOptions label > input {
@@ -85,7 +93,7 @@
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--dash-control-border, #7186a3);
-  border-radius: 5px;
+  border-radius: 10px;
   font: inherit;
   color: var(--ink);
   background: var(--surface);

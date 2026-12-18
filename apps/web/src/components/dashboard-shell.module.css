@@ -160,7 +160,10 @@
 }
 
 .brandTagline {
-  font-size: 11px;
+  padding-left: 47px;
+  margin-top: -4px;
+  white-space: nowrap;
+  font-size: 10.5px;
   color: var(--dash-sidebar-muted);
   width: 100%;
 }
@@ -517,10 +520,10 @@
 
 .content {
   width: 100%;
-  padding: 32px;
+  padding: 26px 30px 32px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 18px;
   max-width: 1320px;
   margin-inline: auto;
 }
@@ -561,7 +564,9 @@
   border: 1px solid var(--dash-border);
   border-radius: var(--dash-card-radius);
   box-shadow: var(--shadow-card);
-  padding: 30px 32px;
+  padding: 32px 34px;
+  min-height: 216px;
+  justify-content: center;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -574,10 +579,13 @@
 .heroIllustration {
   position: absolute;
   inset: 0;
-  width: 60%;
+  width: 64%;
   height: 100%;
   margin-left: auto;
   pointer-events: none;
+  /* Muse 5: mountain photo strip melts into the white card, no hard edge. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 34%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 34%);
 }
 
 .heroIllustration svg {
@@ -597,7 +605,7 @@
 .hero h1 {
   position: relative;
   margin: 2px 0 0;
-  font-size: 30px;
+  font-size: 34px;
   line-height: 1.15;
   letter-spacing: -0.025em;
   max-width: 22ch;
@@ -758,9 +766,9 @@
 
 .jobCardLogo {
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -800,13 +808,23 @@
 }
 
 .jobCardFooter a {
-  font-size: 12px;
+  /* Muse 5 job card: full-width outlined View Details button. */
+  flex: 1;
+  justify-content: center;
+  padding: 9px 14px;
+  border: 1px solid var(--dash-border);
+  border-radius: 9px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--dash-link);
+  color: var(--dash-ink);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+.jobCardFooter a:hover {
+  border-color: var(--dash-accent-tint-border);
+  color: var(--dash-link);
 }
 
 .matchBadge {
@@ -930,20 +948,22 @@
   border: 1px solid var(--dash-border);
   border-radius: var(--dash-card-radius);
   box-shadow: var(--shadow-card);
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  padding: 20px;
+  /* Muse 5 stat card: tinted icon tile left, big number + label right. */
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: center;
 }
 
 .statIcon {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  grid-row: 1 / span 3;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 4px;
 }
 
 .statIcon[data-tone='blue'] {
@@ -964,7 +984,7 @@
 }
 
 .statValue {
-  font-size: 26px;
+  font-size: 29px;
   line-height: 1.1;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -972,8 +992,9 @@
 }
 
 .statLabel {
-  font-size: 12px;
-  color: var(--dash-muted);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dash-ink);
 }
 
 .statHint {
@@ -1228,6 +1249,20 @@
 }
 
 @media (max-width: 600px) {
+  .statCard {
+    grid-template-columns: 42px minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 16px;
+  }
+  .statIcon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+  .statValue {
+    font-size: 24px;
+  }
+
   /* Keep the panel on screen at 320px: anchor to the viewport, not the bell.
      top approximates the topbar height (14px + 44px button + 14px). */
   .notificationPanel {

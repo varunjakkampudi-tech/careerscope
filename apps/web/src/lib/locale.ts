@@ -592,7 +592,7 @@ const messages = {
     searchPreviousPage: 'మునుపటి పేజీ',
     searchNextPage: 'తదుపరి పేజీ',
     searchPageLabel: 'పేజీ',
-    searchPageOf: '/',
+    searchPageOf: 'లో',
     jobClaimedDateChanged:
       'తర్వాతి శోధనలో ప్రకటన తేదీ మరింత కొత్తదిగా కనిపించింది. ఇది కొత్త ఖాళీని నిర్ధారించదు.',
     jobFirstObserved: 'మీ శోధనల్లో మొదట కనిపించిన తేదీ',
