@@ -3806,6 +3806,18 @@
       ]
     },
     {
+      "path": "docs/LOCAL-TESTING.md",
+      "category": "documentation",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Windows local test pack 2026-12-18: npm/Node24, setup:local dummy env, Docker services, ports, test accounts, flows checklist, troubleshooting. No secrets.",
+      "evidence": "Authored from package.json, setup-local.mjs, compose.canonical.yml; prettier + audit:stage01 pass.",
+      "reviewer": "Muse (local test pack, 2026-12-18)",
+      "sha256": "ec248489617611fdeaf655d36a89c2e2607defe4e075d472d56132c223d6c693"
+    },
+    {
       "path": "docs/PRIVACY.md",
       "category": "documentation",
       "reviewMethod": "prior complete source review plus current exact-dev-diff review",
