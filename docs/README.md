@@ -46,6 +46,7 @@ This is the single index of CareerScope documentation. Every document under
 ## Testing and verification
 
 - [TESTING](TESTING.md) - local and service-backed checks, test layout and naming
+- [LOCAL-TESTING](LOCAL-TESTING.md) - Windows local test pack: setup, run and verify on your own machine
 - [UI-VERIFICATION](UI-VERIFICATION.md) - browser and accessibility verification
 - [2026-10-18 test access verification](evidence/2026-10-18-TEST-ACCESS-VERIFICATION.md) - dated evidence
 

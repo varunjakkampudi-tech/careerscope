@@ -4226,11 +4226,17 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
-      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
-      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
-      "sha256": "67afdab8e63689ad6b8ed21f832b7d7bb7e808d8a6e3b87169a563db9ecf5aa8",
+      "observations": "CI #1139 fix 2026-12-19: docs index links LOCAL-TESTING.md; check-ui html lang expectations synced to te/hi after lang-sync fix. Read in full, no secrets.",
+      "evidence": "Local gates: audit:stage01, traceability, prettier.",
+      "reviewer": "Muse (CI1139 fix, 2026-12-19)",
+      "sha256": "5219cab095d63d047cff6471fe58022774b54dcdea4047b30fa50f0847706960",
       "history": [
+        {
+          "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+          "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+          "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+          "sha256": "67afdab8e63689ad6b8ed21f832b7d7bb7e808d8a6e3b87169a563db9ecf5aa8"
+        },
         {
           "observations": "Re-reviewed the audit index: it accurately links the human-readable and machine-readable Stage 01 file audit and now states that npm run audit:stage01 enforces full coverage.",
           "evidence": "Current audit refresh commit candidate based on origin/dev 2d468d7c23b1784fe42ca3d04b1488a9a69389d2; exact candidate SHA-256 recorded; new exact-head CI/review pending.",
@@ -10849,11 +10855,17 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. CI #1135: email-channel notification controls disabled until account email verified, with browser assertions both ways. CI #1136: recovery request assertion includes stored locale 'en' sent by recovery-sign-in.tsx. CI #1137: signup request assertion includes locale 'en'; audited all request-body deepEquals - recovery already includes locale, verification bodies send no locale.",
-      "evidence": "CI #1136 check-ui.ts:1136 deepEqual actual {email, locale:'en'} expected {email}; recovery-sign-in.tsx sends {email, locale}.",
-      "reviewer": "Muse (CI #1137 fix review)",
-      "sha256": "30ea8f644daa0e99cea62d05f90bfbb2548859c16af998b354dea94b56b68a3a",
+      "observations": "CI #1139 fix 2026-12-19: docs index links LOCAL-TESTING.md; check-ui html lang expectations synced to te/hi after lang-sync fix. Read in full, no secrets.",
+      "evidence": "Local gates: audit:stage01, traceability, prettier.",
+      "reviewer": "Muse (CI1139 fix, 2026-12-19)",
+      "sha256": "752f980bb91db6ec63ebad86d61e93bda8cf0b0434a00d559a8aff009dad307c",
       "history": [
+        {
+          "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. CI #1135: email-channel notification controls disabled until account email verified, with browser assertions both ways. CI #1136: recovery request assertion includes stored locale 'en' sent by recovery-sign-in.tsx. CI #1137: signup request assertion includes locale 'en'; audited all request-body deepEquals - recovery already includes locale, verification bodies send no locale.",
+          "evidence": "CI #1136 check-ui.ts:1136 deepEqual actual {email, locale:'en'} expected {email}; recovery-sign-in.tsx sends {email, locale}.",
+          "reviewer": "Muse (CI #1137 fix review)",
+          "sha256": "30ea8f644daa0e99cea62d05f90bfbb2548859c16af998b354dea94b56b68a3a"
+        },
         {
           "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. CI #1135: email-channel notification controls disabled until account email verified, with browser assertions both ways.",
           "evidence": "CI #1135 browser step failure; session emailVerifiedAt gates email checkboxes in notification-preferences.tsx.",

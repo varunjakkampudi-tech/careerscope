@@ -2641,7 +2641,7 @@ try {
       await page.waitForFunction(
         () =>
           document.querySelector('a[href="/jobs"][lang="te"]') !== null &&
-          document.documentElement.lang === 'en',
+          document.documentElement.lang === 'te',
       );
       await sidebarNav.getByRole('link', { name: 'ఉద్యోగాలు', exact: true }).waitFor();
       await page.getByRole('heading', { name: 'ఖాతా భద్రత', exact: true }).waitFor();
@@ -2736,7 +2736,7 @@ try {
       await page.waitForFunction(
         () =>
           document.querySelector('a[href="/jobs"][lang="te"]') !== null &&
-          document.documentElement.lang === 'en',
+          document.documentElement.lang === 'te',
       );
       await sidebarNav.getByRole('link', { name: 'ఉద్యోగాలు', exact: true }).waitFor();
       await page.setViewportSize({ width: 320, height: 900 });
@@ -2763,7 +2763,7 @@ try {
       await page.waitForFunction(
         () =>
           document.querySelector('a[href="/jobs"][lang="hi"]') !== null &&
-          document.documentElement.lang === 'en',
+          document.documentElement.lang === 'hi',
       );
       await sidebarNav.getByRole('link', { name: 'नौकरियाँ', exact: true }).waitFor();
       await page.getByRole('heading', { name: 'खाता सुरक्षा', exact: true }).waitFor();
