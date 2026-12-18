@@ -255,3 +255,38 @@ test('the logo is the only remote image, and only when a public HTTPS logo URL i
       ),
   );
 });
+
+test('verification email follows the requester interface language (te/hi)', async () => {
+  const bodies: Array<{ subject: string; text: string; html: string }> = [];
+  const provider = new ResendEmailOtpProvider(
+    'synthetic-key',
+    'CareerScope <auth@example.test>',
+    async (_input, init) => {
+      bodies.push(
+        JSON.parse(String(init?.body)) as { subject: string; text: string; html: string },
+      );
+      return new Response(null, { status: 200 });
+    },
+  );
+  await provider.send({ ...message, locale: 'te' });
+  await provider.send({ ...message, locale: 'hi', purpose: 'recovery-sign-in' });
+  const [telugu, hindi] = bodies as [
+    { subject: string; text: string; html: string },
+    { subject: string; text: string; html: string },
+  ];
+  assert.match(telugu.subject, /[\u0C00-\u0C7F]/, 'Telugu subject');
+  assert.match(telugu.text, /042731/);
+  assert.match(telugu.html, /<html lang="te">/);
+  assert.match(telugu.html, /మీ ధృవీకరణ కోడ్/);
+  assert.doesNotMatch(telugu.text, /Never share/);
+  assert.match(hindi.subject, /[\u0900-\u097F]/, 'Hindi subject');
+  assert.match(hindi.text, /042731/);
+  assert.match(hindi.html, /<html lang="hi">/);
+  assert.match(hindi.html, /आपका सत्यापन कोड/);
+  assert.doesNotMatch(hindi.text, /Never share/);
+  await assert.rejects(
+    provider.send({ ...message, locale: 'fr' as never }),
+    'an unsupported locale is refused before any request',
+  );
+  assert.equal(bodies.length, 2, 'the refused locale sent nothing');
+});

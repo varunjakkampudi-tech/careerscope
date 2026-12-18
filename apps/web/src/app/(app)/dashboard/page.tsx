@@ -34,7 +34,7 @@ import HeroIllustration from '@/components/hero-illustration';
 import { SaveJob } from '@/components/saved-leads';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui-states';
 import styles from '@/components/dashboard-shell.module.css';
-import { localizedText, useInterfaceLocale } from '@/lib/locale';
+import { interfaceLocaleTag, localizedText, useInterfaceLocale } from '@/lib/locale';
 
 type Job = DashboardSearchDetail['jobs'][number];
 
@@ -477,7 +477,9 @@ function DashboardContent() {
                         </span>
                         <span>{entry.text}</span>
                       </span>
-                      <small>{new Date(entry.at).toLocaleDateString()}</small>
+                      <small>
+                        {new Date(entry.at).toLocaleDateString(interfaceLocaleTag(locale))}
+                      </small>
                     </li>
                   ))}
                 </ul>
@@ -573,7 +575,9 @@ function DashboardContent() {
                     <Link href={`/jobs?run=${encodeURIComponent(run.id)}`} prefetch={false}>
                       <span>
                         <strong>{run.request.query}</strong>
-                        <small>{new Date(run.createdAt).toLocaleDateString()}</small>
+                        <small>
+                          {new Date(run.createdAt).toLocaleDateString(interfaceLocaleTag(locale))}
+                        </small>
                       </span>
                       <span>{run.status}</span>
                     </Link>

@@ -33,7 +33,7 @@ export default function RecoverySignIn({
     try {
       await apiJson('/recovery/request', {
         method: 'POST',
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, locale }),
       });
       setSent(true);
       setMessage(t('recoveryRequestNote'));

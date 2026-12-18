@@ -67,6 +67,7 @@ This is the single index of CareerScope documentation. Every document under
 - [HOSTINGER](operations/HOSTINGER.md) - host description and access
 - [SUPPORT-CASES](operations/SUPPORT-CASES.md) - inaccessible mailbox procedure
 - [DISCOVERY-SCHEDULE](operations/DISCOVERY-SCHEDULE.md) and [LEAD-LIFECYCLE](operations/LEAD-LIFECYCLE.md)
+- [AI-GATEWAY](operations/AI-GATEWAY.md) - disabled-by-default AI gateway, budget cap and privacy model
 - [CI-CD](operations/CI-CD.md) - CI workflow and its boundaries
 - [MANUAL-CI-TESTING](operations/MANUAL-CI-TESTING.md) - running CI suites by hand
 - [STAGING](operations/STAGING.md) - staging status and owner prerequisites

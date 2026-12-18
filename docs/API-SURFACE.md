@@ -357,18 +357,18 @@ claim, not an ATS event. Opening the application URL never mutates the status.
 
 ### Interviews, notifications, feedback and sources
 
-| Method | Path                             | Auth | CSRF | Success                                                                    |
-| ------ | -------------------------------- | ---- | ---- | -------------------------------------------------------------------------- |
-| GET    | `/api/leads/:id/interviews`      | yes  | no   | `200 { items: InterviewRound[] }`                                          |
-| POST   | `/api/leads/:id/interviews`      | yes  | yes  | `200 InterviewRound`                                                       |
-| PUT    | `/api/interviews/:id`            | yes  | yes  | `200 InterviewRound`; a stale `revision` is a 409                          |
-| GET    | `/api/notifications`             | yes  | no   | `200 { items: [{ id, roundId, leadId, createdAt, readAt }], unreadCount }` |
-| GET    | `/api/notifications/preferences` | yes  | no   | `200 { interviewRemindersInAppEnabled }`                                   |
-| PUT    | `/api/notifications/preferences` | yes  | yes  | `200 { interviewRemindersInAppEnabled }`                                   |
-| PUT    | `/api/notifications/:id/read`    | yes  | yes  | `204`; `404` for an unknown or foreign id                                  |
-| PUT    | `/api/search-jobs/:id/feedback`  | yes  | yes  | `200 { reason }`                                                           |
-| GET    | `/api/job-sources`               | yes  | no   | `200 { items: [{ id, label, available, unavailableReason }] }`             |
-| GET    | `/api/applications/export`       | yes  | no   | `200 text/csv`, privacy-scoped application records                         |
+| Method | Path                             | Auth | CSRF | Success                                                                                                                                                                             |
+| ------ | -------------------------------- | ---- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/leads/:id/interviews`      | yes  | no   | `200 { items: InterviewRound[] }`                                                                                                                                                   |
+| POST   | `/api/leads/:id/interviews`      | yes  | yes  | `200 InterviewRound`                                                                                                                                                                |
+| PUT    | `/api/interviews/:id`            | yes  | yes  | `200 InterviewRound`; a stale `revision` is a 409                                                                                                                                   |
+| GET    | `/api/notifications`             | yes  | no   | `200 { items: [{ id, kind, template, locale, payload, roundId, leadId, createdAt, readAt }], unreadCount }` (all kinds, newest 50)                                                  |
+| GET    | `/api/notifications/preferences` | yes  | no   | `200` full preferences: per-kind in-app/email switches, locale, time zone, quiet hours, digest, job-match threshold, marketing opt-in, plus legacy `interviewRemindersInAppEnabled` |
+| PUT    | `/api/notifications/preferences` | yes  | yes  | Partial update (at least one field, unknown fields rejected); `200` full preferences as above                                                                                       |
+| PUT    | `/api/notifications/:id/read`    | yes  | yes  | `204`; `404` for an unknown or foreign id                                                                                                                                           |
+| PUT    | `/api/search-jobs/:id/feedback`  | yes  | yes  | `200 { reason }`                                                                                                                                                                    |
+| GET    | `/api/job-sources`               | yes  | no   | `200 { items: [{ id, label, available, unavailableReason }] }`                                                                                                                      |
+| GET    | `/api/applications/export`       | yes  | no   | `200 text/csv`, privacy-scoped application records                                                                                                                                  |
 
 The full field list of every body is in the OpenAPI document (`/api/docs/json`, built from
 `apps/api/src/openapi.ts`). `apps/api/src/error-handler.test.ts` fails when a registered route is

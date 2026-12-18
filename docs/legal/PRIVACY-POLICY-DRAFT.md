@@ -15,31 +15,68 @@ CareerScope is operated by [PROPRIETOR LEGAL NAME], a sole proprietor based
 in India, acting as Data Fiduciary under the Digital Personal Data
 Protection Act, 2023 ("DPDP Act"). Contact and grievance contact:
 admin@careerscope.tech; postal address: [POSTAL ADDRESS]. This notice is
-available in English [and Telugu/Hindi on request/in the service].
+available in English. [COUNSEL/OWNER DECISION REQUIRED BEFORE PUBLICATION:
+whether Telugu and Hindi versions of this notice are published with the
+operative version. The interface consent labels are translated, but this
+notice itself currently exists in English only, and the operative version
+must not claim otherwise.]
 
 ## 2. What we process and why
 
-We process only what the workspace needs, for the purposes stated:
+We process only what the workspace needs, for the purposes stated. The
+categories below were checked against the application code and database
+schema on 2026-12-18; anything the service does not collect is stated as
+such rather than left ambiguous.
 
-| Data                                                            | Purpose                                | Basis                                                     |
-| --------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------- |
-| Email address, one-time-code digests, sessions                  | Sign-in, account security              | Your consent / contract                                   |
-| Profile, preferences, salary expectation, availability          | Matching and workspace                 | Your consent                                              |
-| Resume files (encrypted at rest) and parsed results (encrypted) | Resume review and matching             | Your consent                                              |
-| Saved jobs, application tracking, notes, interview rounds       | Candidate-managed tracking             | Your consent                                              |
-| Search requests, source outcomes, job records                   | Permitted job discovery, trust signals | Your consent / legitimate use under DPDP where applicable |
-| Age-screening result (date of birth is not retained)            | 18+ eligibility                        | Legal/contractual requirement                             |
-| Security and operational logs, rate-limit counters              | Abuse prevention, reliability          | Legitimate use / legal obligation                         |
-| Optional product-update preference                              | Marketing email only if you opt in     | Separate, withdrawable consent                            |
+- **Sign-in, account security and recovery** (basis: your consent / contract): account email address, email-verification time, account role, password hash (only for accounts that have a password), authenticator (TOTP) secret stored encrypted and its last-used counter, recovery email address and its confirmation time, and a pending new email address during an email change (stored as plain text until the change completes, is replaced or cancelled, or the expired request is swept — see §5)
+- **Email verification** (basis: your consent / contract): one-time-code records: an HMAC-derived identifier of the email address, a digest of the code (never the code itself), attempt count, expiry, purpose (sign-in, sign-up, recovery or email change) and, for sign-up, the terms/privacy/marketing versions presented and the age-screen result
+- **Keeping you signed in, showing and revoking your devices, new-device alerts** (basis: your consent / contract): session records: digests of access and refresh tokens (never the raw tokens), creation, expiry, last-refreshed and revocation times, and a coarse device label derived from your browser's user-agent string (for example "Chrome on Android" — the full user-agent string is not stored)
+- **Proving what was presented and agreed, honouring withdrawal** (basis: legal obligation / your consent for marketing): terms acceptance, privacy-notice acknowledgement and marketing-consent records: document, version, accepted/withdrawn and time, kept as an append-only ledger
+- **18+ eligibility** (basis: legal/contractual requirement): age-screening result (the date of birth you enter is used for the check and is not retained)
+- **Matching, workspace and application preparation** (basis: your consent): profile you enter: full name, contact email and phone, location, career stage, education, work-experience and project summaries, graduation year, LinkedIn/GitHub/portfolio links, target roles, skills, preferred locations, remote preference, minimum salary and currency, employment types, excluded keywords and companies, current and expected compensation, notice period and availability, preferred contact method, relocation willingness, years of experience, a reduced-motion accessibility preference, scheduled-discovery on/off, and candidate-declared verification claims (type, issuer, reference and date — stored as claimed and unverified; we do not check them against issuers)
+- **Your workspace** (basis: your consent): profile picture you upload, normalised and stored in the database, readable only by your own account
+- **Resume review and matching** (basis: your consent): resume files (encrypted at rest with AES-256-GCM in private storage) and their metadata (size, file type, target role, version), parsed fields, extracted text (encrypted at rest when the production cipher is configured), your corrections to parsed fields, and quality-check results
+- **Permitted job discovery, matching and trust signals** (basis: your consent / legitimate use under dpdp where applicable): search requests and a snapshot of the matching-relevant profile (location and preferences) taken when a search starts, per-source outcomes, job records collected for you, your feedback reason on a posting, and records of when a posting was first and last seen in your searches
+- **Candidate-managed tracking** (basis: your consent): saved jobs and application tracking: posting snapshot, status, notes, tags, application evidence you record, employer acknowledgement details you enter (date, source, reference), and a history of status/note/tag changes
+- **Interview preparation and in-app reminders** (basis: your consent): interview rounds you plan: title, date/time and time zone, format, status, contacts you enter (names and details of other people — only enter what you are entitled to record), checklist items, notes, reminder time, and links to your resume versions
+- **Interview reminders inside CareerScope** (basis: your consent): in-app notifications, notification delivery records, and your notification preference (per-kind in-app/email choices, language, time zone, quiet hours, digest timing and job-match threshold)
+- **Account recovery under operator identity check** (basis: your consent / contract): support cases opened by an operator when you cannot access your mailbox: the reason recorded, who opened the case, and open/close/expiry times. There is no public support or waitlist form in the service; support and grievances are handled by email (see §10)
+- **Abuse prevention, reliability** (basis: legitimate use / legal obligation): security and operational records: rate-limit counters keyed by hashed IP address and hashed email address (the raw addresses are not the counter keys), and request logs containing a random request id, method, route template (never the full URL or query string), status, duration and whether the request was authenticated. Error logs record the error name/code, not its message. Request bodies, codes, passwords and tokens are not logged
+- **Marketing email only if you opt in** (basis: separate, withdrawable consent): optional product-update preference
 
-We do not sell personal data. We do not share your profile or resume with
-employers or recruiters except as you expressly direct. Authentication
-email is delivered through Resend (recipient address and code only).
-Hosting, database and storage processors act on our instructions; the
-current processor list is available on request at admin@careerscope.tech
-and will be published with the operative version. If an AI feature is
-enabled, the service will state what is sent to which provider before use;
-AI features are off unless expressly enabled.
+We do not sell personal data. We do not share your profile, profile picture
+or resume with employers or recruiters, and profile visibility is
+private-only in the service; anything you send to an employer yourself
+(for example by following an application link) is your own disclosure.
+There is no advertising, no third-party analytics or tracking script, and
+no waitlist or invite system in the service.
+
+Email is delivered through Resend. For a verification code, Resend
+receives the recipient address, the code and the message text; for
+security notices (for example a new-device sign-in alert, recovery-address
+changes, or an email-change notice) it receives the recipient address and
+a notice that can include the coarse device label and the time of the
+event. The HTML version of these emails can reference the CareerScope
+logo hosted on our web origin, so opening the email may cause your mail
+client to request that image from our server, which exposes your IP
+address and mail-client details to the hosting infrastructure as with any
+web request. [BEFORE PUBLICATION: confirm Resend's retention and
+open/click-tracking settings for the production account and state them
+here; they are account settings, not code, and have not been validated.]
+
+Job discovery, when a source has an approved permission profile, requests
+public job-board listings from that source (currently the launch
+candidates are the Greenhouse, Lever, Ashby and Workable board APIs). The
+request does not contain your profile, resume, email address or search
+keywords; the source sees our server's IP address and a CareerScope
+user-agent string. No source is currently approved, so discovery is
+closed until one is. A periodic check may request the application URL of
+a job you saved to see whether it still responds; that request likewise
+carries no account data. Hosting, database and storage processors act on
+our instructions; the current processor list is available on request at
+admin@careerscope.tech and will be published with the operative version.
+If an AI feature is enabled, the service will state what is sent to which
+provider before use; AI features are off unless expressly enabled.
 
 ## 3. Consent and your rights
 
@@ -54,6 +91,12 @@ rights requests within 30 days after verifying identity. Marketing consent
 is separate, unchecked by default, optional and withdrawable; sign-in
 messages are not marketing.
 
+[BEFORE PUBLICATION: there is currently no self-service account-deletion
+control in the service. The operative version must either describe the
+deletion control that ships, or state plainly that erasure is requested by
+email to admin@careerscope.tech and the timeline that will actually be
+met. Do not publish a deletion timeline the service cannot meet.]
+
 ## 4. Children
 
 CareerScope is for users 18 and above. We do not knowingly process a
@@ -62,12 +105,41 @@ delete it.
 
 ## 5. Retention and deletion
 
-Account and workspace data is kept while your account is active. On
-account deletion, primary records and resume files are deleted within 30
-days, encrypted backups within 90 days, and security logs within 180 days,
-except records we must retain by law or to resolve disputes. Expired
-one-time codes and sessions are cleaned up routinely. Job records from
-permitted sources are retained only as their permission allows.
+Account and workspace data is kept while your account is active, except
+for the routine expiries the service actually enforces:
+
+- One-time codes expire after five minutes and are deleted when used,
+  exhausted, replaced or invalidated.
+- Sessions expire (access after 15 minutes, the refresh family after 30
+  days) and expired session records are swept on sign-in and by the
+  retention job.
+- A pending email-change request expires after five minutes; the proposed
+  address it holds in plain text is removed when the change completes, is
+  replaced or cancelled, or by the weekly retention sweep after expiry,
+  whichever comes first. An abandoned address can therefore remain until
+  the next weekly sweep after its five-minute expiry.
+- Search runs, their job records and progress events are deleted by the
+  retention job once they are older than the configured retention window
+  (30 days by default), provided the job is scheduled and runs. Saved
+  jobs you kept are not deleted by that job.
+- A support case stops being usable after 24 hours; the case record itself
+  (reason, operator, times) is retained as an account-security record.
+- Acceptance and marketing-consent ledger entries are append-only and are
+  retained as proof of what was agreed and withdrawn.
+- Job records from permitted sources are retained only as their
+  permission allows.
+
+[BEFORE PUBLICATION — OWNER/COUNSEL DECISIONS REQUIRED, currently not
+implemented or not verified: (1) the account-erasure process and timeline
+(see §3); (2) backup existence and retention — the current host has no
+application backup and the backup design for the production server is
+pending, so no backup-deletion period may be promised until backups exist
+and their rotation is verified; (3) log retention — container logs rotate
+by size (10 MB × 5 files per service in the production compose file), not
+by a fixed number of days, so any day-based log-retention statement must
+be measured against the real deployment first. Earlier drafts promised
+30/90/180-day deletion periods; those numbers were not implemented and
+have been removed rather than repeated.]
 
 ## 6. Security and breaches
 
@@ -78,12 +150,16 @@ personal-data breach occurs, we will notify affected users and the Data
 Protection Board of India as required by the DPDP Act and applicable rules,
 and take remedial steps.
 
-## 7. Cookies
+## 7. Cookies and browser storage
 
-We use a necessary session cookie (HttpOnly, SameSite=Strict, Secure on
-HTTPS) to keep you signed in, and local storage for interface preferences
-such as language and theme. We do not use advertising cookies. Any
-analytics added later will be disclosed here before use.
+We use two necessary cookies, both HttpOnly and SameSite=Strict (Secure on
+HTTPS): a short-lived access cookie sent to `/api` paths, and a rotating
+refresh cookie sent only to the session-refresh path. They keep you signed
+in and are not used for tracking. The browser's local storage holds only
+your interface-language choice and your light/dark theme choice; no
+account data is stored there. We do not use advertising or analytics
+cookies, and no third-party script runs in the service. Any analytics
+added later will be disclosed here before use.
 
 ## 8. Cross-border processing
 
@@ -109,3 +185,6 @@ the Data Protection Board of India.
 - Approved by (owner): [ ] Date: [ ] Effective date: [ ]
 - Published URL: [https://careerscope.tech/legal/privacy]
 - Processor list published: [ ] Languages: [ ]
+- Resend retention/tracking settings confirmed: [ ]
+- Erasure process/timeline, backup retention and log retention verified
+  against the deployed service: [ ]

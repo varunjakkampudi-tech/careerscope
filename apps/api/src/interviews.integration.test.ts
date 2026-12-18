@@ -11,8 +11,15 @@ import {
   ResumeUploadRepository,
   sessionCookie,
   InAppNotificationRepository,
+  NotificationOutbox,
   ProfileRepository,
+  RecordingNotificationTransport,
+  ResendNotificationTransport,
+  enqueueNotification,
+  generateApplicationReminders,
+  generateJobMatchAlerts,
   publishDueInterviewReminders,
+  releaseDueDigests,
 } from '@careerscope/core';
 import { createApp } from './app.js';
 
@@ -390,9 +397,10 @@ test(
       );
       assert.equal(
         await database.pool
-          .query('SELECT retired_at FROM in_app_notifications WHERE round_id = $1', [
-            movedReminderRound.id,
-          ])
+          .query(
+            "SELECT retired_at FROM notification_events WHERE payload->>'roundId' = $1::text",
+            [movedReminderRound.id],
+          )
           .then((result) => result.rows.length === 1 && result.rows[0]?.retired_at !== null),
         true,
       );
@@ -428,7 +436,9 @@ test(
       );
       assert.equal(
         await database.pool
-          .query('SELECT id FROM in_app_notifications WHERE round_id = $1', [expiredRound.id])
+          .query("SELECT id FROM notification_events WHERE payload->>'roundId' = $1::text", [
+            expiredRound.id,
+          ])
           .then((result) => result.rowCount),
         0,
         'a scheduled round whose start time has passed does not create a late reminder',
@@ -450,7 +460,7 @@ test(
       );
       await publishDueInterviewReminders(database);
       const retiredElapsedReminder = await database.pool.query(
-        'SELECT retired_at FROM in_app_notifications WHERE owner_id = $1 AND round_id = $2',
+        "SELECT retired_at FROM notification_events WHERE owner_id = $1 AND payload->>'roundId' = $2::text",
         [ownerId, elapsedRound.id],
       );
       assert.equal(retiredElapsedReminder.rows.length, 1);
@@ -482,11 +492,23 @@ test(
       });
       assert.equal(precisionRoundResponse.statusCode, 200, precisionRoundResponse.body);
       const precisionRound = precisionRoundResponse.json() as { id: string; revision: number };
+      const precisionEventId = randomUUID();
       await database.pool.query(
-        `INSERT INTO in_app_notifications (id, owner_id, round_id, reminder_at)
-         SELECT $1, owner_id, id, reminder_at FROM interview_rounds
+        `INSERT INTO notification_events (id, owner_id, kind, template, locale, payload, dedupe_key)
+         SELECT $1, owner_id, 'interview', 'interview_reminder', 'en',
+                jsonb_build_object(
+                  'roundId', id::text, 'leadId', lead_id::text,
+                  'reminderAt', reminder_at::text,
+                  'reminderEpoch', extract(epoch FROM reminder_at)::text),
+                'interview:' || id::text || ':' || extract(epoch FROM reminder_at)::text
+         FROM interview_rounds
          WHERE owner_id = $2 AND id = $3`,
-        [randomUUID(), ownerId, precisionRound.id],
+        [precisionEventId, ownerId, precisionRound.id],
+      );
+      await database.pool.query(
+        `INSERT INTO notification_deliveries (event_id, channel, status, attempts, delivered_at)
+         VALUES ($1, 'in_app', 'delivered', 1, now())`,
+        [precisionEventId],
       );
       const preciseReminderUpdate = await app.inject({
         method: 'PUT',
@@ -502,7 +524,7 @@ test(
       });
       assert.equal(preciseReminderUpdate.statusCode, 200, preciseReminderUpdate.body);
       const precisionRetirement = await database.pool.query(
-        'SELECT retired_at FROM in_app_notifications WHERE owner_id = $1 AND round_id = $2',
+        "SELECT retired_at FROM notification_events WHERE owner_id = $1 AND payload->>'roundId' = $2::text",
         [ownerId, precisionRound.id],
       );
       assert.ok(
@@ -527,8 +549,8 @@ test(
         visiblePairs: string;
       }>(
         `SELECT
-           (SELECT count(*) FROM in_app_notifications
-            WHERE owner_id = $1 AND retired_at IS NULL) AS total,
+           (SELECT count(*) FROM notification_events
+            WHERE owner_id = $1 AND kind = 'interview' AND retired_at IS NULL) AS total,
            count(*) FILTER (
              WHERE notification.retired_at IS NULL
                AND round.status = 'scheduled' AND round.starts_at > now()
@@ -536,12 +558,14 @@ test(
            count(*) FILTER (
              WHERE notification.retired_at IS NULL
                AND round.status = 'scheduled' AND round.starts_at > now()
-               AND round.reminder_at = notification.reminder_at
+               AND extract(epoch FROM round.reminder_at)::text
+                   = notification.payload->>'reminderEpoch'
            ) AS "visiblePairs"
-         FROM in_app_notifications notification
+         FROM notification_events notification
          JOIN interview_rounds round
-           ON round.owner_id = notification.owner_id AND round.id = notification.round_id
-         WHERE notification.owner_id = $1`,
+           ON round.owner_id = notification.owner_id
+          AND round.id::text = notification.payload->>'roundId'
+         WHERE notification.owner_id = $1 AND notification.kind = 'interview'`,
         [ownerId],
       );
       assert.equal(Number(persistedNotificationCounts.rows[0]?.total), 51);
@@ -567,9 +591,10 @@ test(
       assert.equal(completedReminderUpdate.statusCode, 200, completedReminderUpdate.body);
       assert.equal(
         await database.pool
-          .query('SELECT retired_at FROM in_app_notifications WHERE round_id = $1', [
-            overflowRoundIds[0],
-          ])
+          .query(
+            "SELECT retired_at FROM notification_events WHERE payload->>'roundId' = $1::text",
+            [overflowRoundIds[0]],
+          )
           .then((result) => result.rows.length === 1 && result.rows[0]?.retired_at !== null),
         true,
         'changing a round out of scheduled status retires its reminder notification',
@@ -582,7 +607,20 @@ test(
         headers: { cookie },
       });
       assert.equal(defaultPreference.statusCode, 200);
-      assert.deepEqual(defaultPreference.json(), { interviewRemindersInAppEnabled: true });
+      assert.deepEqual(defaultPreference.json(), {
+        interviewRemindersInAppEnabled: true,
+        kinds: {
+          interview: { inApp: true, email: false },
+          jobMatch: { inApp: true, email: false },
+          application: { inApp: true, email: false },
+        },
+        locale: 'en',
+        timeZone: 'Asia/Kolkata',
+        quietHours: { enabled: false, start: '22:00', end: '07:00' },
+        digest: { mode: 'immediate', time: '08:00' },
+        jobMatchThresholdPercent: 70,
+        marketingOptIn: false,
+      });
       const foreignDefaultPreference = await app.inject({
         url: '/api/notifications/preferences',
         headers: { cookie: otherCookie },
@@ -590,6 +628,17 @@ test(
       assert.equal(foreignDefaultPreference.statusCode, 200);
       assert.deepEqual(foreignDefaultPreference.json(), {
         interviewRemindersInAppEnabled: true,
+        kinds: {
+          interview: { inApp: true, email: false },
+          jobMatch: { inApp: true, email: false },
+          application: { inApp: true, email: false },
+        },
+        locale: 'en',
+        timeZone: 'Asia/Kolkata',
+        quietHours: { enabled: false, start: '22:00', end: '07:00' },
+        digest: { mode: 'immediate', time: '08:00' },
+        jobMatchThresholdPercent: 70,
+        marketingOptIn: false,
       });
       assert.equal((await app.inject({ url: '/api/notifications/preferences' })).statusCode, 401);
       const missingCsrf = await app.inject({
@@ -615,14 +664,15 @@ test(
       assert.equal(otherOwnerUpdate.statusCode, 200);
       assert.deepEqual(
         (await app.inject({ url: '/api/notifications/preferences', headers: { cookie } })).json(),
-        { interviewRemindersInAppEnabled: true },
+        defaultPreference.json(),
         "one owner cannot change another owner's preference",
       );
 
       const reminderCountBeforePreferenceChange = await database.pool
-        .query<{ count: string }>('SELECT count(*) FROM in_app_notifications WHERE owner_id = $1', [
-          ownerId,
-        ])
+        .query<{ count: string }>(
+          "SELECT count(*) FROM notification_events WHERE owner_id = $1 AND kind = 'interview'",
+          [ownerId],
+        )
         .then((result) => Number(result.rows[0]?.count));
       const disabledPreference = await app.inject({
         method: 'PUT',
@@ -631,11 +681,12 @@ test(
         payload: { interviewRemindersInAppEnabled: false },
       });
       assert.equal(disabledPreference.statusCode, 200);
-      assert.deepEqual(disabledPreference.json(), { interviewRemindersInAppEnabled: false });
+      assert.equal(disabledPreference.json().interviewRemindersInAppEnabled, false);
+      assert.equal(disabledPreference.json().kinds.interview.inApp, false);
       assert.equal(
         await database.pool
           .query<{ count: string }>(
-            'SELECT count(*) FROM in_app_notifications WHERE owner_id = $1',
+            "SELECT count(*) FROM notification_events WHERE owner_id = $1 AND kind = 'interview'",
             [ownerId],
           )
           .then((result) => Number(result.rows[0]?.count)),
@@ -653,10 +704,10 @@ test(
       assert.equal(await publishDueInterviewReminders(database), 0);
       assert.equal(
         await database.pool
-          .query('SELECT id FROM in_app_notifications WHERE owner_id = $1 AND round_id = $2', [
-            ownerId,
-            preferenceControlledRoundId,
-          ])
+          .query(
+            "SELECT id FROM notification_events WHERE owner_id = $1 AND payload->>'roundId' = $2::text",
+            [ownerId, preferenceControlledRoundId],
+          )
           .then((result) => result.rowCount),
         0,
         'disabled preferences prevent new reminder rows for upcoming rounds',
@@ -671,10 +722,10 @@ test(
       assert.equal(await publishDueInterviewReminders(database), 1);
       assert.equal(
         await database.pool
-          .query('SELECT id FROM in_app_notifications WHERE owner_id = $1 AND round_id = $2', [
-            ownerId,
-            preferenceControlledRoundId,
-          ])
+          .query(
+            "SELECT id FROM notification_events WHERE owner_id = $1 AND payload->>'roundId' = $2::text",
+            [ownerId, preferenceControlledRoundId],
+          )
           .then((result) => result.rowCount),
         1,
         're-enabling materializes one reminder only while its interview remains upcoming',
@@ -775,10 +826,10 @@ test(
       const disableResponse = disableResult.value;
       const publishedCount = publisherResult.value;
       assert.equal(disableResponse.statusCode, 200, disableResponse.body);
-      assert.deepEqual(disableResponse.json(), { interviewRemindersInAppEnabled: false });
+      assert.equal(disableResponse.json().interviewRemindersInAppEnabled, false);
       const racingNotificationCount = await database.pool
         .query<{ count: string }>(
-          'SELECT count(*) FROM in_app_notifications WHERE owner_id = $1 AND round_id = $2',
+          "SELECT count(*) FROM notification_events WHERE owner_id = $1 AND payload->>'roundId' = $2::text",
           [ownerId, racingRoundId],
         )
         .then((result) => Number(result.rows[0]?.count));
@@ -832,6 +883,296 @@ test(
         headers: { cookie },
       });
       assert.deepEqual(afterResumeDelete.json().items[0].resumeUploadIds, []);
+    } finally {
+      await app?.close();
+      await database.close();
+      await admin.pool.query(`DROP DATABASE "${name}"`);
+      await admin.close();
+    }
+  },
+);
+
+test(
+  'unified notification spine: preferences, generators, digest, email and quiet hours',
+  { timeout: 60_000 },
+  async () => {
+    const configuredDatabase = process.env.DATABASE_URL;
+    assert.ok(configuredDatabase, 'integration test requires an isolated DATABASE_URL');
+    const databaseUrl = new URL(configuredDatabase);
+    assert.ok(['127.0.0.1', 'localhost'].includes(databaseUrl.hostname));
+
+    const admin = new Database(configuredDatabase);
+    const name = `test_${randomUUID().replaceAll('-', '')}`;
+    await admin.pool.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
+    databaseUrl.pathname = `/${name}`;
+    const database = new Database(databaseUrl.href);
+    const origin = 'https://careerscope.test';
+    let app: FastifyInstance | undefined;
+
+    try {
+      await migrate(database.db, {
+        migrationsFolder: fileURLToPath(new URL('../../../migrations', import.meta.url)),
+      });
+      const ownerId = randomUUID();
+      const unverifiedId = randomUUID();
+      await database.pool.query(
+        `INSERT INTO users (id, email, email_verified_at)
+         VALUES ($1, $2, now()), ($3, $4, NULL)`,
+        [ownerId, `${ownerId}@example.test`, unverifiedId, `${unverifiedId}@example.test`],
+      );
+      const notifications = new InAppNotificationRepository(database);
+      const outbox = new NotificationOutbox(database);
+      const emailTransport = new RecordingNotificationTransport();
+
+      // Per-kind/channel preferences, locale, digest and threshold persist.
+      const saved = await notifications.updatePreferences(ownerId, {
+        kinds: { jobMatch: { email: true }, application: { email: true } },
+        locale: 'te',
+        digest: { mode: 'daily', time: '08:00' },
+        jobMatchThresholdPercent: 70,
+      });
+      assert.equal(saved.kinds.jobMatch.email, true);
+      assert.equal(saved.kinds.interview.email, false);
+      assert.equal(saved.locale, 'te');
+      assert.deepEqual(await notifications.preferences(ownerId), saved);
+      await assert.rejects(
+        notifications.updatePreferences(ownerId, { timeZone: 'Not/AZone' }),
+        /time zone/,
+      );
+
+      // Job-match alerts: only the unsaved, ungated, above-threshold posting
+      // from a scheduled run alerts, exactly once.
+      const runId = randomUUID();
+      await database.pool.query(
+        `INSERT INTO search_runs (id, owner_id, request, request_hash, idempotency_key, status)
+         VALUES ($1, $2, '{"query":"React","origin":"scheduled"}'::jsonb, 'hash', 'spine-run', 'completed')`,
+        [runId, ownerId],
+      );
+      const jobRows: Array<[string, Record<string, unknown>]> = [
+        ['fp-high', { score: 0.9, excludedReason: null, flaggedCompany: false }],
+        ['fp-low', { score: 0.5, excludedReason: null, flaggedCompany: false }],
+        ['fp-excluded', { score: 0.95, excludedReason: 'location', flaggedCompany: false }],
+        ['fp-flagged', { score: 0.95, excludedReason: null, flaggedCompany: true }],
+        ['fp-saved', { score: 0.95, excludedReason: null, flaggedCompany: false }],
+      ];
+      for (const [fingerprint, match] of jobRows) {
+        await database.pool.query(
+          `INSERT INTO search_jobs (id, run_id, owner_id, fingerprint, data)
+           VALUES ($1, $2, $3, $4, $5::jsonb)`,
+          [randomUUID(), runId, ownerId, fingerprint, JSON.stringify({ match })],
+        );
+      }
+      await database.pool.query(
+        `INSERT INTO saved_leads (id, owner_id, fingerprint, data, status)
+         VALUES ($1, $2, 'fp-saved', '{}'::jsonb, 'saved')`,
+        [randomUUID(), ownerId],
+      );
+      assert.equal(await generateJobMatchAlerts(database), 1);
+      assert.equal(await generateJobMatchAlerts(database), 0, 'alerts dedupe by fingerprint');
+      let feed = await notifications.list(ownerId);
+      assert.equal(feed.items.length, 1);
+      assert.equal(feed.items[0]?.kind, 'job_match');
+      assert.equal(feed.items[0]?.locale, 'te', 'stored locale is applied at enqueue');
+      assert.equal(feed.items[0]?.payload.scorePercent, '90');
+      const heldAfterJobMatch = await database.pool.query<{ status: string }>(
+        `SELECT delivery.status FROM notification_deliveries delivery
+         JOIN notification_events event ON event.id = delivery.event_id
+         WHERE event.owner_id = $1 AND event.kind = 'job_match' AND delivery.channel = 'email'`,
+        [ownerId],
+      );
+      assert.equal(heldAfterJobMatch.rows[0]?.status, 'held', 'daily digest holds the email');
+
+      // Application reminders: stalled applied lead reminds once per status period.
+      const leadId = randomUUID();
+      await database.pool.query(
+        `INSERT INTO saved_leads (id, owner_id, fingerprint, data, status, status_changed_at)
+         VALUES ($1, $2, 'fp-stalled', '{}'::jsonb, 'applied', now() - interval '20 days')`,
+        [leadId, ownerId],
+      );
+      assert.equal(await generateApplicationReminders(database), 1);
+      assert.equal(await generateApplicationReminders(database), 0);
+      feed = await notifications.list(ownerId);
+      assert.equal(feed.items.length, 2);
+      assert.ok(feed.items.some((item) => item.kind === 'application' && item.leadId === leadId));
+
+      // Digest release: nothing before the digest instant; one summary email after.
+      assert.equal(await releaseDueDigests(database), 0);
+      await database.pool.query(
+        `UPDATE notification_deliveries SET available_at = now() - interval '1 minute'
+         WHERE channel = 'email' AND status = 'held'`,
+      );
+      assert.equal(await releaseDueDigests(database), 1);
+      const digested = await database.pool.query<{ count: string }>(
+        `SELECT count(*) FROM notification_deliveries WHERE status = 'digested'`,
+      );
+      assert.equal(Number(digested.rows[0]?.count), 2);
+      assert.equal(await outbox.deliverBatch({ email: emailTransport }, 10), 1);
+      assert.equal(emailTransport.messages.length, 1);
+      assert.equal(emailTransport.messages[0]?.event.kind, 'digest');
+      assert.equal(emailTransport.messages[0]?.event.locale, 'te');
+      assert.equal(emailTransport.messages[0]?.event.payload.count, '2');
+
+      // Interview reminder email is immediate when opted in.
+      await notifications.updatePreferences(ownerId, { kinds: { interview: { email: true } } });
+      const roundId = randomUUID();
+      await database.pool.query(
+        `INSERT INTO interview_rounds
+          (id, owner_id, lead_id, title, starts_at, time_zone, format, status,
+           contacts, checklist, notes, reminder_at)
+         VALUES ($1, $2, $3, 'Synthetic round', now() + interval '1 hour', 'UTC',
+                 'video', 'scheduled', '[]'::jsonb, '[]'::jsonb, '', now() - interval '1 minute')`,
+        [roundId, ownerId, leadId],
+      );
+      assert.equal(await publishDueInterviewReminders(database), 1);
+      assert.equal(await publishDueInterviewReminders(database), 0);
+      assert.equal(await outbox.deliverBatch({ email: emailTransport }, 10), 1);
+      assert.equal(emailTransport.messages[1]?.event.kind, 'interview');
+
+      // Quiet hours defer immediate email but never the in-app feed.
+      const utcTime = (offsetMs: number) =>
+        new Date(Date.now() + offsetMs).toISOString().slice(11, 16);
+      await notifications.updatePreferences(ownerId, {
+        digest: { mode: 'immediate' },
+        timeZone: 'UTC',
+        quietHours: { enabled: true, start: utcTime(-3_600_000), end: utcTime(3_600_000) },
+      });
+      const quiet = await enqueueNotification(database, {
+        ownerId,
+        kind: 'job_match',
+        template: 'job_match_alert',
+        payload: { fingerprint: 'fp-quiet' },
+        dedupeKey: 'job_match:fp-quiet',
+      });
+      assert.ok(quiet?.created);
+      const quietDelivery = await database.pool.query<{ status: string; deferred: boolean }>(
+        `SELECT status, available_at > now() AS deferred FROM notification_deliveries
+         WHERE event_id = $1 AND channel = 'email'`,
+        [quiet.id],
+      );
+      assert.equal(quietDelivery.rows[0]?.status, 'pending');
+      assert.equal(quietDelivery.rows[0]?.deferred, true);
+      const duplicate = await enqueueNotification(database, {
+        ownerId,
+        kind: 'job_match',
+        template: 'job_match_alert',
+        payload: { fingerprint: 'fp-quiet' },
+        dedupeKey: 'job_match:fp-quiet',
+      });
+      assert.equal(duplicate?.created, false);
+      assert.equal(duplicate?.id, quiet.id);
+
+      // Security always notifies on both channels; marketing needs recorded opt-in.
+      assert.equal(
+        await enqueueNotification(database, {
+          ownerId,
+          kind: 'marketing',
+          template: 'digest',
+          dedupeKey: 'marketing:1',
+        }),
+        null,
+      );
+      await database.pool.query(
+        `INSERT INTO account_acceptances (id, owner_id, document, version, accepted)
+         VALUES ($1, $2, 'marketing', 'v1', true)`,
+        [randomUUID(), ownerId],
+      );
+      const marketing = await enqueueNotification(database, {
+        ownerId,
+        kind: 'marketing',
+        template: 'digest',
+        dedupeKey: 'marketing:1',
+      });
+      assert.deepEqual(marketing?.channels, ['in_app']);
+      const security = await enqueueNotification(database, {
+        ownerId: unverifiedId,
+        kind: 'security',
+        template: 'account_security',
+        dedupeKey: 'security:1',
+      });
+      assert.deepEqual(security?.channels, ['in_app', 'email']);
+
+      // No verified email: the Resend transport refuses and the delivery
+      // dead-letters at once instead of retrying.
+      const refusingTransport = new ResendNotificationTransport(database, {
+        send: async () => {},
+        sendNotice: async () => {
+          throw new Error('must not send');
+        },
+      });
+      assert.equal(await outbox.deliverBatch({ email: refusingTransport }, 10), 1);
+      const refused = await database.pool.query<{ status: string; attempts: number }>(
+        `SELECT status, attempts FROM notification_deliveries
+         WHERE event_id = $1 AND channel = 'email'`,
+        [security?.id],
+      );
+      assert.equal(refused.rows[0]?.status, 'dead_letter');
+      assert.equal(refused.rows[0]?.attempts, 1);
+
+      // Stale pending email is dead-lettered, never sent late.
+      const stale = await enqueueNotification(database, {
+        ownerId,
+        kind: 'security',
+        template: 'account_security',
+        dedupeKey: 'security:stale',
+      });
+      await database.pool.query(
+        `UPDATE notification_events SET created_at = now() - interval '8 days' WHERE id = $1`,
+        [stale?.id],
+      );
+      await database.pool.query(
+        `UPDATE notification_deliveries SET available_at = now() - interval '1 minute'
+         WHERE event_id = $1 AND channel = 'email'`,
+        [stale?.id],
+      );
+      await outbox.deliverBatch({ email: emailTransport }, 10);
+      const staleDelivery = await database.pool.query<{ status: string }>(
+        `SELECT status FROM notification_deliveries WHERE event_id = $1 AND channel = 'email'`,
+        [stale?.id],
+      );
+      assert.equal(staleDelivery.rows[0]?.status, 'dead_letter');
+      assert.ok(
+        emailTransport.messages.every((message) => message.event.id !== stale?.id),
+        'stale email was not sent',
+      );
+
+      // Preferences API: partial update merges, invalid values are rejected.
+      const auth = new Auth(database);
+      const credentials = await auth.loginWithVerifiedEmail(`${ownerId}@example.test`);
+      assert.ok(credentials);
+      const session = await auth.session(credentials.accessToken);
+      assert.ok(session);
+      const cookie = `${sessionCookie}=${credentials.accessToken}; ${refreshCookie}=${credentials.refreshToken}`;
+      app = await createApp(database, origin, async () => true, {
+        testAccess: { mode: 'disabled' },
+      });
+      const updated = await app.inject({
+        method: 'PUT',
+        url: '/api/notifications/preferences',
+        headers: { origin, cookie, 'x-csrf-token': session.csrf },
+        payload: {
+          kinds: { application: { inApp: false } },
+          jobMatchThresholdPercent: 85,
+        },
+      });
+      assert.equal(updated.statusCode, 200, updated.body);
+      assert.equal(updated.json().kinds.application.inApp, false);
+      assert.equal(updated.json().kinds.application.email, true, 'omitted fields are kept');
+      assert.equal(updated.json().jobMatchThresholdPercent, 85);
+      assert.equal(updated.json().locale, 'te');
+      const invalidZone = await app.inject({
+        method: 'PUT',
+        url: '/api/notifications/preferences',
+        headers: { origin, cookie, 'x-csrf-token': session.csrf },
+        payload: { timeZone: 'Not/AZone' },
+      });
+      assert.equal(invalidZone.statusCode, 400);
+      const emptyPatch = await app.inject({
+        method: 'PUT',
+        url: '/api/notifications/preferences',
+        headers: { origin, cookie, 'x-csrf-token': session.csrf },
+        payload: {},
+      });
+      assert.equal(emptyPatch.statusCode, 400);
     } finally {
       await app?.close();
       await database.close();

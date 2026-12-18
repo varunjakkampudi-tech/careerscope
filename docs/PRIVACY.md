@@ -1,18 +1,38 @@
 # CareerScope privacy and data boundary
 
-CareerScope is a private, single-owner job-search workspace. Profile fields,
-profile pictures, resume files, saved jobs, application notes and sessions are
-private runtime data. They belong in the protected PostgreSQL/storage services and never in
+CareerScope is a private, candidate-owned job-search workspace; public
+registration is disabled until counsel-approved legal text exists at public
+HTTPS URLs (B-03), so the only accounts are operator-created ones. Profile
+fields, profile pictures, resume files, saved jobs, application notes,
+interview contacts, support-case records and sessions are private runtime
+data. They belong in the protected PostgreSQL/storage services and never in
 Git, public artifacts, issues, pull requests, screenshots,
-fixtures, logs or CI artifacts.
+fixtures, logs or CI artifacts. The full collection inventory, checked
+against the schema and code, is the category list in
+[legal/PRIVACY-POLICY-DRAFT.md](legal/PRIVACY-POLICY-DRAFT.md) §2;
+`scripts/tests/privacy-notice-coverage.test.ts` fails when a database table,
+browser-storage key, cookie or external processor appears in code without a
+matching disclosure there.
 
-When the feature flag is explicitly enabled, the OTP flow sends a normalized
-email address and one-time code to the configured Resend service. PostgreSQL
+Email one-time codes are the production sign-in method
+(`EMAIL_OTP_ENABLED=true` in the production compose file) and are delivered
+through Resend: the recipient address and code for verification mail, and
+the recipient address plus a notice (which can include the coarse device
+label and event time) for security alerts. PostgreSQL
 stores an HMAC-derived address identifier and HMAC code digest, not the code or
-raw email in the challenge row. Request/error logs contain only request IDs and
-route/status metadata. Resend is an external processor for this flow; its live
+raw email in the challenge row. Sessions store token digests, timestamps and
+a coarse browser/platform device label, never the raw user-agent string.
+Request logs contain a random request id, method, route template, status,
+duration and an authenticated flag; error logs carry the error name/code,
+not its message; rate-limit counters are keyed by hashed IP/email values.
+Resend is an external processor for this flow; its live
 configuration, retention/tracking settings and approved disclosure have not
-been validated here. Keep OTP disabled until provider and counsel gates pass.
+been validated here, and the draft notice says so instead of guessing.
+There is no analytics, advertising or third-party tracking script, no
+waitlist/invite system and no public support form (support cases are
+operator-opened records; grievances arrive by email). The only cookies are
+the two HttpOnly session cookies; local storage holds only the interface
+language and theme choices.
 The separate dual-address email-change flow stores the normalized proposed
 address in `email_change_requests.new_email` as ordinary PostgreSQL text until
 the row is deleted. Its five-minute challenge expiry is enforced on
@@ -25,7 +45,15 @@ personal data and must be covered by
 the approved retention/deletion policy; do not infer immediate erasure from
 challenge expiry.
 Versioned Terms/Privacy acceptance records and append-only marketing-consent
-events are persisted. Marketing is optional and defaults off. Account deletion,
+events are persisted. Marketing is optional and defaults off. Enforced
+retention today: five-minute code expiry, session expiry sweeps, and the
+weekly retention job deleting settled search runs older than
+`SEARCH_RETENTION_DAYS` (30 by default) plus expired email-change requests
+and sessions — saved leads are deliberately untouched. There is no
+self-service account deletion, the current host has no application backup,
+and container logs rotate by size rather than days; the draft notice states
+those gaps as pre-publication decisions instead of promising deletion
+periods the service does not implement. Account deletion,
 retention periods and processor wording still require an approved legal policy;
 the repository legal documents are drafts, not published notices.
 

@@ -1,6 +1,9 @@
 /**
  * Outbox publisher process. Loops once a second: sends unpublished commands to their queues,
  * materialises due interview reminders, settles dead letters, and reports backlog health.
+ * Once a minute it also runs the scheduled notification generators (job-match
+ * alerts, application reminders, digest release) on the unified spine; email
+ * itself drains in the API process, which alone holds the Resend key.
  * Depends on `@careerscope/core` for all state.
  */
 
@@ -18,6 +21,9 @@ import {
   shutdownSignal,
   ResumeUploadRepository,
   publishDueInterviewReminders,
+  generateJobMatchAlerts,
+  generateApplicationReminders,
+  releaseDueDigests,
 } from '@careerscope/core';
 
 installProcessFailureHandlers();
@@ -48,6 +54,10 @@ try {
   const backlogIntervalMs = 60000;
   const backlogWarnSeconds = 300;
   let lastBacklogReport = 0;
+  // Job-match, application and digest generation is minute-scale work; the
+  // generators are idempotent, so a missed or repeated pass is harmless.
+  const notificationGenerationIntervalMs = 60000;
+  let lastNotificationGeneration = 0;
   const reportBacklog = async () => {
     if (Date.now() - lastBacklogReport < backlogIntervalMs) return;
     const backlog = await db.backlog();
@@ -92,6 +102,29 @@ try {
             {},
             'Due interview reminders could not be materialized; they remain retryable',
           );
+        }
+        if (Date.now() - lastNotificationGeneration >= notificationGenerationIntervalMs) {
+          lastNotificationGeneration = Date.now();
+          // Each generator is attempted even when another fails; counts only
+          // are logged, never owners, postings or applications.
+          const generation: Record<string, number> = {};
+          for (const [name, generate] of [
+            ['jobMatchAlerts', generateJobMatchAlerts],
+            ['applicationReminders', generateApplicationReminders],
+            ['digestsReleased', releaseDueDigests],
+          ] as const) {
+            try {
+              generation[name] = await generate(db);
+            } catch (error) {
+              logFailure(
+                error,
+                {},
+                `Scheduled notification generation (${name}) failed; it remains retryable`,
+              );
+            }
+          }
+          if (Object.values(generation).some((count) => count > 0))
+            logger.info(generation, 'scheduled notifications generated');
         }
         // A dead letter that does not match a stored command must not stop the other reconciliations or the backlog report.
         if (filesQueue) {

@@ -123,7 +123,7 @@ export default function ProfilePrivacyClaims({ csrf }: { csrf: string }) {
           Your profile is private. Only you can see it. Public and recruiter visibility are not
           available, so nobody else can view your profile through CareerScope.
         </p>
-        <div className="check-row">
+        <div className="check-row" role="radiogroup" aria-labelledby="profile-visibility-heading">
           <label>
             <input
               type="radio"

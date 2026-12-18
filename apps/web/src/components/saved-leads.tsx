@@ -27,6 +27,7 @@ import {
 } from '../lib/api-schemas';
 import { shouldSyncSelection } from '../lib/dashboard-state';
 import { useOwner, ownerKey } from '../lib/session';
+import { interfaceLocaleTag, useInterfaceLocale } from '../lib/locale';
 import MatchEvidence from './match-evidence';
 import InterviewOrganizer from './interview-organizer';
 import { EmptyState, ErrorState, LoadingState } from './ui-states';
@@ -68,8 +69,8 @@ function resumeKind(contentType: string | undefined): string {
   return 'Resume';
 }
 
-function absoluteDate(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+function absoluteDate(iso: string, localeTag: string): string {
+  return new Date(iso).toLocaleString(localeTag, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -255,6 +256,7 @@ function LeadEditor({
   // value.
   allowedStatuses: readonly Lead['status'][];
 }) {
+  const localeTag = interfaceLocaleTag(useInterfaceLocale());
   const cache = useQueryClient();
   // CS-61: owner-scoped query keys. Present exactly when authenticated.
   const owner = useOwner();
@@ -351,11 +353,14 @@ function LeadEditor({
             <div className={styles.metaRow}>
               <span>{record.data.location || 'Location not provided'}</span>
               <span>{SOURCE_NAMES[record.data.source] ?? record.data.source}</span>
-              {record.data.postedAt && <span>Posted {absoluteDate(record.data.postedAt)}</span>}
+              {record.data.postedAt && (
+                <span>Posted {absoluteDate(record.data.postedAt, localeTag)}</span>
+              )}
             </div>
             {historyEntries[0] && (
               <p className={styles.latestChange}>
-                Latest recorded status change: {absoluteDate(historyEntries[0].createdAt)}
+                Latest recorded status change:{' '}
+                {absoluteDate(historyEntries[0].createdAt, localeTag)}
               </p>
             )}
           </div>
@@ -398,7 +403,11 @@ function LeadEditor({
             <dt>Location</dt>
             <dd>{record.data.location || 'Not provided'}</dd>
             <dt>Posted</dt>
-            <dd>{record.data.postedAt ? absoluteDate(record.data.postedAt) : 'Not provided'}</dd>
+            <dd>
+              {record.data.postedAt
+                ? absoluteDate(record.data.postedAt, localeTag)
+                : 'Not provided'}
+            </dd>
             <dt>Source</dt>
             <dd>{SOURCE_NAMES[record.data.source] ?? record.data.source}</dd>
             {links.length > 1 && (
@@ -424,7 +433,7 @@ function LeadEditor({
                 <>
                   {' Checked '}
                   <time dateTime={record.livenessCheckedAt}>
-                    {absoluteDate(record.livenessCheckedAt)}
+                    {absoluteDate(record.livenessCheckedAt, localeTag)}
                   </time>
                 </>
               )}
@@ -488,7 +497,7 @@ function LeadEditor({
                         ? `Changed from ${statusLabel(entry.previousStatus)} to ${statusLabel(entry.status)}`
                         : `Changed to ${statusLabel(entry.status)}`}
                   </p>
-                  <p className={styles.timelineTime}>{absoluteDate(entry.createdAt)}</p>
+                  <p className={styles.timelineTime}>{absoluteDate(entry.createdAt, localeTag)}</p>
                   <p className={styles.timelineMeta}>
                     Revision {entry.revision}
                     {entry.notesChanged ? ' — Notes also changed' : ''}
@@ -526,7 +535,7 @@ function LeadEditor({
                 <dt>Method</dt>
                 <dd>{record.applicationEvidence.method}</dd>
                 <dt>Reported application time</dt>
-                <dd>{absoluteDate(record.applicationEvidence.appliedAt)}</dd>
+                <dd>{absoluteDate(record.applicationEvidence.appliedAt, localeTag)}</dd>
                 <dt>Confirmation reported</dt>
                 <dd>
                   {record.applicationEvidence.confirmation === 'unknown'
@@ -802,7 +811,8 @@ function LeadEditor({
               <div className={styles.documentRow}>
                 <FileText size={18} aria-hidden="true" />
                 <span>
-                  {resumeKind(undefined)} — uploaded {absoluteDate(latestResume.createdAt)}
+                  {resumeKind(undefined)} — uploaded{' '}
+                  {absoluteDate(latestResume.createdAt, localeTag)}
                 </span>
               </div>
               <p className={styles.documentClarification}>

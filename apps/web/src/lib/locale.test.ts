@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
+  interfaceLocaleTag,
   interfaceMessage,
   interfaceLocales,
   isInterfaceLocale,
@@ -8,6 +11,7 @@ import {
   localizedAuthErrorMessage,
   localizedText,
   localizedValue,
+  syncDocumentLanguage,
 } from './locale.js';
 
 test('interface locale validation accepts only the three approved languages', () => {
@@ -383,5 +387,115 @@ test('recovery and legal-acceptance messages have parity across languages', () =
       key,
     );
     assert.equal(new Set(values).size, interfaceLocales.length, key);
+  }
+});
+
+/**
+ * Catalogue-wide coverage, parsed from the source so a key added to one
+ * language without the others (or with a dropped `{value}` slot, or left in
+ * English) fails here. TypeScript already requires the keys to exist; this
+ * guards the content: non-empty, actually in the target script, placeholder
+ * parity, and an expansion bound so te/hi copy cannot silently grow into
+ * clipping-prone lengths. Brand and language names are the only entries
+ * allowed to stay in Latin script.
+ */
+test('the whole catalogue is present, translated and placeholder-consistent in te/hi', () => {
+  const source = readFileSync(fileURLToPath(new URL('./locale.ts', import.meta.url)), 'utf8');
+  const catalogue = source.slice(
+    source.indexOf('const messages = {'),
+    source.indexOf('} as const;'),
+  );
+  const byLocale = new Map<string, Map<string, string>>();
+  for (const locale of interfaceLocales) {
+    const start = catalogue.indexOf(`\n  ${locale}: {`);
+    assert.ok(start >= 0, `${locale} catalogue section`);
+    const rest = catalogue.slice(start + 1);
+    const next = rest.search(/\n  (?:en|te|hi): \{/);
+    const section = next < 0 ? rest : rest.slice(0, next);
+    const entries = new Map<string, string>();
+    for (const match of section.matchAll(
+      /^ {4}([A-Za-z0-9_]+):\s*(?:'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`)/gm,
+    )) {
+      assert.equal(entries.has(match[1]!), false, `${locale}.${match[1]} is duplicated`);
+      entries.set(match[1]!, match[2] ?? match[3] ?? '');
+    }
+    // Function-valued (plural) entries have no string literal; record the key.
+    for (const match of section.matchAll(
+      /^ {4}([A-Za-z0-9_]+):\s*\(count: number\) => `((?:[^`\\]|\\.)*)`/gm,
+    )) {
+      if (!entries.has(match[1]!)) entries.set(match[1]!, match[2]!);
+    }
+    byLocale.set(locale, entries);
+  }
+  const english = byLocale.get('en')!;
+  assert.ok(english.size >= 300, `catalogue should be complete, found ${english.size} keys`);
+  const latinOnly = new Set([
+    'resumeReviewField_linkedin',
+    'resumeReviewField_github',
+    'english',
+    'telugu',
+    'hindi',
+    'searchPageOf',
+  ]);
+  const scriptByLocale: Record<string, RegExp> = {
+    te: /[\u0C00-\u0C7F]/,
+    hi: /[\u0900-\u097F]/,
+  };
+  for (const locale of ['te', 'hi'] as const) {
+    const entries = byLocale.get(locale)!;
+    assert.deepEqual(
+      [...entries.keys()].sort(),
+      [...english.keys()].sort(),
+      `${locale} must carry exactly the English key set`,
+    );
+    for (const [key, value] of entries) {
+      const englishValue = english.get(key)!;
+      if (englishValue.trim().length > 0) {
+        assert.ok(value.trim().length > 0, `${locale}.${key} is empty`);
+      }
+      assert.equal(
+        value.includes('{value}'),
+        englishValue.includes('{value}'),
+        `${locale}.${key} must keep the {value} slot of the English copy`,
+      );
+      if (!latinOnly.has(key) && value.trim().length > 0) {
+        assert.match(value, scriptByLocale[locale]!, `${locale}.${key} is not in ${locale} script`);
+      }
+      if (englishValue.length >= 10) {
+        assert.ok(
+          value.length <= englishValue.length * 3,
+          `${locale}.${key} expands ${englishValue.length} -> ${value.length} chars; check for clipping`,
+        );
+      }
+    }
+  }
+});
+
+test('document language syncs to the stored interface language for assistive technology', () => {
+  const fakeDocument = { documentElement: { lang: 'en' } };
+  const globals = globalThis as { document?: unknown };
+  const previous = globals.document;
+  globals.document = fakeDocument;
+  try {
+    syncDocumentLanguage('te');
+    assert.equal(fakeDocument.documentElement.lang, 'te');
+    syncDocumentLanguage('hi');
+    assert.equal(fakeDocument.documentElement.lang, 'hi');
+  } finally {
+    if (previous === undefined) delete globals.document;
+    else globals.document = previous;
+  }
+  assert.equal(interfaceLocaleTag('en'), 'en-IN');
+  assert.equal(interfaceLocaleTag('te'), 'te-IN');
+  assert.equal(interfaceLocaleTag('hi'), 'hi-IN');
+  // Dates and numbers format through Intl with the interface tag, not the
+  // browser default: the same instant renders in each language's conventions.
+  const instant = new Date('2026-12-18T10:30:00.000Z');
+  for (const locale of interfaceLocales) {
+    const formatted = new Intl.DateTimeFormat(interfaceLocaleTag(locale), {
+      dateStyle: 'medium',
+      timeZone: 'Asia/Kolkata',
+    }).format(instant);
+    assert.ok(formatted.includes('2026'), `${locale}: ${formatted}`);
   }
 });

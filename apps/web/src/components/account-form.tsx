@@ -115,8 +115,16 @@ export default function AccountForm({
         method: 'POST',
         body: JSON.stringify(
           intent === 'sign-up'
-            ? { email, intent, termsAccepted, privacyAcknowledged, marketingOptIn, dateOfBirth }
-            : { email },
+            ? {
+                email,
+                intent,
+                locale,
+                termsAccepted,
+                privacyAcknowledged,
+                marketingOptIn,
+                dateOfBirth,
+              }
+            : { email, locale },
         ),
       });
       const requestedAt = Date.now();

@@ -14,7 +14,13 @@ body {
 body {
   background: var(--canvas);
   color: var(--ink);
-  font-family: var(--font-sans), 'Segoe UI', sans-serif;
+  /* Inter (the embedded --font-sans) covers Latin only. Telugu and
+     Devanagari fall through to these system faces instead of an arbitrary
+     last-resort font, which is what causes clipped conjuncts and uneven
+     line heights in the te/hi interface. */
+  font-family:
+    var(--font-sans), 'Segoe UI', 'Noto Sans Telugu', 'Noto Sans Devanagari', 'Hind', 'Mangal',
+    'Gautami', sans-serif;
   font-size: 14px;
   letter-spacing: 0;
 }

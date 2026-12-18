@@ -1,6 +1,6 @@
 /** Interface language (English, Telugu, Hindi): message catalogue, stored preference and React hook. Used by every component. */
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 export const interfaceLocales = ['en', 'te', 'hi'] as const;
 type InterfaceLocale = (typeof interfaceLocales)[number];
@@ -103,17 +103,24 @@ const messages = {
     notifications: 'Notifications',
     unreadNotifications: (count: number) => `Notifications, ${count} unread`,
     reminderPrivacy:
-      'Interview reminders appear here. No interview details are included in the alert.',
+      'Notifications appear here without private details. Open the linked item to see more.',
     loadingNotifications: 'Loading notifications…',
     notificationsError: 'Notifications could not be loaded.',
     retry: 'Retry',
-    noReminders: 'No interview reminders yet.',
+    noReminders: 'No notifications yet.',
     upcomingInterview: 'You have an upcoming interview round.',
+    notificationJobMatch: 'A new job matches your profile.',
+    notificationApplicationReminder: 'An application has not moved in a while.',
+    notificationSecurity: 'There is an update to your account security.',
+    notificationDigestItem: 'You have updates waiting.',
+    notificationGeneric: 'You have a new update.',
+    notificationMatchPercent: (count: number) => `${count}% match`,
+    viewJobs: 'View jobs',
     openApplication: 'Open application',
     markRead: 'Mark as read',
     notificationPreferencesHeading: 'Notification preferences',
     notificationPreferencesDescription:
-      'Choose whether upcoming interview reminders appear in your in-app notifications.',
+      'Choose which notifications you receive in CareerScope and by email, and when.',
     notificationPreferencesLoading: 'Loading preferences…',
     notificationPreferencesLoadError: 'Notification preferences could not be loaded',
     notificationPreferencesUnconfirmed:
@@ -121,7 +128,28 @@ const messages = {
     notificationPreferencesConnection: 'Check your connection and try again.',
     notificationReminderToggle: 'Show upcoming interview reminders in CareerScope',
     notificationReminderNote:
-      'This affects new reminders only. Existing reminders remain in your notification list. Email and push reminders are not controlled here.',
+      'Changes affect new notifications only. Existing notifications remain in your list.',
+    notificationKindInterview: 'Interview reminders',
+    notificationKindJobMatch: 'Job-match alerts',
+    notificationKindApplication: 'Application reminders',
+    notificationChannelInApp: 'In CareerScope',
+    notificationChannelEmail: 'Email',
+    notificationEmailNote:
+      'Email goes to your verified account address and is sent only when email delivery is configured for this deployment. Push notifications are not available.',
+    notificationSecurityNote:
+      'Account security notices always appear in CareerScope and by email; they cannot be turned off.',
+    notificationLocaleLabel: 'Notification language',
+    notificationTimeZoneLabel: 'Time zone for quiet hours and digests',
+    notificationQuietHoursToggle: 'Quiet hours for email',
+    notificationQuietHoursStart: 'Quiet from',
+    notificationQuietHoursEnd: 'Quiet until',
+    notificationDigestLabel: 'Job-match and application email',
+    notificationDigestImmediate: 'Send as they happen',
+    notificationDigestDaily: 'One daily digest',
+    notificationDigestTime: 'Digest time',
+    notificationThresholdLabel: 'Minimum job-match score (%)',
+    notificationThresholdHelp:
+      'Job-match alerts use scheduled discovery results at or above this score.',
     notificationPreferenceSaving: 'Saving notification preference…',
     notificationPreferenceSaved: 'Notification preference saved.',
     notificationPreferenceReloaded: 'Current preference reloaded from the server.',
@@ -136,6 +164,7 @@ const messages = {
     languageSavedThisPage:
       'Browser storage is unavailable. This preference remains active until this page is refreshed or closed.',
     sessionExpired: 'Your session expired. Unsaved changes will be lost. Continue to sign in?',
+    loading: 'Loading…',
     loadingWorkspace: 'Loading workspace…',
     workspaceUnavailable: 'Workspace unavailable',
     localServiceError: 'Could not reach the local service.',
@@ -445,17 +474,25 @@ const messages = {
     skipContent: 'ప్రధాన కంటెంట్‌కు వెళ్లండి',
     notifications: 'నోటిఫికేషన్‌లు',
     unreadNotifications: (count: number) => `${count} చదవని నోటిఫికేషన్‌లు`,
-    reminderPrivacy: 'ఇంటర్వ్యూ రిమైండర్‌లు ఇక్కడ కనిపిస్తాయి. అలర్ట్‌లో ఇంటర్వ్యూ వివరాలు ఉండవు.',
+    reminderPrivacy:
+      'ప్రైవేట్ వివరాలు లేకుండా నోటిఫికేషన్‌లు ఇక్కడ కనిపిస్తాయి. మరింత చూడటానికి లింక్ చేసిన అంశాన్ని తెరవండి.',
     loadingNotifications: 'నోటిఫికేషన్‌లు లోడ్ అవుతున్నాయి…',
     notificationsError: 'నోటిఫికేషన్‌లను లోడ్ చేయలేకపోయాం.',
     retry: 'మళ్లీ ప్రయత్నించండి',
-    noReminders: 'ఇంకా ఇంటర్వ్యూ రిమైండర్‌లు లేవు.',
+    noReminders: 'ఇంకా నోటిఫికేషన్‌లు లేవు.',
     upcomingInterview: 'మీకు రాబోయే ఇంటర్వ్యూ రౌండ్ ఉంది.',
+    notificationJobMatch: 'కొత్త ఉద్యోగం మీ ప్రొఫైల్‌కు సరిపోతుంది.',
+    notificationApplicationReminder: 'ఒక దరఖాస్తు కొంతకాలంగా ముందుకు సాగలేదు.',
+    notificationSecurity: 'మీ ఖాతా భద్రతకు సంబంధించిన నవీకరణ ఉంది.',
+    notificationDigestItem: 'మీకు నవీకరణలు ఉన్నాయి.',
+    notificationGeneric: 'మీకు కొత్త నవీకరణ ఉంది.',
+    notificationMatchPercent: (count: number) => `${count}% సరిపోలిక`,
+    viewJobs: 'ఉద్యోగాలు చూడండి',
     openApplication: 'దరఖాస్తును తెరవండి',
     markRead: 'చదివినట్లు గుర్తించండి',
     notificationPreferencesHeading: 'నోటిఫికేషన్ ప్రాధాన్యతలు',
     notificationPreferencesDescription:
-      'రాబోయే ఇంటర్వ్యూ రిమైండర్‌లు మీ యాప్‌లోని నోటిఫికేషన్‌లలో కనిపించాలా ఎంచుకోండి.',
+      'CareerScopeలో మరియు ఇమెయిల్ ద్వారా ఏ నోటిఫికేషన్‌లు, ఎప్పుడు రావాలో ఎంచుకోండి.',
     notificationPreferencesLoading: 'ప్రాధాన్యతలు లోడ్ అవుతున్నాయి…',
     notificationPreferencesLoadError: 'నోటిఫికేషన్ ప్రాధాన్యతలను లోడ్ చేయలేకపోయాం',
     notificationPreferencesUnconfirmed:
@@ -463,7 +500,28 @@ const messages = {
     notificationPreferencesConnection: 'మీ కనెక్షన్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
     notificationReminderToggle: 'CareerScope‌లో రాబోయే ఇంటర్వ్యూ రిమైండర్‌లను చూపించండి',
     notificationReminderNote:
-      'ఇది కొత్త రిమైండర్‌లకే వర్తిస్తుంది. ఇప్పటికే ఉన్న రిమైండర్‌లు మీ నోటిఫికేషన్‌ల జాబితాలో ఉంటాయి. ఇక్కడి సెట్టింగ్ ఇమెయిల్ లేదా పుష్ రిమైండర్‌లను నియంత్రించదు.',
+      'మార్పులు కొత్త నోటిఫికేషన్‌లకే వర్తిస్తాయి. ఇప్పటికే ఉన్నవి మీ జాబితాలో ఉంటాయి.',
+    notificationKindInterview: 'ఇంటర్వ్యూ రిమైండర్‌లు',
+    notificationKindJobMatch: 'ఉద్యోగ సరిపోలిక హెచ్చరికలు',
+    notificationKindApplication: 'దరఖాస్తు రిమైండర్‌లు',
+    notificationChannelInApp: 'CareerScopeలో',
+    notificationChannelEmail: 'ఇమెయిల్',
+    notificationEmailNote:
+      'ఇమెయిల్ మీ ధృవీకరించిన ఖాతా చిరునామాకు వెళుతుంది; ఈ డిప్లాయ్‌మెంట్‌కు ఇమెయిల్ డెలివరీ కాన్ఫిగర్ చేసినప్పుడే పంపబడుతుంది. పుష్ నోటిఫికేషన్‌లు అందుబాటులో లేవు.',
+    notificationSecurityNote:
+      'ఖాతా భద్రతా నోటీసులు ఎల్లప్పుడూ CareerScopeలో మరియు ఇమెయిల్ ద్వారా వస్తాయి; వాటిని ఆపలేరు.',
+    notificationLocaleLabel: 'నోటిఫికేషన్ భాష',
+    notificationTimeZoneLabel: 'నిశ్శబ్ద గంటలు మరియు డైజెస్ట్ కోసం సమయ మండలం',
+    notificationQuietHoursToggle: 'ఇమెయిల్ కోసం నిశ్శబ్ద గంటలు',
+    notificationQuietHoursStart: 'నిశ్శబ్దం ప్రారంభం',
+    notificationQuietHoursEnd: 'నిశ్శబ్దం ముగింపు',
+    notificationDigestLabel: 'ఉద్యోగ సరిపోలిక మరియు దరఖాస్తు ఇమెయిల్',
+    notificationDigestImmediate: 'జరిగినప్పుడే పంపండి',
+    notificationDigestDaily: 'రోజుకు ఒక డైజెస్ట్',
+    notificationDigestTime: 'డైజెస్ట్ సమయం',
+    notificationThresholdLabel: 'కనీస ఉద్యోగ సరిపోలిక స్కోర్ (%)',
+    notificationThresholdHelp:
+      'ఈ స్కోర్ లేదా అంతకంటే ఎక్కువ ఉన్న షెడ్యూల్ చేసిన శోధన ఫలితాలకు హెచ్చరికలు వస్తాయి.',
     notificationPreferenceSaving: 'నోటిఫికేషన్ ప్రాధాన్యతను సేవ్ చేస్తోంది…',
     notificationPreferenceSaved: 'నోటిఫికేషన్ ప్రాధాన్యత సేవ్ అయింది.',
     notificationPreferenceReloaded: 'ప్రస్తుత ప్రాధాన్యత సర్వర్ నుంచి మళ్లీ లోడ్ చేయబడింది.',
@@ -478,6 +536,7 @@ const messages = {
     languageSavedThisPage:
       'బ్రౌజర్ నిల్వ అందుబాటులో లేదు. ఈ పేజీని రిఫ్రెష్ చేసే వరకు లేదా మూసే వరకు ఈ ప్రాధాన్యత అమల్లో ఉంటుంది.',
     sessionExpired: 'మీ సెషన్ ముగిసింది. సేవ్ చేయని మార్పులు పోతాయి. సైన్ ఇన్‌కు వెళ్లాలా?',
+    loading: 'లోడ్ అవుతోంది…',
     loadingWorkspace: 'వర్క్‌స్పేస్ లోడ్ అవుతోంది…',
     workspaceUnavailable: 'వర్క్‌స్పేస్ అందుబాటులో లేదు',
     localServiceError: 'స్థానిక సేవను చేరుకోలేకపోయాం.',
@@ -797,17 +856,24 @@ const messages = {
     notifications: 'सूचनाएँ',
     unreadNotifications: (count: number) => `${count} अपठित सूचनाएँ`,
     reminderPrivacy:
-      'इंटरव्यू रिमाइंडर यहाँ दिखाई देते हैं। सूचना में इंटरव्यू का विवरण शामिल नहीं होता।',
+      'सूचनाएँ यहाँ निजी विवरण के बिना दिखाई देती हैं। अधिक देखने के लिए लिंक किया गया आइटम खोलें।',
     loadingNotifications: 'सूचनाएँ लोड हो रही हैं…',
     notificationsError: 'सूचनाएँ लोड नहीं हो सकीं।',
     retry: 'फिर कोशिश करें',
-    noReminders: 'अभी कोई इंटरव्यू रिमाइंडर नहीं है।',
+    noReminders: 'अभी कोई सूचना नहीं है।',
     upcomingInterview: 'आपका एक इंटरव्यू राउंड आने वाला है।',
+    notificationJobMatch: 'एक नई नौकरी आपकी प्रोफ़ाइल से मेल खाती है।',
+    notificationApplicationReminder: 'एक आवेदन में कुछ समय से कोई बदलाव नहीं हुआ है।',
+    notificationSecurity: 'आपकी खाता सुरक्षा के बारे में एक अपडेट है।',
+    notificationDigestItem: 'आपके लिए अपडेट हैं।',
+    notificationGeneric: 'आपके लिए एक नया अपडेट है।',
+    notificationMatchPercent: (count: number) => `${count}% मैच`,
+    viewJobs: 'नौकरियाँ देखें',
     openApplication: 'आवेदन खोलें',
     markRead: 'पढ़ा हुआ चिह्नित करें',
     notificationPreferencesHeading: 'सूचना प्राथमिकताएँ',
     notificationPreferencesDescription:
-      'चुनें कि आने वाले इंटरव्यू रिमाइंडर ऐप की सूचनाओं में दिखाई दें या नहीं।',
+      'चुनें कि CareerScope में और ईमेल से कौन सी सूचनाएँ, कब मिलें।',
     notificationPreferencesLoading: 'प्राथमिकताएँ लोड हो रही हैं…',
     notificationPreferencesLoadError: 'सूचना प्राथमिकताएँ लोड नहीं हो सकीं',
     notificationPreferencesUnconfirmed:
@@ -815,7 +881,27 @@ const messages = {
     notificationPreferencesConnection: 'अपना कनेक्शन जाँचें और फिर कोशिश करें।',
     notificationReminderToggle: 'CareerScope में आने वाले इंटरव्यू रिमाइंडर दिखाएँ',
     notificationReminderNote:
-      'यह केवल नए रिमाइंडर पर लागू होता है। मौजूदा रिमाइंडर आपकी सूचना सूची में रहेंगे। यह सेटिंग ईमेल या पुश रिमाइंडर नियंत्रित नहीं करती।',
+      'बदलाव केवल नई सूचनाओं पर लागू होते हैं। मौजूदा सूचनाएँ आपकी सूची में रहेंगी।',
+    notificationKindInterview: 'इंटरव्यू रिमाइंडर',
+    notificationKindJobMatch: 'नौकरी मैच अलर्ट',
+    notificationKindApplication: 'आवेदन रिमाइंडर',
+    notificationChannelInApp: 'CareerScope में',
+    notificationChannelEmail: 'ईमेल',
+    notificationEmailNote:
+      'ईमेल आपके सत्यापित खाता पते पर जाता है और तभी भेजा जाता है जब इस डिप्लॉयमेंट के लिए ईमेल डिलीवरी कॉन्फ़िगर हो। पुश सूचनाएँ उपलब्ध नहीं हैं।',
+    notificationSecurityNote:
+      'खाता सुरक्षा नोटिस हमेशा CareerScope में और ईमेल से आते हैं; इन्हें बंद नहीं किया जा सकता।',
+    notificationLocaleLabel: 'सूचना भाषा',
+    notificationTimeZoneLabel: 'शांत घंटों और डाइजेस्ट के लिए समय क्षेत्र',
+    notificationQuietHoursToggle: 'ईमेल के लिए शांत घंटे',
+    notificationQuietHoursStart: 'शांत शुरू',
+    notificationQuietHoursEnd: 'शांत समाप्त',
+    notificationDigestLabel: 'नौकरी मैच और आवेदन ईमेल',
+    notificationDigestImmediate: 'होते ही भेजें',
+    notificationDigestDaily: 'रोज़ एक डाइजेस्ट',
+    notificationDigestTime: 'डाइजेस्ट समय',
+    notificationThresholdLabel: 'न्यूनतम नौकरी मैच स्कोर (%)',
+    notificationThresholdHelp: 'इस स्कोर या उससे अधिक के शेड्यूल खोज परिणामों पर अलर्ट आते हैं।',
     notificationPreferenceSaving: 'सूचना प्राथमिकता सहेजी जा रही है…',
     notificationPreferenceSaved: 'सूचना प्राथमिकता सहेजी गई।',
     notificationPreferenceReloaded: 'वर्तमान प्राथमिकता सर्वर से फिर लोड की गई।',
@@ -830,6 +916,7 @@ const messages = {
     languageSavedThisPage:
       'ब्राउज़र संग्रहण उपलब्ध नहीं है। यह प्राथमिकता इस पृष्ठ को रीफ़्रेश या बंद करने तक सक्रिय रहेगी।',
     sessionExpired: 'आपका सत्र समाप्त हो गया। सहेजे नहीं गए बदलाव खो जाएँगे। साइन इन पर जाएँ?',
+    loading: 'लोड हो रहा है…',
     loadingWorkspace: 'कार्यस्थान लोड हो रहा है…',
     workspaceUnavailable: 'कार्यस्थान उपलब्ध नहीं है',
     localServiceError: 'स्थानीय सेवा से संपर्क नहीं हो सका।',
@@ -1059,6 +1146,21 @@ export function isInterfaceLocale(value: unknown): value is InterfaceLocale {
   return typeof value === 'string' && (interfaceLocales as readonly string[]).includes(value);
 }
 
+/** BCP-47 tag for Intl date/number formatting in the interface language (Indian conventions). */
+export function interfaceLocaleTag(locale: InterfaceLocale): 'en-IN' | 'te-IN' | 'hi-IN' {
+  return locale === 'en' ? 'en-IN' : locale === 'te' ? 'te-IN' : 'hi-IN';
+}
+
+/**
+ * Keeps `<html lang>` in sync with the interface language. Screen readers
+ * pick pronunciation from it, and native form-validation messages follow
+ * it, so a stored Telugu/Hindi preference must apply on page load — not
+ * only when the user re-selects the language in settings.
+ */
+export function syncDocumentLanguage(locale: InterfaceLocale): void {
+  if (typeof document !== 'undefined') document.documentElement.lang = locale;
+}
+
 /** Raw catalogue entry: a string, or a function of a count for plural forms. */
 export function interfaceMessage(
   locale: InterfaceLocale,
@@ -1147,9 +1249,7 @@ function subscribeInterfaceLocale(listener: () => void) {
 /** Applies and persists a locale. Returns false if storage failed, in which case it applies to this page only. */
 export function setInterfaceLocale(locale: InterfaceLocale): boolean {
   fallbackLocale = locale;
-  // Screen readers pick pronunciation from <html lang>; keep it in sync with
-  // the interface language instead of the server-rendered default.
-  if (typeof document !== 'undefined') document.documentElement.lang = locale;
+  syncDocumentLanguage(locale);
   try {
     window.localStorage.setItem(localeStorageKey, locale);
     pageLocaleOverride = undefined;
@@ -1163,7 +1263,20 @@ export function setInterfaceLocale(locale: InterfaceLocale): boolean {
   }
 }
 
-/** Current locale. Renders 'en' on the server so hydration matches, then follows the stored choice. */
+/**
+ * Current locale. Renders 'en' on the server so hydration matches, then
+ * follows the stored choice. The effect syncs `<html lang>` once the stored
+ * choice is known, so assistive technology and native validation messages
+ * use the right language without waiting for a settings visit.
+ */
 export function useInterfaceLocale(): InterfaceLocale {
-  return useSyncExternalStore(subscribeInterfaceLocale, readInterfaceLocale, () => 'en');
+  const locale = useSyncExternalStore<InterfaceLocale>(
+    subscribeInterfaceLocale,
+    readInterfaceLocale,
+    () => 'en',
+  );
+  useEffect(() => {
+    syncDocumentLanguage(locale);
+  }, [locale]);
+  return locale;
 }

@@ -19,7 +19,12 @@ x-environment: &environment
   REDIS_URL: redis://:${REDIS_PASSWORD:?Redis password required}@127.0.0.1:6379
   QUEUE_REDIS_URL: redis://:${REDIS_PASSWORD:?Redis password required}@127.0.0.1:6380
   APP_ORIGIN: http://localhost:${V3_TEST_PORT:-5380}
-  REGISTRATION_ENABLED: 'true'
+  # Registration stays disabled in every environment until counsel-approved
+  # legal text exists at public HTTPS URLs (B-03). 'true' here also made the
+  # API refuse to start: this stack configures neither email OTP nor the
+  # versioned legal documents registration requires. Acceptance sign-in uses
+  # TEST_ACCESS_MODE=local below, not public registration.
+  REGISTRATION_ENABLED: 'false'
   RESUME_STORAGE_DIRECTORY: /private/objects
   RESUME_STORAGE_KEY_FILE: /private/encryption.key
   NODE_OPTIONS: --max-old-space-size=256

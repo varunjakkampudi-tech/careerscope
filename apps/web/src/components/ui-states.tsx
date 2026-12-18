@@ -1,4 +1,7 @@
+'use client';
+
 import type { ReactNode } from 'react';
+import { localizedText, useInterfaceLocale } from '../lib/locale';
 import Link from 'next/link';
 import { AlertTriangle, LoaderCircle, type LucideIcon } from 'lucide-react';
 import styles from './ui-states.module.css';
@@ -29,6 +32,7 @@ type LoadingStateProps =
   | { variant: 'inline'; message: string; className?: string; icon?: ReactNode };
 
 export function LoadingState(props: LoadingStateProps) {
+  const locale = useInterfaceLocale();
   if (props.variant === 'inline') {
     return (
       <p className={props.className} role="status">
@@ -41,7 +45,7 @@ export function LoadingState(props: LoadingStateProps) {
   return (
     <div className={styles.wrap} role="status">
       <LoaderCircle size={22} className={styles.loadingIcon} aria-hidden="true" />
-      <p className={styles.description}>{props.message ?? 'Loading…'}</p>
+      <p className={styles.description}>{props.message ?? localizedText(locale, 'loading')}</p>
     </div>
   );
 }
@@ -108,6 +112,7 @@ type ErrorStateProps =
     };
 
 export function ErrorState(props: ErrorStateProps) {
+  const locale = useInterfaceLocale();
   if (props.variant === 'inline') {
     return (
       <p className={props.className} id={props.id} role="alert">
@@ -116,7 +121,7 @@ export function ErrorState(props: ErrorStateProps) {
       </p>
     );
   }
-  const { title, message, onRetry, retryLabel = 'Try again' } = props;
+  const { title, message, onRetry, retryLabel = localizedText(locale, 'retry') } = props;
   return (
     <div className={styles.errorWrap} role="alert">
       <AlertTriangle size={22} className={styles.errorIcon} aria-hidden="true" />

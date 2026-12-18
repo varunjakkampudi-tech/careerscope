@@ -70,6 +70,8 @@ import {
   LeadRepository,
   InterviewRepository,
   InAppNotificationRepository,
+  isValidTimeZone,
+  type NotificationPreferences,
   ResumeUploadRepository,
   ResumeUploadCoordinator,
   InvalidResumeUpload,
@@ -113,10 +115,14 @@ const harnessPasswordLoginSchema = z
     password: z.string().min(1).max(256),
   })
   .strict();
+// Interface language of the requester, used only to word the verification
+// email. It is not stored and does not affect the challenge or the account.
+const emailLocaleSchema = z.enum(['en', 'te', 'hi']).optional();
 const otpRequestSchema = z
   .object({
     email: z.string().trim().email().max(254),
     intent: z.enum(['sign-in', 'sign-up']).optional(),
+    locale: emailLocaleSchema,
     termsAccepted: z.boolean().optional(),
     privacyAcknowledged: z.boolean().optional(),
     marketingOptIn: z.boolean().optional(),
@@ -168,15 +174,59 @@ const otpVerifySchema = z
   })
   .strict();
 const emailChangeRequestSchema = z
-  .object({ newEmail: z.string().trim().email().max(254) })
+  .object({ newEmail: z.string().trim().email().max(254), locale: emailLocaleSchema })
   .strict();
 const emailChangeVerifySchema = z
   .object({ address: z.enum(['current', 'new']), code: z.string().regex(/^\d{6}$/) })
   .strict();
 const jobFeedbackSchema = z.object({ reason: jobFeedbackReasonSchema }).strict();
+const notificationKindPreferencesSchema = z
+  .object({ inApp: z.boolean().optional(), email: z.boolean().optional() })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0);
+const notificationTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+/** Partial preference update: every field optional, at least one required, unknown fields rejected. */
 const notificationPreferencesUpdateSchema = z
-  .object({ interviewRemindersInAppEnabled: z.boolean() })
-  .strict();
+  .object({
+    interviewRemindersInAppEnabled: z.boolean().optional(),
+    kinds: z
+      .object({
+        interview: notificationKindPreferencesSchema.optional(),
+        jobMatch: notificationKindPreferencesSchema.optional(),
+        application: notificationKindPreferencesSchema.optional(),
+      })
+      .strict()
+      .refine((value) => Object.keys(value).length > 0)
+      .optional(),
+    locale: z.enum(['en', 'te', 'hi']).optional(),
+    timeZone: z.string().min(1).max(64).refine(isValidTimeZone).optional(),
+    quietHours: z
+      .object({
+        enabled: z.boolean().optional(),
+        start: notificationTimeSchema.optional(),
+        end: notificationTimeSchema.optional(),
+      })
+      .strict()
+      .refine((value) => Object.keys(value).length > 0)
+      .optional(),
+    digest: z
+      .object({
+        mode: z.enum(['immediate', 'daily']).optional(),
+        time: notificationTimeSchema.optional(),
+      })
+      .strict()
+      .refine((value) => Object.keys(value).length > 0)
+      .optional(),
+    jobMatchThresholdPercent: z.number().int().min(0).max(100).optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0);
+
+/** Full preferences plus the legacy interview in-app switch, so older clients keep working. */
+const notificationPreferencesResponse = (preferences: NotificationPreferences) => ({
+  interviewRemindersInAppEnabled: preferences.kinds.interview.inApp,
+  ...preferences,
+});
 
 /** Coarse "Browser on Platform" label for the session list, derived from the user agent. Never stored with more detail than this. */
 const deviceName = (userAgent: string | undefined) => {
@@ -754,7 +804,12 @@ export async function createApp(
         resendAfterSeconds: 60,
       });
     try {
-      await options.emailOtp.provider.send({ email, code: otp.code, idempotencyKey: id });
+      await options.emailOtp.provider.send({
+        email,
+        code: otp.code,
+        idempotencyKey: id,
+        locale: input.locale,
+      });
     } catch {
       try {
         await emailOtpChallenges.invalidate(id, email, options.emailOtp.secret);
@@ -983,7 +1038,9 @@ export async function createApp(
   // Lost-email recovery (item 2.17). A recovery address is confirmed with a code sent to it. Recovery
   // sign-in to the account is refused during the cooldown after confirmation. The anonymous recovery
   // routes return the same response whether or not an account or recovery address exists.
-  const recoveryAddressSchema = z.object({ email: z.string().trim().email().max(254) }).strict();
+  const recoveryAddressSchema = z
+    .object({ email: z.string().trim().email().max(254), locale: emailLocaleSchema })
+    .strict();
   const recoveryCodeSchema = z
     .object({ email: z.string().trim().email().max(254), code: z.string().regex(/^\d{6}$/) })
     .strict();
@@ -1012,7 +1069,7 @@ export async function createApp(
   app.post('/api/account/recovery-email/request', async (request, reply) => {
     if (!emailOtpChallenges || !options.emailOtp)
       throw new HttpError(404, 'Recovery is unavailable');
-    const { email: suppliedEmail } = recoveryAddressSchema.parse(request.body);
+    const { email: suppliedEmail, locale } = recoveryAddressSchema.parse(request.body);
     const email = suppliedEmail.toLowerCase();
     await consumeRateLimit(request, `recovery:setup:owner:${request.ownerId!}`, 3, 3600).then(
       (allowed) => {
@@ -1045,6 +1102,7 @@ export async function createApp(
           code: otp.code,
           idempotencyKey: id,
           purpose: 'recovery-setup',
+          locale,
         });
       } catch {
         try {
@@ -1122,7 +1180,8 @@ export async function createApp(
   app.post('/api/recovery/request', async (request, reply) => {
     if (!emailOtpChallenges || !options.emailOtp)
       throw new HttpError(404, 'Recovery is unavailable');
-    const primary = recoveryAddressSchema.parse(request.body).email.toLowerCase();
+    const recoveryRequest = recoveryAddressSchema.parse(request.body);
+    const primary = recoveryRequest.email.toLowerCase();
     const ipHash = createHash('sha256').update(request.ip).digest('hex');
     const primaryHash = hashOtpEmail(primary, options.emailOtp.secret);
     let allowed: boolean;
@@ -1166,6 +1225,7 @@ export async function createApp(
           code: otp.code,
           idempotencyKey: id,
           purpose: 'recovery-sign-in',
+          locale: recoveryRequest.locale,
         });
         sendAccountNotice(
           request.log,
@@ -1257,7 +1317,7 @@ export async function createApp(
   app.post('/api/account/email-change/request', async (request, reply) => {
     if (!emailChangeRequests || !options.emailOtp)
       throw new HttpError(404, 'Email change is unavailable');
-    const { newEmail } = emailChangeRequestSchema.parse(request.body);
+    const { newEmail, locale } = emailChangeRequestSchema.parse(request.body);
     const ipHash = createHash('sha256').update(request.ip).digest('hex');
     const targetHash = hashOtpEmail(newEmail, options.emailOtp.secret);
     let allowed: boolean;
@@ -1294,12 +1354,14 @@ export async function createApp(
           code: challenge.currentCode,
           idempotencyKey: challenge.currentChallengeId,
           purpose: 'email-change-current',
+          locale,
         }),
         options.emailOtp.provider.send({
           email: challenge.newEmail,
           code: challenge.newCode,
           idempotencyKey: challenge.newChallengeId,
           purpose: 'email-change-new',
+          locale,
         }),
       ]);
     } catch {
@@ -2104,21 +2166,15 @@ export async function createApp(
   });
   app.get('/api/notifications/preferences', async (request) => {
     await readBudget(request, 'notification-preferences-read', 60);
-    return {
-      interviewRemindersInAppEnabled: await notifications.interviewReminderPreference(
-        request.ownerId!,
-      ),
-    };
+    return notificationPreferencesResponse(await notifications.preferences(request.ownerId!));
   });
   app.put('/api/notifications/preferences', async (request) => {
     const input = notificationPreferencesUpdateSchema.parse(request.body);
     if (!(await consumeRateLimit(request, `notification-preferences:${request.ownerId!}`, 20, 60)))
       throw new HttpError(429, 'Too many notification preference updates');
-    await notifications.setInterviewReminderPreference(
-      request.ownerId!,
-      input.interviewRemindersInAppEnabled,
+    return notificationPreferencesResponse(
+      await notifications.updatePreferences(request.ownerId!, input),
     );
-    return input;
   });
   app.put('/api/notifications/:id/read', async (request, reply) => {
     const { id } = identifier.parse(request.params);

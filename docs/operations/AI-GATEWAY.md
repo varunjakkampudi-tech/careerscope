@@ -1,0 +1,92 @@
+# Operations — AI gateway (OpenRouter, disabled by default)
+
+CareerScope's AI features run through one gateway
+(`packages/core/src/ai-gateway.ts`). It is **off unless explicitly enabled**,
+spends at most **US$1 total**, routes only to zero-data-retention endpoints
+that do not collect data, and every feature keeps a deterministic fallback
+that produces the result when AI is disabled, unavailable or out of budget.
+The first feature path is the resume bullet rewrite suggestion
+(`packages/core/src/ai-bullet-rewrite.ts`).
+
+## Enabling (owner approval required)
+
+Do not enable in production without explicit owner approval and the
+permitted-use/privacy review for the feature. When approved:
+
+1. In OpenRouter, create a dedicated key with a **US$1 total limit** and
+   zero-data-retention / no-data-collection account settings. The key limit
+   is the provider-side backstop: the in-process ledger cannot see spend
+   from other processes or before a restart.
+2. Choose a cheap model that has ZDR endpoints (check OpenRouter's ZDR
+   endpoint list). Free (`:free`) models usually have no ZDR endpoint, so
+   requests fail closed to the deterministic fallback rather than relaxing
+   privacy routing.
+3. Set the environment values below (names only here; real values live only
+   in the host's protected env/secret files, never in git).
+4. Restart, confirm the gateway status reports `enabled` with the expected
+   model and budget, and watch the first usage records.
+
+## Environment
+
+| Variable                                 | Rule                                                               |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| `AI_GATEWAY_ENABLED`                     | Unset/`false` = disabled (default). Only `true` enables.           |
+| `OPENROUTER_API_KEY`                     | Required when enabled. Presence alone never enables anything.      |
+| `AI_MODEL`                               | Required when enabled.                                             |
+| `AI_INPUT_PRICE_USD_PER_MILLION_TOKENS`  | Required when enabled; from the model's OpenRouter pricing.        |
+| `AI_OUTPUT_PRICE_USD_PER_MILLION_TOKENS` | Required when enabled. Zero prices only for `:free` models.        |
+| `AI_TOTAL_BUDGET_USD`                    | Optional, default `1`. Must be in (0, 1]; above US$1 fails closed. |
+| `AI_BUDGET_SPENT_USD`                    | Optional seed of prior spend after a restart, default `0`.         |
+| `AI_REQUEST_TIMEOUT_MS`                  | Optional, 1000–60000, default 15000.                               |
+| `AI_MAX_RETRIES`                         | Optional, 0–2, default 1. Retries only on 429/5xx/timeout/network. |
+| `AI_MAX_OUTPUT_TOKENS`                   | Optional, 16–1024, default 256.                                    |
+
+Any invalid value while `AI_GATEWAY_ENABLED=true` disables the gateway
+(fail closed) and reports the offending variable names, never values. In a
+test environment (`NODE_ENV=test`) an enabled gateway without an injected
+mock fetch is forced disabled, so tests can never make a paid call.
+
+## How the US$1 cap is enforced
+
+1. **Provider key limit** — US$1 total on the OpenRouter key (operator step
+   above). This is the hard guarantee across processes and restarts.
+2. **Pre-call reservation** — before any request, the worst case
+   (conservative prompt-token estimate + full output allowance, multiplied
+   by every allowed attempt) is reserved against the in-process ledger.
+   If it does not fit under the budget, no request is made and the feature
+   uses its deterministic fallback (`budget-exhausted`).
+3. **Honest settlement** — the provider-reported `usage.cost` settles the
+   reservation. Missing cost, timeouts, network failures and 5xx responses
+   settle at the conservative estimate, because those attempts may have
+   been billed. Spend at or over the cap blocks all further calls.
+
+Accounting is in integer micro-USD. Each call emits a usage record
+(feature, model, outcome, attempts, token counts, cost, spent/remaining)
+through the gateway's `onUsage` callback; wiring that callback to a durable
+ledger is still to do (see gaps). Until then, seed `AI_BUDGET_SPENT_USD`
+from the OpenRouter dashboard after a restart if spend continuity matters.
+
+## Privacy and logging
+
+- Every request sends `provider: { zdr: true, data_collection: 'deny' }`.
+  If no compliant endpoint can serve the model, the call fails and the
+  deterministic fallback runs; routing is never relaxed.
+- Logs and usage records contain metadata only — no prompt or response
+  text, no user identifiers, no key material, no provider error messages.
+  Optional content previews (`logContentPreview`) are off by default and
+  pass through redaction (emails, URLs, bearer/key-shaped tokens, long
+  digit runs) when enabled.
+- Feature-level validation rejects AI output that invents numbers or adds
+  contact details (see the bullet rewrite checks).
+
+## Known gaps
+
+- No durable/multi-instance usage ledger or per-user quota yet; the
+  in-process ledger plus the US$1 key limit bound total spend, but
+  per-user fairness controls need the durable ledger.
+- No AI evaluation harness/golden set yet; enable only behind the
+  deterministic fallback and fact-preservation checks.
+- Prices are operator-configured; if they understate the model's real
+  price, settlement records the honest higher cost and blocks further
+  calls at the cap, but a single call could exceed its reservation. Keep
+  prices current with the model's OpenRouter pricing page.

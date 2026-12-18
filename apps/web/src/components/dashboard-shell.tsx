@@ -152,25 +152,54 @@ function NotificationCenter() {
           {!loading && !error && loaded && items.length === 0 && <p>{t('noReminders')}</p>}
           {!loading && !error && items.length > 0 && (
             <ul className={styles.notificationList}>
-              {items.map((item) => (
-                <li key={item.id} data-read={item.readAt !== null}>
-                  <span>{t('upcomingInterview')}</span>
-                  <time dateTime={item.createdAt}>
-                    {new Date(item.createdAt).toLocaleString(locale)}
-                  </time>
-                  <div>
-                    <Link href={`/saved?lead=${encodeURIComponent(item.leadId)}`} prefetch={false}>
-                      {t('openApplication')}
-                    </Link>
-                    {item.readAt === null && (
-                      <button type="button" onClick={() => void markRead(item.id)}>
-                        {t('markRead')}
-                      </button>
-                    )}
-                  </div>
-                  {markError === item.id && <p role="alert">{t('pleaseTryAgain')}</p>}
-                </li>
-              ))}
+              {items.map((item) => {
+                const scorePercent = Number(item.payload.scorePercent);
+                const label =
+                  item.kind === 'interview'
+                    ? t('upcomingInterview')
+                    : item.kind === 'job_match'
+                      ? `${t('notificationJobMatch')}${
+                          Number.isFinite(scorePercent) && item.payload.scorePercent
+                            ? ` ${t('notificationMatchPercent', scorePercent)}`
+                            : ''
+                        }`
+                      : item.kind === 'application'
+                        ? t('notificationApplicationReminder')
+                        : item.kind === 'security'
+                          ? t('notificationSecurity')
+                          : item.kind === 'digest'
+                            ? t('notificationDigestItem')
+                            : t('notificationGeneric');
+                return (
+                  <li key={item.id} data-read={item.readAt !== null}>
+                    <span>{label}</span>
+                    <time dateTime={item.createdAt}>
+                      {new Date(item.createdAt).toLocaleString(locale)}
+                    </time>
+                    <div>
+                      {item.leadId && (
+                        <Link
+                          href={`/saved?lead=${encodeURIComponent(item.leadId)}`}
+                          prefetch={false}
+                        >
+                          {t('openApplication')}
+                        </Link>
+                      )}
+                      {item.kind === 'job_match' && (
+                        <Link href="/jobs" prefetch={false}>
+                          {t('viewJobs')}
+                        </Link>
+                      )}
+                      {item.readAt === null && (
+                        <button type="button" onClick={() => void markRead(item.id)}>
+                          {t('markRead')}
+                        </button>
+                      )}
+                    </div>
+                    {markError === item.id && <p role="alert">{t('pleaseTryAgain')}</p>}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

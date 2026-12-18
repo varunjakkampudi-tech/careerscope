@@ -17,6 +17,8 @@ type Documentation = FastifySchema & { response: Record<string, Schema> };
 const text = (extra: Schema = {}): Schema => ({ type: 'string', ...extra });
 const integer = (extra: Schema = {}): Schema => ({ type: 'integer', ...extra });
 const bool: Schema = { type: 'boolean' };
+/** Interface language for the verification email wording; never stored. */
+const emailLocale = text({ enum: ['en', 'te', 'hi'] });
 const uuid = text({ format: 'uuid' });
 const timestamp = text({ format: 'date-time' });
 const array = (items: Schema, extra: Schema = {}): Schema => ({ type: 'array', items, ...extra });
@@ -343,11 +345,57 @@ const interviewRound = object({
 });
 const inAppNotification = object({
   id: uuid,
-  roundId: uuid,
-  leadId: uuid,
+  kind: text({
+    enum: ['security', 'application', 'interview', 'job_match', 'digest', 'marketing'],
+  }),
+  template: text(),
+  locale: text({ enum: ['en', 'te', 'hi'] }),
+  payload: {
+    type: 'object',
+    additionalProperties: { type: 'string' },
+    description: 'Identifiers only; never titles, contacts or notes.',
+  },
+  roundId: nullable(uuid),
+  leadId: nullable(uuid),
   createdAt: timestamp,
   readAt: nullable(timestamp),
 });
+const notificationKindPreferences = object({ inApp: bool, email: bool });
+const notificationKindPreferencesPatch = object({ inApp: bool, email: bool }, []);
+const notificationTime = text({ pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' });
+const notificationPreferences = object({
+  interviewRemindersInAppEnabled: bool,
+  kinds: object({
+    interview: notificationKindPreferences,
+    jobMatch: notificationKindPreferences,
+    application: notificationKindPreferences,
+  }),
+  locale: text({ enum: ['en', 'te', 'hi'] }),
+  timeZone: text(),
+  quietHours: object({ enabled: bool, start: notificationTime, end: notificationTime }),
+  digest: object({ mode: text({ enum: ['immediate', 'daily'] }), time: notificationTime }),
+  jobMatchThresholdPercent: integer({ minimum: 0, maximum: 100 }),
+  marketingOptIn: bool,
+});
+const notificationPreferencesPatch = object(
+  {
+    interviewRemindersInAppEnabled: bool,
+    kinds: object(
+      {
+        interview: notificationKindPreferencesPatch,
+        jobMatch: notificationKindPreferencesPatch,
+        application: notificationKindPreferencesPatch,
+      },
+      [],
+    ),
+    locale: text({ enum: ['en', 'te', 'hi'] }),
+    timeZone: text({ minLength: 1, maxLength: 64 }),
+    quietHours: object({ enabled: bool, start: notificationTime, end: notificationTime }, []),
+    digest: object({ mode: text({ enum: ['immediate', 'daily'] }), time: notificationTime }, []),
+    jobMatchThresholdPercent: integer({ minimum: 0, maximum: 100 }),
+  },
+  [],
+);
 const run = object({ runId: uuid, status: searchStatus });
 const upload = object({ id: uuid, status: uploadStatus });
 const posting = object({
@@ -531,11 +579,14 @@ function contracts(options: {
         code: 202,
         body: {
           oneOf: [
-            object({ email: text({ format: 'email', maxLength: 254 }) }, ['email']),
+            object({ email: text({ format: 'email', maxLength: 254 }), locale: emailLocale }, [
+              'email',
+            ]),
             object(
               {
                 email: text({ format: 'email', maxLength: 254 }),
                 intent: { type: 'string', enum: ['sign-up'] },
+                locale: emailLocale,
                 termsAccepted: { type: 'boolean', enum: [true] },
                 privacyAcknowledged: { type: 'boolean', enum: [true] },
                 marketingOptIn: bool,
@@ -680,7 +731,9 @@ function contracts(options: {
       }),
       {
         code: 202,
-        body: object({ email: text({ format: 'email', maxLength: 254 }) }, ['email']),
+        body: object({ email: text({ format: 'email', maxLength: 254 }), locale: emailLocale }, [
+          'email',
+        ]),
         failures: [400, 401, 403, 429, 503],
         description:
           'Requires the authenticated owner session and CSRF token. The same response is returned whether or not a code was sent, so the reply reveals nothing about other accounts.',
@@ -720,7 +773,9 @@ function contracts(options: {
       }),
       {
         code: 202,
-        body: object({ email: text({ format: 'email', maxLength: 254 }) }, ['email']),
+        body: object({ email: text({ format: 'email', maxLength: 254 }), locale: emailLocale }, [
+          'email',
+        ]),
         failures: [400, 503],
         description:
           'Anonymous. Returns the same response whether or not the account exists or has a recovery address. A code is sent only to a confirmed recovery address that has passed its cooldown.',
@@ -747,7 +802,9 @@ function contracts(options: {
       object({ message: text(), expiresInSeconds: integer({ minimum: 1 }) }),
       {
         code: 202,
-        body: object({ newEmail: text({ format: 'email', maxLength: 254 }) }, ['newEmail']),
+        body: object({ newEmail: text({ format: 'email', maxLength: 254 }), locale: emailLocale }, [
+          'newEmail',
+        ]),
         failures: options.emailOtpEnabled ? [400, 401, 403, 429, 503] : [404],
         description:
           'Requires the authenticated owner session and CSRF token. Sends a five-minute, single-use code to the session-derived current address and the proposed address. The current address receives an email-change security notice; neither address nor owner id is accepted as identity input.',
@@ -1207,20 +1264,20 @@ function contracts(options: {
       },
     ),
     'GET /api/notifications': operation(
-      'List the authenticated candidate’s current in-app interview reminders',
+      'List the authenticated candidate’s current in-app notifications of every kind',
       object({ items: array(inAppNotification, { maxItems: 50 }), unreadCount: integer() }),
       { failures: [401, 403, 429] },
     ),
     'GET /api/notifications/preferences': operation(
-      'Read the authenticated candidate’s in-app interview reminder preference; enabled by default',
-      object({ interviewRemindersInAppEnabled: bool }),
+      'Read the authenticated candidate’s per-kind/channel notification preferences, locale, quiet hours and digest settings; defaults apply when never saved',
+      notificationPreferences,
       { failures: [401, 403, 429] },
     ),
     'PUT /api/notifications/preferences': operation(
-      'Set whether future due in-app interview reminders are materialized for the authenticated candidate',
-      object({ interviewRemindersInAppEnabled: bool }),
+      'Merge a partial notification preference update for the authenticated candidate; applies to future notifications',
+      notificationPreferences,
       {
-        body: object({ interviewRemindersInAppEnabled: bool }),
+        body: notificationPreferencesPatch,
         failures: [400, 401, 403, 429],
       },
     ),

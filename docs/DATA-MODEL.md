@@ -133,6 +133,22 @@ client-supplied owner identifier. Transactional outbox rows publish work to
 isolated Redis queues; workers are idempotent and fenced. Retention and
 deletion behavior is documented in [PRIVACY.md](PRIVACY.md).
 
+### Notification tables
+
+`notification_events` is the unified notification spine: one row per
+notification of any kind, with fixed-template copy selected by `kind`,
+`template` and the owner's stored `locale`, an identifiers-only `payload`, a
+per-owner `dedupe_key`, and feed `read_at`/`retired_at` state.
+`notification_deliveries` holds one row per event and channel (`in_app`,
+`email`; `web_push` is schema-only) with claim/retry state, including `held`
+and `digested` for daily-digest email. `notification_dead_letters` records
+exhausted deliveries. `notification_preferences` holds per-kind in-app/email
+switches, locale, time zone, quiet hours, digest mode/time and the job-match
+threshold; a missing row means the launch defaults. Migration
+`0009_notification_spine.sql` backfilled the legacy `in_app_notifications`
+interview reminders into events and dropped that table. Contracts and
+producers are in [DOMAIN-EVENTS](architecture/DOMAIN-EVENTS.md) section 3.
+
 ## Migration integrity, outbox and sensitive fields
 
 `migrations/0000_initial_schema.sql` is the single baseline. The integration

@@ -64,7 +64,7 @@ export default function RecoveryEmailSection({ csrf }: { csrf: string }) {
       await apiJson('/account/recovery-email/request', {
         method: 'POST',
         headers: { 'x-csrf-token': csrf },
-        body: JSON.stringify({ email: address }),
+        body: JSON.stringify({ email: address, locale }),
       });
       setCodeSent(true);
     }, t('recoverySent'));

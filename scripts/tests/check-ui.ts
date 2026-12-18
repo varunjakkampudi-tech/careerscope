@@ -2629,7 +2629,7 @@ try {
       );
       await page
         .getByText(
-          'ఇది కొత్త రిమైండర్‌లకే వర్తిస్తుంది. ఇప్పటికే ఉన్న రిమైండర్‌లు మీ నోటిఫికేషన్‌ల జాబితాలో ఉంటాయి. ఇక్కడి సెట్టింగ్ ఇమెయిల్ లేదా పుష్ రిమైండర్‌లను నియంత్రించదు.',
+          'మార్పులు కొత్త నోటిఫికేషన్‌లకే వర్తిస్తాయి. ఇప్పటికే ఉన్నవి మీ జాబితాలో ఉంటాయి.',
           { exact: true },
         )
         .waitFor();
@@ -2649,9 +2649,12 @@ try {
         'te',
       );
       await page
-        .getByText('ఇంటర్వ్యూ రిమైండర్‌లు ఇక్కడ కనిపిస్తాయి. అలర్ట్‌లో ఇంటర్వ్యూ వివరాలు ఉండవు.', {
-          exact: true,
-        })
+        .getByText(
+          'ప్రైవేట్ వివరాలు లేకుండా నోటిఫికేషన్‌లు ఇక్కడ కనిపిస్తాయి. మరింత చూడటానికి లింక్ చేసిన అంశాన్ని తెరవండి.',
+          {
+            exact: true,
+          },
+        )
         .waitFor();
       await sidebarNav.getByRole('link', { name: 'ఉద్యోగాలు', exact: true }).click();
       await page.waitForURL('**/jobs');
@@ -5265,7 +5268,7 @@ try {
       await interviewForm.getByLabel('Notes', { exact: true }).fill('Prepare examples.');
       assert.match(
         (await interviewOrganizer.textContent()) ?? '',
-        /email and push notifications are not sent/i,
+        /push notifications are not sent/i,
       );
       const interviewCreated = page.waitForResponse(
         (response) =>
@@ -6716,11 +6719,17 @@ try {
         [ownerId, createdRound.id],
       );
       await database.pool.query(
-        `UPDATE in_app_notifications notification
-         SET read_at = NULL, retired_at = NULL, reminder_at = round.reminder_at
+        `UPDATE notification_events event
+         SET read_at = NULL, retired_at = NULL,
+             payload = event.payload || jsonb_build_object(
+               'reminderAt', round.reminder_at::text,
+               'reminderEpoch', extract(epoch FROM round.reminder_at)::text),
+             dedupe_key = 'interview:' || round.id::text || ':'
+               || extract(epoch FROM round.reminder_at)::text
          FROM interview_rounds round
-         WHERE notification.owner_id = $1 AND notification.round_id = $2
-           AND round.owner_id = notification.owner_id AND round.id = notification.round_id`,
+         WHERE event.owner_id = $1 AND event.kind = 'interview'
+           AND event.payload->>'roundId' = $2::text
+           AND round.owner_id = event.owner_id AND round.id::text = event.payload->>'roundId'`,
         [ownerId, createdRound.id],
       );
       const signoutNotificationToggle = page.locator('summary[aria-label^="Notifications"]');

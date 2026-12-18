@@ -84,7 +84,7 @@ export default function AccountSecurity({
       await apiJson('/account/email-change/request', {
         method: 'POST',
         headers: { 'x-csrf-token': csrf },
-        body: JSON.stringify({ newEmail }),
+        body: JSON.stringify({ newEmail, locale }),
       });
       setEmailChangeRequested(true);
       setCurrentEmailVerified(false);

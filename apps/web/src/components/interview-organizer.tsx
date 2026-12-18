@@ -11,6 +11,7 @@ import {
   type InterviewRound as Round,
 } from '../lib/api-schemas';
 import { ownerKey, useOwner } from '../lib/session';
+import { interfaceLocaleTag, useInterfaceLocale } from '../lib/locale';
 import { ErrorState, LoadingState } from './ui-states';
 import styles from './interview-organizer.module.css';
 
@@ -122,8 +123,8 @@ function editDraft(round: Round): Draft {
   };
 }
 
-function displayDate(value: string, timeZone: string): string {
-  return new Intl.DateTimeFormat(undefined, {
+function displayDate(value: string, timeZone: string, localeTag: string): string {
+  return new Intl.DateTimeFormat(localeTag, {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone,
@@ -131,6 +132,7 @@ function displayDate(value: string, timeZone: string): string {
 }
 
 export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; csrf: string }) {
+  const localeTag = interfaceLocaleTag(useInterfaceLocale());
   const owner = useOwner();
   const cache = useQueryClient();
   const [editing, setEditing] = useState<{ id: string; revision: number } | 'new' | null>(null);
@@ -274,7 +276,7 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
                 <div>
                   <h3>{round.title}</h3>
                   <p>
-                    {displayDate(round.startsAt, round.timeZone)} · {round.timeZone} ·{' '}
+                    {displayDate(round.startsAt, round.timeZone, localeTag)} · {round.timeZone} ·{' '}
                     {round.format}
                   </p>
                 </div>
@@ -304,8 +306,9 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
               {round.notes && <p className={styles.notes}>{round.notes}</p>}
               {round.reminderAt && (
                 <p className={styles.notice}>
-                  Reminder time saved for {displayDate(round.reminderAt, round.timeZone)}. The
-                  in-app notification appears at that time; email and push are not sent.
+                  Reminder time saved for {displayDate(round.reminderAt, round.timeZone, localeTag)}
+                  . The reminder appears in CareerScope notifications at that time, and by email if
+                  you enabled interview reminder email in Settings. Push notifications are not sent.
                 </p>
               )}
               {round.resumeUploadIds.length > 0 && (
@@ -541,8 +544,8 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
             />
           </label>
           <p className={styles.notice}>
-            Reminders appear in CareerScope notifications at the selected time. Email and push
-            notifications are not sent.
+            Reminders appear in CareerScope notifications at the selected time, and by email if you
+            enabled interview reminder email in Settings. Push notifications are not sent.
           </p>
           {parsedResumes.length > 0 && (
             <label>
@@ -563,7 +566,7 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
                 {parsedResumes.map((resume) => (
                   <option key={resume.id} value={resume.id}>
                     {resume.contentType.includes('pdf') ? 'PDF resume' : 'DOCX resume'} ·{' '}
-                    {displayDate(resume.createdAt, draft.timeZone || 'UTC')}
+                    {displayDate(resume.createdAt, draft.timeZone || 'UTC', localeTag)}
                   </option>
                 ))}
               </select>

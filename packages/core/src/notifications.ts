@@ -1,127 +1,245 @@
 /**
- * In-app notifications for interview reminders: publishing due reminders and the per-user
- * list, read state and preference. Reads rounds from `interviews.ts`; called by the publisher worker and API.
+ * The unified notification spine: one producer entry point
+ * (`enqueueNotification`), the in-app feed, per-kind/channel preferences, and
+ * the scheduled generators (interview reminders, job-match alerts,
+ * application reminders, daily digests). Events and deliveries live in
+ * `notification_events`/`notification_deliveries` (see
+ * `notification-delivery.ts` for templates, channel selection, quiet hours
+ * and the delivery outbox). Payloads carry identifiers only; no job title,
+ * interview title, contact or note text is ever copied into a notification.
+ * Called by the publisher worker (generation) and the API (feed, preferences,
+ * email draining).
  */
 
 import { rollback } from './rollback.js';
-import { randomUUID } from 'node:crypto';
+import type { PoolClient } from 'pg';
 import type { Database } from './database.js';
+import {
+  NotificationOutbox,
+  defaultNotificationPreferences,
+  emailSchedule,
+  isValidTimeOfDay,
+  isValidTimeZone,
+  notificationChannels,
+  renderNotification,
+  type EnqueuedNotification,
+  type NotificationChannel,
+  type NotificationDeliveryPlan,
+  type NotificationKind,
+  type NotificationLocale,
+  type NotificationPreferences,
+  type NotificationTemplate,
+  type ToggleableNotificationKind,
+} from './notification-delivery.js';
 
-/** A reminder notification. It holds ids only; no interview title, contact or note text is copied in. */
+/** One feed item. `roundId`/`leadId` are lifted from the payload for linking; both null for kinds without them. */
 export type InAppNotification = {
   id: string;
-  roundId: string;
-  leadId: string;
+  kind: NotificationKind;
+  template: string;
+  locale: NotificationLocale;
+  payload: Record<string, string>;
+  roundId: string | null;
+  leadId: string | null;
   createdAt: Date;
   readAt: Date | null;
 };
 
-/** Up to 50 current notifications and the unread count among them. */
+/** Up to 50 current notifications and the unread count among all current ones. */
 export type InAppNotificationList = {
   items: InAppNotification[];
   unreadCount: number;
 };
 
+/** Partial preference update; omitted fields keep their current values. */
+export type NotificationPreferencesPatch = {
+  kinds?: Partial<Record<ToggleableNotificationKind, Partial<{ inApp: boolean; email: boolean }>>>;
+  locale?: NotificationLocale;
+  timeZone?: string;
+  quietHours?: Partial<{ enabled: boolean; start: string; end: string }>;
+  digest?: Partial<{ mode: 'immediate' | 'daily'; time: string }>;
+  jobMatchThresholdPercent?: number;
+  /** Legacy alias for `kinds.interview.inApp`, kept for the original preference API. */
+  interviewRemindersInAppEnabled?: boolean;
+};
+
+/** What a producer asks the spine to notify about. Locale and channels come from the owner's preferences. */
+export type EnqueueNotificationInput = {
+  ownerId: string;
+  kind: NotificationKind;
+  template: NotificationTemplate;
+  payload?: Record<string, string>;
+  /** Idempotency key per owner; a repeat returns the existing event instead of notifying again. */
+  dedupeKey?: string;
+};
+
+/** Enqueue outcome, or null when the owner's preferences select no channel for the kind. */
+export type EnqueueNotificationResult =
+  | (EnqueuedNotification & {
+      channels: NotificationChannel[];
+    })
+  | null;
+
+type Queryable = Pick<PoolClient, 'query'>;
+
+type PreferenceRow = {
+  interviewRemindersInAppEnabled: boolean;
+  interviewEmailEnabled: boolean;
+  jobMatchInAppEnabled: boolean;
+  jobMatchEmailEnabled: boolean;
+  applicationInAppEnabled: boolean;
+  applicationEmailEnabled: boolean;
+  locale: NotificationLocale;
+  timeZone: string;
+  quietHoursEnabled: boolean;
+  quietHoursStart: string;
+  quietHoursEnd: string;
+  digestMode: 'immediate' | 'daily';
+  digestTime: string;
+  jobMatchThresholdPercent: number;
+  marketingOptIn: boolean;
+};
+
+const preferenceColumns = `
+  preference.interview_reminders_in_app_enabled AS "interviewRemindersInAppEnabled",
+  preference.interview_email_enabled AS "interviewEmailEnabled",
+  preference.job_match_in_app_enabled AS "jobMatchInAppEnabled",
+  preference.job_match_email_enabled AS "jobMatchEmailEnabled",
+  preference.application_in_app_enabled AS "applicationInAppEnabled",
+  preference.application_email_enabled AS "applicationEmailEnabled",
+  preference.locale, preference.time_zone AS "timeZone",
+  preference.quiet_hours_enabled AS "quietHoursEnabled",
+  preference.quiet_hours_start AS "quietHoursStart",
+  preference.quiet_hours_end AS "quietHoursEnd",
+  preference.digest_mode AS "digestMode", preference.digest_time AS "digestTime",
+  preference.job_match_threshold_percent AS "jobMatchThresholdPercent"`;
+
+function preferencesFromRow(row: PreferenceRow | undefined): NotificationPreferences {
+  if (!row) return structuredClone(defaultNotificationPreferences);
+  return {
+    kinds: {
+      interview: { inApp: row.interviewRemindersInAppEnabled, email: row.interviewEmailEnabled },
+      jobMatch: { inApp: row.jobMatchInAppEnabled, email: row.jobMatchEmailEnabled },
+      application: { inApp: row.applicationInAppEnabled, email: row.applicationEmailEnabled },
+    },
+    locale: row.locale,
+    timeZone: row.timeZone,
+    quietHours: {
+      enabled: row.quietHoursEnabled,
+      start: row.quietHoursStart,
+      end: row.quietHoursEnd,
+    },
+    digest: { mode: row.digestMode, time: row.digestTime },
+    jobMatchThresholdPercent: row.jobMatchThresholdPercent,
+    marketingOptIn: row.marketingOptIn,
+  };
+}
+
+/** Reads preferences (defaults when no row exists) plus the latest recorded marketing consent. */
+async function readPreferences(
+  queryable: Queryable,
+  ownerId: string,
+): Promise<NotificationPreferences> {
+  const result = await queryable.query<PreferenceRow>(
+    `SELECT ${preferenceColumns},
+       COALESCE((
+         SELECT acceptance.accepted FROM account_acceptances acceptance
+         WHERE acceptance.owner_id = $1 AND acceptance.document = 'marketing'
+         ORDER BY acceptance.sequence DESC LIMIT 1
+       ), false) AS "marketingOptIn"
+     FROM notification_preferences preference WHERE preference.owner_id = $1`,
+    [ownerId],
+  );
+  if (result.rows[0]) return preferencesFromRow(result.rows[0]);
+  const consent = await queryable.query<{ accepted: boolean }>(
+    `SELECT accepted FROM account_acceptances
+     WHERE owner_id = $1 AND document = 'marketing'
+     ORDER BY sequence DESC LIMIT 1`,
+    [ownerId],
+  );
+  const preferences = structuredClone(defaultNotificationPreferences);
+  preferences.marketingOptIn = consent.rows[0]?.accepted ?? false;
+  return preferences;
+}
+
+/** Rejects preference values the database checks or the scheduler cannot honour. */
+function assertValidPreferences(preferences: NotificationPreferences): void {
+  if (!['en', 'te', 'hi'].includes(preferences.locale))
+    throw new Error('Invalid notification locale');
+  if (!isValidTimeZone(preferences.timeZone)) throw new Error('Invalid notification time zone');
+  if (
+    !isValidTimeOfDay(preferences.quietHours.start) ||
+    !isValidTimeOfDay(preferences.quietHours.end)
+  )
+    throw new Error('Invalid quiet hours');
+  if (
+    !['immediate', 'daily'].includes(preferences.digest.mode) ||
+    !isValidTimeOfDay(preferences.digest.time)
+  )
+    throw new Error('Invalid digest settings');
+  if (
+    !Number.isInteger(preferences.jobMatchThresholdPercent) ||
+    preferences.jobMatchThresholdPercent < 0 ||
+    preferences.jobMatchThresholdPercent > 100
+  )
+    throw new Error('Invalid job-match threshold');
+}
+
 /**
- * Materialize due interview reminders as owner-scoped in-app notifications.
- * The unique (owner, round, scheduled time) key makes repeated and concurrent
- * publisher passes idempotent; row locking prevents duplicate work where
- * multiple publisher instances are running. No message or contact data is
- * copied into the notification.
+ * Enqueues inside a caller transaction that already holds the owner lock.
+ * Channel selection, locale, quiet hours and digest holding all resolve from
+ * the preferences read in this transaction, so a concurrent preference change
+ * either commits entirely before or entirely after the enqueue.
  */
-export async function publishDueInterviewReminders(database: Database): Promise<number> {
+async function enqueueWithClient(
+  database: Database,
+  client: PoolClient,
+  input: EnqueueNotificationInput,
+  now: Date,
+): Promise<EnqueueNotificationResult> {
+  const preferences = await readPreferences(client, input.ownerId);
+  const channels = notificationChannels(input.kind, preferences);
+  if (channels.length === 0) return null;
+  // Fail before writing anything when the template has no fixed copy.
+  renderNotification(preferences.locale, input.template);
+  const plans: NotificationDeliveryPlan[] = channels.map((channel) =>
+    channel === 'email'
+      ? { channel, ...emailSchedule(input.kind, preferences, now) }
+      : { channel, status: 'delivered', availableAt: now },
+  );
+  const enqueued = await new NotificationOutbox(database).enqueue(
+    {
+      ownerId: input.ownerId,
+      kind: input.kind,
+      template: input.template,
+      locale: preferences.locale,
+      payload: input.payload ?? {},
+      dedupeKey: input.dedupeKey,
+    },
+    plans,
+    client,
+  );
+  return { ...enqueued, channels };
+}
+
+/**
+ * The one producer entry point for every notification kind. Serializes on the
+ * same per-owner advisory lock as preference writes, resolves channels and
+ * scheduling from the owner's preferences, and writes the event plus its
+ * deliveries atomically. Returns null when no channel is selected.
+ */
+export async function enqueueNotification(
+  database: Database,
+  input: EnqueueNotificationInput,
+  now: Date = new Date(),
+): Promise<EnqueueNotificationResult> {
   const client = await database.pool.connect();
   try {
     await client.query('BEGIN');
-    // First retire notifications whose round was rescheduled, cancelled or has started, so they stop appearing.
-    const stale = await client.query<{ ownerId: string; roundId: string }>(
-      `SELECT round.owner_id AS "ownerId", round.id AS "roundId"
-       FROM interview_rounds round
-       WHERE EXISTS (
-         SELECT 1 FROM in_app_notifications notification
-         WHERE notification.owner_id = round.owner_id
-           AND notification.round_id = round.id
-           AND notification.retired_at IS NULL
-           AND NOT (
-             round.status = 'scheduled' AND round.starts_at > now()
-             AND round.reminder_at = notification.reminder_at
-           )
-       )
-       ORDER BY round.id
-       LIMIT 100
-       FOR UPDATE OF round SKIP LOCKED`,
-    );
-    for (const round of stale.rows) {
-      await client.query(
-        `UPDATE in_app_notifications notification
-         SET retired_at = now()
-         WHERE notification.owner_id = $1 AND notification.round_id = $2
-           AND notification.retired_at IS NULL
-           AND NOT EXISTS (
-             SELECT 1 FROM interview_rounds current_round
-             WHERE current_round.owner_id = notification.owner_id
-               AND current_round.id = notification.round_id
-               AND current_round.status = 'scheduled'
-               AND current_round.starts_at > now()
-               AND current_round.reminder_at = notification.reminder_at
-           )`,
-        [round.ownerId, round.roundId],
-      );
-    }
-    // Then find rounds with a due reminder that has no notification yet. SKIP LOCKED lets several publishers split the work.
-    const due = await client.query<{
-      ownerId: string;
-      roundId: string;
-    }>(
-      `SELECT round.owner_id AS "ownerId", round.id AS "roundId"
-       FROM interview_rounds round
-       WHERE round.status = 'scheduled' AND round.reminder_at <= now()
-         AND round.starts_at > now()
-         AND NOT EXISTS (
-           SELECT 1 FROM in_app_notifications notification
-           WHERE notification.owner_id = round.owner_id
-             AND notification.round_id = round.id
-             AND notification.reminder_at = round.reminder_at
-         )
-         AND COALESCE((
-           SELECT preference.interview_reminders_in_app_enabled
-           FROM notification_preferences preference
-           WHERE preference.owner_id = round.owner_id
-         ), true)
-       ORDER BY round.reminder_at, round.id
-       LIMIT 100
-       FOR UPDATE OF round SKIP LOCKED`,
-    );
-    // Preference writes take this same transaction-scoped owner lock. Acquire
-    // locks in stable order so concurrent publisher batches cannot deadlock.
-    // The insert below rechecks the preference in a new READ COMMITTED
-    // statement after any waiting writer commits.
-    const owners = [...new Set(due.rows.map((reminder) => reminder.ownerId))].sort();
-    for (const ownerId of owners) {
-      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [ownerId]);
-    }
-    let created = 0;
-    for (const reminder of due.rows) {
-      const inserted = await client.query(
-        `INSERT INTO in_app_notifications (id, owner_id, round_id, reminder_at)
-         SELECT $1, round.owner_id, round.id, round.reminder_at
-         FROM interview_rounds round
-         WHERE round.owner_id = $2 AND round.id = $3
-           AND round.status = 'scheduled' AND round.reminder_at <= now()
-           AND round.starts_at > now()
-           AND COALESCE((
-             SELECT preference.interview_reminders_in_app_enabled
-             FROM notification_preferences preference
-             WHERE preference.owner_id = round.owner_id
-           ), true)
-         ON CONFLICT (owner_id, round_id, reminder_at) DO NOTHING
-         RETURNING id`,
-        [randomUUID(), reminder.ownerId, reminder.roundId],
-      );
-      created += inserted.rowCount ?? 0;
-    }
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [input.ownerId]);
+    const result = await enqueueWithClient(database, client, input, now);
     await client.query('COMMIT');
-    return created;
+    return result;
   } catch (error) {
     await rollback(client);
     throw error;
@@ -130,26 +248,47 @@ export async function publishDueInterviewReminders(database: Database): Promise<
   }
 }
 
-/** Postgres access for a user's in-app notifications and their reminder preference. */
+/**
+ * Feed validity beyond retirement: interview reminders only while the round
+ * is still scheduled with the same reminder instant, application reminders
+ * only while the lead is still in the same status period. Epoch-text
+ * comparisons keep microsecond precision that JavaScript dates would lose.
+ */
+const feedValidity = `
+  AND (event.kind <> 'interview' OR EXISTS (
+    SELECT 1 FROM interview_rounds round
+    WHERE round.owner_id = event.owner_id
+      AND round.id::text = event.payload->>'roundId'
+      AND round.status = 'scheduled' AND round.starts_at > now()
+      AND extract(epoch FROM round.reminder_at)::text = event.payload->>'reminderEpoch'
+  ))
+  AND (event.kind <> 'application' OR EXISTS (
+    SELECT 1 FROM saved_leads lead
+    WHERE lead.owner_id = event.owner_id
+      AND lead.id::text = event.payload->>'leadId'
+      AND lead.status NOT IN ('archived', 'rejected', 'withdrawn')
+      AND extract(epoch FROM lead.status_changed_at)::text = event.payload->>'statusChangedEpoch'
+  ))`;
+
+/** Postgres access for the in-app feed and notification preferences. */
 export class InAppNotificationRepository {
   constructor(private readonly database: Database) {}
 
-  /** Current notifications, newest first. Retired ones and those whose round changed or passed are excluded. */
+  /** Current feed items, newest first. Retired, stale-validity and older-than-90-day items are excluded. */
   async list(ownerId: string): Promise<InAppNotificationList> {
     const result = await this.database.pool.query<InAppNotification & { unreadCount: string }>(
-      `SELECT notification.id, notification.round_id AS "roundId",
-              round.lead_id AS "leadId", notification.created_at AS "createdAt",
-              notification.read_at AS "readAt",
-              COUNT(*) FILTER (WHERE notification.read_at IS NULL) OVER () AS "unreadCount"
-       FROM in_app_notifications notification
-       JOIN interview_rounds round
-         ON round.owner_id = notification.owner_id AND round.id = notification.round_id
-       WHERE notification.owner_id = $1
-         AND notification.retired_at IS NULL
-         AND round.status = 'scheduled'
-         AND round.starts_at > now()
-         AND round.reminder_at = notification.reminder_at
-       ORDER BY notification.created_at DESC, notification.id DESC
+      `SELECT event.id, event.kind, event.template, event.locale, event.payload,
+              event.payload->>'roundId' AS "roundId", event.payload->>'leadId' AS "leadId",
+              event.created_at AS "createdAt", event.read_at AS "readAt",
+              COUNT(*) FILTER (WHERE event.read_at IS NULL) OVER () AS "unreadCount"
+       FROM notification_events event
+       JOIN notification_deliveries delivery
+         ON delivery.event_id = event.id AND delivery.channel = 'in_app'
+       WHERE event.owner_id = $1
+         AND event.retired_at IS NULL
+         AND event.created_at > now() - interval '90 days'
+         ${feedValidity}
+       ORDER BY event.created_at DESC, event.id DESC
        LIMIT 50`,
       [ownerId],
     );
@@ -158,54 +297,372 @@ export class InAppNotificationRepository {
     return { items, unreadCount };
   }
 
-  /** Marks a current notification read. False if it is not the user's, is retired, or its round no longer matches. */
+  /** Marks a current feed item read. False if it is not the user's, is retired, or no longer valid. */
   async markRead(ownerId: string, id: string): Promise<boolean> {
     const result = await this.database.pool.query(
-      `UPDATE in_app_notifications notification
-       SET read_at = COALESCE(notification.read_at, now())
-       WHERE notification.owner_id = $1 AND notification.id = $2
-         AND notification.retired_at IS NULL
+      `UPDATE notification_events event
+       SET read_at = COALESCE(event.read_at, now())
+       WHERE event.owner_id = $1 AND event.id = $2
+         AND event.retired_at IS NULL
          AND EXISTS (
-           SELECT 1 FROM interview_rounds round
-           WHERE round.owner_id = notification.owner_id
-             AND round.id = notification.round_id
-             AND round.status = 'scheduled'
-             AND round.starts_at > now()
-             AND round.reminder_at = notification.reminder_at
+           SELECT 1 FROM notification_deliveries delivery
+           WHERE delivery.event_id = event.id AND delivery.channel = 'in_app'
          )
-       RETURNING notification.id`,
+         ${feedValidity}
+       RETURNING event.id`,
       [ownerId, id],
     );
     return result.rowCount === 1;
   }
 
-  /** Whether in-app reminders are enabled; the default is true when the user never set a preference. */
-  async interviewReminderPreference(ownerId: string): Promise<boolean> {
-    const result = await this.database.pool.query<{ enabled: boolean }>(
-      `SELECT interview_reminders_in_app_enabled AS enabled
-       FROM notification_preferences WHERE owner_id = $1`,
-      [ownerId],
-    );
-    return result.rows[0]?.enabled ?? true;
+  /** The owner's full preferences, with launch defaults when never saved. */
+  async preferences(ownerId: string): Promise<NotificationPreferences> {
+    return readPreferences(this.database.pool, ownerId);
   }
 
-  /** Stores the preference under the same per-user advisory lock the publisher takes, so a change cannot race a publish pass. */
-  async setInterviewReminderPreference(ownerId: string, enabled: boolean): Promise<void> {
+  /**
+   * Merges and stores a partial preference update under the same per-owner
+   * advisory lock producers take, so a change cannot race an enqueue. The
+   * lock also covers the absent-row/default case a row lock cannot protect.
+   */
+  async updatePreferences(
+    ownerId: string,
+    patch: NotificationPreferencesPatch,
+  ): Promise<NotificationPreferences> {
     const client = await this.database.pool.connect();
     try {
       await client.query('BEGIN');
-      // This lock also covers the absent-row/default-enabled case, which a
-      // row-level lock cannot protect.
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [ownerId]);
+      const current = await readPreferences(client, ownerId);
+      const next: NotificationPreferences = {
+        ...current,
+        kinds: {
+          interview: { ...current.kinds.interview, ...patch.kinds?.interview },
+          jobMatch: { ...current.kinds.jobMatch, ...patch.kinds?.jobMatch },
+          application: { ...current.kinds.application, ...patch.kinds?.application },
+        },
+        locale: patch.locale ?? current.locale,
+        timeZone: patch.timeZone ?? current.timeZone,
+        quietHours: { ...current.quietHours, ...patch.quietHours },
+        digest: { ...current.digest, ...patch.digest },
+        jobMatchThresholdPercent:
+          patch.jobMatchThresholdPercent ?? current.jobMatchThresholdPercent,
+      };
+      if (patch.interviewRemindersInAppEnabled !== undefined)
+        next.kinds.interview.inApp = patch.interviewRemindersInAppEnabled;
+      assertValidPreferences(next);
       await client.query(
-        `INSERT INTO notification_preferences
-          (owner_id, interview_reminders_in_app_enabled, updated_at)
-         VALUES ($1, $2, now())
+        `INSERT INTO notification_preferences (
+           owner_id, interview_reminders_in_app_enabled, interview_email_enabled,
+           job_match_in_app_enabled, job_match_email_enabled,
+           application_in_app_enabled, application_email_enabled,
+           locale, time_zone, quiet_hours_enabled, quiet_hours_start, quiet_hours_end,
+           digest_mode, digest_time, job_match_threshold_percent, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,now())
          ON CONFLICT (owner_id) DO UPDATE SET
            interview_reminders_in_app_enabled = EXCLUDED.interview_reminders_in_app_enabled,
+           interview_email_enabled = EXCLUDED.interview_email_enabled,
+           job_match_in_app_enabled = EXCLUDED.job_match_in_app_enabled,
+           job_match_email_enabled = EXCLUDED.job_match_email_enabled,
+           application_in_app_enabled = EXCLUDED.application_in_app_enabled,
+           application_email_enabled = EXCLUDED.application_email_enabled,
+           locale = EXCLUDED.locale, time_zone = EXCLUDED.time_zone,
+           quiet_hours_enabled = EXCLUDED.quiet_hours_enabled,
+           quiet_hours_start = EXCLUDED.quiet_hours_start,
+           quiet_hours_end = EXCLUDED.quiet_hours_end,
+           digest_mode = EXCLUDED.digest_mode, digest_time = EXCLUDED.digest_time,
+           job_match_threshold_percent = EXCLUDED.job_match_threshold_percent,
            updated_at = now()`,
-        [ownerId, enabled],
+        [
+          ownerId,
+          next.kinds.interview.inApp,
+          next.kinds.interview.email,
+          next.kinds.jobMatch.inApp,
+          next.kinds.jobMatch.email,
+          next.kinds.application.inApp,
+          next.kinds.application.email,
+          next.locale,
+          next.timeZone,
+          next.quietHours.enabled,
+          next.quietHours.start,
+          next.quietHours.end,
+          next.digest.mode,
+          next.digest.time,
+          next.jobMatchThresholdPercent,
+        ],
       );
+      await client.query('COMMIT');
+      return next;
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /** Whether in-app interview reminders are enabled; the default is true when never set. */
+  async interviewReminderPreference(ownerId: string): Promise<boolean> {
+    return (await this.preferences(ownerId)).kinds.interview.inApp;
+  }
+
+  /** Stores the legacy in-app interview reminder switch. */
+  async setInterviewReminderPreference(ownerId: string, enabled: boolean): Promise<void> {
+    await this.updatePreferences(ownerId, { interviewRemindersInAppEnabled: enabled });
+  }
+}
+
+/**
+ * Materializes due interview reminders on the spine. Stale reminders (round
+ * rescheduled, cancelled, started or deleted) retire first; then due rounds
+ * enqueue one event each, deduped by round and reminder instant so repeated
+ * and concurrent publisher passes are idempotent. Channel selection follows
+ * the owner's interview preferences at enqueue time.
+ */
+export async function publishDueInterviewReminders(database: Database): Promise<number> {
+  await database.pool.query(
+    `UPDATE notification_events event SET retired_at = now()
+     WHERE event.id IN (
+       SELECT stale.id FROM notification_events stale
+       WHERE stale.kind = 'interview' AND stale.retired_at IS NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM interview_rounds round
+           WHERE round.owner_id = stale.owner_id
+             AND round.id::text = stale.payload->>'roundId'
+             AND round.status = 'scheduled' AND round.starts_at > now()
+             AND extract(epoch FROM round.reminder_at)::text = stale.payload->>'reminderEpoch'
+         )
+       ORDER BY stale.created_at, stale.id
+       LIMIT 500
+       FOR UPDATE OF stale SKIP LOCKED
+     )`,
+  );
+  const due = await database.pool.query<{
+    ownerId: string;
+    roundId: string;
+    leadId: string;
+    reminderAt: string;
+    reminderEpoch: string;
+  }>(
+    `SELECT round.owner_id AS "ownerId", round.id::text AS "roundId",
+            round.lead_id::text AS "leadId", round.reminder_at::text AS "reminderAt",
+            extract(epoch FROM round.reminder_at)::text AS "reminderEpoch"
+     FROM interview_rounds round
+     LEFT JOIN notification_preferences preference ON preference.owner_id = round.owner_id
+     WHERE round.status = 'scheduled' AND round.reminder_at <= now()
+       AND round.starts_at > now()
+       AND (COALESCE(preference.interview_reminders_in_app_enabled, true)
+            OR COALESCE(preference.interview_email_enabled, false))
+       AND NOT EXISTS (
+         SELECT 1 FROM notification_events event
+         WHERE event.owner_id = round.owner_id
+           AND event.dedupe_key = 'interview:' || round.id::text || ':'
+             || extract(epoch FROM round.reminder_at)::text
+       )
+     ORDER BY round.reminder_at, round.id
+     LIMIT 100`,
+  );
+  let created = 0;
+  for (const reminder of due.rows) {
+    const result = await enqueueNotification(database, {
+      ownerId: reminder.ownerId,
+      kind: 'interview',
+      template: 'interview_reminder',
+      payload: {
+        roundId: reminder.roundId,
+        leadId: reminder.leadId,
+        reminderAt: reminder.reminderAt,
+        reminderEpoch: reminder.reminderEpoch,
+      },
+      dedupeKey: `interview:${reminder.roundId}:${reminder.reminderEpoch}`,
+    });
+    if (result?.created) created += 1;
+  }
+  return created;
+}
+
+/**
+ * Job-match alerts from scheduled discovery: postings from runs created in
+ * the last 48 hours whose match score meets the owner's threshold, excluding
+ * gated-out and flagged-company postings and anything already saved or
+ * already alerted. One alert per posting per owner, ever (dedupe by
+ * fingerprint); at most 20 per owner per pass, highest scores first.
+ */
+export async function generateJobMatchAlerts(database: Database): Promise<number> {
+  const candidates = await database.pool.query<{
+    ownerId: string;
+    jobId: string;
+    runId: string;
+    fingerprint: string;
+    scorePercent: number;
+  }>(
+    `SELECT "ownerId", "jobId", "runId", fingerprint, "scorePercent" FROM (
+       SELECT job.owner_id AS "ownerId", job.id::text AS "jobId", job.run_id::text AS "runId",
+              job.fingerprint,
+              round((job.data->'match'->>'score')::numeric * 100)::int AS "scorePercent",
+              row_number() OVER (
+                PARTITION BY job.owner_id
+                ORDER BY (job.data->'match'->>'score')::numeric DESC, job.id
+              ) AS owner_rank
+       FROM search_jobs job
+       JOIN search_runs run ON run.owner_id = job.owner_id AND run.id = job.run_id
+       LEFT JOIN notification_preferences preference ON preference.owner_id = job.owner_id
+       WHERE run.status IN ('completed', 'partial')
+         AND run.created_at > now() - interval '48 hours'
+         AND run.request->>'origin' = 'scheduled'
+         AND job.data->'match'->>'score' IS NOT NULL
+         AND (job.data->'match'->>'score')::numeric * 100
+             >= COALESCE(preference.job_match_threshold_percent, 70)
+         AND COALESCE(job.data->'match'->>'excludedReason', '') = ''
+         AND COALESCE((job.data->'match'->>'flaggedCompany')::boolean, false) = false
+         AND length(job.fingerprint) <= 180
+         AND (COALESCE(preference.job_match_in_app_enabled, true)
+              OR COALESCE(preference.job_match_email_enabled, false))
+         AND NOT EXISTS (
+           SELECT 1 FROM notification_events event
+           WHERE event.owner_id = job.owner_id
+             AND event.dedupe_key = 'job_match:' || job.fingerprint
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM saved_leads lead
+           WHERE lead.owner_id = job.owner_id AND lead.fingerprint = job.fingerprint
+         )
+     ) ranked
+     WHERE owner_rank <= 20
+     ORDER BY "ownerId", "scorePercent" DESC
+     LIMIT 200`,
+  );
+  let created = 0;
+  for (const candidate of candidates.rows) {
+    const result = await enqueueNotification(database, {
+      ownerId: candidate.ownerId,
+      kind: 'job_match',
+      template: 'job_match_alert',
+      payload: {
+        jobId: candidate.jobId,
+        runId: candidate.runId,
+        fingerprint: candidate.fingerprint,
+        scorePercent: String(candidate.scorePercent),
+      },
+      dedupeKey: `job_match:${candidate.fingerprint}`,
+    });
+    if (result?.created) created += 1;
+  }
+  return created;
+}
+
+/**
+ * Application reminders for stalled pipeline entries: saved leads untouched
+ * for 7 days and applied/interviewing leads untouched for 14 days. Deduped
+ * per lead and status period, so a status change re-arms the reminder and an
+ * unchanged lead is never reminded twice. At most 20 per owner per pass.
+ */
+export async function generateApplicationReminders(database: Database): Promise<number> {
+  const candidates = await database.pool.query<{
+    ownerId: string;
+    leadId: string;
+    status: string;
+    statusChangedEpoch: string;
+  }>(
+    `SELECT "ownerId", "leadId", status, "statusChangedEpoch" FROM (
+       SELECT lead.owner_id AS "ownerId", lead.id::text AS "leadId", lead.status,
+              extract(epoch FROM lead.status_changed_at)::text AS "statusChangedEpoch",
+              row_number() OVER (
+                PARTITION BY lead.owner_id ORDER BY lead.status_changed_at, lead.id
+              ) AS owner_rank
+       FROM saved_leads lead
+       LEFT JOIN notification_preferences preference ON preference.owner_id = lead.owner_id
+       WHERE ((lead.status = 'saved' AND lead.status_changed_at < now() - interval '7 days')
+              OR (lead.status IN ('applied', 'interviewing')
+                  AND lead.status_changed_at < now() - interval '14 days'))
+         AND (COALESCE(preference.application_in_app_enabled, true)
+              OR COALESCE(preference.application_email_enabled, false))
+         AND NOT EXISTS (
+           SELECT 1 FROM notification_events event
+           WHERE event.owner_id = lead.owner_id
+             AND event.dedupe_key = 'application:' || lead.id::text || ':'
+               || extract(epoch FROM lead.status_changed_at)::text
+         )
+     ) ranked
+     WHERE owner_rank <= 20
+     ORDER BY "ownerId", "leadId"
+     LIMIT 200`,
+  );
+  let created = 0;
+  for (const candidate of candidates.rows) {
+    const result = await enqueueNotification(database, {
+      ownerId: candidate.ownerId,
+      kind: 'application',
+      template: 'application_reminder',
+      payload: {
+        leadId: candidate.leadId,
+        status: candidate.status,
+        statusChangedEpoch: candidate.statusChangedEpoch,
+      },
+      dedupeKey: `application:${candidate.leadId}:${candidate.statusChangedEpoch}`,
+    });
+    if (result?.created) created += 1;
+  }
+  return created;
+}
+
+/**
+ * Releases held digest email: for each owner whose held deliveries are due
+ * (or who switched back to immediate mode), marks them digested and enqueues
+ * one digest email event summarizing the count. The claim, the marking and
+ * the digest enqueue commit together under the owner lock.
+ */
+export async function releaseDueDigests(database: Database): Promise<number> {
+  const owners = await database.pool.query<{ ownerId: string }>(
+    `SELECT DISTINCT event.owner_id AS "ownerId"
+     FROM notification_deliveries delivery
+     JOIN notification_events event ON event.id = delivery.event_id
+     LEFT JOIN notification_preferences preference ON preference.owner_id = event.owner_id
+     WHERE delivery.channel = 'email' AND delivery.status = 'held'
+       AND (delivery.available_at <= now()
+            OR COALESCE(preference.digest_mode, 'immediate') = 'immediate')
+     LIMIT 100`,
+  );
+  let released = 0;
+  for (const { ownerId } of owners.rows) {
+    const client = await database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [ownerId]);
+      const held = await client.query<{ eventId: string; availableEpoch: string }>(
+        `UPDATE notification_deliveries delivery
+         SET status = 'digested', delivered_at = now()
+         FROM notification_events event
+         LEFT JOIN notification_preferences preference ON preference.owner_id = event.owner_id
+         WHERE event.id = delivery.event_id AND event.owner_id = $1
+           AND delivery.channel = 'email' AND delivery.status = 'held'
+           AND (delivery.available_at <= now()
+                OR COALESCE(preference.digest_mode, 'immediate') = 'immediate')
+         RETURNING delivery.event_id AS "eventId",
+                   extract(epoch FROM delivery.available_at)::text AS "availableEpoch"`,
+        [ownerId],
+      );
+      if (held.rows.length > 0) {
+        // The batch is identified by its earliest held instant and first event
+        // id, so a later batch for the same digest instant still sends.
+        const earliest = held.rows
+          .map((row) => row.availableEpoch)
+          .sort((a, b) => Number(a) - Number(b))[0];
+        const firstEventId = held.rows.map((row) => row.eventId).sort()[0];
+        await enqueueWithClient(
+          database,
+          client,
+          {
+            ownerId,
+            kind: 'digest',
+            template: 'digest',
+            payload: { count: String(held.rows.length) },
+            dedupeKey: `digest:${earliest}:${firstEventId}`,
+          },
+          new Date(),
+        );
+        released += 1;
+      }
       await client.query('COMMIT');
     } catch (error) {
       await rollback(client);
@@ -214,4 +671,56 @@ export class InAppNotificationRepository {
       client.release();
     }
   }
+  return released;
+}
+
+/** Counts from one scheduled generation pass. */
+export type NotificationGenerationResult = {
+  interviewReminders: number;
+  jobMatchAlerts: number;
+  applicationReminders: number;
+  digestsReleased: number;
+};
+
+/**
+ * One scheduled generation pass over every producer. Each producer is
+ * attempted even when another fails; the first failure is rethrown after the
+ * pass so the worker logs it and retries on its next tick. All producers are
+ * idempotent, so a retry never duplicates a notification.
+ */
+export async function processNotificationGeneration(
+  database: Database,
+): Promise<NotificationGenerationResult> {
+  const result: NotificationGenerationResult = {
+    interviewReminders: 0,
+    jobMatchAlerts: 0,
+    applicationReminders: 0,
+    digestsReleased: 0,
+  };
+  let failure: unknown;
+  const attempt = async (run: () => Promise<number>, assign: (count: number) => void) => {
+    try {
+      assign(await run());
+    } catch (error) {
+      failure ??= error;
+    }
+  };
+  await attempt(
+    () => publishDueInterviewReminders(database),
+    (count) => (result.interviewReminders = count),
+  );
+  await attempt(
+    () => generateJobMatchAlerts(database),
+    (count) => (result.jobMatchAlerts = count),
+  );
+  await attempt(
+    () => generateApplicationReminders(database),
+    (count) => (result.applicationReminders = count),
+  );
+  await attempt(
+    () => releaseDueDigests(database),
+    (count) => (result.digestsReleased = count),
+  );
+  if (failure) throw failure;
+  return result;
 }

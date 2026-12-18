@@ -49,6 +49,58 @@
   color: var(--danger-solid);
 }
 
+.kindGroup {
+  border: 1px solid var(--dash-border, #d7dde8);
+  border-radius: 12px;
+  margin: 16px 0 0;
+  padding: 12px 16px 4px;
+  min-width: 0;
+}
+
+.kindGroup legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+
+.fieldRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  line-height: 1.5;
+  min-width: 0;
+}
+
+.fieldRow .field {
+  margin-top: 0;
+  flex: 1 1 200px;
+}
+
+.field select,
+.field input {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--dash-border, #d7dde8);
+  border-radius: 8px;
+  background: var(--dash-surface, #fff);
+  color: inherit;
+  font: inherit;
+  max-width: 100%;
+}
+
+.field select:focus-visible,
+.field input:focus-visible {
+  outline: 3px solid var(--dash-focus);
+  outline-offset: 2px;
+}
+
 @media (max-width: 600px) {
   .panel {
     padding: 18px;

@@ -128,7 +128,12 @@ export const parseLegalStatus = parser(
 
 const notificationItemSchema = z.object({
   id: z.string(),
-  leadId: z.string(),
+  kind: z.enum(['security', 'application', 'interview', 'job_match', 'digest', 'marketing']),
+  template: z.string(),
+  locale: z.enum(['en', 'te', 'hi']),
+  payload: z.record(z.string(), z.string()),
+  roundId: z.string().nullable(),
+  leadId: z.string().nullable(),
   createdAt: z.string(),
   readAt: z.string().nullable(),
 });
@@ -137,7 +142,22 @@ export const parseNotificationList = parser(
   z.object({ items: z.array(notificationItemSchema), unreadCount: z.number() }),
 );
 
-const notificationPreferencesSchema = z.object({ interviewRemindersInAppEnabled: z.boolean() });
+const notificationKindPreferencesSchema = z.object({ inApp: z.boolean(), email: z.boolean() });
+const notificationPreferencesSchema = z.object({
+  interviewRemindersInAppEnabled: z.boolean(),
+  kinds: z.object({
+    interview: notificationKindPreferencesSchema,
+    jobMatch: notificationKindPreferencesSchema,
+    application: notificationKindPreferencesSchema,
+  }),
+  locale: z.enum(['en', 'te', 'hi']),
+  timeZone: z.string(),
+  quietHours: z.object({ enabled: z.boolean(), start: z.string(), end: z.string() }),
+  digest: z.object({ mode: z.enum(['immediate', 'daily']), time: z.string() }),
+  jobMatchThresholdPercent: z.number(),
+  marketingOptIn: z.boolean(),
+});
+export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
 export const parseNotificationPreferences = parser(notificationPreferencesSchema);
 
 /* ---------------------------------- Profile --------------------------------- */

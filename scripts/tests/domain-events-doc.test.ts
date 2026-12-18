@@ -18,7 +18,7 @@ const emitted: Record<string, string[]> = {
   'run event type': matches(read('packages/core/src/database.ts'), /'(Search[A-Za-z]+)'/g),
   'notification kind': matches(
     read('packages/core/src/notification-delivery.ts'),
-    /NotificationKind\s*=\s*([^;]+);/g,
+    /export type NotificationKind\s*=\s*([^;]+);/g,
   ).flatMap((union) => [...union.matchAll(/'([a-z_]+)'/g)].map((match) => match[1]!)),
   'notification template': matches(
     read('packages/core/src/notification-delivery.ts'),
@@ -26,7 +26,7 @@ const emitted: Record<string, string[]> = {
   ),
   'notification channel': matches(
     read('packages/core/src/notification-delivery.ts'),
-    /NotificationChannel\s*=\s*([^;]+);/g,
+    /export type NotificationChannel\s*=\s*([^;]+);/g,
   ).flatMap((union) => [...union.matchAll(/'([a-z_]+)'/g)].map((match) => match[1]!)),
   'server-sent event': matches(read('apps/api/src/app.ts'), /event: ([a-z-]+)\\n/g),
   'email code purpose': matches(
@@ -41,12 +41,14 @@ test('the extractors find the kinds they are meant to guard', () => {
   assert.ok(emitted['run event type']!.length >= 6);
   assert.deepEqual(emitted['notification kind']!.sort(), [
     'application',
+    'digest',
     'interview',
+    'job_match',
     'marketing',
     'security',
   ]);
   assert.ok(emitted['notification template']!.includes('interview_reminder'));
-  assert.equal(emitted['notification template']!.length, 4);
+  assert.equal(emitted['notification template']!.length, 6);
   assert.deepEqual(emitted['notification channel']!.sort(), ['email', 'in_app', 'web_push']);
   assert.ok(emitted['server-sent event']!.includes('progress'));
   assert.equal(emitted['email code purpose']!.length, 5);
@@ -148,8 +150,6 @@ function emittedFields(): Record<string, string[]> {
       read('packages/core/src/notification-delivery.ts'),
       'NotificationEvent',
     ),
-    // `leadId` is joined at read time (packages/core/src/notifications.ts), not a stored column.
-    'in-app reminder row': [...columnsOf('in_app_notifications'), 'leadId'],
     progress: fieldNames(progress),
     reset: Object.keys(JSON.parse(reset) as object),
     'email delivery message': typeBody(
@@ -223,7 +223,7 @@ test('the payload extractors find the fields they are meant to guard', () => {
     'code',
     'email',
     'idempotencyKey',
+    'locale',
     'purpose',
   ]);
-  assert.ok(fields['in-app reminder row']!.includes('retiredAt'));
 });

@@ -13,7 +13,12 @@ import {
   parseResumeUpload,
   type ResumeProposal,
 } from '../lib/api-schemas';
-import { localizedApiErrorMessage, localizedText, useInterfaceLocale } from '../lib/locale';
+import {
+  interfaceLocaleTag,
+  localizedApiErrorMessage,
+  localizedText,
+  useInterfaceLocale,
+} from '../lib/locale';
 import { refreshResumeCache } from '../lib/query-cache';
 import { useOwner, ownerKey } from '../lib/session';
 import { applyResumeCorrections } from '@careerscope/shared';
@@ -618,7 +623,9 @@ export default function ResumePanel({
                           (item) => item.id === detail.data!.id,
                         );
                         const uploadedAt = selectedResume
-                          ? new Date(selectedResume.createdAt).toLocaleDateString()
+                          ? new Date(selectedResume.createdAt).toLocaleDateString(
+                              interfaceLocaleTag(locale),
+                            )
                           : detail.data!.id;
                         const versionName = selectedResume
                           ? `${selectedResume.targetRole ?? 'Resume'} · Version ${selectedResume.versionNumber}`

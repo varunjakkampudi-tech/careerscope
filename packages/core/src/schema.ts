@@ -734,46 +734,56 @@ export const interviewRoundDocuments = pgTable(
   ],
 );
 
-// In-app interview reminders contain no copied interview title, contact, or
-// note. The owning round remains the source of truth; this row is only the
-// durable, idempotent notification event and its read state.
-export const inAppNotifications = pgTable(
-  'in_app_notifications',
+// Notification preferences are separate from the candidate profile so they
+// can evolve without changing matching inputs or profile revision semantics.
+// A missing row means the launch defaults declared here and mirrored in
+// `notification-delivery.ts`: in-app on, email off (opt-in per kind), quiet
+// hours off, immediate delivery, English, Asia/Kolkata. Security notices are
+// not represented: they always use in-app and email and cannot be disabled.
+export const notificationPreferences = pgTable(
+  'notification_preferences',
   {
-    id: uuid('id').primaryKey(),
-    ownerId: uuid('owner_id').notNull(),
-    roundId: uuid('round_id').notNull(),
-    reminderAt: timestamp('reminder_at', { withTimezone: true }).notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    readAt: timestamp('read_at', { withTimezone: true }),
-    retiredAt: timestamp('retired_at', { withTimezone: true }),
+    ownerId: uuid('owner_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    interviewRemindersInAppEnabled: boolean('interview_reminders_in_app_enabled')
+      .notNull()
+      .default(true),
+    interviewEmailEnabled: boolean('interview_email_enabled').notNull().default(false),
+    jobMatchInAppEnabled: boolean('job_match_in_app_enabled').notNull().default(true),
+    jobMatchEmailEnabled: boolean('job_match_email_enabled').notNull().default(false),
+    applicationInAppEnabled: boolean('application_in_app_enabled').notNull().default(true),
+    applicationEmailEnabled: boolean('application_email_enabled').notNull().default(false),
+    locale: text('locale').notNull().default('en'),
+    timeZone: text('time_zone').notNull().default('Asia/Kolkata'),
+    quietHoursEnabled: boolean('quiet_hours_enabled').notNull().default(false),
+    quietHoursStart: text('quiet_hours_start').notNull().default('22:00'),
+    quietHoursEnd: text('quiet_hours_end').notNull().default('07:00'),
+    digestMode: text('digest_mode').notNull().default('immediate'),
+    digestTime: text('digest_time').notNull().default('08:00'),
+    jobMatchThresholdPercent: integer('job_match_threshold_percent').notNull().default(70),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    foreignKey({
-      columns: [table.ownerId, table.roundId],
-      foreignColumns: [interviewRounds.ownerId, interviewRounds.id],
-    }).onDelete('cascade'),
-    uniqueIndex('in_app_notification_reminder_unique').on(
-      table.ownerId,
-      table.roundId,
-      table.reminderAt,
+    check('notification_preferences_locale_check', sql`${table.locale} IN ('en', 'te', 'hi')`),
+    check(
+      'notification_preferences_time_zone_check',
+      sql`length(btrim(${table.timeZone})) BETWEEN 1 AND 64`,
     ),
-    index('in_app_notification_owner_created').on(table.ownerId, table.createdAt, table.id),
+    check(
+      'notification_preferences_quiet_hours_check',
+      sql`${table.quietHoursStart} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND ${table.quietHoursEnd} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,
+    ),
+    check(
+      'notification_preferences_digest_check',
+      sql`${table.digestMode} IN ('immediate', 'daily') AND ${table.digestTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,
+    ),
+    check(
+      'notification_preferences_threshold_check',
+      sql`${table.jobMatchThresholdPercent} BETWEEN 0 AND 100`,
+    ),
   ],
 );
-
-// Notification channel/type preferences are separate from the candidate
-// profile so they can evolve without changing matching inputs or profile
-// revision semantics. A missing row means the launch default: enabled.
-export const notificationPreferences = pgTable('notification_preferences', {
-  ownerId: uuid('owner_id')
-    .primaryKey()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  interviewRemindersInAppEnabled: boolean('interview_reminders_in_app_enabled')
-    .notNull()
-    .default(true),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-});
 
 /**
  * Parse outcome per upload: either parsed content or a rejection code, enforced by a check constraint.
@@ -892,9 +902,12 @@ export const jobSightings = pgTable(
   ],
 );
 
-// Transactional notification outbox. Rows are written and drained with raw SQL
-// in notification-delivery.ts; the definitions here keep the Drizzle snapshot
-// identical to the database.
+// The unified notification spine. One event row per notification, written by
+// `enqueueNotification` in notifications.ts; the in-app feed reads these rows
+// (an `in_app` delivery row marks feed visibility) and email drains through
+// `notification_deliveries`. Payloads carry identifiers only, never copied
+// titles, contacts or notes. `dedupeKey` makes generator passes idempotent;
+// `readAt`/`retiredAt` are the feed read state.
 export const notificationEvents = pgTable(
   'notification_events',
   {
@@ -906,7 +919,10 @@ export const notificationEvents = pgTable(
     payload: jsonb('payload')
       .notNull()
       .default(sql`'{}'::jsonb`),
+    dedupeKey: text('dedupe_key'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    retiredAt: timestamp('retired_at', { withTimezone: true }),
   },
   (table) => [
     foreignKey({
@@ -914,14 +930,22 @@ export const notificationEvents = pgTable(
       columns: [table.ownerId],
       foreignColumns: [users.id],
     }).onDelete('cascade'),
+    uniqueIndex('notification_event_owner_dedupe')
+      .on(table.ownerId, table.dedupeKey)
+      .where(sql`${table.dedupeKey} IS NOT NULL`),
+    index('notification_event_owner_created').on(table.ownerId, table.createdAt, table.id),
     check(
       'notification_events_kind_check',
-      sql`${table.kind} IN ('security', 'application', 'interview', 'marketing')`,
+      sql`${table.kind} IN ('security', 'application', 'interview', 'job_match', 'digest', 'marketing')`,
     ),
     check('notification_events_locale_check', sql`${table.locale} IN ('en', 'te', 'hi')`),
     check(
       'notification_events_payload_check',
       sql`jsonb_typeof(${table.payload}) = 'object' AND octet_length(${table.payload}::text) <= 4096`,
+    ),
+    check(
+      'notification_events_dedupe_key_check',
+      sql`${table.dedupeKey} IS NULL OR length(${table.dedupeKey}) BETWEEN 1 AND 200`,
     ),
   ],
 );
@@ -955,7 +979,7 @@ export const notificationDeliveries = pgTable(
     ),
     check(
       'notification_deliveries_status_check',
-      sql`${table.status} IN ('pending', 'sending', 'delivered', 'dead_letter')`,
+      sql`${table.status} IN ('pending', 'sending', 'delivered', 'dead_letter', 'held', 'digested')`,
     ),
     check('notification_deliveries_attempts_check', sql`${table.attempts} BETWEEN 0 AND 5`),
   ],

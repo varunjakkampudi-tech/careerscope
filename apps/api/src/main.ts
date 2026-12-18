@@ -6,6 +6,8 @@
 
 import {
   Database,
+  NotificationOutbox,
+  ResendNotificationTransport,
   configuration,
   configuredFileResumeStorage,
   ResendEmailOtpProvider,
@@ -47,6 +49,7 @@ let resumeStorage: Awaited<ReturnType<typeof configuredFileResumeStorage>>;
 let app: Awaited<ReturnType<typeof createApp>> | undefined;
 let cleaned = false;
 let stopReclaim: (() => void) | undefined;
+let stopNotificationEmail: (() => void) | undefined;
 
 /** True when `error` is the abort caused by the shutdown signal rather than a real failure. */
 function isShutdownAbort(error: unknown, signal: AbortSignal): boolean {
@@ -131,6 +134,31 @@ try {
         onError: (error) => logFailure(error, {}, 'Resume storage sweep failed'),
       });
     }
+    // Notification email drains here, not in the publisher worker: this
+    // process alone holds the Resend key (see docs/operations/SECRETS.md).
+    // Without a configured provider nothing is claimed, so email stays
+    // pending fail-closed instead of being sent or dropped.
+    if (emailOtp?.provider.sendNotice) {
+      const outbox = new NotificationOutbox(database);
+      const transport = new ResendNotificationTransport(database, emailOtp.provider);
+      let draining = false;
+      const drain = async () => {
+        if (draining || shutdown.signal.aborted) return;
+        draining = true;
+        try {
+          const claimed = await outbox.deliverBatch({ email: transport }, 20);
+          if (claimed > 0) logger.info({ claimed }, 'notification email deliveries processed');
+        } catch (error) {
+          logFailure(error, {}, 'Notification email drain failed; deliveries remain retryable');
+        } finally {
+          draining = false;
+        }
+      };
+      const timer = setInterval(() => void drain(), 30_000);
+      timer.unref();
+      stopNotificationEmail = () => clearInterval(timer);
+      void drain();
+    }
     await app.listen({ host: '127.0.0.1', port: API_PORT });
     // Ties a running process to the source it was built from. Deliberately not on
     // /api/health, which is unauthenticated.
@@ -154,6 +182,7 @@ try {
     // Close in this order (a source-order test guards it): stop the sweep, drain the app, then the
     // rate limiter, the database and resume storage that the app was using.
     stopReclaim?.();
+    stopNotificationEmail?.();
     await app?.close();
     await limiter?.close();
     await database?.close();

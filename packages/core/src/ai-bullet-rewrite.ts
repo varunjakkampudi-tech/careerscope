@@ -1,0 +1,162 @@
+/**
+ * Resume bullet rewrite suggestion: the first feature path on the AI gateway
+ * (see ai-gateway.ts). The deterministic rules below always produce the
+ * suggestion when the gateway is disabled, out of budget or unavailable, so
+ * the feature works identically with AI off — AI only ever improves wording,
+ * and only when its output passes the same fact-preservation checks.
+ *
+ * Neither path invents facts: the deterministic rules only normalise form
+ * (whitespace, bullet marker, capitalisation, first-person opener, a small
+ * table of weak-opener verb forms), and AI output is rejected unless every
+ * number in it already appears in the original bullet.
+ */
+
+import type { AiCompletionResult, AiFallbackReason, AiGateway } from './ai-gateway.js';
+
+const MAX_BULLET_CHARS = 600;
+const MAX_SUGGESTION_CHARS = 300;
+
+/** Weak openers whose gerund maps to a past-tense verb without changing meaning. */
+const RESPONSIBLE_FOR_VERBS: Record<string, string> = {
+  building: 'Built',
+  creating: 'Created',
+  designing: 'Designed',
+  developing: 'Developed',
+  handling: 'Handled',
+  implementing: 'Implemented',
+  leading: 'Led',
+  maintaining: 'Maintained',
+  managing: 'Managed',
+  supporting: 'Supported',
+  testing: 'Tested',
+  writing: 'Wrote',
+};
+
+export type BulletRewriteSuggestion = {
+  /** The suggested bullet, or null when the input has no usable text. */
+  suggestion: string | null;
+  source: 'ai' | 'deterministic';
+  /** Present when the deterministic path was used because AI fell back. */
+  fallbackReason?: AiFallbackReason | 'ai-output-rejected';
+  /** Deterministic normalisations applied, when the deterministic path ran. */
+  changes: string[];
+};
+
+/**
+ * Rules-only bullet normalisation. Pure and deterministic: same input, same
+ * output, no network, no invented metrics, employers or outcomes.
+ */
+export function deterministicBulletRewrite(bullet: string): {
+  suggestion: string | null;
+  changes: string[];
+} {
+  const changes: string[] = [];
+  if (typeof bullet !== 'string') return { suggestion: null, changes };
+  let text = bullet.replace(/\s+/g, ' ').trim();
+  if (text !== bullet.trim()) changes.push('normalised-whitespace');
+  const withoutMarker = text.replace(/^[-•*·]\s*/, '');
+  if (withoutMarker !== text) changes.push('removed-bullet-marker');
+  text = withoutMarker;
+  if (text === '' || text.length > MAX_BULLET_CHARS) return { suggestion: null, changes };
+
+  const responsible = /^responsible for ([a-z]+)\b(.*)$/i.exec(text);
+  const mappedVerb = responsible ? RESPONSIBLE_FOR_VERBS[responsible[1]!.toLowerCase()] : undefined;
+  if (responsible && mappedVerb) {
+    text = mappedVerb + responsible[2]!;
+    changes.push('strengthened-opener');
+  } else {
+    const firstPerson = /^I\s+(?=[a-z])/i.exec(text);
+    if (firstPerson) {
+      text = text.slice(firstPerson[0].length);
+      changes.push('removed-first-person');
+    }
+  }
+
+  const capitalised = text.replace(/^[a-z]/, (letter) => letter.toUpperCase());
+  if (capitalised !== text) changes.push('capitalised-opener');
+  text = capitalised;
+
+  // Resume bullets conventionally omit the final full stop; keep ellipses
+  // and abbreviations (which end in a letter-plus-stop pattern we cannot
+  // distinguish safely) untouched by only stripping after a long final word.
+  if (/\w{3,}\.$/.test(text) && !/\b(?:etc|e\.g|i\.e)\.$/i.test(text)) {
+    text = text.slice(0, -1);
+    changes.push('removed-trailing-full-stop');
+  }
+  return { suggestion: text, changes };
+}
+
+function numbersIn(text: string): string[] {
+  return text.match(/\d+(?:[.,]\d+)?%?/g) ?? [];
+}
+
+/**
+ * Accepts AI wording only when it is a single bounded line, introduces no
+ * contact details, and every number in it already exists in the original —
+ * the model may rephrase facts, never add metrics.
+ */
+export function isAcceptableAiBullet(original: string, candidate: string): boolean {
+  const text = candidate.trim();
+  if (text === '' || text.length > MAX_SUGGESTION_CHARS) return false;
+  if (/[\r\n]/.test(text)) return false;
+  if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(text)) return false;
+  if (/https?:\/\//i.test(text)) return false;
+  const originalNumbers = new Set(numbersIn(original));
+  return numbersIn(text).every((number) => originalNumbers.has(number));
+}
+
+const SYSTEM_PROMPT =
+  'Rewrite one resume bullet point. Preserve every fact, number, name and ' +
+  'technology exactly; invent nothing. Start with a strong past-tense verb. ' +
+  'Return only the rewritten bullet, one line, at most 240 characters, no ' +
+  'bullet marker, no trailing full stop.';
+
+/**
+ * Suggests a rewrite through the gateway, falling back to the deterministic
+ * rules whenever the gateway is disabled/unavailable/out of budget or its
+ * output fails validation. The gateway is injected so tests (and the
+ * disabled default) never make a paid call.
+ */
+export async function suggestBulletRewrite(
+  bullet: string,
+  gateway: Pick<AiGateway, 'complete'>,
+): Promise<BulletRewriteSuggestion> {
+  const deterministic = deterministicBulletRewrite(bullet);
+  if (deterministic.suggestion === null)
+    return { suggestion: null, source: 'deterministic', changes: deterministic.changes };
+
+  let result: AiCompletionResult;
+  try {
+    result = await gateway.complete({
+      feature: 'bullet-rewrite',
+      system: SYSTEM_PROMPT,
+      prompt: deterministic.suggestion,
+      maxOutputTokens: 160,
+      temperature: 0,
+    });
+  } catch {
+    // The gateway contract is to return fallbacks, not throw; stay safe anyway.
+    return {
+      suggestion: deterministic.suggestion,
+      source: 'deterministic',
+      fallbackReason: 'unavailable',
+      changes: deterministic.changes,
+    };
+  }
+  if (result.status === 'fallback')
+    return {
+      suggestion: deterministic.suggestion,
+      source: 'deterministic',
+      fallbackReason: result.reason,
+      changes: deterministic.changes,
+    };
+  const candidate = result.text.replace(/^[-•*·]\s*/, '').trim();
+  if (!isAcceptableAiBullet(deterministic.suggestion, candidate))
+    return {
+      suggestion: deterministic.suggestion,
+      source: 'deterministic',
+      fallbackReason: 'ai-output-rejected',
+      changes: deterministic.changes,
+    };
+  return { suggestion: candidate, source: 'ai', changes: [] };
+}

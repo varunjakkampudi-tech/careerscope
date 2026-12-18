@@ -351,7 +351,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Registration remains disabled by default and the four-part gate (explicit flag, versioned HTTPS legal policy, email OTP, no test-access mode) is unit-tested: every incomplete configuration returns 404 with no code sent and nothing persisted. Legal drafts in docs/legal/ are complete as drafts and marked NOT APPROVED. Remaining gate (B-03, owner + qualified counsel): legal entity/contact/jurisdiction details, operative Terms clauses, privacy retention/deletion/legal-basis/processor decisions, marketing language if used, approved versioned text at public HTTPS URLs, and the owner release decision to enable. Exact counsel inputs are listed in docs/BLOCKERS.md. Production deployment is excluded. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs + owner release decision (B-03); registration stays disabled.] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs (B-03); registration stays disabled.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
+      "gap": "Registration remains disabled by default and the four-part gate (explicit flag, versioned HTTPS legal policy, email OTP, no test-access mode) is unit-tested: every incomplete configuration returns 404 with no code sent and nothing persisted. Legal drafts in docs/legal/ are complete as drafts and marked NOT APPROVED. Remaining gate (B-03, owner + qualified counsel): legal entity/contact/jurisdiction details, operative Terms clauses, privacy retention/deletion/legal-basis/processor decisions, marketing language if used, approved versioned text at public HTTPS URLs, and the owner release decision to enable. Exact counsel inputs are listed in docs/BLOCKERS.md. Production deployment is excluded. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs + owner release decision (B-03); registration stays disabled.] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs (B-03); registration stays disabled.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -379,7 +379,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "AI-only copy review fixed Telugu/Hindi terms-acceptance word order and re-acceptance copy that implied accepting rather than acknowledging the privacy notice; auth/legal errors now localize by HTTP status instead of showing English. Telugu and Hindi strings have regression assertions. Native-speaker review of Telugu and Hindi acceptance wording remains outstanding (human gate, owner to arrange); engineering versioned re-acceptance behavior is covered by the cited integration test. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of acceptance wording (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
+      "gap": "AI-only copy review fixed Telugu/Hindi terms-acceptance word order and re-acceptance copy that implied accepting rather than acknowledging the privacy notice; auth/legal errors now localize by HTTP status instead of showing English. Telugu and Hindi strings have regression assertions. Native-speaker review of Telugu and Hindi acceptance wording remains outstanding (human gate, owner to arrange); engineering versioned re-acceptance behavior is covered by the cited integration test. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of acceptance wording (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -448,7 +448,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Recovery copy reviewed AI-only for correctness/consistency (generic responses, 72-hour cooldown, invalid/expired-code and rate-limit states now localized in en/te/hi with regression assertions). Native Telugu and Hindi review of recovery copy remains outstanding (human gate, owner to arrange); AI review does not waive this gap. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of recovery copy (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
+      "gap": "Recovery copy reviewed AI-only for correctness/consistency (generic responses, 72-hour cooldown, invalid/expired-code and rate-limit states now localized in en/te/hi with regression assertions). Native Telugu and Hindi review of recovery copy remains outstanding (human gate, owner to arrange); AI review does not waive this gap. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of recovery copy (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -510,7 +510,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Authentication UI state inventory is documented in docs/AUTHENTICATION.md (sign-in, OTP entry/resend, invalid/expired code, rate-limited, unavailable, expired session, recovery, legal acceptance, sign-up only when registration is enabled); error states now localize by HTTP status in en/te/hi with regression assertions, and recovery code inputs strip non-digits like sign-in. Remaining gates: owner acceptance of the complete authentication UI and native-speaker review of Telugu/Hindi copy. Recovery has no in-place resend/change-address control (back and re-enter is the supported path). [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gates unchanged: owner acceptance of authentication UI + native Telugu/Hindi copy review.] [2026-12-18 CI #1126 green on 803b476; authentication UI accepted under owner decision delegation 2026-12-18 12:46 IST. Remaining gate: native Telugu/Hindi copy review only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
+      "gap": "Authentication UI state inventory is documented in docs/AUTHENTICATION.md (sign-in, OTP entry/resend, invalid/expired code, rate-limited, unavailable, expired session, recovery, legal acceptance, sign-up only when registration is enabled); error states now localize by HTTP status in en/te/hi with regression assertions, and recovery code inputs strip non-digits like sign-in. Remaining gates: owner acceptance of the complete authentication UI and native-speaker review of Telugu/Hindi copy. Recovery has no in-place resend/change-address control (back and re-enter is the supported path). [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gates unchanged: owner acceptance of authentication UI + native Telugu/Hindi copy review.] [2026-12-18 CI #1126 green on 803b476; authentication UI accepted under owner decision delegation 2026-12-18 12:46 IST. Remaining gate: native Telugu/Hindi copy review only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1015,7 +1015,7 @@
       "externalEvidence": [
         "GitHub Actions run 42581255959 completed successfully on exact PR head 9a1c46fc9060e30eef58475b6f0f5cdf381ecdc3: Quality gates, production image build (not published), and services/integration/browser suites all passed.",
         "GitHub Actions run 42585568281 completed successfully on exact PR head 8734dae78e83470350b45094da9a57ef5176d644: Quality gates, production image build (not published), and services/integration/browser suites all passed. A subsequent review found a technology-evidence provenance issue and the branch was updated; this run does not validate the later correction.",
-        "Review at 8734dae78e83470350b45094da9a57ef5176d644 resolved F1–F5 but found whole-document technology evidence could be mislabeled direct. Follow-up correction at f51b8d8c59ad4a80f39039adb69c36e594be7c80 adds section-scoped direct evidence, document-wide supporting-source fallback, and a regression test; exact-head run 42587143576 passed all three jobs. Independent re-review approved engineering/documentation scope conditional on that CI, while preserving item 4.05 as partial because it did not attest completion of every owner acceptance criterion.",
+        "Review at 8734dae78e83470350b45094da9a57ef5176d644 resolved F1\u2013F5 but found whole-document technology evidence could be mislabeled direct. Follow-up correction at f51b8d8c59ad4a80f39039adb69c36e594be7c80 adds section-scoped direct evidence, document-wide supporting-source fallback, and a regression test; exact-head run 42587143576 passed all three jobs. Independent re-review approved engineering/documentation scope conditional on that CI, while preserving item 4.05 as partial because it did not attest completion of every owner acceptance criterion.",
         "Current local follow-up adds backward-compatible, strict and bounded experienceClaims with source excerpt, explicit title/employer when parseable, dates, description and unverified status. Local domain suite passed 934 tests across 33 files; typecheck passed including 97 canonical test files; format, lint (zero errors), traceability passed. Node runtime is below the project-required Node 24; exact-head hosted CI and independent review remain pending.",
         "Independent exact-head review at 10ee6f6652c102239f3e76c5ab263ba5a67a37fa found two experience provenance issues: employer inference from arbitrary preceding lines and descriptions crossing into subsequent roles. The current follow-up requires same-date employer header evidence, bounds each role excerpt/description at the next role-like header, and adds negative regressions. Domain suite now passes 936 tests across 33 files; full typecheck passes with 97 canonical test files; fresh exact-head hosted CI and independent re-review are pending.",
         "Re-review of 10ee6f6652c102239f3e76c5ab263ba5a67a37fa accepted the role-boundary fix (F2) but found matching dates alone insufficient to establish an employer (F1). The correction now requires an explicit Employer:/Company:/Organization: label on the adjacent same-date line; unlabeled text remains source excerpt only. Added a dated prose line negative test and labeled employer positive test. Focused resume/schema suites pass 103 tests; full typecheck passes. Fresh domain/full gates and exact-head hosted CI/re-review pending.",
@@ -1046,7 +1046,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "The signed-in PDF preview supports keyboard page navigation, verified in hosted Chromium. Stage 4 closeout added an in-app DOCX extracted-text preview (honestly labelled as text-only: no layout/fonts/tables/images), keyboard PageUp/PageDown paging shared with the extracted-text view, and paging unit tests passed locally; web typecheck and lint passed. Remaining gates: browser/axe/keyboard verification of the DOCX preview and corrections UI in hosted Chromium (check-ui not run locally), native assistive-technology checks, exact-head CI, and owner acceptance. No production deployment is recorded. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser/axe/keyboard verification of DOCX preview + exact-head CI. Remaining: native assistive-technology check + owner acceptance.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native assistive-technology check only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
+      "gap": "The signed-in PDF preview supports keyboard page navigation, verified in hosted Chromium. Stage 4 closeout added an in-app DOCX extracted-text preview (honestly labelled as text-only: no layout/fonts/tables/images), keyboard PageUp/PageDown paging shared with the extracted-text view, and paging unit tests passed locally; web typecheck and lint passed. Remaining gates: browser/axe/keyboard verification of the DOCX preview and corrections UI in hosted Chromium (check-ui not run locally), native assistive-technology checks, exact-head CI, and owner acceptance. No production deployment is recorded. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser/axe/keyboard verification of DOCX preview + exact-head CI. Remaining: native assistive-technology check + owner acceptance.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native assistive-technology check only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1183,7 +1183,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Stage 4 closeout extended diagnostics with deterministic parser-output signals: contact-channel detection (email/phone/profile link), section completeness (detected of 4 checked sections), and dated-claim counts (experience claims; education claims with a parsed year). Copy states these show what the parser recognized and do not verify accuracy or completeness; no score is assigned. Unit tests passed locally. Remaining gates: browser verification of the updated diagnostics UI, exact-head CI, and item-level closeout review. Localized Telugu and Hindi copy is AI-assisted, not native-speaker validated. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser verification + exact-head CI. Remaining: item-level owner closeout review; te/hi copy not native-validated.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native Telugu/Hindi validation of diagnostics copy only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
+      "gap": "Stage 4 closeout extended diagnostics with deterministic parser-output signals: contact-channel detection (email/phone/profile link), section completeness (detected of 4 checked sections), and dated-claim counts (experience claims; education claims with a parsed year). Copy states these show what the parser recognized and do not verify accuracy or completeness; no score is assigned. Unit tests passed locally. Remaining gates: browser verification of the updated diagnostics UI, exact-head CI, and item-level closeout review. Localized Telugu and Hindi copy is AI-assisted, not native-speaker validated. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser verification + exact-head CI. Remaining: item-level owner closeout review; te/hi copy not native-validated.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native Telugu/Hindi validation of diagnostics copy only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2591,7 +2591,7 @@
       "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "No bullet rewriting exists in code. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit.",
+      "gap": "No bullet rewriting exists in code. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit. Batch 2: AI gateway disabled-by-default ($1 cap, ZDR pin, deterministic fallback, anti-invention bullet rewrite) library-level; API/UI wiring + eval + exact-head CI remain.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2694,7 +2694,7 @@
       "evidence": ["packages/core/src/resumes.ts"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "No AI usage metering, quota or cost control exists because no AI feature is activated; resume upload quotas and API rate limits are not AI cost controls. Missing: per-user AI budget, usage ledger and hard stop. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit.",
+      "gap": "No AI usage metering, quota or cost control exists because no AI feature is activated; resume upload quotas and API rate limits are not AI cost controls. Missing: per-user AI budget, usage ledger and hard stop. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit. Batch 2: AI gateway disabled-by-default ($1 cap, ZDR pin, deterministic fallback, anti-invention bullet rewrite) library-level; API/UI wiring + eval + exact-head CI remain.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2713,7 +2713,7 @@
         "apps/web/src/components/resume-proposal-validation.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Deterministic extraction with source evidence, candidate review and rules-based preparation that refuses to invent readiness reduce hallucination risk, but there is no AI output to evaluate and no evaluation harness/golden set. Missing: AI eval suite, groundedness checks and regression thresholds. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit.",
+      "gap": "Deterministic extraction with source evidence, candidate review and rules-based preparation that refuses to invent readiness reduce hallucination risk, but there is no AI output to evaluate and no evaluation harness/golden set. Missing: AI eval suite, groundedness checks and regression thresholds. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit. Batch 2: AI gateway disabled-by-default ($1 cap, ZDR pin, deterministic fallback, anti-invention bullet rewrite) library-level; API/UI wiring + eval + exact-head CI remain.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2956,7 +2956,7 @@
       ],
       "tests": ["apps/api/src/interviews.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "In-app list, unread count, mark-read and retirement exist but only for interview reminders; there is no general notification kind/feed. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "gap": "In-app list, unread count, mark-read and retirement exist but only for interview reminders; there is no general notification kind/feed. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle). Batch 2: unified notification spine implemented (migration 0009, generators, preferences, quiet/digest, localized email fail-closed); promotion needs exact-head CI integration/browser green.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2972,7 +2972,7 @@
       ],
       "tests": ["scripts/jobs/scheduled-discovery.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Opt-in scheduled discovery runs and results surface on the dashboard, but no job-match alert is generated or delivered. Missing: match thresholding, alert creation and delivery on the unified spine. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "gap": "Opt-in scheduled discovery runs and results surface on the dashboard, but no job-match alert is generated or delivered. Missing: match thresholding, alert creation and delivery on the unified spine. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle). Batch 2: unified notification spine implemented (migration 0009, generators, preferences, quiet/digest, localized email fail-closed); promotion needs exact-head CI integration/browser green.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2985,7 +2985,7 @@
       "evidence": ["scripts/jobs/run-scheduled-discovery.ts", "packages/core/src/profile.ts"],
       "tests": ["scripts/jobs/scheduled-discovery.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "A single scheduled profile-driven search toggle exists; there are no saved searches as entities and no saved-search alerts. Missing: saved-search model, per-search schedule and alert delivery. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "gap": "A single scheduled profile-driven search toggle exists; there are no saved searches as entities and no saved-search alerts. Missing: saved-search model, per-search schedule and alert delivery. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle). Batch 2: unified notification spine implemented (migration 0009, generators, preferences, quiet/digest, localized email fail-closed); promotion needs exact-head CI integration/browser green.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2998,7 +2998,7 @@
       "evidence": ["packages/core/src/market.ts", "apps/api/src/app.ts"],
       "tests": ["packages/core/src/market.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Stalled-application detection exists as an API view, but no application reminder is scheduled or delivered. Missing: reminder rules, scheduling and delivery. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "gap": "Stalled-application detection exists as an API view, but no application reminder is scheduled or delivered. Missing: reminder rules, scheduling and delivery. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle). Batch 2: unified notification spine implemented (migration 0009, generators, preferences, quiet/digest, localized email fail-closed); promotion needs exact-head CI integration/browser green.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3011,7 +3011,7 @@
       "evidence": ["packages/core/src/notifications.ts", "apps/workers/search/src/publisher.ts"],
       "tests": ["apps/api/src/interviews.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Interview reminders publish in-app only; email/push channels are not wired. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "gap": "Interview reminders publish in-app only; email/push channels are not wired. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle). Batch 2: unified notification spine implemented (migration 0009, generators, preferences, quiet/digest, localized email fail-closed); promotion needs exact-head CI integration/browser green.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3024,7 +3024,7 @@
       "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "No recruiter accounts or recruiter-facing events exist, so no recruiter notifications can be sent. Recruiter access remains restricted and registration disabled pending counsel (B-03). Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "gap": "No recruiter accounts or recruiter-facing events exist, so no recruiter notifications can be sent. Recruiter access remains restricted and registration disabled pending counsel (B-03). Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle). Batch 2: unified notification spine implemented (migration 0009, generators, preferences, quiet/digest, localized email fail-closed); promotion needs exact-head CI integration/browser green.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3040,7 +3040,7 @@
       ],
       "tests": ["packages/core/src/notification-delivery.test.ts"],
       "externalEvidence": [],
-      "gap": "The outbox supports an email channel with fixed templates and channel-selection logic (unit-tested), and Resend is wired only for sign-in codes; no notification email transport or enqueue caller exists. Missing: transport, enqueue call sites and delivery verification. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "gap": "The outbox supports an email channel with fixed templates and channel-selection logic (unit-tested), and Resend is wired only for sign-in codes; no notification email transport or enqueue caller exists. Missing: transport, enqueue call sites and delivery verification. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle). Batch 2: unified notification spine implemented (migration 0009, generators, preferences, quiet/digest, localized email fail-closed); promotion needs exact-head CI integration/browser green.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3060,7 +3060,7 @@
         "apps/api/src/interviews.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "One wired preference exists (in-app interview reminders on/off); per-kind/per-channel preferences exist only as unwired selection logic with no storage or UI. Missing: preference model, API and UI for kinds/channels. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "gap": "One wired preference exists (in-app interview reminders on/off); per-kind/per-channel preferences exist only as unwired selection logic with no storage or UI. Missing: preference model, API and UI for kinds/channels. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle). Batch 2: unified notification spine implemented (migration 0009, generators, preferences, quiet/digest, localized email fail-closed); promotion needs exact-head CI integration/browser green.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3073,7 +3073,7 @@
       "evidence": ["packages/core/src/notification-delivery.ts"],
       "tests": ["packages/core/src/notification-delivery.test.ts"],
       "externalEvidence": [],
-      "gap": "quietHoursDefer (timezone/DST-aware) and a digest template are unit-tested library code; no quiet-hours preference storage, digest scheduling or delivery wiring exists. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "gap": "quietHoursDefer (timezone/DST-aware) and a digest template are unit-tested library code; no quiet-hours preference storage, digest scheduling or delivery wiring exists. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle). Batch 2: unified notification spine implemented (migration 0009, generators, preferences, quiet/digest, localized email fail-closed); promotion needs exact-head CI integration/browser green.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3089,7 +3089,7 @@
         "apps/web/src/lib/locale.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Fixed notification templates exist in English/Telugu/Hindi and the UI is localized, but in-app notifications carry only ids (no localized content) and no per-user notification locale is stored or applied in a wired delivery path. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "gap": "Fixed notification templates exist in English/Telugu/Hindi and the UI is localized, but in-app notifications carry only ids (no localized content) and no per-user notification locale is stored or applied in a wired delivery path. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle). Batch 2: unified notification spine implemented (migration 0009, generators, preferences, quiet/digest, localized email fail-closed); promotion needs exact-head CI integration/browser green.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3106,7 +3106,7 @@
       ],
       "tests": ["scripts/jobs/scheduled-discovery.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Scheduled jobs exist as systemd timers (discovery, retention, liveness, scheduler health) plus a publisher loop, but there is no general scheduled-workflow engine and the notification outbox is not driven by any worker. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "gap": "Scheduled jobs exist as systemd timers (discovery, retention, liveness, scheduler health) plus a publisher loop, but there is no general scheduled-workflow engine and the notification outbox is not driven by any worker. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle). Batch 2: unified notification spine implemented (migration 0009, generators, preferences, quiet/digest, localized email fail-closed); promotion needs exact-head CI integration/browser green.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4216,7 +4216,7 @@
       "evidence": ["apps/web/src/lib/locale.ts"],
       "tests": ["apps/web/src/lib/locale.test.ts"],
       "externalEvidence": [],
-      "gap": "Telugu catalogue and parity/distinctness assertions exist; locale tests passed. Native Telugu review remains outstanding (same gap recorded for Stage 2 items) and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
+      "gap": "Telugu catalogue and parity/distinctness assertions exist; locale tests passed. Native Telugu review remains outstanding (same gap recorded for Stage 2 items) and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4229,7 +4229,7 @@
       "evidence": ["apps/web/src/lib/locale.ts"],
       "tests": ["apps/web/src/lib/locale.test.ts"],
       "externalEvidence": [],
-      "gap": "Hindi catalogue and parity/distinctness assertions exist; locale tests passed. Native Hindi review remains outstanding and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
+      "gap": "Hindi catalogue and parity/distinctness assertions exist; locale tests passed. Native Hindi review remains outstanding and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4272,7 +4272,7 @@
       "evidence": ["docs/UI-VERIFICATION.md", "apps/web/src/components/ui-states.tsx"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "ARIA roles/labels, skip link and axe checks exist. UI-VERIFICATION states assistive technology needs separate testing; no screen-reader (NVDA/JAWS/VoiceOver/TalkBack) session evidence exists. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
+      "gap": "ARIA roles/labels, skip link and axe checks exist. UI-VERIFICATION states assistive technology needs separate testing; no screen-reader (NVDA/JAWS/VoiceOver/TalkBack) session evidence exists. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4807,7 +4807,7 @@
       "id": "20.01",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Candidate registration → onboarding",
+      "title": "Candidate registration \u2192 onboarding",
       "sourceStatus": "Pass",
       "currentStatus": "gated",
       "evidence": ["apps/web/src/components/account-form.tsx", "docs/BLOCKERS.md"],
@@ -4820,7 +4820,7 @@
       "id": "20.02",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Resume → parsing → matching",
+      "title": "Resume \u2192 parsing \u2192 matching",
       "sourceStatus": "Pass",
       "currentStatus": "partial",
       "evidence": [
@@ -4836,7 +4836,7 @@
       "id": "20.03",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Job discovery → trust evaluation",
+      "title": "Job discovery \u2192 trust evaluation",
       "sourceStatus": "Pass",
       "currentStatus": "partial",
       "evidence": [
@@ -4855,7 +4855,7 @@
       "id": "20.04",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Match review → resume tailoring",
+      "title": "Match review \u2192 resume tailoring",
       "sourceStatus": "Pass if enabled",
       "currentStatus": "partial",
       "evidence": [
@@ -4871,7 +4871,7 @@
       "id": "20.05",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Application → interview → outcome",
+      "title": "Application \u2192 interview \u2192 outcome",
       "sourceStatus": "Pass",
       "currentStatus": "partial",
       "evidence": [
@@ -4906,7 +4906,7 @@
       "id": "20.07",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Recruiter verification → job posting",
+      "title": "Recruiter verification \u2192 job posting",
       "sourceStatus": "Pass",
       "currentStatus": "gated",
       "evidence": ["docs/API-SURFACE.md", "docs/PRODUCT-SURFACE.md"],
@@ -4919,7 +4919,7 @@
       "id": "20.08",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Candidate interaction → recruitment pipeline",
+      "title": "Candidate interaction \u2192 recruitment pipeline",
       "sourceStatus": "Pass",
       "currentStatus": "gated",
       "evidence": ["docs/API-SURFACE.md"],

@@ -34,3 +34,5 @@ export * from './parsed-content-crypto.js';
 export * from './resume-parser.js';
 export * from './market.js';
 export * from './support-cases.js';
+export * from './ai-gateway.js';
+export * from './ai-bullet-rewrite.js';

@@ -225,17 +225,20 @@ export class InterviewRepository {
         'DELETE FROM interview_round_documents WHERE owner_id = $1 AND round_id = $2',
         [ownerId, id],
       );
+      // Retire spine reminder events whose schedule no longer matches this
+      // round. Epoch-text comparison keeps microsecond precision.
       await client.query(
-        `UPDATE in_app_notifications notification SET retired_at = now()
-         WHERE notification.owner_id = $1 AND notification.round_id = $2
-           AND notification.retired_at IS NULL
+        `UPDATE notification_events event SET retired_at = now()
+         WHERE event.owner_id = $1 AND event.kind = 'interview'
+           AND event.payload->>'roundId' = $2::text
+           AND event.retired_at IS NULL
            AND NOT EXISTS (
              SELECT 1 FROM interview_rounds round
-             WHERE round.owner_id = notification.owner_id
-               AND round.id = notification.round_id
+             WHERE round.owner_id = event.owner_id
+               AND round.id::text = event.payload->>'roundId'
                AND round.status = 'scheduled'
                AND round.starts_at > now()
-               AND round.reminder_at = notification.reminder_at
+               AND extract(epoch FROM round.reminder_at)::text = event.payload->>'reminderEpoch'
            )`,
         [ownerId, id],
       );

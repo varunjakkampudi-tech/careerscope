@@ -62,12 +62,13 @@ these stay unset and the adapters fail closed. Setting a key does **not**
 approve a source; permitted-use evidence is a separate owner/legal gate
 (see [PROVIDERS](../PROVIDERS.md)).
 
-| Variable                           | Provider    | Gate before use                                  |
-| ---------------------------------- | ----------- | ------------------------------------------------ |
-| `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` | Adzuna      | Approved permission profile + contract terms     |
-| JSearch / Jooble API keys          | Aggregators | Owner decision to pursue contract or de-scope    |
-| `OPENROUTER_API_KEY`               | AI features | $1 total key limit, free/cheap models, ZDR on    |
-| Gmail/Outlook OAuth client         | Mail import | OAuth app verification + consent/revocation flow |
+| Variable                                                                                                               | Provider    | Gate before use                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
+| `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`                                                                                     | Adzuna      | Approved permission profile + contract terms                                               |
+| JSearch / Jooble API keys                                                                                              | Aggregators | Owner decision to pursue contract or de-scope                                              |
+| `OPENROUTER_API_KEY`                                                                                                   | AI features | $1 total key limit, free/cheap models, ZDR on                                              |
+| `AI_GATEWAY_ENABLED` + `AI_MODEL` + `AI_INPUT_PRICE_USD_PER_MILLION_TOKENS` + `AI_OUTPUT_PRICE_USD_PER_MILLION_TOKENS` | AI gateway  | Disabled by default; see [AI-GATEWAY](AI-GATEWAY.md); budget cap `AI_TOTAL_BUDGET_USD` ≤ 1 |
+| Gmail/Outlook OAuth client                                                                                             | Mail import | OAuth app verification + consent/revocation flow                                           |
 
 ## Test-only variables (never set on a host)
 
