@@ -10569,10 +10569,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "DOCX resume browser scenario aligned with Stage 4.06 extracted-text preview: toggle expands labelled region, asserts parsed text and close behaviour; PDF preview toggle asserted in the PDF scenario. Intentional synthetic 500 upload (trigger) unchanged.",
-      "evidence": "CI #1116 browser step timed out at check-ui.ts:3190 waiting for Preview PDF on a DOCX version; source review confirms resume-panel renders ResumeDocxPreview (Preview DOCX text) for docx format/content type. Exact-head hosted CI required after this fix.",
-      "reviewer": "Muse (Stage 1-4 CI #1116 browser-step fix review)",
-      "sha256": "d54e645e69192097f040b3e2b3df40998561f482b3842e1a041bf23c4b221946",
+      "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills.",
+      "evidence": "CI #1117 browser step failed at check-ui.ts:3383 (Detected by parser count 2 !== 1); source review confirms assessResumeQuality checks contact/skills/experience/education and the synthetic derived fixture has email parsed-only@example.test plus techStack [React]. Exact-head hosted CI required after this fix.",
+      "reviewer": "Muse (Stage 1-4 CI #1117 browser-step fix review)",
+      "sha256": "6fe233987ced69498fd947bbb5dbff4aee9a2e9678042d4618262a172acc2143",
       "history": [
         {
           "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",
@@ -10952,6 +10952,12 @@
           "evidence": "CI #1115 browser step timed out waiting for the pre-localisation string; source review confirms account-form renders localizedApiErrorMessage (en: \"The service is temporarily unavailable. Please try again shortly.\") in role=alert. Exact-head hosted CI required after this fix.",
           "reviewer": "Muse (Stage 1-4 CI browser-step fix review)",
           "sha256": "a357c6ca144c9e6243854625b88fa821345299cf5e4df9db72936f94b77e34c2"
+        },
+        {
+          "observations": "DOCX resume browser scenario aligned with Stage 4.06 extracted-text preview: toggle expands labelled region, asserts parsed text and close behaviour; PDF preview toggle asserted in the PDF scenario. Intentional synthetic 500 upload (trigger) unchanged.",
+          "evidence": "CI #1116 browser step timed out at check-ui.ts:3190 waiting for Preview PDF on a DOCX version; source review confirms resume-panel renders ResumeDocxPreview (Preview DOCX text) for docx format/content type. Exact-head hosted CI required after this fix.",
+          "reviewer": "Muse (Stage 1-4 CI #1116 browser-step fix review)",
+          "sha256": "d54e645e69192097f040b3e2b3df40998561f482b3842e1a041bf23c4b221946"
         }
       ]
     },

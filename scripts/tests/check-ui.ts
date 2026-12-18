@@ -3381,9 +3381,17 @@ try {
         `${engine}: quality report must name the skills check`,
       );
       assert.equal(
-        await qualityReport.getByText('Detected by parser', { exact: true }).count(),
+        await qualityReport.getByText('Contact details', { exact: true }).count(),
         1,
-        `${engine}: detected skills must be reported from the parser output`,
+        `${engine}: quality report must name the contact check`,
+      );
+      // The synthetic parse carries an email and a React tech stack, so the
+      // contact and skills checks are detected; experience and education are
+      // not (asserted below).
+      assert.equal(
+        await qualityReport.getByText('Detected by parser', { exact: true }).count(),
+        2,
+        `${engine}: contact and skills detections must be reported from the parser output`,
       );
       assert.equal(
         await qualityReport.getByText('Not detected by parser', { exact: true }).count(),
