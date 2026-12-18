@@ -33,12 +33,17 @@ jobs:
         env:
           PREVIEW_BASE_PATH: ""
         run: npm run build:preview --workspace @careerscope/web
+      - name: Verify preview export
+        run: |
+          ls -la apps/web/.next-preview
+          find apps/web/.next-preview -maxdepth 2 -name index.html | head -20
+          test -f apps/web/.next-preview/index.html
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/web/out
+          path: apps/web/.next-preview
   deploy:
     needs: build
     runs-on: ubuntu-latest
