@@ -169,9 +169,11 @@
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
-  transition:
-    background-color 120ms,
-    border-color 120ms;
+  /* Border only: animating background-color makes the secondary button
+     (surface/ink swap on theme toggle) pass through ~1:1 contrast
+     mid-flight, which axe flags as color-contrast. Theme changes land
+     instantly; see globals.css button rule. */
+  transition: border-color 120ms;
 }
 .btn:disabled {
   opacity: 0.55;

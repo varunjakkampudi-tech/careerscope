@@ -1261,10 +1261,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Dark-theme accent text lightened to #8ab6ff (WCAG AA on dark surfaces, CI #1119 axe fix); solid fills keep deep blue via --accent-solid; --good dark #5fd68f.",
-      "evidence": "Diff reviewed 2026-12-18; contrast ratios computed (dark accent text 6.27:1+); local gates recorded in commit.",
+      "observations": "Button transition limited to border-color: animating background-color/color made plain buttons pass through ~1:1 contrast during the light-to-dark theme toggle, which axe flagged on settings (CI #1119); settled dark button is 14.12:1. Dark accent text #8ab6ff and --accent-solid split retained.",
+      "evidence": "Diff reviewed 2026-12-18; contrast ratios computed (mid-transition worst 1.01:1, settled 14.12:1); local gates recorded in commit.",
       "reviewer": "Muse (CareerScope CI #1119 contrast fix)",
-      "sha256": "8647c4be73c0a691eaa6a1f671e378d684b283ae88bc519e100fb538df3e40b0",
+      "sha256": "c3642c64972c76d22cd361e626197069d8c3bcebb2d36c158d1eee8964fe00ab",
       "history": [
         {
           "observations": "Reviewed responsive sizing and box sizing for resume role controls.",
@@ -1277,6 +1277,12 @@
           "evidence": "Static reconciliation confirmed the feedback-reason key in the old path and absent in the new one. scripts/tests/check-ui.ts proves node identity at runtime when hosted browser verification passes.",
           "reviewer": "Dot (CareerScope stable feedback announcement diff review)",
           "sha256": "9e37205f390235646488835012bbbdb6dca3dcbf60e87a1241c32a05a5c993b7"
+        },
+        {
+          "observations": "Dark-theme accent text lightened to #8ab6ff (WCAG AA on dark surfaces, CI #1119 axe fix); solid fills keep deep blue via --accent-solid; --good dark #5fd68f.",
+          "evidence": "Diff reviewed 2026-12-18; contrast ratios computed (dark accent text 6.27:1+); local gates recorded in commit.",
+          "reviewer": "Muse (CareerScope CI #1119 contrast fix)",
+          "sha256": "8647c4be73c0a691eaa6a1f671e378d684b283ae88bc519e100fb538df3e40b0"
         }
       ]
     },
@@ -2191,16 +2197,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Recorded posting links show underlines and dedicated keyboard focus styling.",
-      "evidence": "Locally bundled Chromium component check confirms each source anchor can receive focus. Hosted browser and cross-platform styling checks remain separate.",
-      "reviewer": "Dot (CareerScope saved-source continuity self-review)",
-      "sha256": "3831bf38ba633c1989ac2c06f3aa55c8b9ce4648c8eab8d4eaeabd81429323cd",
+      "observations": "Button transition limited to border-color: animating background-color made the secondary button (surface/ink swap on theme toggle) pass through ~1:1 contrast mid-flight, the same root cause axe flagged on settings plain buttons (CI #1120); settled dark secondary button is 14.12:1.",
+      "evidence": "Diff reviewed 2026-12-18; contrast ratios computed (mid-transition worst ~1.11:1, settled 14.12:1); local gates recorded in commit.",
+      "reviewer": "Muse (CareerScope CI #1120 contrast fix)",
+      "sha256": "1d14c21821a489c08e6332b77c281ffae74a6568d75f8eda491663144c829bd5",
       "history": [
         {
           "observations": "Read the complete saved/application detail stylesheet. Grid layouts collapse through tablet/mobile breakpoints, controls use visible focus and 44px targets, reduced-motion disables transitions, and long user/provider text wraps. Light/dark status tokens are reused; no external assets or imports.",
           "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
           "reviewer": "Codex (Stage 01 item 1.01)",
           "sha256": "f0e50b80a664c22ec1774d607aecb773feadb2664f2c618614a9c0db565655f8"
+        },
+        {
+          "observations": "Recorded posting links show underlines and dedicated keyboard focus styling.",
+          "evidence": "Locally bundled Chromium component check confirms each source anchor can receive focus. Hosted browser and cross-platform styling checks remain separate.",
+          "reviewer": "Dot (CareerScope saved-source continuity self-review)",
+          "sha256": "3831bf38ba633c1989ac2c06f3aa55c8b9ce4648c8eab8d4eaeabd81429323cd"
         }
       ]
     },

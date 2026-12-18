@@ -407,10 +407,11 @@ button:disabled {
   opacity: 0.6;
 }
 button {
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease;
+  /* Border only: animating background-color/color makes plain buttons pass
+     through ~1:1 contrast mid-flight when the theme toggles (white surface
+     and navy ink swap to navy surface and near-white ink), which axe flags
+     as color-contrast (CI #1119). Theme changes must land instantly. */
+  transition: border-color 140ms ease;
 }
 button:hover:not(:disabled) {
   border-color: var(--accent);
