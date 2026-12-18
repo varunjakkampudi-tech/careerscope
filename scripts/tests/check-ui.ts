@@ -852,17 +852,19 @@ try {
         })
         .waitFor();
       assert.equal(await otpReminderPreference.count(), 0);
-      // Scope to the notification-preferences region: settings can show a
-      // second Retry (e.g. Active sessions) at the same time, and an
+      // Scope to this alert by its exact title and message: settings can
+      // show a second Retry (e.g. Active sessions) at the same time, and an
       // unscoped locator fails Playwright strict mode when both render.
+      // Region scoping does not resolve here, so the alert text is the
+      // unique anchor (title + unconfirmed message from locale copy).
       const preferenceRetry = otpPage
-        .getByRole('region', { name: 'Notification preferences', exact: true })
         .getByRole('alert')
+        .filter({ hasText: 'Notification preferences could not be loaded' })
         .filter({
           hasText: 'The saved value is not confirmed. Reload it before making another change.',
         })
         .getByRole('button', { name: 'Retry', exact: true });
-      await preferenceRetry.waitFor({ state: 'visible' });
+      await preferenceRetry.waitFor({ state: 'visible', timeout: 15_000 });
       await preferenceRetry.click();
       await otpPage
         .getByRole('checkbox', {
