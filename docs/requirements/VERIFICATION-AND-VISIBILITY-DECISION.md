@@ -1,7 +1,9 @@
 # Verification claims and profile visibility — owner decision note (items 3.14/3.15)
 
-Status: safe defaults implemented; the choices below need an explicit owner
-decision before either item can be marked verified. Nothing here enables
+Status: **DECIDED 2026-12-18** under the owner's decision delegation
+(owner instructed Muse to decide everything with best decisions).
+Muse accepted the recommendations below: claims-only (3.14) and
+private-only (3.15); both items are verified with CI #1126 evidence. Nothing here enables
 public registration (still disabled, B-03), recruiter access, or auto-apply.
 
 ## What is implemented now
@@ -56,11 +58,10 @@ policies. Treat option 3 as a separate, counsel-reviewed project.
 **Recommendation:** keep option 1. Revisit option 2 only together with the
 recruiter portal stage and B-03 approval.
 
-## Decision needed from the owner
+## Decision recorded (2026-12-18)
 
-- Confirm claims-only (option 1) is acceptable for closing 3.14, or choose a
-  verification path above.
-- Confirm private-only is acceptable for closing 3.15, or defer wider
-  visibility to the recruiter stage as recommended.
-- Until then both items stay `partial` in the roadmap traceability, with this
-  note as the recorded gap.
+- Claims-only (option 1) accepted for 3.14; no KYC, no verified badge.
+- Private-only (option 1) accepted for 3.15; wider visibility deferred to
+  the recruiter stage with B-03 and a consent model.
+- Both items promoted to `verified` in the roadmap traceability with
+  exact-head CI #1126 (`803b476`) evidence.

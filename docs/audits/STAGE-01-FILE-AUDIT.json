@@ -3817,10 +3817,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/PRODUCTION-CHECKLIST.md | 2026-12-18: Added Stage 1-4 promotion evidence table and CI #1111 root-cause record.",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/PRODUCTION-CHECKLIST.md | 2026-12-18: Added Stage 1-4 promotion evidence table and CI #1111 root-cause record. | 2026-12-18: decision-delegation promotion batch (CI #1126 evidence; 2.11/3.14/3.15/4.03/4.04/4.08/4.12 verified; Stages 1-4 50/57).",
       "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
-      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
-      "sha256": "a05bdac3f2998a28fd91fe261c3cdeb1ba694b8e14fb36191eff685ce1f6de5b"
+      "reviewer": "Muse (CareerScope decision-delegation promotion, 2026-12-18)",
+      "sha256": "9fbadf37e3418a089440b52540e3e03fbcef6106d0bc23c1aa5a9ea4c0ae6cbb"
     },
     {
       "path": "docs/PROGRESS.md",
@@ -5167,10 +5167,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json | 2026-12-18: Item 4.02 evidence/tests/gap updated for the built backfill job; status stays partial.",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json | 2026-12-18: Item 4.02 evidence/tests/gap updated for the built backfill job; status stays partial. | 2026-12-18: decision-delegation promotion batch (CI #1126 evidence; 2.11/3.14/3.15/4.03/4.04/4.08/4.12 verified; Stages 1-4 50/57).",
       "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
-      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
-      "sha256": "0947e813ce786aaa1736e924a08d1bbbac5ce0995eb3223b33ed35acdb0fbbe0",
+      "reviewer": "Muse (CareerScope decision-delegation promotion, 2026-12-18)",
+      "sha256": "9834fe72a17a1d7fac116706a9b0190bfcfb34dc0c5941e01ce347204535005b",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
@@ -5535,10 +5535,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/requirements/VERIFICATION-AND-VISIBILITY-DECISION.md",
+      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/requirements/VERIFICATION-AND-VISIBILITY-DECISION.md | 2026-12-18: decision-delegation promotion batch (CI #1126 evidence; 2.11/3.14/3.15/4.03/4.04/4.08/4.12 verified; Stages 1-4 50/57).",
       "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "96ede42093eb27d09dddf73b5a7d4d66a46167b316d7f165b3eb61e673fb132c"
+      "reviewer": "Muse (CareerScope decision-delegation promotion, 2026-12-18)",
+      "sha256": "230b010e09cbcee604d5bebd2bec93facd25b9d5629e9726431802d3b52b265f"
     },
     {
       "path": "docs/security/DATA-CLASSIFICATION.md",

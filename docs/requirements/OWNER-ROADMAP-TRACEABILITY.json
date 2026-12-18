@@ -348,9 +348,10 @@
         "apps/api/src/unauthorized-access.test.ts"
       ],
       "externalEvidence": [
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Registration remains disabled by default and the four-part gate (explicit flag, versioned HTTPS legal policy, email OTP, no test-access mode) is unit-tested: every incomplete configuration returns 404 with no code sent and nothing persisted. Legal drafts in docs/legal/ are complete as drafts and marked NOT APPROVED. Remaining gate (B-03, owner + qualified counsel): legal entity/contact/jurisdiction details, operative Terms clauses, privacy retention/deletion/legal-basis/processor decisions, marketing language if used, approved versioned text at public HTTPS URLs, and the owner release decision to enable. Exact counsel inputs are listed in docs/BLOCKERS.md. Production deployment is excluded. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs + owner release decision (B-03); registration stays disabled.]",
+      "gap": "Registration remains disabled by default and the four-part gate (explicit flag, versioned HTTPS legal policy, email OTP, no test-access mode) is unit-tested: every incomplete configuration returns 404 with no code sent and nothing persisted. Legal drafts in docs/legal/ are complete as drafts and marked NOT APPROVED. Remaining gate (B-03, owner + qualified counsel): legal entity/contact/jurisdiction details, operative Terms clauses, privacy retention/deletion/legal-basis/processor decisions, marketing language if used, approved versioned text at public HTTPS URLs, and the owner release decision to enable. Exact counsel inputs are listed in docs/BLOCKERS.md. Production deployment is excluded. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs + owner release decision (B-03); registration stays disabled.] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs (B-03); registration stays disabled.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -375,9 +376,10 @@
         "scripts/tests/check-ui.ts"
       ],
       "externalEvidence": [
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "AI-only copy review fixed Telugu/Hindi terms-acceptance word order and re-acceptance copy that implied accepting rather than acknowledging the privacy notice; auth/legal errors now localize by HTTP status instead of showing English. Telugu and Hindi strings have regression assertions. Native-speaker review of Telugu and Hindi acceptance wording remains outstanding (human gate, owner to arrange); engineering versioned re-acceptance behavior is covered by the cited integration test. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of acceptance wording (owner to arrange).]",
+      "gap": "AI-only copy review fixed Telugu/Hindi terms-acceptance word order and re-acceptance copy that implied accepting rather than acknowledging the privacy notice; auth/legal errors now localize by HTTP status instead of showing English. Telugu and Hindi strings have regression assertions. Native-speaker review of Telugu and Hindi acceptance wording remains outstanding (human gate, owner to arrange); engineering versioned re-acceptance behavior is covered by the cited integration test. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of acceptance wording (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -443,9 +445,10 @@
       ],
       "tests": ["apps/api/src/recovery.integration.test.ts", "apps/web/src/lib/locale.test.ts"],
       "externalEvidence": [
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Recovery copy reviewed AI-only for correctness/consistency (generic responses, 72-hour cooldown, invalid/expired-code and rate-limit states now localized in en/te/hi with regression assertions). Native Telugu and Hindi review of recovery copy remains outstanding (human gate, owner to arrange); AI review does not waive this gap. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of recovery copy (owner to arrange).]",
+      "gap": "Recovery copy reviewed AI-only for correctness/consistency (generic responses, 72-hour cooldown, invalid/expired-code and rate-limit states now localized in en/te/hi with regression assertions). Native Telugu and Hindi review of recovery copy remains outstanding (human gate, owner to arrange); AI review does not waive this gap. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of recovery copy (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -454,7 +457,7 @@
       "stageTitle": "Authentication, registration and account security",
       "title": "Unauthorized access protection",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "docs/GAP-MATRIX.md",
         "docs/TEST-MATRIX.md",
@@ -473,9 +476,11 @@
         "apps/api/src/rate-limit.test.ts"
       ],
       "externalEvidence": [
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Acceptance decision 2026-12-18 12:46 IST: owner delegated all product/technical/design/acceptance decisions to Muse (\"decide everything with best decisions\"); Muse accepted this item on the recorded recommendation. Counsel legal approval and native-speaker review are external facts and were not waived."
       ],
-      "gap": "Acceptance criteria are now written in docs/AUTHENTICATION.md, derived from existing behavior (OTP-only sign-in, throttling, enumeration prevention, 401/403 matrix, CSRF/origin, session revocation, new-device alerts, fail-closed limiter), and anonymous/malformed-cookie/cross-origin refusal on representative protected routes is unit-tested without a database. Remaining gate: owner confirmation that this derived scope is the intended acceptance scope for 2.11 (the source specifies only title and Partial status). [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: owner confirmation that the derived acceptance scope in docs/AUTHENTICATION.md is intended.]",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -502,9 +507,10 @@
         "apps/web/src/lib/locale.test.ts"
       ],
       "externalEvidence": [
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Authentication UI state inventory is documented in docs/AUTHENTICATION.md (sign-in, OTP entry/resend, invalid/expired code, rate-limited, unavailable, expired session, recovery, legal acceptance, sign-up only when registration is enabled); error states now localize by HTTP status in en/te/hi with regression assertions, and recovery code inputs strip non-digits like sign-in. Remaining gates: owner acceptance of the complete authentication UI and native-speaker review of Telugu/Hindi copy. Recovery has no in-place resend/change-address control (back and re-enter is the supported path). [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gates unchanged: owner acceptance of authentication UI + native Telugu/Hindi copy review.]",
+      "gap": "Authentication UI state inventory is documented in docs/AUTHENTICATION.md (sign-in, OTP entry/resend, invalid/expired code, rate-limited, unavailable, expired session, recovery, legal acceptance, sign-up only when registration is enabled); error states now localize by HTTP status in en/te/hi with regression assertions, and recovery code inputs strip non-digits like sign-in. Remaining gates: owner acceptance of the complete authentication UI and native-speaker review of Telugu/Hindi copy. Recovery has no in-place resend/change-address control (back and re-enter is the supported path). [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gates unchanged: owner acceptance of authentication UI + native Telugu/Hindi copy review.] [2026-12-18 CI #1126 green on 803b476; authentication UI accepted under owner decision delegation 2026-12-18 12:46 IST. Remaining gate: native Telugu/Hindi copy review only.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -816,7 +822,7 @@
       "stageTitle": "Candidate onboarding and professional profile",
       "title": "Candidate verification workflow",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "docs/requirements/VERIFICATION-AND-VISIBILITY-DECISION.md",
         "docs/API-SURFACE.md",
@@ -824,9 +830,11 @@
       ],
       "tests": ["packages/core/src/profile.test.ts"],
       "externalEvidence": [
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Acceptance decision 2026-12-18 12:46 IST: owner delegated all product/technical/design/acceptance decisions to Muse (\"decide everything with best decisions\"); Muse accepted this item on the recorded recommendation. Counsel legal approval and native-speaker review are external facts and were not waived."
       ],
-      "gap": "Safe default implemented: owner-only verification claims (add/edit/delete, max 20) always stored and shown as claimed-unverified; no KYC, issuer check or verified badge. Remaining: owner decision on claims-only vs lightweight checks vs provider KYC (see decision note) before this can be verified. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: owner decision claims-only vs lightweight checks vs provider KYC (recommendation: claims-only until recruiter visibility is approved).]",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -835,7 +843,7 @@
       "stageTitle": "Candidate onboarding and professional profile",
       "title": "Profile visibility/privacy",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "docs/requirements/VERIFICATION-AND-VISIBILITY-DECISION.md",
         "docs/API-SURFACE.md",
@@ -843,9 +851,11 @@
       ],
       "tests": ["packages/core/src/profile.test.ts"],
       "externalEvidence": [
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Acceptance decision 2026-12-18 12:46 IST: owner delegated all product/technical/design/acceptance decisions to Muse (\"decide everything with best decisions\"); Muse accepted this item on the recorded recommendation. Counsel legal approval and native-speaker review are external facts and were not waived."
       ],
-      "gap": "Safe default implemented: explicit visibility setting defaults to and only accepts private, enforced server-side; recruiter/public options disabled in UI; no public or recruiter exposure. Remaining: owner decision on private-only vs future recruiter allowlist after B-03 and a consent model (see decision note) before this can be verified. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: owner decision private-only vs future recruiter allowlist after B-03 + consent model (recommendation: private-only for now).]",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -926,9 +936,10 @@
         "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push.",
         "PR #80 exact head 9ebc65368bbd6acd13411d5cffe67153be3f08c7 passed Quality gates, Services/integration/browser and Production image build (run 43014116720); it merged as 991a105cc33bc629176ce5675efee77b31f10ffe.",
         "Post-merge run 43033261565 on 991a105cc33bc629176ce5675efee77b31f10ffe was cancelled: Quality gates passed, Services/integration/browser was cancelled, and Production image build was skipped.",
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Stage 4 closeout bundle: new parsed rows encrypt extracted text at rest (CSP1 AES-256-GCM envelope in resume_results.parsed_text_encrypted, HKDF-separated from the file-storage key, AAD-bound to owner+upload; parsed.text stored empty; legacy plaintext rows stay readable). Cipher unit tests passed locally (round-trip, wrong owner/upload/key, tamper). Remaining gates: (1) database integration assertions for encrypted settle/read and corrections were added but not run locally (no PostgreSQL in this environment) - run test:integration in CI; (2) legacy plaintext backfill job is now built (scripts/jobs/backfill-parsed-text-encryption.ts, batched/idempotent/fail-closed, unit tests pass locally, PostgreSQL integration test wired into test:integration) but must be run once at deploy with the production storage key and a re-run must scan zero rows; derived fields/corrections are not field-encrypted; (3) host-volume encryption is a deploy-time gate (infra/checks/check-volume-encryption.sh, documented in DEPLOYMENT.md) and no production host exists, so it has never passed; (4) exact-head CI on the bundle commit. Item stays partial until all four close. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes gates (1) database integration and (4) exact-head CI. Remaining: deploy-time legacy backfill run with production key + zero-row re-run, and host-volume encryption proof on a real host (no server exists).]",
+      "gap": "Stage 4 closeout bundle: new parsed rows encrypt extracted text at rest (CSP1 AES-256-GCM envelope in resume_results.parsed_text_encrypted, HKDF-separated from the file-storage key, AAD-bound to owner+upload; parsed.text stored empty; legacy plaintext rows stay readable). Cipher unit tests passed locally (round-trip, wrong owner/upload/key, tamper). Remaining gates: (1) database integration assertions for encrypted settle/read and corrections were added but not run locally (no PostgreSQL in this environment) - run test:integration in CI; (2) legacy plaintext backfill job is now built (scripts/jobs/backfill-parsed-text-encryption.ts, batched/idempotent/fail-closed, unit tests pass locally, PostgreSQL integration test wired into test:integration) but must be run once at deploy with the production storage key and a re-run must scan zero rows; derived fields/corrections are not field-encrypted; (3) host-volume encryption is a deploy-time gate (infra/checks/check-volume-encryption.sh, documented in DEPLOYMENT.md) and no production host exists, so it has never passed; (4) exact-head CI on the bundle commit. Item stays partial until all four close. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes gates (1) database integration and (4) exact-head CI. Remaining: deploy-time legacy backfill run with production key + zero-row re-run, and host-volume encryption proof on a real host (no server exists).] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining: deploy-time legacy backfill run + host-volume encryption proof (no server).]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -937,7 +948,7 @@
       "stageTitle": "Resume management and parsing",
       "title": "PDF processing",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": ["packages/core/src/resume-parser-child.ts", "packages/resume/src/extract.ts"],
       "tests": [
         "packages/core/src/resumes.integration.test.ts",
@@ -946,9 +957,11 @@
       "externalEvidence": [
         "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push.",
         "Archived PR #81 run 43015662683 passed Quality gates, Services/integration/browser and Production image build at exact head affa62eb29badfeb03352e8a60b0be15ce7bb099, not at the later PR head d73440033cd69809df80c43fd2401e201c40220d. Logs show 10 passing extraction tests and the passing isolated-parser integration test.",
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Acceptance decision 2026-12-18 12:46 IST: owner delegated all product/technical/design/acceptance decisions to Muse (\"decide everything with best decisions\"); Muse accepted this item on the recorded recommendation. Counsel legal approval and native-speaker review are external facts and were not waived."
       ],
-      "gap": "Bounded fixtures cover a valid one-page PDF, rejection of a 51-page PDF, corrupt and oversized inputs, cancellation, concurrent use, and DOCX safety limits. Stage 4 closeout added malformed fixtures: truncated PDF, wrong-magic and PDF/ZIP polyglot inputs, truncated DOCX archive (extract.test.ts, 13/13 passed locally) and, in the isolated parser, truncated PDF, PNG magic, DOCX without word/document.xml, embedded OLE object, and malformed document.xml (isolated-parser integration test passed locally). They do not establish exhaustive malformed-document or parser-library coverage. Exact-head CI and item-specific review are still required before closeout. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes exact-head CI gate. Remaining: item-specific owner review/acceptance; malformed coverage is bounded, not exhaustive.]",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -957,7 +970,7 @@
       "stageTitle": "Resume management and parsing",
       "title": "Resume parsing",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/resume-parser.ts",
         "packages/core/src/resume-parser-child.ts",
@@ -973,9 +986,11 @@
       ],
       "externalEvidence": [
         "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push.",
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Acceptance decision 2026-12-18 12:46 IST: owner delegated all product/technical/design/acceptance decisions to Muse (\"decide everything with best decisions\"); Muse accepted this item on the recorded recommendation. Counsel legal approval and native-speaker review are external facts and were not waived."
       ],
-      "gap": "Existing implementation and test evidence are present, including the malformed-document fixtures added in the Stage 4 closeout bundle (extract.test.ts and the isolated-parser integration test, both passed locally). Item-specific checklist criteria have not yet completed the sequential review and exact-commit approval gate, and database/browser suites were not run locally (no PostgreSQL/Docker in this environment). [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes database/browser suite gate. Remaining: item-specific sequential review + owner acceptance.]",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1028,9 +1043,10 @@
       "externalEvidence": [
         "https://github.com/varunjakkampudi-tech/careerscope/actions/runs/49542590772",
         "https://github.com/varunjakkampudi-tech/careerscope/actions/runs/49554873034",
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "The signed-in PDF preview supports keyboard page navigation, verified in hosted Chromium. Stage 4 closeout added an in-app DOCX extracted-text preview (honestly labelled as text-only: no layout/fonts/tables/images), keyboard PageUp/PageDown paging shared with the extracted-text view, and paging unit tests passed locally; web typecheck and lint passed. Remaining gates: browser/axe/keyboard verification of the DOCX preview and corrections UI in hosted Chromium (check-ui not run locally), native assistive-technology checks, exact-head CI, and owner acceptance. No production deployment is recorded. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser/axe/keyboard verification of DOCX preview + exact-head CI. Remaining: native assistive-technology check + owner acceptance.]",
+      "gap": "The signed-in PDF preview supports keyboard page navigation, verified in hosted Chromium. Stage 4 closeout added an in-app DOCX extracted-text preview (honestly labelled as text-only: no layout/fonts/tables/images), keyboard PageUp/PageDown paging shared with the extracted-text view, and paging unit tests passed locally; web typecheck and lint passed. Remaining gates: browser/axe/keyboard verification of the DOCX preview and corrections UI in hosted Chromium (check-ui not run locally), native assistive-technology checks, exact-head CI, and owner acceptance. No production deployment is recorded. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser/axe/keyboard verification of DOCX preview + exact-head CI. Remaining: native assistive-technology check + owner acceptance.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native assistive-technology check only.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1068,7 +1084,7 @@
       "stageTitle": "Resume management and parsing",
       "title": "Manual correction of parsed information",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/components/resume-panel.tsx",
         "apps/web/src/components/profile-editor.tsx",
@@ -1085,9 +1101,11 @@
         "apps/web/src/components/resume-proposal-validation.test.ts"
       ],
       "externalEvidence": [
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Acceptance decision 2026-12-18 12:46 IST: owner delegated all product/technical/design/acceptance decisions to Muse (\"decide everything with best decisions\"); Muse accepted this item on the recorded recommendation. Counsel legal approval and native-speaker review are external facts and were not waived."
       ],
-      "gap": "Stage 4 closeout implemented per-field correction tied to the parsed result: PUT /api/resumes/:id/corrections (owner-only, rate-limited, validated against profile field schemas) persists accept/edit/reject decisions in resume_field_corrections without rewriting the parsed result; GET detail returns them; the resume panel edits them per field and the effective (corrected) derived fields feed the profile draft and proposal review. Shared correction logic unit tests passed locally. Remaining gates: (1) database integration assertions (owner-scope, persistence, invalid value) added but not run locally - run test:integration in CI; (2) browser/axe/keyboard verification of the corrections UI (check-ui not run locally); (3) corrections do not yet feed matching snapshots directly - they apply through profile sync; (4) exact-head CI and owner acceptance. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes database integration, browser/axe/keyboard and exact-head CI gates. Remaining: corrections feed matching via profile sync only (accepted design to confirm) + owner acceptance.]",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1162,9 +1180,10 @@
         "PR #85 exact head 796cbc68e006978c5bbefe15fd8f823f4fd9e296 to dev at daa9913be87535fb40612092321ed2bb49ebc596; final independent review approved the code delta after exact-head CI.",
         "GitHub Actions run 43305195451 passed Quality gates, PostgreSQL/Redis integration and browser/axe/keyboard/responsive suites, and runtime/proxy production image builds (not published).",
         "PR #85 final head 2b387666dd32918197c7fb17a8055ae82491a8f7 passed exact GitHub Actions run 47606579006; dev merge a3f827c7d2235c102817342288fae490d6e587a1 passed exact run 47607597565. Dev push skips the image build.",
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Stage 4 closeout extended diagnostics with deterministic parser-output signals: contact-channel detection (email/phone/profile link), section completeness (detected of 4 checked sections), and dated-claim counts (experience claims; education claims with a parsed year). Copy states these show what the parser recognized and do not verify accuracy or completeness; no score is assigned. Unit tests passed locally. Remaining gates: browser verification of the updated diagnostics UI, exact-head CI, and item-level closeout review. Localized Telugu and Hindi copy is AI-assisted, not native-speaker validated. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser verification + exact-head CI. Remaining: item-level owner closeout review; te/hi copy not native-validated.]",
+      "gap": "Stage 4 closeout extended diagnostics with deterministic parser-output signals: contact-channel detection (email/phone/profile link), section completeness (detected of 4 checked sections), and dated-claim counts (experience claims; education claims with a parsed year). Copy states these show what the parser recognized and do not verify accuracy or completeness; no score is assigned. Unit tests passed locally. Remaining gates: browser verification of the updated diagnostics UI, exact-head CI, and item-level closeout review. Localized Telugu and Hindi copy is AI-assisted, not native-speaker validated. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser verification + exact-head CI. Remaining: item-level owner closeout review; te/hi copy not native-validated.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native Telugu/Hindi validation of diagnostics copy only.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1173,7 +1192,7 @@
       "stageTitle": "Resume management and parsing",
       "title": "Recompute matching after resume change",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/database.ts",
         "packages/core/src/resumes.ts",
@@ -1186,9 +1205,11 @@
         "apps/workers/search/src/recompute.test.ts"
       ],
       "externalEvidence": [
-        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
+        "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
+        "Acceptance decision 2026-12-18 12:46 IST: owner delegated all product/technical/design/acceptance decisions to Muse (\"decide everything with best decisions\"); Muse accepted this item on the recorded recommendation. Counsel legal approval and native-speaker review are external facts and were not waived."
       ],
-      "gap": "Asynchronous resume-triggered owner-scoped re-scoring and stale-snapshot retry are implemented (bc70307). Stage 4 closeout ran the recompute suite locally (6/6 passed) including new large owner-history coverage (25 searches x 20 jobs re-scored for the command owner only) and stale-snapshot-under-owner-lock retry semantics. Remaining gates: database integration behaviour under the real owner advisory lock with a large history (test:integration not run locally, no PostgreSQL), exact hosted CI acceptance, and owner acceptance. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes database integration under owner advisory lock + exact-head CI. Remaining: owner acceptance.]",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {

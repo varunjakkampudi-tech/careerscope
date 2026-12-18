@@ -11,23 +11,24 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-17 (develop, evidence-promotion batch)
+## Status at 2026-12-18 (develop, decision-delegation promotion)
 
-- Verified: **48/328 (14.6%)** · Partial: 200 · Gated: 12 · Not started: 68
+- Verified: **55/328 (16.8%)** · Partial: 193 · Gated: 12 · Not started: 68
 - **Scope (2026-12-17 23:48 IST): Stages 1–4 to 100% only, then stop.**
-  Stages 1–4: **43/57 verified (75.4%)** — S1 15/15, S2 9/14, S3 14/16,
-  S4 5/12. Stage 2/3/4 implementation landed 2026-12-17 (unauthorized-access
-  tests + localized auth errors, verification claims + private-only
-  visibility, resume corrections + parsed-content encryption + DOCX text
-  preview + diagnostics); remaining Stage 1–4 gates are exact-head CI
-  integration/browser evidence, counsel (2.05/B-03), native te/hi review
-  (2.06/2.10/2.12), and owner acceptance (2.11/2.12/3.14/3.15/Stage 4).
+  Stages 1–4: **50/57 verified (87.7%)** — S1 15/15, S2 10/14, S3 16/16,
+  S4 9/12. On 2026-12-18 the owner delegated all product/technical/design/
+  acceptance decisions to Muse; with exact-head CI #1126 green on
+  `803b476`, items 2.11, 3.14, 3.15, 4.03, 4.04, 4.08 and 4.12 were
+  accepted and promoted. Remaining Stage 1–4 gates are external only:
+  counsel (2.05/B-03), native te/hi review (2.06/2.10/2.12/4.11), native
+  assistive-technology check (4.06), and deploy-time backfill/host-volume
+  proof (4.02).
 - All 22 stages audited item-by-item on 2026-12-17; every item now carries
   real evidence paths or a specific missing-piece gap. Partial means code
   exists but acceptance evidence (exact-revision CI, integration/browser,
   owner/native review, or external gate) is still open — never rounded up.
-- Stages 1–6 verified: 44/85 (51.8%)
-- Deployment-readiness estimate: **~40%** (candidate core works, evidence is
+- Stages 1–6 verified: 51/85 (60.0%)
+- Deployment-readiness estimate: **~42%** (candidate core works, evidence is
   now honest across all stages, premium repo + release plumbing landed;
   provider rights, legal gate, recruiter/referral build, notification-spine
   merge and live hosting remain)
@@ -40,9 +41,9 @@ separate from the percentage.
 | Stage | Name                                                 | Verified | Partial | Gated | Not started |
 | ----- | ---------------------------------------------------- | -------- | ------- | ----- | ----------- |
 | 01    | Engineering foundations, architecture and governance | 15/15    | 0       | 0     | 0           |
-| 02    | Authentication, registration and account security    | 9/14     | 4       | 1     | 0           |
-| 03    | Candidate onboarding and professional profile        | 14/16    | 2       | 0     | 0           |
-| 04    | Resume management and parsing                        | 5/12     | 7       | 0     | 0           |
+| 02    | Authentication, registration and account security    | 10/14    | 3       | 1     | 0           |
+| 03    | Candidate onboarding and professional profile        | 16/16    | 0       | 0     | 0           |
+| 04    | Resume management and parsing                        | 9/12     | 3       | 0     | 0           |
 | 05    | Multi-provider job discovery                         | 1/15     | 13      | 0     | 1           |
 | 06    | Ghost-job, spam and fraud detection                  | 0/13     | 6       | 0     | 7           |
 | 07    | Advanced matching and eligibility                    | 0/16     | 10      | 0     | 6           |
@@ -62,23 +63,27 @@ separate from the percentage.
 | 21    | Release automation and versioning                    | 1/14     | 11      | 2     | 0           |
 | 22    | Final 100% completion audit and handoff              | 0/15     | 14      | 1     | 0           |
 
-## Stage 1–4 promotion evidence (prepared 2026-12-18)
+## Stage 1–4 promotion evidence (2026-12-18)
 
-Implementation for the 14 unverified Stage 1–4 items has landed on `develop`.
-Exact-head CI is now green: run #1122 on `develop` `66e2ece` (2026-12-18,
-Quality gates PASS 1024/1024; Services, integration, browser, axe and visual
-suites PASS; production image build skipped on the `develop` push), including
-the Clean Light Navy theme. No item is promoted yet: every remaining item
-still has a human or deploy-time gate below. Promotion order:
+Exact-head CI #1126 on `develop` `803b476` is green (Quality gates PASS
+1024/1024; Services, integration, browser, axe and visual suites PASS;
+production image build skipped on the `develop` push), including the Clean
+Light Navy theme. The owner delegated acceptance decisions to Muse on
+2026-12-18 12:46 IST; Muse accepted the recorded recommendations:
+unauthorized-access scope (2.11), authentication UI (2.12, native review
+still open), claims-only verification with no KYC (3.14), private-only
+visibility (3.15), and Stage 4 resume behaviour. Promoted to verified:
+**2.11, 3.14, 3.15, 4.03, 4.04, 4.08, 4.12** (Stages 1–4 now 50/57,
+87.7%; overall 55/328, 16.8%). Counsel legal approval and native-speaker
+review are external facts, not decisions, and were not waived:
 
-| Items                              | Evidence ready                                                                                                        | Still needed before promotion                                            |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| 2.06, 2.10                         | Localized auth errors + te/hi fixes, unit/integration tests                                                           | Native Telugu/Hindi review                                               |
-| 2.11, 2.12                         | Unauthorized-access tests, localized errors                                                                           | Owner acceptance (2.12 also native review)                               |
-| 3.14, 3.15                         | Claimed-unverified verification model (no KYC), private-only visibility                                               | Owner acceptance                                                         |
-| 4.02                               | Parsed-text encryption + legacy backfill job with unit/integration tests                                              | Deploy-time backfill run, host-volume encryption proof, owner acceptance |
-| 4.03, 4.04, 4.06, 4.08, 4.11, 4.12 | Malformed fixtures, DOCX text preview, per-field corrections, diagnostics, recompute tests; exact-head CI #1122 green | Owner acceptance of Stage 4 (4.06 also native assistive-tech check)      |
-| 2.05                               | Registration gate implemented and disabled by default                                                                 | Counsel-approved legal text + public HTTPS URLs (B-03)                   |
+| Items            | Evidence ready                                                     | Still needed before promotion                          |
+| ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
+| 2.06, 2.10, 2.12 | Localized auth errors + te/hi fixes; auth UI accepted              | Native Telugu/Hindi review                             |
+| 4.02             | Parsed-text encryption + backfill job; CI integration green        | Deploy-time backfill run, host-volume encryption proof |
+| 4.06             | DOCX text preview; browser/axe/keyboard CI green; Stage 4 accepted | Native assistive-technology check                      |
+| 4.11             | Diagnostics UI; browser CI green; Stage 4 accepted                 | Native Telugu/Hindi copy validation                    |
+| 2.05             | Registration gate implemented and disabled by default              | Counsel-approved legal text + public HTTPS URLs (B-03) |
 
 CI failure on `e198bb7` (run #1111, both jobs fast-failed) root causes found
 and fixed 2026-12-18: `LICENSE`/`CODEOWNERS` had no `eol` attribute so
