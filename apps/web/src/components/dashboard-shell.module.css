@@ -140,6 +140,14 @@
   height: 32px;
 }
 
+/* The global wordmark gradient starts at navy ink for light surfaces; on the
+   deep navy sidebar it must run light so "Career" stays readable. */
+.sidebar :global(.brand-logo-name) {
+  background: linear-gradient(100deg, #ffffff 0%, #8ab6ff 82%);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
 .brandRow > div {
   width: 100%;
   padding: 0 8px;

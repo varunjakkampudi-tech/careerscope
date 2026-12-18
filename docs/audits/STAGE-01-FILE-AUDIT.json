@@ -1444,7 +1444,7 @@
       "observations": "Dark shell maps --accent/--accent-hover/--good to AA values on dark surfaces (CI #1119 axe fix).",
       "evidence": "Diff reviewed 2026-12-18; contrast ratios computed (dark accent text 6.27:1+); local gates recorded in commit.",
       "reviewer": "Muse (CareerScope CI #1119 contrast fix)",
-      "sha256": "03175a5fef24efd7b0abaac49710b667116e2c1dbaeca91e6759f265e872774c",
+      "sha256": "45675d64a47fd89bdf32cfb8f55d5068e2cfb06196bf895ca4b0e7e78e4fd61a",
       "history": [
         {
           "observations": "Re-reviewed the complete current avatar style delta: avatar overflow is clipped and the image fills the existing avatar box with object-fit cover; existing theme and layout tokens are retained. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
