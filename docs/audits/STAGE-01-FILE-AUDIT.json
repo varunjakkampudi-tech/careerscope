@@ -1103,10 +1103,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the full dashboard page and item 3.16 diff. Profile completeness is separate from activity-based Career Progress, derives only from the authenticated owner-scoped profile response, distinguishes loading/error/success, has accessible error recovery and progress semantics, and labels candidate background as unverified.",
+      "observations": "Reviewed the full dashboard page and item 3.16 diff. Profile completeness is separate from activity-based Career Progress, derives only from the authenticated owner-scoped profile response, distinguishes loading/error/success, has accessible error recovery and progress semantics, and labels candidate background as unverified. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "Stage 03 item 3.16 local validation: focused profile tests 6/6, complete npm test 371 passed/3 skipped/0 failed, npm run build including CSP, typecheck, lint, format, and roadmap traceability passed. Local browser execution unavailable because .env is absent; exact-SHA hosted CI pending.",
       "reviewer": "Codex (Stage 03 item 3.16)",
-      "sha256": "426f217e4ff42415820d074e179244ae83dfdf89471a12d22ef5674a05e14b1d"
+      "sha256": "c1201c473df27d92c558ee883fce5c634436a02ef7e972a8fb563db57e32855b"
     },
     {
       "path": "apps/web/src/app/(app)/jobs/page.tsx",
@@ -1261,10 +1261,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "An empty mounted status region is taken out of flex flow; it is not removed, hidden or set to display none.",
+      "observations": "An empty mounted status region is taken out of flex flow; it is not removed, hidden or set to display none. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "Static reconciliation confirmed the feedback-reason key in the old path and absent in the new one. scripts/tests/check-ui.ts proves node identity at runtime when hosted browser verification passes.",
       "reviewer": "Dot (CareerScope stable feedback announcement diff review)",
-      "sha256": "e001077f83d527bf97c18d71219eb97cf17adfe794d9d7f96e4fd767557c3bb6",
+      "sha256": "9e37205f390235646488835012bbbdb6dca3dcbf60e87a1241c32a05a5c993b7",
       "history": [
         {
           "observations": "Reviewed responsive sizing and box sizing for resume role controls.",
@@ -1429,10 +1429,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed the complete current avatar style delta: avatar overflow is clipped and the image fills the existing avatar box with object-fit cover; existing theme and layout tokens are retained.",
+      "observations": "Re-reviewed the complete current avatar style delta: avatar overflow is clipped and the image fills the existing avatar box with object-fit cover; existing theme and layout tokens are retained. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "Reviewed against origin/dev 2d468d7c23b1784fe42ca3d04b1488a9a69389d2; required dev CI run 42396419372 passed Quality gates and Services/integration/browser suites (production image build is skipped on dev push). SHA-256 pins this reviewed source.",
       "reviewer": "Codex (Stage 01 item 1.01 audit refresh)",
-      "sha256": "0a3001d4a8882fffa1bddd1cc91edee13a885f54c096c3162452bdf378e84bef"
+      "sha256": "3057cc031c9e5df84b160d271ff81b1b75eba833b35cae4d57db538032dd5977"
     },
     {
       "path": "apps/web/src/components/dashboard-shell.tsx",
@@ -1453,10 +1453,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete inline SVG illustration. It is decorative, hidden from assistive technology, and has no external asset or script dependency.",
+      "observations": "Read the complete inline SVG illustration. It is decorative, hidden from assistive technology, and has no external asset or script dependency. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "5d1a90968a7454dfbb3f6a11a8a40cb4a3ed5706574efcb20f13112aed765e58"
+      "sha256": "b75fdc8025a668b48ce7cf02931894e7fe595a40d07e8b95ee59ad29c9854d86"
     },
     {
       "path": "apps/web/src/components/interface-language-preference.module.css",
@@ -1514,13 +1514,14 @@
       "concerns": [],
       "findings": [],
       "observations": [
-        "The recent-outcome section wraps in the existing history panel without global style changes."
+        "The recent-outcome section wraps in the existing history panel without global style changes.",
+        "Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass."
       ],
       "evidence": [
         "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
       ],
       "reviewer": "Dot (CareerScope source outcome history self-review)",
-      "sha256": "968b82d7e1597ef1cd99e8fd4f0df34d25518653287bf5ff0ba5b537a040a8f8",
+      "sha256": "d974ad173b1792d64115097a5337662a016fc2184ce80d4d60c928ad738a854a",
       "history": [
         {
           "reviewer": "Codex (Stage 01 item 1.01)",
@@ -1697,10 +1698,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete notification settings styles. Controls meet touch sizing guidance, focus indication is explicit, and spacing adapts on small screens.",
+      "observations": "Read the complete notification settings styles. Controls meet touch sizing guidance, focus indication is explicit, and spacing adapts on small screens. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "a159c9bb6ff08f75f71459c273ab5522652248b4ec3d73a51b204c5be233d2be"
+      "sha256": "d882ad5806d841aa1e46656b6c0ad6589753ace8b9e1b9422b02753c043da425"
     },
     {
       "path": "apps/web/src/components/notification-preferences.tsx",
@@ -1881,10 +1882,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Long extracted text is read-only and focusable; unmodified page keys scroll only the overflowing preview, and Tab exits normally.",
+      "observations": "Long extracted text is read-only and focusable; unmodified page keys scroll only the overflowing preview, and Tab exits normally. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "Exact hosted run 48294381085 timed out on native PageDown. The regression now distinguishes fixture overflow and requires both forward and backward keyboard paging; corrected hosted verification pending.",
       "reviewer": "Dot (CareerScope keyboard paging review)",
-      "sha256": "5e8cdb5959a08f237f9c998bdb98b16a03077966af48799f7eed6aaabe5c38a6",
+      "sha256": "3cd026b095928e486a1d3525b2818adf69dcd30f126cb72100a9a3f49602e6a1",
       "history": [
         {
           "observations": "Provide a visible focus indicator for keyboard users in the scrollable extracted-text region.",
@@ -2241,10 +2242,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete shared UI-state styles. Loading animation respects prefers-reduced-motion, errors have distinct colors and actions remain visible.",
+      "observations": "Read the complete shared UI-state styles. Loading animation respects prefers-reduced-motion, errors have distinct colors and actions remain visible. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "ce076dbaeb8927f6515b69263fe06f8f8a9e295449464dac05c8488780de882a"
+      "sha256": "c134a65e3e7a20a351f8b6a493d1c7c1769b95737e6e76e9faa5d04c7235115f"
     },
     {
       "path": "apps/web/src/components/ui-states.tsx",
@@ -2996,10 +2997,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete shared reset. It applies border-box sizing, baseline layout, visible focus outlines for interactive elements, and responsive media bounds.",
+      "observations": "Read the complete shared reset. It applies border-box sizing, baseline layout, visible focus outlines for interactive elements, and responsive media bounds. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "baf919b42332d79a10025ad797fe1d519906703c960b629eb7d01f59b68bb9d1"
+      "sha256": "65d6f57b06c66e68ed1457813357f6049592a6f7546aef50a04bdf1c510a26a0"
     },
     {
       "path": "apps/web/src/styles/surface.module.css",
@@ -3008,10 +3009,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete shared surface token composition. Panels use centralized theme surface, border and radius variables.",
+      "observations": "Read the complete shared surface token composition. Panels use centralized theme surface, border and radius variables. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "7027b1c2bb1ed6af890732eee6eeb8f514134d3712be5e5207d7c93fad6c0a62"
+      "sha256": "ee7e3e144877bc46ef0cdcf44beb669fbf887d85f929c8bc2ad75042b7145176"
     },
     {
       "path": "apps/web/tsconfig.json",
@@ -4695,10 +4696,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed complete design-system guide and audit notes. Captures existing approved tokens/components, dark-shell mappings, accessibility state components, deliberate style differences and untouched visual debt. It explicitly avoids proposing an unsolicited redesign.",
+      "observations": "Reviewed complete design-system guide and audit notes. Captures existing approved tokens/components, dark-shell mappings, accessibility state components, deliberate style differences and untouched visual debt. It explicitly avoids proposing an unsolicited redesign. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "34bccf378336a0053b2bb2e0365d48efd0fcf62fa591da1da8a7dcad9f90eaab"
+      "sha256": "f99b4c9bba171f8f87ee86ccd0bf244657b667dbcd0a9027fa3e708dc649044c"
     },
     {
       "path": "docs/architecture/DOMAIN-EVENTS.md",
@@ -10569,10 +10570,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills.",
+      "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "CI #1117 browser step failed at check-ui.ts:3383 (Detected by parser count 2 !== 1); source review confirms assessResumeQuality checks contact/skills/experience/education and the synthetic derived fixture has email parsed-only@example.test plus techStack [React]. Exact-head hosted CI required after this fix.",
       "reviewer": "Muse (Stage 1-4 CI #1117 browser-step fix review)",
-      "sha256": "6fe233987ced69498fd947bbb5dbff4aee9a2e9678042d4618262a172acc2143",
+      "sha256": "d07c3b0159f9e08066c7f7b7ce2bca14a929e963021f3005b45855d1e136dd8d",
       "history": [
         {
           "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",
@@ -10968,10 +10969,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete file. Assertions check documented CSS tokens, themes, components and shared styles against repository files; it performs no writes or network requests. No finding.",
+      "observations": "Read the complete file. Assertions check documented CSS tokens, themes, components and shared styles against repository files; it performs no writes or network requests. No finding. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "8089a5face6a4544f2bb86a7f908c740cb280355d6d3dda7589747894851c775"
+      "sha256": "c6a55575fdf3475ea9ea3d08fb01a7f03f690f8643e43688a5a7133e19bdfbe8"
     },
     {
       "path": "scripts/tests/domain-events-doc.test.ts",

@@ -32,7 +32,7 @@
   height: 20px;
   margin-top: 2px;
   flex: 0 0 auto;
-  accent-color: var(--dash-accent, #4055d6);
+  accent-color: var(--dash-accent, #0b5ce6);
 }
 
 .checkItem input:focus-visible {

@@ -1,8 +1,12 @@
 # Design system
 
-The web app keeps the look approved from the owner-supplied design images: a dark sidebar, a light
-topbar, stat cards and tabbed lists. This document records the tokens and shared pieces that exist
-today so new screens reuse them. It does not propose a redesign.
+The web app uses the confirmed **Clean Light Navy** theme ("Muse 5"): the brightest, airiest
+treatment — a near-white canvas, white cards with hairline borders and generous whitespace, deep
+navy-slate ink, one clear blue accent, and the deep navy sidebar as the only dark element in light
+theme. The active sidebar item is solid blue with white text, stat and job cards carry the concept's
+soft radius and subtle shadow, and the dashboard hero is a white card with a subtle blue mountain
+strip on the right. This document records the tokens and shared pieces that exist today so new
+screens reuse them.
 
 Source files, all under `apps/web/src`:
 
@@ -20,38 +24,47 @@ Tokens are CSS custom properties. Use a token instead of a literal colour or spa
 Defined on `.shell` in `dashboard-shell.module.css`, which wraps every signed-in route. The dark
 values apply under `.shell[data-theme='dark']`. These are the primary tokens for new work.
 
-| Group           | Tokens                                                                                                                     |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Surfaces        | `--dash-canvas`, `--dash-surface`, `--dash-surface-subtle`                                                                 |
-| Text            | `--dash-ink`, `--dash-muted`, `--dash-link`, `--dash-on-accent`                                                            |
-| Lines and focus | `--dash-border`, `--dash-control-border`, `--dash-focus`                                                                   |
-| Accent          | `--dash-accent`, `--dash-accent-hover`                                                                                     |
-| Sidebar         | `--dash-sidebar`, `--dash-sidebar-ink`, `--dash-sidebar-muted`, `--dash-sidebar-active`                                    |
-| Shape           | `--dash-card-radius` (14px)                                                                                                |
-| Spacing         | `--dash-space-1` 4px, `-2` 8px, `-3` 12px, `-4` 16px, `-5` 20px, `-6` 24px, `-8` 32px, `-10` 40px, `-12` 48px              |
-| Lead status     | `--dash-status-<status>-bg` and `-fg` for `saved`, `applied`, `interviewing`, `offer`, `rejected`, `archived`, `withdrawn` |
+| Group           | Tokens                                                                                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surfaces        | `--dash-canvas` (`#f8fafd`), `--dash-surface` (`#ffffff`), `--dash-surface-subtle` (`#f2f6fc`)                                                      |
+| Text            | `--dash-ink` (`#0a1f44`), `--dash-muted` (`#4d607c`), `--dash-link` (`#0b5ce6`), `--dash-on-accent` (`#ffffff`)                                     |
+| Lines and focus | `--dash-border` (`#e3eaf4`), `--dash-control-border` (`#7186a3`), `--dash-focus` (`#0b5ce6`)                                                        |
+| Accent          | `--dash-accent` (`#0b5ce6`), `--dash-accent-hover` (`#0952c9`), `--dash-accent-tint` (`#e8f1fe`), `--dash-accent-tint-border` (`#c3d9fb`)           |
+| Sidebar         | `--dash-sidebar` (`#061a3d`), `--dash-sidebar-ink` (`#e8eef9`), `--dash-sidebar-muted` (`#a9bcda`), `--dash-sidebar-active` (`#0b5ce6`, solid blue) |
+| Shape           | `--dash-card-radius` (16px)                                                                                                                         |
+| Spacing         | `--dash-space-1` 4px, `-2` 8px, `-3` 12px, `-4` 16px, `-5` 20px, `-6` 24px, `-8` 32px, `-10` 40px, `-12` 48px                                       |
+| Lead status     | `--dash-status-<status>-bg` and `-fg` for `saved`, `applied`, `interviewing`, `offer`, `rejected`, `archived`, `withdrawn`                          |
 
 ### Base and semantic tokens (`:root` in `globals.css`)
 
-| Token              | Light value                       | Dark value                                 | Use                                                                |
-| ------------------ | --------------------------------- | ------------------------------------------ | ------------------------------------------------------------------ |
-| `--canvas`         | `#f6f7f9`                         | follows `--dash-canvas` in the dark shell  | Page background (older screens)                                    |
-| `--surface`        | `#fff`                            | follows `--dash-surface` in the dark shell | Card background (older screens)                                    |
-| `--ink`            | `#111725`                         | follows `--dash-ink` in the dark shell     | Body text (older screens)                                          |
-| `--muted`          | `#4a5364`                         | follows `--dash-muted` in the dark shell   | Secondary text (older screens)                                     |
-| `--border`         | `#e2e5ec`                         | follows `--dash-border` in the dark shell  | Hairlines (older screens)                                          |
-| `--accent`         | `#4055d6`                         | same                                       | Accent (older screens)                                             |
-| `--good`           | `#157539`                         | same                                       | Success text and borders                                           |
-| `--danger-text`    | `#b3261e`                         | `#f6b3bf`                                  | Error text and icons                                               |
-| `--danger-solid`   | `#b42318`                         | same                                       | Solid destructive fills such as the unread badge                   |
-| `--on-solid`       | `#fff`                            | same                                       | Text on a solid accent, danger or dark fill                        |
-| `--shadow-card`    | `0 2px 8px rgba(13, 18, 36, .04)` | `none`                                     | Resting card elevation                                             |
-| `--shadow-popover` | `0 12px 32px rgb(16 19 35 / 18%)` | same                                       | Floating panels                                                    |
-| `--font-sans`      | Inter, set by `next/font`         | same                                       | Body font; defined by `app/layout.tsx`, read in `styles/reset.css` |
+| Token                  | Light value                                                   | Dark value                                        | Use                                                                |
+| ---------------------- | ------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
+| `--canvas`             | `#f8fafd`                                                     | follows `--dash-canvas` in the dark shell         | Page background (older screens)                                    |
+| `--surface`            | `#fff`                                                        | follows `--dash-surface` in the dark shell        | Card background (older screens)                                    |
+| `--surface-subtle`     | `#f2f6fc`                                                     | follows `--dash-surface-subtle` in the dark shell | Subtle fills (AI note, chips, counts)                              |
+| `--ink`                | `#0a1f44`                                                     | follows `--dash-ink` in the dark shell            | Body text (older screens)                                          |
+| `--muted`              | `#4d607c`                                                     | follows `--dash-muted` in the dark shell          | Secondary text (older screens)                                     |
+| `--border`             | `#e3eaf4`                                                     | follows `--dash-border` in the dark shell         | Hairlines (older screens)                                          |
+| `--accent`             | `#0b5ce6`                                                     | same                                              | Accent (older screens); 5.69:1 on white and white on it            |
+| `--accent-hover`       | `#0952c9`                                                     | same                                              | Accent hover fill                                                  |
+| `--accent-tint`        | `#e8f1fe`                                                     | follows `--dash-surface-subtle` in the dark shell | Selected-item and chip backgrounds                                 |
+| `--accent-tint-border` | `#c3d9fb`                                                     | follows `--dash-border` in the dark shell         | Border on accent-tint fills                                        |
+| `--good`               | `#157539`                                                     | same                                              | Success text and borders                                           |
+| `--danger-text`        | `#b3261e`                                                     | `#f6b3bf`                                         | Error text and icons                                               |
+| `--danger-solid`       | `#b42318`                                                     | same                                              | Solid destructive fills such as the unread badge                   |
+| `--on-solid`           | `#fff`                                                        | same                                              | Text on a solid accent, danger or dark fill                        |
+| `--shadow-card`        | `0 1px 2px rgb(10 31 68 / 4%), 0 8px 24px rgb(10 31 68 / 4%)` | `none`                                            | Resting card elevation                                             |
+| `--shadow-popover`     | `0 12px 32px rgb(10 31 68 / 16%)`                             | `0 12px 32px rgb(0 0 0 / 45%)`                    | Floating panels                                                    |
+| `--font-sans`          | Inter, set by `next/font`                                     | same                                              | Body font; defined by `app/layout.tsx`, read in `styles/reset.css` |
 
 The older screens (`globals.css`) use `--canvas`, `--surface`, `--ink`, `--muted` and `--border`.
-Inside the dark shell these are mapped to the `--dash-*` values, because they have no dark values of
-their own. Prefer the `--dash-*` tokens in new CSS modules.
+Inside the dark shell these (and `--surface-subtle`, `--accent-tint`, `--accent-tint-border`) are
+mapped to the `--dash-*` values, because they have no dark values of their own. Prefer the
+`--dash-*` tokens in new CSS modules.
+
+Dark theme stays navy-tinted rather than grey: canvas `#061226`, surface `#0a1e42`, ink `#e8eef9`,
+muted `#a9bcda`, border `#1d335c`, link and focus `#8ab6ff`, sidebar `#04122c` with the same solid
+blue active item.
 
 ## Shared components
 
@@ -86,7 +99,16 @@ Rules for new screens:
 
 ## Audit result
 
-What the audit of `apps/web/src` found and what was changed in this pass.
+Clean Light Navy pass: every token above moved to the confirmed theme values in one token-first
+change (`globals.css` `:root`, `.shell` in `dashboard-shell.module.css`, and the hardcoded indigo
+fallbacks in the CSS modules), the sidebar active item became solid blue with white text, card
+radius went to 16px with the subtle navy shadow, content padding and max-width opened up, and the
+dashboard hero became a white card with the blue mountain strip from `hero-illustration.tsx`.
+`--surface-subtle` is now a defined token instead of a fallback-only reference. No copy, data or
+behaviour changed. The sign-in visual baselines change deliberately with the new tokens and must be
+regenerated with `VISUAL_UPDATE=1` on the CI Linux image before the visual test passes again.
+
+What the earlier audit of `apps/web/src` found and what was changed in that pass.
 
 Changed, behaviour preserving unless noted:
 
@@ -120,11 +142,9 @@ Found and left as is, with the reason:
 - Status pills: `.statusBadge` (lead status, tokenised), `.status` in the interview organizer and the
   `.status`, `.count` and chip rules in `globals.css`. They look different by design today.
 - Literal colours in `globals.css` for the match and run status text (`#a62424`, `#8a4b00`, `#9c2b22`,
-  `#914309`), the stat icon tones and the hero gradient in `dashboard-shell.module.css`, and the SVG
-  colours in `hero-illustration.tsx`. Each is used once and has no dark counterpart yet; they become
-  tokens when a second use or a dark value appears.
-- `var(--surface-subtle, rgba(...))` in `globals.css` references a token that is not defined, so the
-  fallback always applies. Left because changing it changes the AI note background.
+  `#914309`), the non-blue stat icon tones and the hero gradient stops in
+  `dashboard-shell.module.css`, and the SVG colours in `hero-illustration.tsx`. Each is used once;
+  they become tokens when a second use appears.
 - A `color="#157539"` prop on a Lucide icon in the dashboard page. It is an SVG presentation
   attribute; replacing it with a token needs a class and was left.
 - `--dash-space-8`, `-10` and `-12` are defined but no CSS reads them yet. They stay as the top of the

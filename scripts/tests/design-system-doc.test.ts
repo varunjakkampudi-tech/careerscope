@@ -27,11 +27,11 @@ const defined = new Set(
 
 /**
  * Read by CSS but not declared in a stylesheet, each with the reason it is accepted:
- * `--font-sans` is declared by next/font in app/layout.tsx; `--surface-subtle` is only ever read
- * with a fallback, which the "Found and left as is" section of the document records.
+ * `--font-sans` is declared by next/font in app/layout.tsx.
  */
 const declaredElsewhere = new Set(['--font-sans']);
-const fallbackOnly = new Set(['--surface-subtle']);
+/** Tokens read only with a fallback because nothing declares them. Currently none. */
+const fallbackOnly = new Set<string>();
 /** Named in the document only to record a defect that was fixed. */
 const historical = new Set(['--dash-primary', '--text']);
 

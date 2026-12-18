@@ -1,31 +1,35 @@
 /*
- * Visual language extracted from the four owner-supplied design images
- * (design/) — dark sidebar, light topbar, stat-card row, tabbed
- * lists. Scoped entirely to this module so it cannot affect any other
- * page's styling or existing visual-regression baselines (CS-13's shared
- * treatment is a separate, not-yet-built concern).
+ * Clean Light Navy (confirmed theme, "Muse 5"): the brightest, airiest
+ * treatment — near-white canvas, white cards with hairline borders and
+ * generous whitespace, one clear blue accent, and the deep navy sidebar as
+ * the only dark element. Stat cards, job cards with match badges and the
+ * subtle mountain hero strip follow the selected concept. Tokens mirror
+ * :root in globals.css; keep both and docs/architecture/DESIGN-SYSTEM.md
+ * in step.
  */
 
 .shell {
-  --dash-canvas: #eef1f7;
+  --dash-canvas: #f8fafd;
   --dash-surface: #ffffff;
-  --dash-ink: #101323;
-  --dash-muted: #5b6373;
-  --dash-border: #e1e5ee;
-  --dash-accent: #4055d6;
-  --dash-sidebar: #0d1224;
-  --dash-sidebar-ink: #e7eaf5;
-  --dash-sidebar-muted: #8891ad;
-  --dash-sidebar-active: #1c2340;
+  --dash-ink: #0a1f44;
+  --dash-muted: #4d607c;
+  --dash-border: #e3eaf4;
+  --dash-accent: #0b5ce6;
+  --dash-accent-tint: #e8f1fe;
+  --dash-accent-tint-border: #c3d9fb;
+  --dash-sidebar: #061a3d;
+  --dash-sidebar-ink: #e8eef9;
+  --dash-sidebar-muted: #a9bcda;
+  --dash-sidebar-active: #0b5ce6;
   /* Application Details design spec (Visual Designer, 2026-09-23) — extends
      rather than replaces the tokens above. */
-  --dash-accent-hover: #3447bd;
+  --dash-accent-hover: #0952c9;
   --dash-on-accent: #ffffff;
-  --dash-link: #4055d6;
-  --dash-surface-subtle: #f5f7fc;
-  --dash-control-border: #7c879f;
-  --dash-focus: #4055d6;
-  --dash-card-radius: 14px;
+  --dash-link: #0b5ce6;
+  --dash-surface-subtle: #f2f6fc;
+  --dash-control-border: #7186a3;
+  --dash-focus: #0b5ce6;
+  --dash-card-radius: 16px;
   --dash-space-1: 4px;
   --dash-space-2: 8px;
   --dash-space-3: 12px;
@@ -35,20 +39,20 @@
   --dash-space-8: 32px;
   --dash-space-10: 40px;
   --dash-space-12: 48px;
-  --dash-status-saved-bg: #f1f5f9;
-  --dash-status-saved-fg: #475569;
-  --dash-status-applied-bg: #eaf0ff;
-  --dash-status-applied-fg: #3047b5;
+  --dash-status-saved-bg: #eef3f9;
+  --dash-status-saved-fg: #41597a;
+  --dash-status-applied-bg: #e8f1fe;
+  --dash-status-applied-fg: #0a4fc4;
   --dash-status-interviewing-bg: #f3edff;
   --dash-status-interviewing-fg: #6b38a6;
   --dash-status-offer-bg: #e7f5ee;
   --dash-status-offer-fg: #146440;
   --dash-status-rejected-bg: #fdeced;
   --dash-status-rejected-fg: #a3293c;
-  --dash-status-archived-bg: #eef0f4;
-  --dash-status-archived-fg: #555f70;
-  --dash-status-withdrawn-bg: #eef0f4;
-  --dash-status-withdrawn-fg: #555f70;
+  --dash-status-archived-bg: #edf1f7;
+  --dash-status-archived-fg: #4d607c;
+  --dash-status-withdrawn-bg: #edf1f7;
+  --dash-status-withdrawn-fg: #4d607c;
   display: grid;
   grid-template-columns: 240px 1fr;
   min-height: 100vh;
@@ -62,38 +66,44 @@
      is not a white card with light text. Light theme is unchanged. */
   --canvas: var(--dash-canvas);
   --surface: var(--dash-surface);
+  --surface-subtle: var(--dash-surface-subtle);
   --ink: var(--dash-ink);
   --muted: var(--dash-muted);
   --border: var(--dash-border);
-  --dash-canvas: #0b0e19;
-  --dash-surface: #141a2e;
-  --dash-ink: #e7eaf5;
-  --dash-muted: #98a2bd;
-  --dash-border: #232b45;
-  --dash-link: #a5b4fc;
-  --dash-surface-subtle: #1b233b;
-  --dash-control-border: #687693;
-  --dash-focus: #a5b4fc;
-  --dash-status-saved-bg: #233047;
-  --dash-status-saved-fg: #cbd5e1;
-  --dash-status-applied-bg: #202e55;
-  --dash-status-applied-fg: #b7c6ff;
+  --accent-tint: var(--dash-surface-subtle);
+  --accent-tint-border: var(--dash-border);
+  --dash-canvas: #061226;
+  --dash-surface: #0a1e42;
+  --dash-ink: #e8eef9;
+  --dash-muted: #a9bcda;
+  --dash-border: #1d335c;
+  --dash-accent-tint: #12315f;
+  --dash-accent-tint-border: #274a7d;
+  --dash-sidebar: #04122c;
+  --dash-link: #8ab6ff;
+  --dash-surface-subtle: #10264e;
+  --dash-control-border: #5f7aa6;
+  --dash-focus: #8ab6ff;
+  --dash-status-saved-bg: #16294d;
+  --dash-status-saved-fg: #c9d8ef;
+  --dash-status-applied-bg: #12315f;
+  --dash-status-applied-fg: #bcd6ff;
   --dash-status-interviewing-bg: #34234f;
   --dash-status-interviewing-fg: #d8baff;
   --dash-status-offer-bg: #183c30;
   --dash-status-offer-fg: #96e0b7;
   --dash-status-rejected-bg: #482631;
   --dash-status-rejected-fg: #f6b3bf;
-  --dash-status-archived-bg: #292e3d;
-  --dash-status-archived-fg: #b9c1d0;
-  --dash-status-withdrawn-bg: #292e3d;
-  --dash-status-withdrawn-fg: #b9c1d0;
+  --dash-status-archived-bg: #182a4a;
+  --dash-status-archived-fg: #b9c9e2;
+  --dash-status-withdrawn-bg: #182a4a;
+  --dash-status-withdrawn-fg: #b9c9e2;
 }
 
 .sidebar {
   background: var(--dash-sidebar);
   color: var(--dash-sidebar-ink);
-  padding: 20px 14px;
+  padding: 22px 16px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -156,12 +166,15 @@
 }
 
 .navItem {
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
+  padding: 10px 12px;
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: 10px;
   color: var(--dash-sidebar-ink);
   font-size: 14px;
   text-decoration: none;
@@ -173,12 +186,23 @@
 }
 
 .navItem:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.07);
 }
 
+.navItem:focus-visible {
+  outline: 2px solid #8ab6ff;
+  outline-offset: 2px;
+}
+
+/* Solid blue active item with white text, as in the selected concept. */
 .navItem[aria-current='page'] {
   background: var(--dash-sidebar-active);
+  color: var(--on-solid);
   font-weight: 600;
+}
+
+.navItem[aria-current='page']:hover {
+  background: var(--dash-accent-hover);
 }
 
 .navItemDisabled {
@@ -317,7 +341,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 24px;
+  padding: 14px 32px;
   background: var(--dash-surface);
   border-bottom: 1px solid var(--dash-border);
 }
@@ -336,6 +360,11 @@
   text-decoration: none;
   font-size: 13px;
   overflow: hidden;
+}
+
+.topbarSearch:hover {
+  border-color: var(--dash-accent-tint-border);
+  text-decoration: none;
 }
 
 .topbarSearch span {
@@ -361,6 +390,11 @@
   background: var(--dash-surface);
   color: var(--dash-ink);
   cursor: pointer;
+}
+
+.iconButton:hover {
+  background: var(--dash-surface-subtle);
+  border-color: var(--dash-accent-tint-border);
 }
 
 .iconButton:focus-visible,
@@ -471,11 +505,13 @@
 }
 
 .content {
-  padding: 24px;
+  width: 100%;
+  padding: 32px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  max-width: 1280px;
+  gap: 24px;
+  max-width: 1320px;
+  margin-inline: auto;
 }
 
 .masterGrid {
@@ -509,13 +545,19 @@
 .hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--dash-accent) 0%, #2c3ea8 100%);
-  color: #fff;
-  border-radius: 14px;
-  padding: 26px 28px;
+  background: linear-gradient(100deg, var(--dash-surface) 0%, #f2f7fe 52%, #dcecfd 100%);
+  color: var(--dash-ink);
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  padding: 30px 32px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.shell[data-theme='dark'] .hero {
+  background: linear-gradient(100deg, var(--dash-surface) 0%, #0d2650 58%, #123a75 100%);
 }
 
 .heroIllustration {
@@ -535,29 +577,37 @@
 .heroEyebrow {
   position: relative;
   font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.85;
+  color: var(--dash-link);
 }
 
 .hero h1 {
   position: relative;
   margin: 2px 0 0;
-  font-size: 26px;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  max-width: 22ch;
 }
 
 .heroSubtext {
   position: relative;
-  opacity: 0.9;
-  font-size: 13px;
+  color: var(--dash-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 52ch;
   margin: 4px 0 2px;
 }
 
 .heroSubtextSecondary {
   position: relative;
-  opacity: 0.9;
+  color: var(--dash-muted);
   font-size: 12px;
-  margin: 0 0 12px;
+  line-height: 1.55;
+  max-width: 52ch;
+  margin: 0 0 14px;
 }
 
 .heroActions {
@@ -579,14 +629,24 @@
 }
 
 .heroActions a[data-primary] {
-  background: #fff;
-  color: var(--dash-accent);
+  background: var(--dash-accent);
+  color: var(--on-solid);
+  border: 1px solid var(--dash-accent);
+}
+
+.heroActions a[data-primary]:hover {
+  background: var(--dash-accent-hover);
+  border-color: var(--dash-accent-hover);
 }
 
 .heroActions a[data-secondary] {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  border: 1px solid var(--dash-border);
+}
+
+.heroActions a[data-secondary]:hover {
+  border-color: var(--dash-accent-tint-border);
 }
 
 .progressBarTrack {
@@ -630,8 +690,9 @@
 .aiPanel {
   background: var(--dash-surface);
   border: 1px solid var(--dash-border);
-  border-radius: 12px;
-  padding: 16px 18px;
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  padding: 18px 20px;
 }
 
 .aiPanelHeader {
@@ -658,12 +719,24 @@
 }
 
 .jobCard {
+  background: var(--dash-surface);
   border: 1px solid var(--dash-border);
-  border-radius: 10px;
-  padding: 12px 14px;
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.jobCard {
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.jobCard:hover {
+  border-color: var(--dash-accent-tint-border);
 }
 
 .jobCardHeader {
@@ -728,9 +801,10 @@
 .matchBadge {
   flex: none;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--good);
-  border: 1px solid var(--good);
+  background: color-mix(in srgb, var(--good) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--good) 45%, transparent);
   border-radius: 999px;
   padding: 1px 8px;
   white-space: nowrap;
@@ -744,10 +818,12 @@
 
 .tagRow span {
   font-size: 11px;
-  border: 1px solid var(--dash-border);
-  border-radius: 6px;
-  padding: 2px 6px;
-  color: var(--dash-muted);
+  font-weight: 550;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 3px 9px;
+  background: var(--dash-accent-tint);
+  color: var(--dash-ink);
 }
 
 .activityList {
@@ -767,8 +843,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #e6ecff;
-  color: #3452e0;
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
 }
 
 .activityList li {
@@ -813,8 +889,9 @@
   gap: 12px;
   background: var(--dash-surface);
   border: 1px solid var(--dash-border);
-  border-radius: 12px;
-  padding: 12px 18px;
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  padding: 14px 20px;
   font-size: 13px;
 }
 
@@ -840,17 +917,18 @@
 .statCard {
   background: var(--dash-surface);
   border: 1px solid var(--dash-border);
-  border-radius: 12px;
-  padding: 14px 16px;
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
 .statIcon {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -858,8 +936,8 @@
 }
 
 .statIcon[data-tone='blue'] {
-  background: #e6ecff;
-  color: #3452e0;
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
 }
 .statIcon[data-tone='purple'] {
   background: #f1e9ff;
@@ -875,8 +953,11 @@
 }
 
 .statValue {
-  font-size: 22px;
+  font-size: 26px;
+  line-height: 1.1;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .statLabel {
@@ -892,13 +973,16 @@
 .panel {
   background: var(--dash-surface);
   border: 1px solid var(--dash-border);
-  border-radius: 12px;
-  padding: 18px 20px;
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  padding: 22px 24px;
 }
 
 .panel h2 {
-  font-size: 15px;
-  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin: 0 0 14px;
 }
 
 .panelHeaderRow {
@@ -943,6 +1027,12 @@
   text-decoration: none;
   color: var(--dash-ink);
   font-size: 13px;
+}
+
+.quickActions a:hover {
+  background: var(--dash-surface-subtle);
+  border-color: var(--dash-accent-tint-border);
+  text-decoration: none;
 }
 
 .quickActions a .statIcon {
@@ -1085,6 +1175,11 @@
   color: var(--dash-ink);
 }
 
+.mobileNavItem:hover {
+  border-color: var(--dash-accent-tint-border);
+  text-decoration: none;
+}
+
 .mobileNavItem[aria-current='page'] {
   background: var(--dash-accent);
   border-color: var(--dash-accent);
@@ -1099,6 +1194,16 @@
 @media (max-width: 768px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .topbar {
+    padding: 12px 16px;
+  }
+  .content {
+    padding: 20px 16px 28px;
+    gap: 18px;
+  }
+  .hero {
+    padding: 22px 20px;
   }
   .sidebar {
     display: none;

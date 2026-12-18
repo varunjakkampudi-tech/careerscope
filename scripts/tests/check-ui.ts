@@ -6430,11 +6430,11 @@ try {
       await settled('deep link checks');
       await page.goto(`${origin}/dashboard`);
       await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
-      // Dashboard "Recent Discovery" names the run it renders (F-3's other
+      // Dashboard "Recent searches" names the run it renders (F-3's other
       // half): each entry must link to its own run id, and following the
       // oldest one must open that run rather than the newest.
       //
-      // The greeting heading is static, but Recent Discovery renders from an
+      // The greeting heading is static, but Recent searches renders from an
       // async query, so reading hrefs straight after the heading can sample a
       // section that has not rendered its links yet — observed intermittently
       // on WebKit as `got ()`, an empty collection. Wait for the section's own
@@ -6444,7 +6444,7 @@ try {
       // section that renders no links at all times out loudly, which is itself
       // a genuine failure rather than a silent pass.
       const discoverySection = page
-        .locator('section', { has: page.getByRole('heading', { name: 'Recent Discovery' }) })
+        .locator('section', { has: page.getByRole('heading', { name: 'Recent searches' }) })
         .last();
       await discoverySection.locator('a').first().waitFor();
       const discoveryHrefs = await discoverySection
@@ -6452,12 +6452,12 @@ try {
         .evaluateAll((elements) => elements.map((element) => element.getAttribute('href')));
       assert.ok(
         discoveryHrefs.includes(`/jobs?run=${fourId}`),
-        `${engine} Recent Discovery does not link runs by id (got ${discoveryHrefs.join(', ')})`,
+        `${engine} Recent searches does not link runs by id (got ${discoveryHrefs.join(', ')})`,
       );
       assert.equal(
         discoveryHrefs.filter((href) => href === '/jobs').length,
         0,
-        `${engine} Recent Discovery still has an unqualified /jobs link`,
+        `${engine} Recent searches still has an unqualified /jobs link`,
       );
       // ---------------------------------------------------------------
       // CS-13: the shared loading/empty/error treatment, exercised at the
@@ -6584,7 +6584,7 @@ try {
         assert.equal(
           await discoveryError.getByRole('button', { name: 'Retry' }).count(),
           1,
-          `${engine} ${width}px: the Recent Discovery error offers no next action`,
+          `${engine} ${width}px: the Recent searches error offers no next action`,
         );
         assert.equal(
           await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),

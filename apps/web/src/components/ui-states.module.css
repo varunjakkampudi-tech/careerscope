@@ -4,14 +4,14 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 32px 16px;
+  padding: 40px 20px;
   text-align: center;
-  color: var(--dash-muted, #6b7280);
+  color: var(--dash-muted, #4d607c);
 }
 
 .loadingIcon {
   animation: spin 0.9s linear infinite;
-  color: var(--dash-accent, #4055d6);
+  color: var(--dash-accent, #0b5ce6);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -41,7 +41,8 @@
 .title {
   margin: 0;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   color: inherit;
 }
 
@@ -64,8 +65,9 @@
   border: 1px solid currentColor;
   background: transparent;
   color: inherit;
-  border-radius: 6px;
-  padding: 5px 12px;
+  border-radius: 8px;
+  min-height: 36px;
+  padding: 6px 14px;
   cursor: pointer;
   font-size: 13px;
 }
@@ -74,16 +76,26 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border-radius: 6px;
-  padding: 5px 12px;
+  border-radius: 8px;
+  min-height: 36px;
+  padding: 6px 14px;
   font-size: 13px;
   font-weight: 600;
-  background: var(--dash-accent, #4055d6);
+  background: var(--dash-accent, #0b5ce6);
   color: var(--on-solid);
   text-decoration: none;
 }
 
 .emptyIcon {
-  color: var(--dash-muted, #9ca3af);
+  color: var(--dash-muted, #4d607c);
   opacity: 0.7;
+}
+
+.retryButton:hover {
+  background: var(--dash-surface-subtle, #f2f6fc);
+}
+
+.actionLink:hover {
+  background: var(--dash-accent-hover, #0952c9);
+  text-decoration: none;
 }

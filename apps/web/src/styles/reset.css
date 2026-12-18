@@ -37,7 +37,7 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 summary:focus-visible {
-  outline: 3px solid var(--dash-focus, #4055d6);
+  outline: 3px solid var(--dash-focus, #0b5ce6);
   outline-offset: 3px;
 }
 

@@ -266,18 +266,21 @@ function DashboardContent() {
             <div className={styles.heroIllustration}>
               <HeroIllustration />
             </div>
-            <span className={styles.heroEyebrow}>Your career. A brighter tomorrow.</span>
+            <span className={styles.heroEyebrow}>Your private workspace</span>
             <h1>{greeting()}</h1>
-            <p className={styles.heroSubtext}>Opportunities don&apos;t happen. You find them.</p>
+            <p className={styles.heroSubtext}>
+              Find roles that fit, save the ones worth your time, and track every application
+              yourself.
+            </p>
             <p className={styles.heroSubtextSecondary}>
-              Search smarter. Apply faster. Build the career you deserve.
+              Nothing is sent or shared on your behalf — you decide what to apply to, and when.
             </p>
             <div className={styles.heroActions}>
               <Link href="/jobs" prefetch={false} data-primary="">
-                <Search size={15} aria-hidden="true" /> Find Jobs
+                <Search size={15} aria-hidden="true" /> Find jobs
               </Link>
               <Link href="/resume" prefetch={false} data-secondary="">
-                <UserRound size={15} aria-hidden="true" /> Upload / Update Resume
+                <UserRound size={15} aria-hidden="true" /> Update your resume
               </Link>
             </div>
           </section>
@@ -344,7 +347,7 @@ function DashboardContent() {
 
           <section className={styles.panel}>
             <div className={styles.panelHeaderRow}>
-              <h2>Recommended Jobs for You</h2>
+              <h2>Recommended jobs for you</h2>
               <Link href="/jobs" prefetch={false} className={styles.viewAllLink}>
                 View all jobs
                 <ChevronRight size={14} aria-hidden="true" />
@@ -425,7 +428,7 @@ function DashboardContent() {
                     )}
                     <div className={styles.jobCardFooter}>
                       <a href={job.data.sourceUrl} target="_blank" rel="noreferrer">
-                        View Details <ChevronRight size={13} aria-hidden="true" />
+                        View details <ChevronRight size={13} aria-hidden="true" />
                       </a>
                     </div>
                   </div>
@@ -436,7 +439,7 @@ function DashboardContent() {
 
           <div className={styles.splitPanels}>
             <section className={styles.panel}>
-              <h2>Your Recent Activity</h2>
+              <h2>Recent activity</h2>
               {activityStatus === 'error' ? (
                 <ErrorState
                   variant="inline"
@@ -482,7 +485,7 @@ function DashboardContent() {
             </section>
 
             <section className={styles.panel}>
-              <h2>Top Skills in Your Last Search</h2>
+              <h2>Top skills in your last search</h2>
               {!latestUsableRun && (
                 <EmptyState
                   variant="inline"
@@ -532,7 +535,7 @@ function DashboardContent() {
           </div>
 
           <section className={styles.panel}>
-            <h2>Recent Discovery</h2>
+            <h2>Recent searches</h2>
             {runs.isPending && (
               <LoadingState
                 variant="inline"
@@ -583,7 +586,7 @@ function DashboardContent() {
 
         <div className={styles.rightColumn}>
           <section className={styles.panel} aria-label="Your career progress">
-            <h2>Your Career Progress {progressLoaded ? `${progressPercent}%` : ''}</h2>
+            <h2>Your career progress {progressLoaded ? `${progressPercent}%` : ''}</h2>
             {!progressLoaded ? (
               <LoadingState variant="inline" className={styles.stateNotice} message="Loading…" />
             ) : (
@@ -702,27 +705,27 @@ function DashboardContent() {
           </section>
 
           <section className={styles.panel} aria-label="Quick actions">
-            <h2>Quick Actions</h2>
+            <h2>Quick actions</h2>
             <div className={styles.quickActions}>
               <Link href="/jobs" prefetch={false}>
                 <span className={styles.statIcon} data-tone="blue">
                   <Search size={15} aria-hidden="true" />
                 </span>
-                Search Jobs
+                Search jobs
                 <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
               </Link>
               <Link href="/resume" prefetch={false}>
                 <span className={styles.statIcon} data-tone="purple">
                   <UserRound size={15} aria-hidden="true" />
                 </span>
-                Upload / Update Resume
+                Update your resume
                 <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
               </Link>
               <Link href="/saved" prefetch={false}>
                 <span className={styles.statIcon} data-tone="green">
                   <Bookmark size={15} aria-hidden="true" />
                 </span>
-                View Saved Jobs
+                View saved jobs
                 <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
               </Link>
               <Link href="/applications" prefetch={false}>
