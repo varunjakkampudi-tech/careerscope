@@ -1143,3 +1143,220 @@ h3 {
   border-color: var(--dash-control-border);
   color: var(--dash-ink);
 }
+
+/*
+ * Mobile 1 theme (selected 2026-12-19) shared by desktop, tablet and
+ * mobile, plus responsive hardening. Keep tokens in step with
+ * dashboard-shell.module.css and docs/architecture/DESIGN-SYSTEM.md.
+ */
+:root {
+  --canvas: #eef4fe;
+  --shadow-card: 0 1px 2px rgb(10 31 68 / 4%), 0 10px 28px rgb(10 31 68 / 6%);
+}
+body {
+  background: linear-gradient(180deg, #e9f1fe 0, #f4f8ff 320px, #f8fafd 100%);
+  color: var(--ink);
+}
+[data-theme='dark'] body {
+  background: #061226;
+}
+img,
+svg,
+video {
+  max-width: 100%;
+}
+/* CI #1141: populated jobs workspace overflowed at 360px. Flex/grid
+   children must be allowed to shrink below their content size, and long
+   unbroken strings (queries, company names, URLs) must wrap. */
+.workspace,
+.workspace > *,
+.history,
+.history nav,
+.results,
+.result-toolbar,
+.job-list,
+.job,
+.job summary > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.result-toolbar {
+  flex-wrap: wrap;
+}
+.result-toolbar button {
+  max-width: 100%;
+  white-space: normal;
+}
+.history nav strong,
+.job summary,
+.source-outcomes,
+.description {
+  overflow-wrap: anywhere;
+}
+.job {
+  border-radius: 18px;
+}
+.job summary {
+  gap: 12px;
+}
+button {
+  border-radius: 12px;
+}
+input,
+select,
+textarea {
+  border-radius: 12px;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .workspace {
+    gap: 14px;
+  }
+  .history {
+    border-radius: 18px;
+    padding: 16px 14px;
+  }
+  .history nav {
+    max-width: 100%;
+    padding-bottom: 4px;
+  }
+  .results {
+    padding: 20px 2px 40px;
+  }
+  .job summary,
+  .job-body {
+    padding: 16px;
+  }
+  .job-match {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+}
+
+/* Route loader, error and not-found surfaces (Mobile 1 style). */
+.route-state {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+.route-state-card {
+  width: min(440px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  padding: 32px 28px;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.route-state-card h1 {
+  font-size: 24px;
+  margin: 4px 0 0;
+  letter-spacing: -0.02em;
+}
+.route-state-card p {
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.55;
+}
+.route-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 10px;
+}
+.route-state-actions a,
+.route-state-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.route-state-primary {
+  background: var(--accent-solid);
+  border: 1px solid var(--accent-solid);
+  color: var(--on-solid);
+}
+.route-state-secondary {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+.route-loader-ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 4px solid var(--accent-tint);
+  border-top-color: var(--accent);
+  animation: route-loader-spin 800ms linear infinite;
+}
+.route-skeleton {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.route-skeleton span {
+  display: block;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--surface-subtle),
+    var(--accent-tint),
+    var(--surface-subtle)
+  );
+  background-size: 200% 100%;
+  animation: route-skeleton-shimmer 1400ms ease-in-out infinite;
+}
+.route-skeleton span:nth-child(2) {
+  width: 72%;
+  justify-self: center;
+}
+.route-skeleton span:nth-child(3) {
+  width: 48%;
+  justify-self: center;
+}
+@keyframes route-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes route-skeleton-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+/* Gentle entrance for page content; disabled for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .route-state-card {
+    animation: route-state-in 320ms ease both;
+  }
+  @keyframes route-state-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-loader-ring,
+  .route-skeleton span {
+    animation: none;
+  }
+}

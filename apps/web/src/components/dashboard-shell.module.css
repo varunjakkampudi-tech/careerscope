@@ -1286,3 +1286,320 @@
     height: 100%;
   }
 }
+
+/*
+ * Mobile 1 (selected mobile dashboard, 2026-12-19) applied across desktop,
+ * tablet and mobile with one theme, one icon set and Inter throughout:
+ * pale blue-white canvas, white 20px cards with soft navy shadows, deep
+ * navy headings, one blue accent, circular bell/avatar, greeting-first
+ * dashboard, green match pills and a bottom tab bar on small screens.
+ * No fake streaks, scores or premium upsell from the concept image are
+ * reproduced; every value shown is the candidate's real data.
+ */
+.shell {
+  --dash-canvas: #eef4fe;
+  --dash-card-radius: 20px;
+  background: linear-gradient(180deg, #e9f1fe 0, #f4f8ff 320px, #f8fafd 100%);
+}
+.shell[data-theme='dark'] {
+  background: var(--dash-canvas);
+}
+.topbarBrand {
+  display: none;
+  flex: none;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: color-mix(in srgb, var(--dash-surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+.topbarSearch {
+  border-radius: 999px;
+  padding: 11px 16px;
+  background: var(--dash-surface-subtle);
+}
+.iconButton {
+  border-radius: 999px;
+  box-shadow: var(--shadow-card);
+}
+.avatar {
+  width: 42px;
+  height: 42px;
+  box-shadow:
+    0 0 0 2px var(--dash-surface),
+    0 0 0 4px var(--dash-accent-tint-border);
+}
+.sidebarAccount .avatar {
+  width: 34px;
+  height: 34px;
+}
+.navItem {
+  border-radius: 12px;
+}
+.panel,
+.statCard,
+.aiPanel,
+.proTip {
+  border-radius: var(--dash-card-radius);
+}
+.panel h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.jobCard {
+  border-radius: 18px;
+}
+.jobCardLogo {
+  border-radius: 13px;
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
+  border: 1px solid var(--dash-accent-tint-border);
+}
+.matchBadge {
+  background: #e2f6e9;
+  border-color: transparent;
+  color: #0d6b38;
+  padding: 4px 10px;
+}
+.shell[data-theme='dark'] .matchBadge {
+  background: #123a28;
+  color: #7fe3a8;
+}
+.tagRow span {
+  border-radius: 8px;
+  padding: 4px 9px;
+}
+.heroActions a {
+  border-radius: 12px;
+  padding: 12px 18px;
+}
+.progressBarTrack {
+  background: var(--dash-accent-tint);
+}
+.progressBarFill {
+  background: linear-gradient(90deg, var(--dash-accent), #3d8bff);
+  transition: width 600ms ease;
+}
+/* Mobile 1 navy score card: career progress is the one dark card. */
+.rightColumn .panel[aria-label='Your career progress'] {
+  background: linear-gradient(150deg, #0a2a63, #061a3d);
+  border-color: #0a2a63;
+  color: #e8eef9;
+}
+.rightColumn .panel[aria-label='Your career progress'] .checklist [data-done='true'] {
+  color: #7fe3a8;
+}
+.rightColumn .panel[aria-label='Your career progress'] .checklist [data-done='false'] {
+  color: #a9bcda;
+}
+.rightColumn .panel[aria-label='Your career progress'] .progressBarTrack {
+  background: rgb(255 255 255 / 18%);
+}
+.rightColumn .panel[aria-label='Your career progress'] .ctaLink {
+  color: #8ab6ff;
+}
+
+/* Tablet: icon rail sidebar, same icons and theme, more room for content. */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .shell {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  .sidebar {
+    padding: 20px 10px;
+    align-items: center;
+  }
+  .brandRow {
+    align-items: center;
+    padding: 4px 0 10px;
+  }
+  .brandRow > div,
+  .sidebarIllustration,
+  .sidebarAccount > div,
+  .navSoon {
+    display: none;
+  }
+  .nav {
+    width: 100%;
+    padding: 6px 2px;
+  }
+  .navItem {
+    justify-content: center;
+    padding: 12px 0;
+    font-size: 0;
+    gap: 0;
+  }
+  .sidebarAccount {
+    justify-content: center;
+    padding: 10px 0;
+  }
+  .topbarBrand {
+    display: inline-flex;
+  }
+  .content {
+    padding: 24px 22px 32px;
+  }
+  .statRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile: Mobile 1 layout — brand top bar, greeting hero, two-column
+   stat cards, bottom tab bar with icon-over-label items. */
+@media (max-width: 768px) {
+  .topbar {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .topbarBrand {
+    display: inline-flex;
+    min-width: 0;
+  }
+  .topbarBrand :global(.brand-logo-name) {
+    display: none;
+  }
+  .topbarSearch {
+    padding: 10px 12px;
+  }
+  .iconButton {
+    width: 42px;
+    height: 42px;
+    flex: none;
+  }
+  .content {
+    padding: 18px 16px 104px;
+    gap: 16px;
+  }
+  .hero {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 6px 2px 2px;
+    min-height: 0;
+  }
+  .shell[data-theme='dark'] .hero {
+    background: transparent;
+  }
+  .heroIllustration {
+    display: none;
+  }
+  .heroEyebrow {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--dash-muted);
+  }
+  .hero h1 {
+    font-size: 32px;
+    font-weight: 800;
+  }
+  .heroActions a {
+    flex: 1;
+    justify-content: center;
+    min-height: 48px;
+  }
+  .statRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .panel {
+    padding: 18px;
+  }
+  .jobCardList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .splitPanels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mobileNavFade {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 16;
+  }
+  .mobileNavFade::after {
+    display: none;
+  }
+  .mobileNav {
+    gap: 2px;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--dash-surface) 94%, transparent);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--dash-border);
+    border-bottom: 0;
+    box-shadow: 0 -8px 24px rgb(10 31 68 / 8%);
+  }
+  .mobileNavItem {
+    flex: 1 0 64px;
+    flex-direction: column;
+    gap: 3px;
+    padding: 7px 4px 5px;
+    min-height: 56px;
+    border: 0;
+    border-radius: 14px;
+    font-size: 11px;
+    font-weight: 550;
+    color: var(--dash-muted);
+  }
+  .mobileNavItem[aria-current='page'] {
+    background: var(--dash-accent-tint);
+    color: var(--dash-link);
+    font-weight: 700;
+  }
+}
+@media (max-width: 420px) {
+  .topbarSearch span {
+    display: none;
+  }
+  .topbarSearch {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    justify-content: center;
+    padding: 0;
+  }
+  .topbarActions {
+    margin-left: auto;
+    gap: 6px;
+  }
+  .statCard {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+    padding: 16px;
+  }
+  .statIcon {
+    grid-row: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progressBarFill {
+    transition: none;
+  }
+}
+
+/* Self-review fixes: tablet rail brand, job-card title/badge wrapping. */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .brandRow :global(.brand-logo-name) {
+    display: none;
+  }
+  .brandRow {
+    width: 100%;
+  }
+}
+.jobCardList {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.jobCardTop {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.jobCardTitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.jobCardMeta {
+  overflow-wrap: anywhere;
+}

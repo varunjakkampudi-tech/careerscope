@@ -5,21 +5,23 @@ import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  BarChart3,
   Bell,
   Bookmark,
+  Briefcase,
   ClipboardCheck,
   ClipboardList,
   FileText,
-  LayoutDashboard,
-  Library,
+  GraduationCap,
+  Home,
   LogOut,
   Moon,
   Mountain,
   Search,
-  Settings,
   Sparkles,
   Sun,
   TrendingUp,
+  UserRound,
 } from 'lucide-react';
 import BrandLogo from './brand-logo';
 import { apiJson, apiParsed } from '@/lib/api';
@@ -223,17 +225,25 @@ function NotificationCenter() {
 // rather than inserted in the middle — inserting it earlier would shift
 // every item below it down by one row and out of the position the design
 // puts it at, for a page the design never depicted in the first place.
+// Mobile 1 (selected mobile dashboard) icon set, used identically on
+// desktop, tablet and mobile: home, briefcase, clipboard, bookmark, file,
+// trend, chart, sparkles, graduation cap, profile and prep check.
 const navItems = [
-  { key: 'dashboard', message: 'dashboard', icon: LayoutDashboard, href: '/dashboard' },
-  { key: 'jobs', message: 'jobs', icon: Search, href: '/jobs' },
+  { key: 'dashboard', message: 'dashboard', icon: Home, href: '/dashboard' },
+  { key: 'jobs', message: 'jobs', icon: Briefcase, href: '/jobs' },
   { key: 'applications', message: 'applications', icon: ClipboardList, href: '/applications' },
   { key: 'saved', message: 'saved', icon: Bookmark, href: '/saved' },
   { key: 'resume', message: 'resume', icon: FileText, href: '/resume' },
   { key: 'skills', message: 'skills', icon: TrendingUp, href: null },
-  { key: 'insights', message: 'insights', icon: TrendingUp, href: null },
+  { key: 'insights', message: 'insights', icon: BarChart3, href: null },
   { key: 'ai-assistant', message: 'aiAssistant', icon: Sparkles, href: null },
-  { key: 'career-resources', message: 'careerResources', icon: Library, href: '/career-resources' },
-  { key: 'settings', message: 'settings', icon: Settings, href: '/settings' },
+  {
+    key: 'career-resources',
+    message: 'careerResources',
+    icon: GraduationCap,
+    href: '/career-resources',
+  },
+  { key: 'settings', message: 'settings', icon: UserRound, href: '/settings' },
   { key: 'preparation', message: 'preparation', icon: ClipboardCheck, href: '/preparation' },
 ] as const;
 type NavKey = (typeof navItems)[number]['key'];
@@ -409,7 +419,7 @@ export function DashboardMobileNav({ active }: { active: (typeof navItems)[numbe
               lang={locale}
               aria-current={key === active ? 'page' : undefined}
             >
-              <Icon size={14} aria-hidden="true" />
+              <Icon size={20} aria-hidden="true" />
               {t(message)}
             </Link>
           ) : (
@@ -420,7 +430,7 @@ export function DashboardMobileNav({ active }: { active: (typeof navItems)[numbe
               lang={locale}
               title={t('unavailable')}
             >
-              <Icon size={14} aria-hidden="true" />
+              <Icon size={20} aria-hidden="true" />
               {t(message)}
             </span>
           ),
@@ -447,6 +457,11 @@ export function DashboardTopbar({
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   return (
     <header className={styles.topbar} lang={locale}>
+      {/* Mobile 1 top bar: brand left, bell and avatar right. The brand is
+          shown only where the sidebar is hidden or collapsed to a rail. */}
+      <span className={styles.topbarBrand}>
+        <BrandLogo compact />
+      </span>
       {/* Links into the real, existing search workspace rather than an
           instant-search box with nothing behind it: CareerScope has no
           cross-entity search endpoint today, so a functional-looking

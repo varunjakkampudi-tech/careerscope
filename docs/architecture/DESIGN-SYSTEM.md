@@ -1,12 +1,15 @@
 # Design system
 
-The web app uses the confirmed **Clean Light Navy** theme ("Muse 5"): the brightest, airiest
-treatment — a near-white canvas, white cards with hairline borders and generous whitespace, deep
-navy-slate ink, one clear blue accent, and the deep navy sidebar as the only dark element in light
-theme. The active sidebar item is solid blue with white text, stat and job cards carry the concept's
-soft radius and subtle shadow, and the dashboard hero is a white card with a subtle blue mountain
-strip on the right. This document records the tokens and shared pieces that exist today so new
-screens reuse them.
+The web app uses the confirmed **Clean Light Navy** theme ("Muse 5") with the selected
+**Mobile 1** mobile dashboard (2026-12-19) applied as one theme, one Lucide icon set and Inter
+across desktop, tablet and mobile: a pale blue-white gradient canvas, white 20px cards with soft
+navy shadows, deep navy headings, one blue accent, circular bell/avatar controls, a greeting-first
+dashboard, green match pills, one navy progress card, and a bottom tab bar on small screens
+(icon-over-label, every destination reachable). Tablet (769–1024px) collapses the sidebar to an
+icon rail. No fake streaks, scores or premium upsell from the concept image are reproduced; every
+value shown is the candidate's real data. Route loader, in-shell skeleton, error and not-found
+pages use the same card style; animations respect `prefers-reduced-motion`. This document records
+the tokens and shared pieces that exist today so new screens reuse them.
 
 Source files, all under `apps/web/src`:
 
@@ -26,12 +29,12 @@ values apply under `.shell[data-theme='dark']`. These are the primary tokens for
 
 | Group           | Tokens                                                                                                                                              |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Surfaces        | `--dash-canvas` (`#f8fafd`), `--dash-surface` (`#ffffff`), `--dash-surface-subtle` (`#f2f6fc`)                                                      |
+| Surfaces        | `--dash-canvas` (`#eef4fe`), `--dash-surface` (`#ffffff`), `--dash-surface-subtle` (`#f2f6fc`)                                                      |
 | Text            | `--dash-ink` (`#0a1f44`), `--dash-muted` (`#4d607c`), `--dash-link` (`#0b5ce6`), `--dash-on-accent` (`#ffffff`)                                     |
 | Lines and focus | `--dash-border` (`#e3eaf4`), `--dash-control-border` (`#7186a3`), `--dash-focus` (`#0b5ce6`)                                                        |
 | Accent          | `--dash-accent` (`#0b5ce6`), `--dash-accent-hover` (`#0952c9`), `--dash-accent-tint` (`#e8f1fe`), `--dash-accent-tint-border` (`#c3d9fb`)           |
 | Sidebar         | `--dash-sidebar` (`#061a3d`), `--dash-sidebar-ink` (`#e8eef9`), `--dash-sidebar-muted` (`#a9bcda`), `--dash-sidebar-active` (`#0b5ce6`, solid blue) |
-| Shape           | `--dash-card-radius` (16px)                                                                                                                         |
+| Shape           | `--dash-card-radius` (20px)                                                                                                                         |
 | Spacing         | `--dash-space-1` 4px, `-2` 8px, `-3` 12px, `-4` 16px, `-5` 20px, `-6` 24px, `-8` 32px, `-10` 40px, `-12` 48px                                       |
 | Lead status     | `--dash-status-<status>-bg` and `-fg` for `saved`, `applied`, `interviewing`, `offer`, `rejected`, `archived`, `withdrawn`                          |
 
@@ -39,7 +42,7 @@ values apply under `.shell[data-theme='dark']`. These are the primary tokens for
 
 | Token                  | Light value                                                   | Dark value                                        | Use                                                                     |
 | ---------------------- | ------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------- |
-| `--canvas`             | `#f8fafd`                                                     | follows `--dash-canvas` in the dark shell         | Page background (older screens)                                         |
+| `--canvas`             | `#eef4fe`                                                     | follows `--dash-canvas` in the dark shell         | Page background (older screens)                                         |
 | `--surface`            | `#fff`                                                        | follows `--dash-surface` in the dark shell        | Card background (older screens)                                         |
 | `--surface-subtle`     | `#f2f6fc`                                                     | follows `--dash-surface-subtle` in the dark shell | Subtle fills (AI note, chips, counts)                                   |
 | `--ink`                | `#0a1f44`                                                     | follows `--dash-ink` in the dark shell            | Body text (older screens)                                               |
