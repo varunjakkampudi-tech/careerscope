@@ -27,16 +27,29 @@ const scriptSource = () => {
     );
   return "script-src 'self' 'unsafe-inline'; ";
 };
+const previewExport = process.env.PREVIEW_EXPORT === '1';
 const nextConfig: NextConfig = {
+  // GitHub Pages frontend preview: fully static, served under /careerscope.
+  ...(previewExport
+    ? {
+        output: 'export' as const,
+        distDir: '.next-preview',
+        basePath: '/careerscope',
+        trailingSlash: true,
+        images: { unoptimized: true },
+      }
+    : {}),
   // Stable build IDs make the static Flight bootstrap deterministic across
   // the CSP discovery and enforcement passes. Deployments may override this
   // with the exact revision while local builds retain a safe fixed default.
   generateBuildId: async () => process.env.NEXT_BUILD_ID ?? 'careerscope-static',
   poweredByHeader: false,
   async rewrites() {
+    if (previewExport) return [];
     return [{ source: '/api/:path*', destination: `http://127.0.0.1:${API_PORT}/api/:path*` }];
   },
   async headers() {
+    if (previewExport) return [];
     return [
       {
         source: '/:path*',

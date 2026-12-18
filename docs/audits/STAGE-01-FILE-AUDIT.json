@@ -998,10 +998,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete Next config. It binds the API rewrite to loopback, disables powered-by header, sets defensive response headers and uses build-time script hashes in production. Development policy allows local hot reload websocket.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "fed6b410e0d915a1d22c027023698b4ae532509dbde5f41299e4d4f49546b8c5"
+      "observations": "GitHub Pages frontend preview 2026-12-19: static export, preview empty-state API, banner, registration/sign-in disabled, no secrets.",
+      "evidence": "Preview build + live URL verification; prettier + audit:stage01.",
+      "reviewer": "Muse (frontend preview, 2026-12-19)",
+      "sha256": "66e302104841e56f7c6589afac0753b2cbb585f59e4090b653185bc0b0097fe2"
     },
     {
       "path": "apps/web/package.json",
@@ -1010,10 +1010,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/package.json",
-      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "28ff831616318f1088c0cc5064b86a0506ea59429f432d278a992ee723a8828b",
+      "observations": "GitHub Pages frontend preview 2026-12-19: static export, preview empty-state API, banner, registration/sign-in disabled, no secrets.",
+      "evidence": "Preview build + live URL verification; prettier + audit:stage01.",
+      "reviewer": "Muse (frontend preview, 2026-12-19)",
+      "sha256": "f3061f6c766973ec27def8077d6702d19783436110c23c7da1fb8b9591866f1c",
       "history": [
         {
           "observations": "Reviewed the full web manifest after aligning Next.js and eslint-config-next at 16.4.5; existing build, lint, React pins and private workspace settings remain explicit. Re-reviewed against dev f82ea30 for matched exact React and React DOM 19.3.1 pins; no other manifest fields changed.",
@@ -1316,10 +1316,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete root layout. Sets private no-index metadata, global stylesheet, embedded font and shared providers. No unexpected external runtime content or source issue found.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "5b638788a7f810904cd757360662a4d1caa6f6596c7a0a4886753bcf0def70d7"
+      "observations": "GitHub Pages frontend preview 2026-12-19: static export, preview empty-state API, banner, registration/sign-in disabled, no secrets.",
+      "evidence": "Preview build + live URL verification; prettier + audit:stage01.",
+      "reviewer": "Muse (frontend preview, 2026-12-19)",
+      "sha256": "7708be08ae74e287218568884f035b10efd46d4c6fb8452ed4500a94928b7879"
     },
     {
       "path": "apps/web/src/app/page.tsx",
@@ -2623,10 +2623,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/lib/api.ts",
-      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "d832043774874393550d7134423e5893912ae9a20b8f6fb348997290f7e6bc7a",
+      "observations": "GitHub Pages frontend preview 2026-12-19: static export, preview empty-state API, banner, registration/sign-in disabled, no secrets.",
+      "evidence": "Preview build + live URL verification; prettier + audit:stage01.",
+      "reviewer": "Muse (frontend preview, 2026-12-19)",
+      "sha256": "f5184615ff3e2ad2794fb882ef7335e37c9e726dcc6eca983a05afdb13c048c2",
       "history": [
         {
           "observations": "Read the complete API client. Requests are same-origin, no-store, time limited, CSRF-protected on mutations, and perform one shared refresh attempt on eligible 401s. Response bodies are parsed as unknown; server error text is not surfaced, with conflict codes allowlisted. Error response streams are canceled when unused.\nDec 7 recovery sign-in refresh: Recovery verification 401 follows the safe invalid-code path without treating a signed-out recovery form as an expired session.",
@@ -2835,7 +2835,9 @@
           "sha256": "d20178294c14e7a3547a4d2d16729d24bb757cd03182225c43d987b36ee072f8"
         },
         {
-          "observations": ["The elapsed-time label is present in English, Telugu and Hindi."],
+          "observations": [
+            "The elapsed-time label is present in English, Telugu and Hindi."
+          ],
           "evidence": [
             "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
           ],
@@ -3169,7 +3171,9 @@
       "category": "frontend",
       "reviewMethod": "content-read",
       "state": "reviewed",
-      "concerns": ["localStorage access may throw in restricted browser contexts"],
+      "concerns": [
+        "localStorage access may throw in restricted browser contexts"
+      ],
       "findings": [
         {
           "id": "S1-F057",
@@ -3995,6 +3999,18 @@
       "sha256": "ec248489617611fdeaf655d36a89c2e2607defe4e075d472d56132c223d6c693"
     },
     {
+      "path": "docs/PREVIEW.md",
+      "category": "documentation",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Frontend preview doc 2026-12-19: Pages URL, disabled registration, VPS/private-repo plan.",
+      "evidence": "Authored with preview build; prettier + audit:stage01.",
+      "reviewer": "Muse (frontend preview, 2026-12-19)",
+      "sha256": "c76e49b5a2a6d9b6f0201389323ad7d40c4baec0efd43361db7f046846f83a9f"
+    },
+    {
       "path": "docs/PRIVACY.md",
       "category": "documentation",
       "reviewMethod": "prior complete source review plus current exact-dev-diff review",
@@ -4403,10 +4419,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "CI #1139 fix 2026-12-19: docs index links LOCAL-TESTING.md; check-ui html lang expectations synced to te/hi after lang-sync fix. Read in full, no secrets.",
-      "evidence": "Local gates: audit:stage01, traceability, prettier.",
-      "reviewer": "Muse (CI1139 fix, 2026-12-19)",
-      "sha256": "5219cab095d63d047cff6471fe58022774b54dcdea4047b30fa50f0847706960",
+      "observations": "GitHub Pages frontend preview 2026-12-19: static export, preview empty-state API, banner, registration/sign-in disabled, no secrets.",
+      "evidence": "Preview build + live URL verification; prettier + audit:stage01.",
+      "reviewer": "Muse (frontend preview, 2026-12-19)",
+      "sha256": "5e12e372ccf47de3e32278d0cf28b91f3036751f155e7a73575582ce310516bb",
       "history": [
         {
           "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",

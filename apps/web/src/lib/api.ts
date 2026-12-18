@@ -195,7 +195,96 @@ export async function apiParsed<T>(
   return parse(await request(path, options, true));
 }
 
+/**
+ * GitHub Pages frontend preview (NEXT_PUBLIC_PREVIEW_MODE=1): no backend, no
+ * secrets, no data collection. Registration and sign-in stay disabled; every
+ * screen renders its real empty state so the UI can be reviewed live. Any
+ * write is refused locally instead of pretending it saved.
+ */
+export const PREVIEW_MODE = process.env.NEXT_PUBLIC_PREVIEW_MODE === '1';
+
+function previewResponse(path: string, method: string): unknown {
+  const route = path.split('?')[0] ?? path;
+  if (method !== 'GET') throw new ApiError(503, 'Preview only: changes are not saved.');
+  switch (route) {
+    case '/session':
+      return {
+        authenticated: true,
+        owner: 'preview',
+        emailVerifiedAt: null,
+        registrationEnabled: false,
+        emailOtpEnabled: false,
+        testUsersEnabled: false,
+        aiEnabled: false,
+      };
+    case '/profile':
+      return { revision: 0, profile: null, updatedAt: null };
+    case '/profile/visibility':
+      return { visibility: 'private' };
+    case '/profile/verification-claims':
+      return { claims: [] };
+    case '/profile/accessibility':
+      return { reducedMotion: false };
+    case '/leads':
+      return { items: [], nextCursor: null };
+    case '/searches':
+      return { items: [] };
+    case '/job-sources':
+      return { items: [] };
+    case '/resumes':
+      return { enabled: false, items: [] };
+    case '/notifications':
+      return { items: [], unreadCount: 0 };
+    case '/notifications/preferences':
+      return {
+        interviewRemindersInAppEnabled: true,
+        kinds: {
+          interview: { inApp: true, email: false },
+          jobMatch: { inApp: true, email: false },
+          application: { inApp: true, email: false },
+        },
+        locale: 'en',
+        timeZone: 'Asia/Kolkata',
+        quietHours: { enabled: false, start: '22:00', end: '07:00' },
+        digest: { mode: 'immediate', time: '08:00' },
+        jobMatchThresholdPercent: 70,
+        marketingOptIn: false,
+      };
+    case '/preparation':
+      return {
+        profileRevision: 0,
+        status: 'profile-required',
+        limitations: [],
+        checks: [],
+        questions: [],
+      };
+    case '/account/sessions':
+      return { sessions: [] };
+    case '/account/marketing-consent':
+      return { optedIn: false, version: null };
+    case '/account/recovery-email':
+      return { configured: false, verifiedAt: null, cooldownEndsAt: null, available: false };
+    case '/account/legal':
+      return {
+        acceptanceRequired: false,
+        acceptedTermsVersion: null,
+        acceptedPrivacyVersion: null,
+        current: {
+          termsVersion: 'preview',
+          termsUrl: '#',
+          privacyVersion: 'preview',
+          privacyUrl: '#',
+        },
+      };
+    default:
+      if (route.startsWith('/leads/')) return { items: [], nextCursor: null };
+      if (route.startsWith('/interviews')) return { items: [] };
+      throw new ApiError(503, 'Preview only: backend is not connected yet.');
+  }
+}
+
 async function request(path: string, options: RequestInit, mayRefresh: boolean): Promise<unknown> {
+  if (PREVIEW_MODE) return previewResponse(path, (options.method ?? 'GET').toUpperCase());
   const headers = new Headers(options.headers);
   if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   const method = (options.method ?? 'GET').toUpperCase();

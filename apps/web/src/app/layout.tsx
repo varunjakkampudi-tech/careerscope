@@ -22,6 +22,23 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={inter.variable}>
       <body>
+        {process.env.NEXT_PUBLIC_PREVIEW_MODE === '1' ? (
+          <div
+            role="note"
+            style={{
+              background: '#061a3d',
+              color: '#fff',
+              padding: '10px 16px',
+              textAlign: 'center',
+              fontSize: 14,
+              lineHeight: 1.5,
+            }}
+          >
+            <strong>Preview only.</strong> This is the CareerScope frontend for UI review —
+            registration and sign-in are disabled, no data is collected or saved, and the backend
+            launches later.
+          </div>
+        ) : null}
         <Providers>{children}</Providers>
       </body>
     </html>
