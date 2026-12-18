@@ -3183,25 +3183,40 @@ try {
       );
       const resumeReviewUrl = page.url();
       const originalFilePath = `/api/resumes/${secondVersion.id}/file`;
-      const pdfPreviewToggle = page.getByRole('button', {
-        name: 'Preview PDF',
+      // Stage 4.06: a DOCX resume gets the extracted-text preview, not the
+      // PDF preview. The toggle must expose the parsed text, labelled as
+      // extracted text only, and close again without leaving the review.
+      const docxPreviewToggle = page.getByRole('button', {
+        name: 'Preview DOCX text',
         exact: true,
       });
-      assert.equal(await pdfPreviewToggle.getAttribute('aria-expanded'), 'false');
-      const responseForPreview = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === originalFilePath &&
-          response.request().resourceType() === 'fetch',
-      );
-      await pdfPreviewToggle.focus();
+      assert.equal(await docxPreviewToggle.getAttribute('aria-expanded'), 'false');
+      await docxPreviewToggle.focus();
       await page.keyboard.press('Enter');
-      const previewResponse = await responseForPreview;
-      assert.match(previewResponse.headers()['content-type'] ?? '', /wordprocessingml/);
-      await page
-        .getByText('PDF preview unavailable. Use the extracted text or download the original.')
+      const docxPreviewRegion = page.getByRole('region', {
+        name: 'DOCX extracted text preview',
+        exact: true,
+      });
+      await docxPreviewRegion.waitFor();
+      await docxPreviewRegion
+        .getByText(
+          'Extracted text preview. Layout, fonts, tables and images from the DOCX are not shown; download the original to see the document as written.',
+          { exact: true },
+        )
         .waitFor();
-      await page.getByRole('button', { name: 'Close PDF preview', exact: true }).press('Enter');
-      assert.equal(await pdfPreviewToggle.getAttribute('aria-expanded'), 'false');
+      const docxPreviewText = docxPreviewRegion.getByRole('textbox', {
+        name: 'Extracted DOCX résumé text',
+        exact: true,
+      });
+      assert.match(
+        await docxPreviewText.inputValue(),
+        /Synthetic extracted resume line 1: React and TypeScript\./,
+        `${engine}: DOCX preview must show the parsed extracted text`,
+      );
+      await page
+        .getByRole('button', { name: 'Close DOCX text preview', exact: true })
+        .press('Enter');
+      assert.equal(await docxPreviewToggle.getAttribute('aria-expanded'), 'false');
       assert.equal(page.url(), resumeReviewUrl);
       const originalDownload = page.waitForEvent('download');
       await originalResumeLink.focus();
@@ -3272,6 +3287,11 @@ try {
           new URL(response.url()).pathname === pdfFilePath &&
           response.request().resourceType() === 'fetch',
       );
+      const pdfPreviewToggle = page.getByRole('button', {
+        name: 'Preview PDF',
+        exact: true,
+      });
+      assert.equal(await pdfPreviewToggle.getAttribute('aria-expanded'), 'false');
       await pdfPreviewToggle.press('Enter');
       const pdfResponse = await pdfResponsePromise;
       assert.equal(pdfResponse.status(), 200);
