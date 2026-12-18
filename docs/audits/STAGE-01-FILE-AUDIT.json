@@ -10204,10 +10204,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (170 lines). Scans tracked text files for private keys, provider and cloud credentials, JWTs and credential-bearing database URLs as P1, and for personal-looking addresses and phone numbers as P2. Fixture and documentation paths and the operational sender allowlist are limited to exact addresses, so a personal address at the product domain still triggers review. Exits 1 only on P1. No finding.",
+      "observations": "Read in full (170 lines). Scans tracked text files for private keys, provider and cloud credentials, JWTs and credential-bearing database URLs as P1, and for personal-looking addresses and phone numbers as P2. Fixture and documentation paths and the operational sender allowlist are limited to exact addresses, so a personal address at the product domain still triggers review. Exits 1 only on P1. No finding. CI #1133 fix: exact public role mailbox admin@careerscope.tech added to operational allowlist (legal contact, owner-approved); personal addresses still flagged.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "1a62b23b75dfda756c2e5d1a962e60d39c4f3abadb5c83fc7ef79d24a27e78fa"
+      "sha256": "06a2ac3c000400204eedb3f1233d0205878d6d7273a586b7b0245efbb40522c8"
     },
     {
       "path": "scripts/ci/check-privacy.test.mjs",
@@ -10829,10 +10829,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
+      "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion.",
       "evidence": "CI #1117 browser step failed at check-ui.ts:3383 (Detected by parser count 2 !== 1); source review confirms assessResumeQuality checks contact/skills/experience/education and the synthetic derived fixture has email parsed-only@example.test plus techStack [React]. Exact-head hosted CI required after this fix.",
       "reviewer": "Muse (Stage 1-4 CI #1117 browser-step fix review)",
-      "sha256": "848faff09ed1884b7f648a9d18e8fb277c56ed676d806a44bb163df1a39967bb",
+      "sha256": "400bfbeb4fd7ae20c1273260a131bb85f24455c7b8a588a14553f00f6bf3dd8e",
       "history": [
         {
           "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",

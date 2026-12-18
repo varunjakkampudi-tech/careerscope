@@ -48,6 +48,10 @@ const allowlistedEmailDomains = new Set([
 const allowlistedOperationalEmails = new Set([
   'noreply@careerscope.tech',
   'noreply@mail.careerscope.tech',
+  // Public role mailbox named as the legal/grievance contact in the
+  // proprietor Terms/Privacy drafts (owner-approved 2026-12-18); exact
+  // address only, personal addresses at this domain still trigger review.
+  'admin@careerscope.tech',
 ]);
 const fixturePath =
   /(?:\.test\.|\.test\b|__fixtures__|^infra\/|^design\/|^packages\/core\/src\/test-users\.ts$)/i;

@@ -83,6 +83,25 @@ const clickReResolving = async (locator: import('playwright').Locator, label: st
   throw new Error(`${label}: retry control never became clickable`, { cause: lastError });
 };
 
+// Check a required acceptance checkbox whose form can re-render while
+// Playwright actionability-checks stability (CI #1133 timed out that way).
+// Each attempt re-resolves the lazy locator; the checked-state assertion
+// afterwards remains the real check.
+const checkReResolving = async (locator: import('playwright').Locator, label: string) => {
+  const deadline = Date.now() + 30_000;
+  let lastError: unknown;
+  while (Date.now() < deadline) {
+    try {
+      await locator.check({ timeout: 3_000 });
+      if (await locator.isChecked()) return;
+    } catch (error) {
+      lastError = error;
+      await locator.waitFor({ state: 'visible', timeout: 3_000 }).catch(() => undefined);
+    }
+  }
+  throw new Error(`${label}: checkbox never became checkable`, { cause: lastError });
+};
+
 const requiredResponsiveWidths = [320, 360, 390, 768, 1024, 1280, 1440, 1920] as const;
 const responsiveWidthsEndingAt = (lastWidth: (typeof requiredResponsiveWidths)[number]) => [
   ...requiredResponsiveWidths.filter((width) => width !== lastWidth),
@@ -1111,8 +1130,14 @@ try {
         0,
         'signup cannot request a code without required acceptance',
       );
-      await signupPage.getByLabel(/I accept the Terms of Service/).check();
-      await signupPage.getByLabel(/I acknowledge the Privacy Notice/).check();
+      await checkReResolving(
+        signupPage.getByLabel(/I accept the Terms of Service/),
+        'terms acceptance',
+      );
+      await checkReResolving(
+        signupPage.getByLabel(/I acknowledge the Privacy Notice/),
+        'privacy acknowledgement',
+      );
       assert.equal(
         await signupPage.getByLabel(/optional CareerScope product updates/).isChecked(),
         false,
