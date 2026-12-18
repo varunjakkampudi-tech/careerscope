@@ -58,8 +58,8 @@
 }
 
 .progressList [aria-current='step'] .stepNumber {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--accent-solid);
+  background: var(--accent-solid);
   color: var(--on-solid);
 }
 

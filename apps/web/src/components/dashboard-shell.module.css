@@ -70,6 +70,9 @@
   --ink: var(--dash-ink);
   --muted: var(--dash-muted);
   --border: var(--dash-border);
+  --accent: #8ab6ff;
+  --accent-hover: #a8c8ff;
+  --good: #5fd68f;
   --accent-tint: var(--dash-surface-subtle);
   --accent-tint-border: var(--dash-border);
   --dash-canvas: #061226;

@@ -37,25 +37,27 @@ values apply under `.shell[data-theme='dark']`. These are the primary tokens for
 
 ### Base and semantic tokens (`:root` in `globals.css`)
 
-| Token                  | Light value                                                   | Dark value                                        | Use                                                                |
-| ---------------------- | ------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
-| `--canvas`             | `#f8fafd`                                                     | follows `--dash-canvas` in the dark shell         | Page background (older screens)                                    |
-| `--surface`            | `#fff`                                                        | follows `--dash-surface` in the dark shell        | Card background (older screens)                                    |
-| `--surface-subtle`     | `#f2f6fc`                                                     | follows `--dash-surface-subtle` in the dark shell | Subtle fills (AI note, chips, counts)                              |
-| `--ink`                | `#0a1f44`                                                     | follows `--dash-ink` in the dark shell            | Body text (older screens)                                          |
-| `--muted`              | `#4d607c`                                                     | follows `--dash-muted` in the dark shell          | Secondary text (older screens)                                     |
-| `--border`             | `#e3eaf4`                                                     | follows `--dash-border` in the dark shell         | Hairlines (older screens)                                          |
-| `--accent`             | `#0b5ce6`                                                     | same                                              | Accent (older screens); 5.69:1 on white and white on it            |
-| `--accent-hover`       | `#0952c9`                                                     | same                                              | Accent hover fill                                                  |
-| `--accent-tint`        | `#e8f1fe`                                                     | follows `--dash-surface-subtle` in the dark shell | Selected-item and chip backgrounds                                 |
-| `--accent-tint-border` | `#c3d9fb`                                                     | follows `--dash-border` in the dark shell         | Border on accent-tint fills                                        |
-| `--good`               | `#157539`                                                     | same                                              | Success text and borders                                           |
-| `--danger-text`        | `#b3261e`                                                     | `#f6b3bf`                                         | Error text and icons                                               |
-| `--danger-solid`       | `#b42318`                                                     | same                                              | Solid destructive fills such as the unread badge                   |
-| `--on-solid`           | `#fff`                                                        | same                                              | Text on a solid accent, danger or dark fill                        |
-| `--shadow-card`        | `0 1px 2px rgb(10 31 68 / 4%), 0 8px 24px rgb(10 31 68 / 4%)` | `none`                                            | Resting card elevation                                             |
-| `--shadow-popover`     | `0 12px 32px rgb(10 31 68 / 16%)`                             | `0 12px 32px rgb(0 0 0 / 45%)`                    | Floating panels                                                    |
-| `--font-sans`          | Inter, set by `next/font`                                     | same                                              | Body font; defined by `app/layout.tsx`, read in `styles/reset.css` |
+| Token                  | Light value                                                   | Dark value                                        | Use                                                                     |
+| ---------------------- | ------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------- |
+| `--canvas`             | `#f8fafd`                                                     | follows `--dash-canvas` in the dark shell         | Page background (older screens)                                         |
+| `--surface`            | `#fff`                                                        | follows `--dash-surface` in the dark shell        | Card background (older screens)                                         |
+| `--surface-subtle`     | `#f2f6fc`                                                     | follows `--dash-surface-subtle` in the dark shell | Subtle fills (AI note, chips, counts)                                   |
+| `--ink`                | `#0a1f44`                                                     | follows `--dash-ink` in the dark shell            | Body text (older screens)                                               |
+| `--muted`              | `#4d607c`                                                     | follows `--dash-muted` in the dark shell          | Secondary text (older screens)                                          |
+| `--border`             | `#e3eaf4`                                                     | follows `--dash-border` in the dark shell         | Hairlines (older screens)                                               |
+| `--accent`             | `#0b5ce6`                                                     | `#8ab6ff`                                         | Accent text/links; light 5.69:1 on white, dark 6.27:1+ on dark surfaces |
+| `--accent-hover`       | `#0952c9`                                                     | `#a8c8ff`                                         | Accent hover (text/links)                                               |
+| `--accent-solid`       | `#0b5ce6`                                                     | same                                              | Solid accent fills (primary buttons); white text on it 5.69:1           |
+| `--accent-solid-hover` | `#0952c9`                                                     | same                                              | Solid accent fill hover                                                 |
+| `--accent-tint`        | `#e8f1fe`                                                     | follows `--dash-surface-subtle` in the dark shell | Selected-item and chip backgrounds                                      |
+| `--accent-tint-border` | `#c3d9fb`                                                     | follows `--dash-border` in the dark shell         | Border on accent-tint fills                                             |
+| `--good`               | `#157539`                                                     | `#5fd68f`                                         | Success text and borders                                                |
+| `--danger-text`        | `#b3261e`                                                     | `#f6b3bf`                                         | Error text and icons                                                    |
+| `--danger-solid`       | `#b42318`                                                     | same                                              | Solid destructive fills such as the unread badge                        |
+| `--on-solid`           | `#fff`                                                        | same                                              | Text on a solid accent, danger or dark fill                             |
+| `--shadow-card`        | `0 1px 2px rgb(10 31 68 / 4%), 0 8px 24px rgb(10 31 68 / 4%)` | `none`                                            | Resting card elevation                                                  |
+| `--shadow-popover`     | `0 12px 32px rgb(10 31 68 / 16%)`                             | `0 12px 32px rgb(0 0 0 / 45%)`                    | Floating panels                                                         |
+| `--font-sans`          | Inter, set by `next/font`                                     | same                                              | Body font; defined by `app/layout.tsx`, read in `styles/reset.css`      |
 
 The older screens (`globals.css`) use `--canvas`, `--surface`, `--ink`, `--muted` and `--border`.
 Inside the dark shell these (and `--surface-subtle`, `--accent-tint`, `--accent-tint-border`) are
@@ -63,8 +65,9 @@ mapped to the `--dash-*` values, because they have no dark values of their own. 
 `--dash-*` tokens in new CSS modules.
 
 Dark theme stays navy-tinted rather than grey: canvas `#061226`, surface `#0a1e42`, ink `#e8eef9`,
-muted `#a9bcda`, border `#1d335c`, link and focus `#8ab6ff`, sidebar `#04122c` with the same solid
-blue active item.
+muted `#a9bcda`, border `#1d335c`, link, focus and accent text `#8ab6ff` (the deep blue is
+2.26-2.89:1 as text on dark surfaces and fails WCAG AA; solid fills keep `#0b5ce6` via
+`--accent-solid`/`--dash-accent`), sidebar `#04122c` with the same solid blue active item.
 
 ## Shared components
 

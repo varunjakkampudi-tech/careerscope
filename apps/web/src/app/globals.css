@@ -16,6 +16,10 @@
   --border: #e3eaf4;
   --accent: #0b5ce6;
   --accent-hover: #0952c9;
+  /* Solid fills keep the deep blue in both themes (white text on it is 5.69:1);
+     --accent itself lightens in dark theme for text on dark surfaces. */
+  --accent-solid: #0b5ce6;
+  --accent-solid-hover: #0952c9;
   --accent-tint: #e8f1fe;
   --accent-tint-border: #c3d9fb;
   --good: #157539;
@@ -28,6 +32,12 @@
 }
 
 [data-theme='dark'] {
+  /* Accent as text on dark surfaces: #0b5ce6 is only 2.26-2.89:1 there
+     (axe color-contrast, CI #1119); #8ab6ff is 6.27:1 or better. Solid
+     fills use --accent-solid, unchanged. */
+  --accent: #8ab6ff;
+  --accent-hover: #a8c8ff;
+  --good: #5fd68f;
   --danger-text: #f6b3bf;
   --shadow-card: none;
   --shadow-popover: 0 12px 32px rgb(0 0 0 / 45%);
@@ -524,12 +534,12 @@ h3 {
 }
 .primary {
   color: var(--on-solid);
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
 }
 .primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: var(--accent-solid-hover);
+  border-color: var(--accent-solid-hover);
 }
 .workspace {
   display: grid;
