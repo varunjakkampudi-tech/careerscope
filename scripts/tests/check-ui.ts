@@ -1133,7 +1133,7 @@ try {
         .getByText('If recovery is available for this account, check its recovery address for a code.')
         .waitFor();
       assert.equal(recoveryRequestCount, 1);
-      assert.deepEqual(recoveryRequestBody, { email: recoveryEmail });
+      assert.deepEqual(recoveryRequestBody, { email: recoveryEmail, locale: 'en' });
       await signupPage.getByLabel('Six-digit code').fill('000000');
       await signupPage.getByRole('button', { name: 'Sign in with recovery code' }).click();
       await signupPage
