@@ -10615,7 +10615,7 @@
       "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "CI #1117 browser step failed at check-ui.ts:3383 (Detected by parser count 2 !== 1); source review confirms assessResumeQuality checks contact/skills/experience/education and the synthetic derived fixture has email parsed-only@example.test plus techStack [React]. Exact-head hosted CI required after this fix.",
       "reviewer": "Muse (Stage 1-4 CI #1117 browser-step fix review)",
-      "sha256": "d07c3b0159f9e08066c7f7b7ce2bca14a929e963021f3005b45855d1e136dd8d",
+      "sha256": "d4c6dab93f9872f90592da266f00d1406d01fae02a4418badefef4a5c58aecf4",
       "history": [
         {
           "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",

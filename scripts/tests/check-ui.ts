@@ -852,7 +852,18 @@ try {
         })
         .waitFor();
       assert.equal(await otpReminderPreference.count(), 0);
-      await otpPage.getByRole('button', { name: 'Retry' }).click();
+      // Scope to the notification-preferences region: settings can show a
+      // second Retry (e.g. Active sessions) at the same time, and an
+      // unscoped locator fails Playwright strict mode when both render.
+      const preferenceRetry = otpPage
+        .getByRole('region', { name: 'Notification preferences', exact: true })
+        .getByRole('alert')
+        .filter({
+          hasText: 'The saved value is not confirmed. Reload it before making another change.',
+        })
+        .getByRole('button', { name: 'Retry', exact: true });
+      await preferenceRetry.waitFor({ state: 'visible' });
+      await preferenceRetry.click();
       await otpPage
         .getByRole('checkbox', {
           name: 'Show upcoming interview reminders in CareerScope',
