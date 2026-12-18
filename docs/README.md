@@ -75,6 +75,14 @@ This is the single index of CareerScope documentation. Every document under
 
 - [DEPENDENCY-EXCEPTIONS](security/DEPENDENCY-EXCEPTIONS.md) - temporary, reviewed advisory exceptions with remediation triggers
 
+## Stage 1-4 external-gate readiness
+
+- [Readiness packs](readiness/README.md) - index of ready-to-execute packs for the remaining external gates
+- [COUNSEL-BRIEF](readiness/COUNSEL-BRIEF.md) - counsel inputs for legal text approval (item 2.05)
+- [NATIVE-REVIEW-PACK](readiness/NATIVE-REVIEW-PACK.md) - native Telugu/Hindi review pack (items 2.06, 2.10, 2.12, 4.11)
+- [AT-CHECK-PACK](readiness/AT-CHECK-PACK.md) - assistive-technology check pack (item 4.06)
+- [DEPLOY-RUNBOOK](readiness/DEPLOY-RUNBOOK.md) - deploy-time backfill and host-volume encryption proof (item 4.02)
+
 ## Audits
 
 - [STAGE-01-FILE-AUDIT](audits/STAGE-01-FILE-AUDIT.md) and [STAGE-01-FILE-AUDIT.json](audits/STAGE-01-FILE-AUDIT.json) - file-level audit record for every tracked file (full coverage enforced by `npm run audit:stage01`)
