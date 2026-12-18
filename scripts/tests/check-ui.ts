@@ -756,6 +756,20 @@ try {
         }),
       );
       let otpInterviewRemindersEnabled = true;
+      const otpPreferences = () => ({
+        interviewRemindersInAppEnabled: otpInterviewRemindersEnabled,
+        kinds: {
+          interview: { inApp: otpInterviewRemindersEnabled, email: false },
+          jobMatch: { inApp: true, email: false },
+          application: { inApp: true, email: false },
+        },
+        locale: 'en',
+        timeZone: 'Asia/Kolkata',
+        quietHours: { enabled: false, start: '22:00', end: '07:00' },
+        digest: { mode: 'immediate', time: '08:00' },
+        jobMatchThresholdPercent: 70,
+        marketingOptIn: false,
+      });
       let loseNextPreferenceResponse = false;
       let failNextPreferenceRead = false;
       await otpPage.route('**/api/notifications/preferences', (route) => {
@@ -766,7 +780,7 @@ try {
           }
           return route.fulfill({
             contentType: 'application/json',
-            json: { interviewRemindersInAppEnabled: otpInterviewRemindersEnabled },
+            json: otpPreferences(),
           });
         }
         if (route.request().method() !== 'PUT')
@@ -783,7 +797,7 @@ try {
         }
         return route.fulfill({
           contentType: 'application/json',
-          json: { interviewRemindersInAppEnabled: otpInterviewRemindersEnabled },
+          json: otpPreferences(),
         });
       });
       await otpPage.route('**/api/otp/request', (route) => {

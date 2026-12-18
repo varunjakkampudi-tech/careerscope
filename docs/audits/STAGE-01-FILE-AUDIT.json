@@ -10829,11 +10829,17 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion.",
-      "evidence": "CI #1117 browser step failed at check-ui.ts:3383 (Detected by parser count 2 !== 1); source review confirms assessResumeQuality checks contact/skills/experience/education and the synthetic derived fixture has email parsed-only@example.test plus techStack [React]. Exact-head hosted CI required after this fix.",
-      "reviewer": "Muse (Stage 1-4 CI #1117 browser-step fix review)",
-      "sha256": "400bfbeb4fd7ae20c1273260a131bb85f24455c7b8a588a14553f00f6bf3dd8e",
+      "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders.",
+      "evidence": "CI #1134 check-ui.ts:878 timeout; mock returned pre-Batch2 shape rejected by notificationPreferencesSchema.",
+      "reviewer": "Muse (CI #1134 fix review)",
+      "sha256": "298c4ff73873f89bf2245128d08f632767ed94b89dcf856f5c5e27a3a23e8733",
       "history": [
+        {
+          "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion.",
+          "evidence": "CI #1117 browser step failed at check-ui.ts:3383 (Detected by parser count 2 !== 1); source review confirms assessResumeQuality checks contact/skills/experience/education and the synthetic derived fixture has email parsed-only@example.test plus techStack [React]. Exact-head hosted CI required after this fix.",
+          "reviewer": "Muse (Stage 1-4 CI #1117 browser-step fix review)",
+          "sha256": "400bfbeb4fd7ae20c1273260a131bb85f24455c7b8a588a14553f00f6bf3dd8e"
+        },
         {
           "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",
           "evidence": "Mounted Chromium renders at 320 and 1280; durable browser test checks the guidance and Saved destination. No hosted execution claimed.",
@@ -10995,10 +11001,18 @@
               "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
             }
           ],
-          "observations": "Integrated the 4.10 confirmation-dismissal browser assertion with 4.08 manual-correction journeys; exact-head CI is required after this dev synchronization.",
-          "evidence": "Merged dev synchronization for the Stage 04 item 4.08 branch at origin/dev SHA 8d109aec7e25a9f106be07a36feca2f13da357b0; item 4.08 exact-head hosted CI and independent review remain pending. Item 4.10 closeout evidence from PRs #90 and #91 remains retained.",
-          "reviewer": "Codex (Stage 04 item 4.08 dev synchronization audit)",
-          "sha256": "217c44fab43d278d62f06b27229f43907f32ab06cffb806aba3a8eb383cca09c"
+          "observations": "Integrated the 4.10 confirmation-dismissal browser assertion with 4.08 manual-correction journeys; exact-head CI is required after this dev synchronization. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders.",
+          "evidence": "CI #1134 check-ui.ts:878 timeout; mock returned pre-Batch2 shape rejected by notificationPreferencesSchema.",
+          "reviewer": "Muse (CI #1134 fix review)",
+          "sha256": "298c4ff73873f89bf2245128d08f632767ed94b89dcf856f5c5e27a3a23e8733",
+          "history": [
+            {
+              "observations": "Integrated the 4.10 confirmation-dismissal browser assertion with 4.08 manual-correction journeys; exact-head CI is required after this dev synchronization.",
+              "evidence": "Merged dev synchronization for the Stage 04 item 4.08 branch at origin/dev SHA 8d109aec7e25a9f106be07a36feca2f13da357b0; item 4.08 exact-head hosted CI and independent review remain pending. Item 4.10 closeout evidence from PRs #90 and #91 remains retained.",
+              "reviewer": "Codex (Stage 04 item 4.08 dev synchronization audit)",
+              "sha256": "217c44fab43d278d62f06b27229f43907f32ab06cffb806aba3a8eb383cca09c"
+            }
+          ]
         },
         {
           "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
