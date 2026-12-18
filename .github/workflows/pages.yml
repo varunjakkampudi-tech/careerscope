@@ -30,7 +30,7 @@ jobs:
       - name: Build preview
         env:
           PREVIEW_BASE_PATH: ""
-        run: npm run build:preview
+        run: npm run build:preview --workspace @careerscope/web
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
