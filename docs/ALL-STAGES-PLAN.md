@@ -1,0 +1,92 @@
+# All-stages completion plan — 22 stages / 328 items to 100%
+
+Owner authorisation 2026-12-18 21:12 and 21:14 IST: complete **all** stages
+(22 stages, 328 items) to 100% deployment-ready, not only Stages 1–4.
+Product, technical, design and acceptance decisions are delegated to Muse.
+Work happens on `develop`; `main` syncs only ready, green work. This plan is
+the sequencing source of truth; per-item status lives in
+[OWNER-ROADMAP-TRACEABILITY](requirements/OWNER-ROADMAP-TRACEABILITY.json)
+and counts in [PRODUCTION-CHECKLIST](PRODUCTION-CHECKLIST.md).
+
+## Definitions (never rounded up)
+
+- **Verified**: real evidence on an exact revision — tests run, file paths,
+  recorded results. Partial, gated and not-started are never rounded up.
+- **100%** means ready for deployment: every item verified, wording
+  production-ready, cleanup done, deployment artifacts proven. It does not
+  mean "code exists" and it is not claimed while external gates remain open.
+- External gates (counsel approval, native review, provider permitted use,
+  Google CASA, hosting spend) are facts, not decisions. Delegated decisions
+  cannot waive them; each has a ready-to-execute pack so only the external
+  act remains. See [BLOCKERS](BLOCKERS.md).
+
+## Baseline at Batch 1 (2026-12-18, develop `cb16e54`, CI #1131 green)
+
+- Verified **60/328 (18.3%)** after Batch 1 promotions (below); partial 188,
+  gated 12, not-started 68. Stages 1–4: 50/57 (87.7%), remainder external.
+- Deployment-readiness estimate: **~42%** (unchanged by docs/promotions;
+  it moves only when candidate-visible capability and live gates move).
+
+## Decisions recorded in Batch 1
+
+1. **Operator form**: sole proprietor operating CareerScope; public contact
+   `admin@careerscope.tech`. Legal drafts in `docs/legal/` are updated to
+   this form and remain **NOT APPROVED, NOT EFFECTIVE, NOT FOR
+   PUBLICATION**. Registration stays disabled until counsel-approved text
+   and public HTTPS URLs exist (B-03). Exact legal name/address for the
+   operative text is supplied to counsel, not invented here.
+2. **Workday (5.06) de-scoped**: no authorised Workday access exists and
+   none will be sought for launch. Item stays not-started with the decision
+   recorded; it is not counted verified. Final 100% requires either an
+   authorised build or a recorded owner scope exclusion — de-scoping alone
+   never inflates the percentage.
+3. **Gmail mailbox integration (12.12, 12.14, 12.15) blocked on Google
+   CASA**: `gmail.readonly` is a restricted scope requiring Google OAuth
+   verification plus an annual CASA security assessment (paid, external).
+   The fixture-tested alert parser stays disabled; no consent flow is built
+   until the owner approves that cost/route. See
+   [PROVIDER-PERMITTED-USE-PACK](readiness/PROVIDER-PERMITTED-USE-PACK.md).
+4. **Provider launch set stays D14**: Greenhouse, Lever, Ashby, Workable,
+   each fail-closed until a source-specific permitted-use profile is
+   approved with rights evidence (B-06). No scraping, cookie/session use or
+   access-control bypass for any portal source, ever.
+5. **Reviewer/AT route**: free-first (native-speaker review via the ready
+   pack; NVDA/VoiceOver/TalkBack checks), paid audit only if free route
+   cannot produce sign-off. No spending without owner approval. See
+   [REVIEWER-AT-OPTIONS](readiness/REVIEWER-AT-OPTIONS.md).
+6. **Salary labels**: employer-disclosed salary is always labelled with its
+   source; undisclosed is "Not disclosed", never estimated or attributed.
+   `formatSalaryLabel` in `packages/shared/src/format.ts` is the single
+   label builder (Batch 1 slice for 15.01/15.04, still partial).
+
+## Batch sequence
+
+| Batch | Scope                                                                                                                                                                                    | Exit evidence                                   |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 1     | This plan; proprietor legal drafts; reviewer/AT options; provider permitted-use pack + Workday de-scope + Gmail CASA blocker; promote 11.01–11.04, 16.01 on CI #1131; salary label slice | Gates green, pushed `develop`, counts updated   |
+| 2     | Stage 5–6 provider/trust code completion behind fail-closed gates; Stage 7 matching gaps (7.04, 7.06)                                                                                    | Focused + integration tests, exact-head CI      |
+| 3     | Stage 8–9 search/saved/application gaps (8.04, 8.07, 8.12, 9.10, 9.12)                                                                                                                   | Browser + axe evidence                          |
+| 4     | Stage 10–12 builder/interview/notification gaps not blocked by CASA/AI                                                                                                                   | Tests + AI evaluation evidence where applicable |
+| 5     | Stage 13–14 recruiter/referral build (restricted until approved)                                                                                                                         | Authorization/privacy tests, owner approval     |
+| 6     | Stage 15–16 compensation/admin completion                                                                                                                                                | Tests, admin audit evidence                     |
+| 7     | Stage 17–18 UI/localization/public site (legal pages gated on B-03)                                                                                                                      | Visual parity, native review, AT sign-off       |
+| 8     | Stage 19–22 testing, E2E acceptance, release automation, final audit                                                                                                                     | Full regression, release candidate, 328/328     |
+
+Batches may reorder when an external gate clears early; percentages only
+move on evidence.
+
+## Batch 1 promotions (evidence)
+
+Exact-head CI #1131 green on `develop` `cb16e54` includes the integration
+suite (`npm run test:integration`), which runs
+`apps/api/src/interviews.integration.test.ts` and
+`apps/api/src/admin-second-factor.integration.test.ts`. That was the only
+missing evidence recorded for these items, so they promote to verified:
+
+- **11.01–11.04** Interview organizer, rounds, contacts/notes, preparation
+  checklists.
+- **16.01** Admin authentication and MFA (email code + confirmed TOTP,
+  database-enforced). The super-admin tier remains item 16.02, partial.
+
+No other item promotes in Batch 1. Salary label slice does not promote
+15.01/15.04 (provider activation and UI rendering remain open).

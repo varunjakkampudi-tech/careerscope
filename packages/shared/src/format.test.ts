@@ -4,6 +4,7 @@ import {
   formatAnnual,
   formatRelativeDate,
   formatSalary,
+  formatSalaryLabel,
   parseCompensation,
 } from './format.js';
 
@@ -190,5 +191,41 @@ describe('relative dates', () => {
   it('counts whole days', () => {
     expect(daysSince('2026-08-29T12:00:00Z', now)).toBe(7);
     expect(daysSince(null, now)).toBeNull();
+  });
+});
+
+describe('formatSalaryLabel', () => {
+  const disclosed = {
+    min: 1_200_000,
+    max: 1_800_000,
+    currency: 'INR',
+    period: 'year' as const,
+    annualMin: 1_200_000,
+    annualMax: 1_800_000,
+    raw: null,
+  };
+  const undisclosed = {
+    min: null,
+    max: null,
+    currency: null,
+    period: null,
+    annualMin: null,
+    annualMax: null,
+    raw: null,
+  };
+
+  it('attributes employer-disclosed salary to its source', () => {
+    expect(formatSalaryLabel(disclosed, 'Greenhouse')).toBe(
+      '₹12.0 LPA – ₹18.0 LPA · Source: Greenhouse (employer-disclosed)',
+    );
+  });
+
+  it('never attributes or estimates undisclosed salary', () => {
+    expect(formatSalaryLabel(undisclosed, 'Greenhouse')).toBe('Salary not disclosed');
+  });
+
+  it('does not invent a source when none is recorded', () => {
+    expect(formatSalaryLabel(disclosed)).toContain('Source not recorded');
+    expect(formatSalaryLabel(disclosed, '  ')).toContain('Source not recorded');
   });
 });

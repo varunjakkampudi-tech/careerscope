@@ -358,7 +358,7 @@ const messages = {
     recoveryBack: 'సైన్ ఇన్‌కు తిరిగి వెళ్ళండి',
     legalUpdatedTitle: 'మా నిబంధనలు నవీకరించబడ్డాయి',
     legalUpdatedBody:
-      'ప్రస్తుత నిబంధనలు మరియు గోప్యతా నోటీసును చదవండి, తర్వాత కొనసాగడానికి నిబంధనలను అంగీకరించి గోప్యతా నోటీసును గుర్తించండి.',
+      'ప్రస్తుత నిబంధనలు మరియు గోప్యతా నోటీసును సమీక్షించండి, తర్వాత కొనసాగడానికి నిబంధనలను అంగీకరించి గోప్యతా నోటీసును గుర్తించండి.',
     legalTermsLink: 'సేవా నిబంధనలు',
     legalPrivacyLink: 'గోప్యతా నోటీసు',
     legalAcceptCheckbox:
@@ -375,7 +375,7 @@ const messages = {
     recoveryConfigured: 'రికవరీ చిరునామా నిర్ధారించబడింది.',
     recoveryNotConfigured: 'రికవరీ చిరునామా సెట్ చేయబడలేదు.',
     recoveryCooldown:
-      'రికవరీ సైన్-ఇన్ ఇంకా అందుబాటులో లేదు. నిర్ధారణ తర్వాత 72 గంటలకు తెరుచుకుంటుంది.',
+      'రికవరీ సైన్-ఇన్ ఇంకా అందుబాటులో లేదు. నిర్ధారణ తర్వాత 72 గంటలకు అందుబాటులోకి వస్తుంది.',
     recoverySent: 'చిరునామా ఉపయోగించదగినదైతే, కోడ్ కోసం దాని ఇన్‌బాక్స్‌ను తనిఖీ చేయండి.',
     recoveryFindTitle: 'ఖాతాను తిరిగి పొందండి',
     recoveryFindIntro:
@@ -422,8 +422,8 @@ const messages = {
     resumeReviewField_techStack: 'నైపుణ్యాలు',
     resumeReviewField_titles: 'ఉద్యోగ హోదాలు',
     resumeReviewField_yearsOfExperience: 'అనుభవ సంవత్సరాలు',
-    resumeReviewField_education: 'విద్య వివరాలు',
-    resumeReviewField_experience: 'పని అనుభవ వివరాలు',
+    resumeReviewField_education: 'విద్య అర్హత వాదనలు',
+    resumeReviewField_experience: 'పని అనుభవ వాదనలు',
     skills: 'నైపుణ్యాలు',
     insights: 'అంతర్దృష్టులు',
     aiAssistant: 'AI సహాయకుడు',
@@ -435,8 +435,8 @@ const messages = {
     brandTagline: 'అన్వేషించండి · సిద్ధం అవ్వండి · ఎదగండి',
     motivationTitle: 'చిన్న అడుగులు, గొప్ప అవకాశాలు',
     motivationBody: 'మీ తదుపరి అధ్యాయం మీరు అనుకున్నదానికంటే దగ్గరగా ఉంది.',
-    signedIn: 'సైన్ ఇన్ చేశారు',
-    privateWorkspace: 'వ్యక్తిగత, ఒకే యజమాని వర్క్‌స్పేస్.',
+    signedIn: 'సైన్ ఇన్ అయ్యారు',
+    privateWorkspace: 'వ్యక్తిగత, ఒకే వినియోగదారు వర్క్‌స్పేస్.',
     searchJobs: 'మీ వర్క్‌స్పేస్‌లో ఉద్యోగాలను వెతకండి',
     switchLight: 'లైట్ థీమ్‌కు మారండి',
     switchDark: 'డార్క్ థీమ్‌కు మారండి',
@@ -505,7 +505,8 @@ const messages = {
     checkingApprovedSources: 'ఆమోదించిన ఉద్యోగ మూలాలను తనిఖీ చేస్తోంది…',
     sourceAvailabilityError:
       'ఉద్యోగ మూలాల లభ్యతను తనిఖీ చేయలేకపోయాం. కనెక్షన్ పునరుద్ధరించిన తర్వాత మళ్లీ ప్రయత్నించండి.',
-    sourcePermissionPending: 'ఉద్యోగ మూలాల అనుమతి సమీక్ష పెండింగ్‌లో ఉంది.',
+    sourcePermissionPending:
+      'ఎంచుకున్న మూలానికి ఆమోదించిన, ప్రస్తుత అనుమతి ప్రొఫైల్ వచ్చే వరకు ఉద్యోగ శోధన అందుబాటులో ఉండదు.',
     noApprovedSources: 'ప్రస్తుతం ఉద్యోగ మూలాలు అందుబాటులో లేవు.',
     jobSourcesErrorTitle: 'ఉద్యోగ మూలాలను లోడ్ చేయలేకపోయాం.',
     discoveryMode: 'శోధన విధానం',
@@ -532,7 +533,7 @@ const messages = {
     searchPreviousPage: 'మునుపటి పేజీ',
     searchNextPage: 'తదుపరి పేజీ',
     searchPageLabel: 'పేజీ',
-    searchPageOf: 'లో',
+    searchPageOf: '/',
     jobClaimedDateChanged:
       'తర్వాతి శోధనలో ప్రకటన తేదీ మరింత కొత్తదిగా కనిపించింది. ఇది కొత్త ఖాళీని నిర్ధారించదు.',
     jobFirstObserved: 'మీ శోధనల్లో మొదట కనిపించిన తేదీ',
@@ -542,7 +543,7 @@ const messages = {
     reportPostingIssue: 'ఉద్యోగ ప్రకటన సమస్యను నివేదించండి',
     chooseFeedbackReason: 'కారణాన్ని ఎంచుకోండి',
     feedbackIrrelevant: 'నాకు సంబంధం లేదు',
-    feedbackDuplicate: 'నకిలీ ఉద్యోగ ప్రకటన',
+    feedbackDuplicate: 'నకలు ఉద్యోగ ప్రకటన',
     feedbackIncorrect: 'ఉద్యోగ వివరాలు తప్పుగా ఉన్నాయి',
     feedbackUnavailable: 'ఉద్యోగ ప్రకటన ఇక అందుబాటులో లేదు',
     feedbackSuspicious: 'ఉద్యోగ ప్రకటన అనుమానాస్పదంగా ఉంది',
@@ -630,7 +631,7 @@ const messages = {
     activeSessions: 'క్రియాశీల సెషన్‌లు',
     activeSessionsLoading: 'క్రియాశీల సెషన్‌లను లోడ్ చేస్తోంది…',
     couldNotLoadSessions: 'క్రియాశీల సెషన్‌లను లోడ్ చేయలేకపోయాం.',
-    tryConnectionAgain: 'మీ కనెక్షన్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
+    tryConnectionAgain: 'మీ కనెక్షన్ అందుబాటులో ఉన్నప్పుడు మళ్లీ ప్రయత్నించండి.',
     retrying: 'మళ్లీ ప్రయత్నిస్తోంది…',
     noSessions: 'చూపించడానికి క్రియాశీల సెషన్‌లు లేవు.',
     activeDevicesLabel: 'క్రియాశీల పరికరాలు మరియు సెషన్‌లు',
@@ -690,7 +691,7 @@ const messages = {
     useDifferentEmail: 'మరొక ఇమెయిల్‌ను ఉపయోగించండి',
     dateOfBirth: 'పుట్టిన తేదీ',
     ageScreenHelp:
-      'వయో అర్హతను తనిఖీ చేయడానికి మాత్రమే మేము దీన్ని ఉపయోగిస్తాము. మేము మీ పుట్టిన తేదీని ఉంచము; స్క్రీనింగ్ ఫలితం మాత్రమే ఉంచబడుతుంది.',
+      'వయో అర్హతను తనిఖీ చేయడానికి మాత్రమే మేము దీన్ని ఉపయోగిస్తాము. మేము మీ పుట్టిన తేదీని ఉంచము; వయో తనిఖీ ఫలితం మాత్రమే ఉంచబడుతుంది.',
     legalNotices: 'చట్టపరమైన నోటీసులు',
     acceptTermsPrefix: 'నేను',
     acceptTermsSuffix: 'ను అంగీకరిస్తున్నాను',
@@ -722,9 +723,9 @@ const messages = {
     recoveryAddressLabel: 'रिकवरी ईमेल पता',
     recoveryCodeLabel: 'छह अंकों का कोड',
     recoverySendCode: 'पुष्टि कोड भेजें',
-    recoveryConfirm: 'रिकवरी पता पुष्ट करें',
+    recoveryConfirm: 'रिकवरी पते की पुष्टि करें',
     recoveryRemove: 'रिकवरी पता हटाएँ',
-    recoveryConfigured: 'रिकवरी पता पुष्ट है।',
+    recoveryConfigured: 'रिकवरी पते की पुष्टि हो गई है।',
     recoveryNotConfigured: 'कोई रिकवरी पता सेट नहीं है।',
     recoveryCooldown: 'रिकवरी साइन-इन अभी उपलब्ध नहीं है। पुष्टि के 72 घंटे बाद यह खुलता है।',
     recoverySent: 'अगर यह पता उपयोग किया जा सकता है, तो कोड के लिए इसका इनबॉक्स देखें।',
@@ -785,8 +786,8 @@ const messages = {
     brandTagline: 'खोजें · तैयारी करें · आगे बढ़ें',
     motivationTitle: 'छोटे कदम, बड़े अवसर',
     motivationBody: 'आपका अगला अध्याय आपकी सोच से अधिक करीब है।',
-    signedIn: 'साइन इन है',
-    privateWorkspace: 'निजी, एकल-मालिक कार्यक्षेत्र।',
+    signedIn: 'साइन इन हैं',
+    privateWorkspace: 'निजी, एकल-उपयोगकर्ता कार्यक्षेत्र।',
     searchJobs: 'अपने कार्यक्षेत्र में नौकरियाँ खोजें',
     switchLight: 'लाइट थीम पर जाएँ',
     switchDark: 'डार्क थीम पर जाएँ',
@@ -846,7 +847,7 @@ const messages = {
     sourceHealthEmpty: 'कोई परिणाम नहीं',
     sourceHealthFailed: 'विफल',
     sourceHealthPermissionPending: 'अनुमति समीक्षा लंबित',
-    sourceHealthAccepted: 'खोजों में स्वीकार हुए (दोहराव संभव)',
+    sourceHealthAccepted: 'खोजों में स्वीकार किए गए (दोहराव संभव)',
     sourceHealthLatest: 'नवीनतम',
     sourceHealthLatestRun: 'खोज का समय',
     sourceHealthLatestDuration: 'पिछले डेटा संग्रह में लगा समय',
@@ -856,7 +857,8 @@ const messages = {
     checkingApprovedSources: 'स्वीकृत नौकरी स्रोत जाँचे जा रहे हैं…',
     sourceAvailabilityError:
       'नौकरी स्रोतों की उपलब्धता जाँची नहीं जा सकी। कनेक्शन बहाल होने पर फिर कोशिश करें।',
-    sourcePermissionPending: 'नौकरी स्रोत की अनुमति समीक्षा लंबित है।',
+    sourcePermissionPending:
+      'चुने गए स्रोत की स्वीकृत, वर्तमान अनुमति प्रोफ़ाइल मिलने तक नौकरी खोज उपलब्ध नहीं है।',
     noApprovedSources: 'अभी कोई नौकरी स्रोत उपलब्ध नहीं है।',
     jobSourcesErrorTitle: 'नौकरी स्रोत लोड नहीं हो सके।',
     discoveryMode: 'खोज का तरीका',
@@ -1009,7 +1011,7 @@ const messages = {
     selectTestAccount: 'परीक्षण खाता चुनें',
     chooseRoleToEnter:
       'कार्यक्षेत्र में प्रवेश के लिए एक भूमिका चुनें। पासवर्ड की आवश्यकता नहीं है।',
-    sessionExpiredUnsaved: 'आपका सत्र समाप्त हो गया है। सहेजे नहीं गए बदलाव सहेजे नहीं गए।',
+    sessionExpiredUnsaved: 'आपका सत्र समाप्त हो गया है। सहेजे नहीं गए बदलाव खो गए हैं।',
     roleAdmin: 'व्यवस्थापक',
     roleCandidate: 'उम्मीदवार',
     adminWorkspaceDescription:
@@ -1145,6 +1147,9 @@ function subscribeInterfaceLocale(listener: () => void) {
 /** Applies and persists a locale. Returns false if storage failed, in which case it applies to this page only. */
 export function setInterfaceLocale(locale: InterfaceLocale): boolean {
   fallbackLocale = locale;
+  // Screen readers pick pronunciation from <html lang>; keep it in sync with
+  // the interface language instead of the server-rendered default.
+  if (typeof document !== 'undefined') document.documentElement.lang = locale;
   try {
     window.localStorage.setItem(localeStorageKey, locale);
     pageLocaleOverride = undefined;

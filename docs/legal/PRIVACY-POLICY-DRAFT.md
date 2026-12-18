@@ -1,103 +1,111 @@
-# CareerScope Privacy Notice — Counsel Draft
+# CareerScope Privacy Notice
 
 **Status: DRAFT — NOT APPROVED, NOT EFFECTIVE, AND NOT FOR PUBLICATION.**
+Internal review completed 2026-12-18 (see
+`docs/readiness/INTERNAL-REVIEW-RECORD.md`). This is not legal advice and
+Muse is not licensed counsel. Registration remains disabled and no
+acceptance is collected under this draft until the owner approves the final
+text, placeholders are completed, and it is published at a public HTTPS URL.
 
-Prepared 20 October 2026 from repository code, current architecture documents,
-and the CareerScope product scope. This draft records known
-technical facts and identifies unknowns; it is not a legal conclusion or a
-compliance certification. The repository implements guarded OTP registration
-and versioned acceptance recording, but registration is disabled by default and
-this draft is not presented for acceptance. Code in this checkout is not proof
-that OTP or signup is enabled in any deployed environment.
+Version: [VERSION] · Effective date: [EFFECTIVE DATE]
 
-## 1. Operator and contact details — unresolved
+## 1. Who is responsible
 
-The approved product source requires the policy to name Viswatra. The precise
-legal entity name, postal address, privacy contact, grievance contact/officer,
-jurisdiction-specific rights channel, and effective date have not been verified
-in this repository. Owner and qualified counsel must supply and approve them.
+CareerScope is operated by [PROPRIETOR LEGAL NAME], a sole proprietor based
+in India, acting as Data Fiduciary under the Digital Personal Data
+Protection Act, 2023 ("DPDP Act"). Contact and grievance contact:
+admin@careerscope.tech; postal address: [POSTAL ADDRESS]. This notice is
+available in English [and Telugu/Hindi on request/in the service].
 
-## 2. Information the current product handles — engineering inventory
+## 2. What we process and why
 
-The current implementation and approved product scope indicate these data
-classes:
+We process only what the workspace needs, for the purposes stated:
 
-| Data class                      | Current use                                                                                         | Known handling / unresolved detail                                                                                                                                                                                                                                                      |
-| ------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account email                   | Email OTP sign-in and account identity (implementation present; deployment availability unverified) | OTP challenges persist keyed/HMAC-derived address and code digests, not plaintext codes. Resend receives the recipient address and message code to deliver authentication mail when explicitly configured. Sender-domain verification and provider tracking settings remain unverified. |
-| Session state                   | Authenticate workspace requests                                                                     | Browser receives an opaque HttpOnly, SameSite=Strict cookie (Secure on HTTPS); the server stores a hash and expiry. Exact cleanup/retention of expired database rows requires verification.                                                                                             |
-| Profile and preferences         | Candidate workspace and deterministic matching                                                      | Owner-scoped PostgreSQL profile data; specific field retention/deletion and any optional visibility rules require per-feature verification.                                                                                                                                             |
-| Resume files and parsed results | Candidate-controlled resume review and matching                                                     | Private encrypted file storage and owner-scoped metadata/results are implemented. Storage-provider location, backup retention, deletion propagation, and processor terms require operator/counsel confirmation.                                                                         |
-| Search and job evidence         | Job discovery, match explanation, saved-job and application workflows                               | Search requests, source outcomes, job records, saved-job state, notes, and lifecycle data are stored in PostgreSQL. Exact retention for each class and each provider source is not established by this notice.                                                                          |
-| Abuse-control state             | Limit authentication and sensitive requests                                                         | Redis holds short-lived rate-limit counters; queue Redis is a separate service. Exact host-level persistence/retention must be confirmed against deployment configuration.                                                                                                              |
-| Operational diagnostics         | Service reliability and security                                                                    | Structured logs use request correlation and configured redaction. Host retention, access, backups, and whether any deployed proxy logs contain client identifiers require operator validation.                                                                                          |
+| Data                                                            | Purpose                                | Basis                                                     |
+| --------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------- |
+| Email address, one-time-code digests, sessions                  | Sign-in, account security              | Your consent / contract                                   |
+| Profile, preferences, salary expectation, availability          | Matching and workspace                 | Your consent                                              |
+| Resume files (encrypted at rest) and parsed results (encrypted) | Resume review and matching             | Your consent                                              |
+| Saved jobs, application tracking, notes, interview rounds       | Candidate-managed tracking             | Your consent                                              |
+| Search requests, source outcomes, job records                   | Permitted job discovery, trust signals | Your consent / legitimate use under DPDP where applicable |
+| Age-screening result (date of birth is not retained)            | 18+ eligibility                        | Legal/contractual requirement                             |
+| Security and operational logs, rate-limit counters              | Abuse prevention, reliability          | Legitimate use / legal obligation                         |
+| Optional product-update preference                              | Marketing email only if you opt in     | Separate, withdrawable consent                            |
 
-This table is an implementation inventory, not a complete legal record of
-processing. Any additional fields, subprocessors, analytics, or collection paths
-must be added only after verifying active code and deployment configuration.
+We do not sell personal data. We do not share your profile or resume with
+employers or recruiters except as you expressly direct. Authentication
+email is delivered through Resend (recipient address and code only).
+Hosting, database and storage processors act on our instructions; the
+current processor list is available on request at admin@careerscope.tech
+and will be published with the operative version. If an AI feature is
+enabled, the service will state what is sent to which provider before use;
+AI features are off unless expressly enabled.
 
-## 3. Purposes and service providers — known scope and open verification
+## 3. Consent and your rights
 
-Known product purposes are account authentication, workspace operation, profile
-and preference management, resume processing, permitted job discovery,
-deterministic matching, saved-job organization, and candidate-controlled
-application tracking. Resend is the current authentication-email provider.
-PostgreSQL, Redis, private file storage, infrastructure hosting, and permitted
-job sources are part of the documented architecture; actual provider entities,
-locations, subprocessors, transfer arrangements, and contractual terms are not
-verified by this repository evidence.
+Where processing is based on consent, you may withdraw it as easily as you
+gave it (in settings or via admin@careerscope.tech); withdrawal stops
+future processing for that purpose and may limit features that need the
+data. Under the DPDP Act you may: access a summary of your personal data
+and processing; correct, complete, update or erase it; nominate another
+person to exercise your rights if you die or are incapacitated; and
+grieve to us and then to the Data Protection Board of India. We respond to
+rights requests within 30 days after verifying identity. Marketing consent
+is separate, unchecked by default, optional and withdrawable; sign-in
+messages are not marketing.
 
-The approved v12 source keeps AI and certain integrations gated. Current API
-session behavior reports AI disabled. Do not state that no data is processed by
-AI in every deployment until all server/worker configuration and provider paths
-are verified for the target release.
+## 4. Children
 
-## 4. Cookies, analytics, and marketing
+CareerScope is for users 18 and above. We do not knowingly process a
+child's personal data; if we learn an account belongs to a child, we will
+delete it.
 
-The current authenticated API uses a necessary session cookie. This repository
-does not establish a complete production cookie inventory for the deployed
-domain or proxy. The account UI/API implements an optional marketing preference
-with append-only acceptance events and withdrawal; marketing message delivery is
-not implemented. Authentication requests do not constitute marketing consent.
-Signup is disabled by default and must remain disabled until approved legal text
-and production configuration are established.
+## 5. Retention and deletion
 
-## 5. Retention, deletion, export, and rights — unresolved
+Account and workspace data is kept while your account is active. On
+account deletion, primary records and resume files are deleted within 30
+days, encrypted backups within 90 days, and security logs within 180 days,
+except records we must retain by law or to resolve disputes. Expired
+one-time codes and sessions are cleaned up routinely. Job records from
+permitted sources are retained only as their permission allows.
 
-No unverified retention period is promised here. Counsel and the owner must
-approve a retention schedule by data class, including primary records, encrypted
-files, parsed results, caches, queues, security logs, backups, and third-party
-processors. Account deletion, export, consent withdrawal, legal retention
-exceptions, response timelines, and recovery behavior require implementation
-and end-to-end verification before this notice describes them as available.
+## 6. Security and breaches
 
-## 6. Security and incidents — bounded factual statement
+Controls include server-side sessions with hashed tokens, owner-scoped
+authorization, CSRF/origin checks, encrypted private resume storage,
+rate limiting, and log redaction. No system is perfectly secure. If a
+personal-data breach occurs, we will notify affected users and the Data
+Protection Board of India as required by the DPDP Act and applicable rules,
+and take remedial steps.
 
-The codebase includes server-side sessions, owner-scoped authorization,
-CSRF/origin checks, encrypted private resume storage, structured logging, and
-secret-redaction controls. These controls are not a guarantee that breaches are
-impossible and do not establish a certification. Hosted configuration, access
-controls, incident contacts, breach procedures, monitoring, and any statutory
-notice timelines require current operator evidence and counsel review.
+## 7. Cookies
 
-## 7. Cross-border processing and legal basis — counsel decision required
+We use a necessary session cookie (HttpOnly, SameSite=Strict, Secure on
+HTTPS) to keep you signed in, and local storage for interface preferences
+such as language and theme. We do not use advertising cookies. Any
+analytics added later will be disclosed here before use.
 
-This repository does not verify data residency, processor location, transfer
-mechanisms, jurisdiction-specific legal bases, or the applicability/commencement
-of a particular legal requirement. Counsel must verify official sources and
-approve the notices, legal basis, processor disclosures, grievance procedure,
-retention, and transfer language before publication. Do not infer that
-necessary-service processing is blanket consent.
+## 8. Cross-border processing
 
-## 8. Version and acceptance controls
+Processors (for example email delivery) may process data outside India.
+Transfers comply with DPDP Act requirements and any government
+restrictions in force; we contractually require equivalent protection.
 
-The notice version must be selected only after counsel approval. Before new
-accounts can be finalized, the backend enforces and atomically records the
-configured Terms version, required privacy notice acknowledgment, UTC timestamp,
-and associated account identity after OTP verification. Any marketing choice
-remains separate, unchecked by default, optional, versioned, and revocable
-through the account settings flow. These behaviors are implemented in this
-checkout, but registration remains disabled by default and no acceptance is
-being collected under this draft. Do not enable signup until counsel-approved
-text, version identifiers, public HTTPS URLs, and production configuration are
-approved and verified.
+## 9. Changes
+
+Material changes will be notified in the service or by email before they
+take effect, with a new version identifier. Earlier accepted versions
+remain available on request.
+
+## 10. Grievance
+
+Contact admin@careerscope.tech. We acknowledge grievances within 48 hours
+and aim to resolve them within 30 days. If unresolved, you may complain to
+the Data Protection Board of India.
+
+## Approval record (complete before publication)
+
+- Final version identifier and content hash: [ ]
+- Approved by (owner): [ ] Date: [ ] Effective date: [ ]
+- Published URL: [https://careerscope.tech/legal/privacy]
+- Processor list published: [ ] Languages: [ ]

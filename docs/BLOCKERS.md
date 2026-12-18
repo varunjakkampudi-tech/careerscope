@@ -2,12 +2,13 @@
 
 Each active blocker names the owner action and the stage it affects. A blocker does not imply a product defect. The related checklist item remains gated until its acceptance evidence is complete.
 
-| ID   | Blocker                                                           | Affects       | Owner action                                                                                                       |
-| ---- | ----------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------ |
-| B-03 | Enabling new-user registration (owner item 2.05; legacy row 2.09) | Stage 02      | Provide counsel-approved legal text and public HTTPS URLs; keep registration disabled until this evidence exists   |
-| B-05 | No production server is running                                   | Deployment    | Approve fresh hosting spend when ready to deploy; until then deployment artifacts are verified locally only        |
-| B-06 | No discovery provider has approved permitted use                  | Stages 05, 06 | Approve a production permission profile per source (Greenhouse, Lever, Ashby, Workable first) with rights evidence |
-| B-07 | Real env values not yet supplied to the workspace                 | Live checks   | Supply env files through the secure channel; see [ENV-REQUIREMENTS](operations/ENV-REQUIREMENTS.md)                |
+| ID   | Blocker                                                           | Affects       | Owner action                                                                                                                                        |
+| ---- | ----------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-03 | Enabling new-user registration (owner item 2.05; legacy row 2.09) | Stage 02      | Provide counsel-approved legal text and public HTTPS URLs; keep registration disabled until this evidence exists                                    |
+| B-05 | No production server is running                                   | Deployment    | Approve fresh hosting spend when ready to deploy; until then deployment artifacts are verified locally only                                         |
+| B-06 | No discovery provider has approved permitted use                  | Stages 05, 06 | Approve a production permission profile per source (Greenhouse, Lever, Ashby, Workable first) with rights evidence                                  |
+| B-07 | Real env values not yet supplied to the workspace                 | Live checks   | Supply env files through the secure channel; see [ENV-REQUIREMENTS](operations/ENV-REQUIREMENTS.md)                                                 |
+| B-08 | Gmail mailbox integration needs Google CASA assessment            | Stage 12      | Approve CASA cost + annual renewal, or keep 12.12/12.14/12.15 disabled; see [PROVIDER-PERMITTED-USE-PACK](readiness/PROVIDER-PERMITTED-USE-PACK.md) |
 
 B-03 is an external legal approval prerequisite for owner checklist item 2.05. The checklist item remains gated until counsel-approved legal text and public HTTPS URLs are available.
 
@@ -66,3 +67,14 @@ marked verified on code alone.
   accounts for the current tracked-file set and passes `npm run audit:stage01 -- --require-complete`.
 - **B-02 — Second email provider:** owner decision recorded in [GAP-MATRIX](GAP-MATRIX.md): no second provider in Stage 02.
 - **Stage 02 email and recovery decisions:** the Resend domain was verified, a live notice reached Delivered status and was confirmed in the owner's inbox, and the lost-email recovery policy was decided and built. See [GAP-MATRIX](GAP-MATRIX.md).
+
+B-08: `gmail.readonly` is a Google restricted scope. Live per-user Gmail
+connection requires OAuth verification (itself gated on B-03/B-05 legal
+URLs) plus a paid annual CASA security assessment. Decision 2026-12-18: do
+not build the consent flow or seek verification until the owner approves
+that cost; the fixture-tested alert parser stays disabled.
+
+Workday (item 5.06) is de-scoped for launch by decision 2026-12-18: no
+authorised access exists. It stays not-started, is not counted verified,
+and revisits only with written employer authorisation. See
+[ALL-STAGES-PLAN](ALL-STAGES-PLAN.md).

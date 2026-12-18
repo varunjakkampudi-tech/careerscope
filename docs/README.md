@@ -19,6 +19,7 @@ This is the single index of CareerScope documentation. Every document under
 - [TRACEABILITY](TRACEABILITY.md) - requirement to code and test matrix
 - [FOUNDATIONS](FOUNDATIONS.md) - status, evidence, gate and verification command for Foundation items 1.01 to 1.13
 - [PROGRESS](PROGRESS.md) - stage-by-stage status for the full roadmap
+- [ALL-STAGES-PLAN](ALL-STAGES-PLAN.md) - 22-stage/328-item completion plan, decisions and batch sequence
 - [PRODUCTION-CHECKLIST](PRODUCTION-CHECKLIST.md) - honest verified percentage and deployment-readiness rules
 - [GAP-MATRIX](GAP-MATRIX.md) - per-item gaps and evidence for the current stage
 - [TEST-MATRIX](TEST-MATRIX.md) - which test proves each item
@@ -82,6 +83,9 @@ This is the single index of CareerScope documentation. Every document under
 - [NATIVE-REVIEW-PACK](readiness/NATIVE-REVIEW-PACK.md) - native Telugu/Hindi review pack (items 2.06, 2.10, 2.12, 4.11)
 - [AT-CHECK-PACK](readiness/AT-CHECK-PACK.md) - assistive-technology check pack (item 4.06)
 - [DEPLOY-RUNBOOK](readiness/DEPLOY-RUNBOOK.md) - deploy-time backfill and host-volume encryption proof (item 4.02)
+- [REVIEWER-AT-OPTIONS](readiness/REVIEWER-AT-OPTIONS.md) - native reviewer and assistive-technology options with recommendation
+- [PROVIDER-PERMITTED-USE-PACK](readiness/PROVIDER-PERMITTED-USE-PACK.md) - per-source permitted-use evidence, Workday de-scope, Gmail CASA blocker
+- [INTERNAL-REVIEW-RECORD](readiness/INTERNAL-REVIEW-RECORD.md) - Muse internal legal/te/hi/SR review record and formal gates remaining
 
 ## Audits
 

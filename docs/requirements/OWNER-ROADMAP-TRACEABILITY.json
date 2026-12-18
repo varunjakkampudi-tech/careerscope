@@ -351,7 +351,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Registration remains disabled by default and the four-part gate (explicit flag, versioned HTTPS legal policy, email OTP, no test-access mode) is unit-tested: every incomplete configuration returns 404 with no code sent and nothing persisted. Legal drafts in docs/legal/ are complete as drafts and marked NOT APPROVED. Remaining gate (B-03, owner + qualified counsel): legal entity/contact/jurisdiction details, operative Terms clauses, privacy retention/deletion/legal-basis/processor decisions, marketing language if used, approved versioned text at public HTTPS URLs, and the owner release decision to enable. Exact counsel inputs are listed in docs/BLOCKERS.md. Production deployment is excluded. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs + owner release decision (B-03); registration stays disabled.] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs (B-03); registration stays disabled.]",
+      "gap": "Registration remains disabled by default and the four-part gate (explicit flag, versioned HTTPS legal policy, email OTP, no test-access mode) is unit-tested: every incomplete configuration returns 404 with no code sent and nothing persisted. Legal drafts in docs/legal/ are complete as drafts and marked NOT APPROVED. Remaining gate (B-03, owner + qualified counsel): legal entity/contact/jurisdiction details, operative Terms clauses, privacy retention/deletion/legal-basis/processor decisions, marketing language if used, approved versioned text at public HTTPS URLs, and the owner release decision to enable. Exact counsel inputs are listed in docs/BLOCKERS.md. Production deployment is excluded. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs + owner release decision (B-03); registration stays disabled.] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs (B-03); registration stays disabled.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -379,7 +379,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "AI-only copy review fixed Telugu/Hindi terms-acceptance word order and re-acceptance copy that implied accepting rather than acknowledging the privacy notice; auth/legal errors now localize by HTTP status instead of showing English. Telugu and Hindi strings have regression assertions. Native-speaker review of Telugu and Hindi acceptance wording remains outstanding (human gate, owner to arrange); engineering versioned re-acceptance behavior is covered by the cited integration test. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of acceptance wording (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.]",
+      "gap": "AI-only copy review fixed Telugu/Hindi terms-acceptance word order and re-acceptance copy that implied accepting rather than acknowledging the privacy notice; auth/legal errors now localize by HTTP status instead of showing English. Telugu and Hindi strings have regression assertions. Native-speaker review of Telugu and Hindi acceptance wording remains outstanding (human gate, owner to arrange); engineering versioned re-acceptance behavior is covered by the cited integration test. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of acceptance wording (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -448,7 +448,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Recovery copy reviewed AI-only for correctness/consistency (generic responses, 72-hour cooldown, invalid/expired-code and rate-limit states now localized in en/te/hi with regression assertions). Native Telugu and Hindi review of recovery copy remains outstanding (human gate, owner to arrange); AI review does not waive this gap. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of recovery copy (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.]",
+      "gap": "Recovery copy reviewed AI-only for correctness/consistency (generic responses, 72-hour cooldown, invalid/expired-code and rate-limit states now localized in en/te/hi with regression assertions). Native Telugu and Hindi review of recovery copy remains outstanding (human gate, owner to arrange); AI review does not waive this gap. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of recovery copy (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -510,7 +510,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Authentication UI state inventory is documented in docs/AUTHENTICATION.md (sign-in, OTP entry/resend, invalid/expired code, rate-limited, unavailable, expired session, recovery, legal acceptance, sign-up only when registration is enabled); error states now localize by HTTP status in en/te/hi with regression assertions, and recovery code inputs strip non-digits like sign-in. Remaining gates: owner acceptance of the complete authentication UI and native-speaker review of Telugu/Hindi copy. Recovery has no in-place resend/change-address control (back and re-enter is the supported path). [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gates unchanged: owner acceptance of authentication UI + native Telugu/Hindi copy review.] [2026-12-18 CI #1126 green on 803b476; authentication UI accepted under owner decision delegation 2026-12-18 12:46 IST. Remaining gate: native Telugu/Hindi copy review only.]",
+      "gap": "Authentication UI state inventory is documented in docs/AUTHENTICATION.md (sign-in, OTP entry/resend, invalid/expired code, rate-limited, unavailable, expired session, recovery, legal acceptance, sign-up only when registration is enabled); error states now localize by HTTP status in en/te/hi with regression assertions, and recovery code inputs strip non-digits like sign-in. Remaining gates: owner acceptance of the complete authentication UI and native-speaker review of Telugu/Hindi copy. Recovery has no in-place resend/change-address control (back and re-enter is the supported path). [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gates unchanged: owner acceptance of authentication UI + native Telugu/Hindi copy review.] [2026-12-18 CI #1126 green on 803b476; authentication UI accepted under owner decision delegation 2026-12-18 12:46 IST. Remaining gate: native Telugu/Hindi copy review only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1046,7 +1046,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "The signed-in PDF preview supports keyboard page navigation, verified in hosted Chromium. Stage 4 closeout added an in-app DOCX extracted-text preview (honestly labelled as text-only: no layout/fonts/tables/images), keyboard PageUp/PageDown paging shared with the extracted-text view, and paging unit tests passed locally; web typecheck and lint passed. Remaining gates: browser/axe/keyboard verification of the DOCX preview and corrections UI in hosted Chromium (check-ui not run locally), native assistive-technology checks, exact-head CI, and owner acceptance. No production deployment is recorded. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser/axe/keyboard verification of DOCX preview + exact-head CI. Remaining: native assistive-technology check + owner acceptance.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native assistive-technology check only.]",
+      "gap": "The signed-in PDF preview supports keyboard page navigation, verified in hosted Chromium. Stage 4 closeout added an in-app DOCX extracted-text preview (honestly labelled as text-only: no layout/fonts/tables/images), keyboard PageUp/PageDown paging shared with the extracted-text view, and paging unit tests passed locally; web typecheck and lint passed. Remaining gates: browser/axe/keyboard verification of the DOCX preview and corrections UI in hosted Chromium (check-ui not run locally), native assistive-technology checks, exact-head CI, and owner acceptance. No production deployment is recorded. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser/axe/keyboard verification of DOCX preview + exact-head CI. Remaining: native assistive-technology check + owner acceptance.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native assistive-technology check only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1183,7 +1183,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Stage 4 closeout extended diagnostics with deterministic parser-output signals: contact-channel detection (email/phone/profile link), section completeness (detected of 4 checked sections), and dated-claim counts (experience claims; education claims with a parsed year). Copy states these show what the parser recognized and do not verify accuracy or completeness; no score is assigned. Unit tests passed locally. Remaining gates: browser verification of the updated diagnostics UI, exact-head CI, and item-level closeout review. Localized Telugu and Hindi copy is AI-assisted, not native-speaker validated. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser verification + exact-head CI. Remaining: item-level owner closeout review; te/hi copy not native-validated.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native Telugu/Hindi validation of diagnostics copy only.]",
+      "gap": "Stage 4 closeout extended diagnostics with deterministic parser-output signals: contact-channel detection (email/phone/profile link), section completeness (detected of 4 checked sections), and dated-claim counts (experience claims; education claims with a parsed year). Copy states these show what the parser recognized and do not verify accuracy or completeness; no score is assigned. Unit tests passed locally. Remaining gates: browser verification of the updated diagnostics UI, exact-head CI, and item-level closeout review. Localized Telugu and Hindi copy is AI-assisted, not native-speaker validated. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser verification + exact-head CI. Remaining: item-level owner closeout review; te/hi copy not native-validated.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native Telugu/Hindi validation of diagnostics copy only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1363,7 +1363,7 @@
       "evidence": ["docs/PROGRESS.md"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "De-scoped for launch by decision 2026-12-18 (docs/ALL-STAGES-PLAN.md): no authorised Workday access exists and none will be sought. Stays not-started, not counted verified; revisit only with written employer authorisation.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2722,15 +2722,17 @@
       "stageTitle": "Interview preparation and management",
       "title": "Interview organizer",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/interviews.ts",
         "apps/web/src/components/interview-organizer.tsx",
         "apps/api/src/app.ts"
       ],
       "tests": ["apps/api/src/interviews.integration.test.ts"],
-      "externalEvidence": [],
-      "gap": "Interview organizer UI, API routes and owner-scoped repository exist for rounds on saved leads. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass.",
+      "externalEvidence": [
+        "CI #1131 green on develop cb16e54 (2026-12-18), integration suite includes the item integration test"
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2739,7 +2741,7 @@
       "stageTitle": "Interview preparation and management",
       "title": "Interview rounds",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/interviews.ts",
         "apps/web/src/components/interview-organizer.tsx",
@@ -2747,8 +2749,10 @@
         "migrations/0000_initial_schema.sql"
       ],
       "tests": ["apps/api/src/interviews.integration.test.ts"],
-      "externalEvidence": [],
-      "gap": "Rounds carry title, time, timezone, format, status and revision guarding. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass.",
+      "externalEvidence": [
+        "CI #1131 green on develop cb16e54 (2026-12-18), integration suite includes the item integration test"
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2757,15 +2761,17 @@
       "stageTitle": "Interview preparation and management",
       "title": "Contacts and notes",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/interviews.ts",
         "apps/web/src/components/interview-organizer.tsx",
         "apps/api/src/app.ts"
       ],
       "tests": ["apps/api/src/interviews.integration.test.ts"],
-      "externalEvidence": [],
-      "gap": "Contacts (name/role/email, never used for outbound mail) and free-text notes are stored per round. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass.",
+      "externalEvidence": [
+        "CI #1131 green on develop cb16e54 (2026-12-18), integration suite includes the item integration test"
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2774,7 +2780,7 @@
       "stageTitle": "Interview preparation and management",
       "title": "Preparation checklists",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/interviews.ts",
         "apps/web/src/components/interview-organizer.tsx",
@@ -2782,8 +2788,10 @@
         "packages/core/src/preparation.ts"
       ],
       "tests": ["apps/api/src/interviews.integration.test.ts", "packages/core/src/profile.test.ts"],
-      "externalEvidence": [],
-      "gap": "Per-round manual checklists plus a rules-based preparation checklist exist. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass.",
+      "externalEvidence": [
+        "CI #1131 green on develop cb16e54 (2026-12-18), integration suite includes the item integration test"
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3111,7 +3119,7 @@
       "evidence": ["packages/providers/src/email/gmail.ts"],
       "tests": ["packages/providers/src/email/gmail.test.ts"],
       "externalEvidence": [],
-      "gap": "A read-only Gmail job-alert provider parses alert mail from known senders (fixture-tested), but it is a discovery source, not a candidate mailbox integration, and it is not activated: no consent flow, no per-user connection, and no permitted-use evidence for live use. Missing: consent/connection UX, token lifecycle and activation evidence.",
+      "gap": "Fixture-tested Gmail alert parser exists but is disabled. Live per-user Gmail needs gmail.readonly restricted-scope OAuth verification plus paid annual Google CASA assessment (blocker B-08), itself gated on counsel legal URLs. Decision 2026-12-18: no consent flow until owner approves CASA cost. Missing: CASA approval, consent/connection UX, token lifecycle, activation evidence.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3531,7 +3539,7 @@
       "evidence": ["packages/providers/src/normalize.ts", "packages/shared/src/format.ts"],
       "tests": ["packages/providers/src/normalize.test.ts", "packages/shared/src/format.test.ts"],
       "externalEvidence": [],
-      "gap": "Employer salary ranges are ingested and normalized from providers and used in scoring, but formatSalary is not rendered in the web UI and no provider is activated for live use without permitted-use evidence. Missing: salary display with attribution and provider activation evidence.",
+      "gap": "Employer salary ranges are ingested/normalized and formatSalaryLabel (packages/shared/src/format.ts, tested) renders them with source attribution, but it is not yet rendered in the web UI and no provider is activated without permitted-use evidence (B-06). Missing: UI rendering and provider activation evidence.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3567,13 +3575,17 @@
       "title": "Source attribution",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/providers/src/keyed/adzuna.ts", "packages/providers/src/normalize.ts"],
+      "evidence": [
+        "packages/providers/src/keyed/adzuna.ts",
+        "packages/providers/src/normalize.ts",
+        "packages/shared/src/format.ts"
+      ],
       "tests": [
         "packages/providers/src/keyed/aggregators.test.ts",
         "packages/providers/src/normalize.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Job source is recorded and predicted/modelled salaries are dropped rather than attributed to employers, but salary figures carry no per-figure source attribution in storage or UI. Missing: salary provenance fields and display.",
+      "gap": "Job source is recorded, predicted/modelled salaries are dropped, and formatSalaryLabel attributes disclosed figures to their source (tested) while never attributing undisclosed salary. Missing: per-figure provenance in storage and UI rendering of the label.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3713,7 +3725,7 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "Admin authentication and MFA",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/admin-second-factor.ts",
         "packages/core/src/totp.ts",
@@ -3723,8 +3735,10 @@
         "packages/core/src/totp.test.ts",
         "apps/api/src/admin-second-factor.integration.test.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Admin sign-in requires email code plus a confirmed authenticator (TOTP), enforced in the database; there is no super-admin tier. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass.",
+      "externalEvidence": [
+        "CI #1131 green on develop cb16e54 (2026-12-18), integration suite includes the item integration test"
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4202,7 +4216,7 @@
       "evidence": ["apps/web/src/lib/locale.ts"],
       "tests": ["apps/web/src/lib/locale.test.ts"],
       "externalEvidence": [],
-      "gap": "Telugu catalogue and parity/distinctness assertions exist; locale tests passed. Native Telugu review remains outstanding (same gap recorded for Stage 2 items) and hard-coded English strings remain, so not verified.",
+      "gap": "Telugu catalogue and parity/distinctness assertions exist; locale tests passed. Native Telugu review remains outstanding (same gap recorded for Stage 2 items) and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4215,7 +4229,7 @@
       "evidence": ["apps/web/src/lib/locale.ts"],
       "tests": ["apps/web/src/lib/locale.test.ts"],
       "externalEvidence": [],
-      "gap": "Hindi catalogue and parity/distinctness assertions exist; locale tests passed. Native Hindi review remains outstanding and hard-coded English strings remain, so not verified.",
+      "gap": "Hindi catalogue and parity/distinctness assertions exist; locale tests passed. Native Hindi review remains outstanding and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4258,7 +4272,7 @@
       "evidence": ["docs/UI-VERIFICATION.md", "apps/web/src/components/ui-states.tsx"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "ARIA roles/labels, skip link and axe checks exist. UI-VERIFICATION states assistive technology needs separate testing; no screen-reader (NVDA/JAWS/VoiceOver/TalkBack) session evidence exists.",
+      "gap": "ARIA roles/labels, skip link and axe checks exist. UI-VERIFICATION states assistive technology needs separate testing; no screen-reader (NVDA/JAWS/VoiceOver/TalkBack) session evidence exists. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user.",
       "scopeDisposition": "in-scope"
     },
     {

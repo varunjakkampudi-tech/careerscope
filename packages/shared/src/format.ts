@@ -195,6 +195,26 @@ export function formatSalary(salary: Salary): string {
   return formatAnnual(annualMax ?? annualMin, currency) || raw?.trim() || 'Not disclosed';
 }
 
+/**
+ * Salary label with source attribution (items 15.01/15.04). Employer-disclosed
+ * figures always name their source; undisclosed salary is labelled as such
+ * and never estimated or attributed to an employer. A blank source label is
+ * treated as unknown rather than invented.
+ */
+export function formatSalaryLabel(salary: Salary, sourceLabel?: string | null): string {
+  const disclosed =
+    salary.annualMin !== null ||
+    salary.annualMax !== null ||
+    salary.min !== null ||
+    salary.max !== null ||
+    Boolean(salary.raw?.trim());
+  if (!disclosed) return 'Salary not disclosed';
+  const source = sourceLabel?.trim();
+  return source
+    ? `${formatSalary(salary)} · Source: ${source} (employer-disclosed)`
+    : `${formatSalary(salary)} · Source not recorded`;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Display                                                                    */
 /* -------------------------------------------------------------------------- */

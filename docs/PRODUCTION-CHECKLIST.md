@@ -11,10 +11,18 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-18 (develop, decision-delegation promotion)
+## Status at 2026-12-18 (develop, all-stages Batch 1)
 
-- Verified: **55/328 (16.8%)** · Partial: 193 · Gated: 12 · Not started: 68
-- **Scope (2026-12-17 23:48 IST): Stages 1–4 to 100% only, then stop.**
+- Verified: **60/328 (18.3%)** · Partial: 188 · Gated: 12 · Not started: 68
+- **Scope expanded 2026-12-18 21:14 IST: all 22 stages/328 items to 100%**
+  deployment-ready, decisions delegated to Muse. Plan, decisions and
+  batch sequence: [ALL-STAGES-PLAN](ALL-STAGES-PLAN.md). Batch 1 promoted
+  11.01–11.04 and 16.01 on exact-head CI #1131 green (`cb16e54`,
+  integration suite includes their integration tests); recorded proprietor
+  legal form (drafts still NOT APPROVED, contact admin@careerscope.tech),
+  Workday 5.06 de-scope, Gmail CASA blocker B-08, provider permitted-use
+  pack, reviewer/AT options, and the tested `formatSalaryLabel` slice
+  (15.01/15.04 remain partial).
   Stages 1–4: **50/57 verified (87.7%)** — S1 15/15, S2 10/14, S3 16/16,
   S4 9/12. On 2026-12-18 the owner delegated all product/technical/design/
   acceptance decisions to Muse; with exact-head CI #1126 green on

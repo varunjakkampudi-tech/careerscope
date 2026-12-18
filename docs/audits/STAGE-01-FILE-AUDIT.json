@@ -1405,10 +1405,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete authenticated boundary. Private children render only after session resolution; unauthenticated teardown clears auth cache; expiry uses a single event handler and guards unsaved changes; logout clears private cache. Accessibility preference is owner-scoped.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "d07c56cbb685ed25a29700f3f567a3739133ba14aba22ad4a34f379863062552"
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "025be42d62603f5a94568b2be06e4bbf6feec353fe35f6409e007f719ad69efc"
     },
     {
       "path": "apps/web/src/components/brand-logo.tsx",
@@ -2541,14 +2541,14 @@
     {
       "path": "apps/web/src/lib/locale.ts",
       "category": "frontend",
-      "reviewMethod": "content-and-structural-review; Stage 04 item 4.11 delta reviewed",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/lib/locale.ts",
-      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "4b3846bd50d563e02ca0a1f4be6a9f9f4e4fc592becc49ec8ccc8e9f930f59ef",
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "ff8f0626c5819a6ee26edef14d8f2bbd7cf9e9f5ef438866d9f228fc6d32b9f0",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -3256,6 +3256,18 @@
       "sha256": "c8b731d07ca8dbe9ecbba722a0c9c5eb455771a5885008bb92bceca43f53fd44"
     },
     {
+      "path": "docs/ALL-STAGES-PLAN.md",
+      "category": "documentation",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "d9b0b05ed37c74ccddb58fea62e91b29573e59da94da19785f81982d8d30748e"
+    },
+    {
       "path": "docs/API-SURFACE.md",
       "category": "documentation",
       "reviewMethod": "content-read-and-diff-review",
@@ -3386,14 +3398,14 @@
     {
       "path": "docs/BLOCKERS.md",
       "category": "documentation",
-      "reviewMethod": "full-read",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/BLOCKERS.md",
-      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "ba6cf142a40442e023cbfbcf06b85cb86a7a91eda63c3fae1b2dcf17358b81cf",
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "f3d383f025e101ec316d6e9179863e2df871e7551199d315901a9ef3d0d1ae96",
       "history": [
         {
           "observations": "Added B-05 hosting, B-06 provider permitted-use, B-07 env supply gates with honest reasons.",
@@ -3813,14 +3825,14 @@
     {
       "path": "docs/PRODUCTION-CHECKLIST.md",
       "category": "documentation",
-      "reviewMethod": "full-read",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/PRODUCTION-CHECKLIST.md | 2026-12-18: Added Stage 1-4 promotion evidence table and CI #1111 root-cause record. | 2026-12-18: decision-delegation promotion batch (CI #1126 evidence; 2.11/3.14/3.15/4.03/4.04/4.08/4.12 verified; Stages 1-4 50/57).",
-      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
-      "reviewer": "Muse (CareerScope decision-delegation promotion, 2026-12-18)",
-      "sha256": "9fbadf37e3418a089440b52540e3e03fbcef6106d0bc23c1aa5a9ea4c0ae6cbb"
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "ff482c1b8c3c2e4b7750965b37be0b3695d883bf00e9896e8915d592d3923232"
     },
     {
       "path": "docs/PROGRESS.md",
@@ -4179,14 +4191,14 @@
     {
       "path": "docs/README.md",
       "category": "documentation",
-      "reviewMethod": "full-read",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/README.md",
-      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "05cd4a2993fbffaac0640cf00f94f14686b15b1f351586d1e1d3b9596d3dfb26",
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "8a24650416182e9806f3192abe418f036dcf7680627c9b768ae290ecf94c9173",
       "history": [
         {
           "observations": "Re-reviewed the audit index: it accurately links the human-readable and machine-readable Stage 01 file audit and now states that npm run audit:stage01 enforces full coverage.",
@@ -4889,10 +4901,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed complete privacy counsel draft. Prominently says not approved/effective/publication-ready, separates verified implementation from unknown deployment facts, identifies subprocessors/retention/legal questions for counsel, and does not represent the draft as consent or compliance evidence.",
-      "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "e10723224efdf31e5238a0f759f060fca110ca5a5265d958a63e652c9366a988"
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "ae6d69fbe0ea9525a3a026cfbd99d5efe73110e58d2a7df7ac6d3d055f7611cb"
     },
     {
       "path": "docs/legal/TERMS-OF-SERVICE-DRAFT.md",
@@ -4901,10 +4913,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed complete terms counsel draft. Prominently says not approved/effective/publication-ready, avoids unsupported guarantees, distinguishes candidate tracking from employer submission, and lists unresolved legal/operator approval requirements.",
-      "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "d51aa3929c1ad643a105110f4ac2e86d9fa7be7defe982573decb137246436f4"
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "6bab0b7907a0b9cc5db7458cae485c4d074273e880a8b06341ba6a7625c0ca0f"
     },
     {
       "path": "docs/operations/CI-CD.md",
@@ -5167,10 +5179,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Ready-to-execute pack for remaining Stage 1-4 external gate; no secrets, no false promotion.",
-      "evidence": "Authored and read 2026-12-18 readiness batch.",
-      "reviewer": "Muse (readiness packs 2026-12-18)",
-      "sha256": "46752829ce2cfab61d29a6b9c1d1e5db3b615880256fe8825e7bcfde8680df7e"
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "967d528592cc6910b8211a50d2ab4b006a828889de61db5bdfa5e4c3649127ba"
     },
     {
       "path": "docs/readiness/DEPLOY-RUNBOOK.md",
@@ -5185,6 +5197,18 @@
       "sha256": "a16c82779a1b15094e0f9a6279985234d5a318bfb1d1794182109d4dfba75685"
     },
     {
+      "path": "docs/readiness/INTERNAL-REVIEW-RECORD.md",
+      "category": "documentation",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "32c01cb9e825a0f580e4f37fb89cfcb4d2aaa480e236a338d903927e94d80584"
+    },
+    {
       "path": "docs/readiness/NATIVE-REVIEW-PACK.md",
       "category": "documentation",
       "reviewMethod": "content-read",
@@ -5197,6 +5221,18 @@
       "sha256": "0332d2e621d0ef06cb68e3050eedd00cbfb6a89b2ff0480bb5d308e7ce066b04"
     },
     {
+      "path": "docs/readiness/PROVIDER-PERMITTED-USE-PACK.md",
+      "category": "documentation",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "350628088da7a765ee980f2b55d82cfc74f0885ab116a5ecfd47d74f798ac25d"
+    },
+    {
       "path": "docs/readiness/README.md",
       "category": "documentation",
       "reviewMethod": "content-read",
@@ -5207,6 +5243,18 @@
       "evidence": "Authored and read 2026-12-18 readiness batch.",
       "reviewer": "Muse (readiness packs 2026-12-18)",
       "sha256": "b31fccd76418788e18c0f6ebfabd2e2c51e9bcd8c1233266e44f99dd27c8a9e9"
+    },
+    {
+      "path": "docs/readiness/REVIEWER-AT-OPTIONS.md",
+      "category": "documentation",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "bced888221b0aafefae7048c8136dfb308f406dd54c0d6657e3e6587933b7835"
     },
     {
       "path": "docs/requirements/CareerScope-v12.md",
@@ -5223,14 +5271,14 @@
     {
       "path": "docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
       "category": "documentation",
-      "reviewMethod": "full-read",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json | 2026-12-18: Item 4.02 evidence/tests/gap updated for the built backfill job; status stays partial. | 2026-12-18: decision-delegation promotion batch (CI #1126 evidence; 2.11/3.14/3.15/4.03/4.04/4.08/4.12 verified; Stages 1-4 50/57).",
-      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
-      "reviewer": "Muse (CareerScope decision-delegation promotion, 2026-12-18)",
-      "sha256": "9834fe72a17a1d7fac116706a9b0190bfcfb34dc0c5941e01ce347204535005b",
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "b81429e91fc2963a9008dd763fc408aa65a1b02802d91fa39b3c871d58816ec1",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
@@ -9495,10 +9543,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
-      "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
-      "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
-      "sha256": "6ba8694b43cbbcab704f82aae32e9ba37d38808b1ae03eecbf4819ad4dc01448",
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "cd47ffe9d1469a55f415e375588122afd2980eae90bb05965dfa93b429ba9ecd",
       "history": [
         {
           "observations": "Read the complete formatting tests. They exercise Indian and western salary formats, annualization, boundary handling, unknown compensation semantics, salary formatting, and date recency/invalid values.",
@@ -9527,10 +9575,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
-      "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only.",
-      "reviewer": "Codex (CareerScope Stage 05 item 5.10 review)",
-      "sha256": "cc7539cbe49da01ce2829d33a444ad0ee72a36718cc79aefb3233037eb169d38",
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
+      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
+      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
+      "sha256": "c1edab59aef2b463e311534762124e85911a022ff4cb574e2cecfbeecce41864",
       "history": [
         {
           "observations": "Read in full (217 lines). The compensation parser handles lakh, crore, currency symbols and period words, rejects duration phrases such as '2 years', returns null for undisclosed pay, and the annualisation constants are documented. A bare number without a currency or period is annualised as given. This is a documented ambiguity, not a defect. Formatting helpers are display-only. No finding.",

@@ -48,6 +48,10 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
   const reduceMotion = profile.data?.reducedMotion === true;
 
   useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  useEffect(() => {
     const root = document.documentElement;
     if (authenticated && reduceMotion) root.dataset.reducedMotion = 'true';
     else delete root.dataset.reducedMotion;

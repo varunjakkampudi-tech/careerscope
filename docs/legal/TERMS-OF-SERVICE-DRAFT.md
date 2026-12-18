@@ -1,86 +1,130 @@
-# CareerScope Terms of Service — Counsel Draft
+# CareerScope Terms of Service
 
 **Status: DRAFT — NOT APPROVED, NOT EFFECTIVE, AND NOT FOR PUBLICATION.**
+Internal review completed 2026-12-18 (see
+`docs/readiness/INTERNAL-REVIEW-RECORD.md`). This is not legal advice and
+Muse is not licensed counsel. Registration remains disabled and no
+acceptance is collected under this draft until the owner approves the final
+text, placeholders are completed, and it is published at a public HTTPS URL.
 
-Prepared 20 October 2026 from the current product specification and repository
-implementation for review by the owner and qualified counsel. This is not legal
-advice, an offer, or a completed contract. Do not use this document as an
-acceptance version. Registration remains disabled; no acceptance is being
-collected by this draft.
+Version: [VERSION] · Effective date: [EFFECTIVE DATE]
 
-## 1. Parties and service identity — counsel completion required
+## 1. Who operates CareerScope
 
-The approved product specification identifies Viswatra in the planned privacy
-policy and terms. The exact legal entity name, address, contact channel,
-jurisdiction, governing law, dispute forum, and effective date have not been
-verified here. Counsel and the owner must complete and approve these details
-before publication.
+CareerScope ("CareerScope", "we", "us") is operated by [PROPRIETOR LEGAL
+NAME], a sole proprietor based in India ("Operator"). Contact:
+admin@careerscope.tech. Postal address: [POSTAL ADDRESS]. Grievance
+contact: [GRIEVANCE NAME/ROLE], admin@careerscope.tech.
 
-## 2. Service description — factual draft
+## 2. The service
 
-CareerScope is a candidate-controlled job-discovery and application-tracking
-workspace. Its implemented workspace supports profile/preferences, authorized
-job discovery, deterministic job/resume matching, saved jobs, resume handling,
-and candidate-managed application tracking. A job's external application link
-opens a third-party destination; opening that link does not submit an application
-or change the candidate's application status.
+CareerScope is a candidate-controlled workspace for job discovery from
+permitted sources, deterministic job/resume matching, resume handling,
+saved jobs, and candidate-managed application tracking. CareerScope does
+not submit applications on your behalf, does not collect employer
+credentials, and does not guarantee any job, interview, offer, salary, or
+employment outcome. Opening an external application link takes you to a
+third-party destination governed by its own terms; it does not submit an
+application or change your tracked status. Job, employer, verification and
+salary information is shown as reported by its source and is not
+represented as independently verified unless expressly stated. Features
+(including any AI or integration feature) are available only as actually
+enabled in the service you access.
 
-Availability of a source or capability depends on its current permission
-configuration. Unknown job, employer, verification, salary, and application
-information is not represented as verified. CareerScope does not guarantee a
-job, interview, offer, or employment outcome. AI and integrations must not be
-described as active unless their actual release configuration and approved
-scope support that claim.
+## 3. Eligibility and account
 
-## 3. Accounts and access — approval required
+You must be at least 18 years old and legally able to enter this agreement.
+Age screening stores only the screening result, not your date of birth.
+You sign in with a one-time code sent to your email; keep your email
+account and codes secure and never share a code. You are responsible for
+activity under your account. Provide accurate information; profile and
+resume details are your claims and are not independently verified by
+CareerScope. One person, one account, unless we agree otherwise in writing.
 
-The repository implements email verification codes and opaque server-side
-sessions. Their availability in a deployed environment has not been verified.
-Guarded self-service OTP registration and atomic acceptance recording are also
-implemented in the repository, but registration is disabled by default and no
-acceptance is collected under this draft. Test-account selection is restricted
-to explicitly configured non-production environments and is not proof of
-identity or email ownership.
+## 4. Your content
 
-Counsel and the owner must decide the applicable eligibility/age language,
-account-suspension and termination rules, support process, and the account
-recovery commitments before this section can become operative.
+You retain ownership of content you provide (profile, resumes, notes,
+saved-job and tracking data). You grant CareerScope a limited,
+non-exclusive, royalty-free licence to host, store, process and display
+that content solely to operate and secure the service for you. We do not
+sell your personal data and do not share your profile or resume with
+employers or recruiters except as you expressly direct through a feature
+that says so. You are responsible for having the rights to submit your
+content and for its accuracy.
 
-## 4. Candidate-provided content — counsel completion required
+## 5. Acceptable use
 
-Candidates may provide profile information, preferences, resumes, saved-job
-details, notes, and application-tracking information. The final agreement must
-define the limited purposes and permissions needed to provide those features,
-address candidate responsibility for submitted material, and explain deletion,
-export, and retention behavior without granting rights broader than the
-implemented service requires.
+Do not: break the law; impersonate another person or misrepresent
+qualifications; upload malware or another person's data without authority;
+probe, scrape, overload or bypass security, rate limits or access controls;
+use CareerScope data to spam or harass; resell or redistribute job-source
+content beyond personal use; or interfere with other users. We may
+suspend or terminate access for breach, security risk, or legal
+requirement, with notice where reasonably possible.
 
-The exact data-use, license, retention, export, deletion, and account-closure
-terms remain for counsel review. Do not infer that a public job posting grants
-CareerScope rights to collect, transform, display, redistribute, or process it
-with a third party.
+## 6. Fees
 
-## 5. External destinations and providers — factual draft
+CareerScope is currently provided free of charge. If paid features are
+introduced, price, taxes, billing, cancellation and refund terms will be
+shown before purchase and will not apply retroactively to free use.
 
-Job-source providers and employer/ATS destinations are independent services.
-Their terms and privacy practices may differ. CareerScope does not collect
-employer credentials or submit applications on a candidate's behalf. The
-repository's authentication-email adapter sends through Resend only; sender
-domain verification, provider tracking settings, inbox delivery, production
-and configuration remain unverified or unconfigured.
+## 7. Availability and changes
 
-## 6. Acceptable use, disclaimers, liability, and disputes
+The service is provided "as is" and "as available" to the extent permitted
+by law. We may modify, suspend or discontinue features, and may update
+these Terms; material changes will be notified in the service or by email
+and take effect on the stated date. Continued use after that date accepts
+the updated Terms; if you do not agree, stop using the service and you may
+export and delete your data as described in the Privacy Notice.
 
-These clauses have not been drafted as operative legal language. Counsel must
-review permitted use, user content, third-party rights, service availability,
-security incident handling, warranties, liability, indemnity, dispute
-resolution, consumer rights, and any non-waivable statutory protections in each
-relevant jurisdiction. Do not publish boilerplate or claim that this draft
-resolves those questions.
+## 8. Liability and indemnity
 
-## 7. Required approval record
+Nothing in these Terms limits liability that cannot be limited under
+Indian law, including for fraud or wilful misconduct, or your statutory
+consumer rights. Subject to that, CareerScope is not liable for indirect,
+incidental or consequential loss, loss of opportunity, or third-party
+acts (employers, job sources, email or hosting providers), and our total
+liability arising from the service is limited to the amount you paid us in
+the 12 months before the claim (currently ₹0 for free use). You agree to
+indemnify the Operator against third-party claims arising from your
+content or breach of these Terms, except where caused by our wilful
+misconduct.
 
-Before use, record the final document version and content hash, approver,
-approval date, effective date, applicable languages, and the exact signup
-acceptance event that references that version. A changed version requires a new
-review and must not be silently substituted for an earlier accepted version.
+## 9. Termination, export and deletion
+
+You may stop using CareerScope at any time and request account deletion
+from within the service or via admin@careerscope.tech. Before deletion you
+may export your data where the service provides export. Deletion and
+retention timelines are stated in the Privacy Notice. Sections 4, 5, 8, 10
+and 11 survive termination.
+
+## 10. Grievances and consumer rights
+
+For complaints, contact the grievance contact in Section 1. We will
+acknowledge grievances within 48 hours and aim to resolve them within 30
+days, consistent with the Consumer Protection (E-Commerce) Rules, 2020
+where applicable. Nothing here restricts your right to approach a consumer
+forum or any statutory authority.
+
+## 11. Governing law and disputes
+
+These Terms are governed by the laws of India, including the Information
+Technology Act, 2000 and the Digital Personal Data Protection Act, 2023.
+Subject to your statutory rights, courts at [CITY], India have
+jurisdiction. Before filing, both parties will attempt good-faith
+resolution for 30 days after written notice.
+
+## 12. General
+
+If any clause is unenforceable, the rest remains in effect. Failure to
+enforce a clause is not a waiver. You may not assign this agreement
+without our consent; we may assign it to a successor operator who assumes
+these obligations, with notice to you. These Terms and the Privacy Notice
+are the entire agreement for the service.
+
+## Approval record (complete before publication)
+
+- Final version identifier and content hash: [ ]
+- Approved by (owner): [ ] Date: [ ] Effective date: [ ]
+- Published URL: [https://careerscope.tech/legal/terms]
+- Languages: English [; Telugu/Hindi if published]

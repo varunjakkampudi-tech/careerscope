@@ -25,9 +25,11 @@ not legal advice and does not approve anything.
 
 ## Inputs only owner/counsel can supply
 
-1. Legal entity: exact name, form, postal address, contact email/channel,
-   privacy/grievance officer contact, jurisdiction, governing law, dispute
-   forum.
+1. Legal entity: sole proprietor operating CareerScope (decided
+   2026-12-18), public contact admin@careerscope.tech. Still needed from
+   owner/counsel: proprietor's exact legal name and postal address for the
+   operative text, privacy/grievance officer designation, jurisdiction,
+   governing law, dispute forum.
 2. Operative Terms: eligibility/age, account suspension/termination, support
    and recovery commitments, candidate-content licence/responsibilities,
    acceptable use, disclaimers, liability cap, indemnity, consumer rights.
