@@ -10615,7 +10615,7 @@
       "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "CI #1117 browser step failed at check-ui.ts:3383 (Detected by parser count 2 !== 1); source review confirms assessResumeQuality checks contact/skills/experience/education and the synthetic derived fixture has email parsed-only@example.test plus techStack [React]. Exact-head hosted CI required after this fix.",
       "reviewer": "Muse (Stage 1-4 CI #1117 browser-step fix review)",
-      "sha256": "7d9af8374b7c376152773936e471a8dac18d34621ec111525018caf41481106d",
+      "sha256": "84345c8f203a20e67910c7ebce841eb5e2ec72a8e503ec8babe05c2960a33dfc",
       "history": [
         {
           "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action.",
@@ -11001,6 +11001,12 @@
           "evidence": "CI #1116 browser step timed out at check-ui.ts:3190 waiting for Preview PDF on a DOCX version; source review confirms resume-panel renders ResumeDocxPreview (Preview DOCX text) for docx format/content type. Exact-head hosted CI required after this fix.",
           "reviewer": "Muse (Stage 1-4 CI #1116 browser-step fix review)",
           "sha256": "d54e645e69192097f040b3e2b3df40998561f482b3842e1a041bf23c4b221946"
+        },
+        {
+          "observations": "Notification-preference Retry click made re-resolving: alert re-render detached the resolved button during Playwright actionability checks (CI #1127, 30s timeout at check-ui.ts:868). clickReResolving retries the lazy locator for idempotent read retries only (also applied to Retry resume details); outcome assertions unchanged. Other Retry controls audited: resume-poll and interview-rounds use keyboard Enter, failed-sources is a POST and deliberately not auto-reclicked.",
+          "evidence": "CI #1127 Services browser step locator.click timeout, element not stable then detached from DOM; Quality gates passed. Exact-head hosted CI required after this fix.",
+          "reviewer": "Muse (Stage 1-4 CI #1127 flaky Retry fix review)",
+          "sha256": "84345c8f203a20e67910c7ebce841eb5e2ec72a8e503ec8babe05c2960a33dfc"
         }
       ]
     },

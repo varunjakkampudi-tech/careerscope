@@ -57,6 +57,32 @@ if (notificationLifecycleOnly) {
   assert.equal(process.env.DEPLOYMENT_ENVIRONMENT, 'development');
 }
 
+// Click an idempotent retry control whose alert/panel can re-render (and
+// detach the resolved button) while Playwright is actionability-checking it
+// — CI #1127 timed out exactly that way on the notification-preference
+// Retry. The locator is lazy, so each attempt re-resolves against the live
+// DOM. Only use this for read retries: a click that lands just before a
+// detach could otherwise be repeated. The caller's outcome assertion (the
+// recovered UI state) is unchanged and remains the real check.
+const clickReResolving = async (locator: import('playwright').Locator, label: string) => {
+  const deadline = Date.now() + 30_000;
+  let lastError: unknown;
+  while (Date.now() < deadline) {
+    try {
+      await locator.click({ timeout: 3_000 });
+      return;
+    } catch (error) {
+      lastError = error;
+      // The control disappearing after a failed click attempt means the
+      // retry already landed and the error state cleared; let the caller's
+      // outcome assertion prove or refute that.
+      if ((await locator.count()) === 0) return;
+      await locator.waitFor({ state: 'visible', timeout: 3_000 }).catch(() => undefined);
+    }
+  }
+  throw new Error(`${label}: retry control never became clickable`, { cause: lastError });
+};
+
 const requiredResponsiveWidths = [320, 360, 390, 768, 1024, 1280, 1440, 1920] as const;
 const responsiveWidthsEndingAt = (lastWidth: (typeof requiredResponsiveWidths)[number]) => [
   ...requiredResponsiveWidths.filter((width) => width !== lastWidth),
@@ -865,7 +891,7 @@ try {
         })
         .getByRole('button', { name: 'Retry', exact: true });
       await preferenceRetry.waitFor({ state: 'visible', timeout: 15_000 });
-      await preferenceRetry.click();
+      await clickReResolving(preferenceRetry, 'notification-preference Retry');
       await otpPage
         .getByRole('checkbox', {
           name: 'Show upcoming interview reminders in CareerScope',
@@ -3166,7 +3192,7 @@ try {
         assert.ok(rejectedDetailReads > 0, `${engine}: must exercise a mismatched résumé version`);
         assert.equal(await draftEmail.inputValue(), unsavedDraftEmail);
         failFirstDetail = false;
-        await retryDetails.click();
+        await clickReResolving(retryDetails, 'Retry resume details');
         await page
           .getByRole('status')
           .filter({ hasText: 'Resume ready for review.' })
