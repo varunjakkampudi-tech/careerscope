@@ -4140,6 +4140,18 @@
       ]
     },
     {
+      "path": "docs/FINAL-AUDIT.md",
+      "category": "documentation",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 8 Stage 20-22 acceptance/RC/final-audit deliverable; honest NOT READY conclusion, fail-closed RC validation.",
+      "evidence": "Created and unit-tested in Batch 8; CI #1168 green for Batch 7 head.",
+      "reviewer": "Muse (Batch 8 Stage 20-22)",
+      "sha256": "3083e5c61a4f6c628df454192180a8d90b7048c6776e90cb8cbe33d4643fe2ed"
+    },
+    {
       "path": "docs/FOUNDATIONS.md",
       "category": "documentation",
       "reviewMethod": "content-read",
@@ -4505,9 +4517,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
-      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
-      "reviewer": "Muse (Batch 7, 2026-12-19)",
-      "sha256": "6b30ffb6b434b935ab6ca8ce42cd9df26808f0ebb58d72164dce47a2c823da7b",
+      "evidence": "Batch 8 final audit on CI #1168 green; counts 99/328.",
+      "reviewer": "Muse (Batch 8 Stage 20-22)",
+      "sha256": "e11c363be4ebe37be29e6191d2f901d2fea9c38ee16fff4a62748e264843ea30",
       "history": [
         {
           "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
@@ -4879,9 +4891,9 @@
       "concerns": [],
       "findings": [],
       "observations": "GitHub Pages frontend preview 2026-12-19: static export, preview empty-state API, banner, registration/sign-in disabled, no secrets.",
-      "evidence": "Preview build + live URL verification; prettier + audit:stage01.",
-      "reviewer": "Muse (frontend preview, 2026-12-19)",
-      "sha256": "5e12e372ccf47de3e32278d0cf28b91f3036751f155e7a73575582ce310516bb",
+      "evidence": "Batch 8 final audit on CI #1168 green; counts 99/328.",
+      "reviewer": "Muse (Batch 8 Stage 20-22)",
+      "sha256": "b7e4fedd967916fc1f14d1960c1ed6d7044e5c50901d38fd319a3daae00888df",
       "history": [
         {
           "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
@@ -5982,9 +5994,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
-      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
-      "reviewer": "Muse (Batch 7, 2026-12-19)",
-      "sha256": "5b8d9d444dbd19b877778414d6a6d559c690b3e1b2dfbac0d94e4bedb9dfb9d5",
+      "evidence": "Batch 8 final audit on CI #1168 green; counts 99/328.",
+      "reviewer": "Muse (Batch 8 Stage 20-22)",
+      "sha256": "74d72af82f31fb1e59316245701d545873a9f55f34740f94851de5add424b41c",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
@@ -7623,9 +7635,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
-      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
-      "reviewer": "Muse (Batch 7, 2026-12-19)",
-      "sha256": "5f7aee86bac2d1f91058f5b5af44ed73144636ecb2ecb472fde78b6c4fbb0361",
+      "evidence": "Batch 8 final audit on CI #1168 green; counts 99/328.",
+      "reviewer": "Muse (Batch 8 Stage 20-22)",
+      "sha256": "96dfa57dd0852b64e4d8bb05b8e7837c5abf8c3974cb8e4e9486817ad91bbfba",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -11661,6 +11673,30 @@
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "467f80deb5f49df84522335d01b41ec8f027f4df5a45d5d6e503836fdab6d772"
+    },
+    {
+      "path": "scripts/release/release-candidate.mjs",
+      "category": "repository-tooling",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 8 Stage 20-22 acceptance/RC/final-audit deliverable; honest NOT READY conclusion, fail-closed RC validation.",
+      "evidence": "Created and unit-tested in Batch 8; CI #1168 green for Batch 7 head.",
+      "reviewer": "Muse (Batch 8 Stage 20-22)",
+      "sha256": "2f5374b2524965651690e2a02284ff802ad8893347698d145792cdc5caac5982"
+    },
+    {
+      "path": "scripts/release/release-candidate.test.mjs",
+      "category": "repository-tooling",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 8 Stage 20-22 acceptance/RC/final-audit deliverable; honest NOT READY conclusion, fail-closed RC validation.",
+      "evidence": "Created and unit-tested in Batch 8; CI #1168 green for Batch 7 head.",
+      "reviewer": "Muse (Batch 8 Stage 20-22)",
+      "sha256": "a933a5bf95da2e6df327049251875f8144cd0862945f428d0f85ceb6e5e2390c"
     },
     {
       "path": "scripts/tests/bull-queue.integration.env",

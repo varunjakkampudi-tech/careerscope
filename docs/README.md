@@ -21,6 +21,7 @@ This is the single index of CareerScope documentation. Every document under
 - [PROGRESS](PROGRESS.md) - stage-by-stage status for the full roadmap
 - [ALL-STAGES-PLAN](ALL-STAGES-PLAN.md) - 22-stage/328-item completion plan, decisions and batch sequence
 - [PRODUCTION-CHECKLIST](PRODUCTION-CHECKLIST.md) - honest verified percentage and deployment-readiness rules
+- [FINAL-AUDIT](FINAL-AUDIT.md) - Stage 20–22 acceptance, release-candidate and final conclusion
 - [GAP-MATRIX](GAP-MATRIX.md) - per-item gaps and evidence for the current stage
 - [TEST-MATRIX](TEST-MATRIX.md) - which test proves each item
 - [BLOCKERS](BLOCKERS.md) - what needs owner action before a stage can close

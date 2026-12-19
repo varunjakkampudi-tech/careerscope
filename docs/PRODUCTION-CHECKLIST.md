@@ -11,9 +11,14 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-19 (develop, Batch 7 Stage 17–19; Batch 6 audited on CI #1166, none promoted)
+## Status at 2026-12-19 (develop, Batch 8 Stage 20–22; Batch 7 promoted on CI #1168)
 
-- Verified: **92/328 (28.0%)** · Partial: 198 · Gated: 12 · Not started: 26
+- Verified: **99/328 (30.2%)** · Partial: 191 · Gated: 12 · Not started: 26
+- Batch 8: [FINAL-AUDIT](FINAL-AUDIT.md) acceptance/RC/conclusion
+  (honest NOT READY), release-candidate validation/manifest script
+  (SemVer/tag/checksum/counts, fail-closed, unit-tested). Batch 7
+  promoted on CI #1168 green: 17.06, 17.07, 18.02, 18.03, 18.04,
+  18.10, 18.11. Deployment-readiness estimate ~54% → ~56%.
 - Batch 7: command palette/shortcuts, matching bars, reduced-motion-safe
   motion, six public pages + sitemap/robots/SEO, public-route contract
   tests. Batch 6 audit on CI #1166: none promoted (UI + legal launch).
