@@ -2275,9 +2275,11 @@ try {
         { label: 'Applications', href: '/applications' },
         { label: 'Saved', href: '/saved' },
         { label: 'Resume', href: '/resume' },
+        { label: 'Insights', href: '/insights' },
         { label: 'Career Resources', href: '/career-resources' },
         { label: 'Settings', href: '/settings' },
         { label: 'Preparation', href: '/preparation' },
+        { label: 'Admin', href: '/admin' },
       ];
       const readDestinations = (nav: import('playwright').Locator) =>
         nav.locator('a').evaluateAll((elements) =>
@@ -2291,7 +2293,7 @@ try {
         expectedDestinations,
         `${engine} sidebar navigation destinations do not match the real routes`,
       );
-      // The three design-only items have no destination yet: they must stay
+      // The two design-only items have no destination yet: they must stay
       // inert <span>s, never links that go nowhere.
       assert.deepEqual(
         await sidebarNav
@@ -2302,12 +2304,12 @@ try {
                 `${element.tagName.toLowerCase()} ${element.textContent?.trim().replace(/Soon$/, '') ?? ''}`,
             ),
           ),
-        ['span Skills', 'span Insights', 'span AI Assistant'],
+        ['span Skills', 'span AI Assistant'],
         `${engine} sidebar "not yet available" items are not rendered as inert spans`,
       );
       // (c) keyboard reachability. First, engine-independently: every
       // enabled item must be able to take DOM focus, in navItems order, and
-      // the three "Soon" items must never be able to — a disabled-looking
+      // the two "Soon" items must never be able to — a disabled-looking
       // control that still takes focus is a real, silent accessibility
       // defect. An empty or renamed nav yields [] here and fails loudly
       // rather than quietly reporting nothing, which is exactly how the
@@ -2330,7 +2332,7 @@ try {
       );
       assert.deepEqual(
         focusOrder.filter((item) => !item.focusable).map((item) => item.label),
-        ['Skills', 'Insights', 'AI Assistant'],
+        ['Skills', 'AI Assistant'],
         `${engine} sidebar items with no destination must not be focusable`,
       );
       // Then the real Tab sequence. The skip link is the first focusable node
@@ -2344,9 +2346,9 @@ try {
       // emptiness is asserted, not assumed: if a future Playwright WebKit
       // build (or an opt-in default) starts tabbing to links, this fails and
       // the carve-out is removed rather than silently outliving its reason.
-      // The DOM-focus assertions above are what cover WebKit for the three
+      // The DOM-focus assertions above are what cover WebKit for the two
       // inert <span>s (a <span> with no tabindex is neither focusable nor
-      // tabbable); they do NOT substitute for Tab reachability of the eight
+      // tabbable); they do NOT substitute for Tab reachability of the ten
       // links, since an anchor with tabindex="-1" would still pass them.
       // CS-31 (Independent Reviewer finding CS31-1, 2026-09-25): the skip-link
       // contract asserted near the top of this suite runs on `/` — the
@@ -2860,7 +2862,7 @@ try {
       // The CS-15 Tab check that used to sit here (it asserted the first six
       // focusable sidebar items on /dashboard) is now folded into the single
       // navigation block earlier in this run: that block walks the *whole*
-      // sidebar — all eight enabled items in DOM order, not just the first
+      // sidebar — all ten enabled items in DOM order, not just the first
       // six — and additionally asserts each destination's href, the
       // aria-current marking on two different routes, and the compact
       // navigation below 768px. Strictly more coverage, asserted once.

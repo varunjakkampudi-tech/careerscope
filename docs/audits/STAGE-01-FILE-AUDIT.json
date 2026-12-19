@@ -12061,10 +12061,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "CI #1170 fix 2026-12-19: OTP/signup browser fixtures stub GET /api/account/privacy-requests and /api/moderation/reports with {items:[]} for settings PrivacyPanel, replacing 404 fallback console errors.",
+      "observations": "CI #1171 fix 2026-12-19: sidebar/compact expected destinations add Insights (/insights, after Resume) and Admin (/admin, last); inert Soon items now only Skills and AI Assistant.",
       "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (CI #1170 stub fix, 2026-12-19)",
-      "sha256": "a11ce3be7f3e5683ae1c409f63332ffebb9a7da73e54ae8635ecd3ef975fda94",
+      "reviewer": "Muse (CI #1171 sidebar fix, 2026-12-19)",
+      "sha256": "a00e85c2a4386b0ce5130fc3abb57826062e945c5b469ad2aaeed3752455895d",
       "history": [
         {
           "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. CI #1135: email-channel notification controls disabled until account email verified, with browser assertions both ways. CI #1136: recovery request assertion includes stored locale 'en' sent by recovery-sign-in.tsx. CI #1137: signup request assertion includes locale 'en'; audited all request-body deepEquals - recovery already includes locale, verification bodies send no locale.",
@@ -12251,10 +12251,10 @@
               "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
             }
           ],
-          "observations": "CI #1170 fix 2026-12-19: OTP/signup browser fixtures stub GET /api/account/privacy-requests and /api/moderation/reports with {items:[]} for settings PrivacyPanel, replacing 404 fallback console errors.",
+          "observations": "CI #1171 fix 2026-12-19: sidebar/compact expected destinations add Insights (/insights, after Resume) and Admin (/admin, last); inert Soon items now only Skills and AI Assistant.",
           "evidence": "CI #1134 check-ui.ts:878 timeout; mock returned pre-Batch2 shape rejected by notificationPreferencesSchema.",
-          "reviewer": "Muse (CI #1170 stub fix, 2026-12-19)",
-          "sha256": "a11ce3be7f3e5683ae1c409f63332ffebb9a7da73e54ae8635ecd3ef975fda94",
+          "reviewer": "Muse (CI #1171 sidebar fix, 2026-12-19)",
+          "sha256": "a00e85c2a4386b0ce5130fc3abb57826062e945c5b469ad2aaeed3752455895d",
           "history": [
             {
               "observations": "Integrated the 4.10 confirmation-dismissal browser assertion with 4.08 manual-correction journeys; exact-head CI is required after this dev synchronization.",
