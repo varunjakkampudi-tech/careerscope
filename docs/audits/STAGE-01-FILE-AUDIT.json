@@ -391,10 +391,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. apps/api/src/admin-rbac.test.ts.",
-      "evidence": "Focused saved-search/resume-builder/admin-rbac/error-handler/privacy-coverage/locale tests, typecheck (125 test files), lint 0 errors, traceability, localization, privacy, migrations and architecture checks passed locally; exact-head CI pending for Batch 10.",
-      "reviewer": "Muse (Batch 10, CI #1173 audit)",
-      "sha256": "9cc64fd16cd8027e8f70ded32feebf2c2a426ffde7a8c8e80b9934cf897e9c10",
+      "observations": "CI #1180 fix: fake DB handles FROM offers in DSAR export (Batch 12 added offers to export bundle); export offers asserted. Reviewed 2026-12-19.",
+      "evidence": "admin-rbac 6/6 locally after fix (was 5/6, DSAR export 500); Services PASS on CI #1180.",
+      "reviewer": "Muse (CI #1180 fix)",
+      "sha256": "5c2923b3fcad778d3082a0b7b32d02336de66917b329e41874638ac4ccf69157",
       "history": [
         {
           "observations": "Batch 5 Stage 10 resume builder / Stage 16 RBAC-audit-moderation-DSAR; content read and tests run.",
@@ -407,6 +407,12 @@
           "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
           "reviewer": "Muse (Batch 9, CI #1169 audit)",
           "sha256": "e0866c3abad1d7ca50255f2c8d534292df43c50ae0001b0f42b831ca814786dd"
+        },
+        {
+          "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. apps/api/src/admin-rbac.test.ts.",
+          "evidence": "Focused saved-search/resume-builder/admin-rbac/error-handler/privacy-coverage/locale tests, typecheck (125 test files), lint 0 errors, traceability, localization, privacy, migrations and architecture checks passed locally; exact-head CI pending for Batch 10.",
+          "reviewer": "Muse (Batch 10, CI #1173 audit)",
+          "sha256": "9cc64fd16cd8027e8f70ded32feebf2c2a426ffde7a8c8e80b9934cf897e9c10"
         }
       ]
     },
