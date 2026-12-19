@@ -11,9 +11,16 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-18 (develop, all-stages Batch 1)
+## Status at 2026-12-19 (develop, Batch 2/UI promotion on CI #1155)
 
-- Verified: **60/328 (18.3%)** · Partial: 188 · Gated: 12 · Not started: 68
+- Verified: **80/328 (24.4%)** · Partial: 170 · Gated: 12 · Not started: 66
+- Batch 2/UI promotion 2026-12-19 on exact-head CI #1155 green (`c2d9f85`,
+  Quality 1027/1027; Services/integration/browser Chromium+Firefox+WebKit/
+  axe/visual PASS): notification spine 12.01, 12.02, 12.04, 12.05, 12.07–
+  12.11; UI 17.01, 17.04, 17.16, 17.20; testing/CI 19.01–19.05, 19.08,
+  19.17. AI gateway 10.07/10.14 moved not-started → partial only
+  (library-level, no API/UI wiring or live activation); 10.15 stays partial.
+  12.03 saved-search alerts and 12.06 recruiter notifications remain open.
 - **Scope expanded 2026-12-18 21:14 IST: all 22 stages/328 items to 100%**
   deployment-ready, decisions delegated to Muse. Plan, decisions and
   batch sequence: [ALL-STAGES-PLAN](ALL-STAGES-PLAN.md). Batch 1 promoted
@@ -36,7 +43,7 @@ separate from the percentage.
   exists but acceptance evidence (exact-revision CI, integration/browser,
   owner/native review, or external gate) is still open — never rounded up.
 - Stages 1–6 verified: 51/85 (60.0%)
-- Deployment-readiness estimate: **~42%** (candidate core works, evidence is
+- Deployment-readiness estimate: **~46%** (candidate core works, evidence is
   now honest across all stages, premium repo + release plumbing landed;
   provider rights, legal gate, recruiter/referral build, notification-spine
   merge and live hosting remain)
@@ -57,16 +64,16 @@ separate from the percentage.
 | 07    | Advanced matching and eligibility                    | 0/16     | 10      | 0     | 6           |
 | 08    | Real-time job search and discovery                   | 0/12     | 9       | 0     | 3           |
 | 09    | Saved jobs and application lifecycle                 | 0/14     | 12      | 0     | 2           |
-| 10    | AI resume builder and dynamic tailoring              | 1/15     | 9       | 0     | 5           |
-| 11    | Interview preparation and management                 | 0/14     | 9       | 0     | 5           |
-| 12    | Notifications and workflow automation                | 0/17     | 13      | 0     | 4           |
+| 10    | AI resume builder and dynamic tailoring              | 1/15     | 11      | 0     | 3           |
+| 11    | Interview preparation and management                 | 4/14     | 5       | 0     | 5           |
+| 12    | Notifications and workflow automation                | 9/17     | 4       | 0     | 4           |
 | 13    | Recruiter and employer portal                        | 0/16     | 3       | 0     | 13          |
 | 14    | Verified referrals and warm introductions            | 0/10     | 0       | 0     | 10          |
 | 15    | Compensation and career insights                     | 2/13     | 8       | 0     | 3           |
-| 16    | Admin, super-admin and moderation                    | 0/18     | 13      | 0     | 5           |
-| 17    | Premium UI/UX and localization                       | 0/20     | 19      | 0     | 1           |
+| 16    | Admin, super-admin and moderation                    | 1/18     | 12      | 0     | 5           |
+| 17    | Premium UI/UX and localization                       | 4/20     | 15      | 0     | 1           |
 | 18    | Public website, SEO, legal and trust                 | 0/15     | 8       | 4     | 3           |
-| 19    | Complete engineering, testing and automation         | 0/20     | 19      | 1     | 0           |
+| 19    | Complete engineering, testing and automation         | 7/20     | 12      | 1     | 0           |
 | 20    | Full application end-to-end acceptance               | 0/14     | 11      | 3     | 0           |
 | 21    | Release automation and versioning                    | 1/14     | 11      | 2     | 0           |
 | 22    | Final 100% completion audit and handoff              | 0/15     | 14      | 1     | 0           |

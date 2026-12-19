@@ -90,3 +90,19 @@ missing evidence recorded for these items, so they promote to verified:
 
 No other item promotes in Batch 1. Salary label slice does not promote
 15.01/15.04 (provider activation and UI rendering remain open).
+
+## Batch 2/UI promotions (2026-12-19, CI #1155 green `c2d9f85`)
+
+Verified **60/328 (18.3%) → 80/328 (24.4%)**; partial 170, gated 12,
+not-started 66. Stages 1–4 unchanged 50/57 (87.7%, external remainder).
+Deployment-readiness estimate **~42% → ~46%**.
+
+- Notification spine verified: 12.01, 12.02, 12.04, 12.05, 12.07–12.11
+  (unified `notification_events`/`notification_deliveries`, generators,
+  preferences, quiet hours/digest, stored locale, Resend fail-closed).
+- UI verified: 17.01, 17.04, 17.16, 17.20 (Clean Light Navy/Mobile 1,
+  responsive 320–1920px, Chromium/Firefox/WebKit, axe/visual green).
+- Testing/CI verified: 19.01–19.05, 19.08, 19.17.
+- Not promoted honestly: 10.07/10.14 AI gateway partial only (library,
+  no API/UI/live activation), 10.15 partial (no eval harness), 12.03
+  saved-search alerts, 12.06 recruiter notifications.
