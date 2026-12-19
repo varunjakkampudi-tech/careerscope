@@ -3422,9 +3422,7 @@
           "sha256": "d20178294c14e7a3547a4d2d16729d24bb757cd03182225c43d987b36ee072f8"
         },
         {
-          "observations": [
-            "The elapsed-time label is present in English, Telugu and Hindi."
-          ],
+          "observations": ["The elapsed-time label is present in English, Telugu and Hindi."],
           "evidence": [
             "Scoped Dec 13 source timing reader compatibility self-review. Independent review, hosted CI and any production rollout remain separate."
           ],
@@ -3874,9 +3872,7 @@
       "category": "frontend",
       "reviewMethod": "content-read",
       "state": "reviewed",
-      "concerns": [
-        "localStorage access may throw in restricted browser contexts"
-      ],
+      "concerns": ["localStorage access may throw in restricted browser contexts"],
       "findings": [
         {
           "id": "S1-F057",
@@ -6305,10 +6301,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change.",
       "evidence": "Batch 11 implementation and focused tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 11, CI #1177 promotions)",
-      "sha256": "f4f2b7868273381d99e5ba5c2db74e517c98073a4e279d6096bc92c20dc4676f",
+      "reviewer": "Muse (Batch 11, CI #1177 promotions; CI #1178 format fix)",
+      "sha256": "efeeaa4fe762a2670bd0414623ae4cf4e4f816776d9864ec95f2e5ded164fae3",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",

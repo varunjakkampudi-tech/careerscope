@@ -1756,7 +1756,12 @@
       "title": "False-positive monitoring",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/admin.ts", "apps/api/src/app.ts", "apps/web/src/components/admin-panel.tsx", "docs/ALL-STAGES-PLAN.md"],
+      "evidence": [
+        "packages/core/src/admin.ts",
+        "apps/api/src/app.ts",
+        "apps/web/src/components/admin-panel.tsx",
+        "docs/ALL-STAGES-PLAN.md"
+      ],
       "tests": ["packages/core/src/admin.test.ts"],
       "externalEvidence": [],
       "gap": "False-positive monitoring built Batch 11: dismissal + appeal-overturn rates from recorded outcomes only (null when unknown), by reason/subject/status, attention flag on minimum sample 20, GET /api/admin/moderation/quality + /admin UI en/te/hi. Missing: exact-head CI for Batch 11, live moderator usage review.",
@@ -2156,7 +2161,10 @@
       "sourceStatus": "New",
       "currentStatus": "verified",
       "evidence": ["apps/web/src/components/job-search-view.tsx", "apps/api/src/app.ts"],
-      "tests": ["apps/api/src/admin-saved-searches.integration.test.ts", "packages/core/src/saved-searches.test.ts"],
+      "tests": [
+        "apps/api/src/admin-saved-searches.integration.test.ts",
+        "packages/core/src/saved-searches.test.ts"
+      ],
       "externalEvidence": [],
       "gap": "",
       "scopeDisposition": "in-scope"
