@@ -381,6 +381,18 @@ const messages = {
     signInExistingAccount: 'Sign in to an existing account',
     createAnAccount: 'Create an account',
     noSignInMethod: 'No sign-in method is enabled for this environment.',
+    routeLoadingWorkspace: 'Loading your workspace…',
+    routeLoadingCareerScope: 'Loading CareerScope',
+    pageLoadErrorTitle: 'This page couldn’t load',
+    pageLoadErrorBody: 'Something went wrong on our side. Your saved jobs and profile are safe.',
+    tryAgain: 'Try again',
+    goToDashboard: 'Go to dashboard',
+    pageNotFoundTitle: 'Page not found',
+    pageNotFoundBody: 'The page you are looking for does not exist or has moved.',
+    findJobs: 'Find jobs',
+    previewOnly: 'Preview only.',
+    previewBannerBody:
+      'This is the CareerScope frontend for UI review — registration and sign-in are disabled, no data is collected or saved, and the backend launches later.',
   },
   te: {
     recoveryVerify: 'రికవరీ కోడ్‌తో సైన్ ఇన్ చేయండి',
@@ -764,6 +776,19 @@ const messages = {
     signInExistingAccount: 'ఇప్పటికే ఉన్న ఖాతాలోకి సైన్ ఇన్ చేయండి',
     createAnAccount: 'ఖాతాను సృష్టించండి',
     noSignInMethod: 'ఈ వాతావరణం కోసం సైన్-ఇన్ విధానం ఏదీ ప్రారంభించబడలేదు.',
+    routeLoadingWorkspace: 'మీ వర్క్‌స్పేస్ లోడ్ అవుతోంది…',
+    routeLoadingCareerScope: 'CareerScope లోడ్ అవుతోంది',
+    pageLoadErrorTitle: 'ఈ పేజీని లోడ్ చేయలేకపోయాం',
+    pageLoadErrorBody:
+      'మా వైపు ఏదో తప్పు జరిగింది. మీ సేవ్ చేసిన ఉద్యోగాలు మరియు ప్రొఫైల్ సురక్షితంగా ఉన్నాయి.',
+    tryAgain: 'మళ్లీ ప్రయత్నించండి',
+    goToDashboard: 'డాష్‌బోర్డ్‌కు వెళ్లండి',
+    pageNotFoundTitle: 'పేజీ కనబడలేదు',
+    pageNotFoundBody: 'మీరు వెతుకుతున్న పేజీ లేదు లేదా మార్చబడింది.',
+    findJobs: 'ఉద్యోగాలను కనుగొనండి',
+    previewOnly: 'ప్రివ్యూ మాత్రమే.',
+    previewBannerBody:
+      'ఇది UI సమీక్ష కోసం CareerScope ఫ్రంట్‌ఎండ్ — నమోదు మరియు సైన్-ఇన్ నిలిపివేయబడ్డాయి, డేటా సేకరించబడదు లేదా సేవ్ చేయబడదు, బ్యాక్‌ఎండ్ తర్వాత ప్రారంభమవుతుంది.',
   },
   hi: {
     recoveryVerify: 'रिकवरी कोड से साइन इन करें',
@@ -1136,6 +1161,18 @@ const messages = {
     signInExistingAccount: 'मौजूदा खाते में साइन इन करें',
     createAnAccount: 'खाता बनाएँ',
     noSignInMethod: 'इस वातावरण के लिए कोई साइन-इन विधि सक्षम नहीं है।',
+    routeLoadingWorkspace: 'आपका कार्यक्षेत्र लोड हो रहा है…',
+    routeLoadingCareerScope: 'CareerScope लोड हो रहा है',
+    pageLoadErrorTitle: 'यह पेज लोड नहीं हो सका',
+    pageLoadErrorBody: 'हमारी ओर से कुछ गलत हो गया। आपकी सहेजी नौकरियाँ और प्रोफ़ाइल सुरक्षित हैं।',
+    tryAgain: 'फिर कोशिश करें',
+    goToDashboard: 'डैशबोर्ड पर जाएँ',
+    pageNotFoundTitle: 'पेज नहीं मिला',
+    pageNotFoundBody: 'आप जिस पेज को खोज रहे हैं वह मौजूद नहीं है या स्थानांतरित हो गया है।',
+    findJobs: 'नौकरियाँ खोजें',
+    previewOnly: 'केवल पूर्वावलोकन।',
+    previewBannerBody:
+      'यह UI समीक्षा के लिए CareerScope फ्रंटएंड है — पंजीकरण और साइन-इन अक्षम हैं, कोई डेटा एकत्र या सहेजा नहीं जाता, और बैकएंड बाद में शुरू होगा।',
   },
 } as const;
 

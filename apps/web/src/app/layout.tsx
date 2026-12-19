@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
-import Providers from './providers';
+import Providers, { PreviewBanner } from './providers';
 
 // One real, embedded web font for the entire app (CS-13/design-parity work,
 // 2026-09-23): the previous `font-family: 'Avenir Next', 'Segoe UI', sans-serif`
@@ -22,23 +22,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={inter.variable}>
       <body>
-        {process.env.NEXT_PUBLIC_PREVIEW_MODE === '1' ? (
-          <div
-            role="note"
-            style={{
-              background: '#061a3d',
-              color: '#fff',
-              padding: '10px 16px',
-              textAlign: 'center',
-              fontSize: 14,
-              lineHeight: 1.5,
-            }}
-          >
-            <strong>Preview only.</strong> This is the CareerScope frontend for UI review —
-            registration and sign-in are disabled, no data is collected or saved, and the backend
-            launches later.
-          </div>
-        ) : null}
+        {process.env.NEXT_PUBLIC_PREVIEW_MODE === '1' ? <PreviewBanner /> : null}
         <Providers>{children}</Providers>
       </body>
     </html>

@@ -2930,6 +2930,9 @@ try {
       // This is the landmark whose existence the next line proves, so it is the
       // one that must be pinned.
       const history = page.getByRole('navigation', { name: 'Search history', exact: true });
+      // waitForURL resolves before the jobs view mounts (route loader first),
+      // so wait for the landmark itself before counting it (CI #1150).
+      await history.waitFor();
       assert.equal(await history.count(), 1, `${engine} /jobs has no Search history navigation`);
       await page.getByText('No searches yet.', { exact: true }).waitFor();
       assert.equal(await history.getByRole('button').count(), 0);

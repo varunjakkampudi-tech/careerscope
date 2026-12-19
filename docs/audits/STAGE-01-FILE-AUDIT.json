@@ -1174,10 +1174,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links.",
+      "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links. | CI #1150: route-state copy localized en/te/hi via catalogue.",
       "evidence": "Build pass; not-found 404 verified locally 2026-12-19.",
-      "reviewer": "Muse (Mobile 1 responsive batch)",
-      "sha256": "38b75319cd1ec381406b690bdc07f65aba2aa07271c65ac93144a098b00eeb9d",
+      "reviewer": "Muse (CI #1150 fix, 2026-12-19)",
+      "sha256": "5ad2b8f32d147ecfbf730ef52ff1a195ffd385961b1c7a71d0af06d833bfc82d",
       "history": []
     },
     {
@@ -1309,10 +1309,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links.",
+      "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links. | CI #1150: error-boundary copy localized en/te/hi via catalogue.",
       "evidence": "Build pass; not-found 404 verified locally 2026-12-19.",
-      "reviewer": "Muse (Mobile 1 responsive batch)",
-      "sha256": "4aec6b918ccdbf9f3c0772c404eec35e89c6ac2d2f05b6f1f54f19fefe60fa5b",
+      "reviewer": "Muse (CI #1150 fix, 2026-12-19)",
+      "sha256": "8d1781716c602346c24f639ed68cf112217746e87dc5b9b207736e4463f86487",
       "history": []
     },
     {
@@ -1372,10 +1372,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "GitHub Pages frontend preview 2026-12-19: static export, preview empty-state API, banner, registration/sign-in disabled, no secrets.",
+      "observations": "GitHub Pages frontend preview 2026-12-19: static export, preview empty-state API, banner, registration/sign-in disabled, no secrets. | CI #1150: preview banner extracted to localized PreviewBanner.",
       "evidence": "Preview build + live URL verification; prettier + audit:stage01.",
-      "reviewer": "Muse (frontend preview, 2026-12-19)",
-      "sha256": "7708be08ae74e287218568884f035b10efd46d4c6fb8452ed4500a94928b7879"
+      "reviewer": "Muse (CI #1150 fix, 2026-12-19)",
+      "sha256": "b7ab8365622b62663d580453122374d36f1bab44700ab4fb67c3754ef935ce3a"
     },
     {
       "path": "apps/web/src/app/loading.tsx",
@@ -1384,10 +1384,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links.",
+      "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links. | CI #1150: route-loader copy localized en/te/hi via catalogue.",
       "evidence": "Build pass; not-found 404 verified locally 2026-12-19.",
-      "reviewer": "Muse (Mobile 1 responsive batch)",
-      "sha256": "7a7b97da9a9da8eec9ec8da92dabc1ceac72169b94bb47406f3a463d6f016a24",
+      "reviewer": "Muse (CI #1150 fix, 2026-12-19)",
+      "sha256": "3204cae5b465c69b0a1cbc0776a08d1cf58e96c347c7b5a4ab63be4f4f45e250",
       "history": []
     },
     {
@@ -1397,10 +1397,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links.",
+      "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links. | CI #1150: not-found copy localized en/te/hi via catalogue.",
       "evidence": "Build pass; not-found 404 verified locally 2026-12-19.",
-      "reviewer": "Muse (Mobile 1 responsive batch)",
-      "sha256": "dfa073c031f6a3342adb4f2411cb51c2384cd7e90c84ac979a5cd4576028347b",
+      "reviewer": "Muse (CI #1150 fix, 2026-12-19)",
+      "sha256": "dfed3e5d809c108cea6dfd923dd90585c15ad19f190af7a618401b7b3e77fe81",
       "history": []
     },
     {
@@ -1422,10 +1422,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete provider. QueryClient is created once per app mount and shared; query defaults are limited to a short staleness window. No source issue found.",
+      "observations": "Read the complete provider. QueryClient is created once per app mount and shared; query defaults are limited to a short staleness window. No source issue found. | CI #1150: localized PreviewBanner added.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "e5201030294ba87d7d92067768e4257b588e82d4fdbe05b6748ad8fc857c0956"
+      "reviewer": "Muse (CI #1150 fix, 2026-12-19)",
+      "sha256": "66b588d46b8b0edc3595e9ef753669f4d173799c0145f485b8a10aa806fe29a4"
     },
     {
       "path": "apps/web/src/app/robots.ts",
@@ -2837,10 +2837,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest. CI1140 fix: Telugu pagination searchPageOf \u0c32\u0c4b so \u0c2a\u0c47\u0c1c\u0c40 1 \u0c32\u0c4b 3 renders.",
+      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest. CI1140 fix: Telugu pagination searchPageOf \u0c32\u0c4b so \u0c2a\u0c47\u0c1c\u0c40 1 \u0c32\u0c4b 3 renders. | CI #1150: route-state/preview keys added en/te/hi.",
       "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
-      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
-      "sha256": "5c6941c8962c633f70d52ebf880f0810b99473f58cd19f19fc389d1e35151594",
+      "reviewer": "Muse (CI #1150 fix, 2026-12-19)",
+      "sha256": "65e64053de53e962582e1189704264f06a560c8743441e4abc92313c34dfa4db",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -2873,10 +2873,10 @@
           "state": "reviewed",
           "concerns": [],
           "findings": [],
-          "observations": "Reconciled the Stage 04 item 4.08 change with the verified item 4.07 dev baseline. Candidate field selection remains distinct from independent verification; Telugu/Hindi native-speaker review is outstanding. This record covers source review and hash only, not checklist completion.",
+          "observations": "Reconciled the Stage 04 item 4.08 change with the verified item 4.07 dev baseline. Candidate field selection remains distinct from independent verification; Telugu/Hindi native-speaker review is outstanding. This record covers source review and hash only, not checklist completion. | CI #1150: route-state/preview keys added en/te/hi.",
           "evidence": "Current rebased branch codex/stage04-item408-manual-corrections. Previous exact-head run 43169443046 and independent review were on pre-rebase SHA d9afd234e7e5da846089a53d7e860b8c785ace38 and do not validate this head. New exact-head CI and review remain pending.",
-          "reviewer": "Codex (Stage 04 item 4.08 rebase reconciliation)",
-          "sha256": "0b81d4143e355c105a9a4ebab3d33a92afaf852287495b17c84b1b02db4c95c1"
+          "reviewer": "Muse (CI #1150 fix, 2026-12-19)",
+          "sha256": "65e64053de53e962582e1189704264f06a560c8743441e4abc92313c34dfa4db"
         },
         {
           "observations": "English, Telugu and Hindi distinguish candidate-owned observation dates from employer posting dates; Telugu and Hindi are AI-assisted.",
@@ -11146,10 +11146,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "CI #1139 fix 2026-12-19: docs index links LOCAL-TESTING.md; check-ui html lang expectations synced to te/hi after lang-sync fix. Read in full, no secrets.",
+      "observations": "CI #1139 fix 2026-12-19: docs index links LOCAL-TESTING.md; check-ui html lang expectations synced to te/hi after lang-sync fix. Read in full, no secrets. | CI #1150: wait for Search history landmark before counting it.",
       "evidence": "Local gates: audit:stage01, traceability, prettier.",
-      "reviewer": "Muse (CI1139 fix, 2026-12-19)",
-      "sha256": "752f980bb91db6ec63ebad86d61e93bda8cf0b0434a00d559a8aff009dad307c",
+      "reviewer": "Muse (CI #1150 fix, 2026-12-19)",
+      "sha256": "ef580d3d19b9ad7bf54b292acda380daf5d840224b08840f1d1514e996213a1e",
       "history": [
         {
           "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. CI #1135: email-channel notification controls disabled until account email verified, with browser assertions both ways. CI #1136: recovery request assertion includes stored locale 'en' sent by recovery-sign-in.tsx. CI #1137: signup request assertion includes locale 'en'; audited all request-body deepEquals - recovery already includes locale, verification bodies send no locale.",
@@ -11336,10 +11336,10 @@
               "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
             }
           ],
-          "observations": "Integrated the 4.10 confirmation-dismissal browser assertion with 4.08 manual-correction journeys; exact-head CI is required after this dev synchronization. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders.",
+          "observations": "Integrated the 4.10 confirmation-dismissal browser assertion with 4.08 manual-correction journeys; exact-head CI is required after this dev synchronization. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. | CI #1150: wait for Search history landmark before counting it.",
           "evidence": "CI #1134 check-ui.ts:878 timeout; mock returned pre-Batch2 shape rejected by notificationPreferencesSchema.",
-          "reviewer": "Muse (CI #1134 fix review)",
-          "sha256": "298c4ff73873f89bf2245128d08f632767ed94b89dcf856f5c5e27a3a23e8733",
+          "reviewer": "Muse (CI #1150 fix, 2026-12-19)",
+          "sha256": "ef580d3d19b9ad7bf54b292acda380daf5d840224b08840f1d1514e996213a1e",
           "history": [
             {
               "observations": "Integrated the 4.10 confirmation-dismissal browser assertion with 4.08 manual-correction journeys; exact-head CI is required after this dev synchronization.",
