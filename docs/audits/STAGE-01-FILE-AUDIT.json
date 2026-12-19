@@ -124,7 +124,7 @@
       "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: .github/ISSUE_TEMPLATE/feature_request.yml",
       "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
       "reviewer": "Muse coordinator (2026-12-17 batch review)",
-      "sha256": "646764e0519064ad7bd58730fd8f16f20a3fb16f3a0c86598295013046ddd0fa"
+      "sha256": "0d4c777961ca5aa8c3aeb7feaf301ae68f448d50a4fc0ca71d596fd7434c63ca"
     },
     {
       "path": ".github/PULL_REQUEST_TEMPLATE.md",
@@ -322,7 +322,7 @@
       "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: CONTRIBUTING.md",
       "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
       "reviewer": "Muse coordinator (2026-12-17 batch review)",
-      "sha256": "14ed30b4dbee65be2dea2c5e766abe85203d6d98c2dea0214f51bd57523b1c5a"
+      "sha256": "cde3a2fadb1603304d6154676e699db7e9b922359fed85e596b07c125562f686"
     },
     {
       "path": "LICENSE",
@@ -346,7 +346,7 @@
       "observations": "Badges row added; no fake screenshots; reviewed 2026-12-17.",
       "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
       "reviewer": "Muse coordinator (2026-12-17 batch review)",
-      "sha256": "edb7026e5d130b88a247c6ae86b17a2eef0959ff258a3bcec6854c2c50742b65"
+      "sha256": "8e625fc1a8e4d7ea7982c557e9e28e443923e1bb9adc05413ad75cc626ca4692"
     },
     {
       "path": "SECURITY.md",
@@ -4204,7 +4204,7 @@
       "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/AUTHENTICATION.md",
       "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
       "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "23a4d6a190db2046a01999807bd8749369a360ae8d6723d3e9c409c62f65960b",
+      "sha256": "6aa693afe661be321194a24ff00b408dc1a921e7db29016818e2abbeae49a2cd",
       "history": [
         {
           "observations": "Read the complete authentication contract. The OTP secret paragraph inaccurately required 24 distinct byte values; runtime validation and its regression test intentionally accept a valid CSPRNG sample with fewer than 24 distinct bytes. Updated the doc to describe the actual format and heuristic checks, and to state clearly that the heuristic cannot prove randomness. Other text distinguishes test access, production prohibition, session behavior, provider/legal gates and unverified host timers.",
@@ -4695,7 +4695,7 @@
       "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. docs/PRODUCTION-CHECKLIST.md. Re-reviewed 2026-12-19 legal reconciliation: deletion/export wording aligned to implemented admin-completed DSAR (no 30/90/180 promise), B-03 gate clarified as owner self-approval (licensed counsel optional, not a gate), registration remains disabled.",
       "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
       "reviewer": "Muse (legal reconciliation 2026-12-19)",
-      "sha256": "eb21a4047057e3c0be730323f1bce6cc98097df08e0190bacd1ef988ef571d58",
+      "sha256": "665612679cc533a54725dc8f65116d29354a5448959af7216f7d0053ae165cf2",
       "history": [
         {
           "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
@@ -5793,7 +5793,7 @@
       "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. docs/legal/PRIVACY-POLICY-DRAFT.md. Re-reviewed 2026-12-19 legal reconciliation: deletion/export wording aligned to implemented admin-completed DSAR (no 30/90/180 promise), B-03 gate clarified as owner self-approval (licensed counsel optional, not a gate), registration remains disabled.",
       "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
       "reviewer": "Muse (legal reconciliation 2026-12-19)",
-      "sha256": "85f9c07f6ef6d05036f16162226ebc13ac9ff57ae44a57df9c6541cd70375f92",
+      "sha256": "59cd0f1083e27d351934c9ea7b133f73b93cd112f8fda4f043ec341dfa3cc9f5",
       "history": [
         {
           "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/legal/PRIVACY-POLICY-DRAFT.md.",
@@ -5978,7 +5978,7 @@
       "observations": "Checked the docs-only Stage 4.09 change against the independently reviewed exact source and hosted evidence; no adjacent acceptance or production-readiness status changed.",
       "evidence": "PR #89 exact head 0d85c572 and hosted run 48501572436; dev d4ba4e4 and verified push run 48508082660. This file-level review covers documentation changes only.",
       "reviewer": "Dot (CareerScope Stage 4.09 evidence closeout)",
-      "sha256": "0bb898ee1034fc7226e38ac8cceaf5d04829ea8ddbf3802f503665b04b2b1294",
+      "sha256": "c5ad0f9a030e1d6849d868695a0e35d8e429060026e17653ea1a0a5c46392d3d",
       "history": [
         {
           "observations": "Production sign-off evidence index separates owner roadmap, launch inventory, required authorizations, exact isolated evidence and operational gaps without promoting any status.",
@@ -6090,7 +6090,7 @@
       "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest. Re-reviewed 2026-12-19 legal reconciliation: deletion/export wording aligned to implemented admin-completed DSAR (no 30/90/180 promise), B-03 gate clarified as owner self-approval (licensed counsel optional, not a gate), registration remains disabled.",
       "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
       "reviewer": "Muse (legal reconciliation 2026-12-19)",
-      "sha256": "bd1bb3d6363aef55abeb32f66193ac3496f0b5b6353a5c68debbbbe1c98dd9fd"
+      "sha256": "c1ee002022536d67ed239a9cd37e1add516823b66e5967e04271b08614240f1c"
     },
     {
       "path": "docs/readiness/DEPLOY-RUNBOOK.md",
@@ -6150,7 +6150,7 @@
       "observations": "Ready-to-execute pack for remaining Stage 1-4 external gate; no secrets, no false promotion.",
       "evidence": "Authored and read 2026-12-18 readiness batch.",
       "reviewer": "Muse (readiness packs 2026-12-18)",
-      "sha256": "b31fccd76418788e18c0f6ebfabd2e2c51e9bcd8c1233266e44f99dd27c8a9e9"
+      "sha256": "210812780b743c28745819d519cd347152db911636f312f3249a379e746a4079"
     },
     {
       "path": "docs/readiness/REVIEWER-AT-OPTIONS.md",
@@ -6186,7 +6186,7 @@
       "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. docs/requirements/OWNER-ROADMAP-TRACEABILITY.json. Re-reviewed 2026-12-19 legal reconciliation: deletion/export wording aligned to implemented admin-completed DSAR (no 30/90/180 promise), B-03 gate clarified as owner self-approval (licensed counsel optional, not a gate), registration remains disabled.",
       "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
       "reviewer": "Muse (legal reconciliation 2026-12-19)",
-      "sha256": "f73a62b3b2ea492ca297520d0145e6a51cec275dde445bb52a161195d1bca546",
+      "sha256": "a7506b9e8c442b62c29ac027f5206a55c1aa181ea30f8c973ad8ef0ee017ca6d",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
@@ -6974,7 +6974,7 @@
       "observations": "Reviewed complete local acceptance Compose file. Requires synthetic image/password variables, binds the sole published port to loopback, isolates services in the network-anchor namespace, uses read-only/cap-drop/no-new-privileges defaults, private service binds, health checks, resource limits, and dedicated temporary/persistent test volumes. Test access is explicitly local; no provider credentials or production values are included. | 2026-12-18: Web command points at /app/apps/web/node_modules/next.",
       "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
-      "sha256": "fa2063e8412dd775600539922ae8c377e3e7522ca6680c1fee1ad1aad63ef0ef"
+      "sha256": "c7b94237ef94958cf6da6887cf88a9c5f69666aa4025d0a6d5059cf0f1ce200f"
     },
     {
       "path": "infra/docker/compose.canonical.yml",
@@ -8925,7 +8925,7 @@
       "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: packages/core/src/recruiter.ts.",
       "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
       "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "90fd371ae534423c1c761cb1ff60e3f999e0a9b9b5e01cfd00e8e5fc911692c8"
+      "sha256": "2cce08cfe4a3a2361e44edba4a409bdf05a50c32e853f1db5581098f64e10037"
     },
     {
       "path": "packages/core/src/referrals.test.ts",
@@ -8949,7 +8949,7 @@
       "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: packages/core/src/referrals.ts.",
       "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
       "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "b4f81e618d59dd79663d7311886d2921a31029b5766e9f179c391ea02d30e256"
+      "sha256": "4a1c9ee3d9c43d5203e3ac3389d71294375b4250064d814f08bdfd5261cb3a33"
     },
     {
       "path": "packages/core/src/resume-builder.test.ts",
@@ -9137,7 +9137,7 @@
       "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. packages/core/src/schema.ts.",
       "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
       "reviewer": "Muse (Batch 9, CI #1169 audit)",
-      "sha256": "4310f6585966e8e2adef5c86b9c6955713b48ec86a378d8e2238bb28e8edd822",
+      "sha256": "6d00103025ffe84202870e701d8f831d2e1d8c418a61671092be658849dec6a8",
       "history": [
         {
           "observations": "Reviewed resume version group table, owner composite primary key, role constraint and next-number check.",

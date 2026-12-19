@@ -3,7 +3,7 @@
  *
  * Nothing here launches a recruiter surface: the API routes that use this module refuse
  * every request unless the operator explicitly enables the portal, and registration stays
- * disabled pending counsel-approved legal text (B-03). The rules encoded here are the
+ * disabled pending owner self-approved legal text (B-03). The rules encoded here are the
  * privacy floor for whenever it is enabled:
  *
  * - an employer must be identity-verified before it can publish a posting;

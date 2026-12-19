@@ -50,8 +50,8 @@ not legal advice and does not approve anything.
 
 ## Approval checklist (all required before enabling)
 
-- [ ] Counsel-approved final Terms text + version identifier + content hash
-- [ ] Counsel-approved final Privacy Notice text + version + content hash
+- [ ] Owner self-approved final Terms text + version identifier + content hash
+- [ ] Owner self-approved final Privacy Notice text + version + content hash
 - [ ] Approver name, approval date, effective date recorded
 - [ ] Published at public HTTPS URLs (plan below), reachable without login
 - [ ] Env set on host: `LEGAL_TERMS_URL`, `LEGAL_PRIVACY_URL`, versions,

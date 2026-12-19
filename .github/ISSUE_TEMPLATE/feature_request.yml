@@ -8,7 +8,7 @@ body:
       value: |
         CareerScope is candidate-controlled: no automatic applications, no
         fabricated provider data, registration stays disabled until
-        counsel-approved legal text and public URLs exist, photos are
+        owner self-approved legal text (B-03) and public URLs exist, photos are
         owner-only, and recruiter access is restricted. Requests that
         conflict with these rules will be closed.
   - type: textarea

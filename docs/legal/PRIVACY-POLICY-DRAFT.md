@@ -64,7 +64,10 @@ client to request that image from our server, which exposes your IP
 address and mail-client details to the hosting infrastructure as with any
 web request. [BEFORE PUBLICATION: confirm Resend's retention and
 open/click-tracking settings for the production account and state them
-here; they are account settings, not code, and have not been validated.]
+here; they are account settings, not code, and have not been validated.
+Verified from code 2026-12-19: the send payload carries no tracking,
+tag or custom-header fields, so any open/click tracking would come only
+from account/domain settings, which remain unverified.]
 
 Job discovery, when a source has an approved permission profile, requests
 public job-board listings from that source (currently the launch

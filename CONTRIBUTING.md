@@ -15,7 +15,7 @@ These product rules are not negotiable in any change:
   lifecycle transition is explicitly confirmed by the candidate.
 - **No fabricated data.** Unknown provider data is shown as unknown, never
   guessed. No invented employer events, contacts or metrics.
-- **Registration stays disabled** until counsel-approved legal text and
+- **Registration stays disabled** until owner self-approved legal text (B-03) and
   public URLs exist.
 - **Photos are owner-only.** Profile photos are never exposed to recruiters
   or other candidates.

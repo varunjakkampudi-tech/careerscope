@@ -136,13 +136,13 @@ visibility (3.15), and Stage 4 resume behaviour. Promoted to verified:
 87.7%; overall 55/328, 16.8%). Counsel legal approval and native-speaker
 review are external facts, not decisions, and were not waived:
 
-| Items            | Evidence ready                                                     | Still needed before promotion                          |
-| ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
-| 2.06, 2.10, 2.12 | Localized auth errors + te/hi fixes; auth UI accepted              | Native Telugu/Hindi review                             |
-| 4.02             | Parsed-text encryption + backfill job; CI integration green        | Deploy-time backfill run, host-volume encryption proof |
-| 4.06             | DOCX text preview; browser/axe/keyboard CI green; Stage 4 accepted | Native assistive-technology check                      |
-| 4.11             | Diagnostics UI; browser CI green; Stage 4 accepted                 | Native Telugu/Hindi copy validation                    |
-| 2.05             | Registration gate implemented and disabled by default              | Counsel-approved legal text + public HTTPS URLs (B-03) |
+| Items            | Evidence ready                                                     | Still needed before promotion                             |
+| ---------------- | ------------------------------------------------------------------ | --------------------------------------------------------- |
+| 2.06, 2.10, 2.12 | Localized auth errors + te/hi fixes; auth UI accepted              | Native Telugu/Hindi review                                |
+| 4.02             | Parsed-text encryption + backfill job; CI integration green        | Deploy-time backfill run, host-volume encryption proof    |
+| 4.06             | DOCX text preview; browser/axe/keyboard CI green; Stage 4 accepted | Native assistive-technology check                         |
+| 4.11             | Diagnostics UI; browser CI green; Stage 4 accepted                 | Native Telugu/Hindi copy validation                       |
+| 2.05             | Registration gate implemented and disabled by default              | Owner self-approved legal text + public HTTPS URLs (B-03) |
 
 CI failure on `e198bb7` (run #1111, both jobs fast-failed) root causes found
 and fixed 2026-12-18: `LICENSE`/`CODEOWNERS` had no `eol` attribute so

@@ -1193,7 +1193,7 @@ export const privacyRequests = pgTable(
  * Recruiter/employer portal (Stage 13), feature-flagged off in the API. Employers must be
  * identity-verified before publishing; candidate consent rows are written only by the
  * candidate. No recruiter surface is reachable while the flag is off, and registration
- * remains disabled pending counsel-approved legal text (B-03).
+ * remains disabled pending owner self-approved legal text (B-03).
  */
 export const employers = pgTable(
   'employers',

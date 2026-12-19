@@ -4743,7 +4743,7 @@
       "evidence": ["docs/legal/PRIVACY-POLICY-DRAFT.md", "docs/PRIVACY.md"],
       "tests": ["apps/api/src/legal-acceptance.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Counsel draft exists explicitly marked NOT APPROVED/NOT EFFECTIVE/NOT FOR PUBLICATION; operator, grievance contact and effective date unresolved. Registration stays disabled (B-03) until counsel-approved text and public HTTPS URLs exist.",
+      "gap": "Counsel draft exists explicitly marked NOT APPROVED/NOT EFFECTIVE/NOT FOR PUBLICATION; operator, grievance contact and effective date unresolved. Registration stays disabled (B-03) until owner self-approved text and public HTTPS URLs exist (licensed counsel optional, not a gate).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5204,7 +5204,7 @@
       "evidence": ["apps/web/src/components/account-form.tsx", "docs/BLOCKERS.md"],
       "tests": ["apps/api/src/email-otp.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Registration is disabled by default pending counsel-approved legal text and public HTTPS URLs (B-03). Onboarding after owner sign-in exists, but candidate registration-to-onboarding cannot pass until the legal gate clears.",
+      "gap": "Registration is disabled by default pending owner self-approved legal text and public HTTPS URLs (B-03; licensed counsel optional). Onboarding after owner sign-in exists, but candidate registration-to-onboarding cannot pass until the legal gate clears.",
       "scopeDisposition": "in-scope"
     },
     {

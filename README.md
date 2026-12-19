@@ -14,7 +14,7 @@ applications, no guessed provider data, no fabricated employer events.
 > Status: active development on `develop`. Checklist progress and honest
 > deployment-readiness percentage live in
 > [docs/PRODUCTION-CHECKLIST.md](docs/PRODUCTION-CHECKLIST.md). Registration
-> stays disabled until counsel-approved legal text and public URLs exist.
+> stays disabled until owner self-approved legal text (B-03) and public URLs exist.
 
 CareerScope is a candidate-controlled job discovery and application-tracking
 product. It combines deterministic resume and job matching with

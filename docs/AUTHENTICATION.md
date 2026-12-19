@@ -177,10 +177,10 @@ identity and cannot rewrite its consent history. Marketing changes are append-on
 and ordered by a database sequence; withdrawal is not silently inferred from
 account deletion or an email-provider event.
 
-The legal documents in `docs/legal/` remain counsel drafts, not approved or
+The legal documents in `docs/legal/` remain drafts (internal review complete; not licensed-counsel approved), not approved or
 effective policy text. They must not be published or configured as acceptance
 versions. The OTP signup capability remains disabled by default. Do not set
-`REGISTRATION_ENABLED=true` until the owner and qualified counsel approve
+`REGISTRATION_ENABLED=true` until the owner self-approves (B-03; licensed counsel optional, not a gate)
 effective versioned text, its public HTTPS URLs, the marketing language if used,
 retention/deletion terms, and the production release decision. The code cannot
 establish that legal content is approved merely because an operator has

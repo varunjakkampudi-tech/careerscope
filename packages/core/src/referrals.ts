@@ -2,7 +2,7 @@
  * Verified referrals and warm introductions domain logic (Stage 14), feature-flagged off.
  *
  * The API routes using this module refuse every request unless the operator explicitly
- * enables referrals, and registration stays disabled pending counsel-approved legal text
+ * enables referrals, and registration stays disabled pending owner self-approved legal text
  * (B-03). Privacy floor encoded here:
  *
  * - a referrer must have a verified identity and a verified company association before
