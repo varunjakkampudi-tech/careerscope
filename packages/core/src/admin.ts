@@ -299,3 +299,122 @@ export function buildAuditEntry(input: {
     requestId,
   };
 }
+
+/**
+ * False-positive monitoring (6.12): how often moderation turns out to have been
+ * wrong, computed only from recorded case outcomes — never estimated. A report
+ * that ends `dismissed` was not upheld; a case that was appealed and then
+ * dismissed was overturned. Rates are null (unknown) when their denominator is
+ * zero, and attention flags only fire on a minimum sample so a handful of
+ * early cases cannot trigger a false alarm about false positives.
+ */
+export type ModerationOutcomeRow = {
+  status: ModerationStatus;
+  reason: ModerationReason;
+  subjectType: ModerationSubjectType;
+  appealed: boolean;
+  count: number;
+};
+
+export type ModerationQualitySummary = {
+  total: number;
+  byStatus: Record<ModerationStatus, number>;
+  byReason: Record<ModerationReason, number>;
+  bySubjectType: Record<ModerationSubjectType, number>;
+  decided: number;
+  /** Share of decided cases dismissed (report not upheld); null when none decided. */
+  dismissalRate: number | null;
+  appealed: number;
+  /** Share of appealed cases that ended dismissed (overturned); null when none appealed-and-decided. */
+  overturnRate: number | null;
+  /** True only on a meaningful sample: dismissal >40% or overturn >25%. */
+  needsAttention: boolean;
+  minimumSample: number;
+};
+
+export const moderationQualityMinimumSample = 20;
+
+export function moderationQualitySummary(
+  rows: readonly ModerationOutcomeRow[],
+): ModerationQualitySummary {
+  const byStatus = Object.fromEntries(moderationStatuses.map((s) => [s, 0])) as Record<
+    ModerationStatus,
+    number
+  >;
+  const byReason = Object.fromEntries(moderationReasons.map((r) => [r, 0])) as Record<
+    ModerationReason,
+    number
+  >;
+  const bySubjectType = Object.fromEntries(moderationSubjectTypes.map((t) => [t, 0])) as Record<
+    ModerationSubjectType,
+    number
+  >;
+  let total = 0;
+  let appealed = 0;
+  let appealedDecided = 0;
+  let overturned = 0;
+  for (const row of rows) {
+    if (!Number.isInteger(row.count) || row.count < 0)
+      throw new TypeError('Invalid moderation outcome count');
+    total += row.count;
+    byStatus[row.status] += row.count;
+    byReason[row.reason] += row.count;
+    bySubjectType[row.subjectType] += row.count;
+    if (row.appealed) {
+      appealed += row.count;
+      if (row.status === 'actioned' || row.status === 'dismissed') {
+        appealedDecided += row.count;
+        if (row.status === 'dismissed') overturned += row.count;
+      }
+    }
+  }
+  const decided = byStatus.actioned + byStatus.dismissed;
+  const dismissalRate = decided === 0 ? null : byStatus.dismissed / decided;
+  const overturnRate = appealedDecided === 0 ? null : overturned / appealedDecided;
+  const needsAttention =
+    (decided >= moderationQualityMinimumSample && dismissalRate !== null && dismissalRate > 0.4) ||
+    (appealedDecided >= moderationQualityMinimumSample &&
+      overturnRate !== null &&
+      overturnRate > 0.25);
+  return {
+    total,
+    byStatus,
+    byReason,
+    bySubjectType,
+    decided,
+    dismissalRate,
+    appealed,
+    overturnRate,
+    needsAttention,
+    minimumSample: moderationQualityMinimumSample,
+  };
+}
+
+/**
+ * Audit coverage registry (16.16): every privileged operation and the audit
+ * action it must write in the same transaction. A test pins each action to a
+ * call site in the API, so adding a privileged route without auditing it —
+ * or renaming an action — fails the suite instead of silently losing coverage.
+ */
+export const privilegedAuditOperations = [
+  {
+    operation: 'moderation decision (incl. hide/restore)',
+    permission: 'moderation:decide',
+    auditAction: 'moderation.decision',
+  },
+  {
+    operation: 'moderation appeal',
+    permission: 'moderation:report',
+    auditAction: 'moderation.appeal',
+  },
+  {
+    operation: 'privacy request decision (incl. export/erasure)',
+    permission: 'privacy:decide',
+    auditAction: 'privacy.decide',
+  },
+  { operation: 'role assignment', permission: 'roles:assign', auditAction: 'roles.assign' },
+] as const satisfies readonly {
+  operation: string;
+  permission: Permission;
+  auditAction: string;
+}[];

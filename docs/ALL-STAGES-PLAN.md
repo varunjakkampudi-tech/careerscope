@@ -284,3 +284,32 @@ Deployment-readiness estimate **~56% → ~58%**.
   saved-search alert generation, resume save/load, insights, admin/me,
   DSAR export and audit append-only trigger. Exact-head CI pending; no
   Batch 10 item promoted before it is green.
+
+## Batch 10 audit + Batch 11 (2026-12-19, CI #1177 green)
+
+Verified **103/328 (31.4%) → 107/328 (32.6%)**; partial 187 → 188, gated 12,
+not-started 26 → 21. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~58% → ~59%**.
+
+- Batch 10 promotion audit on exact-head CI #1177 green (b8d282e, Quality
+  1048/1048, Services/integration/browser PASS): promoted **16.07** job
+  moderation, **12.03** saved-search alerts, **10.09** before/after
+  comparison, **8.04** saved searches. Not promoted: 6.11 (false-positive
+  loop was still missing), 16.16 (audit coverage proof incomplete).
+- Batch 11 Stage 6 false-positive monitoring (6.12): dismissal and
+  appeal-overturn rates computed only from recorded moderation outcomes,
+  null when the denominator is zero, grouped by status/reason/subject,
+  attention flag only on a minimum sample of 20 (dismissal >40% or
+  overturn >25%). `GET /api/admin/moderation/quality` (moderator+) and an
+  /admin quality section en/te/hi.
+- Batch 11 Stage 16 audit coverage (16.16): privileged-operation registry
+  in core naming each operation, its permission and its audit action; a
+  test pins every entry to a real API call site, so a new privileged route
+  without auditing fails the suite.
+- Stale gaps corrected honestly: 11.13 (.ics generator exists, export not
+  wired), 11.14/15.08 (offer-comparison library exists, capture/API/UI do
+  not) moved not-started → partial. No item promoted on library code alone.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed, drafts unpublished.
+  Exact-head CI for Batch 11 pending; no Batch 11 item promoted before it
+  is green.

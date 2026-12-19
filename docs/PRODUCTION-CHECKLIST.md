@@ -11,9 +11,20 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-19 (develop, Batch 10 hide/restore + saved searches + side-by-side; Batch 9 promoted on CI #1173)
+## Status at 2026-12-19 (develop, Batch 11 false-positive monitoring + audit registry; Batch 10 promoted on CI #1177)
 
-- Verified: **103/328 (31.4%)** · Partial: 187 · Gated: 12 · Not started: 26
+- Verified: **107/328 (32.6%)** · Partial: 188 · Gated: 12 · Not started: 21
+- Batch 11: false-positive monitoring (6.12 — dismissal/appeal-overturn
+  rates from recorded outcomes only, null when unknown, attention flag on
+  a minimum sample; API + /admin UI en/te/hi), privileged-operation audit
+  registry pinned to API call sites (16.16), stale library-only gaps
+  corrected to partial (11.13 .ics, 11.14/15.08 offer comparison).
+  Batch 10 promoted on exact-head CI #1177 green (b8d282e): **16.07,
+  12.03, 10.09, 8.04**. Not promoted honestly: 6.11 (Batch 11 loop needs
+  its own CI), 16.16 (registry needs its own CI). Legal
+  placeholders/approval and deployment are paused by the owner until all
+  projects are complete; registration stays closed. Deployment-readiness
+  estimate ~58% → ~59%.
 - Batch 10: moderation hide/restore effect (migration 0013
   `moderated_subjects`; actioned hides the subject from market/search/alert
   reads, dismissal restores), saved searches with daily/weekly alerts on

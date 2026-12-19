@@ -1746,7 +1746,7 @@
       "evidence": ["docs/PROGRESS.md", "docs/ALL-STAGES-PLAN.md"],
       "tests": ["apps/api/src/admin-saved-searches.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Moderator queue + decision/appeal with audit and /admin UI; Batch 10 hide/restore effect on subject (moderated_subjects) + real-Postgres route test. Missing: exact-head CI for Batch 10, false-positive loop 6.12.",
+      "gap": "Moderator queue + decision/appeal with audit, /admin UI, hide/restore effect, real-Postgres test (CI #1177 green); Batch 11 false-positive loop 6.12 built. Missing: exact-head CI for Batch 11.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1755,11 +1755,11 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "False-positive monitoring",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": ["packages/core/src/admin.ts", "apps/api/src/app.ts", "apps/web/src/components/admin-panel.tsx", "docs/ALL-STAGES-PLAN.md"],
+      "tests": ["packages/core/src/admin.test.ts"],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "False-positive monitoring built Batch 11: dismissal + appeal-overturn rates from recorded outcomes only (null when unknown), by reason/subject/status, attention flag on minimum sample 20, GET /api/admin/moderation/quality + /admin UI en/te/hi. Missing: exact-head CI for Batch 11, live moderator usage review.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2154,11 +2154,11 @@
       "stageTitle": "Real-time job search and discovery",
       "title": "Saved searches",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
+      "currentStatus": "verified",
       "evidence": ["apps/web/src/components/job-search-view.tsx", "apps/api/src/app.ts"],
-      "tests": [],
+      "tests": ["apps/api/src/admin-saved-searches.integration.test.ts", "packages/core/src/saved-searches.test.ts"],
       "externalEvidence": [],
-      "gap": "No saved searches exist: past runs can be viewed and rerun from history, but there is no named saved search/preset, edit/delete, schedule or alert tied to a saved query. Missing: data model, API, UI and tests.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2705,7 +2705,7 @@
       "stageTitle": "AI resume builder and dynamic tailoring",
       "title": "Before/after comparison",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/components/resume-panel.tsx",
         "migrations/0005_resume_versions.sql",
@@ -2716,7 +2716,7 @@
         "apps/api/src/admin-saved-searches.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Side-by-side before/after preview in builder plus complete diff coverage (identity/contact/links/education/projects/experience/summary/skills). Missing: exact-head CI for Batch 10.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3026,7 +3026,7 @@
       "stageTitle": "Interview preparation and management",
       "title": "Calendar integration",
       "sourceStatus": "Conditional",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
         "packages/core/src/interviews.ts",
         "apps/web/src/components/interview-organizer.tsx",
@@ -3034,7 +3034,7 @@
       ],
       "tests": [],
       "externalEvidence": [],
-      "gap": "Scheduling is timezone-aware inside the app only; no calendar integration exists. Missing: ICS export and/or Google/Outlook calendar sync with consent, update and delete handling.",
+      "gap": "Deterministic RFC 5545 .ics generator + tests exist (packages/shared/src/ics.ts); no interview export wiring or calendar sync yet. Consent-based export is the next slice; no OAuth sync without permitted-use evidence.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3043,11 +3043,11 @@
       "stageTitle": "Interview preparation and management",
       "title": "Offer comparison",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": ["packages/core/src/leads.ts"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "Leads can reach an 'offer' status, but no offer terms are captured and no comparison exists. Missing: offer model (base/bonus/equity/benefits/location) and side-by-side comparison; see also 15.08.",
+      "gap": "Offer calculation/comparison library + tests exist (packages/shared/src/offer-comparison.ts); no offer capture model, API or UI yet.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3099,14 +3099,14 @@
       "stageTitle": "Notifications and workflow automation",
       "title": "Saved-search alerts",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": ["scripts/jobs/run-scheduled-discovery.ts", "packages/core/src/profile.ts"],
       "tests": [
         "scripts/jobs/scheduled-discovery.integration.test.ts",
         "apps/api/src/admin-saved-searches.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Saved searches as entities (migration 0013): CRUD API + Jobs UI, daily/weekly/off schedule, alert generation on notification spine from own collected results, dedupe per saved search + fingerprint, hidden/saved excluded. Missing: exact-head CI for Batch 10.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3939,11 +3939,11 @@
       "stageTitle": "Compensation and career insights",
       "title": "Offer comparison",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": ["packages/core/src/leads.ts"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "No offer capture or comparison exists (see 11.14). Missing: offer model and total-compensation comparison.",
+      "gap": "Offer comparison library + tests exist (see 11.14); no capture/API/UI yet, so no candidate-facing comparison.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4129,7 +4129,7 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "Job moderation",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/shared/src/job-feedback.ts",
         "packages/shared/src/suspicious-url.ts",
@@ -4142,7 +4142,7 @@
         "apps/api/src/admin-saved-searches.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Job moderation report/queue/decision/appeal + audit + UI; Batch 10 hide/restore filters market/search/alert reads + real-Postgres route test. Missing: exact-head CI for Batch 10.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4287,7 +4287,7 @@
         "packages/core/src/support-cases.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Append-only audit_logs, redacted metadata, transactional writes, admin API + UI covering moderation (incl. hide/restore), privacy and role assignment; Batch 10 real-Postgres append-only trigger test. Missing: exact-head CI for Batch 10, coverage proof for every privileged operation.",
+      "gap": "Append-only audit_logs, redacted metadata, transactional writes, admin API + UI; Batch 10 append-only trigger test (CI #1177 green); Batch 11 privileged-operation audit registry pinned to API call sites by test. Missing: exact-head CI for Batch 11.",
       "scopeDisposition": "in-scope"
     },
     {

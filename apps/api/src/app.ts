@@ -55,6 +55,7 @@ import {
   moderationReasons,
   moderationStatuses,
   moderationSubjectTypes,
+  moderationQualitySummary,
   moderationTransition,
   permissionsFor,
   privacyTransition,
@@ -64,7 +65,9 @@ import {
   savedSearchSchedules,
   type AccountRole,
   type AuditEntry,
+  type ModerationReason,
   type ModerationStatus,
+  type ModerationSubjectType,
   type Permission,
   type PrivacyRequestStatus,
   type PrivacyRequestType,
@@ -3046,6 +3049,25 @@ export async function createApp(
       [query.status ?? null, query.limit],
     );
     return { items: result.rows };
+  });
+  app.get('/api/admin/moderation/quality', async (request) => {
+    await requirePermission(request, 'moderation:read');
+    if (!(await consumeRateLimit(request, `admin-moderation-quality:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    // False-positive monitoring (6.12): grouped recorded outcomes only.
+    const result = await database.pool.query<{
+      status: ModerationStatus;
+      reason: ModerationReason;
+      subjectType: ModerationSubjectType;
+      appealed: boolean;
+      count: number;
+    }>(
+      `SELECT status, reason, subject_type AS "subjectType",
+              appeal_count > 0 AS appealed, count(*)::int AS count
+       FROM moderation_cases
+       GROUP BY status, reason, subject_type, appeal_count > 0`,
+    );
+    return moderationQualitySummary(result.rows);
   });
   app.post('/api/admin/moderation/:id/decision', async (request) => {
     const role = await requirePermission(request, 'moderation:decide');

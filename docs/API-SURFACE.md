@@ -477,6 +477,7 @@ public job corpus or inferred market predictions.
 | POST   | `/api/moderation/reports`                    | Subject type/id, reason, optional details                                       |
 | POST   | `/api/moderation/reports/:id/appeal`         | Appeal reason (reporter only, once)                                             |
 | GET    | `/api/admin/moderation`                      | Optional status filter, limit (moderator+)                                      |
+| GET    | `/api/admin/moderation/quality`              | False-positive summary, recorded outcomes only (moderator+)                     |
 | POST   | `/api/admin/moderation/:id/decision`         | Action + optional note (moderator+); actioned hides subject, dismissed restores |
 | GET    | `/api/admin/audit`                           | Optional action filter, limit (admin+)                                          |
 | POST   | `/api/account/privacy-requests`              | Type access/erasure/rectification, details                                      |

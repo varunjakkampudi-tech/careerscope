@@ -13,6 +13,7 @@ import {
   parseAdminMe,
   parseAuditEntries,
   parseModerationCases,
+  parseModerationQuality,
   parsePrivacyRequests,
 } from '@/lib/api-schemas';
 import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
@@ -50,6 +51,13 @@ export default function AdminPanel() {
     queryFn: ({ signal }) => apiParsed('/admin/moderation', parseModerationCases, { signal }),
     retry: 1,
   });
+  const quality = useQuery({
+    queryKey: ownerKey(owner, 'admin-moderation-quality'),
+    enabled: !!owner && permissions.has('moderation:read'),
+    queryFn: ({ signal }) =>
+      apiParsed('/admin/moderation/quality', parseModerationQuality, { signal }),
+    retry: 1,
+  });
   const privacy = useQuery({
     queryKey: ownerKey(owner, 'admin-privacy'),
     enabled: !!owner && permissions.has('privacy:read'),
@@ -68,6 +76,9 @@ export default function AdminPanel() {
       setNotice(t('adminSaved'));
       setConfirmErasure(false);
       await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'admin-moderation') });
+      await queryClient.invalidateQueries({
+        queryKey: ownerKey(owner, 'admin-moderation-quality'),
+      });
       await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'admin-privacy') });
       await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'admin-audit') });
     },
@@ -119,6 +130,27 @@ export default function AdminPanel() {
         <p role="status" className={styles.card}>
           {notice}
         </p>
+      )}
+      {permissions.has('moderation:read') && quality.data && (
+        <section className={styles.card} aria-labelledby="admin-quality">
+          <h2 id="admin-quality">{t('adminQuality')}</h2>
+          <p className={styles.muted}>{t('adminQualityNote')}</p>
+          <ul className={styles.list}>
+            <li>
+              {t('adminQualityDismissal')}:{' '}
+              {quality.data.dismissalRate === null
+                ? t('adminQualityUnknown')
+                : `${Math.round(quality.data.dismissalRate * 100)}% (${quality.data.decided})`}
+            </li>
+            <li>
+              {t('adminQualityOverturn')}:{' '}
+              {quality.data.overturnRate === null
+                ? t('adminQualityUnknown')
+                : `${Math.round(quality.data.overturnRate * 100)}% (${quality.data.appealed})`}
+            </li>
+          </ul>
+          {quality.data.needsAttention && <p role="alert">{t('adminQualityAttention')}</p>}
+        </section>
       )}
       {permissions.has('moderation:read') && (
         <section className={styles.card} aria-labelledby="admin-moderation">

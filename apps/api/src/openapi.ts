@@ -1689,6 +1689,23 @@ function contracts(options: {
         failures: [400, 403, 429],
       },
     ),
+    'GET /api/admin/moderation/quality': operation(
+      'False-positive monitoring summary from recorded outcomes (moderator and above)',
+      object({
+        total: integer({ minimum: 0 }),
+        decided: integer({ minimum: 0 }),
+        dismissalRate: nullable({ type: 'number', minimum: 0, maximum: 1 }),
+        appealed: integer({ minimum: 0 }),
+        overturnRate: nullable({ type: 'number', minimum: 0, maximum: 1 }),
+        needsAttention: bool,
+        minimumSample: integer({ minimum: 1 }),
+      }),
+      {
+        failures: [403, 429],
+        description:
+          'Rates are null when their denominator is zero (unknown, never estimated). needsAttention fires only on a minimum sample: dismissal above 40% or appeal overturn above 25%.',
+      },
+    ),
     'POST /api/admin/moderation/:id/decision': operation(
       'Move a moderation case through review (moderator and above)',
       object({

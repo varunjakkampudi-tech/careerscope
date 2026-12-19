@@ -711,6 +711,18 @@ const moderationCaseSchema = z.object({
 });
 export const parseModerationCases = parser(z.object({ items: z.array(moderationCaseSchema) }));
 
+export const parseModerationQuality = parser(
+  z.object({
+    total: z.number(),
+    decided: z.number(),
+    dismissalRate: z.number().nullable(),
+    appealed: z.number(),
+    overturnRate: z.number().nullable(),
+    needsAttention: z.boolean(),
+    minimumSample: z.number(),
+  }),
+);
+
 const privacyRequestSchema = z.object({
   id: z.string(),
   type: z.string(),

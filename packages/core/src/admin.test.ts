@@ -9,6 +9,8 @@ import {
   isPrivacyRequestOverdue,
   isPrivilegedRole,
   moderationActions,
+  moderationQualitySummary,
+  privilegedAuditOperations,
   moderationStatuses,
   moderationTransition,
   permissions,
@@ -195,4 +197,56 @@ test('buildAuditEntry validates the action and target and redacts metadata', () 
   assert.equal(minimal.targetId, null);
   assert.equal(minimal.requestId, null);
   assert.deepEqual(minimal.metadata, {});
+});
+
+test('false-positive monitoring reports recorded outcomes only, null when unknown (6.12)', () => {
+  const empty = moderationQualitySummary([]);
+  assert.equal(empty.total, 0);
+  assert.equal(empty.dismissalRate, null);
+  assert.equal(empty.overturnRate, null);
+  assert.equal(empty.needsAttention, false);
+  const summary = moderationQualitySummary([
+    { status: 'actioned', reason: 'scam', subjectType: 'job', appealed: false, count: 30 },
+    { status: 'dismissed', reason: 'spam', subjectType: 'job', appealed: false, count: 10 },
+    { status: 'dismissed', reason: 'scam', subjectType: 'job', appealed: true, count: 10 },
+    { status: 'actioned', reason: 'scam', subjectType: 'profile', appealed: true, count: 10 },
+    { status: 'open', reason: 'other', subjectType: 'other', appealed: false, count: 5 },
+  ]);
+  assert.equal(summary.total, 65);
+  assert.equal(summary.decided, 60);
+  assert.equal(summary.dismissalRate, 20 / 60);
+  assert.equal(summary.appealed, 20);
+  assert.equal(summary.overturnRate, 0.5);
+  assert.equal(summary.needsAttention, true);
+  assert.equal(summary.byReason.scam, 50);
+  // Small samples never raise the flag, however bad the rate looks.
+  const small = moderationQualitySummary([
+    { status: 'dismissed', reason: 'spam', subjectType: 'job', appealed: true, count: 3 },
+  ]);
+  assert.equal(small.dismissalRate, 1);
+  assert.equal(small.needsAttention, false);
+  assert.throws(
+    () =>
+      moderationQualitySummary([
+        { status: 'open', reason: 'spam', subjectType: 'job', appealed: false, count: -1 },
+      ]),
+    TypeError,
+  );
+});
+
+test('every privileged operation names a real permission and audit action (16.16)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../../../apps/api/src/app.ts', import.meta.url), 'utf8');
+  assert.ok(privilegedAuditOperations.length >= 4);
+  for (const entry of privilegedAuditOperations) {
+    assert.ok(permissions.includes(entry.permission), entry.operation);
+    assert.ok(
+      app.includes(`action: '${entry.auditAction}'`),
+      `${entry.operation} must write ${entry.auditAction} in the API`,
+    );
+    assert.ok(
+      app.includes(`requirePermission(request, '${entry.permission}')`),
+      `${entry.operation} must require ${entry.permission}`,
+    );
+  }
 });

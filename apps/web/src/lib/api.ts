@@ -267,6 +267,16 @@ function previewResponse(path: string, method: string): unknown {
       };
     case '/admin/me':
       return { role: 'candidate', permissions: ['moderation:report', 'privacy:request'] };
+    case '/admin/moderation/quality':
+      return {
+        total: 0,
+        decided: 0,
+        dismissalRate: null,
+        appealed: 0,
+        overturnRate: null,
+        needsAttention: false,
+        minimumSample: 20,
+      };
     case '/resume-builder/documents':
     case '/saved-searches':
       return { items: [] };
