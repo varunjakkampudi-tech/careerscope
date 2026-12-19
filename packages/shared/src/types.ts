@@ -4,7 +4,13 @@
  * helpers used by both the API and the web client.
  */
 
-import type { EmploymentType, SeniorityLabel, SourceId } from './constants.js';
+import type {
+  EducationLevel,
+  EmploymentType,
+  Industry,
+  SeniorityLabel,
+  SourceId,
+} from './constants.js';
 import type {
   ApplicationDetails,
   Candidate,
@@ -121,6 +127,10 @@ export interface CandidateContext {
   /** Currency of the structured minimum salary, null for older or unspecified profiles. */
   minSalaryCurrency: string | null;
   employmentTypes: EmploymentType[];
+  /** Highest education level only (7.04); null when unknown. No raw text/institution. */
+  educationLevel: EducationLevel | null;
+  /** Preferred industries (7.06); empty means no preference, never a gate. */
+  preferredIndustries: Industry[];
   excludeKeywords: string[];
   excludeCompanies: string[];
   /** Full resume text. */
@@ -181,7 +191,10 @@ export interface Paginated<T> {
  * this structurally.
  */
 export type MatchableProfile = {
-  candidate: Pick<Candidate, 'location'>;
+  candidate: Pick<Candidate, 'location'> & {
+    /** Level only, derived from candidate.education; raw entries stay out of snapshots. */
+    educationLevel?: EducationLevel | null;
+  };
   preferences: Preferences;
   application: Pick<ApplicationDetails, 'expectedCtc' | 'yearsOfExperience' | 'willingToRelocate'>;
   derived: DerivedResume | null;
@@ -223,6 +236,12 @@ export type CollectedJob = {
   sourceLinks?: { source: SearchSourceName; url: string }[] | undefined;
   applyUrl: string;
   postedAt: string | null;
+  /** Absent on legacy rows: unknown, not "not remote". */
+  isRemote?: boolean | undefined;
+  /** Absent/null when the posting did not state an employment type. */
+  employmentType?: EmploymentType | null | undefined;
+  salary?: Salary | undefined;
+  companyWebsite?: string | null | undefined;
   match: MatchBreakdown | null;
 };
 

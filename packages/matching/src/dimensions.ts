@@ -1,10 +1,15 @@
 /**
- * The seven per-dimension scorers (skills, title, seniority, experience, location, compensation,
- * recency). Called by `score.ts`; uses `demands.ts`, `seniority.ts` and `@careerscope/shared`.
+ * The nine per-dimension scorers (skills, title, seniority, experience,
+ * education, location, industry, compensation, recency). Called by
+ * `score.ts`; uses `demands.ts`, `seniority.ts`, `education-industry.ts`
+ * and `@careerscope/shared`. Education and industry are never hard gates.
  */
 
 import {
+  EDUCATION_LEVEL_LABELS,
+  EDUCATION_LEVEL_RANK,
   FAMILY_CREDIT,
+  INDUSTRY_LABELS,
   MATCH_WEIGHTS,
   METROS,
   constrainEvidenceText,
@@ -17,6 +22,7 @@ import {
   type MatchDimensionScore,
 } from '@careerscope/shared';
 import { candidateSeniority, levelOf, seniorityOf } from './seniority.js';
+import { extractEducationRequirement, extractIndustries } from './education-industry.js';
 
 /*
  * Each scorer returns 0..1 plus a one-line reason, which the UI shows on hover.
@@ -378,6 +384,81 @@ function describeBand(demands: JobDemands): string {
   }
   if (demands.minYears !== null) return `${demands.minYears}+ year`;
   return `up to ${demands.maxYears} year`;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Education (7.04) — level only, never a hard gate                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Posting education requirement against the candidate's highest level.
+ * Unknown on either side is neutral (0.5), never a mismatch; a shortfall
+ * lowers this 5% dimension only and can never exclude the listing.
+ */
+export function scoreEducation(job: Job, candidate: CandidateContext): MatchDimensionScore {
+  const requirement = extractEducationRequirement(`${job.title}\n${job.descriptionText}`);
+  if (!requirement) return dim('education', 0.5, 'Posting does not state an education requirement');
+  if (requirement.kind === 'not-required')
+    return dim('education', 0.75, 'Posting states no degree is required');
+  const mine = candidate.educationLevel;
+  if (mine === null)
+    return dim('education', 0.5, 'Your education level is not recorded; no mismatch is applied');
+  const wanted = requirement.level;
+  if (wanted === null || EDUCATION_LEVEL_RANK[mine] >= EDUCATION_LEVEL_RANK[wanted]) {
+    return dim(
+      'education',
+      1,
+      wanted
+        ? `Your ${EDUCATION_LEVEL_LABELS[mine]} meets the ${EDUCATION_LEVEL_LABELS[wanted]} ${requirement.kind === 'preferred' ? 'preference' : 'requirement'}`
+        : 'Posting accepts equivalent experience',
+    );
+  }
+  const gap = EDUCATION_LEVEL_RANK[wanted] - EDUCATION_LEVEL_RANK[mine];
+  if (requirement.kind === 'equivalent')
+    return dim(
+      'education',
+      0.75,
+      `Posting asks for a ${EDUCATION_LEVEL_LABELS[wanted]} or equivalent experience`,
+    );
+  if (requirement.kind === 'preferred')
+    return dim(
+      'education',
+      0.55,
+      `A ${EDUCATION_LEVEL_LABELS[wanted]} is preferred; your level is ${EDUCATION_LEVEL_LABELS[mine]}`,
+    );
+  return dim(
+    'education',
+    gap === 1 ? 0.35 : 0.15,
+    `Posting requires a ${EDUCATION_LEVEL_LABELS[wanted]}; your level is ${EDUCATION_LEVEL_LABELS[mine]} (scored, never excluded)`,
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Industry fit (7.06) — preference only, never a hard gate                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Preferred industries against the industries the posting strongly
+ * identifies with. No preference or an unclassified posting is neutral.
+ */
+export function scoreIndustry(job: Job, candidate: CandidateContext): MatchDimensionScore {
+  if (candidate.preferredIndustries.length === 0)
+    return dim('industry', 0.5, 'No preferred industries set');
+  const posting = extractIndustries(`${job.title}\n${job.descriptionText}`);
+  if (posting.length === 0)
+    return dim('industry', 0.5, 'Posting industry is not stated; treated as unknown');
+  const matched = posting.filter((industry) => candidate.preferredIndustries.includes(industry));
+  if (matched.length > 0)
+    return dim(
+      'industry',
+      1,
+      `Posting is in ${matched.map((industry) => INDUSTRY_LABELS[industry]).join(', ')}, which you prefer`,
+    );
+  return dim(
+    'industry',
+    0.25,
+    `Posting is in ${posting.map((industry) => INDUSTRY_LABELS[industry]).join(', ')}, outside your preferred industries`,
+  );
 }
 
 /* -------------------------------------------------------------------------- */

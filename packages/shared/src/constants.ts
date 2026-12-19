@@ -108,13 +108,15 @@ export type SeniorityLabel = keyof typeof SENIORITY_LEVELS;
  * engine used rather than duplicating the numbers.
  */
 export const MATCH_WEIGHTS = {
-  skills: 0.4,
-  title: 0.15,
+  skills: 0.36,
+  title: 0.13,
   seniority: 0.12,
-  experience: 0.1,
-  location: 0.1,
-  compensation: 0.08,
-  recency: 0.05,
+  experience: 0.09,
+  education: 0.05,
+  location: 0.09,
+  industry: 0.05,
+  compensation: 0.07,
+  recency: 0.04,
 } as const;
 
 export type MatchDimension = keyof typeof MATCH_WEIGHTS;
@@ -125,7 +127,9 @@ export const MATCH_DIMENSION_LABELS: Record<MatchDimension, string> = {
   title: 'Role title',
   seniority: 'Seniority',
   experience: 'Experience',
+  education: 'Education',
   location: 'Location',
+  industry: 'Industry fit',
   compensation: 'Compensation',
   recency: 'Freshness',
 };
@@ -166,3 +170,56 @@ export const DEFAULT_MAX_RESULTS = 200;
 // Resume size and accepted formats are defined once, in packages/core/src/storage.ts (maximumResumeBytes,
 // 5 MiB) and the resume schema. The 10 MiB constant that used to live here contradicted the server and had no
 // consumer, so it was removed (S1-F019).
+
+/**
+ * Education levels used by matching (7.04). Level only: institution, field and
+ * raw profile text never enter a matching snapshot or score reason.
+ */
+export const EDUCATION_LEVELS = [
+  'secondary',
+  'diploma',
+  'bachelor',
+  'master',
+  'doctorate',
+] as const;
+export type EducationLevel = (typeof EDUCATION_LEVELS)[number];
+
+/** Industries a candidate may prefer (7.06); at most 12 may be selected. */
+export const INDUSTRIES = [
+  'technology',
+  'finance',
+  'healthcare',
+  'education',
+  'retail-ecommerce',
+  'manufacturing',
+  'logistics',
+  'media-entertainment',
+  'government-public',
+  'energy-utilities',
+  'real-estate-construction',
+  'hospitality-travel',
+  'agriculture-food',
+  'legal-professional',
+  'nonprofit-social',
+  'telecommunications',
+] as const;
+export type Industry = (typeof INDUSTRIES)[number];
+
+export const INDUSTRY_LABELS: Record<Industry, string> = {
+  technology: 'Technology',
+  finance: 'Finance & banking',
+  healthcare: 'Healthcare',
+  education: 'Education',
+  'retail-ecommerce': 'Retail & e-commerce',
+  manufacturing: 'Manufacturing',
+  logistics: 'Logistics & supply chain',
+  'media-entertainment': 'Media & entertainment',
+  'government-public': 'Government & public sector',
+  'energy-utilities': 'Energy & utilities',
+  'real-estate-construction': 'Real estate & construction',
+  'hospitality-travel': 'Hospitality & travel',
+  'agriculture-food': 'Agriculture & food',
+  'legal-professional': 'Legal & professional services',
+  'nonprofit-social': 'Nonprofit & social impact',
+  telecommunications: 'Telecommunications',
+};

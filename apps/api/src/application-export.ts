@@ -51,7 +51,7 @@ export function applicationsCsv(records: readonly LeadRecord[]): string {
       record.data.source,
       record.data.applyUrl,
       record.status,
-      record.updatedAt,
+      record.statusChangedAt,
       evidence?.appliedAt ?? null,
       evidence?.method ?? null,
       evidence?.confirmation ?? null,

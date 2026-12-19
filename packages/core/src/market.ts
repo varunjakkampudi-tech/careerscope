@@ -157,6 +157,29 @@ export class MarketRepository {
     };
   }
 
+  /**
+   * Application analytics aggregate (9.13) over the owner's own leads:
+   * funnel counts, recorded-response fraction, median days in current
+   * status, coverage and follow-up thresholds. Descriptive only.
+   */
+  async analytics(ownerId: string) {
+    const { rows } = await this.pool.query<{
+      status: string;
+      statusChangedAt: Date | string | null;
+      acknowledged: boolean;
+    }>(
+      `SELECT lead.status,
+              lead.status_changed_at AS "statusChangedAt",
+              EXISTS (
+                SELECT 1 FROM employer_application_acknowledgements ack
+                WHERE ack.owner_id = lead.owner_id AND ack.lead_id = lead.id
+              ) AS acknowledged
+       FROM saved_leads lead WHERE lead.owner_id = $1`,
+      [ownerId],
+    );
+    return summarizeApplicationAnalytics(rows);
+  }
+
   /** Active leads whose status has not changed for `days` (default 21, 1 to 365), oldest first. */
   async stalled(ownerId: string, options: { days?: unknown; limit?: unknown } = {}) {
     const days = Math.min(Math.max(Number(options.days) || 21, 1), 365);
@@ -175,4 +198,78 @@ export class MarketRepository {
     );
     return rows;
   }
+}
+
+export interface ApplicationAnalyticsRow {
+  status: string;
+  statusChangedAt: Date | string | null;
+  acknowledged: boolean;
+}
+
+/**
+ * Pure analytics summary (9.13). Response fraction counts only recorded
+ * employer acknowledgements over leads that reached an application status;
+ * unrecorded outcomes stay unknown and are never counted as rejections.
+ * Median is over active leads (saved/applied/interviewing/offer).
+ */
+export function summarizeApplicationAnalytics(
+  rows: readonly ApplicationAnalyticsRow[],
+  now: number = Date.now(),
+) {
+  const statuses = [
+    'saved',
+    'applied',
+    'interviewing',
+    'offer',
+    'rejected',
+    'withdrawn',
+    'archived',
+  ];
+  const funnel = statuses.map((status) => ({
+    status,
+    count: rows.filter((row) => row.status === status).length,
+  }));
+  const applicationRows = rows.filter((row) =>
+    ['applied', 'interviewing', 'offer', 'rejected', 'withdrawn'].includes(row.status),
+  );
+  const acknowledged = applicationRows.filter((row) => row.acknowledged).length;
+  const daysInStatus = rows
+    .filter((row) => ['saved', 'applied', 'interviewing', 'offer'].includes(row.status))
+    .map((row) =>
+      row.statusChangedAt ? (now - new Date(row.statusChangedAt).getTime()) / 86_400_000 : null,
+    )
+    .filter((days): days is number => days !== null && Number.isFinite(days) && days >= 0)
+    .sort((a, b) => a - b);
+  const median =
+    daysInStatus.length === 0
+      ? null
+      : daysInStatus.length % 2 === 1
+        ? daysInStatus[(daysInStatus.length - 1) / 2]!
+        : (daysInStatus[daysInStatus.length / 2 - 1]! + daysInStatus[daysInStatus.length / 2]!) / 2;
+  const withStatusChangedAt = rows.filter((row) => row.statusChangedAt !== null).length;
+  const stalled = rows.filter((row) => {
+    if (!row.statusChangedAt) return false;
+    const days = (now - new Date(row.statusChangedAt).getTime()) / 86_400_000;
+    return (
+      (row.status === 'saved' && days >= 7) ||
+      (['applied', 'interviewing'].includes(row.status) && days >= 14)
+    );
+  }).length;
+  return {
+    total: rows.length,
+    funnel,
+    response: {
+      acknowledged,
+      denominator: applicationRows.length,
+      fraction: applicationRows.length === 0 ? null : acknowledged / applicationRows.length,
+    },
+    medianDaysInCurrentStatus: median === null ? null : Math.round(median * 10) / 10,
+    coverage: {
+      withStatusChangedAt,
+      total: rows.length,
+      fraction: rows.length === 0 ? null : withStatusChangedAt / rows.length,
+    },
+    stalled,
+    thresholds: { savedDays: 7, appliedInterviewingDays: 14 },
+  };
 }

@@ -10,8 +10,12 @@ const dimensions: Record<MatchDimension, string> = {
     'Estimates how the role level described in the posting compares with your stated experience level.',
   experience:
     'Compares a stated experience range in the posting with the experience information you provided.',
+  education:
+    'Compares an education level stated in the posting with the highest level in your saved profile. Level only — institution and field are not used, unknown stays neutral, and education never excludes a job.',
   location:
     'Considers the posting location or remote status alongside your saved location preferences.',
+  industry:
+    'Compares industries you prefer with the industry a posting strongly identifies with. No preference or an unstated industry stays neutral, and industry never excludes a job.',
   compensation:
     'Compares disclosed compensation with your saved expectation. An undisclosed salary is treated as unknown, not as a mismatch.',
   recency:
@@ -36,7 +40,7 @@ export default function MatchingTransparencyPage() {
       <section className={styles.panel} aria-labelledby="score-heading">
         <h2 id="score-heading">What contributes to the score</h2>
         <p>
-          CareerScope combines seven signals using the weights below. The labels and weights come
+          CareerScope combines nine signals using the weights below. The labels and weights come
           from the same shared definitions used by the matching engine, so this page does not
           maintain a second set of scoring constants.
         </p>

@@ -37,6 +37,7 @@ function profile(
       employmentTypes: ['fulltime'],
       excludeKeywords: [],
       excludeCompanies: [],
+      preferredIndustries: [],
       ...overrides.preferences,
     },
     application: {
@@ -239,6 +240,7 @@ describe('buildCandidateContext — home location', () => {
         employmentTypes: ['fulltime' as const],
         excludeKeywords: [],
         excludeCompanies: [],
+        preferredIndustries: [],
       },
       application: {
         currentCtc: '14 LPA',

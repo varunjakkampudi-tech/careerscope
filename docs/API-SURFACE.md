@@ -336,14 +336,15 @@ supplies both when private resume storage is configured.
 
 ### Leads
 
-| Method | Path                       | Auth | CSRF |
-| ------ | -------------------------- | ---- | ---- |
-| GET    | `/api/leads`               | yes  | no   |
-| POST   | `/api/leads`               | yes  | yes  |
-| GET    | `/api/leads/by-job/:jobId` | yes  | no   |
-| GET    | `/api/leads/:id`           | yes  | no   |
-| GET    | `/api/leads/:id/history`   | yes  | no   |
-| PUT    | `/api/leads/:id`           | yes  | yes  |
+| Method | Path                                 | Auth | CSRF |
+| ------ | ------------------------------------ | ---- | ---- |
+| GET    | `/api/leads`                         | yes  | no   |
+| POST   | `/api/leads`                         | yes  | yes  |
+| GET    | `/api/leads/by-job/:jobId`           | yes  | no   |
+| GET    | `/api/leads/:id`                     | yes  | no   |
+| GET    | `/api/leads/:id/history`             | yes  | no   |
+| GET    | `/api/leads/:id/possible-duplicates` | yes  | no   | `200 { entries: PossibleDuplicateApplication[] }` |
+| PUT    | `/api/leads/:id`                     | yes  | yes  |
 
 Leads are revisioned like profiles; `PUT` with a stale revision is a 409.
 `lead_history` records every revision.
@@ -448,6 +449,7 @@ search observations and saved leads:
 | GET    | `/api/market/companies`             | Optional `limit`, default 25                                      |
 | GET    | `/api/pipeline`                     | None                                                              |
 | GET    | `/api/pipeline/stalled`             | Optional `days` (default 21, clamped 1-365), `limit` (default 50) |
+| GET    | `/api/pipeline/analytics`           | None                                                              |
 
 Market page limits are coerced, floored and capped at 200; non-finite or
 non-positive inputs use the default. These are observed owner data, not a

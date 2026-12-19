@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Database } from './database.js';
 import { collectedJobReadSchema, type CollectedJob } from './jobs.js';
+import { canonicalCompany, canonicalLocation, canonicalTitle } from '@careerscope/shared';
 import { Conflict } from './errors.js';
 
 /** Pipeline statuses a user can set; `applied` and later statuses require candidate-reported application evidence. */
@@ -123,6 +124,8 @@ export type LeadRecord = {
   revision: number;
   createdAt: Date;
   updatedAt: Date;
+  /** When the pipeline status last changed (9.10); note edits do not move it. */
+  statusChangedAt: Date;
 };
 /** One revision of a lead: what changed and the status before and after. Notes content is not copied into history. */
 export type LeadHistoryRecord = {
@@ -144,7 +147,7 @@ export class LeadRevisionConflict extends Conflict {
 }
 /** Column list that maps `saved_leads` to `LeadRecord`, including the latest employer acknowledgement as a subselect. */
 const columns =
-  'id, data, notes, tags, status, application_evidence AS "applicationEvidence", revision, created_at AS "createdAt", updated_at AS "updatedAt",' +
+  'id, data, notes, tags, status, application_evidence AS "applicationEvidence", revision, created_at AS "createdAt", updated_at AS "updatedAt", status_changed_at AS "statusChangedAt",' +
   ' liveness_status AS "livenessStatus", liveness_checked_at AS "livenessCheckedAt",' +
   ` (SELECT jsonb_build_object('receivedAt', ack.received_at, 'source', ack.source, 'reference', ack.reference)
      FROM employer_application_acknowledgements ack
@@ -153,7 +156,7 @@ const columns =
 /** Same as `columns`, with a table alias for queries that join other tables. */
 const qualifiedColumns = (alias: string) =>
   `${alias}.id, ${alias}.data, ${alias}.notes, ${alias}.tags, ${alias}.status, ${alias}.application_evidence AS "applicationEvidence", ${alias}.revision,` +
-  ` ${alias}.created_at AS "createdAt", ${alias}.updated_at AS "updatedAt",` +
+  ` ${alias}.created_at AS "createdAt", ${alias}.updated_at AS "updatedAt", ${alias}.status_changed_at AS "statusChangedAt",` +
   ` ${alias}.liveness_status AS "livenessStatus", ${alias}.liveness_checked_at AS "livenessCheckedAt",` +
   ` (SELECT jsonb_build_object('receivedAt', ack.received_at, 'source', ack.source, 'reference', ack.reference)
      FROM employer_application_acknowledgements ack
@@ -477,6 +480,24 @@ export class LeadRepository {
   }
 
   /**
+   * Possible duplicate applications for one lead (9.12): other owner leads
+   * with the same canonical title+company and a compatible location, in an
+   * application status. Non-blocking warning data only; null when the lead
+   * is not the owner's.
+   */
+  async possibleDuplicateApplications(ownerId: string, id: string) {
+    const target = await this.get(ownerId, id);
+    if (!target) return null;
+    const result = await this.database.pool.query<LeadRecord>(
+      `SELECT ${columns} FROM saved_leads
+       WHERE owner_id = $1 AND id <> $2
+       ORDER BY updated_at DESC, id DESC LIMIT 500`,
+      [ownerId, id],
+    );
+    return findPossibleDuplicateApplications(target, result.rows.map(hydrate));
+  }
+
+  /**
    * Work queue for the liveness checker: leads across all users, never-checked first and then
    * oldest-checked, bounded by `limit` so a run cannot become an unbounded scan. Archived and
    * rejected leads are excluded because the user has moved past them and re-checking wastes outbound
@@ -520,4 +541,61 @@ export class LeadRepository {
       [ownerId, id, livenessStatus],
     );
   }
+}
+
+/** One possible duplicate application warning entry (9.12). */
+export type PossibleDuplicateApplication = {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  status: LeadRecord['status'];
+  statusChangedAt: Date;
+  reason: 'same-canonical-title-company';
+};
+
+const applicationStatuses: readonly LeadRecord['status'][] = [
+  'applied',
+  'interviewing',
+  'offer',
+  'rejected',
+  'withdrawn',
+];
+
+/**
+ * Pure duplicate detection: same canonical title and company, location
+ * compatible (same canonical city, either remote, or either unstated), and
+ * the other lead already reached an application status. Exact canonical
+ * match only — no fuzzy scoring, no blocking.
+ */
+export function findPossibleDuplicateApplications(
+  target: LeadRecord,
+  others: readonly LeadRecord[],
+): PossibleDuplicateApplication[] {
+  const title = canonicalTitle(target.data.title);
+  const company = canonicalCompany(target.data.company);
+  if (!title || !company) return [];
+  const place = canonicalLocation(target.data.location);
+  return others
+    .filter((other) => other.id !== target.id)
+    .filter((other) => applicationStatuses.includes(other.status))
+    .filter(
+      (other) =>
+        canonicalTitle(other.data.title) === title &&
+        canonicalCompany(other.data.company) === company,
+    )
+    .filter((other) => {
+      if (target.data.isRemote || other.data.isRemote) return true;
+      const otherPlace = canonicalLocation(other.data.location);
+      return !place || !otherPlace || place === otherPlace;
+    })
+    .map((other) => ({
+      id: other.id,
+      title: other.data.title,
+      company: other.data.company,
+      location: other.data.location,
+      status: other.status,
+      statusChangedAt: other.statusChangedAt,
+      reason: 'same-canonical-title-company' as const,
+    }));
 }

@@ -1,4 +1,9 @@
-import type { CollectedJob } from '@careerscope/shared';
+import '../lib/zod-config';
+import {
+  MATCH_DIMENSION_LABELS,
+  type CollectedJob,
+  type MatchDimension,
+} from '@careerscope/shared';
 import Link from 'next/link';
 
 export default function MatchEvidence({ match }: { match: NonNullable<CollectedJob['match']> }) {
@@ -27,7 +32,7 @@ export default function MatchEvidence({ match }: { match: NonNullable<CollectedJ
         {Object.entries(match.dimensions).map(([name, dimension]) => (
           <div key={name}>
             <dt>
-              {name}
+              {MATCH_DIMENSION_LABELS[name as MatchDimension] ?? name}
               <strong>{Math.round(dimension.score * 100)}%</strong>
             </dt>
             <dd>{dimension.reason}</dd>

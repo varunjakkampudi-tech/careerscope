@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  emptySearchResultFilters,
+  filterSearchResults,
+  type SearchResultJob,
+} from './search-results.js';
+
+const NOW = Date.parse('2026-12-19T00:00:00Z');
+function entry(overrides: Partial<SearchResultJob> = {}) {
+  const data: SearchResultJob = {
+    title: 'Frontend Engineer',
+    company: 'Acme',
+    location: 'Hyderabad',
+    source: 'greenhouse',
+    postedAt: '2026-12-18T00:00:00Z',
+    isRemote: true,
+    employmentType: 'fulltime',
+    matchScore: 0.9,
+    applyUrl: 'https://boards.greenhouse.io/acme/jobs/1',
+    sourceUrl: 'https://boards.greenhouse.io/acme/jobs/1',
+    description: 'Build accessible interfaces.',
+    companyWebsite: null,
+    ...overrides,
+  };
+  return { id: data.title + data.company, data };
+}
+const salary = (currency: string, annualMax: number) => ({
+  raw: null,
+  min: null,
+  max: annualMax,
+  currency,
+  period: 'year' as const,
+  annualMin: null,
+  annualMax,
+});
+
+test('structured filters combine and unknown fields are disclosed', () => {
+  const jobs = [
+    entry(),
+    entry({ title: 'Backend Engineer', company: 'Globex', isRemote: false }),
+    entry({
+      title: 'Legacy Engineer',
+      company: 'Legacy',
+      isRemote: undefined,
+      employmentType: null,
+    }),
+  ];
+  const result = filterSearchResults(
+    jobs,
+    { ...emptySearchResultFilters, remote: 'remote', employmentType: 'fulltime' },
+    'match',
+    NOW,
+  );
+  assert.equal(result.items.length, 1);
+  assert.equal(result.unknownExcluded, 1);
+  assert.equal(result.total, 3);
+  assert.deepEqual(result.facets.sources, [{ value: 'greenhouse', count: 3 }]);
+});
+
+test('salary filter is currency-scoped and stated-only', () => {
+  const jobs = [
+    entry({ title: 'INR role', salary: salary('INR', 2_000_000) }),
+    entry({ title: 'USD role', salary: salary('USD', 200_000) }),
+    entry({ title: 'Unstated role' }),
+  ];
+  const result = filterSearchResults(
+    jobs,
+    { ...emptySearchResultFilters, salaryCurrency: 'INR', minSalary: 1_500_000 },
+    'match',
+    NOW,
+  );
+  assert.deepEqual(
+    result.items.map((job) => job.data.title),
+    ['INR role'],
+  );
+  assert.equal(result.unknownExcluded, 1);
+});
+
+test('sorts: newest, company, salary grouped by currency, trust evidence first', () => {
+  const jobs = [
+    entry({
+      title: 'Old',
+      company: 'Zeta',
+      postedAt: '2026-12-01T00:00:00Z',
+      salary: salary('USD', 300_000),
+    }),
+    entry({
+      title: 'New',
+      company: 'Alpha',
+      postedAt: '2026-12-18T00:00:00Z',
+      salary: salary('INR', 1_000_000),
+    }),
+    entry({
+      title: 'Caution',
+      company: 'Mid',
+      postedAt: null,
+      description: 'Pay a registration fee by UPI to join. No interview, guaranteed job.',
+    }),
+  ];
+  assert.equal(
+    filterSearchResults(jobs, emptySearchResultFilters, 'newest', NOW).items[0]?.data.title,
+    'New',
+  );
+  assert.equal(
+    filterSearchResults(jobs, emptySearchResultFilters, 'company', NOW).items[0]?.data.company,
+    'Alpha',
+  );
+  // INR group before USD group regardless of amount: no FX comparison.
+  assert.deepEqual(
+    filterSearchResults(jobs, emptySearchResultFilters, 'salary', NOW).items.map(
+      (j) => j.data.title,
+    ),
+    ['New', 'Old', 'Caution'],
+  );
+  const trust = filterSearchResults(jobs, emptySearchResultFilters, 'trust', NOW);
+  assert.equal(trust.items.at(-1)?.data.title, 'Caution');
+  assert.equal(trust.facets.trustCaution, 1);
+  const noCaution = filterSearchResults(
+    jobs,
+    { ...emptySearchResultFilters, trust: 'no-caution' },
+    'match',
+    NOW,
+  );
+  assert.equal(noCaution.items.length, 2);
+});
+
+test('posted-within and min-match exclude unknown with disclosure', () => {
+  const jobs = [entry(), entry({ title: 'Undated', postedAt: null, matchScore: null })];
+  const result = filterSearchResults(
+    jobs,
+    { ...emptySearchResultFilters, postedWithinDays: 7, minMatchPercent: 50 },
+    'match',
+    NOW,
+  );
+  assert.equal(result.items.length, 1);
+  assert.ok(result.unknownExcluded >= 1);
+});

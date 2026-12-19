@@ -5,7 +5,13 @@
 
 import { z } from 'zod';
 import { searchSourceSchema } from './commands.js';
-import { jobSchema, matchBreakdownSchema, salarySchema, type Job } from '@careerscope/shared';
+import {
+  EMPLOYMENT_TYPES,
+  jobSchema,
+  matchBreakdownSchema,
+  salarySchema,
+  type Job,
+} from '@careerscope/shared';
 
 // Accepts null/undefined as "not scored"; anything else must be a valid, strict match breakdown.
 const match = z
@@ -54,6 +60,10 @@ export const collectedJobSchema = z
       .optional(),
     applyUrl: publicLink,
     postedAt: z.string().datetime().nullable(),
+    /** Remote flag as collected (8.02); absent on legacy rows means unknown. */
+    isRemote: z.boolean().optional(),
+    /** Employment type as collected (8.02); null/absent means not stated. */
+    employmentType: z.enum(EMPLOYMENT_TYPES).nullable().optional(),
     /** Employer-disclosed salary as collected (15.01); optional for legacy rows. */
     salary: salarySchema.optional(),
     /** Observed company website for trust evidence (6.03); null when not recorded. */

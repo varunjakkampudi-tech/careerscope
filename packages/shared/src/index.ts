@@ -16,6 +16,8 @@ export * from './locations.js';
 export * from './suspicious-url.js';
 export * from './job-trust.js';
 export * from './compensation.js';
+export * from './job-identity.js';
+export * from './education.js';
 export * from './ics.js';
 export * from './offer-comparison.js';
 export * from './resume-corrections.js';

@@ -120,6 +120,29 @@ const profileFields = {
       ),
       excludeKeywords: stringList(60),
       excludeCompanies: stringList(200),
+      preferredIndustries: array(
+        text({
+          enum: [
+            'technology',
+            'finance',
+            'healthcare',
+            'education',
+            'retail-ecommerce',
+            'manufacturing',
+            'logistics',
+            'media-entertainment',
+            'government-public',
+            'energy-utilities',
+            'real-estate-construction',
+            'hospitality-travel',
+            'agriculture-food',
+            'legal-professional',
+            'nonprofit-social',
+            'telecommunications',
+          ],
+        }),
+        { maxItems: 12, default: [] },
+      ),
     },
     ['titles', 'techStack'],
   ),
@@ -301,6 +324,7 @@ const lead = object({
   revision,
   createdAt: timestamp,
   updatedAt: timestamp,
+  statusChangedAt: timestamp,
 });
 const interviewContact = object({
   name: text({ minLength: 1, maxLength: 120 }),
@@ -1197,6 +1221,23 @@ function contracts(options: {
       },
     ),
     'GET /api/leads/:id': operation('Read a saved lead', lead, { failures: [400, 404, 429] }),
+    'GET /api/leads/:id/possible-duplicates': operation(
+      'List possible duplicate applications for a lead (non-blocking warning data)',
+      object({
+        entries: array(
+          object({
+            id: uuid,
+            title: text(),
+            company: text(),
+            location: text(),
+            status,
+            statusChangedAt: timestamp,
+            reason: text({ enum: ['same-canonical-title-company'] }),
+          }),
+        ),
+      }),
+      { failures: [400, 404, 429] },
+    ),
     'GET /api/applications/export': operation(
       'Download the authenticated candidate’s application records as privacy-scoped CSV',
       { content: { 'text/csv': { schema: text() } } },
@@ -1446,6 +1487,27 @@ function contracts(options: {
         ),
         failures: [429],
       },
+    ),
+    'GET /api/pipeline/analytics': operation(
+      'Application analytics aggregate over the owner leads (funnel, recorded response, median, coverage)',
+      object({
+        total: integer(),
+        funnel: array(object({ status, count: integer() })),
+        response: object({
+          acknowledged: integer(),
+          denominator: integer(),
+          fraction: nullable({ type: 'number' }),
+        }),
+        medianDaysInCurrentStatus: nullable({ type: 'number' }),
+        coverage: object({
+          withStatusChangedAt: integer(),
+          total: integer(),
+          fraction: nullable({ type: 'number' }),
+        }),
+        stalled: integer(),
+        thresholds: object({ savedDays: integer(), appliedInterviewingDays: integer() }),
+      }),
+      { failures: [429] },
     ),
   };
 }

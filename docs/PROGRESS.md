@@ -114,3 +114,14 @@ Matching item 7.02 engineering evidence: requirements and preferences are parsed
 Matching item 7.03 evidence: deterministic parsing extracts experience bands; explicitly entered years (including zero) take precedence, while missing values can use parsed résumé evidence. When candidate experience is unknown or the posting does not state a range, the dimension stays neutral and provides a reason. Shortfalls cost more than equivalent excess in the current rule. No owner acceptance or measured extraction accuracy is claimed. See [TEST-MATRIX](TEST-MATRIX.md) for exact verification.
 
 Stages 07–09 evidence promotion (2026-12-17): implemented-and-tested items were recorded as partial in the canonical inventory (31 items across matching, search/discovery and saved-jobs/application lifecycle); 11 items remain not-started with named gaps (7.04, 7.06, 7.13–7.16, 8.04, 8.07, 8.12, 9.10, 9.12). No item was verified: owner acceptance, representative-quality measurement, or a database/browser rerun remains open on each promoted item. See [GAP-MATRIX](GAP-MATRIX.md) and the canonical inventory for per-item evidence and gaps.
+
+## Batch 4 (2026-12-19, Stage 7–9)
+
+Batch 3 items audited on exact-head CI #1157 green; none promoted
+honestly (live/provider B-06/native/moderator/UI gaps remain), stale CI
+wording removed. Batch 4 shipped education/industry matching dimensions
+(deterministic-v3, nine signals), structured search filters/sorts/
+keyboard, follow-up deep links and notes, application analytics UI +
+aggregate, and duplicate-application warnings. Verified 80/328 (24.4%),
+partial 180, gated 12, not-started 56; Stages 1–4 50/57; deployment
+estimate ~48%. No CI claim for the Batch 4 head.

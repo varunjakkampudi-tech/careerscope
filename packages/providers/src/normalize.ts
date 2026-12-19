@@ -21,7 +21,11 @@
 import { createHash } from 'node:crypto';
 import { detectEmploymentType, detectRemote, extractYears } from '@careerscope/matching';
 import {
+  canonicalCompany,
+  canonicalLocation,
+  canonicalTitle,
   extractSkills,
+  jobIdentityKey,
   parseCompensation,
   toAnnual,
   type EmploymentType,
@@ -30,6 +34,8 @@ import {
   type Salary,
 } from '@careerscope/shared';
 import { descriptionToText, snippet } from './html.js';
+
+export { canonicalCompany, canonicalLocation, canonicalTitle };
 
 export interface NormalizeOptions {
   /** Injected for deterministic tests. */
@@ -129,87 +135,9 @@ export function jobFingerprint(
   isRemote = false,
 ): string {
   // SHA-1 here is an identifier, not a security control; 16 hex characters keep ids short.
-  const key = [
-    canonicalTitle(title),
-    canonicalCompany(company),
-    isRemote ? 'remote' : canonicalLocation(location),
-  ].join('|');
+  const key = jobIdentityKey(title, company, location, isRemote);
   return createHash('sha1').update(key).digest('hex').slice(0, 16);
 }
-
-/**
- * A bracketed group a board adds to a title or company: "(Remote)", "[Berlin]". Bounded to 200 characters, so
- * a long run of unclosed brackets cannot make the scan quadratic (S1-F024). No real decoration is that long.
- */
-const BRACKETED_DECORATION = /[([{][^)\]}]{0,200}[)\]}]/g;
-
-/**
- * Strip the decoration boards bolt onto titles — trailing req ids, bracketed
- * locations, "(Remote)", gendered German suffixes — so the same role posted
- * twice produces one key.
- */
-export function canonicalTitle(title: string): string {
-  return collapse(
-    title
-      .toLowerCase()
-      .replace(/\((?:m\/f\/d|m\/w\/d|f\/m\/x|all genders)\)/g, ' ')
-      .replace(BRACKETED_DECORATION, ' ')
-      .replace(/\b(?:job\s*)?(?:id|req(?:uisition)?|ref)[\s#:-]*[a-z0-9-]{3,}\b/g, ' ')
-      // A trailing "- JR-2291" or "- 88213": a code, not part of the role.
-      .replace(/[–—-]\s{0,8}[a-z]{0,4}[\s#:-]{0,8}\d{3,}[a-z0-9-]{0,40}\s{0,8}$/g, ' ')
-      .replace(/[^a-z0-9+#.\s]/g, ' '),
-  );
-}
-
-/** Drop the legal suffixes that make "Acme" and "Acme Pvt Ltd" look different. */
-export function canonicalCompany(company: string): string {
-  return collapse(
-    company
-      .toLowerCase()
-      .replace(BRACKETED_DECORATION, ' ')
-      .replace(
-        /\b(?:pvt|private|pte|ltd|limited|llp|llc|inc|incorporated|corp|corporation|co|company|gmbh|plc|technologies|technology|solutions|labs|systems|india)\b\.?/g,
-        ' ',
-      )
-      .replace(/[^a-z0-9+&\s]/g, ' '),
-  );
-}
-
-/**
- * Reduce a location to its city. Boards write the same place a dozen ways
- * ("Bengaluru, Karnataka, India", "Bangalore, KA", "Bangalore/Hybrid"), and
- * only the leading city token is reliably comparable.
- */
-export function canonicalLocation(location: string): string {
-  // Whitespace is collapsed first, so spaced hyphens and Unicode dashes are
-  // fixed delimiters and cannot backtrack over long whitespace runs (S1-F025).
-  const first = location
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .split(/[,/|;·]|\s+[-–—]\s+/)[0]
-    ?.replace(/\b(?:hybrid|on-?site|in-?office|remote|wfh)\b/g, ' ');
-  const city = collapse((first ?? '').replace(/[^a-z0-9\s]/g, ' '));
-  return CITY_ALIASES[city] ?? city;
-}
-
-/** Cities whose two names appear interchangeably in the same market. */
-const CITY_ALIASES: Record<string, string> = {
-  bengaluru: 'bangalore',
-  bangaluru: 'bangalore',
-  gurugram: 'gurgaon',
-  mumbai: 'mumbai',
-  bombay: 'mumbai',
-  calcutta: 'kolkata',
-  madras: 'chennai',
-  trivandrum: 'thiruvananthapuram',
-  'new delhi': 'delhi',
-  ncr: 'delhi',
-  noida: 'noida',
-  'san francisco bay area': 'san francisco',
-  sf: 'san francisco',
-  nyc: 'new york',
-  'new york city': 'new york',
-};
 
 /** URL-safe, stable company key. Same input, same id, across runs and sources. */
 export function companySlug(name: string): string {

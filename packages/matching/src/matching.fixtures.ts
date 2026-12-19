@@ -69,6 +69,8 @@ const CANDIDATE: CandidateContext = {
   minSalary: 1_600_000,
   minSalaryCurrency: null,
   employmentTypes: ['fulltime'],
+  educationLevel: 'bachelor',
+  preferredIndustries: [],
   excludeKeywords: [],
   excludeCompanies: [],
   resumeText: 'Full Stack Software Engineer with 4 years building React and Node.js products.',

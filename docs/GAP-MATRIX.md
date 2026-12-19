@@ -114,3 +114,22 @@ reminders and 9.12 duplicate-application warnings. Local reruns that day: matchi
 190/190 and focused node:test suites (collect, recompute, leads, application-export,
 search-pagination, api, commands, dispatch) 66/66. No live provider, legal, recruiter or
 auto-apply behaviour is claimed; registration remains disabled (B-03).
+
+## Batch 4 (2026-12-19, Stage 7–9)
+
+- **7.04/7.06, partial:** education level-only and industry preference
+  dimensions shipped under deterministic-v3 (nine signals, never hard
+  gates, neutral unknown, benefits exclusions, legacy v2 weight-0 parse).
+  Extraction/classification accuracy on a labelled corpus and exact-head
+  CI remain open.
+- **8.02/8.03/8.12, partial:** structured filters, selectable sorts
+  (salary grouped by currency, no FX), facets, unknown-excluded
+  disclosure and keyboard-first search shipped with en/te/hi copy.
+  Browser/axe exact-head evidence and native review remain open.
+- **9.10/9.12/9.13, partial:** reminder deep links by status,
+  `statusChangedAt`, lead-editor follow-up notes, analytics UI +
+  aggregate, and canonical duplicate warnings shipped. Live delivery,
+  exact-head CI/browser evidence and native review remain open.
+- **Batch 3 audit on CI #1157:** no Stage 6/15 item promoted; live
+  provider, B-06, moderator/false-positive, native-review and insights-UI
+  gaps remain.

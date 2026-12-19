@@ -18,7 +18,9 @@ export type { DemandSource } from './demands.js';
 export {
   clamp01,
   scoreCompensation,
+  scoreEducation,
   scoreExperience,
+  scoreIndustry,
   scoreLocation,
   scoreRecency,
   scoreSeniority,
@@ -48,3 +50,5 @@ export {
 export type { ScoreOptions } from './score.js';
 
 export { buildCandidateContext } from './context.js';
+export { extractEducationRequirement, extractIndustries } from './education-industry.js';
+export type { EducationRequirement, EducationRequirementKind } from './education-industry.js';

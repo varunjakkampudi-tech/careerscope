@@ -1,7 +1,14 @@
+import '../lib/zod-config';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ImagePlus, LoaderCircle, RefreshCw, Save, Trash2 } from 'lucide-react';
-import type { ApplicationDetails, ResumeImportField, WritableProfile } from '@careerscope/shared';
+import {
+  INDUSTRIES,
+  type ApplicationDetails,
+  type Industry,
+  type ResumeImportField,
+  type WritableProfile,
+} from '@careerscope/shared';
 import { apiJson, apiParsed, offersDiscardAndReload } from '../lib/api';
 import { parseProfileResponse, type ProfileResponse } from '../lib/api-schemas';
 import { localizedText, useInterfaceLocale } from '../lib/locale';
@@ -56,6 +63,7 @@ function ProfileForm({
   onDirty: () => void;
   onReload: () => void;
 }) {
+  const locale = useInterfaceLocale();
   const guided = record.profile === null;
   const [step, setStep] = useState(0);
   const [careerSegment, setCareerSegment] = useState(record.profile?.candidate.segment ?? '');
@@ -265,6 +273,9 @@ function ProfileForm({
     const employmentTypes = employmentOptions
       .map(([value]) => value)
       .filter((value) => data.has(`employment:${value}`));
+    const preferredIndustries = INDUSTRIES.filter((value) =>
+      data.has(`industry:${value}`),
+    ) as Industry[];
     const segment = careerSegments.find(([value]) => value === text('segment'))?.[0];
     const graduationYear = text('graduationYear');
     if (!employmentTypes.length) {
@@ -307,6 +318,7 @@ function ProfileForm({
         employmentTypes,
         excludeKeywords: list('excludeKeywords'),
         excludeCompanies: list('excludeCompanies'),
+        preferredIndustries,
       },
       application: {
         currentCtc: text('currentCtc'),
@@ -710,6 +722,34 @@ function ProfileForm({
                   defaultChecked={(preferences?.employmentTypes ?? ['fulltime']).includes(value)}
                 />
                 {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="employment" lang={locale}>
+          <legend>{localizedText(locale, 'preferredIndustriesHeading')}</legend>
+          <p>{localizedText(locale, 'preferredIndustriesHelp')}</p>
+          <div className="check-row">
+            {INDUSTRIES.map((value) => (
+              <label key={value}>
+                <input
+                  name={`industry:${value}`}
+                  type="checkbox"
+                  defaultChecked={(preferences?.preferredIndustries ?? []).includes(value)}
+                  onChange={(event) => {
+                    const form = event.currentTarget.form;
+                    if (!form) return;
+                    const checked = INDUSTRIES.filter((industry) => {
+                      const control = form.elements.namedItem(`industry:${industry}`);
+                      return control instanceof HTMLInputElement && control.checked;
+                    });
+                    if (checked.length > 12) event.currentTarget.checked = false;
+                  }}
+                />
+                {localizedText(
+                  locale,
+                  `industry_${value.replaceAll('-', '_')}` as Parameters<typeof localizedText>[1],
+                )}
               </label>
             ))}
           </div>

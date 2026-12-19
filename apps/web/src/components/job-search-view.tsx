@@ -39,8 +39,14 @@ import {
   type SearchDetail,
 } from '@/lib/api-schemas';
 import { summarizeRecentSourceHealth } from '@/lib/source-health';
-import { localizedText, useInterfaceLocale } from '@/lib/locale';
-import { normalizeSearchResultFilter, paginateSearchResults } from '@/lib/search-pagination';
+import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
+import { paginateSearchResults } from '@/lib/search-pagination';
+import {
+  emptySearchResultFilters,
+  filterSearchResults,
+  type SearchResultFilters,
+  type SearchResultSort,
+} from '@/lib/search-results';
 import { ownerKey, useSession } from '@/lib/session';
 import { SaveJob } from '@/components/saved-leads';
 import MatchEvidence from '@/components/match-evidence';
@@ -180,9 +186,12 @@ function JobSearchWorkspace() {
   const rerunHintId = useId();
   const [resultView, setResultView] = useState<{
     runId: string | undefined;
-    filter: string;
+    filters: SearchResultFilters;
+    sort: SearchResultSort;
     page: number;
-  }>({ runId: undefined, filter: '', page: 1 });
+  }>({ runId: undefined, filters: emptySearchResultFilters, sort: 'match', page: 1 });
+  const filterInputRef = useRef<HTMLInputElement>(null);
+  const keyboardHelpRef = useRef<HTMLDetailsElement>(null);
   const pageStatusRef = useRef<HTMLSpanElement>(null);
   const [sourceSelection, setSourceSelection] = useState<CreateSearch['sources'] | null>(null);
   const [useProfileTitles, setUseProfileTitles] = useState(false);
@@ -218,10 +227,40 @@ function JobSearchWorkspace() {
   // Reset the workspace result inputs when the actual selection changes, including
   // browser history and URL navigation. An untouched intervening run must still reset them.
   if (resultView.runId !== selectedId) {
-    setResultView({ runId: selectedId, filter: '', page: 1 });
+    setResultView({
+      runId: selectedId,
+      filters: emptySearchResultFilters,
+      sort: 'match',
+      page: 1,
+    });
   }
-  const { filter, page: resultPage } =
-    resultView.runId === selectedId ? resultView : { filter: '', page: 1 };
+  const {
+    filters,
+    sort: resultSort,
+    page: resultPage,
+  } = resultView.runId === selectedId
+    ? resultView
+    : { filters: emptySearchResultFilters, sort: 'match' as SearchResultSort, page: 1 };
+  const filter = filters.text;
+  const updateFilters = (patch: Partial<SearchResultFilters>) =>
+    setResultView((current) => ({
+      runId: selectedId,
+      filters: {
+        ...(current.runId === selectedId ? current.filters : emptySearchResultFilters),
+        ...patch,
+      },
+      sort: current.runId === selectedId ? current.sort : 'match',
+      page: 1,
+    }));
+  const updateSort = (sort: SearchResultSort) =>
+    setResultView((current) => ({
+      runId: selectedId,
+      filters: current.runId === selectedId ? current.filters : emptySearchResultFilters,
+      sort,
+      page: 1,
+    }));
+  const updatePage = (page: number) =>
+    setResultView((current) => ({ ...current, runId: selectedId, page }));
   // Keeps the address bar in step with the selection so the view stays
   // linkable. `push` for a deliberate pick (back returns to the previous run),
   // `replace` for a run this view just created on the owner's behalf — that
@@ -331,7 +370,6 @@ function JobSearchWorkspace() {
       });
   }
 
-  const filtered = normalizeSearchResultFilter(filter);
   const availableSources = new Set(
     sourceCatalog.data?.items.filter((source) => source.available).map((source) => source.id) ?? [],
   );
@@ -349,14 +387,61 @@ function JobSearchWorkspace() {
     currentRun.request.sources.length > 0 &&
     sourceCatalog.isSuccess &&
     currentRun.request.sources.every((source) => availableSources.has(source as LaunchSource));
-  const jobs = (
-    detail.data?.jobs.filter(({ data }) =>
-      normalizeSearchResultFilter(`${data.title} ${data.company} ${data.location}`).includes(
-        filtered,
-      ),
-    ) ?? []
-  ).sort((a, b) => (b.data.match?.score ?? -1) - (a.data.match?.score ?? -1));
+  const filteredResults = filterSearchResults(
+    (detail.data?.jobs ?? []).map((job) => ({
+      ...job,
+      data: { ...job.data, matchScore: job.data.match?.score ?? null },
+    })),
+    filters,
+    resultSort,
+  );
+  const jobs = filteredResults.items;
   const resultPageWindow = paginateSearchResults(jobs, resultPage);
+
+  // Keyboard-first search (8.12): / or f filter, j/k move between jobs, n/p
+  // pages, ? help. Ignored while typing, with modifiers, or in a dialog.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      )
+        return;
+      if (document.querySelector('dialog[open]')) return;
+      if (event.key === '/' || event.key === 'f') {
+        event.preventDefault();
+        filterInputRef.current?.focus();
+      } else if (event.key === '?') {
+        const help = keyboardHelpRef.current;
+        if (help) {
+          help.open = !help.open;
+          if (help.open) help.querySelector('summary')?.focus();
+        }
+      } else if (event.key === 'j' || event.key === 'k') {
+        const summaries = [...document.querySelectorAll<HTMLElement>('.job-list .job > summary')];
+        if (summaries.length === 0) return;
+        const index = summaries.indexOf(document.activeElement as HTMLElement);
+        const next =
+          event.key === 'j'
+            ? summaries[Math.min(summaries.length - 1, index + 1)]
+            : summaries[Math.max(0, index - 1)];
+        next?.focus();
+      } else if (event.key === 'n' && resultPageWindow.page < resultPageWindow.pageCount) {
+        updatePage(resultPageWindow.page + 1);
+      } else if (event.key === 'p' && resultPageWindow.page > 1) {
+        updatePage(resultPageWindow.page - 1);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // updatePage is recreated per render; page window values are the inputs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultPageWindow.page, resultPageWindow.pageCount, selectedId]);
 
   return (
     <div className="workspace">
@@ -760,16 +845,219 @@ function JobSearchWorkspace() {
                 </button>
               )}
               {detail.data.jobs.length > 0 && (
-                <label className="filter">
-                  <span className="sr-only">Filter results</span>
-                  <input
-                    placeholder="Filter results"
-                    value={filter}
-                    onChange={(event) => {
-                      setResultView({ runId: selectedId, filter: event.target.value, page: 1 });
-                    }}
-                  />
-                </label>
+                <div lang={locale}>
+                  <label className="filter">
+                    <span className="sr-only">Filter results</span>
+                    <input
+                      ref={filterInputRef}
+                      placeholder="Filter results"
+                      value={filter}
+                      onChange={(event) => updateFilters({ text: event.target.value })}
+                    />
+                  </label>
+                  <div className={styles.resultFilters}>
+                    <label>
+                      {t('filterCompany')}
+                      <select
+                        value={filters.company}
+                        onChange={(event) => updateFilters({ company: event.target.value })}
+                      >
+                        <option value="">{t('filterAny')}</option>
+                        {filteredResults.facets.companies.map((facet) => (
+                          <option key={facet.value} value={facet.value}>
+                            {facet.value} ({facet.count})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterLocation')}
+                      <select
+                        value={filters.location}
+                        onChange={(event) => updateFilters({ location: event.target.value })}
+                      >
+                        <option value="">{t('filterAny')}</option>
+                        {filteredResults.facets.locations.map((facet) => (
+                          <option key={facet.value} value={facet.value}>
+                            {facet.value} ({facet.count})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterSource')}
+                      <select
+                        value={filters.source}
+                        onChange={(event) => updateFilters({ source: event.target.value })}
+                      >
+                        <option value="">{t('filterAny')}</option>
+                        {filteredResults.facets.sources.map((facet) => (
+                          <option key={facet.value} value={facet.value}>
+                            {sourceNames[facet.value as LaunchSource] ?? facet.value} ({facet.count}
+                            )
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterRemote')}
+                      <select
+                        value={filters.remote}
+                        onChange={(event) =>
+                          updateFilters({
+                            remote: event.target.value as SearchResultFilters['remote'],
+                          })
+                        }
+                      >
+                        <option value="all">{t('filterAny')}</option>
+                        <option value="remote">{t('filterRemoteOnly')}</option>
+                        <option value="not-remote">{t('filterNotRemote')}</option>
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterEmployment')}
+                      <select
+                        value={filters.employmentType}
+                        onChange={(event) =>
+                          updateFilters({
+                            employmentType: event.target
+                              .value as SearchResultFilters['employmentType'],
+                          })
+                        }
+                      >
+                        <option value="">{t('filterAny')}</option>
+                        {(
+                          ['fulltime', 'parttime', 'contract', 'internship', 'temporary'] as const
+                        ).map((value) => (
+                          <option key={value} value={value}>
+                            {t(`employment_${value}` as Parameters<typeof t>[0])}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterPostedWithin')}
+                      <select
+                        value={filters.postedWithinDays ?? ''}
+                        onChange={(event) =>
+                          updateFilters({
+                            postedWithinDays: event.target.value
+                              ? Number(event.target.value)
+                              : null,
+                          })
+                        }
+                      >
+                        <option value="">{t('filterAny')}</option>
+                        {[7, 30, 90].map((days) => (
+                          <option key={days} value={days}>
+                            {localizedValue(locale, 'filterPostedDays', days)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterMinMatch')}
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={filters.minMatchPercent ?? ''}
+                        onChange={(event) =>
+                          updateFilters({
+                            minMatchPercent: event.target.value
+                              ? Math.min(100, Math.max(0, Number(event.target.value)))
+                              : null,
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      {t('filterSalaryCurrency')}
+                      <select
+                        value={filters.salaryCurrency}
+                        onChange={(event) => updateFilters({ salaryCurrency: event.target.value })}
+                      >
+                        <option value="">{t('filterAny')}</option>
+                        {filteredResults.facets.salaryCurrencies.map((facet) => (
+                          <option key={facet.value} value={facet.value}>
+                            {facet.value} ({facet.count})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterMinSalary')}
+                      <input
+                        type="number"
+                        min={0}
+                        value={filters.minSalary ?? ''}
+                        onChange={(event) =>
+                          updateFilters({
+                            minSalary: event.target.value ? Number(event.target.value) : null,
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      {t('filterTrust')}
+                      <select
+                        value={filters.trust}
+                        onChange={(event) =>
+                          updateFilters({
+                            trust: event.target.value as SearchResultFilters['trust'],
+                          })
+                        }
+                      >
+                        <option value="all">{t('trustAll')}</option>
+                        <option value="no-caution">{t('trustNoCaution')}</option>
+                        <option value="caution-only">{t('trustCautionOnly')}</option>
+                      </select>
+                    </label>
+                    <label>
+                      {t('sortResults')}
+                      <select
+                        value={resultSort}
+                        onChange={(event) => updateSort(event.target.value as SearchResultSort)}
+                      >
+                        <option value="match">{t('sortMatch')}</option>
+                        <option value="newest">{t('sortNewest')}</option>
+                        <option value="company">{t('sortCompany')}</option>
+                        <option value="salary">{t('sortSalary')}</option>
+                        <option value="trust">{t('sortTrust')}</option>
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() =>
+                        setResultView({
+                          runId: selectedId,
+                          filters: emptySearchResultFilters,
+                          sort: 'match',
+                          page: 1,
+                        })
+                      }
+                    >
+                      {t('clearAllFilters')}
+                    </button>
+                  </div>
+                  <p aria-live="polite">
+                    {localizedValue(
+                      locale,
+                      'showingResults',
+                      `${jobs.length} / ${filteredResults.total}`,
+                    )}
+                  </p>
+                  {filteredResults.unknownExcluded > 0 && (
+                    <p>
+                      {localizedValue(locale, 'unknownExcluded', filteredResults.unknownExcluded)}
+                    </p>
+                  )}
+                  <details ref={keyboardHelpRef}>
+                    <summary>{t('keyboardShortcuts')}</summary>
+                    <p>{t('keyboardShortcutsHelp')}</p>
+                  </details>
+                </div>
               )}
               {jobs.length === 0 && ['completed', 'partial'].includes(detail.data.status) && (
                 <div lang={locale}>
@@ -786,11 +1074,16 @@ function JobSearchWorkspace() {
                         : t('noResultsMatchFilter')
                     }
                     action={
-                      detail.data.jobs.length > 0 && filter
+                      detail.data.jobs.length > 0
                         ? {
-                            label: t('clearSearchFilter'),
+                            label: t('clearAllFilters'),
                             onClick: () => {
-                              setResultView({ runId: selectedId, filter: '', page: 1 });
+                              setResultView({
+                                runId: selectedId,
+                                filters: emptySearchResultFilters,
+                                sort: 'match',
+                                page: 1,
+                              });
                             },
                           }
                         : undefined
@@ -817,6 +1110,18 @@ function JobSearchWorkspace() {
                             </span>
                           )}
                         </p>
+                        {(data.isRemote || data.employmentType) && (
+                          <p lang={locale}>
+                            {[
+                              data.isRemote ? t('remoteLabel') : null,
+                              data.employmentType
+                                ? t(`employment_${data.employmentType}` as Parameters<typeof t>[0])
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        )}
                         {data.match && data.match.matchedSkills.length > 0 && (
                           <div className="job-skill-chips" lang="und">
                             {data.match.matchedSkills.slice(0, 5).map((skill) => (
@@ -961,7 +1266,7 @@ function JobSearchWorkspace() {
                     onClick={() => {
                       const page = resultPageWindow.page - 1;
                       if (page === 1) pageStatusRef.current?.focus();
-                      setResultView({ runId: selectedId, filter, page });
+                      updatePage(page);
                     }}
                   >
                     <ChevronLeft size={16} aria-hidden="true" />
@@ -978,7 +1283,7 @@ function JobSearchWorkspace() {
                     onClick={() => {
                       const page = resultPageWindow.page + 1;
                       if (page === resultPageWindow.pageCount) pageStatusRef.current?.focus();
-                      setResultView({ runId: selectedId, filter, page });
+                      updatePage(page);
                     }}
                   >
                     {t('searchNextPage')}

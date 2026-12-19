@@ -11,9 +11,23 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-19 (develop, Batch 3 Stage 6/15; Batch 2/UI on CI #1155)
+## Status at 2026-12-19 (develop, Batch 4 Stage 7–9; Batch 3 audited on CI #1157)
 
-- Verified: **80/328 (24.4%)** · Partial: 175 · Gated: 12 · Not started: 61
+- Verified: **80/328 (24.4%)** · Partial: 180 · Gated: 12 · Not started: 56
+- Batch 4 (Stage 7–9): education level-only + industry preference matching
+  dimensions (deterministic-v3, nine signals, never hard gates, legacy v2
+  breakdowns parse at weight 0); structured search filters/sorts/facets with
+  unknown-field disclosure and keyboard-first search; follow-up reminder
+  deep links by status, `statusChangedAt` exposure and lead-editor notes;
+  application analytics UI + aggregate; duplicate-application warnings
+  (canonical match, non-blocking). 7.04/7.06/8.12/9.10/9.12 moved
+  not-started → partial; 8.02/8.03/9.13 stay partial with wider evidence.
+  No promotion until exact-head CI for Batch 4 is green.
+- Batch 3 promotion audit on exact-head CI #1157 green: 6.03, 6.04, 6.07,
+  6.08, 6.09, 6.13, 15.01, 15.03, 15.04, 15.05, 15.11, 15.12 audited;
+  **none promoted** — live provider observations, provider permitted-use
+  B-06, moderator/false-positive loop, native review and insights UI gaps
+  remain. Stale exact-head CI wording removed where #1157 satisfies it.
 - Batch 3 (Stage 6 trust + Stage 15 salary, reordered ahead of plan table):
   employer-domain/source-verification/scam-indicator/trust-evidence engine
   (`packages/shared/src/job-trust.ts`) wired into job cards with localized
@@ -51,7 +65,7 @@ separate from the percentage.
   exists but acceptance evidence (exact-revision CI, integration/browser,
   owner/native review, or external gate) is still open — never rounded up.
 - Stages 1–6 verified: 51/85 (60.0%)
-- Deployment-readiness estimate: **~46%** (candidate core works, evidence is
+- Deployment-readiness estimate: **~48%** (candidate core works, evidence is
   now honest across all stages, premium repo + release plumbing landed;
   provider rights, legal gate, recruiter/referral build, notification-spine
   merge and live hosting remain)
@@ -68,10 +82,10 @@ separate from the percentage.
 | 03    | Candidate onboarding and professional profile        | 16/16    | 0       | 0     | 0           |
 | 04    | Resume management and parsing                        | 9/12     | 3       | 0     | 0           |
 | 05    | Multi-provider job discovery                         | 1/15     | 13      | 0     | 1           |
-| 06    | Ghost-job, spam and fraud detection                  | 0/13     | 6       | 0     | 7           |
-| 07    | Advanced matching and eligibility                    | 0/16     | 10      | 0     | 6           |
-| 08    | Real-time job search and discovery                   | 0/12     | 9       | 0     | 3           |
-| 09    | Saved jobs and application lifecycle                 | 0/14     | 12      | 0     | 2           |
+| 06    | Ghost-job, spam and fraud detection                  | 0/13     | 11      | 0     | 2           |
+| 07    | Advanced matching and eligibility                    | 0/16     | 12      | 0     | 4           |
+| 08    | Real-time job search and discovery                   | 0/12     | 10      | 0     | 2           |
+| 09    | Saved jobs and application lifecycle                 | 0/14     | 14      | 0     | 0           |
 | 10    | AI resume builder and dynamic tailoring              | 1/15     | 11      | 0     | 3           |
 | 11    | Interview preparation and management                 | 4/14     | 5       | 0     | 5           |
 | 12    | Notifications and workflow automation                | 9/17     | 4       | 0     | 4           |

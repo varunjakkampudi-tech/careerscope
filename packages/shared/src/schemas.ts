@@ -12,6 +12,7 @@ import {
   DEFAULT_MATCH_THRESHOLD,
   DEFAULT_MAX_RESULTS,
   DEFAULT_SEARCH_DAYS,
+  INDUSTRIES,
   MATCH_WEIGHTS,
   type MatchDimension,
 } from './constants.js';
@@ -77,6 +78,12 @@ export const preferencesSchema = z.object({
   excludeKeywords: z.array(ownerText()).max(60).default([]),
   /** Shown in results but flagged — never auto-applied to. */
   excludeCompanies: z.array(ownerText()).max(200).default([]),
+  /** Preferred industries for the industry-fit dimension (7.06); never a hard gate. */
+  preferredIndustries: z
+    .array(z.enum(INDUSTRIES))
+    .max(12)
+    .refine((values) => new Set(values).size === values.length, 'Industries must be unique')
+    .default([]),
 });
 
 const applicationFieldsSchema = z.object({
@@ -473,7 +480,19 @@ export type MatchDimensionScore = z.infer<typeof matchDimensionScoreSchema>;
  * engine is a one-line change that the schema and the UI both pick up.
  */
 const dimensionShape = Object.fromEntries(
-  (Object.keys(MATCH_WEIGHTS) as MatchDimension[]).map((d) => [d, matchDimensionScoreSchema]),
+  (Object.keys(MATCH_WEIGHTS) as MatchDimension[]).map((d) => [
+    d,
+    // Legacy deterministic-v2 breakdowns have no education/industry
+    // dimensions. They parse with weight 0 so the stored score is unchanged
+    // and the reason says plainly that the signal was not scored then.
+    d === 'education' || d === 'industry'
+      ? matchDimensionScoreSchema.default({
+          score: 0.5,
+          weight: 0,
+          reason: 'Not scored in this earlier scoring version',
+        })
+      : matchDimensionScoreSchema,
+  ]),
 ) as Record<MatchDimension, typeof matchDimensionScoreSchema>;
 
 export const matchDimensionsSchema = z.object(dimensionShape);

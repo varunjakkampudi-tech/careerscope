@@ -65,6 +65,8 @@ function normalizeListing(raw: Parameters<typeof normalizeJob>[0], now: number) 
     sourceUrl: normalized.sourceUrl,
     applyUrl: normalized.applyUrl,
     postedAt: normalized.postedAt,
+    isRemote: normalized.isRemote,
+    employmentType: normalized.employmentType,
     match: null,
   });
   return normalized;
@@ -254,6 +256,8 @@ export async function collect(
         sourceLinks: sourceLinks.get(normalized) ?? [],
         applyUrl: normalized.applyUrl,
         postedAt: normalized.postedAt,
+        isRemote: normalized.isRemote,
+        employmentType: normalized.employmentType,
         salary: normalized.salary,
         companyWebsite: normalized.company.website?.startsWith('https://')
           ? normalized.company.website

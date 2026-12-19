@@ -2089,6 +2089,11 @@ export async function createApp(
     };
   });
 
+  app.get('/api/pipeline/analytics', async (request) => {
+    await readBudget(request, 'market-read', 120);
+    return market.analytics(request.ownerId!);
+  });
+
   app.get('/api/leads', async (request) => {
     await readBudget(request, 'leads-read', 240);
     return leads.list(request.ownerId!, request.query);
@@ -2111,6 +2116,13 @@ export async function createApp(
     const lead = await leads.get(request.ownerId!, id);
     if (!lead) throw new HttpError(404, 'Lead not found');
     return lead;
+  });
+  app.get('/api/leads/:id/possible-duplicates', async (request) => {
+    await readBudget(request, 'leads-read', 240);
+    const { id } = identifier.parse(request.params);
+    const entries = await leads.possibleDuplicateApplications(request.ownerId!, id);
+    if (!entries) throw new HttpError(404, 'Lead not found');
+    return { entries };
   });
   app.get('/api/applications/export', async (request, reply) => {
     if (!(await consumeRateLimit(request, `applications-export:${request.ownerId!}`, 5, 60)))

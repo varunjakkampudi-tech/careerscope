@@ -22,12 +22,18 @@ import {
   parseLeadByJob,
   parseLeadHistoryPage,
   parseLeadPage,
+  parsePossibleDuplicates,
   parseResumeList,
   type Lead,
 } from '../lib/api-schemas';
 import { shouldSyncSelection } from '../lib/dashboard-state';
 import { useOwner, ownerKey } from '../lib/session';
-import { interfaceLocaleTag, useInterfaceLocale } from '../lib/locale';
+import {
+  interfaceLocaleTag,
+  localizedText,
+  localizedValue,
+  useInterfaceLocale,
+} from '../lib/locale';
 import MatchEvidence from './match-evidence';
 import InterviewOrganizer from './interview-organizer';
 import { EmptyState, ErrorState, LoadingState } from './ui-states';
@@ -256,7 +262,8 @@ function LeadEditor({
   // value.
   allowedStatuses: readonly Lead['status'][];
 }) {
-  const localeTag = interfaceLocaleTag(useInterfaceLocale());
+  const locale = useInterfaceLocale();
+  const localeTag = interfaceLocaleTag(locale);
   const cache = useQueryClient();
   // CS-61: owner-scoped query keys. Present exactly when authenticated.
   const owner = useOwner();
@@ -331,6 +338,13 @@ function LeadEditor({
     retry: 1,
   });
   const latestResume = resumes.data?.items.find((item) => item.status === 'parsed');
+  const possibleDuplicates = useQuery({
+    queryKey: ownerKey(owner, 'lead-possible-duplicates', record.id),
+    enabled: !!owner,
+    queryFn: ({ signal }) =>
+      apiParsed(`/leads/${record.id}/possible-duplicates`, parsePossibleDuplicates, { signal }),
+    retry: 1,
+  });
   const historyEntries = history.data?.pages.flatMap((page) => page.items) ?? [];
   const [showAllHistory, setShowAllHistory] = useState(false);
   const visibleHistory = showAllHistory ? historyEntries : historyEntries.slice(0, 6);
@@ -362,6 +376,42 @@ function LeadEditor({
                 Latest recorded status change:{' '}
                 {absoluteDate(historyEntries[0].createdAt, localeTag)}
               </p>
+            )}
+            {record.statusChangedAt && (
+              <div lang={locale}>
+                <p>
+                  {localizedValue(
+                    locale,
+                    record.status === 'saved'
+                      ? 'followUpNoteSaved'
+                      : ['applied', 'interviewing'].includes(record.status)
+                        ? 'followUpNoteApplied'
+                        : 'followUpNoteGeneric',
+                    absoluteDate(record.statusChangedAt, localeTag),
+                  )}
+                </p>
+                <p>{localizedText(locale, 'followUpCandidateAction')}</p>
+              </div>
+            )}
+            {(possibleDuplicates.data?.entries.length ?? 0) > 0 && (
+              <section
+                lang={locale}
+                role="note"
+                aria-label={localizedText(locale, 'duplicateWarningHeading')}
+              >
+                <h2>{localizedText(locale, 'duplicateWarningHeading')}</h2>
+                <p>{localizedText(locale, 'duplicateWarningBody')}</p>
+                <ul>
+                  {possibleDuplicates.data!.entries.map((entry) => (
+                    <li key={entry.id}>
+                      <span lang="und">
+                        {entry.title} — {entry.company}
+                      </span>{' '}
+                      {localizedValue(locale, 'duplicateWarningStatus', statusLabel(entry.status))}
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
           </div>
         </div>

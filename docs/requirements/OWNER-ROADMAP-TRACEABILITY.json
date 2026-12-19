@@ -1776,7 +1776,7 @@
       ],
       "tests": ["packages/shared/src/job-trust.test.ts"],
       "externalEvidence": [],
-      "gap": "Trust evidence section on job cards, localized heading/note en/te/hi, observations in English. Missing: browser/axe exact-head CI for this batch and native review of new strings.",
+      "gap": "Trust evidence section on job cards, localized heading/note en/te/hi, observations in English; exact-head CI #1157 green. Missing: native review of new strings and live provider observations.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1855,15 +1855,23 @@
       "stageTitle": "Advanced matching and eligibility",
       "title": "Education eligibility",
       "sourceStatus": "Partial",
-      "currentStatus": "not-started",
+      "currentStatus": "partial",
       "evidence": [
-        "packages/shared/src/schemas.ts",
+        "apps/web/src/app/(app)/matching/page.tsx",
+        "packages/core/src/profile.ts",
+        "packages/matching/src/context.ts",
         "packages/matching/src/dimensions.ts",
-        "packages/matching/src/context.ts"
+        "packages/matching/src/education-industry.ts",
+        "packages/shared/src/education.ts",
+        "packages/shared/src/schemas.ts"
       ],
-      "tests": [],
+      "tests": [
+        "packages/core/src/profile.test.ts",
+        "packages/matching/src/education-industry.test.ts",
+        "packages/shared/src/job-identity.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Education is stored as candidate-entered profile text and derived resume claims, but there is no education-eligibility scorer: the seven match dimensions have no education dimension, posting degree requirements are not extracted, and no eligibility reason is shown. Missing: requirement extraction, candidate-degree comparison rules, dimension/UI evidence and tests.",
+      "gap": "Education level-only dimension (deterministic-v3, weight 0.05): required/preferred/equivalent/not-required extraction with benefits exclusions, candidate snapshot carries level only (no raw/institution), neutral unknown, never a hard gate; legacy v2 breakdowns parse with weight 0. Missing: exact-head CI for Batch 4, extraction accuracy measurement on a labelled corpus, owner/native review.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1893,11 +1901,21 @@
       "stageTitle": "Advanced matching and eligibility",
       "title": "Industry/domain fit",
       "sourceStatus": "Partial",
-      "currentStatus": "not-started",
-      "evidence": ["packages/matching/src/dimensions.ts", "packages/matching/src/context.ts"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "apps/web/src/components/profile-editor.tsx",
+        "apps/web/src/lib/locale.ts",
+        "packages/matching/src/context.ts",
+        "packages/matching/src/dimensions.ts",
+        "packages/matching/src/education-industry.ts",
+        "packages/shared/src/schemas.ts"
+      ],
+      "tests": [
+        "packages/matching/src/education-industry.test.ts",
+        "packages/shared/src/job-identity.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "No industry/domain-fit dimension exists: candidate context carries no industry preference or domain experience, postings are not classified by industry, and no domain reason is scored or shown. Missing: taxonomy, candidate inputs, posting classification, scorer, UI and tests.",
+      "gap": "Industry preference dimension (weight 0.05): preferredIndustries enum max 12 with profile-editor checkboxes localized en/te/hi, strong-phrase posting classification with benefits exclusions, neutral unknown, never a hard gate. Missing: exact-head CI for Batch 4, classification accuracy measurement, native review of new strings.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2090,12 +2108,20 @@
       "currentStatus": "partial",
       "evidence": [
         "apps/web/src/components/job-search-view.tsx",
+        "apps/web/src/lib/api-schemas.ts",
         "apps/web/src/lib/search-pagination.ts",
-        "packages/core/src/commands.ts"
+        "apps/web/src/lib/search-results.ts",
+        "apps/workers/search/src/collect.ts",
+        "packages/core/src/commands.ts",
+        "packages/core/src/jobs.ts"
       ],
-      "tests": ["apps/web/src/lib/search-pagination.test.ts", "scripts/tests/check-ui.ts"],
+      "tests": [
+        "apps/web/src/lib/search-pagination.test.ts",
+        "apps/web/src/lib/search-results.test.ts",
+        "scripts/tests/check-ui.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Only a free-text result filter (title/company/location), source selection and profile-titles mode exist; pagination/filter unit tests reran locally on 2026-12-17 (all passing). Missing: structured advanced filters (location, remote, employment type, salary, date, match threshold, company) in API and UI.",
+      "gap": "Structured result filters (text/company/location/source/remote/employment/posted-within/min-match/currency-scoped stated salary/trust caution) with facets, clear-all, showing X of Y and unknown-field exclusion disclosure; isRemote/employmentType plumbed collect to card; localized en/te/hi. Missing: exact-head CI/browser evidence for Batch 4 and native review.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2106,13 +2132,18 @@
       "sourceStatus": "New/enhancement",
       "currentStatus": "partial",
       "evidence": [
-        "apps/web/src/components/job-search-view.tsx",
         "apps/api/src/app.ts",
+        "apps/web/src/components/job-search-view.tsx",
+        "apps/web/src/lib/search-results.ts",
         "apps/workers/search/src/collect.ts"
       ],
-      "tests": ["apps/workers/search/src/collect.test.ts", "scripts/tests/check-ui.ts"],
+      "tests": [
+        "apps/web/src/lib/search-results.test.ts",
+        "apps/workers/search/src/collect.test.ts",
+        "scripts/tests/check-ui.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Results are sorted by match score descending in collection, API and UI; collect tests reran locally on 2026-12-17 (all passing). Missing: user-selectable sorting (date, salary, company) and any trust-based sorting, which depends on job-trust evidence (Stage 6) that is not yet scored.",
+      "gap": "User-selectable sorting: match, newest, company, stated salary grouped by currency (labelled, no FX conversion), trust evidence first. Missing: exact-head CI/browser evidence for Batch 4 and native review.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2253,11 +2284,11 @@
       "stageTitle": "Real-time job search and discovery",
       "title": "Keyboard-first search",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["apps/web/src/components/job-search-view.tsx"],
-      "tests": ["scripts/tests/check-ui.ts"],
+      "currentStatus": "partial",
+      "evidence": ["apps/web/src/components/job-search-view.tsx", "apps/web/src/lib/locale.ts"],
+      "tests": ["apps/web/src/lib/search-results.test.ts", "scripts/tests/check-ui.ts"],
       "externalEvidence": [],
-      "gap": "Search is keyboard-operable through native form controls and pagination focus handling is browser-tested, but there is no keyboard-first search experience: no shortcuts, command palette, result keyboard navigation or shortcut help. Missing: shortcut design, implementation, discoverability and tests.",
+      "gap": "Keyboard-first search: / focuses filter, j/k move between jobs, n/p change page, ? toggles localized shortcut help; ignored while typing, with modifiers, or in a dialog. Missing: exact-head CI/browser and assistive-technology evidence for Batch 4.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2426,11 +2457,21 @@
       "stageTitle": "Saved jobs and application lifecycle",
       "title": "Follow-up reminders",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["packages/core/src/notifications.ts", "packages/core/src/market.ts"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "apps/web/src/components/dashboard-shell.tsx",
+        "apps/web/src/components/saved-leads.tsx",
+        "apps/web/src/lib/notification-link.ts",
+        "packages/core/src/leads.ts",
+        "packages/core/src/market.ts",
+        "packages/core/src/notifications.ts"
+      ],
+      "tests": [
+        "apps/api/src/interviews.integration.test.ts",
+        "apps/web/src/lib/notification-link.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "No application follow-up reminders exist: interview-round reminders and a stalled-pipeline API exist, but nothing schedules or sends a follow-up reminder for an application awaiting response. Missing: reminder rules/scheduling, notification delivery, preferences, UI and tests.",
+      "gap": "Follow-up reminders exist (saved 7 days, applied/interviewing 14 days, deduped per status period); Batch 4 closes gaps: notification deep link to Applications vs Saved by status, statusChangedAt exposed on leads, lead-editor no-status-change note with thresholds and candidate-action wording. Missing: exact-head CI for Batch 4, live email delivery proof, native review.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2456,11 +2497,17 @@
       "stageTitle": "Saved jobs and application lifecycle",
       "title": "Duplicate application warnings",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["packages/core/src/leads.ts", "packages/providers/src/normalize.ts"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "apps/api/src/app.ts",
+        "apps/web/src/components/saved-leads.tsx",
+        "packages/core/src/leads.ts",
+        "packages/providers/src/normalize.ts",
+        "packages/shared/src/job-identity.ts"
+      ],
+      "tests": ["packages/core/src/leads.test.ts", "packages/shared/src/job-identity.test.ts"],
       "externalEvidence": [],
-      "gap": "Saving the same fingerprint is idempotent and cross-source listings are deduplicated, but there is no duplicate-application warning: nothing warns before recording an application to a role already applied to under a different listing/company spelling. Missing: duplicate detection across leads, warning UI/API and tests.",
+      "gap": "Duplicate application warnings: canonicalizers moved to shared job-identity, core possibleDuplicateApplications (canonical title+company, compatible location, application statuses), GET /api/leads/:id/possible-duplicates, non-blocking localized UI warning. Exact canonical match only, no fuzzy scoring. Missing: exact-head CI/browser evidence for Batch 4 and native review.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2470,13 +2517,19 @@
       "title": "Application analytics",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/market.ts", "apps/api/src/app.ts"],
+      "evidence": [
+        "apps/api/src/app.ts",
+        "apps/web/src/app/(app)/applications/page.tsx",
+        "apps/web/src/components/application-analytics.tsx",
+        "packages/core/src/market.ts"
+      ],
       "tests": [
         "packages/core/src/market.integration.test.ts",
+        "packages/core/src/market.test.ts",
         "tests/integration/database.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Application analytics exist only as API data: pipeline counts by status, oldest/stalled counts and a stalled-leads list. Missing: no analytics UI/charts, conversion/response-rate or time-in-stage reporting, and integration suites were not rerun in this bundle.",
+      "gap": "Application analytics UI over pipeline/stalled plus GET /api/pipeline/analytics aggregate (funnel, recorded-response fraction, median days in status, coverage honesty, stalled thresholds); preview stubs return empty analytics. Missing: exact-head CI/browser evidence for Batch 4 and native review.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3616,7 +3669,7 @@
       ],
       "tests": ["packages/providers/src/normalize.test.ts", "packages/shared/src/format.test.ts"],
       "externalEvidence": [],
-      "gap": "Salary now carried through collected-job projection and rendered on job cards with source attribution. Missing: provider activation B-06 and exact-head CI.",
+      "gap": "Salary carried through collected-job projection and rendered on job cards with source attribution; exact-head CI #1157 green. Missing: provider activation B-06 and live salary observations.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3649,7 +3702,7 @@
         "packages/shared/src/compensation.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Base/bonus/equity components captured from Ashby, stored on salary, annualised breakdown rendered; unquantified/cross-currency totals refused. Missing: other providers, exact-head CI.",
+      "gap": "Base/bonus/equity components captured from Ashby, stored on salary, annualised breakdown rendered; unquantified/cross-currency totals refused; exact-head CI #1157 green. Missing: other providers and live observations.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3693,7 +3746,7 @@
         "packages/shared/src/compensation.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Salary freshness/confidence from last-observed date rendered (current/ageing/stale/unknown). Missing: exact-head CI and live data.",
+      "gap": "Salary freshness/confidence from last-observed date rendered (current/ageing/stale/unknown); exact-head CI #1157 green. Missing: live data.",
       "scopeDisposition": "in-scope"
     },
     {

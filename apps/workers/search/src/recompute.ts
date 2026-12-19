@@ -7,6 +7,7 @@ import {
   scoreJob,
 } from '@careerscope/matching';
 import { normalizeJob } from '@careerscope/providers';
+import { MATCH_WEIGHTS } from '@careerscope/shared';
 import { logger, type CollectedJob, type Database, type Handler } from '@careerscope/core';
 
 function scoreInput(data: CollectedJob, createdAt: Date) {
@@ -61,11 +62,19 @@ export function resumeRecomputeHandler(database: Database): Handler {
                   if (previous.excludedReason && !input.exact)
                     return { ...previous, resumeConsidered: candidate.resumeConsidered };
                   if (rescored.excludedReason) return rescored;
+                  // Preserved legacy dimensions keep their score/reason but
+                  // take current weights, so combine() stays on v3 weights.
                   const dimensions = {
                     ...rescored.dimensions,
-                    location: previous.dimensions.location,
-                    compensation: previous.dimensions.compensation,
-                    recency: previous.dimensions.recency,
+                    location: {
+                      ...previous.dimensions.location,
+                      weight: MATCH_WEIGHTS.location,
+                    },
+                    compensation: {
+                      ...previous.dimensions.compensation,
+                      weight: MATCH_WEIGHTS.compensation,
+                    },
+                    recency: { ...previous.dimensions.recency, weight: MATCH_WEIGHTS.recency },
                   };
                   const heuristicScore = combine(dimensions);
                   return {

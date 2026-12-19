@@ -124,18 +124,36 @@ describe('scoreJob — breakdown', () => {
     expect(matchBreakdownSchema.strict().parse(legacy).scoringVersion).toBeNull();
   });
 
-  it('returns all seven dimensions with their weights and reasons', () => {
+  it('returns all nine dimensions with their weights and reasons', () => {
     const breakdown = scoreJob(job({ descriptionText: NEAR_EXACT_JD }), candidate(), opts);
     const keys = Object.keys(breakdown.dimensions).sort();
     expect(keys).toEqual([
       'compensation',
+      'education',
       'experience',
+      'industry',
       'location',
       'recency',
       'seniority',
       'skills',
       'title',
     ]);
+    expect(breakdown.scoringVersion).toBe('deterministic-v3');
+    expect(
+      Object.fromEntries(
+        Object.entries(breakdown.dimensions).map(([key, value]) => [key, value.weight]),
+      ),
+    ).toEqual({
+      skills: 0.36,
+      title: 0.13,
+      seniority: 0.12,
+      experience: 0.09,
+      education: 0.05,
+      location: 0.09,
+      industry: 0.05,
+      compensation: 0.07,
+      recency: 0.04,
+    });
     for (const dimension of Object.values(breakdown.dimensions)) {
       expect(dimension.score).toBeGreaterThanOrEqual(0);
       expect(dimension.score).toBeLessThanOrEqual(1);
@@ -260,7 +278,7 @@ describe('scoreJob — excluded listings', () => {
     expect(breakdown.excludedReason).toMatch(/Backend/);
     expect(breakdown.matchedSkills).toEqual([]);
     // The drawer still renders — every dimension is present, just not scored.
-    expect(Object.keys(breakdown.dimensions)).toHaveLength(7);
+    expect(Object.keys(breakdown.dimensions)).toHaveLength(9);
   });
 
   // A hard gate must not swallow whether a resume was on file - an excluded

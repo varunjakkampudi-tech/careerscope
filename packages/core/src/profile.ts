@@ -7,6 +7,8 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
   candidateSchema,
+  educationLevelOf,
+  type EducationLevel,
   preferencesSchema,
   applicationSchema,
   type DerivedResume,
@@ -209,7 +211,10 @@ export const saveProfileSchema = z
 /** Validated profile content. */
 export type WritableProfile = z.infer<typeof writableProfileSchema>;
 export type MatchingProfile = {
-  candidate: Pick<WritableProfile['candidate'], 'location'>;
+  candidate: Pick<WritableProfile['candidate'], 'location'> & {
+    /** Highest education level only (7.04); raw entries/institution never snapshot. */
+    educationLevel: EducationLevel | null;
+  };
   preferences: WritableProfile['preferences'];
   application: Pick<
     WritableProfile['application'],
@@ -225,13 +230,19 @@ export type MatchingProfile = {
   derived: DerivedResume | null;
 };
 
-/** Copies only the fields scoring reads (location, preferences, three application fields) plus the derived resume data. */
+/** Copies only the fields scoring reads (location, education level only, preferences, three application fields) plus the derived resume data. */
 export function matchingProfile(
   profile: WritableProfile,
   derived: DerivedResume | null = null,
 ): MatchingProfile {
   return {
-    candidate: { location: profile.candidate.location },
+    candidate: {
+      location: profile.candidate.location,
+      educationLevel: educationLevelOf([
+        ...profile.candidate.education,
+        ...(derived?.education ?? []),
+      ]),
+    },
     preferences: profile.preferences,
     application: {
       expectedCtc: profile.application.expectedCtc,

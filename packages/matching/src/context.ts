@@ -4,6 +4,7 @@
  */
 
 import {
+  educationLevelOf,
   normalizeSkillList,
   parseCompensation,
   toAnnual,
@@ -50,6 +51,16 @@ export function buildCandidateContext(
     minSalary: preferences.minSalary,
     minSalaryCurrency: preferences.minSalaryCurrency,
     employmentTypes: preferences.employmentTypes,
+    // Level only: the snapshot may carry candidate.educationLevel; a stored
+    // full profile falls back to deriving the level from its education lines
+    // and the derived resume lines. Raw text/institution never crosses.
+    educationLevel:
+      candidate.educationLevel ??
+      educationLevelOf([
+        ...(((candidate as { education?: string[] }).education ?? []) as string[]),
+        ...(derived?.education ?? []),
+      ]),
+    preferredIndustries: preferences.preferredIndustries ?? [],
     excludeKeywords: preferences.excludeKeywords,
     excludeCompanies: preferences.excludeCompanies,
     resumeText,

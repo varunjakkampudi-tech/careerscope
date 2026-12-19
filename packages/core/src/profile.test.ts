@@ -212,7 +212,7 @@ test('saved accessibility preferences are owner profile data, validated and excl
   });
   assert.deepEqual(parsed.accessibility, { reducedMotion: true });
   assert.deepEqual(matchingProfile(parsed), {
-    candidate: { location: 'Hyderabad' },
+    candidate: { location: 'Hyderabad', educationLevel: null },
     preferences: parsed.preferences,
     application: {
       expectedCtc: '',
@@ -255,7 +255,7 @@ test('candidate segment is owner-declared, bounded to the approved options and n
   );
 });
 
-test('education, work experience, graduation year, and projects are bounded candidate claims and never matching inputs', () => {
+test('education enters matching as level only; other claims stay out of the snapshot', () => {
   const profile = writableProfileSchema.parse({
     ...syntheticProfile,
     candidate: {
@@ -271,9 +271,10 @@ test('education, work experience, graduation year, and projects are bounded cand
     'Frontend Engineer at Example Co (2022–2024): Built accessible products',
   ]);
   assert.equal(profile.candidate.graduationYear, 2024);
+  assert.ok(!JSON.stringify(matchingProfile(profile).candidate).includes('Computer Science'));
   assert.deepEqual(profile.candidate.projects, ['Accessible job search prototype']);
   assert.deepEqual(matchingProfile(profile), {
-    candidate: { location: 'Hyderabad' },
+    candidate: { location: 'Hyderabad', educationLevel: 'bachelor' },
     preferences: profile.preferences,
     application: {
       expectedCtc: '',
@@ -314,7 +315,10 @@ test('project summaries accept 20 bounded entries and stay out of the matching s
   });
 
   assert.deepEqual(profile.candidate.projects, projects);
-  assert.deepEqual(matchingProfile(profile).candidate, { location: 'Hyderabad' });
+  assert.deepEqual(matchingProfile(profile).candidate, {
+    location: 'Hyderabad',
+    educationLevel: null,
+  });
   assert.equal(
     writableProfileSchema.safeParse({
       ...syntheticProfile,
@@ -374,7 +378,10 @@ test('home location and work-mode preferences remain in the matching profile', (
     },
   });
 
-  assert.deepEqual(matchingProfile(profile).candidate, { location: 'Pune, India' });
+  assert.deepEqual(matchingProfile(profile).candidate, {
+    location: 'Pune, India',
+    educationLevel: null,
+  });
   assert.deepEqual(matchingProfile(profile).preferences.locations, ['Pune', 'Remote']);
   assert.equal(matchingProfile(profile).preferences.remoteOnly, true);
 });

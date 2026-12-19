@@ -14,6 +14,7 @@ import './zod-config';
 import { z } from 'zod';
 import {
   EMPLOYMENT_TYPES,
+  INDUSTRIES,
   LAUNCH_JOB_SOURCE_CANDIDATES,
   derivedResumeSchema,
   jobFeedbackReasonSchema,
@@ -222,6 +223,7 @@ const profileDataSchema = z.object({
     employmentTypes: z.array(z.enum(EMPLOYMENT_TYPES)).default(['fulltime']),
     excludeKeywords: z.array(z.string()).default([]),
     excludeCompanies: z.array(z.string()).default([]),
+    preferredIndustries: z.array(z.enum(INDUSTRIES)).max(12).default([]),
   }),
   application: z
     .object({
@@ -397,6 +399,8 @@ const collectedJobSchema = z.object({
   sourceLinks: z.array(z.object({ source: searchSourceSchema, url: z.string() })).optional(),
   applyUrl: z.string(),
   postedAt: z.string().nullable(),
+  isRemote: z.boolean().optional(),
+  employmentType: z.enum(EMPLOYMENT_TYPES).nullable().optional(),
   salary: salarySchema.optional(),
   companyWebsite: z.string().nullable().optional(),
   match: matchBreakdownSchema.nullable(),
@@ -532,6 +536,7 @@ const leadSchema = z.object({
   revision: z.number(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  statusChangedAt: z.string().optional(),
 });
 /** A saved lead as the API returns it (dates as ISO strings). */
 export type Lead = z.infer<typeof leadSchema>;
@@ -555,6 +560,77 @@ const leadHistorySchema = z.object({
 /** One revision of a lead. */
 export const parseLeadHistoryPage = parser(
   z.object({ items: z.array(leadHistorySchema), nextCursor: z.number().nullable() }),
+);
+
+/** Possible duplicate applications for a lead (9.12); warning data only. */
+export const parsePossibleDuplicates = parser(
+  z.object({
+    entries: z.array(
+      z.object({
+        id: z.string(),
+        title: z.string(),
+        company: z.string(),
+        location: z.string(),
+        status: leadStatusSchema,
+        statusChangedAt: z.string(),
+        reason: z.literal('same-canonical-title-company'),
+      }),
+    ),
+  }),
+);
+
+/** Pipeline counts by status (9.13). */
+export const parsePipeline = parser(
+  z.object({
+    stages: z.array(
+      z.object({
+        status: z.string(),
+        count: z.number(),
+        oldestDays: z.number(),
+        stalled: z.number(),
+      }),
+    ),
+    stalledActive: z.number(),
+  }),
+);
+
+/** Stalled leads list (9.10/9.13). */
+export const parseStalledLeads = parser(
+  z.object({
+    entries: z.array(
+      z.object({
+        id: z.string(),
+        fingerprint: z.string(),
+        status: z.string(),
+        hasNotes: z.boolean(),
+        statusChangedAt: z.string(),
+        daysSinceChange: z.number(),
+        title: z.string().nullable(),
+        company: z.string().nullable(),
+      }),
+    ),
+  }),
+);
+
+/** Application analytics aggregate (9.13); fractions are null when unknown. */
+export const parseApplicationAnalytics = parser(
+  z.object({
+    total: z.number(),
+    funnel: z.array(z.object({ status: z.string(), count: z.number() })),
+    response: z.object({
+      acknowledged: z.number(),
+      denominator: z.number(),
+      fraction: z.number().nullable(),
+    }),
+    medianDaysInCurrentStatus: z.number().nullable(),
+    coverage: z.object({
+      withStatusChangedAt: z.number(),
+      total: z.number(),
+      fraction: z.number().nullable(),
+    }),
+    stalled: z.number(),
+    thresholds: z.object({ savedDays: z.number(), appliedInterviewingDays: z.number() }),
+  }),
 );
 
 /** The part of a lead page the dashboard counts and activity feed read. */

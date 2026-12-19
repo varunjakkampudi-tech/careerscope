@@ -227,6 +227,20 @@ function previewResponse(path: string, method: string): unknown {
       return { reducedMotion: false };
     case '/leads':
       return { items: [], nextCursor: null };
+    case '/pipeline':
+      return { stages: [], stalledActive: 0 };
+    case '/pipeline/stalled':
+      return { entries: [] };
+    case '/pipeline/analytics':
+      return {
+        total: 0,
+        funnel: [],
+        response: { acknowledged: 0, denominator: 0, fraction: null },
+        medianDaysInCurrentStatus: null,
+        coverage: { withStatusChangedAt: 0, total: 0, fraction: null },
+        stalled: 0,
+        thresholds: { savedDays: 7, appliedInterviewingDays: 14 },
+      };
     case '/searches':
       return { items: [] };
     case '/job-sources':
@@ -277,6 +291,7 @@ function previewResponse(path: string, method: string): unknown {
         },
       };
     default:
+      if (route.endsWith('/possible-duplicates')) return { entries: [] };
       if (route.startsWith('/leads/')) return { items: [], nextCursor: null };
       if (route.startsWith('/interviews')) return { items: [] };
       throw new ApiError(503, 'Preview only: backend is not connected yet.');

@@ -3,6 +3,7 @@
 import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import SavedLeads from '@/components/saved-leads';
+import ApplicationAnalytics from '@/components/application-analytics';
 import { useSession } from '@/lib/session';
 import { setHasUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -16,14 +17,17 @@ function ApplicationsWorkspace() {
   const params = useSearchParams();
   const session = useSession();
   return (
-    <SavedLeads
-      scope="applications"
-      csrf={session.data?.csrf ?? ''}
-      // Deep-linkable, on the same terms as /saved (forensic audit F-2/F-8).
-      initialId={params.get('lead')}
-      onDirty={setHasUnsavedChanges}
-      onBack={() => router.push('/dashboard')}
-    />
+    <>
+      <ApplicationAnalytics />
+      <SavedLeads
+        scope="applications"
+        csrf={session.data?.csrf ?? ''}
+        // Deep-linkable, on the same terms as /saved (forensic audit F-2/F-8).
+        initialId={params.get('lead')}
+        onDirty={setHasUnsavedChanges}
+        onBack={() => router.push('/dashboard')}
+      />
+    </>
   );
 }
 

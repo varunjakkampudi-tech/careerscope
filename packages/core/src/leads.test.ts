@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { leadTagsSchema, updateLeadSchema } from './leads.js';
+import {
+  findPossibleDuplicateApplications,
+  leadTagsSchema,
+  updateLeadSchema,
+  type LeadRecord,
+} from './leads.js';
 import { collectedJobSchema } from './jobs.js';
 
 test('collected job schema keeps legacy missing match values normalized to null', () => {
@@ -43,4 +48,31 @@ test('lead update accepts tags only within the existing optimistic-revision cont
     updateLeadSchema.safeParse({ ...base, ownerId: 'not-client-controlled' }).success,
     false,
   );
+});
+
+test('possible duplicate applications match canonical title/company only (9.12)', () => {
+  const lead = (id: string, status: LeadRecord['status'], company: string, location: string) =>
+    ({
+      id,
+      status,
+      statusChangedAt: new Date('2026-12-01T00:00:00Z'),
+      data: {
+        title: 'Frontend Engineer (Remote)',
+        company,
+        location,
+        isRemote: false,
+      },
+    }) as LeadRecord;
+  const target = lead('target', 'saved', 'Acme Technologies Pvt Ltd', 'Bengaluru');
+  const duplicates = findPossibleDuplicateApplications(target, [
+    lead('applied', 'applied', 'Acme', 'Bangalore, KA'),
+    lead('saved-only', 'saved', 'Acme', 'Bangalore'),
+    lead('elsewhere', 'applied', 'Acme', 'Hyderabad'),
+    lead('other-company', 'applied', 'Globex', 'Bangalore'),
+  ]);
+  assert.deepEqual(
+    duplicates.map((entry) => entry.id),
+    ['applied'],
+  );
+  assert.equal(duplicates[0]?.reason, 'same-canonical-title-company');
 });

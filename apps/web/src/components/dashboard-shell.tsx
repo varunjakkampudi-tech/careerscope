@@ -29,6 +29,7 @@ import { parseNotificationList, type NotificationItem } from '@/lib/api-schemas'
 import { PROFILE_PHOTO_UPDATED_EVENT } from '@/lib/profile-photo';
 import { ownerKey, useOwner } from '@/lib/session';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
+import { notificationLeadHref } from '@/lib/notification-link';
 import styles from './dashboard-shell.module.css';
 
 function NotificationCenter() {
@@ -181,7 +182,7 @@ function NotificationCenter() {
                     <div>
                       {item.leadId && (
                         <Link
-                          href={`/saved?lead=${encodeURIComponent(item.leadId)}`}
+                          href={notificationLeadHref(item.leadId, item.payload.status)}
                           prefetch={false}
                         >
                           {t('openApplication')}

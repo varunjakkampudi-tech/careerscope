@@ -123,3 +123,49 @@ partial 170 → 175, not-started 66 → 61, gated 12. Stages 1–4 50/57.
   insights aggregation (15.12). No FX, no fabricated benchmarks.
 - Remaining honest gaps: exact-head CI, provider permitted-use B-06,
   moderator/false-positive loop (6.11/6.12), insights/skill-gap UI surfaces.
+
+## Batch 3 promotion audit (2026-12-19, CI #1157 green)
+
+Audited 6.03, 6.04, 6.07, 6.08, 6.09, 6.13, 15.01, 15.03, 15.04, 15.05,
+15.11, 15.12. **None promoted to verified**: each still lacks live
+authorized-provider observations, provider permitted-use evidence B-06,
+moderator/false-positive monitoring, native review, or an insights UI
+surface. Exact-head CI gap wording was removed only where CI #1157
+satisfies it. Counts unchanged by the audit.
+
+## Batch 4 (2026-12-19, Stage 7–9)
+
+Verified unchanged **80/328 (24.4%)** pending exact-head CI for this batch;
+partial 175 → 180, not-started 61 → 56, gated 12. Stages 1–4 50/57
+(87.7%). Deployment-readiness estimate **~46% → ~48%**.
+
+- Stage 7: education level-only dimension (7.04) and industry preference
+  dimension (7.06) under deterministic-v3 weights (skills .36, title .13,
+  seniority .12, experience .09, education .05, location .09, industry
+  .05, compensation .07, recency .04). Extraction covers
+  required/preferred/equivalent/not-required with benefits exclusions;
+  industry uses strong phrases with benefits exclusions; unknown is
+  neutral; neither dimension is a hard gate. Candidate snapshot carries
+  education level only. Legacy v2 breakdowns parse with the new dimensions
+  at weight 0. Matching page and match-evidence show nine signals.
+- Stage 8: pure `search-results.ts` filters (text/company/location/
+  source/remote/employment/posted-within/min-match/currency-scoped stated
+  salary/trust caution), sorts (match/newest/company/salary grouped by
+  currency with no-FX labelling/trust evidence first), facets and
+  unknown-excluded disclosure; isRemote/employmentType plumbed from
+  collection to the job card; native controls, clear-all, showing X of Y
+  with aria-live, en/te/hi copy; keyboard `/ f j k n p ?` behaviour
+  (`/` filter, `j`/`k` jobs, `n`/`p` pages, `?` help) ignoring typing,
+  modifiers and dialogs. (8.02, 8.03, 8.12)
+- Stage 9: follow-up reminder deep links by status, `statusChangedAt`
+  exposed, lead-editor no-status-change note (saved 7 days,
+  applied/interviewing 14 days, candidate-action wording) (9.10);
+  application analytics UI over pipeline/stalled plus
+  `GET /api/pipeline/analytics` aggregate with coverage honesty and
+  preview stubs (9.13); duplicate-application warnings via shared
+  job-identity canonicalizers, core finder,
+  `GET /api/leads/:id/possible-duplicates` and a non-blocking UI warning
+  (9.12, exact canonical match only).
+- Remaining honest gaps: exact-head CI/browser/axe for Batch 4, native
+  te/hi review of new strings, extraction/classification accuracy
+  measurement, live provider/email evidence.
