@@ -8,7 +8,7 @@
  */
 import './zod-config';
 import { assessJobTrust, type EmploymentType, type Salary } from '@careerscope/shared';
-import { normalizeSearchResultFilter } from './search-pagination.js';
+import { normalizeSearchResultFilter } from './search-pagination';
 
 export interface SearchResultJob {
   title: string;
