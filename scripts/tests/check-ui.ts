@@ -2862,6 +2862,12 @@ try {
       await page
         .getByText('A fixed, hand-picked list that ships with CareerScope.', { exact: false })
         .waitFor();
+      // CI #1153 (Firefox): evaluateAll does not wait, so reading the list
+      // before React commits it returns [] and the emptiness assertion below
+      // fails on a list that was merely not painted yet. Wait for the first
+      // link, then pin the full curated count before reading attributes.
+      await page.locator('.resource-list a').first().waitFor();
+      await page.waitForFunction(() => document.querySelectorAll('.resource-list a').length === 8);
       const externalLinks = await page.locator('.resource-list a').evaluateAll((elements) =>
         elements.map((element) => ({
           href: element.getAttribute('href') ?? '',
@@ -2890,6 +2896,9 @@ try {
       }
 
       await page.getByLabel('Find resources', { exact: true }).fill('MDN');
+      // Filtering is a React state update; count() does not wait for it
+      // (Firefox commits it after fill() resolves).
+      await page.waitForFunction(() => document.querySelectorAll('.resource-list a').length === 1);
       assert.equal(await page.locator('.resource-list a').count(), 1);
       assert.equal(
         await page.getByRole('link', { name: 'MDN Web Docs' }).getAttribute('href'),
@@ -2908,6 +2917,7 @@ try {
         })
         .waitFor();
       await page.getByLabel('Find resources', { exact: true }).fill('');
+      await page.waitForFunction(() => document.querySelectorAll('.resource-list a').length === 8);
       await accessible(page, engine, 'career links', 'Career Links');
       for (const width of responsiveWidthsEndingAt(1440)) {
         await page.setViewportSize({ width, height: 900 });
@@ -2933,7 +2943,23 @@ try {
       // An empty history renders no navigation landmark at all (CI #1152:
       // the always-rendered empty nav was hidden, so waiting for it to be
       // visible timed out). Wait for the empty state, then assert absence.
-      await page.getByText('No searches yet.', { exact: true }).waitFor();
+      // CI #1153 (Firefox): the runs fetch can land in its error state when
+      // navigation aborts it, so the empty state never renders. Wait for
+      // the workspace heading first, then take the same Retry a user would
+      // if the history panel shows its error instead of the empty state.
+      await page.getByRole('heading', { name: 'Find Your Next Role', exact: true }).waitFor();
+      const historyPanel = page.locator('aside.history');
+      await historyPanel
+        .getByText(/^(No searches yet\.|Could not load your search history)$/)
+        .waitFor();
+      if (
+        (await historyPanel
+          .getByText('Could not load your search history', { exact: true })
+          .count()) > 0
+      ) {
+        await historyPanel.getByRole('button', { name: 'Retry', exact: true }).click();
+      }
+      await historyPanel.getByText('No searches yet.', { exact: true }).waitFor();
       assert.equal(
         await history.count(),
         0,

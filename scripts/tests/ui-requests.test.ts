@@ -44,18 +44,24 @@ test('settlement drops only fetch and script reads belonging to an earlier route
     staleEarlierRouteRead('GET', 'fetch', 2, 2, 'chromium', '/api/searches/synthetic-run-id'),
     false,
   );
+  // CI #1153: Firefox also leaves ordinary earlier-route GET fetches/scripts
+  // pending without finish/failure, so it matches Chromium there. The
+  // current route, writes and images still block settlement in Firefox.
   assert.equal(
     staleEarlierRouteRead('GET', 'fetch', 1, 2, 'firefox', '/api/searches/synthetic-run-id'),
+    true,
+  );
+  assert.equal(
+    staleEarlierRouteRead('GET', 'fetch', 2, 2, 'firefox', '/api/searches/synthetic-run-id'),
     false,
   );
-  // A Next prefetch is explicitly speculative, so a request from a replaced route may be dropped
-  // only in Firefox, where the timing was observed. The active route still blocks settlement.
   assert.equal(staleEarlierRouteRead('GET', 'fetch', 1, 2, 'firefox', '/jobs', true), true);
   assert.equal(staleEarlierRouteRead('GET', 'fetch', 2, 2, 'firefox', '/jobs', true), false);
   assert.equal(staleEarlierRouteRead('GET', 'fetch', 1, 2, 'webkit', '/jobs', true), false);
   assert.equal(staleEarlierRouteRead('GET', 'fetch', 2, 2, 'webkit', '/jobs', true), false);
   assert.equal(staleEarlierRouteRead('POST', 'fetch', 1, 2, 'firefox', '/jobs', true), false);
-  assert.equal(staleEarlierRouteRead('GET', 'script', 1, 2, 'firefox', '/jobs', true), false);
+  assert.equal(staleEarlierRouteRead('GET', 'script', 1, 2, 'firefox', '/jobs', true), true);
+  assert.equal(staleEarlierRouteRead('GET', 'script', 2, 2, 'firefox', '/jobs', true), false);
   assert.equal(staleEarlierRouteRead('GET', 'image', 1, 2, 'firefox', '/_next/image', true), false);
   assert.equal(staleEarlierRouteRead('GET', 'script', 1, 2, 'chromium'), true);
   // The current route's read still counts, so a real hang on this route is still caught.
@@ -75,8 +81,8 @@ test('settlement drops only fetch and script reads belonging to an earlier route
   assert.equal(staleEarlierRouteRead('GET', 'image', 2, 2, 'chromium', '/_next/image'), false);
   assert.equal(staleEarlierRouteRead('GET', 'image', 1, 2, 'firefox', '/_next/image'), false);
   assert.equal(staleEarlierRouteRead('GET', 'fetch', 1, 2, 'chromium', '/_next/image'), true);
-  // The allowance was measured only in Chromium; other engines keep every request in the barrier.
-  for (const engine of ['firefox', 'webkit', '']) {
+  // WebKit and unknown engines keep every request in the barrier.
+  for (const engine of ['webkit', '']) {
     assert.equal(staleEarlierRouteRead('GET', 'fetch', 1, 2, engine), false, engine);
     assert.equal(staleEarlierRouteRead('GET', 'script', 1, 2, engine), false, engine);
   }

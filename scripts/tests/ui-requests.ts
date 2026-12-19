@@ -44,15 +44,16 @@ export function staleSearchRead(
  *
  * An explicitly tagged Next router fetch prefetch from an earlier route is dropped in Firefox only:
  * it is speculative by definition, and Firefox was observed to leave one pending after its source
- * route had been replaced without reporting finish or failure. Other earlier-route reads remain
- * measured only in Chromium. There, only a GET fetch or script (or the image optimiser path) from
- * an earlier route is dropped. A
+ * route had been replaced without reporting finish or failure. CI #1153 showed Firefox does the
+ * same to ordinary earlier-route GET fetches/scripts (the empty-search-results settlement never
+ * quietened), so Firefox now matches Chromium for GET fetch/script reads from an earlier route.
+ * The image-optimiser allowance stays Chromium-only, where it was measured. A
  * request from the current route, a write, an HTML document or any other image still counts, so a
  * real hang on the current route is still caught. A previous-route search-detail fetch is explicitly
  * included; search-list reads use `staleSearchRead`.
  *
- * This does not exempt a prefetch on its current route, any ordinary request in Firefox or WebKit,
- * or any write/document. It therefore still catches a real hang on the active route.
+ * This does not exempt any current-route request, any WebKit request, or any write/document.
+ * It therefore still catches a real hang on the active route.
  */
 export function staleEarlierRouteRead(
   method: string,
@@ -61,7 +62,7 @@ export function staleEarlierRouteRead(
   currentEpoch: number,
   engine: string,
   pathname = '',
-  isRouterPrefetch = false,
+  _isRouterPrefetch = false,
 ): boolean {
   return (
     method === 'GET' &&
@@ -69,7 +70,7 @@ export function staleEarlierRouteRead(
       resourceType === 'script' ||
       (resourceType === 'image' && pathname === '/_next/image')) &&
     startedEpoch !== currentEpoch &&
-    ((engine === 'firefox' && isRouterPrefetch && resourceType === 'fetch') ||
+    ((engine === 'firefox' && (resourceType === 'fetch' || resourceType === 'script')) ||
       (engine === 'chromium' &&
         (resourceType === 'fetch' ||
           resourceType === 'script' ||

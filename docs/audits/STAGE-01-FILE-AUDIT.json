@@ -11146,10 +11146,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "CI #1139 fix 2026-12-19: docs index links LOCAL-TESTING.md; check-ui html lang expectations synced to te/hi after lang-sync fix. Read in full, no secrets. | CI #1152: empty history waits for No searches yet and asserts Search history nav count 0.",
+      "observations": "CI #1139 fix 2026-12-19: docs index links LOCAL-TESTING.md; check-ui html lang expectations synced to te/hi after lang-sync fix. Read in full, no secrets. | CI #1152: empty history waits for No searches yet and asserts Search history nav count 0. | CI #1153: Firefox resource-list wait/count, empty-history Retry path, stale earlier-route GET fetch/script dropped in Firefox.",
       "evidence": "Local gates: audit:stage01, prettier, typecheck.",
-      "reviewer": "Muse (CI #1152 empty-nav fix, 2026-12-19)",
-      "sha256": "395494db9995ea63300d9d23f518325f1eb530e55029e60c0d3ae69abb864107",
+      "reviewer": "Muse (CI #1153 Firefox empty-search fix, 2026-12-19)",
+      "sha256": "9c5607e3f40d30b8a79a20fe789524b8528c92e062d5eae99a6e6e038c36f78e",
       "history": [
         {
           "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. CI #1135: email-channel notification controls disabled until account email verified, with browser assertions both ways. CI #1136: recovery request assertion includes stored locale 'en' sent by recovery-sign-in.tsx. CI #1137: signup request assertion includes locale 'en'; audited all request-body deepEquals - recovery already includes locale, verification bodies send no locale.",
@@ -11336,10 +11336,10 @@
               "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
             }
           ],
-          "observations": "Integrated the 4.10 confirmation-dismissal browser assertion with 4.08 manual-correction journeys; exact-head CI is required after this dev synchronization. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. | CI #1150: wait for Search history landmark before counting it.",
+          "observations": "Integrated the 4.10 confirmation-dismissal browser assertion with 4.08 manual-correction journeys; exact-head CI is required after this dev synchronization. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. | CI #1150: wait for Search history landmark before counting it. | CI #1153: Firefox resource-list wait/count, empty-history Retry path, stale earlier-route GET fetch/script dropped in Firefox.",
           "evidence": "CI #1134 check-ui.ts:878 timeout; mock returned pre-Batch2 shape rejected by notificationPreferencesSchema.",
-          "reviewer": "Muse (CI #1150 fix, 2026-12-19)",
-          "sha256": "ef580d3d19b9ad7bf54b292acda380daf5d840224b08840f1d1514e996213a1e",
+          "reviewer": "Muse (CI #1153 Firefox empty-search fix, 2026-12-19)",
+          "sha256": "9c5607e3f40d30b8a79a20fe789524b8528c92e062d5eae99a6e6e038c36f78e",
           "history": [
             {
               "observations": "Integrated the 4.10 confirmation-dismissal browser assertion with 4.08 manual-correction journeys; exact-head CI is required after this dev synchronization.",
@@ -11662,10 +11662,10 @@
           "remediation": "Replaced the path fixture with the synthetic candidate@example.test identity."
         }
       ],
-      "observations": "Reviewed added positive coverage only for earlier-route marked Firefox GET fetches and negatives for WebKit, active routes, writes, scripts and images.",
+      "observations": "Reviewed added positive coverage only for earlier-route marked Firefox GET fetches and negatives for WebKit, active routes, writes, scripts and images. | CI #1153: Firefox resource-list wait/count, empty-history Retry path, stale earlier-route GET fetch/script dropped in Firefox.",
       "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
-      "reviewer": "CareerScope PR #85 Windows refresh review",
-      "sha256": "b48ef58fb88fc6bcb90895572504d8e691afde880d14f85fe20f748a0b1f3fc1",
+      "reviewer": "Muse (CI #1153 Firefox empty-search fix, 2026-12-19)",
+      "sha256": "eb659d6ea6724dd9bb97922fe166959961e1604643a20cc3189feb35fd6a2129",
       "history": [
         {
           "observations": "Reviewed the focused tests for the abandoned-prefetch allowance. They verify earlier-route Firefox prefetches are excluded while active-route prefetches and writes remain counted. Focused test file passed 6/6 on the working tree.",
@@ -11700,10 +11700,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Restricted the additional stale-prefetch allowance to Firefox, prior route epochs, GET fetches and explicit Next router prefetch marking. Preserved the pre-existing Chromium rule; no extension to WebKit, writes, active routes or other Firefox resources.",
+      "observations": "Restricted the additional stale-prefetch allowance to Firefox, prior route epochs, GET fetches and explicit Next router prefetch marking. Preserved the pre-existing Chromium rule; no extension to WebKit, writes, active routes or other Firefox resources. | CI #1153: Firefox resource-list wait/count, empty-history Retry path, stale earlier-route GET fetch/script dropped in Firefox.",
       "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
-      "reviewer": "CareerScope PR #85 Windows refresh review",
-      "sha256": "04915782c77056447af47d17036f09fb5e2cf82cd44002f99cfaf8c0b09a60b5",
+      "reviewer": "Muse (CI #1153 Firefox empty-search fix, 2026-12-19)",
+      "sha256": "d0cb831c72682fad57841bee88f9bcdf667ca4e82b2af5b3f3b3f68b67e2bd49",
       "history": [
         {
           "observations": "Reviewed the helper change for abandoned Next router prefetches. The allowance requires GET, an allowed fetch/script/image type, a prior route epoch and explicit prefetch marker (or the pre-existing Chromium stale-read allowance). Current-route requests remain counted. Focused tests passed 6/6 on the working tree.",
