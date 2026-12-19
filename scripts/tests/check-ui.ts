@@ -3876,8 +3876,14 @@ try {
         `${engine}: invalid contact step did not focus its first missing field`,
       );
       await page.getByLabel('Full Name', { exact: true }).fill('Saved Synthetic Candidate');
-      await page.getByLabel('Email', { exact: true }).fill(accountEmail);
-      await page.getByLabel('Location', { exact: true }).fill('Hyderabad');
+      await page
+        .locator('form.profile-form')
+        .getByLabel('Email', { exact: true })
+        .fill(accountEmail);
+      await page
+        .locator('form.profile-form')
+        .getByLabel('Location', { exact: true })
+        .fill('Hyderabad');
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
       await page.getByText('Step 2 of 5: Your background', { exact: true }).waitFor();
       await page
@@ -5820,8 +5826,13 @@ try {
       await sidebarNav.getByRole('link', { name: 'Resume', exact: true }).click();
       await page.getByRole('heading', { name: 'Candidate Profile', exact: true }).waitFor();
       await page.getByLabel('Full Name', { exact: true }).fill('Example Candidate');
-      await page.getByLabel('Email', { exact: true }).fill('candidate@example.test');
-      const homeLocationField = page.getByLabel('Location', { exact: true });
+      await page
+        .locator('form.profile-form')
+        .getByLabel('Email', { exact: true })
+        .fill('candidate@example.test');
+      const homeLocationField = page
+        .locator('form.profile-form')
+        .getByLabel('Location', { exact: true });
       await homeLocationField.fill('Pune, India');
       const preferredLocationsField = page.getByRole('textbox', {
         name: 'Preferred Locations',
@@ -5836,12 +5847,14 @@ try {
       await page.getByLabel('Graduation Year', { exact: true }).fill('2024');
       await page.getByRole('checkbox', { name: 'Reduce non-essential motion' }).check();
       await page
+        .locator('form.profile-form')
         .getByRole('textbox', { name: 'Education', exact: true })
         .fill('B.Tech, Computer Science');
       await page
         .getByRole('textbox', { name: 'Work Experience', exact: true })
         .fill('Frontend Engineer at Example Co (2022–2024)');
       await page
+        .locator('form.profile-form')
         .getByRole('textbox', { name: 'Projects', exact: true })
         .fill('Accessible job search prototype');
       // Satisfy the profile form's existing required preference fields so the
@@ -5849,12 +5862,16 @@ try {
       const targetRolesField = page.getByRole('textbox', { name: 'Target Roles', exact: true });
       await targetRolesField.fill('React Engineer');
       await page.getByRole('textbox', { name: 'Skills', exact: true }).fill('React\nTypeScript');
-      const educationField = page.getByRole('textbox', { name: 'Education', exact: true });
+      const educationField = page
+        .locator('form.profile-form')
+        .getByRole('textbox', { name: 'Education', exact: true });
       const workHistoryField = page.getByRole('textbox', {
         name: 'Work Experience',
         exact: true,
       });
-      const projectsField = page.getByRole('textbox', { name: 'Projects', exact: true });
+      const projectsField = page
+        .locator('form.profile-form')
+        .getByRole('textbox', { name: 'Projects', exact: true });
       const profiles = new ProfileRepository(database);
       const profileBeforeInvalidInput = await profiles.get(ownerId);
       const currencyField = page.getByLabel('Currency code', { exact: true });
@@ -6170,11 +6187,17 @@ try {
       assert.equal(await new ProfilePhotoRepository(database).get(ownerId), null);
       assert.equal(await page.getByLabel('Graduation Year', { exact: true }).inputValue(), '2024');
       assert.equal(
-        await page.getByRole('textbox', { name: 'Education', exact: true }).inputValue(),
+        await page
+          .locator('form.profile-form')
+          .getByRole('textbox', { name: 'Education', exact: true })
+          .inputValue(),
         'B.Tech, Computer Science',
       );
       assert.equal(
-        await page.getByRole('textbox', { name: 'Projects', exact: true }).inputValue(),
+        await page
+          .locator('form.profile-form')
+          .getByRole('textbox', { name: 'Projects', exact: true })
+          .inputValue(),
         'Accessible job search prototype',
       );
       assert.equal(
