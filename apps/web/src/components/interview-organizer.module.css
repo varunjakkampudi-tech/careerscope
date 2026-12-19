@@ -232,8 +232,11 @@
 .primaryButton:disabled,
 .secondaryButton:disabled,
 .iconButton:disabled {
+  /* Explicit AA colours instead of opacity dimming (axe CI #1151). */
   cursor: not-allowed;
-  opacity: 0.6;
+  color: var(--dash-muted);
+  background: var(--dash-surface-subtle);
+  border-color: var(--dash-border);
 }
 
 @media (max-width: 680px) {

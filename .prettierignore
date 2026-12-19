@@ -43,3 +43,8 @@ migrations/meta/*.json
 # Owner-approved v12 requirements source, pinned by sourceSha256 in
 # docs/requirements/V12-REQUIREMENT-INVENTORY.json. Reformatting it would change the digest.
 docs/requirements/CareerScope-v12.md
+
+# Workflow files are edited through the GitHub web UI (the Muse GitHub App
+# has no workflows permission), so Prettier cannot be applied to them from
+# this repo tooling; excluding them keeps format:check honest (CI #1151).
+.github/workflows/

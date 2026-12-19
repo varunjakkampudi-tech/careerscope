@@ -1157,7 +1157,7 @@
 }
 
 .freshnessRefresh:disabled {
-  opacity: 0.6;
+  color: var(--dash-muted);
   cursor: default;
 }
 

@@ -262,7 +262,7 @@
       "observations": "Read the complete file. Excludes captured provider fixtures, generated build output, runtime data, generated assistant/run JSON, dependencies, browser outputs, generated proxy includes, migration snapshots, and the digest-pinned v12 source from formatting. No finding.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "7ce5a66be743c63e16caadbf2253a69db696d6c6e13ecc4e982e14f881b64bcc"
+      "sha256": "89c624979e472828594fab20b238014f33c3588cf3ba00d18c754a5f766c3dc7"
     },
     {
       "path": ".prettierrc.json",
@@ -1325,7 +1325,7 @@
       "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links.",
       "evidence": "Screenshots + report.json in goal files/responsive-mobile1; build pass; click audit 2026-12-19.",
       "reviewer": "Muse (Mobile 1 responsive batch)",
-      "sha256": "95a72d72bd803846ca603457d5dbf0767ba1b3175fb4c82efef4395280dbe224",
+      "sha256": "18b369423793a47d6a6fe6450a8a856ea4930e5ad44fc49ad00373c318489bcd",
       "history": [
         {
           "observations": "Reviewed responsive sizing and box sizing for resume role controls.",
@@ -1537,7 +1537,7 @@
       "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links.",
       "evidence": "Screenshots + report.json in goal files/responsive-mobile1; build pass; click audit 2026-12-19.",
       "reviewer": "Muse (Mobile 1 responsive batch)",
-      "sha256": "98d93bc314ec22da63beeb6890615a2cb056a19ba0edba13f42cd664d1023477",
+      "sha256": "28f286f8c31697ed51131e23cd355f07e85088302aaa296866903a0936ab5657",
       "history": [
         {
           "observations": "Re-reviewed the complete current avatar style delta: avatar overflow is clipped and the image fills the existing avatar box with object-fit cover; existing theme and layout tokens are retained. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
@@ -1619,7 +1619,7 @@
       "observations": "Read the complete interview organizer styles. Inputs, controls and focus rings are sized visibly; lists and contact forms adapt to narrow widths, long text wraps, and dark theme drops the light-theme shadow.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "09d90d28e26227248bd6130d82240b1bc2efd203b73bfa387b7102577e101c86"
+      "sha256": "a212d7e93ed4cae54534366df6261a5d35bea5768609e5d20820614343e03a21"
     },
     {
       "path": "apps/web/src/components/interview-organizer.tsx",
@@ -2492,7 +2492,7 @@
       "observations": "Button transition limited to border-color: animating background-color made the secondary button (surface/ink swap on theme toggle) pass through ~1:1 contrast mid-flight, the same root cause axe flagged on settings plain buttons (CI #1120); settled dark secondary button is 14.12:1.",
       "evidence": "Diff reviewed 2026-12-18; contrast ratios computed (mid-transition worst ~1.11:1, settled 14.12:1); local gates recorded in commit.",
       "reviewer": "Muse (CareerScope CI #1120 contrast fix)",
-      "sha256": "1d14c21821a489c08e6332b77c281ffae74a6568d75f8eda491663144c829bd5",
+      "sha256": "295c11eadf6e1eefba601bd0f15883adbc1151f9db9ebba60db35ffc8dc20455",
       "history": [
         {
           "observations": "Read the complete saved/application detail stylesheet. Grid layouts collapse through tablet/mobile breakpoints, controls use visible focus and 44px targets, reduced-motion disables transitions, and long user/provider text wraps. Light/dark status tokens are reused; no external assets or imports.",

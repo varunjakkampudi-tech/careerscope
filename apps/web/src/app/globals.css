@@ -163,6 +163,7 @@
 }
 .resource-list a,
 .resource-list button {
+  text-decoration: none;
   display: flex;
   width: 100%;
   justify-content: space-between;
@@ -403,8 +404,19 @@ button {
   cursor: pointer;
 }
 button:disabled {
-  cursor: wait;
-  opacity: 0.6;
+  /* No opacity dimming: it drops text below 4.5:1 and axe flags
+     color-contrast (CI #1151). Muted ink on the subtle surface stays
+     AA in both themes (--muted follows the dark shell tokens). */
+  cursor: not-allowed;
+  color: var(--muted);
+  background: var(--surface-subtle);
+}
+.primary:disabled {
+  /* White on this grey-navy is >7:1; still reads as inactive next to
+     the solid accent. */
+  color: var(--on-solid);
+  background: #41597a;
+  border-color: #41597a;
 }
 button {
   /* Border only: animating background-color/color makes plain buttons pass
@@ -437,6 +449,16 @@ a {
 }
 a:hover {
   text-decoration: underline;
+}
+/* Links inside running text (terms/privacy consent labels, account
+   notices) must not rely on colour alone to be identifiable
+   (axe link-in-text-block, CI #1151). */
+p a,
+label a,
+small a,
+li a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 h1,
 h2,
@@ -1008,7 +1030,7 @@ h3 {
   color: var(--accent);
 }
 .save-job-icon:disabled {
-  opacity: 0.6;
+  color: var(--muted);
   cursor: default;
 }
 .spin {

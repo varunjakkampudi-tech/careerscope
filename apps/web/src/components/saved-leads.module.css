@@ -176,8 +176,14 @@
   transition: border-color 120ms;
 }
 .btn:disabled {
-  opacity: 0.55;
+  /* Explicit AA colours instead of opacity dimming (axe CI #1151). */
+  color: var(--dash-muted);
+  background: var(--dash-surface-subtle);
   cursor: not-allowed;
+}
+.btnPrimary:disabled {
+  color: var(--dash-on-accent);
+  background: #41597a;
 }
 .btnPrimary {
   composes: btn;
