@@ -724,6 +724,12 @@ try {
           json: { configured: false, verifiedAt: null, cooldownEndsAt: null, available: false },
         }),
       );
+      await otpPage.route('**/api/account/privacy-requests', (route) =>
+        route.fulfill({ contentType: 'application/json', json: { items: [] } }),
+      );
+      await otpPage.route('**/api/moderation/reports', (route) =>
+        route.fulfill({ contentType: 'application/json', json: { items: [] } }),
+      );
       await otpPage.route('**/api/session/logout', (route) =>
         route.fulfill({ contentType: 'application/json', json: { authenticated: false } }),
       );
@@ -1039,6 +1045,12 @@ try {
           contentType: 'application/json',
           json: { configured: false, verifiedAt: null, cooldownEndsAt: null, available: false },
         }),
+      );
+      await signupPage.route('**/api/account/privacy-requests', (route) =>
+        route.fulfill({ contentType: 'application/json', json: { items: [] } }),
+      );
+      await signupPage.route('**/api/moderation/reports', (route) =>
+        route.fulfill({ contentType: 'application/json', json: { items: [] } }),
       );
       await signupPage.route('**/api/session/logout', (route) =>
         route.fulfill({ contentType: 'application/json', json: { authenticated: false } }),

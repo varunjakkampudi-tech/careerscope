@@ -12061,10 +12061,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "CI #1139 fix 2026-12-19: docs index links LOCAL-TESTING.md; check-ui html lang expectations synced to te/hi after lang-sync fix. Read in full, no secrets. | CI #1152: empty history waits for No searches yet and asserts Search history nav count 0. | CI #1153: Firefox resource-list wait/count, empty-history Retry path, stale earlier-route GET fetch/script dropped in Firefox. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. | CI #1162: Email/Location/Education/Projects locators scoped to form.profile-form (resume builder panel renders same labels).",
+      "observations": "CI #1170 fix 2026-12-19: OTP/signup browser fixtures stub GET /api/account/privacy-requests and /api/moderation/reports with {items:[]} for settings PrivacyPanel, replacing 404 fallback console errors.",
       "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "de17dde4637479c0e60d28ab678cfd718efabb36248c0528615a58e294c229e5",
+      "reviewer": "Muse (CI #1170 stub fix, 2026-12-19)",
+      "sha256": "a11ce3be7f3e5683ae1c409f63332ffebb9a7da73e54ae8635ecd3ef975fda94",
       "history": [
         {
           "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. CI #1135: email-channel notification controls disabled until account email verified, with browser assertions both ways. CI #1136: recovery request assertion includes stored locale 'en' sent by recovery-sign-in.tsx. CI #1137: signup request assertion includes locale 'en'; audited all request-body deepEquals - recovery already includes locale, verification bodies send no locale.",
@@ -12251,16 +12251,21 @@
               "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
             }
           ],
-          "observations": "Integrated the 4.10 confirmation-dismissal browser assertion with 4.08 manual-correction journeys; exact-head CI is required after this dev synchronization. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. | CI #1150: wait for Search history landmark before counting it. | CI #1153: Firefox resource-list wait/count, empty-history Retry path, stale earlier-route GET fetch/script dropped in Firefox.",
+          "observations": "CI #1170 fix 2026-12-19: OTP/signup browser fixtures stub GET /api/account/privacy-requests and /api/moderation/reports with {items:[]} for settings PrivacyPanel, replacing 404 fallback console errors.",
           "evidence": "CI #1134 check-ui.ts:878 timeout; mock returned pre-Batch2 shape rejected by notificationPreferencesSchema.",
-          "reviewer": "Muse (CI #1153 Firefox empty-search fix, 2026-12-19)",
-          "sha256": "9c5607e3f40d30b8a79a20fe789524b8528c92e062d5eae99a6e6e038c36f78e",
+          "reviewer": "Muse (CI #1170 stub fix, 2026-12-19)",
+          "sha256": "a11ce3be7f3e5683ae1c409f63332ffebb9a7da73e54ae8635ecd3ef975fda94",
           "history": [
             {
               "observations": "Integrated the 4.10 confirmation-dismissal browser assertion with 4.08 manual-correction journeys; exact-head CI is required after this dev synchronization.",
               "evidence": "Merged dev synchronization for the Stage 04 item 4.08 branch at origin/dev SHA 8d109aec7e25a9f106be07a36feca2f13da357b0; item 4.08 exact-head hosted CI and independent review remain pending. Item 4.10 closeout evidence from PRs #90 and #91 remains retained.",
               "reviewer": "Codex (Stage 04 item 4.08 dev synchronization audit)",
               "sha256": "217c44fab43d278d62f06b27229f43907f32ab06cffb806aba3a8eb383cca09c"
+            },
+            {
+              "observations": "Integrated the 4.10 confirmation-dismissal browser assertion with 4.08 manual-correction journeys; exact-head CI is required after this dev synchronization. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. | CI #1150: wait for Search history landmark before counting it. | CI #1153: Firefox resource-list wait/count, empty-history Retry path, stale earlier-route GET fetch/script dropped in Firefox.",
+              "reviewer": "Muse (CI #1153 Firefox empty-search fix, 2026-12-19)",
+              "sha256": "9c5607e3f40d30b8a79a20fe789524b8528c92e062d5eae99a6e6e038c36f78e"
             }
           ]
         },
@@ -12488,6 +12493,11 @@
           "evidence": "CI #1127 Services browser step locator.click timeout, element not stable then detached from DOM; Quality gates passed. Exact-head hosted CI required after this fix.",
           "reviewer": "Muse (Stage 1-4 CI #1127 flaky Retry fix review)",
           "sha256": "84345c8f203a20e67910c7ebce841eb5e2ec72a8e503ec8babe05c2960a33dfc"
+        },
+        {
+          "observations": "CI #1139 fix 2026-12-19: docs index links LOCAL-TESTING.md; check-ui html lang expectations synced to te/hi after lang-sync fix. Read in full, no secrets. | CI #1152: empty history waits for No searches yet and asserts Search history nav count 0. | CI #1153: Firefox resource-list wait/count, empty-history Retry path, stale earlier-route GET fetch/script dropped in Firefox. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. | CI #1162: Email/Location/Education/Projects locators scoped to form.profile-form (resume builder panel renders same labels).",
+          "reviewer": "Muse (Batch 4)",
+          "sha256": "de17dde4637479c0e60d28ab678cfd718efabb36248c0528615a58e294c229e5"
         }
       ]
     },
