@@ -493,6 +493,8 @@ public job corpus or inferred market predictions.
 | GET    | `/api/account/privacy-requests`              | None (own requests)                                                             |
 | GET    | `/api/admin/privacy-requests`                | Optional status filter, limit (admin+)                                          |
 | GET    | `/api/admin/me`                              | None (own role + permissions)                                                   |
+| GET    | `/api/admin/users`                           | Optional q search, limit (admin+)                                               |
+| GET    | `/api/admin/analytics`                       | Aggregate counts only (admin+)                                                  |
 | POST   | `/api/admin/users/:id/role`                  | Role (super admin only, audited)                                                |
 | POST   | `/api/account/privacy-requests/:id/withdraw` | None (own open request)                                                         |
 | GET    | `/api/account/privacy-export`                | None (after completed access request)                                           |

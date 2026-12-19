@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LoaderCircle, RefreshCw, UserRound } from 'lucide-react';
 import { apiJson, apiParsed, ApiError } from '../lib/api';
 import {
+  parseAnswerDraft,
   parsePreparationReport,
   parseSystemDesignExercises,
   parseSystemDesignReview,
@@ -130,6 +131,7 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
         )
       )}
       <SystemDesignPractice owner={owner} />
+      <AnswerDrafts />
     </section>
   );
 }
@@ -248,6 +250,102 @@ function SystemDesignPractice({ owner }: { owner: string | undefined }) {
               <li key={item.id}>
                 {item.label} — {item.hint}
               </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+const answerKinds = [
+  'why-this-role',
+  'relevant-experience',
+  'notice-period',
+  'salary-expectation',
+  'strengths',
+] as const;
+
+function AnswerDrafts() {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
+  const [kind, setKind] = useState<string>('why-this-role');
+  const [jobTitle, setJobTitle] = useState('');
+  const [company, setCompany] = useState('');
+  const [draft, setDraft] = useState('');
+  const create = useMutation({
+    mutationFn: async () =>
+      parseAnswerDraft(
+        await apiJson('/application-answers/draft', {
+          method: 'POST',
+          body: JSON.stringify({
+            kind,
+            jobTitle: jobTitle.trim() || undefined,
+            company: company.trim() || undefined,
+          }),
+        }),
+      ),
+    onSuccess: (data) => setDraft(data.draft),
+  });
+  return (
+    <section aria-labelledby="answer-drafts-heading">
+      <h2 id="answer-drafts-heading">{t('answerTitle')}</h2>
+      <p className="muted">{t('answerIntro')}</p>
+      <div>
+        <label htmlFor="answer-kind">{t('answerKind')}</label>
+        <select id="answer-kind" value={kind} onChange={(event) => setKind(event.target.value)}>
+          {answerKinds.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label htmlFor="answer-job-title">{t('answerJobTitle')}</label>
+        <input
+          id="answer-job-title"
+          value={jobTitle}
+          maxLength={160}
+          onChange={(event) => setJobTitle(event.target.value)}
+        />
+      </div>
+      <div>
+        <label htmlFor="answer-company">{t('answerCompany')}</label>
+        <input
+          id="answer-company"
+          value={company}
+          maxLength={160}
+          onChange={(event) => setCompany(event.target.value)}
+        />
+      </div>
+      <button type="button" disabled={create.isPending} onClick={() => create.mutate()}>
+        {t('answerDraft')}
+      </button>
+      {create.data && (
+        <>
+          <div>
+            <label htmlFor="answer-result">{t('answerResult')}</label>
+            <textarea
+              id="answer-result"
+              value={draft}
+              rows={6}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+          </div>
+          {create.data.missingFacts.length > 0 && (
+            <>
+              <h3>{t('answerMissing')}</h3>
+              <ul>
+                {create.data.missingFacts.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          <ul>
+            {create.data.limitations.map((item) => (
+              <li key={item}>{item}</li>
             ))}
           </ul>
         </>

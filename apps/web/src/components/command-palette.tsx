@@ -114,7 +114,7 @@ export default function CommandPalette() {
         </ul>
         {results.length === 0 && <p role="status">{t('paletteEmpty')}</p>}
         <p className={styles.hint}>
-          {t('shortcutsTitle')}: Ctrl/⌘ K · {t('paletteHint')}
+          {t('shortcutsTitle')}: {t('shortcutsCatalogue')} · {t('paletteHint')}
         </p>
       </div>
     </div>

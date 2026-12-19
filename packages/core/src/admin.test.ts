@@ -36,6 +36,8 @@ test('the permission matrix is a strict hierarchy with least privilege per role'
       'audit:read',
       'privacy:read',
       'privacy:decide',
+      'users:read',
+      'analytics:read',
     ],
     super_admin: [...permissions],
   };

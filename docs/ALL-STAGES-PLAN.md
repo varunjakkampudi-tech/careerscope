@@ -358,3 +358,27 @@ Deployment-readiness estimate **~60% → ~61%**.
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 13
   pending; no Batch 13 item promoted before it is green.
+
+## Batch 13 audit + Batch 14 (2026-12-19, CI #1183 green)
+
+Verified **113/328 (34.5%) → 115/328 (35.1%)**; partial 184 → 182, gated 12,
+not-started 19. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~61% → ~62%**.
+
+- Batch 13 promotion audit on exact-head CI #1183 green (84c51f1, Quality
+  1048/1048, Services/integration/browser PASS): promoted **11.09**
+  system-design exercises, **16.09** complaints and appeals. 10.13 stayed
+  partial until its UI existed.
+- Batch 14 application answers (10.13): dedicated preparation-page UI —
+  kind/title/company inputs, editable draft, missing-facts list and
+  limitations, en/te/hi chrome.
+- Batch 14 user management (16.04): `GET /api/admin/users` bounded
+  searchable list behind new `users:read` permission (admin+), /admin
+  section; role assignment already audited. Suspend/reset still missing.
+- Batch 14 platform analytics (16.12): `GET /api/admin/analytics`
+  aggregate counts only (users/leads/moderation/privacy by status) behind
+  `analytics:read`; no personal rows. Provider volumes wait B-06.
+- Batch 14 shortcuts (17.08): full catalogue in command palette en/te/hi.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 14
+  pending; no Batch 14 item promoted before it is green.

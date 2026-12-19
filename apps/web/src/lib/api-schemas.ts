@@ -714,6 +714,38 @@ export const parseInsights = parser(
 );
 export type Insights = ReturnType<typeof parseInsights>;
 
+export const parseAnswerDraft = parser(
+  z.object({
+    kind: z.string(),
+    method: z.string(),
+    draft: z.string(),
+    usedFacts: z.array(z.string()),
+    missingFacts: z.array(z.string()),
+    limitations: z.array(z.string()),
+  }),
+);
+export const parseAdminUsers = parser(
+  z.object({
+    items: z.array(
+      z.object({
+        id: z.string(),
+        email: z.string().nullable(),
+        role: z.string(),
+        createdAt: z.string(),
+        emailVerified: z.boolean(),
+        totpConfirmed: z.boolean(),
+      }),
+    ),
+  }),
+);
+export const parseAdminAnalytics = parser(
+  z.object({
+    usersByRole: z.record(z.string(), z.number()),
+    leadsByStatus: z.record(z.string(), z.number()),
+    moderationByStatus: z.record(z.string(), z.number()),
+    privacyByStatus: z.record(z.string(), z.number()),
+  }),
+);
 export const parseAdminMe = parser(
   z.object({
     role: z.enum(['candidate', 'moderator', 'admin', 'super_admin']),

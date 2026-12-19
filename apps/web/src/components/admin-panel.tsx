@@ -10,7 +10,9 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiJson, apiParsed } from '@/lib/api';
 import {
+  parseAdminAnalytics,
   parseAdminMe,
+  parseAdminUsers,
   parseAuditEntries,
   parseModerationCases,
   parseModerationQuality,
@@ -37,6 +39,7 @@ export default function AdminPanel() {
   const [patchPhone, setPatchPhone] = useState('');
   const [patchLocation, setPatchLocation] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+  const [userSearch, setUserSearch] = useState('');
 
   const me = useQuery({
     queryKey: ownerKey(owner, 'admin-me'),
@@ -68,6 +71,23 @@ export default function AdminPanel() {
     queryKey: ownerKey(owner, 'admin-audit'),
     enabled: !!owner && permissions.has('audit:read'),
     queryFn: ({ signal }) => apiParsed('/admin/audit', parseAuditEntries, { signal }),
+    retry: 1,
+  });
+  const users = useQuery({
+    queryKey: ownerKey(owner, 'admin-users', userSearch),
+    enabled: !!owner && permissions.has('users:read'),
+    queryFn: ({ signal }) =>
+      apiParsed(
+        `/admin/users${userSearch.trim() ? `?q=${encodeURIComponent(userSearch.trim())}` : ''}`,
+        parseAdminUsers,
+        { signal },
+      ),
+    retry: 1,
+  });
+  const analytics = useQuery({
+    queryKey: ownerKey(owner, 'admin-analytics'),
+    enabled: !!owner && permissions.has('analytics:read'),
+    queryFn: ({ signal }) => apiParsed('/admin/analytics', parseAdminAnalytics, { signal }),
     retry: 1,
   });
   const decide = useMutation({
@@ -381,6 +401,59 @@ export default function AdminPanel() {
           >
             {t('adminAssignRole')}
           </button>
+        </section>
+      )}
+
+      {permissions.has('users:read') && (
+        <section className={styles.card} aria-labelledby="admin-users">
+          <h2 id="admin-users">{t('adminUsers')}</h2>
+          <div className={styles.field}>
+            <label htmlFor="admin-user-search">{t('adminUserSearch')}</label>
+            <input
+              id="admin-user-search"
+              value={userSearch}
+              maxLength={160}
+              onChange={(event) => setUserSearch(event.target.value)}
+            />
+          </div>
+          {users.data?.items.length === 0 && <p className={styles.muted}>{t('adminEmpty')}</p>}
+          <ul className={styles.list}>
+            {(users.data?.items ?? []).map((item) => (
+              <li key={item.id} className={styles.row}>
+                <span>
+                  <strong>{item.email ?? item.id}</strong> · {roleLabel(item.role)}
+                </span>
+                <span className={styles.muted}>{date(item.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {permissions.has('analytics:read') && analytics.data && (
+        <section className={styles.card} aria-labelledby="admin-analytics">
+          <h2 id="admin-analytics">{t('adminAnalytics')}</h2>
+          <p className={styles.muted}>{t('adminAnalyticsNote')}</p>
+          <ul className={styles.list}>
+            {[
+              ...Object.entries(analytics.data.usersByRole).map(
+                ([key, count]) => [`users: ${key}`, count] as const,
+              ),
+              ...Object.entries(analytics.data.leadsByStatus).map(
+                ([key, count]) => [`leads: ${key}`, count] as const,
+              ),
+              ...Object.entries(analytics.data.moderationByStatus).map(
+                ([key, count]) => [`moderation: ${key}`, count] as const,
+              ),
+              ...Object.entries(analytics.data.privacyByStatus).map(
+                ([key, count]) => [`privacy: ${key}`, count] as const,
+              ),
+            ].map(([key, count]) => (
+              <li key={key} className={styles.row}>
+                <span>{key}</span>
+                <strong>{count}</strong>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {permissions.has('audit:read') && (

@@ -309,6 +309,10 @@ function previewResponse(path: string, method: string): unknown {
       };
     case '/preparation/system-design':
       return { exercises: [] };
+    case '/admin/users':
+      return { items: [] };
+    case '/admin/analytics':
+      return { usersByRole: {}, leadsByStatus: {}, moderationByStatus: {}, privacyByStatus: {} };
     case '/preparation':
       return {
         profileRevision: 0,

@@ -3413,6 +3413,49 @@ export async function createApp(
   // refused until the account has a confirmed authenticator, and nobody can
   // change their own role, so the last super admin cannot lock the platform out
   // through this route.
+
+  // User management (16.04) and platform analytics (16.12), admin+.
+  // Users list is bounded and searchable; analytics returns aggregate
+  // counts only — no emails, names or per-person rows leave this route.
+  app.get('/api/admin/users', async (request) => {
+    await requirePermission(request, 'users:read');
+    const query = z
+      .object({
+        q: z.string().trim().max(160).optional(),
+        limit: z.coerce.number().int().min(1).max(100).default(50),
+      })
+      .strict()
+      .parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-users-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const result = await database.pool.query(
+      `SELECT id, email, role, created_at AS "createdAt",
+              email_verified_at IS NOT NULL AS "emailVerified",
+              totp_confirmed_at IS NOT NULL AS "totpConfirmed"
+       FROM users
+       WHERE ($1::text IS NULL OR email ILIKE '%' || $1 || '%' OR id::text = $1)
+       ORDER BY created_at DESC, id DESC LIMIT $2`,
+      [query.q || null, query.limit],
+    );
+    return { items: result.rows };
+  });
+  app.get('/api/admin/analytics', async (request) => {
+    await requirePermission(request, 'analytics:read');
+    z.object({}).strict().parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-analytics-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const grouped = async (sql: string) => {
+      const r = await database.pool.query<{ key: string; count: number }>(sql);
+      return Object.fromEntries(r.rows.map((row) => [row.key, row.count]));
+    };
+    const [usersByRole, leadsByStatus, moderationByStatus, privacyByStatus] = await Promise.all([
+      grouped(`SELECT role AS key, count(*)::int AS count FROM users GROUP BY role`),
+      grouped(`SELECT status AS key, count(*)::int AS count FROM saved_leads GROUP BY status`),
+      grouped(`SELECT status AS key, count(*)::int AS count FROM moderation_cases GROUP BY status`),
+      grouped(`SELECT status AS key, count(*)::int AS count FROM privacy_requests GROUP BY status`),
+    ]);
+    return { usersByRole, leadsByStatus, moderationByStatus, privacyByStatus };
+  });
   app.get('/api/admin/me', async (request) => {
     const result = await database.pool.query<{ role: string }>(
       'SELECT role FROM users WHERE id = $1',

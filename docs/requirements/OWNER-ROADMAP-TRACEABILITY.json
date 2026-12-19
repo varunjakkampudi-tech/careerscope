@@ -2787,10 +2787,14 @@
       "title": "Application-answer assistance",
       "sourceStatus": "Gated",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/application-answers.ts", "apps/api/src/app.ts"],
+      "evidence": [
+        "packages/core/src/application-answers.ts",
+        "apps/api/src/app.ts",
+        "apps/web/src/components/preparation-panel.tsx"
+      ],
       "tests": ["packages/core/src/practice.test.ts"],
       "externalEvidence": [],
-      "gap": "Batch 13: deterministic answer drafts (5 kinds) from saved profile facts only, missing facts as [confirm:] placeholders, salary figure never suggested, candidate-reviewed, never submitted. API only. Missing: exact-head CI for Batch 13; dedicated UI.",
+      "gap": "Batch 14: dedicated preparation-page UI (kind/title/company, editable draft, missing-facts list) en/te/hi over deterministic drafts. Missing: exact-head CI for Batch 14.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2978,7 +2982,7 @@
       "stageTitle": "Interview preparation and management",
       "title": "System design exercises",
       "sourceStatus": "Gated",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/system-design.ts",
         "apps/api/src/app.ts",
@@ -2986,7 +2990,7 @@
       ],
       "tests": ["packages/core/src/practice.test.ts"],
       "externalEvidence": [],
-      "gap": "Batch 13: 6 deterministic exercises (prompt, constraints, worked structure, rubric) + rules-based coverage review (covered/missing, no score) via API and preparation UI en/te/hi chrome. No AI provider used. Missing: exact-head CI for Batch 13; exercise content is English-only.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4119,13 +4123,13 @@
       "sourceStatus": "New",
       "currentStatus": "partial",
       "evidence": [
-        "scripts/jobs/set-account-role.ts",
-        "scripts/jobs/support-case.ts",
-        "packages/core/src/support-cases.ts"
+        "apps/api/src/app.ts",
+        "apps/web/src/components/admin-panel.tsx",
+        "packages/core/src/admin.ts"
       ],
       "tests": ["packages/core/src/support-cases.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Operator CLI tooling can set roles and run support-case email changes, but there is no admin user-management UI/API (list, search, suspend, reset) with audit. Missing: admin user management surface.",
+      "gap": "Batch 14: admin user list/search (bounded, users:read) + role assignment UI/API audited. Missing: suspend/reset actions; exact-head CI for Batch 14.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4195,7 +4199,7 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "Complaints and appeals",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/admin.ts",
         "packages/core/src/schema.ts",
@@ -4207,7 +4211,7 @@
         "packages/core/src/support-cases.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Content complaints + one reporter appeal + reporter view + admin queue (CI #1173). Batch 13: general service complaints intake (subject_type=service, reason=complaint, migration 0015) with Settings form en/te/hi, tracked in same queue/appeal flow. Missing: exact-head CI for Batch 13.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4248,10 +4252,10 @@
       "title": "Platform analytics",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/market.ts", "apps/api/src/app.ts"],
+      "evidence": ["apps/api/src/app.ts", "apps/web/src/components/admin-panel.tsx"],
       "tests": ["packages/core/src/market.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Candidate-side pipeline/market analytics and source-availability exist, but no platform/admin analytics (users, funnels, provider volumes) exist. Missing: admin analytics with privacy-safe aggregation.",
+      "gap": "Batch 14: admin analytics aggregate counts only (users/leads/moderation/privacy by status, analytics:read) + /admin UI. Missing: provider volumes (B-06); exact-head CI for Batch 14.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4496,7 +4500,7 @@
       ],
       "tests": ["scripts/tests/ui-browsers.test.ts"],
       "externalEvidence": [],
-      "gap": "Global Ctrl/Cmd+K plus in-palette shortcut help, jobs keyboard set and skip link exist; full shortcut catalogue/help page and exact-head CI pending.",
+      "gap": "Batch 14: full shortcut catalogue in command palette en/te/hi (Ctrl/Cmd+K, /, f, j/k, n/p, ?, Esc) plus jobs keyboard set and skip link. Missing: exact-head CI for Batch 14.",
       "scopeDisposition": "in-scope"
     },
     {

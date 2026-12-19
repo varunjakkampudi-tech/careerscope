@@ -11,9 +11,15 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-19 (develop, Batch 13 system-design + answer drafts + general complaints; Batch 12 promoted on CI #1181)
+## Status at 2026-12-19 (develop, Batch 14 answer UI + admin users/analytics + shortcut catalogue; Batch 13 promoted on CI #1183)
 
-- Verified: **113/328 (34.5%)** · Partial: 184 · Gated: 12 · Not started: 19
+- Verified: **115/328 (35.1%)** · Partial: 182 · Gated: 12 · Not started: 19
+- Batch 14: application-answer UI (10.13 — editable draft, missing-facts
+  list, en/te/hi), admin user list/search (16.04, users:read), platform
+  analytics aggregate counts only (16.12, analytics:read), full shortcut
+  catalogue (17.08). Batch 13 promoted on exact-head CI #1183 green
+  (84c51f1): **11.09, 16.09**. Legal/deployment paused by owner;
+  registration closed. Deployment-readiness estimate ~61% → ~62%.
 - Batch 13: system-design exercises (11.09 — 6 deterministic exercises,
   rules-based coverage review, no score), application-answer drafts
   (10.13 — saved-profile facts only, [confirm:] placeholders, salary never

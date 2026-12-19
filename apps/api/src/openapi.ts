@@ -1756,6 +1756,41 @@ function contracts(options: {
       object({ items: array(moderationCase) }),
       { failures: [429] },
     ),
+    'GET /api/admin/users': operation(
+      'Bounded searchable user list (admin and above)',
+      object({
+        items: array(
+          object({
+            id: uuid,
+            email: nullable(text()),
+            role: text({ enum: ['candidate', 'moderator', 'admin', 'super_admin'] }),
+            createdAt: timestamp,
+            emailVerified: bool,
+            totpConfirmed: bool,
+          }),
+        ),
+      }),
+      {
+        querystring: object(
+          {
+            q: text({ maxLength: 160 }),
+            limit: integer({ minimum: 1, maximum: 100, default: 50 }),
+          },
+          [],
+        ),
+        failures: [400, 403, 429],
+      },
+    ),
+    'GET /api/admin/analytics': operation(
+      'Platform aggregate counts only (admin and above)',
+      object({
+        usersByRole: { type: 'object', additionalProperties: integer({ minimum: 0 }) },
+        leadsByStatus: { type: 'object', additionalProperties: integer({ minimum: 0 }) },
+        moderationByStatus: { type: 'object', additionalProperties: integer({ minimum: 0 }) },
+        privacyByStatus: { type: 'object', additionalProperties: integer({ minimum: 0 }) },
+      }),
+      { failures: [403, 429], description: 'Aggregate counts only; no personal rows.' },
+    ),
     'GET /api/admin/me': operation(
       'Your account role and effective permissions',
       object({
