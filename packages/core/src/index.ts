@@ -42,5 +42,6 @@ export * from './recruiter.js';
 export * from './referrals.js';
 export * from './saved-searches.js';
 export * from './offers.js';
+export * from './negotiation.js';
 export * from './system-design.js';
 export * from './application-answers.js';

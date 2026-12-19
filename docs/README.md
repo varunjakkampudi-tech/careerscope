@@ -28,6 +28,7 @@ This is the single index of CareerScope documentation. Every document under
 - [BOUNDARIES](architecture/BOUNDARIES.md), [OUTBOX](architecture/OUTBOX.md), [REDIS-WORKERS-REVIEW](architecture/REDIS-WORKERS-REVIEW.md), and [API-OPENAPI-REVIEW](architecture/API-OPENAPI-REVIEW.md) - allowed workspace dependencies, outbox and queue guarantees, and Stage 01 API contract verification
 - [DOMAIN-EVENTS](architecture/DOMAIN-EVENTS.md) - event and message contracts, producers, consumers and delivery guarantees
 - [DESIGN-SYSTEM](architecture/DESIGN-SYSTEM.md) - design tokens and shared web components
+- [PGVECTOR-EVALUATION](architecture/PGVECTOR-EVALUATION.md) - pgvector evaluation and deferred-adoption decision (7.13)
 
 ## Security and privacy
 

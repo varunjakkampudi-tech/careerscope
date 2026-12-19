@@ -1569,6 +1569,26 @@ function contracts(options: {
         failures: [400, 401, 403, 404, 422, 429],
       },
     ),
+    'GET /api/offers/:id/negotiation': operation(
+      'Deterministic negotiation guidance from the candidate’s own captured offer; no AI call and no market data',
+      object({
+        offer,
+        guidance: object({
+          currency: text(),
+          totalCtc: number(),
+          fixedCtc: number(),
+          variableSharePercent: number(),
+          hikePercent: nullable(number()),
+          gapToTarget: nullable(number()),
+          gapToCompeting: nullable(number()),
+          observations: array(text()),
+          levers: array(text()),
+          talkingPoints: array(text()),
+          cautions: array(text()),
+        }),
+      }),
+      { failures: [400, 401, 403, 404, 422, 429] },
+    ),
     'GET /api/job-sources': operation(
       'List launch discovery sources and whether each has a current approved permission profile',
       object({

@@ -411,3 +411,35 @@ Deployment-readiness estimate **~62% → ~63%**.
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 15
   pending; 16.04 not promoted before it is green.
+
+## Batch 15 audit + Batch 16 (2026-12-20, CI #1186 green)
+
+Verified **118/328 (36.0%) → 119/328 (36.3%)**; partial 179 → 181, gated 12,
+not-started 19 → 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~63% → ~64%**.
+
+- Batch 15 promotion audit on exact-head CI #1186 green (d7d3a27, Quality
+  1048/1048, Services/integration/browser PASS): promoted **16.04** user
+  management (list/search, suspend/reinstate, credential reset, audited).
+- Batch 16 negotiation guidance (15.10): deterministic rules over the
+  candidate's own captured offer in `packages/core/src/negotiation.ts`
+  (variable/base share observations, hike vs entered current CTC, gap to
+  entered target or competing own offer, levers, talking points, cautions),
+  `GET /api/offers/:id/negotiation` (cross-currency competing offer refused 422) and offers-panel UI en/te/hi. No AI call, no market data, no
+  invented ask figure.
+- Batch 16 pgvector evaluation (7.13): decision record in
+  `docs/architecture/PGVECTOR-EVALUATION.md` — adoption deferred; no
+  large-corpus retrieval problem at 100 jobs/run, embedding provider/cost/
+  permitted-use gates unresolved, explainability would regress. Triggers
+  and a pre-adoption benchmark are recorded; item stays partial.
+- Batch 16 incremental results (8.07): `collect()` reports each finished
+  source's scored jobs via `onSourceComplete`; `searchHandler` persists them
+  fence-checked through `Database.appendPartialCollection` (upsert by run +
+  fingerprint, sighting only on first insert, per-source outcomes merged,
+  `SearchSourceCompleted` event). The polling Jobs UI already renders stored
+  jobs while a run is running; settlement upserts the final deduplicated set
+  over the partial rows. A lost fence aborts collection for queue retry.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 16
+  pending; 15.10/8.07 not promoted before it is green, 7.13 stays partial
+  until a trigger plus benchmark exist.

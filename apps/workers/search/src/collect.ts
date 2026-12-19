@@ -85,11 +85,15 @@ export async function collect(
     providerFactories[source](),
   ),
   http = new HttpClient({ timeoutMs: 20_000, retries: 1, maxBytes: 2_000_000 }),
-  options: { profile?: MatchingProfile | null; now?: number } = {},
+  options: {
+    profile?: MatchingProfile | null;
+    now?: number;
+    /** Incremental results (8.07): called with each source's scored jobs as it finishes. */
+    onSourceComplete?: (jobs: CollectedJob[], outcome: SourceOutcome) => Promise<void>;
+  } = {},
 ) {
   // Overall limit for the run; each source below also gets its own slice so one slow source cannot use all of it.
   const combined = AbortSignal.any([signal, AbortSignal.timeout(60_000)]);
-  const jobs: CollectedJob[] = [];
   const normalizedJobs: ReturnType<typeof normalizeJob>[] = [];
   const now = options.now ?? Date.now();
   const profile = options.profile;
@@ -118,6 +122,64 @@ export async function collect(
   )
     throw new Error('Providers must match selected sources');
   // Each provider must match a requested source exactly (checked above), so outcomes line up with the request.
+  const buildJobs = (input: ReturnType<typeof normalizeJob>[]): CollectedJob[] => {
+    const inputOrder = new Map<string, number>();
+    const linkKey = (source: SourceId, url: string) => JSON.stringify([source, url]);
+    for (const [index, job] of input.entries()) {
+      const key = linkKey(job.source, job.sourceUrl);
+      if (!inputOrder.has(key)) inputOrder.set(key, index);
+    }
+    const sourceLinks = new Map<
+      ReturnType<typeof normalizeListing>,
+      { source: SourceId; url: string }[]
+    >();
+    const deduped = dedupeJobs(input, (job, members) => {
+      const links = new Map<string, { source: SourceId; url: string }>();
+      for (const member of members) {
+        links.set(linkKey(member.source, member.sourceUrl), {
+          source: member.source,
+          url: member.sourceUrl,
+        });
+      }
+      sourceLinks.set(
+        job,
+        [...links.entries()]
+          .sort(([a], [b]) => (inputOrder.get(a) ?? 0) - (inputOrder.get(b) ?? 0))
+          .map(([, link]) => link),
+      );
+    });
+    return deduped
+      .map((normalized) => {
+        const match = candidate ? scoreJob(normalized, candidate, { now, windowDays: 30 }) : null;
+        return collectedJobSchema.parse({
+          fingerprint: normalized.fingerprint,
+          sourceJobId: normalized.sourceJobId,
+          title: normalized.title,
+          company: normalized.company.name,
+          location: normalized.location,
+          description: normalized.descriptionText,
+          source: normalized.source,
+          sourceUrl: normalized.sourceUrl,
+          sourceLinks: sourceLinks.get(normalized) ?? [],
+          applyUrl: normalized.applyUrl,
+          postedAt: normalized.postedAt,
+          isRemote: normalized.isRemote,
+          employmentType: normalized.employmentType,
+          salary: normalized.salary,
+          companyWebsite: normalized.company.website?.startsWith('https://')
+            ? normalized.company.website
+            : null,
+          match,
+          matchingInput: normalized,
+        });
+      })
+      .sort(
+        (left, right) =>
+          (right.match?.score ?? 0) - (left.match?.score ?? 0) ||
+          left.fingerprint.localeCompare(right.fingerprint),
+      )
+      .slice(0, 100);
+  };
   const outcomes: SourceOutcome[] = [];
   for (const provider of selected) {
     combined.throwIfAborted();
@@ -211,70 +273,17 @@ export async function collect(
         errorCode,
       }),
     );
-  }
-  // Attribute only links from the resolved group, not the original fingerprint:
-  // contradictory roles can be split while one retains that fingerprint.
-  const inputOrder = new Map<string, number>();
-  const linkKey = (source: SourceId, url: string) => JSON.stringify([source, url]);
-  for (const [index, job] of normalizedJobs.entries()) {
-    const key = linkKey(job.source, job.sourceUrl);
-    if (!inputOrder.has(key)) inputOrder.set(key, index);
-  }
-  const sourceLinks = new Map<
-    ReturnType<typeof normalizeListing>,
-    { source: SourceId; url: string }[]
-  >();
-  const deduped = dedupeJobs(normalizedJobs, (job, members) => {
-    const links = new Map<string, { source: SourceId; url: string }>();
-    for (const member of members) {
-      links.set(linkKey(member.source, member.sourceUrl), {
-        source: member.source,
-        url: member.sourceUrl,
-      });
+    if (options.onSourceComplete) {
+      const outcome = outcomes[outcomes.length - 1]!;
+      await options.onSourceComplete(
+        buildJobs(normalizedJobs.filter((job) => job.source === provider.id)),
+        outcome,
+      );
+      combined.throwIfAborted();
     }
-    sourceLinks.set(
-      job,
-      [...links.entries()]
-        .sort(([a], [b]) => (inputOrder.get(a) ?? 0) - (inputOrder.get(b) ?? 0))
-        .map(([, link]) => link),
-    );
-  });
-  for (const normalized of deduped) {
-    const match = candidate ? scoreJob(normalized, candidate, { now, windowDays: 30 }) : null;
-    // Hard-eligibility results are advice, not discovery filters: keep the
-    // posting visible with its zero score and exact explanation.
-    jobs.push(
-      collectedJobSchema.parse({
-        fingerprint: normalized.fingerprint,
-        sourceJobId: normalized.sourceJobId,
-        title: normalized.title,
-        company: normalized.company.name,
-        location: normalized.location,
-        description: normalized.descriptionText,
-        source: normalized.source,
-        sourceUrl: normalized.sourceUrl,
-        sourceLinks: sourceLinks.get(normalized) ?? [],
-        applyUrl: normalized.applyUrl,
-        postedAt: normalized.postedAt,
-        isRemote: normalized.isRemote,
-        employmentType: normalized.employmentType,
-        salary: normalized.salary,
-        companyWebsite: normalized.company.website?.startsWith('https://')
-          ? normalized.company.website
-          : null,
-        match,
-        matchingInput: normalized,
-      }),
-    );
   }
   combined.throwIfAborted();
-  const results = jobs
-    .sort(
-      (left, right) =>
-        (right.match?.score ?? 0) - (left.match?.score ?? 0) ||
-        left.fingerprint.localeCompare(right.fingerprint),
-    )
-    .slice(0, 100);
+  const results = buildJobs(normalizedJobs);
   return {
     jobs: results,
     outcomes: sourceOutcomesSchema.parse(outcomes),
@@ -332,6 +341,13 @@ export function searchHandler(
     const result = await collect(permittedRequest, signal, permittedProviders, undefined, {
       profile: search.matchingProfile,
       now: search.createdAt.getTime(),
+      // Incremental results (8.07): each finished source's jobs are persisted
+      // under the fence so polling clients see them before settlement. A lost
+      // fence aborts collection so the queue retries under the new owner.
+      onSourceComplete: async (jobs, outcome) => {
+        if (!(await database.appendPartialCollection(command, fence, jobs, outcome)))
+          throw new Error('Search lease lost during incremental persistence');
+      },
     });
     const deniedOutcome = (source: SourceId): SourceOutcome =>
       sourceOutcomeSchema.parse({

@@ -11,9 +11,18 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 15 user suspend/reset; Batch 14 promoted on CI #1184)
+## Status at 2026-12-20 (develop, Batch 16 negotiation/pgvector/incremental; Batch 15 promoted on CI #1186)
 
-- Verified: **118/328 (36.0%)** · Partial: 179 · Gated: 12 · Not started: 19
+- Verified: **119/328 (36.3%)** · Partial: 181 · Gated: 12 · Not started: 16
+- Batch 16: deterministic negotiation guidance (15.10 — own-offer
+  arithmetic only, no AI/market data/invented ask; API + offers-panel UI
+  en/te/hi), pgvector evaluation record (7.13 — adoption deferred with
+  triggers + benchmark required), incremental per-source search results
+  (8.07 — fence-checked partial persistence while running, polling UI
+  renders stored jobs, settlement upserts final deduplicated set). Batch 15
+  promoted on exact-head CI #1186 green (d7d3a27): **16.04**. Legal/
+  deployment paused by owner; registration closed.
+  Deployment-readiness estimate ~63% → ~64%.
 - Batch 15: account suspend/reinstate + credential reset (16.04 —
   `users:manage`, migration 0016 `suspended_at`; suspension revokes live
   sessions and blocks sign-in/session/refresh; reset clears password +

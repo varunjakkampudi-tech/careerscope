@@ -182,7 +182,24 @@ test('multi-source collection retains validated partial results and preserves ca
     ...request,
     sources: ['remoteok', 'himalayas'] as ['remoteok', 'himalayas'],
   };
-  const { jobs: result, status } = await collect(multiRequest, signal, [remote, himalayas]);
+  const incremental: Array<{ source: string; jobs: number }> = [];
+  const { jobs: result, status } = await collect(
+    multiRequest,
+    signal,
+    [remote, himalayas],
+    undefined,
+    {
+      onSourceComplete: async (jobs, outcome) => {
+        incremental.push({ source: outcome.source, jobs: jobs.length });
+        assert.ok(jobs.every((job) => job.source === outcome.source));
+      },
+    },
+  );
+  // Incremental results (8.07): each source reports as it finishes, before settlement.
+  assert.deepEqual(incremental, [
+    { source: 'remoteok', jobs: 1 },
+    { source: 'himalayas', jobs: 2 },
+  ]);
   assert.equal(status, 'completed');
   assert.equal(result.length, 2);
   assert.equal(result.find((job) => job.company === 'Example')?.source, 'himalayas');
@@ -1187,6 +1204,7 @@ test('search worker collects currently permitted sources and records only denied
   const providerCalls = { greenhouse: 0, lever: 0 };
   let startCalls = 0;
   let settled: { jobs: unknown[]; outcomes: unknown[] } | undefined;
+  const partials: Array<{ source: string; jobs: number }> = [];
   const database = {
     async getSearch() {
       return {
@@ -1207,6 +1225,15 @@ test('search worker collects currently permitted sources and records only denied
       outcomes: unknown[],
     ) {
       settled = { jobs, outcomes };
+      return true;
+    },
+    async appendPartialCollection(
+      _command: unknown,
+      _fence: number,
+      jobs: unknown[],
+      outcome: { source: string },
+    ) {
+      partials.push({ source: outcome.source, jobs: jobs.length });
       return true;
     },
     async recentSourceStatuses() {
@@ -1247,6 +1274,7 @@ test('search worker collects currently permitted sources and records only denied
   );
   assert.equal(startCalls, 1);
   assert.deepEqual(providerCalls, { greenhouse: 1, lever: 0 });
+  assert.deepEqual(partials, [{ source: 'greenhouse', jobs: 0 }]);
   assert.deepEqual(settled, {
     jobs: [],
     outcomes: [

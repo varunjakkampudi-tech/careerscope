@@ -8,7 +8,13 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PREVIEW_MODE, apiJson, apiParsed } from '@/lib/api';
-import { parseOffer, parseOfferComparison, parseOffers, type Offer } from '@/lib/api-schemas';
+import {
+  parseNegotiationGuidance,
+  parseOffer,
+  parseOfferComparison,
+  parseOffers,
+  type Offer,
+} from '@/lib/api-schemas';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
 import { ErrorState, LoadingState } from './ui-states';
@@ -33,6 +39,7 @@ export default function OffersPanel() {
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState('');
+  const [guidanceFor, setGuidanceFor] = useState<string | null>(null);
 
   const list = useQuery({
     queryKey: ownerKey(owner, 'offers'),
@@ -80,6 +87,14 @@ export default function OffersPanel() {
       apiParsed(`/offers/compare?a=${selected[0]}&b=${selected[1]}`, parseOfferComparison, {
         signal,
       }),
+    retry: false,
+  });
+
+  const guidance = useQuery({
+    queryKey: ownerKey(owner, `offer-negotiation-${guidanceFor ?? 'none'}`),
+    enabled: !!owner && !!guidanceFor,
+    queryFn: ({ signal }) =>
+      apiParsed(`/offers/${guidanceFor}/negotiation`, parseNegotiationGuidance, { signal }),
     retry: false,
   });
 
@@ -133,6 +148,15 @@ export default function OffersPanel() {
                   </label>
                   <button
                     type="button"
+                    aria-expanded={guidanceFor === offer.id}
+                    onClick={() =>
+                      setGuidanceFor((current) => (current === offer.id ? null : offer.id))
+                    }
+                  >
+                    {t('offerNegotiation')}
+                  </button>
+                  <button
+                    type="button"
                     disabled={PREVIEW_MODE || remove.isPending}
                     onClick={() => remove.mutate(offer)}
                   >
@@ -156,6 +180,24 @@ export default function OffersPanel() {
           {t('offerMonthlyInHand')}{' '}
           {money(comparison.data.comparison.monthlyInHandDelta, comparison.data.a.currency)}
         </p>
+      )}
+      {guidanceFor && guidance.data && (
+        <div aria-live="polite">
+          <h3>{t('offerNegotiation')}</h3>
+          <p className={cardStyles.muted}>{t('offerNegotiationIntro')}</p>
+          <ul className={cardStyles.list}>
+            {[
+              ...guidance.data.guidance.observations,
+              ...guidance.data.guidance.levers,
+              ...guidance.data.guidance.talkingPoints,
+              ...guidance.data.guidance.cautions,
+            ].map((line) => (
+              <li key={line} className={cardStyles.row} lang="en">
+                {line}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <form
         className={styles.form}

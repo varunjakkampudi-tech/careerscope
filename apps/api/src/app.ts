@@ -103,6 +103,7 @@ import {
   getSystemDesignExercise,
   reviewSystemDesignAnswer,
   compareStoredOffers,
+  negotiationGuidance,
   offerCreateSchema,
   offerPatchSchema,
   offerWithBreakdown,
@@ -3083,6 +3084,44 @@ export async function createApp(
       if (error instanceof RangeError) throw new HttpError(422, error.message);
       throw error;
     }
+  });
+
+  // Stage 15.10: deterministic negotiation guidance from the candidate's own
+  // captured offer. No AI call and no market data; an ask appears only when
+  // the candidate supplied their own target.
+  app.get('/api/offers/:id/negotiation', async (request) => {
+    await readBudget(request, 'offers-negotiation', 120);
+    const { id } = identifier.parse(request.params);
+    const query = z
+      .object({
+        currentTotalCtc: z.coerce.number().positive().max(1_000_000_000).optional(),
+        targetTotalCtc: z.coerce.number().positive().max(1_000_000_000).optional(),
+        competingOfferId: z.string().uuid().optional(),
+      })
+      .strict()
+      .parse(request.query);
+    const offer = await readOffer(request.ownerId!, id);
+    if (!offer) throw new HttpError(404, 'Offer not found');
+    let competingTotalCtc: number | undefined;
+    if (query.competingOfferId) {
+      const competing = await readOffer(request.ownerId!, query.competingOfferId);
+      if (!competing) throw new HttpError(404, 'Offer not found');
+      if (competing.currency !== offer.currency)
+        throw new HttpError(
+          422,
+          'Cannot use a competing offer in a different currency without an exchange rate',
+        );
+      competingTotalCtc = offerWithBreakdown(competing).breakdown.totalCtc;
+    }
+    const withBreakdown = offerWithBreakdown(offer);
+    return {
+      offer: withBreakdown,
+      guidance: negotiationGuidance(offer.components, withBreakdown.breakdown, {
+        currentTotalCtc: query.currentTotalCtc,
+        targetTotalCtc: query.targetTotalCtc,
+        competingTotalCtc,
+      }),
+    };
   });
 
   // Stage 16: RBAC, moderation, audit log and privacy (DSAR) requests. Authorisation is

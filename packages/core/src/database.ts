@@ -16,6 +16,7 @@ import * as tables from './schema.js';
 import {
   collectedJobsSchema,
   collectionStatus,
+  sourceOutcomeSchema,
   sourceOutcomesSchema,
   type CollectedJob,
   type SourceOutcome,
@@ -677,6 +678,124 @@ export class Database {
   }
 
   /**
+   * Inserts collected jobs for a run, refreshing the stored payload when the
+   * same fingerprint arrives again (incremental per-source results first, the
+   * final deduplicated set at settlement). A sighting is recorded only on the
+   * first insert, in the same transaction as the job itself.
+   */
+  private async insertCollectedJobs(
+    client: {
+      query: (
+        text: string,
+        params?: unknown[],
+      ) => Promise<{ rows: never[]; rowCount: number | null }>;
+    },
+    command: Command,
+    jobs: CollectedJobInput[],
+  ) {
+    for (const job of jobs) {
+      const inserted = (await client.query(
+        `INSERT INTO search_jobs (id, run_id, owner_id, fingerprint, data)
+        VALUES ($1, $2, $3, $4, $5::jsonb)
+        ON CONFLICT (run_id, fingerprint) DO UPDATE SET data = EXCLUDED.data
+        RETURNING (xmax = 0) AS inserted`,
+        [randomUUID(), command.aggregateId, command.ownerId, job.fingerprint, JSON.stringify(job)],
+      )) as { rows: Array<{ inserted: boolean }> };
+      if (!inserted.rows[0]?.inserted) continue;
+      await client.query(
+        `INSERT INTO job_sightings
+           (owner_id, fingerprint, title, company, first_posted_at, last_posted_at, last_run_id)
+         VALUES ($1, $2, $3, $4, $5, $5, $6)
+         ON CONFLICT (owner_id, fingerprint) DO UPDATE SET
+           last_seen_at = GREATEST(job_sightings.last_seen_at, EXCLUDED.last_seen_at),
+           sightings = job_sightings.sightings + 1,
+           title = EXCLUDED.title,
+           company = EXCLUDED.company,
+           last_posted_at = GREATEST(EXCLUDED.last_posted_at, job_sightings.last_posted_at),
+           repost_count = job_sightings.repost_count + CASE
+             WHEN EXCLUDED.last_posted_at IS NOT NULL
+              AND job_sightings.last_posted_at IS NOT NULL
+              AND EXCLUDED.last_posted_at > job_sightings.last_posted_at
+             THEN 1 ELSE 0 END,
+           last_run_id = EXCLUDED.last_run_id`,
+        [
+          command.ownerId,
+          job.fingerprint,
+          job.title,
+          job.company,
+          job.postedAt,
+          command.aggregateId,
+        ],
+      );
+    }
+  }
+
+  /**
+   * Incremental results (8.07): persists one finished source's jobs while the
+   * run is still running, so polling clients see them before settlement.
+   * Fence-checked like settlement; returns false, changing nothing, if the
+   * lease or fence was lost or the run is no longer running. The final
+   * settlement upserts the deduplicated set over these rows.
+   */
+  async appendPartialCollection(
+    command: Command,
+    fence: number,
+    jobs: CollectedJobInput[],
+    outcome: SourceOutcome,
+  ): Promise<boolean> {
+    const validated = collectedJobsSchema.parse(jobs);
+    const parsedOutcome = sourceOutcomeSchema.parse(outcome);
+    if (command.type !== 'search.collect') throw new Conflict('Unsupported partial type');
+    if (validated.some((job) => job.source !== parsedOutcome.source))
+      throw new Conflict('Partial jobs do not match source outcome');
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const owned = await client.query(
+        `SELECT id FROM command_executions WHERE id = $1 AND fence = $2 AND status = 'running'
+         AND lease_until > now() AND EXISTS (SELECT 1 FROM outbox_events WHERE id = $1 AND command = $3::jsonb)
+         FOR UPDATE`,
+        [command.id, fence, JSON.stringify(command)],
+      );
+      if (!owned.rowCount) {
+        await rollback(client);
+        return false;
+      }
+      const run = await client.query<{ sourceOutcomes: SourceOutcome[] | null }>(
+        `SELECT source_outcomes AS "sourceOutcomes" FROM search_runs
+         WHERE id = $1 AND owner_id = $2 AND status = 'running' FOR UPDATE`,
+        [command.aggregateId, command.ownerId],
+      );
+      if (!run.rowCount) {
+        await rollback(client);
+        return false;
+      }
+      await this.insertCollectedJobs(client, command, validated);
+      const outcomes = [
+        ...(run.rows[0]!.sourceOutcomes ?? []).filter(
+          (existing) => existing.source !== parsedOutcome.source,
+        ),
+        parsedOutcome,
+      ];
+      await client.query(
+        `UPDATE search_runs SET source_outcomes = $3::jsonb WHERE id = $1 AND owner_id = $2`,
+        [command.aggregateId, command.ownerId, JSON.stringify(outcomes)],
+      );
+      await client.query(
+        `INSERT INTO run_events (id, run_id, owner_id, type) VALUES ($1, $2, $3, 'SearchSourceCompleted')`,
+        [randomUUID(), command.aggregateId, command.ownerId],
+      );
+      await client.query('COMMIT');
+      return true;
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
    * Single completion path. One transaction checks the fence and live lease and that the stored
    * command is identical, updates the run, inserts jobs (idempotent per run and fingerprint),
    * upserts sightings and writes the run event. Returns false, changing nothing, if ownership was lost.
@@ -757,51 +876,7 @@ export class Database {
         ],
       );
       if (!updated.rowCount) throw new Conflict('Search is not eligible for completion');
-      for (const job of validated) {
-        const inserted = await client.query(
-          `INSERT INTO search_jobs (id, run_id, owner_id, fingerprint, data)
-          VALUES ($1, $2, $3, $4, $5::jsonb) ON CONFLICT (run_id, fingerprint) DO NOTHING`,
-          [
-            randomUUID(),
-            command.aggregateId,
-            command.ownerId,
-            job.fingerprint,
-            JSON.stringify(job),
-          ],
-        );
-        // In the same transaction as the job itself: a sighting that could be
-        // committed without its posting would be evidence of something that
-        // never happened.
-        // Conflicts must not count as sightings or overwrite posting metadata.
-        if (inserted.rowCount !== 1) continue;
-        await client.query(
-          `INSERT INTO job_sightings
-             (owner_id, fingerprint, title, company, first_posted_at, last_posted_at, last_run_id)
-           VALUES ($1, $2, $3, $4, $5, $5, $6)
-           ON CONFLICT (owner_id, fingerprint) DO UPDATE SET
-             last_seen_at = GREATEST(job_sightings.last_seen_at, EXCLUDED.last_seen_at),
-             sightings = job_sightings.sightings + 1,
-             title = EXCLUDED.title,
-             company = EXCLUDED.company,
-             last_posted_at = GREATEST(EXCLUDED.last_posted_at, job_sightings.last_posted_at),
-             -- A posting that comes back claiming a newer date is the same role
-             -- refreshed, not a new one. That is the signal worth counting.
-             repost_count = job_sightings.repost_count + CASE
-               WHEN EXCLUDED.last_posted_at IS NOT NULL
-                AND job_sightings.last_posted_at IS NOT NULL
-                AND EXCLUDED.last_posted_at > job_sightings.last_posted_at
-               THEN 1 ELSE 0 END,
-             last_run_id = EXCLUDED.last_run_id`,
-          [
-            command.ownerId,
-            job.fingerprint,
-            job.title,
-            job.company,
-            job.postedAt,
-            command.aggregateId,
-          ],
-        );
-      }
+      await this.insertCollectedJobs(client, command, validated);
       // A completed search can become the newest score source for an existing saved lead even
       // when no resume parse triggered a recomputation. Refresh that public match projection in
       // the same transaction, but only when this run wins the deterministic latest-run ordering.

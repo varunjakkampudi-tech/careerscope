@@ -853,6 +853,23 @@ const offerSchema = z.object({
 export type Offer = z.infer<typeof offerSchema>;
 export const parseOffers = parser(z.object({ items: z.array(offerSchema) }));
 export const parseOffer = parser(offerSchema);
+export const parseNegotiationGuidance = parser(
+  z.object({
+    guidance: z.object({
+      currency: z.string(),
+      totalCtc: z.number(),
+      fixedCtc: z.number(),
+      variableSharePercent: z.number(),
+      hikePercent: z.number().nullable(),
+      gapToTarget: z.number().nullable(),
+      gapToCompeting: z.number().nullable(),
+      observations: z.array(z.string()),
+      levers: z.array(z.string()),
+      talkingPoints: z.array(z.string()),
+      cautions: z.array(z.string()),
+    }),
+  }),
+);
 export const parseOfferComparison = parser(
   z.object({
     a: offerSchema,

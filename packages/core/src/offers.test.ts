@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compareStoredOffers, offerCreateSchema, offerWithBreakdown } from './offers.js';
 import { buildInterviewCalendar, type InterviewRound } from './interviews.js';
+import { negotiationGuidance } from './negotiation.js';
 
 const stored = (label: string, currency: string, baseSalary: number) => ({
   id: '00000000-0000-4000-8000-000000000001',
@@ -71,4 +72,31 @@ test('interview calendar export is deterministic and excludes contacts and notes
   assert.match(ics, /STATUS:CANCELLED/);
   assert.match(ics, /SEQUENCE:3/);
   assert.doesNotMatch(ics, /private@example\.com|private note|Private Person/);
+});
+
+test('negotiation guidance is deterministic arithmetic on entered numbers only', () => {
+  const offer = offerWithBreakdown({
+    id: '00000000-0000-4000-8000-000000000009',
+    label: 'Offer',
+    currency: 'INR',
+    components: { baseSalary: 800_000, variablePay: 400_000, joiningBonus: 100_000 },
+    createdAt: new Date('2026-12-19T00:00:00Z'),
+    updatedAt: new Date('2026-12-19T00:00:00Z'),
+  });
+  const guidance = negotiationGuidance(offer.components, offer.breakdown, {
+    currentTotalCtc: 1_000_000,
+    targetTotalCtc: 1_500_000,
+    competingTotalCtc: 1_400_000,
+  });
+  assert.equal(guidance.totalCtc, offer.breakdown.totalCtc);
+  assert.ok(guidance.variableSharePercent >= 20);
+  assert.equal(guidance.gapToTarget, 1_500_000 - offer.breakdown.totalCtc);
+  assert.equal(guidance.gapToCompeting, 1_400_000 - offer.breakdown.totalCtc);
+  assert.ok(guidance.hikePercent !== null && guidance.hikePercent > 0);
+  assert.ok(guidance.observations.some((line) => line.includes('variable pay')));
+  assert.ok(guidance.cautions.some((line) => line.includes('not market data')));
+  const bare = negotiationGuidance(offer.components, offer.breakdown);
+  assert.equal(bare.hikePercent, null);
+  assert.equal(bare.gapToTarget, null);
+  assert.equal(bare.gapToCompeting, null);
 });
