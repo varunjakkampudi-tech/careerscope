@@ -11042,10 +11042,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Asserts legacy private scoring input and internal fields do not enter public lead data.",
-      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
-      "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "58ebc2ad333c71e871ff1a54fb11cbfbdaf2517084618f5e00f6806c8137da62"
+      "observations": "CI 1159 fix: isRemote now retained for remote filter (8.02); matchingInput/hasFullDescription still excluded.",
+      "evidence": "Exact diff reviewed; stale assertion updated to intentional Stage 7-9 behavior. Hosted CI exact-head required.",
+      "reviewer": "Muse (CI 1159 fix review, 2026-12-19)",
+      "sha256": "bc66f1106d668611b23928eda76211ecdfcf2705cc65a6828d9db2a197babd9e",
+      "history": [
+        {
+          "observations": "Asserts legacy private scoring input and internal fields do not enter public lead data.",
+          "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
+          "reviewer": "ChatGPT (independent #87 successor review)",
+          "sha256": "58ebc2ad333c71e871ff1a54fb11cbfbdaf2517084618f5e00f6806c8137da62"
+        }
+      ]
     },
     {
       "path": "scripts/jobs/check-lead-liveness.ts",
@@ -11987,10 +11995,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: tests/integration/database.integration.test.ts",
-      "evidence": "Exact bytes refreshed after set-based settlement semantic review and disposable PostgreSQL concurrency, rollback, latest-run, and absent-job tests.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "e3d70871a2b4205c3ef5a86661ee11250529f5acb012a7f722c93c5a08c31542",
+      "observations": "CI 1159 fix: matching snapshot candidate keys location+educationLevel (7.04), level null without education entries.",
+      "evidence": "Exact diff reviewed; stale assertion updated to intentional Stage 7-9 behavior. Hosted CI exact-head required.",
+      "reviewer": "Muse (CI 1159 fix review, 2026-12-19)",
+      "sha256": "cfcc45cb96bbe8d892c52ce7ee0b97de1324cc345b9faee6f763e75d6e9198ae",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",
@@ -12013,6 +12021,12 @@
           ],
           "reviewer": "Dot (CareerScope source outcome history self-review)",
           "sha256": "6da690c268e46c76195d0061b97600938e9a1c9956b557301a9756158d797f9c"
+        },
+        {
+          "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: tests/integration/database.integration.test.ts",
+          "evidence": "Exact bytes refreshed after set-based settlement semantic review and disposable PostgreSQL concurrency, rollback, latest-run, and absent-job tests.",
+          "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+          "sha256": "e3d70871a2b4205c3ef5a86661ee11250529f5acb012a7f722c93c5a08c31542"
         }
       ]
     },

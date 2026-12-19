@@ -272,7 +272,9 @@ test('LeadRepository: due-for-check ordering, status exclusion, and recording a 
     const leadC = (await leads.save(ownerId, { jobId: jobC }))!;
 
     assert.equal('matchingInput' in leadA.data, false);
-    assert.equal('isRemote' in leadA.data, false);
+    // isRemote is retained on collected jobs for the remote filter (8.02);
+    // matchingInput and hasFullDescription stay private/internal.
+    assert.equal(leadA.data.isRemote, true);
     assert.equal('hasFullDescription' in leadA.data, false);
 
     // Fresh leads start 'unknown' with no check timestamp, and every
