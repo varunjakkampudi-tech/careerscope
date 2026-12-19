@@ -693,7 +693,14 @@ export class Database {
     command: Command,
     jobs: CollectedJobInput[],
   ) {
+    // Within one batch the first occurrence of a fingerprint wins: a duplicate
+    // row in the same collection must not overwrite the stored payload or
+    // posting metadata. A later call (settlement over partial rows) still
+    // refreshes via the upsert below.
+    const seen = new Set<string>();
     for (const job of jobs) {
+      if (seen.has(job.fingerprint)) continue;
+      seen.add(job.fingerprint);
       const inserted = (await client.query(
         `INSERT INTO search_jobs (id, run_id, owner_id, fingerprint, data)
         VALUES ($1, $2, $3, $4, $5::jsonb)

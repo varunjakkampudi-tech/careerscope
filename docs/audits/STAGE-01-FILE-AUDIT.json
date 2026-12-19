@@ -5907,10 +5907,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Documents command triggers, identifier-only inputs and publisher routing.",
+      "observations": "Documents command triggers, identifier-only inputs and publisher routing. CI #1187 fix (2026-12-20): first duplicate fingerprint in a batch wins; SearchSourceCompleted documented.",
       "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
       "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "bfb6ec1968249bbe821ad7ce2eaf207f04cc854a9e1fcb94d770bc5ec1057da3"
+      "sha256": "c73d4275d52ef840d238777d6de814db2e504542354c9d7cc010082e2ab212d6"
     },
     {
       "path": "docs/architecture/OUTBOX.md",
@@ -8624,10 +8624,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviews owner-scoped snapshot, command fence and stale-resume guard, compensating command and lead refresh; transaction lock scaling remains unverified. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186.",
+      "observations": "Reviews owner-scoped snapshot, command fence and stale-resume guard, compensating command and lead refresh; transaction lock scaling remains unverified. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. CI #1187 fix (2026-12-20): first duplicate fingerprint in a batch wins; SearchSourceCompleted documented.",
       "evidence": "Exact bytes refreshed after set-based settlement semantic review and disposable PostgreSQL concurrency, rollback, latest-run, and absent-job tests.",
       "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "507c70924bf718d57c0dc1993a0786b3f66fb7be8b88b8a7313f912467bd5e45",
+      "sha256": "7df42945b593c95d686f3725f93913387917dc43b58e22096c43e30e9ea47995",
       "history": [
         {
           "observations": "Read in full (624 lines, in ranges 1 to 135 and 136 to 625). Checked: pool limits and timeouts; error listener; createSearch idempotency with a canonical request hash, a snapshot of profile and latest derived resume, and the command enqueued in the same transaction; cancelSearch fences the execution so a stale worker cannot settle; outbox selection with a two-minute republish rule that excludes finished or leased work; claim takes a lease with fence increment only on an expired lease; renew and release are fence-checked; settle checks fence, lease and the stored command in one transaction, derives run status from outcomes and refuses results for a different source set; job sightings are written with the job. Earlier finding S1-F002 fixed. No further finding.",

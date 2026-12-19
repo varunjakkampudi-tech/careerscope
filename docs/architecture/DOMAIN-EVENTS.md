@@ -74,14 +74,15 @@ client that misses an event reads it later. Events are exactly once per state tr
 status update and the insert commit together and a transition only applies from `queued` or
 `running`. Retention deletes events with their run (`scripts/jobs/enforce-search-retention.ts`).
 
-| Event type        | Written when                                                   | Producer (`packages/core/src/database.ts`) | Consumers                                                  |
-| ----------------- | -------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
-| `SearchQueued`    | A search run and its `search.collect` command are created      | `createSearch`                             | `GET /api/searches/:id/events` and the run detail timeline |
-| `SearchStarted`   | A worker claims the command and the run moves to `running`     | `startSearch`                              | Same                                                       |
-| `SearchCompleted` | The run settles with every source accepted                     | `settle` (via `completeCollection`)        | Same; also ends the SSE stream                             |
-| `SearchPartial`   | The run settles with some sources failed or limited            | `settle` (via `completeCollection`)        | Same; also ends the SSE stream                             |
-| `SearchFailed`    | The run settles as failed, or its command exhausts its retries | `settle` (via `fail`)                      | Same; also ends the SSE stream                             |
-| `SearchCancelled` | The owner cancels a queued or running run                      | `cancelSearch`                             | Same; also ends the SSE stream                             |
+| Event type              | Written when                                                                                        | Producer (`packages/core/src/database.ts`) | Consumers                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| `SearchQueued`          | A search run and its `search.collect` command are created                                           | `createSearch`                             | `GET /api/searches/:id/events` and the run detail timeline |
+| `SearchStarted`         | A worker claims the command and the run moves to `running`                                          | `startSearch`                              | Same                                                       |
+| `SearchSourceCompleted` | One source finishes and its jobs are persisted while the run is still running (incremental results) | `appendPartialCollection`                  | Same                                                       |
+| `SearchCompleted`       | The run settles with every source accepted                                                          | `settle` (via `completeCollection`)        | Same; also ends the SSE stream                             |
+| `SearchPartial`         | The run settles with some sources failed or limited                                                 | `settle` (via `completeCollection`)        | Same; also ends the SSE stream                             |
+| `SearchFailed`          | The run settles as failed, or its command exhausts its retries                                      | `settle` (via `fail`)                      | Same; also ends the SSE stream                             |
+| `SearchCancelled`       | The owner cancels a queued or running run                                                           | `cancelSearch`                             | Same; also ends the SSE stream                             |
 
 ## 3. Notification events (unified spine)
 
