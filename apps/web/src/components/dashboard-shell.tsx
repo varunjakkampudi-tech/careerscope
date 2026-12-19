@@ -466,7 +466,14 @@ export function DashboardTopbar({
           instant-search box with nothing behind it: CareerScope has no
           cross-entity search endpoint today, so a functional-looking
           search field here would be a UI element that does nothing. */}
-      <Link href="/jobs" prefetch={false} className={styles.topbarSearch} lang={locale}>
+      <Link
+        href="/jobs"
+        prefetch={false}
+        className={styles.topbarSearch}
+        lang={locale}
+        aria-label={t('searchJobs')}
+        title={t('searchJobs')}
+      >
         <Search size={15} aria-hidden="true" />
         <span>{t('searchJobs')}</span>
       </Link>

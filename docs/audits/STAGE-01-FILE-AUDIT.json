@@ -65,10 +65,10 @@
           "remediation": "Replaced the cross-project example with a repository-independent explanation of why parsed text files use LF."
         }
       ],
-      "observations": "Declares base64 fixture text LF using the checker-supported extension pattern; no other policy changes. | 2026-12-18: Added LICENSE and CODEOWNERS eol=lf attributes; eol:check passes (570 declared, 6 binary).",
+      "observations": "Declares base64 fixture text LF using the checker-supported extension pattern; no other policy changes. | 2026-12-18: Added LICENSE and CODEOWNERS eol=lf attributes; eol:check passes (570 declared, 6 binary). | 2026-12-19: Added CNAME eol=lf (CI #1149 Quality); eol:check passes (601 declared, 6 binary).",
       "evidence": "Independent scoped review of CareerScope PR #214 candidate; this audit does not attest hosted acceptance or close Stage 4.06.",
       "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
-      "sha256": "449ca0f6c90de68dfadfcc0f4a0851a27b7477b8ab5f1cf589309d3879b793d7",
+      "sha256": "046caefa827bf714cea1ffcaf3026bab5ee8c584ae4b368175d6dc8df132977c",
       "history": [
         {
           "observations": "Read the complete file (73 lines) after correction. Declares LF for shell, source, documentation, configuration, SQL, SVG, text, and Go module files; also marks the test environment fragment. Removed rationale that cited files and helper scripts absent from this repository. The line-ending checker derives its enforced patterns from this file. No remaining finding.",
@@ -199,10 +199,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "GitHub Pages frontend preview workflow 2026-12-19: static export from develop, no secrets, pages/id-token write only.",
+      "observations": "GitHub Pages frontend preview workflow 2026-12-19: static export from develop, no secrets, pages/id-token write only. | 2026-12-19: preview export upload path fixes reviewed (CI #1149 manifest sync).",
       "evidence": "Workflow run + live URL verification.",
       "reviewer": "Muse (frontend preview, 2026-12-19)",
-      "sha256": "93e742b262a3cd148c1554fe949c02b99c920d729a783775eb72c819146bc9fc"
+      "sha256": "4e40df8ae576c74b01b9b7397fd3d27b7da85989e68321cbc0284c3a83399d98"
     },
     {
       "path": ".gitignore",
@@ -1560,10 +1560,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links.",
+      "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links. | 2026-12-19: topbar search link aria-label/title added; label span hidden at <=420px left icon-only link unnamed (CI #1149 axe link-name 320px).",
       "evidence": "Screenshots + report.json in goal files/responsive-mobile1; build pass; click audit 2026-12-19.",
       "reviewer": "Muse (Mobile 1 responsive batch)",
-      "sha256": "6b83943eae101916b6e1ce6540ef8653cec4290500c7c307fc853bfc7d848791",
+      "sha256": "bff46ced0c7e64429fcbca622cef02f5fe199fa4b5f087a41225e23533f04681",
       "history": [
         {
           "observations": "Re-reviewed profile avatar changes: query identity is owner-scoped, fetch is same-origin/no-store and abortable, two avatar slots share React Query, update events remove cached owner photo and refetch, errors fall back to initials, and the data URL is rendered unoptimized with empty alt inside an aria-hidden avatar. Integration/browser checks cover two slots, reload, removal and one shared refresh.",

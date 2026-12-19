@@ -78,3 +78,4 @@ Caddyfile.* text eol=lf
 # Extensionless governance files added with the premium repo layer.
 LICENSE text eol=lf
 CODEOWNERS text eol=lf
+CNAME text eol=lf
