@@ -173,21 +173,25 @@ export class Auth {
     previous?: PreviousSession,
     deviceLabel?: string,
   ): Promise<SessionCredentials | null> {
-    const result = await this.database.pool.query<{ id: string; password_hash: string }>(
-      'SELECT id, password_hash FROM users WHERE email = $1',
-      [email.toLowerCase().trim()],
-    );
+    const result = await this.database.pool.query<{
+      id: string;
+      password_hash: string;
+      suspended_at: Date | null;
+    }>('SELECT id, password_hash, suspended_at FROM users WHERE email = $1', [
+      email.toLowerCase().trim(),
+    ]);
     const user = result.rows[0];
     const valid = await verify(user?.password_hash ?? (await this.dummyHash), password);
-    if (!user || !valid) return null;
+    // A suspended account (16.04) fails exactly like a wrong password.
+    if (!user || !valid || user.suspended_at) return null;
     const client = await this.database.pool.connect();
     try {
       await client.query('BEGIN');
-      const current = await client.query<{ password_hash: string }>(
-        'SELECT password_hash FROM users WHERE id = $1 FOR UPDATE',
+      const current = await client.query<{ password_hash: string; suspended_at: Date | null }>(
+        'SELECT password_hash, suspended_at FROM users WHERE id = $1 FOR UPDATE',
         [user.id],
       );
-      if (current.rows[0]?.password_hash !== user.password_hash) {
+      if (current.rows[0]?.password_hash !== user.password_hash || current.rows[0]?.suspended_at) {
         await rollback(client);
         return null;
       }
@@ -252,11 +256,11 @@ export class Auth {
     deviceLabel?: string,
   ): Promise<SessionCredentials | null> {
     const normalized = z.string().email().max(254).parse(email.trim().toLowerCase());
-    const user = await client.query<{ id: string }>(
-      'SELECT id FROM users WHERE email = $1 FOR UPDATE',
+    const user = await client.query<{ id: string; suspended_at: Date | null }>(
+      'SELECT id, suspended_at FROM users WHERE email = $1 FOR UPDATE',
       [normalized],
     );
-    if (!user.rows[0]) return null;
+    if (!user.rows[0] || user.rows[0].suspended_at) return null;
     await client.query(
       'UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1',
       [user.rows[0].id],
@@ -409,9 +413,10 @@ export class Auth {
   async session(token?: string) {
     if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
     const result = await this.database.pool.query<{ id: string; owner_id: string }>(
-      `SELECT id, owner_id FROM sessions
-       WHERE token_hash = $1 AND access_expires_at > now() AND expires_at > now()
-         AND revoked_at IS NULL`,
+      `SELECT sessions.id, sessions.owner_id FROM sessions
+       JOIN users ON users.id = sessions.owner_id AND users.suspended_at IS NULL
+       WHERE sessions.token_hash = $1 AND sessions.access_expires_at > now()
+         AND sessions.expires_at > now() AND sessions.revoked_at IS NULL`,
       [digest(token)],
     );
     const session = result.rows[0];
@@ -449,6 +454,7 @@ export class Auth {
                 (rt.expires_at > now() AND s.expires_at > now()) AS unexpired
          FROM session_refresh_tokens rt
          JOIN sessions s ON s.id = rt.session_id
+         JOIN users u ON u.id = s.owner_id AND u.suspended_at IS NULL
          WHERE rt.token_hash = $1
          FOR UPDATE OF rt, s`,
         [digest(token)],

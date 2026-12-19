@@ -35,7 +35,7 @@ function sessionDatabase(live: boolean) {
   const database = {
     pool: {
       query: async (sql: string) => {
-        if (sql.includes('token_hash = $1 AND access_expires_at'))
+        if (sql.includes('access_expires_at > now()'))
           return { rows: live ? [{ id: sessionId, owner_id: ownerId }] : [] };
         if (sql.includes('FROM users')) return { rows: [{ email: null, email_verified_at: null }] };
         return { rows: [] };

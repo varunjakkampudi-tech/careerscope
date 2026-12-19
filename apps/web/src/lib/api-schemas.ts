@@ -734,6 +734,7 @@ export const parseAdminUsers = parser(
         createdAt: z.string(),
         emailVerified: z.boolean(),
         totpConfirmed: z.boolean(),
+        suspended: z.boolean(),
       }),
     ),
   }),

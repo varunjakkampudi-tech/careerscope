@@ -3431,7 +3431,8 @@ export async function createApp(
     const result = await database.pool.query(
       `SELECT id, email, role, created_at AS "createdAt",
               email_verified_at IS NOT NULL AS "emailVerified",
-              totp_confirmed_at IS NOT NULL AS "totpConfirmed"
+              totp_enabled_at IS NOT NULL AS "totpConfirmed",
+              suspended_at IS NOT NULL AS suspended
        FROM users
        WHERE ($1::text IS NULL OR email ILIKE '%' || $1 || '%' OR id::text = $1)
        ORDER BY created_at DESC, id DESC LIMIT $2`,
@@ -3488,7 +3489,7 @@ export async function createApp(
     try {
       await client.query('BEGIN');
       const target = await client.query<{ role: string; totpConfirmed: boolean }>(
-        `SELECT role, totp_confirmed_at IS NOT NULL AS "totpConfirmed"
+        `SELECT role, totp_enabled_at IS NOT NULL AS "totpConfirmed"
          FROM users WHERE id = $1 FOR UPDATE`,
         [id],
       );
@@ -3511,6 +3512,125 @@ export async function createApp(
       await client.query('COMMIT');
       committed = true;
       return { id, role: input.role };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+
+  // Account suspension and credential reset (16.04), admin+ via users:manage.
+  // Nobody acts on their own account; a privileged target needs a super admin,
+  // so an admin cannot lock out a peer. Suspension revokes every live session
+  // in the same transaction and sign-in/session resolution refuse suspended
+  // accounts (auth.ts). Credential reset clears the password and authenticator
+  // and demotes a privileged account to candidate (the TOTP check constraint
+  // requires it); the person signs back in with an email code and re-enrols.
+  // Both actions are audited in the same transaction; no secret is returned.
+  const requireManageableTarget = (actorRole: AccountRole, targetRole: string) => {
+    if (!isAccountRole(targetRole)) throw new HttpError(409, 'Account role is not recognised');
+    if (targetRole !== 'candidate' && actorRole !== 'super_admin')
+      throw new HttpError(403, 'Only a super admin can manage a privileged account');
+  };
+  app.post('/api/admin/users/:id/suspend', async (request) => {
+    const actorRole = await requirePermission(request, 'users:manage');
+    const { id } = identifier.parse(request.params);
+    const input = z.object({ suspended: z.boolean() }).strict().parse(request.body);
+    if (id === request.ownerId) throw new HttpError(409, 'You cannot suspend your own account');
+    if (!(await consumeRateLimit(request, `admin-user-suspend:${request.ownerId!}`, 20, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const target = await client.query<{ role: string; suspended: boolean }>(
+        `SELECT role, suspended_at IS NOT NULL AS suspended
+         FROM users WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      if (!target.rows[0]) throw new HttpError(404, 'User not found');
+      requireManageableTarget(actorRole, target.rows[0].role);
+      await client.query(
+        'UPDATE users SET suspended_at = CASE WHEN $2 THEN now() ELSE NULL END WHERE id = $1',
+        [id, input.suspended],
+      );
+      let sessionsRevoked = 0;
+      if (input.suspended) {
+        const revoked = await client.query(
+          `UPDATE sessions SET revoked_at = COALESCE(revoked_at, now())
+           WHERE owner_id = $1 AND revoked_at IS NULL`,
+          [id],
+        );
+        sessionsRevoked = revoked.rowCount ?? 0;
+      }
+      await insertAuditEntry(client, {
+        actorId: request.ownerId!,
+        actorRole,
+        action: 'users.suspend',
+        targetType: 'user',
+        targetId: id,
+        metadata: { from: target.rows[0].suspended, to: input.suspended, sessionsRevoked },
+        requestId: request.id,
+      });
+      await client.query('COMMIT');
+      committed = true;
+      return { id, suspended: input.suspended, sessionsRevoked };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.post('/api/admin/users/:id/reset-credentials', async (request) => {
+    const actorRole = await requirePermission(request, 'users:manage');
+    const { id } = identifier.parse(request.params);
+    z.object({ confirm: z.literal(true) })
+      .strict()
+      .parse(request.body);
+    if (id === request.ownerId)
+      throw new HttpError(409, 'You cannot reset your own credentials here');
+    if (!(await consumeRateLimit(request, `admin-user-reset:${request.ownerId!}`, 10, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const target = await client.query<{ role: string }>(
+        'SELECT role FROM users WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      if (!target.rows[0]) throw new HttpError(404, 'User not found');
+      requireManageableTarget(actorRole, target.rows[0].role);
+      await client.query(
+        `UPDATE users
+         SET password_hash = NULL, totp_secret_enc = NULL, totp_enabled_at = NULL,
+             totp_last_counter = NULL, role = 'candidate'
+         WHERE id = $1`,
+        [id],
+      );
+      const revoked = await client.query(
+        `UPDATE sessions SET revoked_at = COALESCE(revoked_at, now())
+         WHERE owner_id = $1 AND revoked_at IS NULL`,
+        [id],
+      );
+      await insertAuditEntry(client, {
+        actorId: request.ownerId!,
+        actorRole,
+        action: 'users.reset_credentials',
+        targetType: 'user',
+        targetId: id,
+        metadata: {
+          fromRole: target.rows[0].role,
+          toRole: 'candidate',
+          sessionsRevoked: revoked.rowCount ?? 0,
+        },
+        requestId: request.id,
+      });
+      await client.query('COMMIT');
+      committed = true;
+      return { id, role: 'candidate', sessionsRevoked: revoked.rowCount ?? 0 };
     } catch (error) {
       if (!committed) await client.query('ROLLBACK').catch(() => undefined);
       throw error;

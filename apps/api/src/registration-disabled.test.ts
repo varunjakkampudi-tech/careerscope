@@ -32,7 +32,7 @@ function recordingDatabase(liveSession = false) {
     pool: {
       query: async (sql: string) => {
         statements.push(sql);
-        if (liveSession && sql.includes('token_hash = $1 AND access_expires_at'))
+        if (liveSession && sql.includes('access_expires_at > now()'))
           return { rows: [{ id: sessionId, owner_id: ownerId }] };
         if (sql.includes('SELECT email, email_verified_at FROM users'))
           return { rows: [{ email: null, email_verified_at: null }] };

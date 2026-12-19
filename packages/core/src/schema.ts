@@ -48,6 +48,9 @@ export const users = pgTable(
     // 'candidate', 'moderator', 'admin' or 'super_admin' (see admin.ts). Every privileged role
     // needs a confirmed authenticator (V12-4.1-012), enforced below.
     role: text('role').notNull().default('candidate'),
+    // Set by an administrator suspending the account (16.04). A suspended account
+    // cannot sign in and its live sessions stop resolving; null means active.
+    suspendedAt: timestamp('suspended_at', { withTimezone: true }),
     // The authenticator secret, encrypted at rest. It is set when enrolment starts and is active only once
     // totp_enabled_at is set by a verified code.
     totpSecretEnc: text('totp_secret_enc'),

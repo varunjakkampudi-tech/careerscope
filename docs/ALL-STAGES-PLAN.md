@@ -382,3 +382,32 @@ Deployment-readiness estimate **~61% → ~62%**.
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 14
   pending; no Batch 14 item promoted before it is green.
+
+## Batch 14 audit + Batch 15 (2026-12-20, CI #1184 green)
+
+Verified **115/328 (35.1%) → 118/328 (36.0%)**; partial 182 → 179, gated 12,
+not-started 19. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~62% → ~63%**.
+
+- Batch 14 promotion audit on exact-head CI #1184 green (5fd1bf1, Quality
+  1048/1048, Services/integration/browser PASS): promoted **10.13**
+  application-answer assistance, **16.12** platform analytics (aggregate
+  counts only; provider volumes stay B-06 gated, not claimed), **17.08**
+  keyboard shortcuts. 16.04 stayed partial until suspend/reset existed.
+- Batch 15 user management (16.04): suspend/reinstate + credential reset
+  behind new `users:manage` permission (admin+), migration 0016
+  `users.suspended_at`. Suspension revokes every live session in the same
+  transaction; password login, verified-email login, session resolution and
+  refresh all refuse suspended accounts. Reset clears password +
+  authenticator, demotes a privileged account to candidate (TOTP check
+  constraint), revokes sessions, returns no secret; the person signs back
+  in with an email code. A privileged target needs a super admin; nobody
+  acts on their own account; both actions audited same transaction and
+  registered in the privileged-audit registry. /admin users section gains
+  suspend/reinstate/reset buttons en/te/hi. Also fixed a real bug found in
+  audit: admin users/role queries referenced non-existent
+  `totp_confirmed_at` (column is `totp_enabled_at`) — would have 500ed on
+  real Postgres; integration suite now covers the users list.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 15
+  pending; 16.04 not promoted before it is green.

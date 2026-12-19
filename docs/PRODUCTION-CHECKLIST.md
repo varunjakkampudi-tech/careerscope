@@ -11,9 +11,19 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-19 (develop, Batch 14 answer UI + admin users/analytics + shortcut catalogue; Batch 13 promoted on CI #1183)
+## Status at 2026-12-20 (develop, Batch 15 user suspend/reset; Batch 14 promoted on CI #1184)
 
-- Verified: **115/328 (35.1%)** · Partial: 182 · Gated: 12 · Not started: 19
+- Verified: **118/328 (36.0%)** · Partial: 179 · Gated: 12 · Not started: 19
+- Batch 15: account suspend/reinstate + credential reset (16.04 —
+  `users:manage`, migration 0016 `suspended_at`; suspension revokes live
+  sessions and blocks sign-in/session/refresh; reset clears password +
+  authenticator, demotes privileged to candidate, revokes sessions;
+  privileged target needs super admin; self-action refused; audited;
+  /admin UI en/te/hi). Also fixed `totp_confirmed_at` → `totp_enabled_at`
+  in admin users/role queries (would have 500ed on real Postgres). Batch 14
+  promoted on exact-head CI #1184 green (5fd1bf1): **10.13, 16.12, 17.08**.
+  Legal/deployment paused by owner; registration closed.
+  Deployment-readiness estimate ~62% → ~63%.
 - Batch 14: application-answer UI (10.13 — editable draft, missing-facts
   list, en/te/hi), admin user list/search (16.04, users:read), platform
   analytics aggregate counts only (16.12, analytics:read), full shortcut

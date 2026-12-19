@@ -101,6 +101,7 @@ export default function AdminPanel() {
       });
       await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'admin-privacy') });
       await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'admin-audit') });
+      await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'admin-users') });
     },
     onError: () => setNotice(t('adminLoadError')),
   });
@@ -422,8 +423,39 @@ export default function AdminPanel() {
               <li key={item.id} className={styles.row}>
                 <span>
                   <strong>{item.email ?? item.id}</strong> · {roleLabel(item.role)}
+                  {item.suspended ? ` · ${t('adminSuspended')}` : ''}
                 </span>
                 <span className={styles.muted}>{date(item.createdAt)}</span>
+                {permissions.has('users:manage') && (
+                  <>
+                    <button
+                      type="button"
+                      className={styles.secondary}
+                      disabled={decide.isPending}
+                      onClick={() =>
+                        decide.mutate({
+                          path: `/admin/users/${item.id}/suspend`,
+                          body: { suspended: !item.suspended },
+                        })
+                      }
+                    >
+                      {item.suspended ? t('adminUnsuspend') : t('adminSuspend')}
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.secondary}
+                      disabled={decide.isPending}
+                      onClick={() =>
+                        decide.mutate({
+                          path: `/admin/users/${item.id}/reset-credentials`,
+                          body: { confirm: true },
+                        })
+                      }
+                    >
+                      {t('adminResetCredentials')}
+                    </button>
+                  </>
+                )}
               </li>
             ))}
           </ul>

@@ -29,6 +29,7 @@ export const permissions = [
   'privacy:read',
   'privacy:decide',
   'users:read',
+  'users:manage',
   'analytics:read',
   // Super admin only: changing who holds which role.
   'roles:assign',
@@ -42,7 +43,14 @@ export type Permission = (typeof permissions)[number];
 const rolePermissions: Record<AccountRole, readonly Permission[]> = {
   candidate: ['moderation:report', 'privacy:request'],
   moderator: ['moderation:read', 'moderation:decide'],
-  admin: ['audit:read', 'privacy:read', 'privacy:decide', 'users:read', 'analytics:read'],
+  admin: [
+    'audit:read',
+    'privacy:read',
+    'privacy:decide',
+    'users:read',
+    'users:manage',
+    'analytics:read',
+  ],
   super_admin: ['roles:assign'],
 };
 
@@ -423,6 +431,16 @@ export const privilegedAuditOperations = [
     auditAction: 'privacy.decide',
   },
   { operation: 'role assignment', permission: 'roles:assign', auditAction: 'roles.assign' },
+  {
+    operation: 'account suspension / reinstatement',
+    permission: 'users:manage',
+    auditAction: 'users.suspend',
+  },
+  {
+    operation: 'credential reset (password + authenticator)',
+    permission: 'users:manage',
+    auditAction: 'users.reset_credentials',
+  },
 ] as const satisfies readonly {
   operation: string;
   permission: Permission;

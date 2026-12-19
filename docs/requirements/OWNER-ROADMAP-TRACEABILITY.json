@@ -2786,7 +2786,7 @@
       "stageTitle": "AI resume builder and dynamic tailoring",
       "title": "Application-answer assistance",
       "sourceStatus": "Gated",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/application-answers.ts",
         "apps/api/src/app.ts",
@@ -2794,7 +2794,7 @@
       ],
       "tests": ["packages/core/src/practice.test.ts"],
       "externalEvidence": [],
-      "gap": "Batch 14: dedicated preparation-page UI (kind/title/company, editable draft, missing-facts list) en/te/hi over deterministic drafts. Missing: exact-head CI for Batch 14.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4129,7 +4129,7 @@
       ],
       "tests": ["packages/core/src/support-cases.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Batch 14: admin user list/search (bounded, users:read) + role assignment UI/API audited. Missing: suspend/reset actions; exact-head CI for Batch 14.",
+      "gap": "Batch 15: suspend/reinstate + credential reset (users:manage, migration 0016 suspended_at; suspension revokes sessions and blocks sign-in/session/refresh; reset clears password+authenticator, demotes privileged to candidate, revokes sessions; privileged target needs super admin; self-action refused; audited same transaction) + /admin UI en/te/hi. Also fixed totp_confirmed_at -> totp_enabled_at in users/role queries. Missing: exact-head CI for Batch 15.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4251,11 +4251,11 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "Platform analytics",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": ["apps/api/src/app.ts", "apps/web/src/components/admin-panel.tsx"],
       "tests": ["packages/core/src/market.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Batch 14: admin analytics aggregate counts only (users/leads/moderation/privacy by status, analytics:read) + /admin UI. Missing: provider volumes (B-06); exact-head CI for Batch 14.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4491,7 +4491,7 @@
       "stageTitle": "Premium UI/UX and localization",
       "title": "Keyboard shortcuts",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/app/page.tsx",
         "apps/web/src/components/resume-pdf-preview.tsx",
@@ -4500,7 +4500,7 @@
       ],
       "tests": ["scripts/tests/ui-browsers.test.ts"],
       "externalEvidence": [],
-      "gap": "Batch 14: full shortcut catalogue in command palette en/te/hi (Ctrl/Cmd+K, /, f, j/k, n/p, ?, Esc) plus jobs keyboard set and skip link. Missing: exact-head CI for Batch 14.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {

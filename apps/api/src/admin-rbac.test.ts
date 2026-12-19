@@ -44,19 +44,37 @@ function fakeDatabase() {
     audit: [] as Array<Record<string, unknown>>,
     targetRole: 'candidate',
     targetTotp: false,
+    targetSuspended: false,
     deletedTables: [] as string[],
     profilePatch: null as unknown,
     exportAccess: false,
     hidden: new Set<string>(),
   };
   const query = async (sql: string, params: unknown[] = []) => {
-    if (sql.includes('token_hash = $1 AND access_expires_at'))
+    if (sql.includes('access_expires_at > now()'))
       return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
     if (sql.includes('SELECT email, email_verified_at FROM users'))
       return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };
+    if (sql.includes('suspended_at IS NOT NULL AS suspended'))
+      return {
+        rows: [{ role: state.targetRole, suspended: state.targetSuspended }],
+        rowCount: 1,
+      };
+    if (sql.includes('UPDATE users SET suspended_at')) {
+      state.targetSuspended = params[1] as boolean;
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes('password_hash = NULL')) {
+      state.targetRole = 'candidate';
+      state.targetTotp = false;
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes('UPDATE sessions SET revoked_at')) return { rows: [], rowCount: 2 };
+    if (sql.includes('SELECT role FROM users WHERE id = $1 FOR UPDATE'))
+      return { rows: [{ role: state.targetRole }], rowCount: 1 };
     if (sql.includes('SELECT role FROM users WHERE id'))
       return { rows: [{ role: state.role }], rowCount: 1 };
-    if (sql.includes('totp_confirmed_at IS NOT NULL'))
+    if (sql.includes('totp_enabled_at IS NOT NULL'))
       return {
         rows: [{ role: state.targetRole, totpConfirmed: state.targetTotp }],
         rowCount: 1,
@@ -620,6 +638,76 @@ test('admin surface: me, own reports, role assignment guards and audit', async (
     assert.equal(assigned.statusCode, 200);
     assert.equal(state.targetRole, 'moderator');
     assert.equal(state.audit.at(-1)?.action, 'roles.assign');
+  } finally {
+    await app.close();
+  }
+});
+
+test('user management: suspend/reinstate and credential reset guards and audit', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    const targetId = '44444444-4444-4444-8444-444444444444';
+    const asCandidate = await app.inject({
+      method: 'POST',
+      url: `/api/admin/users/${targetId}/suspend`,
+      headers,
+      payload: { suspended: true },
+    });
+    assert.equal(asCandidate.statusCode, 403);
+    state.role = 'admin';
+    const self = await app.inject({
+      method: 'POST',
+      url: `/api/admin/users/${ownerId}/suspend`,
+      headers,
+      payload: { suspended: true },
+    });
+    assert.equal(self.statusCode, 409);
+    const suspended = await app.inject({
+      method: 'POST',
+      url: `/api/admin/users/${targetId}/suspend`,
+      headers,
+      payload: { suspended: true },
+    });
+    assert.equal(suspended.statusCode, 200);
+    assert.deepEqual(suspended.json(), { id: targetId, suspended: true, sessionsRevoked: 2 });
+    assert.equal(state.targetSuspended, true);
+    assert.equal(state.audit.at(-1)?.action, 'users.suspend');
+    const reinstated = await app.inject({
+      method: 'POST',
+      url: `/api/admin/users/${targetId}/suspend`,
+      headers,
+      payload: { suspended: false },
+    });
+    assert.equal(reinstated.json().sessionsRevoked, 0);
+    assert.equal(state.targetSuspended, false);
+    // An admin cannot manage a privileged target; a super admin can, and the
+    // reset demotes it back to candidate.
+    state.targetRole = 'moderator';
+    const peerReset = await app.inject({
+      method: 'POST',
+      url: `/api/admin/users/${targetId}/reset-credentials`,
+      headers,
+      payload: { confirm: true },
+    });
+    assert.equal(peerReset.statusCode, 403);
+    state.role = 'super_admin';
+    const unconfirmed = await app.inject({
+      method: 'POST',
+      url: `/api/admin/users/${targetId}/reset-credentials`,
+      headers,
+      payload: { confirm: false },
+    });
+    assert.equal(unconfirmed.statusCode, 400);
+    const reset = await app.inject({
+      method: 'POST',
+      url: `/api/admin/users/${targetId}/reset-credentials`,
+      headers,
+      payload: { confirm: true },
+    });
+    assert.equal(reset.statusCode, 200);
+    assert.deepEqual(reset.json(), { id: targetId, role: 'candidate', sessionsRevoked: 2 });
+    assert.equal(state.targetRole, 'candidate');
+    assert.equal(state.audit.at(-1)?.action, 'users.reset_credentials');
   } finally {
     await app.close();
   }

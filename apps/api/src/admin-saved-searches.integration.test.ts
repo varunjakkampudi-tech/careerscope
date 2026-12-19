@@ -238,16 +238,60 @@ test(
       assert.equal(me.json().role, 'admin');
       assert.ok(me.json().permissions.includes('privacy:decide'));
 
+      // User management (16.04) on the real database: list, suspend (live
+      // session dies, sign-in refused), reinstate, credential reset guards.
+      const users = await call('GET', '/api/admin/users', adminCookie);
+      assert.equal(users.statusCode, 200);
+      assert.ok(
+        (users.json().items as Array<{ id: string; suspended: boolean }>).some(
+          (item) => item.id === candidateId && item.suspended === false,
+        ),
+      );
+      const suspended = await call('POST', `/api/admin/users/${candidateId}/suspend`, adminCookie, {
+        suspended: true,
+      });
+      assert.equal(suspended.statusCode, 200);
+      assert.ok(suspended.json().sessionsRevoked >= 1);
+      assert.equal((await call('GET', '/api/insights', candidateCookie)).statusCode, 401);
+      assert.equal(await auth.loginWithVerifiedEmail(`${candidateId}@example.test`), null);
+      const reinstated = await call(
+        'POST',
+        `/api/admin/users/${candidateId}/suspend`,
+        adminCookie,
+        { suspended: false },
+      );
+      assert.equal(reinstated.statusCode, 200);
+      const candidateCookie2 = await cookieFor(candidateId);
+      assert.equal((await call('GET', '/api/insights', candidateCookie2)).statusCode, 200);
+      // An admin cannot reset a privileged (moderator) account.
+      assert.equal(
+        (
+          await call('POST', `/api/admin/users/${moderatorId}/reset-credentials`, adminCookie, {
+            confirm: true,
+          })
+        ).statusCode,
+        403,
+      );
+      const reset = await call(
+        'POST',
+        `/api/admin/users/${candidateId}/reset-credentials`,
+        adminCookie,
+        { confirm: true },
+      );
+      assert.equal(reset.statusCode, 200);
+      assert.equal((await call('GET', '/api/insights', candidateCookie2)).statusCode, 401);
+
+      const candidateCookie3 = await cookieFor(candidateId);
       // Offers (11.14/15.08): capture, breakdown, compare, owner scope,
       // cross-currency refusal; calendar export (11.13) is a download.
-      const offerA = await call('POST', '/api/offers', candidateCookie, {
+      const offerA = await call('POST', '/api/offers', candidateCookie3, {
         label: 'Offer A',
         currency: 'INR',
         components: { baseSalary: 900000, variablePay: 100000 },
       });
       assert.equal(offerA.statusCode, 201);
       assert.equal(offerA.json().breakdown.totalCtc, 1000000);
-      const offerB = await call('POST', '/api/offers', candidateCookie, {
+      const offerB = await call('POST', '/api/offers', candidateCookie3, {
         label: 'Offer B',
         currency: 'INR',
         components: { baseSalary: 1100000, variablePay: 100000 },
@@ -256,7 +300,7 @@ test(
       const compared = await call(
         'GET',
         `/api/offers/compare?a=${offerA.json().id}&b=${offerB.json().id}`,
-        candidateCookie,
+        candidateCookie3,
       );
       assert.equal(compared.statusCode, 200);
       assert.equal(compared.json().comparison.ctcDelta, 200000);
@@ -270,7 +314,7 @@ test(
         ).statusCode,
         404,
       );
-      const offerUsd = await call('POST', '/api/offers', candidateCookie, {
+      const offerUsd = await call('POST', '/api/offers', candidateCookie3, {
         label: 'Offer USD',
         currency: 'USD',
         components: { baseSalary: 50000 },
@@ -280,18 +324,18 @@ test(
           await call(
             'GET',
             `/api/offers/compare?a=${offerA.json().id}&b=${offerUsd.json().id}`,
-            candidateCookie,
+            candidateCookie3,
           )
         ).statusCode,
         422,
       );
-      const calendar = await call('GET', '/api/interviews/calendar.ics', candidateCookie);
+      const calendar = await call('GET', '/api/interviews/calendar.ics', candidateCookie3);
       assert.equal(calendar.statusCode, 200);
       assert.match(calendar.headers['content-type'] as string, /text\/calendar/);
       assert.match(calendar.body, /BEGIN:VCALENDAR/);
 
       // DSAR access: request, admin completes, export carries saved searches.
-      const privacy = await call('POST', '/api/account/privacy-requests', candidateCookie, {
+      const privacy = await call('POST', '/api/account/privacy-requests', candidateCookie3, {
         type: 'access',
       });
       assert.equal(privacy.statusCode, 201);
@@ -306,7 +350,7 @@ test(
         { action: 'complete' },
       );
       assert.equal(completed.statusCode, 200);
-      const exported = await call('GET', '/api/account/privacy-export', candidateCookie);
+      const exported = await call('GET', '/api/account/privacy-export', candidateCookie3);
       assert.equal(exported.statusCode, 200);
       assert.equal(exported.json().savedSearches.length, 1);
       assert.equal(exported.json().offers.length, 3);

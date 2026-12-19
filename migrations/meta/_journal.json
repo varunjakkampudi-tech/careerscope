@@ -113,6 +113,13 @@
       "when": 1797699261172,
       "tag": "0015_general_complaints",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797705266276,
+      "tag": "0016_user_suspension",
+      "breakpoints": true
     }
   ]
 }

@@ -392,9 +392,9 @@
       "concerns": [],
       "findings": [],
       "observations": "CI #1180 fix: fake DB handles FROM offers in DSAR export (Batch 12 added offers to export bundle); export offers asserted. Reviewed 2026-12-19.",
-      "evidence": "admin-rbac 6/6 locally after fix (was 5/6, DSAR export 500); Services PASS on CI #1180.",
-      "reviewer": "Muse (CI #1180 fix)",
-      "sha256": "5c2923b3fcad778d3082a0b7b32d02336de66917b329e41874638ac4ccf69157",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "c774f239e22f8f3be1d8a56d1125ca99c2458cc2591647170662735980db38c4",
       "history": [
         {
           "observations": "Batch 5 Stage 10 resume builder / Stage 16 RBAC-audit-moderation-DSAR; content read and tests run.",
@@ -413,7 +413,8 @@
           "evidence": "Focused saved-search/resume-builder/admin-rbac/error-handler/privacy-coverage/locale tests, typecheck (125 test files), lint 0 errors, traceability, localization, privacy, migrations and architecture checks passed locally; exact-head CI pending for Batch 10.",
           "reviewer": "Muse (Batch 10, CI #1173 audit)",
           "sha256": "9cc64fd16cd8027e8f70ded32feebf2c2a426ffde7a8c8e80b9934cf897e9c10"
-        }
+        },
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -424,16 +425,17 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. apps/api/src/admin-saved-searches.integration.test.ts. CI #1176 fix reviewed 2026-12-19: integration calls now send x-csrf-token (403 was CSRF check). Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
-      "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "eccb4324d9dd674ec5c8349598daa5e5cc8cdc739be7920dd9b01db619c12e8a",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "fe7b0b5997b727880665babd6c7df5a7eba934cd0041df9c1392f641e75b9fa6",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. apps/api/src/admin-saved-searches.integration.test.ts. CI #1176 fix reviewed 2026-12-19: integration calls now send x-csrf-token (403 was CSRF check).",
           "evidence": "db:generate no schema changes; file-audit/typecheck local; exact-head CI pending.",
           "reviewer": "Muse (Batch 10, CI #1173 audit)",
           "sha256": "69b29ae82b852514832225a10ee98cb705e6d53cb5e83b66bf8578fdbe7324ab"
-        }
+        },
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -492,9 +494,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
-      "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 13, CI #1181 audit)",
-      "sha256": "aaaa0e7ebf753ba8ec88bc9e1a78e0ad2d9608f54b9710405523f514462c8a3c",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "36c67a5cf9f33123dac634afc0ecd06482a8a3a7977058ad39d20b83fa1e61d4",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -556,7 +558,8 @@
           "reviewer": "Muse (legal reconciliation 2026-12-19)",
           "sha256": "84408bbc7accf9acdf902aa6ac644d088c9a8cec7acdf498c407a7a53bc7e23a"
         },
-        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183."
+        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -623,9 +626,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Asserted the published pairing rule for request and response provenance. Existing core validation and generated API contract tests passed together.",
-      "evidence": "PR #139 draft contract correction. All 32 targeted Windows tests passed; independent review of the corrected revision is pending.",
-      "reviewer": "Dot (Stage 4.08 provenance documentation correction)",
-      "sha256": "5d265ec2687e868ae5055e4067b0f7bdfdc977f0c8de0d5c5e78bc5f5bc2fba3",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "40d97d5712ff59e07ea00f9d829eebdeb55f361f124adc951654b152bd034ce0",
       "history": [
         {
           "observations": "Reviewed complete test file. Exercises content-type and JSON parse errors; validation, auth, origin, CSRF, not-found, payload, rate-limit, dependency, and internal errors; private-data redaction; method/timeout mapping; health limits; OpenAPI and API-SURFACE route coverage; invalid request bodies across routes; the shared error schema; and generated profile-photo success/error media types with bodyless 204 responses. No source finding identified.",
@@ -638,7 +641,8 @@
           "evidence": "Draft PR #139 refreshed on exact integration dev b2c815f; content hash records scoped reviewed bytes; independent exact review pending.",
           "reviewer": "Dot (Stage 4.08 contract refresh self-review)",
           "sha256": "b3bd46837b3edec0d0d6ef2eeee8c9975ae47adc6b1ab94e9c47d4a9451d2587"
-        }
+        },
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -759,9 +763,9 @@
         }
       ],
       "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
-      "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 13, CI #1181 audit)",
-      "sha256": "e80adcfd9c0d392e4b2da177db91b33c7015e720930cebee0987ae5458584602",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "900200cf7208938032a50e2dbcd8339f7d9c72c10f1b203760edd85198655a4d",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -831,7 +835,8 @@
           "reviewer": "Muse (Batch 9, CI #1169 audit)",
           "sha256": "f1ac6ca40ed4b9a424cf94ef0b47f34611bf6015a43a7cff841a43bdef1ea578"
         },
-        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183."
+        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -902,9 +907,12 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: apps/api/src/recruiter-referrals.test.ts.",
-      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
-      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "71bdc1057455ea08a12d22d6fb23481a95bd76390c960968300163cebc4f0a98"
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "4c1734f5f62c9e47e1dda0643e7eb2b3b9d2586fd24215d6b834995bcc932ddf",
+      "history": [
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
+      ]
     },
     {
       "path": "apps/api/src/registration-disabled.test.ts",
@@ -914,8 +922,12 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 2 addition reviewed by coordinator: notification spine / AI gateway / cross-check coverage; gates run before push. Re-reviewed 2026-12-19 legal reconciliation: deletion/export wording aligned to implemented admin-completed DSAR (no 30/90/180 promise), B-03 gate clarified as owner self-approval (licensed counsel optional, not a gate), registration remains disabled.",
-      "reviewer": "Muse (legal reconciliation 2026-12-19)",
-      "sha256": "27959e040d211f901ed89956cbeac912df8e47f24d75d65bde451a883e47bc03"
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "92fc2600d9d2713ff0f43b1538a919ab67baef1b422aec7fdf3d13d26a4410f6",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "history": [
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
+      ]
     },
     {
       "path": "apps/api/src/resume-builder.test.ts",
@@ -925,16 +937,17 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/api/src/resume-builder.test.ts.",
-      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
-      "reviewer": "Muse (Batch 9, CI #1169 audit)",
-      "sha256": "6bcb66518d119d483bbc613fce171e14cb54e5af053d20f8e397f814767508e8",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "48718a9211324afb2631fd35a3d21e46435979166453a15cb303f8c883d19728",
       "history": [
         {
           "observations": "Batch 5 Stage 10 resume builder / Stage 16 RBAC-audit-moderation-DSAR; content read and tests run.",
           "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
           "reviewer": "Muse (Batch 5, CI #1161 promotions)",
           "sha256": "aa2f01133329c33bdca6024cc4a701ce07ce9c5d9e0d3335a5a46f65ba6ab28e"
-        }
+        },
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -1049,9 +1062,12 @@
       "concerns": [],
       "findings": [],
       "observations": "Reviewed complete unit tests. Covers one session lookup per request, revocation and foreign-session handling, user/token-hash scoped rate limits, and anonymous IP hashing. No source finding identified.",
-      "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "ad1cc5aa1ac56ae21dd9cfc67c6172f65c1e59275b5affe5e41de7953146f281"
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "6a68cdda57308dca503a53e39d17cf0bb7b3b2558d3f3a0f87cba29d50517a58",
+      "history": [
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
+      ]
     },
     {
       "path": "apps/api/src/startup-configuration.test.ts",
@@ -1073,9 +1089,12 @@
       "concerns": [],
       "findings": [],
       "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/api/src/unauthorized-access.test.ts",
-      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "c592ca2fa100d6d0c8e1c708f5ecc50d12f905a38110071ec541cab7fa235bfc"
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "6abf743e5380700a1a36fd70f23c227cc5fc7784ff6dd3d9406b3a13d4c9dcaa",
+      "history": [
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
+      ]
     },
     {
       "path": "apps/api/tsconfig.json",
@@ -1767,11 +1786,12 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
-      "evidence": "Batch 11 implementation and focused tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 11, CI #1177 promotions)",
-      "sha256": "296748b9e20b38445ec89d247470d5e9dad709cc17ce52a47de83489b17985d6",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "f9e91b7a7ed31f60c72c2cf282250f43f16eea19b73bea2a7bf1ae0bcd12249d",
       "history": [
-        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183."
+        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -1947,9 +1967,12 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/components/insights-admin.module.css.",
-      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
-      "reviewer": "Muse (Batch 9, CI #1169 audit)",
-      "sha256": "ccc0117092b613275165d34fc2d9b196366ab67e4af220e59b6bb062bb153b38"
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "74211a8988ad2f4bf9ecce812607ae81f51475f8943a95faea57a5ae79ad13ed",
+      "history": [
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
+      ]
     },
     {
       "path": "apps/web/src/components/insights-panel.tsx",
@@ -3099,9 +3122,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
-      "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 13, CI #1181 audit)",
-      "sha256": "354a193e7ccb2d74ba22c7ad69c2e38451e38d25e5d263176ca019d8fa531ef2",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "47c690afc6af5f64e321dac99434502e82561b995d11f4f782dedc833be03f78",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3183,7 +3206,8 @@
           "reviewer": "Muse (Batch 9, CI #1169 audit)",
           "sha256": "e5a222193be2573c9cb79533ea7763ba6afe851e1bdeeeb73bd178617f5b2b68"
         },
-        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183."
+        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -3406,9 +3430,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
-      "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 13, CI #1181 audit)",
-      "sha256": "4072d9e280cacf5593d4902f08aaaf7fe472e3579f27ceb10c4fabc0166cc599",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "2f22780c87a49f4331a8090ede8b6135c86e1105d08b25f8324df3fddf9f7518",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3524,7 +3548,8 @@
           "reviewer": "Muse (Batch 9, CI #1169 audit)",
           "sha256": "3d1d3abc7ba32268003e146770c38110fd2f5432df0b75c0c904245e6bfaf1dc"
         },
-        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183."
+        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -4246,9 +4271,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
-      "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 13, CI #1181 audit)",
-      "sha256": "9df69ed8b96e4c9855041f942df95762cc28c5e5e4b9da356c880909d99e24af",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "1ad8f291ff5f96285304b83ee0c073399c6b004c847bcdb77c9980f75b9ed4c5",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4268,7 +4293,8 @@
           "reviewer": "Muse (legal reconciliation 2026-12-19)",
           "sha256": "a87eb2da3d153eaff07327f690491bfc437caa1b812d2599a4dd14dfd879afd2"
         },
-        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183."
+        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -4287,9 +4313,9 @@
         }
       ],
       "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
-      "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 13, CI #1181 audit)",
-      "sha256": "3071fa2921f6b16d32c3fdac5c2a33b14496ce44d1e5c2bd16dcb14e016e8115",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "120df6f010545f28e4e9dd61a4b5f72537cd5527c1c5135786f232a7b9da473b",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4363,7 +4389,8 @@
           "reviewer": "Muse (Batch 9, CI #1169 audit)",
           "sha256": "762c4f21420b2aa68842de88955e76225d8cbb9e61d55df09998e173119a4bf9"
         },
-        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183."
+        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -4897,9 +4924,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
-      "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 13, CI #1181 audit)",
-      "sha256": "c2d66ada8562f89549848c63139cee90fd2911bfc605428f2f8a0cf79f50b854",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "b97a492450157e515daf9627056d3e3114bd599857734b7a745fc0585f5b17eb",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4925,7 +4952,8 @@
           "reviewer": "Muse (legal reconciliation 2026-12-19)",
           "sha256": "665612679cc533a54725dc8f65116d29354a5448959af7216f7d0053ae165cf2"
         },
-        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183."
+        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -6413,9 +6441,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
-      "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 13, CI #1181 audit)",
-      "sha256": "a35cef2bef879ee338e5bd71b98c5cf180450998fe83668c28212799103f44be",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "dab925d99d7126b25bbfd2782a61d3f671c28273c4be1db33eef00d96afa0423",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change.",
@@ -6747,7 +6775,8 @@
           "reviewer": "Muse (legal reconciliation 2026-12-19)",
           "sha256": "a7506b9e8c442b62c29ac027f5206a55c1aa181ea30f8c973ad8ef0ee017ca6d"
         },
-        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183."
+        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -7946,6 +7975,21 @@
       "sha256": "b12fffc49d6bb5db8050a96ba4d176ca0acf307ec082b0ffba302cb2babc2971"
     },
     {
+      "path": "migrations/0016_user_suspension.sql",
+      "category": "database-migration",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 15 new file reviewed 2026-12-20. migrations/0016_user_suspension.sql.",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "47b662fbb0e69e16e30b42b804fb9c71d6b80aa137852df5beadd27791631f13",
+      "history": [
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
+      ]
+    },
+    {
       "path": "migrations/meta/0000_snapshot.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "classification-only",
@@ -8138,6 +8182,21 @@
       "sha256": "299dd8668794d5c28bdc8233487bcf2bd94ac1120af3673d409bc3581838362a"
     },
     {
+      "path": "migrations/meta/0016_snapshot.json",
+      "category": "generated-lockfile-or-snapshot",
+      "reviewMethod": "classification-only",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Generated file: its integrity is covered by the package manager or migration tooling and it is not hand-written source.",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "c35733b73c72c7a59800df817213aef1313f7b5a9ff349f56708a3e6fee14c56",
+      "history": [
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
+      ]
+    },
+    {
       "path": "migrations/meta/_journal.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "exact-diff and new-file review",
@@ -8145,9 +8204,9 @@
       "concerns": [],
       "findings": [],
       "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. migrations/meta/_journal.json. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
-      "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 13, CI #1181 audit)",
-      "sha256": "bb617971636932ec11809cfa198feaad79ceffe93f697ec93b2fdae99adb6649",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "ef5a78582ad8d64be0024dbfb90d5791eed70ebbf279c4e949f520e46bcb55f5",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. migrations/meta/_journal.json.",
@@ -8172,7 +8231,8 @@
           "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
           "reviewer": "Muse (Batch 9, CI #1169 audit)",
           "sha256": "84b69c84325a9671b6989f8b8e2147ec0759d6974683974200ce1012c4537ea6"
-        }
+        },
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -8364,31 +8424,33 @@
     {
       "path": "packages/core/src/admin.test.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "none",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
       "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
-      "evidence": "Batch 11 implementation and focused tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 11, CI #1177 promotions)",
-      "sha256": "3732602c066e8077f6aa83165a8b1db4223b4063888cc80e17572f87ef9984b4",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "93fa2dc47686f9b2d6fd2e633263f8b6b3fe9196223c3a29299aaaf012c59503",
       "history": [
-        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183."
+        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
       "path": "packages/core/src/admin.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "none",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
       "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 13 change reviewed 2026-12-19.",
-      "evidence": "Batch 11 implementation and focused tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 13, CI #1181 audit)",
-      "sha256": "8fd3907710b2ba5cf693c10f5f7140ecfbf886d74681a674076be71c377d4d54",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "4e5a0b776f656fad8c919fde6fb9064bbea7bd95968ab031e41acdaec241e2d6",
       "history": [
-        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183."
+        "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {
@@ -8455,9 +8517,12 @@
       "concerns": [],
       "findings": [],
       "observations": "Read in full in an earlier pass. This change adds sessionInTransaction, a public wrapper around the transactional createSession used by the email-change completion. The existing refresh, replay and locking logic is unchanged.",
-      "evidence": "npx tsc -b exit 0 after the change. No behaviour change on the success path.",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "b34f6d2947b14bfb69ca0492591ac725e19258b6faa91dc731ed9fc67c8ec355"
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "9141ae37209da0bb32ec4a39961aef0984cdf5392467dc0e77f413952afdc6e2",
+      "history": [
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
+      ]
     },
     {
       "path": "packages/core/src/bull-queue.integration.test.ts",
@@ -9605,9 +9670,9 @@
         }
       ],
       "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. packages/core/src/schema.ts. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
-      "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 13, CI #1181 audit)",
-      "sha256": "3797abace5ba1e65b192f5888f06db86c812cf1c635b6b6098da4fa63585197c",
+      "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
+      "reviewer": "Muse (Batch 15, CI #1184 audit)",
+      "sha256": "80cec92c8b5ebf40a593ffeba4c25c0fff0029109c472311cc502c4d7dc5f94d",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. packages/core/src/schema.ts.",
@@ -9632,7 +9697,8 @@
           "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
           "reviewer": "Muse (Batch 9, CI #1169 audit)",
           "sha256": "6d00103025ffe84202870e701d8f831d2e1d8c418a61671092be658849dec6a8"
-        }
+        },
+        "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
     },
     {

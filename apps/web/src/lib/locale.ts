@@ -647,6 +647,10 @@ const messages = {
     answerMissing: 'Confirm these facts',
     adminUsers: 'Users',
     adminUserSearch: 'Search by email or user ID',
+    adminSuspend: 'Suspend',
+    adminUnsuspend: 'Reinstate',
+    adminSuspended: 'Suspended',
+    adminResetCredentials: 'Reset password + authenticator',
     adminAnalytics: 'Platform analytics',
     adminAnalyticsNote: 'Aggregate counts only. No personal details are shown here.',
     shortcutsCatalogue:
@@ -1354,6 +1358,10 @@ const messages = {
     answerMissing: 'ఈ వివరాలు నిర్ధారించండి',
     adminUsers: 'వినియోగదారులు',
     adminUserSearch: 'ఇమెయిల్ లేదా వినియోగదారు ID తో వెతకండి',
+    adminSuspend: 'నిలిపివేయండి',
+    adminUnsuspend: 'తిరిగి ప్రారంభించండి',
+    adminSuspended: 'నిలిపివేయబడింది',
+    adminResetCredentials: 'పాస్‌వర్డ్ + ఆథెంటికేటర్ రీసెట్ చేయండి',
     adminAnalytics: 'ప్లాట్‌ఫారమ్ విశ్లేషణ',
     adminAnalyticsNote: 'మొత్తం లెక్కలు మాత్రమే. ఇక్కడ వ్యక్తిగత వివరాలు చూపబడవు.',
     shortcutsCatalogue:
@@ -2048,6 +2056,10 @@ const messages = {
     answerMissing: 'इन तथ्यों की पुष्टि करें',
     adminUsers: 'उपयोगकर्ता',
     adminUserSearch: 'ईमेल या उपयोगकर्ता ID से खोजें',
+    adminSuspend: 'निलंबित करें',
+    adminUnsuspend: 'बहाल करें',
+    adminSuspended: 'निलंबित',
+    adminResetCredentials: 'पासवर्ड + ऑथेंटिकेटर रीसेट करें',
     adminAnalytics: 'प्लेटफ़ॉर्म विश्लेषण',
     adminAnalyticsNote: 'केवल कुल गिनती। यहाँ कोई व्यक्तिगत जानकारी नहीं दिखती।',
     shortcutsCatalogue:

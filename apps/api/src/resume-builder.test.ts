@@ -18,7 +18,7 @@ function sessionDatabase() {
   return {
     pool: {
       query: async (sql: string) => {
-        if (sql.includes('token_hash = $1 AND access_expires_at'))
+        if (sql.includes('access_expires_at > now()'))
           return { rows: [{ id: sessionId, owner_id: ownerId }] };
         if (sql.includes('FROM users')) return { rows: [{ email: null, email_verified_at: null }] };
         return { rows: [] };
@@ -215,7 +215,7 @@ test('saved builder versions append immutably and insights aggregate own leads',
     },
   ];
   const query = async (sql: string, params: unknown[] = []) => {
-    if (sql.includes('token_hash = $1 AND access_expires_at'))
+    if (sql.includes('access_expires_at > now()'))
       return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
     if (sql.includes('FROM users'))
       return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };

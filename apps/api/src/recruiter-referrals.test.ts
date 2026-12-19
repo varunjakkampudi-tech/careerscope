@@ -18,7 +18,7 @@ const otherId = '44444444-4444-4444-8444-444444444444';
 function fakeDatabase() {
   const writes: string[] = [];
   const query = async (sql: string) => {
-    if (sql.includes('token_hash = $1 AND access_expires_at'))
+    if (sql.includes('access_expires_at > now()'))
       return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
     if (sql.includes('SELECT email, email_verified_at FROM users'))
       return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };

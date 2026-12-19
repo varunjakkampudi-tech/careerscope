@@ -61,7 +61,7 @@ const sessionDatabase = (failures = false) =>
   ({
     pool: {
       query: async (sql: string) => {
-        if (sql.includes('token_hash = $1 AND access_expires_at'))
+        if (sql.includes('access_expires_at > now()'))
           return { rows: [{ id: sessionId, owner_id: ownerId }] };
         if (failures) throw new Error('synthetic private database detail');
         return { rows: [], rowCount: 0 };
@@ -433,7 +433,7 @@ test('the API and shared loggers write no error message text to a log line', asy
     `import { logFailure, logger } from '@careerscope/core';`,
     `const secret = ${JSON.stringify(secretMessage)};`,
     `const database = { pool: { query: async (sql) => {`,
-    `  if (sql.includes('token_hash = $1 AND access_expires_at'))`,
+    `  if (sql.includes('access_expires_at > now()'))`,
     `    return { rows: [{ id: '22222222-2222-4222-8222-222222222222', owner_id: '11111111-1111-4111-8111-111111111111' }] };`,
     `  throw Object.assign(new TypeError(secret), { code: '57P01' });`,
     `} } };`,

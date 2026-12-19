@@ -1767,6 +1767,7 @@ function contracts(options: {
             createdAt: timestamp,
             emailVerified: bool,
             totpConfirmed: bool,
+            suspended: bool,
           }),
         ),
       }),
@@ -1810,6 +1811,30 @@ function contracts(options: {
         failures: [400, 403, 404, 409, 429],
         description:
           'Privileged roles require a confirmed authenticator on the target account. You cannot change your own role.',
+      },
+    ),
+    'POST /api/admin/users/:id/suspend': operation(
+      'Suspend or reinstate an account (admin and above, audited)',
+      object({ id: uuid, suspended: bool, sessionsRevoked: integer({ minimum: 0 }) }),
+      {
+        body: object({ suspended: bool }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Suspension revokes every live session and blocks sign-in. A privileged target needs a super admin; you cannot suspend your own account.',
+      },
+    ),
+    'POST /api/admin/users/:id/reset-credentials': operation(
+      'Reset password and authenticator (admin and above, audited)',
+      object({
+        id: uuid,
+        role: text({ enum: ['candidate'] }),
+        sessionsRevoked: integer({ minimum: 0 }),
+      }),
+      {
+        body: object({ confirm: bool }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Clears password and authenticator, demotes to candidate and revokes sessions. The person signs back in with an email code. No secret is returned.',
       },
     ),
     'POST /api/moderation/reports': operation(

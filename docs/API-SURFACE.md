@@ -496,6 +496,8 @@ public job corpus or inferred market predictions.
 | GET    | `/api/admin/users`                           | Optional q search, limit (admin+)                                               |
 | GET    | `/api/admin/analytics`                       | Aggregate counts only (admin+)                                                  |
 | POST   | `/api/admin/users/:id/role`                  | Role (super admin only, audited)                                                |
+| POST   | `/api/admin/users/:id/suspend`               | Suspended flag (admin+, audited; privileged target needs super admin)           |
+| POST   | `/api/admin/users/:id/reset-credentials`     | Confirm true (admin+, audited; clears password + authenticator, demotes)        |
 | POST   | `/api/account/privacy-requests/:id/withdraw` | None (own open request)                                                         |
 | GET    | `/api/account/privacy-export`                | None (after completed access request)                                           |
 | POST   | `/api/admin/privacy-requests/:id/decision`   | Start/complete/reject (admin+, audited)                                         |

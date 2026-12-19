@@ -15,7 +15,7 @@ function fake() {
   const database = {
     pool: {
       query: async (sql: string) => {
-        if (sql.includes('token_hash = $1 AND access_expires_at')) {
+        if (sql.includes('access_expires_at > now()')) {
           state.lookups += 1;
           return { rows: state.live ? [{ id: sessionId, owner_id: ownerId }] : [] };
         }
