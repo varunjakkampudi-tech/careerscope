@@ -2927,15 +2927,18 @@ try {
       // "Search history renamed" would still satisfy this locator and the
       // emptiness assertion below would keep passing against a nav that is no
       // longer the one it names (demonstrated during the CS-15 remediation).
-      // This is the landmark whose existence the next line proves, so it is the
+      // This is the landmark whose absence the next lines prove, so it is the
       // one that must be pinned.
       const history = page.getByRole('navigation', { name: 'Search history', exact: true });
-      // waitForURL resolves before the jobs view mounts (route loader first),
-      // so wait for the landmark itself before counting it (CI #1150).
-      await history.waitFor();
-      assert.equal(await history.count(), 1, `${engine} /jobs has no Search history navigation`);
+      // An empty history renders no navigation landmark at all (CI #1152:
+      // the always-rendered empty nav was hidden, so waiting for it to be
+      // visible timed out). Wait for the empty state, then assert absence.
       await page.getByText('No searches yet.', { exact: true }).waitFor();
-      assert.equal(await history.getByRole('button').count(), 0);
+      assert.equal(
+        await history.count(),
+        0,
+        `${engine} /jobs renders an empty Search history navigation`,
+      );
       // The resume/profile workspace is its own route behind the shared nav
       // now (CS-6) — the old "Candidate profile" view-switch button inside
       // the search view no longer exists.

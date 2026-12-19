@@ -376,27 +376,29 @@ function JobSearchWorkspace() {
           // "nothing yet" case (AC3), unlike the results list further down.
           <EmptyState variant="inline" reason="nothing-yet" message={t('noSearchHistory')} />
         )}
-        <nav aria-label={t('searchHistoryLabel')}>
-          {runs.data?.items.map((run) => (
-            <button
-              key={run.id}
-              aria-current={selectedId === run.id ? 'true' : undefined}
-              onClick={() => {
-                showRun(run.id);
-                cancel.reset();
-                exportSearch.reset();
-              }}
-            >
-              <strong lang="und">{run.request.query}</strong>
-              <span>
-                <span lang="en">{run.status}</span> &middot;{' '}
-                {new Date(run.createdAt).toLocaleDateString(
-                  locale === 'en' ? 'en-IN' : locale === 'te' ? 'te-IN' : 'hi-IN',
-                )}
-              </span>
-            </button>
-          ))}
-        </nav>
+        {runs.data && runs.data.items.length > 0 && (
+          <nav aria-label={t('searchHistoryLabel')}>
+            {runs.data.items.map((run) => (
+              <button
+                key={run.id}
+                aria-current={selectedId === run.id ? 'true' : undefined}
+                onClick={() => {
+                  showRun(run.id);
+                  cancel.reset();
+                  exportSearch.reset();
+                }}
+              >
+                <strong lang="und">{run.request.query}</strong>
+                <span>
+                  <span lang="en">{run.status}</span> &middot;{' '}
+                  {new Date(run.createdAt).toLocaleDateString(
+                    locale === 'en' ? 'en-IN' : locale === 'te' ? 'te-IN' : 'hi-IN',
+                  )}
+                </span>
+              </button>
+            ))}
+          </nav>
+        )}
         {runs.data && runs.data.items.length > 0 && (
           <section className={styles.sourceHealth} aria-labelledby="source-health-heading">
             <h3 id="source-health-heading">{t('sourceHealthHeading')}</h3>
