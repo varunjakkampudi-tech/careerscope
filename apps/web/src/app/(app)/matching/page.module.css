@@ -21,8 +21,13 @@
   line-height: 1.6;
 }
 
+/* Link-coloured text uses the darker accent-hover token: --dash-link
+   (#0b5ce6) is only ~5.0:1 on the pale canvas gradient / subtle surface,
+   too close to the AA floor once any blending is sampled (CI #1167 axe
+   color-contrast, matching transparency at 320px). --dash-accent-hover is
+   #0952c9 light (~6.0:1+) and #a8c8ff dark. */
 .eyebrow {
-  color: var(--dash-link) !important;
+  color: var(--dash-accent-hover) !important;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -65,7 +70,7 @@
 
 .dimension dt strong {
   flex: 0 0 auto;
-  color: var(--dash-link);
+  color: var(--dash-accent-hover);
 }
 
 .dimension dd {
@@ -89,7 +94,7 @@
 }
 
 .backLink a {
-  color: var(--dash-link);
+  color: var(--dash-accent-hover);
   font-weight: 600;
 }
 

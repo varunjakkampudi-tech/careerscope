@@ -61,8 +61,9 @@
     animation: palette-in 160ms ease both;
   }
   @keyframes palette-in {
+    /* Transform only: opacity fades drop text below AA contrast
+       mid-animation (see route-state-in in globals.css, CI #1167). */
     from {
-      opacity: 0;
       transform: translateY(-6px);
     }
   }

@@ -84,6 +84,9 @@
   --dash-accent-tint-border: #274a7d;
   --dash-sidebar: #04122c;
   --dash-link: #8ab6ff;
+  /* Dark counterpart of the light accent-hover text token; without it the
+     light #0952c9 would sit on dark surfaces at ~2.5:1. */
+  --dash-accent-hover: #a8c8ff;
   --dash-surface-subtle: #10264e;
   --dash-control-border: #5f7aa6;
   --dash-focus: #8ab6ff;

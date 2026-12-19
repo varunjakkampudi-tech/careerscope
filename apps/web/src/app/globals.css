@@ -1360,18 +1360,20 @@ textarea {
     background-position: -80% 0;
   }
 }
-/* Gentle entrance for page content; disabled for reduced motion. */
+/* Gentle entrance for page content; disabled for reduced motion.
+   Transform only, never opacity: faded text drops below WCAG AA contrast
+   mid-animation (axe color-contrast sampled the matching transparency page
+   at 320px during the fade, CI #1167), and text should never render at
+   reduced contrast even briefly. */
 @media (prefers-reduced-motion: no-preference) {
   .route-state-card {
     animation: route-state-in 320ms ease both;
   }
   @keyframes route-state-in {
     from {
-      opacity: 0;
       transform: translateY(8px);
     }
     to {
-      opacity: 1;
       transform: none;
     }
   }
