@@ -699,10 +699,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/api/src/openapi.ts Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "a913e9ba55d1445dc69c968a29311a7c9289380682fd90c557c9646d050dbb5b",
+      "observations": "CI #1165 fix reviewed 2026-12-19: added OpenAPI contracts for all seven Stage 13/14 recruiter/referral routes (employers, postings, posting action, recruiter consent, candidates, referral requests, referral decision) with flagged-off, consent and privacy descriptions matching app.ts handlers.",
+      "evidence": "error-handler + recruiter-referrals tests 18/18 pass locally; SHA-256 records reviewed bytes.",
+      "reviewer": "Muse (CI #1165 OpenAPI fix)",
+      "sha256": "10c463744f3cc7e4b0ee6eb5b4461106bd2c93abb62cf10d2c4c872a5336c53b",
       "history": [
         {
           "observations": "The additive nullable observation shape documents timestamps separately from employer posting dates.",

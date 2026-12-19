@@ -13,8 +13,11 @@ import {
   moderationReasons,
   moderationStatuses,
   moderationSubjectTypes,
+  postingActions,
+  postingStatuses,
   privacyRequestStatuses,
   privacyRequestTypes,
+  referralRequestStatuses,
   sessionCookie,
 } from '@careerscope/core';
 import { jobFeedbackReasons, resumeImportFieldSchema } from '@careerscope/shared';
@@ -1682,6 +1685,97 @@ function contracts(options: {
           [],
         ),
         failures: [400, 403, 429],
+      },
+    ),
+    'POST /api/recruiter/employers': operation(
+      'Create an unverified employer and become its owner (recruiter portal, flagged off by default)',
+      object({ id: uuid, verificationStatus: text({ enum: ['unverified'] }) }),
+      {
+        code: 201,
+        body: object({
+          name: text({ minLength: 1, maxLength: 200 }),
+          domain: text({ minLength: 3, maxLength: 253 }),
+        }),
+        failures: [400, 403, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database write. A new employer is always unverified and cannot publish until identity verification completes.',
+      },
+    ),
+    'POST /api/recruiter/employers/:id/postings': operation(
+      'Create a draft posting for an employer you can write postings for (recruiter portal, flagged off by default)',
+      object({ id: uuid, status: text({ enum: ['draft'] }) }),
+      {
+        code: 201,
+        body: object(
+          {
+            title: text({ minLength: 1, maxLength: 200 }),
+            description: text({ maxLength: 20000 }),
+          },
+          ['title'],
+        ),
+        failures: [400, 403, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, or when you are not an employer member with postings:write permission. New postings always start as draft.',
+      },
+    ),
+    'POST /api/recruiter/postings/:id/action': operation(
+      'Move a posting through its lifecycle (recruiter portal, flagged off by default)',
+      object({ id: uuid, status: text({ enum: [...postingStatuses] }) }),
+      {
+        body: object({ action: text({ enum: [...postingActions] }) }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Submit, approve, reject, pause, resume, expire or edit. Illegal moves are 409. Publishing additionally needs a verified employer and a second approver who did not submit the posting.',
+      },
+    ),
+    'PUT /api/account/recruiter-consent': operation(
+      'Set your own candidate discoverability consent (recruiter portal, flagged off by default)',
+      object({ discoverable: bool }),
+      {
+        body: object({ discoverable: bool }),
+        failures: [400, 403, 429],
+        description:
+          'Candidate-owned consent only; a recruiter can never write it. Setting discoverable false records withdrawal immediately.',
+      },
+    ),
+    'GET /api/recruiter/candidates': operation(
+      'List consenting candidates (recruiter portal, flagged off by default)',
+      object({
+        items: array(object({ candidateId: uuid }), { maxItems: 50 }),
+      }),
+      {
+        failures: [403, 429],
+        description:
+          'Only candidates with active, non-withdrawn consent. No photo and no contact details are ever returned here.',
+      },
+    ),
+    'POST /api/referrals/requests': operation(
+      'Request a referral from a verified, available referrer (referrals, flagged off by default)',
+      object({ id: uuid, status: text({ enum: ['pending'] }) }),
+      {
+        code: 201,
+        body: object(
+          {
+            referrerId: uuid,
+            message: text({ maxLength: 2000 }),
+          },
+          ['referrerId'],
+        ),
+        failures: [400, 403, 429],
+        description:
+          'Refuses with 403 while the referrals flag is off, when the referrer is unavailable, or for paid-referral wording. Self-requests are 400 and daily volume is rate-limited.',
+      },
+    ),
+    'POST /api/referrals/requests/:id/decision': operation(
+      'Decide or close a referral request you are part of (referrals, flagged off by default)',
+      object({ id: uuid, status: text({ enum: [...referralRequestStatuses] }) }),
+      {
+        body: object({
+          action: text({ enum: ['accept', 'decline', 'introduce', 'withdraw', 'revoke'] }),
+        }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Only the referrer can accept or decline; a request you are not part of is a plain 404. Introduction needs consent from both sides, illegal moves are 409, and revocation erases the shared message and consent flags.',
       },
     ),
     'POST /api/resume-builder/render': operation(
