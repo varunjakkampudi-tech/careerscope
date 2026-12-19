@@ -512,6 +512,49 @@ const messages = {
     builderUsedFacts: 'Facts quoted from your resume',
     builderWorking: 'Working…',
     builderError: 'Something went wrong. Check the fields and try again.',
+    paletteTitle: 'Go to',
+    palettePlaceholder: 'Search pages…',
+    paletteEmpty: 'No matching page.',
+    paletteHint: 'Use arrow keys and Enter. Press Escape to close.',
+    shortcutsTitle: 'Keyboard shortcuts',
+    publicFeatures: 'Features',
+    publicHow: 'How it works',
+    publicAbout: 'About',
+    publicContact: 'Contact',
+    publicGrievance: 'Grievance process',
+    publicResources: 'Resources',
+    publicSignIn: 'Sign in',
+    publicHeroTitle: 'Your private workspace for a calmer job search',
+    publicHeroBody:
+      'Find roles that fit, save the ones worth your time, and track every application yourself. Nothing is sent or shared on your behalf — you decide what to apply to, and when.',
+    publicClosedNote:
+      'Registration is not open yet. This page explains the product; it does not collect your details.',
+    publicFeature1Title: 'Matching you can inspect',
+    publicFeature1Body:
+      'Every match shows its signals — skills, experience, location and more — with reasons, not just a number. Unknown details stay unknown instead of being guessed.',
+    publicFeature2Title: 'Applications under your control',
+    publicFeature2Body:
+      'Save roles, track each stage, and set your own follow-up reminders. CareerScope never applies on your behalf.',
+    publicFeature3Title: 'Resume tools without invention',
+    publicFeature3Body:
+      'Build and tailor resumes from facts you provide. Nothing is added that you did not write or approve.',
+    publicHow1Title: 'Create your private profile',
+    publicHow1Body:
+      'Add your skills, experience and preferences. Your profile is private by default.',
+    publicHow2Title: 'Review roles with evidence',
+    publicHow2Body:
+      'See why a role fits or does not, where it came from, and what is still unknown before you decide.',
+    publicHow3Title: 'Apply and track yourself',
+    publicHow3Body:
+      'Apply on the employer site, then track stages, interviews and follow-ups in one place.',
+    publicAboutBody:
+      'CareerScope is a candidate-controlled job discovery and application-tracking product. It is built around one rule: the candidate stays in control of every step, every share and every application.',
+    publicContactBody:
+      'For questions about CareerScope, write to the address below. Please do not send passwords or one-time codes by email.',
+    publicGrievanceBody:
+      'If something goes wrong, email the address below with what happened and when. You will get an acknowledgement, a reference for follow-up, and a clear next step. Formal grievance details will be published with the approved legal pages before registration opens.',
+    publicResourcesBody:
+      'Guides on resumes, matching and interview preparation will be published here. Signed-in users already have a career-resources library in the workspace.',
     previewOnly: 'Preview only.',
     previewBannerBody:
       'This is the CareerScope frontend for UI review — registration and sign-in are disabled, no data is collected or saved, and the backend launches later.',
@@ -1028,6 +1071,49 @@ const messages = {
     builderUsedFacts: 'మీ రెజ్యూమే నుండి ఉటంకించిన వివరాలు',
     builderWorking: 'పని జరుగుతోంది…',
     builderError: 'ఏదో తప్పు జరిగింది. ఫీల్డ్‌లను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
+    paletteTitle: 'వెళ్ళండి',
+    palettePlaceholder: 'పేజీలను వెతకండి…',
+    paletteEmpty: 'సరిపోయే పేజీ లేదు.',
+    paletteHint: 'బాణం కీలు మరియు Enter వాడండి. మూయడానికి Escape నొక్కండి.',
+    shortcutsTitle: 'కీబోర్డ్ షార్ట్‌కట్‌లు',
+    publicFeatures: 'ఫీచర్లు',
+    publicHow: 'ఇది ఎలా పనిచేస్తుంది',
+    publicAbout: 'గురించి',
+    publicContact: 'సంప్రదించండి',
+    publicGrievance: 'ఫిర్యాదు ప్రక్రియ',
+    publicResources: 'వనరులు',
+    publicSignIn: 'సైన్ ఇన్',
+    publicHeroTitle: 'ప్రశాంతమైన ఉద్యోగ శోధన కోసం మీ ప్రైవేట్ వర్క్‌స్పేస్',
+    publicHeroBody:
+      'సరిపోయే ఉద్యోగాలను కనుగొనండి, విలువైనవి సేవ్ చేయండి, ప్రతి దరఖాస్తును మీరే ట్రాక్ చేయండి. మీ తరఫున ఏదీ పంపబడదు లేదా పంచుకోబడదు — దేనికి, ఎప్పుడు దరఖాస్తు చేయాలో మీరే నిర్ణయిస్తారు.',
+    publicClosedNote:
+      'నమోదు ఇంకా ప్రారంభం కాలేదు. ఈ పేజీ ఉత్పత్తిని వివరిస్తుంది; మీ వివరాలను సేకరించదు.',
+    publicFeature1Title: 'మీరు పరిశీలించగల మ్యాచింగ్',
+    publicFeature1Body:
+      'ప్రతి మ్యాచ్ నైపుణ్యాలు, అనుభవం, ప్రదేశం వంటి సంకేతాలను కారణాలతో చూపుతుంది, కేవలం సంఖ్యను కాదు. తెలియని వివరాలు ఊహించకుండా తెలియనివిగానే ఉంటాయి.',
+    publicFeature2Title: 'మీ నియంత్రణలో దరఖాస్తులు',
+    publicFeature2Body:
+      'ఉద్యోగాలను సేవ్ చేయండి, ప్రతి దశను ట్రాక్ చేయండి, మీ ఫాలో-అప్ రిమైండర్‌లను సెట్ చేయండి. CareerScope మీ తరఫున ఎప్పుడూ దరఖాస్తు చేయదు.',
+    publicFeature3Title: 'కల్పన లేని రెజ్యూమ్ సాధనాలు',
+    publicFeature3Body:
+      'మీరు ఇచ్చిన వాస్తవాల నుంచే రెజ్యూమ్‌లను తయారు చేసి సర్దుబాటు చేయండి. మీరు రాయనిది లేదా ఆమోదించనిది ఏదీ జోడించబడదు.',
+    publicHow1Title: 'మీ ప్రైవేట్ ప్రొఫైల్‌ను సృష్టించండి',
+    publicHow1Body:
+      'మీ నైపుణ్యాలు, అనుభవం, ప్రాధాన్యతలను జోడించండి. మీ ప్రొఫైల్ డిఫాల్ట్‌గా ప్రైవేట్.',
+    publicHow2Title: 'ఆధారాలతో ఉద్యోగాలను సమీక్షించండి',
+    publicHow2Body:
+      'ఉద్యోగం ఎందుకు సరిపోతుందో లేదో, అది ఎక్కడి నుంచి వచ్చిందో, ఏది ఇంకా తెలియదో నిర్ణయానికి ముందే చూడండి.',
+    publicHow3Title: 'మీరే దరఖాస్తు చేసి ట్రాక్ చేయండి',
+    publicHow3Body:
+      'యజమాని సైట్‌లో దరఖాస్తు చేయండి, తర్వాత దశలు, ఇంటర్వ్యూలు, ఫాలో-అప్‌లను ఒకే చోట ట్రాక్ చేయండి.',
+    publicAboutBody:
+      'CareerScope అభ్యర్థి నియంత్రణలో ఉండే ఉద్యోగ శోధన మరియు దరఖాస్తు ట్రాకింగ్ ఉత్పత్తి. ప్రతి అడుగు, ప్రతి పంచుకోవడం, ప్రతి దరఖాస్తు అభ్యర్థి నియంత్రణలోనే ఉండాలన్నదే దాని నియమం.',
+    publicContactBody:
+      'CareerScope గురించి ప్రశ్నల కోసం కింది చిరునామాకు రాయండి. దయచేసి పాస్‌వర్డ్‌లు లేదా వన్-టైమ్ కోడ్‌లను ఇమెయిల్ ద్వారా పంపకండి.',
+    publicGrievanceBody:
+      'ఏదైనా తప్పు జరిగితే, ఏమి జరిగిందో ఎప్పుడు జరిగిందో కింది చిరునామాకు ఇమెయిల్ చేయండి. మీకు నిర్ధారణ, ఫాలో-అప్ కోసం రిఫరెన్స్, స్పష్టమైన తదుపరి అడుగు లభిస్తాయి. నమోదు ప్రారంభానికి ముందు ఆమోదించిన న్యాయ పేజీలతో పాటు అధికారిక ఫిర్యాదు వివరాలు ప్రచురించబడతాయి.',
+    publicResourcesBody:
+      'రెజ్యూమ్‌లు, మ్యాచింగ్, ఇంటర్వ్యూ సిద్ధతపై మార్గదర్శకాలు ఇక్కడ ప్రచురించబడతాయి. సైన్ ఇన్ చేసిన వినియోగదారులకు వర్క్‌స్పేస్‌లో కెరీర్ వనరుల లైబ్రరీ ఇప్పటికే ఉంది.',
     previewOnly: 'ప్రివ్యూ మాత్రమే.',
     previewBannerBody:
       'ఇది UI సమీక్ష కోసం CareerScope ఫ్రంట్‌ఎండ్ — నమోదు మరియు సైన్-ఇన్ నిలిపివేయబడ్డాయి, డేటా సేకరించబడదు లేదా సేవ్ చేయబడదు, బ్యాక్‌ఎండ్ తర్వాత ప్రారంభమవుతుంది.',
@@ -1532,6 +1618,49 @@ const messages = {
     builderUsedFacts: 'आपके रिज़्यूमे से उद्धृत तथ्य',
     builderWorking: 'काम हो रहा है…',
     builderError: 'कुछ गलत हो गया। फ़ील्ड जाँचकर फिर कोशिश करें।',
+    paletteTitle: 'जाएँ',
+    palettePlaceholder: 'पेज खोजें…',
+    paletteEmpty: 'कोई मेल खाता पेज नहीं।',
+    paletteHint: 'तीर कुंजियों और Enter का उपयोग करें। बंद करने के लिए Escape दबाएँ।',
+    shortcutsTitle: 'कीबोर्ड शॉर्टकट',
+    publicFeatures: 'विशेषताएँ',
+    publicHow: 'यह कैसे काम करता है',
+    publicAbout: 'परिचय',
+    publicContact: 'संपर्क',
+    publicGrievance: 'शिकायत प्रक्रिया',
+    publicResources: 'संसाधन',
+    publicSignIn: 'साइन इन',
+    publicHeroTitle: 'शांत नौकरी खोज के लिए आपका निजी कार्यक्षेत्र',
+    publicHeroBody:
+      'अपने लिए सही भूमिकाएँ खोजें, उपयोगी भूमिकाएँ सहेजें और हर आवेदन को स्वयं ट्रैक करें। आपकी ओर से कुछ भी भेजा या साझा नहीं किया जाता — किसके लिए और कब आवेदन करना है, यह आप तय करते हैं।',
+    publicClosedNote:
+      'पंजीकरण अभी खुला नहीं है। यह पेज उत्पाद की जानकारी देता है; यह आपके विवरण एकत्र नहीं करता।',
+    publicFeature1Title: 'जाँचने योग्य मैचिंग',
+    publicFeature1Body:
+      'हर मैच कौशल, अनुभव, स्थान जैसे संकेत कारणों के साथ दिखाता है, केवल एक संख्या नहीं। अज्ञात विवरण अनुमान के बिना अज्ञात ही रहते हैं।',
+    publicFeature2Title: 'आपके नियंत्रण में आवेदन',
+    publicFeature2Body:
+      'भूमिकाएँ सहेजें, हर चरण ट्रैक करें और अपने फॉलो-अप रिमाइंडर सेट करें। CareerScope आपकी ओर से कभी आवेदन नहीं करता।',
+    publicFeature3Title: 'बिना गढ़े रिज़्यूमे उपकरण',
+    publicFeature3Body:
+      'आपके दिए तथ्यों से ही रिज़्यूमे बनाएँ और अनुकूलित करें। जो आपने नहीं लिखा या स्वीकृत नहीं किया, वह नहीं जोड़ा जाता।',
+    publicHow1Title: 'अपनी निजी प्रोफ़ाइल बनाएँ',
+    publicHow1Body:
+      'अपने कौशल, अनुभव और प्राथमिकताएँ जोड़ें। आपकी प्रोफ़ाइल डिफ़ॉल्ट रूप से निजी है।',
+    publicHow2Title: 'प्रमाण के साथ भूमिकाएँ देखें',
+    publicHow2Body:
+      'निर्णय से पहले देखें कि भूमिका क्यों उपयुक्त है या नहीं, वह कहाँ से आई और क्या अभी अज्ञात है।',
+    publicHow3Title: 'स्वयं आवेदन करें और ट्रैक करें',
+    publicHow3Body:
+      'नियोक्ता की साइट पर आवेदन करें, फिर चरण, साक्षात्कार और फॉलो-अप एक ही जगह ट्रैक करें।',
+    publicAboutBody:
+      'CareerScope उम्मीदवार-नियंत्रित नौकरी खोज और आवेदन ट्रैकिंग उत्पाद है। इसका नियम सरल है: हर कदम, हर साझाकरण और हर आवेदन उम्मीदवार के नियंत्रण में रहता है।',
+    publicContactBody:
+      'CareerScope के बारे में प्रश्नों के लिए नीचे दिए पते पर लिखें। कृपया पासवर्ड या वन-टाइम कोड ईमेल से न भेजें।',
+    publicGrievanceBody:
+      'कुछ गलत हो तो क्या हुआ और कब हुआ, यह नीचे दिए पते पर ईमेल करें। आपको पुष्टि, फॉलो-अप के लिए संदर्भ और स्पष्ट अगला कदम मिलेगा। पंजीकरण खुलने से पहले स्वीकृत कानूनी पेजों के साथ औपचारिक शिकायत विवरण प्रकाशित किए जाएँगे।',
+    publicResourcesBody:
+      'रिज़्यूमे, मैचिंग और साक्षात्कार तैयारी पर मार्गदर्शिकाएँ यहाँ प्रकाशित होंगी। साइन इन किए उपयोगकर्ताओं के पास कार्यक्षेत्र में कैरियर संसाधन लाइब्रेरी पहले से है।',
     previewOnly: 'केवल पूर्वावलोकन।',
     previewBannerBody:
       'यह UI समीक्षा के लिए CareerScope फ्रंटएंड है — पंजीकरण और साइन-इन अक्षम हैं, कोई डेटा एकत्र या सहेजा नहीं जाता, और बैकएंड बाद में शुरू होगा।',

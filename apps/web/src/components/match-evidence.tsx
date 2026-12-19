@@ -35,7 +35,19 @@ export default function MatchEvidence({ match }: { match: NonNullable<CollectedJ
               {MATCH_DIMENSION_LABELS[name as MatchDimension] ?? name}
               <strong>{Math.round(dimension.score * 100)}%</strong>
             </dt>
-            <dd>{dimension.reason}</dd>
+            <dd>
+              <span
+                className="match-bar"
+                role="meter"
+                aria-label={MATCH_DIMENSION_LABELS[name as MatchDimension] ?? name}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(dimension.score * 100)}
+              >
+                <span style={{ width: `${Math.min(100, Math.max(0, dimension.score * 100))}%` }} />
+              </span>
+              {dimension.reason}
+            </dd>
           </div>
         ))}
       </dl>

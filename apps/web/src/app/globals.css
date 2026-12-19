@@ -1421,3 +1421,27 @@ textarea {
     overflow-wrap: anywhere;
   }
 }
+
+/* Matching dimension bars (17.06): visual twin of the printed percentage. */
+.match-bar {
+  display: block;
+  height: 6px;
+  margin: 6px 0;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  overflow: hidden;
+}
+.match-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-solid);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .match-bar > span {
+    transition: width 240ms ease;
+  }
+  main > * {
+    animation: route-state-in 240ms ease both;
+  }
+}

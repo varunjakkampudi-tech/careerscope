@@ -1339,6 +1339,30 @@
       "sha256": "2e89d5143111358ec69f6789c83d256b1b86aef95689de49b4a1d940a856b025"
     },
     {
+      "path": "apps/web/src/app/about/page.tsx",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "c67963d5444725c243cb58916392022054518e1e6a31cac55793bc48b4d66e50"
+    },
+    {
+      "path": "apps/web/src/app/contact/page.tsx",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "2e926c5d94244f4961758a00e9957934d942ea9c7ac00571c856cf844bd421c7"
+    },
+    {
       "path": "apps/web/src/app/error.tsx",
       "category": "frontend",
       "reviewMethod": "content-read",
@@ -1352,16 +1376,28 @@
       "history": []
     },
     {
-      "path": "apps/web/src/app/globals.css",
+      "path": "apps/web/src/app/features/page.tsx",
       "category": "frontend",
-      "reviewMethod": "content-read-and-diff-review",
+      "reviewMethod": "source review + focused tests + local gates",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links.",
-      "evidence": "Screenshots + report.json in goal files/responsive-mobile1; build pass; click audit 2026-12-19.",
-      "reviewer": "Muse (Mobile 1 responsive batch)",
-      "sha256": "dd4f6c504a0bbe4ebae7c14e5560fb605850075b3ec273a9c0872a0fc966007c",
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "0e6fdfba72ec90e0ebddf8b14c300d81c95fdd92e4f5fdf1ade6838d4c900503"
+    },
+    {
+      "path": "apps/web/src/app/globals.css",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "215bb6615ffcf7cffe9aa61ef0af0a24d6a4a7810700bec001a27b0bdd83385a",
       "history": [
         {
           "observations": "Reviewed responsive sizing and box sizing for resume role controls.",
@@ -1390,6 +1426,30 @@
       ]
     },
     {
+      "path": "apps/web/src/app/grievance/page.tsx",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "06ad8b821ffef13fb82bf28f9861530582caefb42d4d12c0ff2239027320778b"
+    },
+    {
+      "path": "apps/web/src/app/how-it-works/page.tsx",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "8a5cab0ae65ad36abb46fdf3f28a183ad0e1849ca2a7adc7444c4bbf6f4a8ac5"
+    },
+    {
       "path": "apps/web/src/app/icon.svg",
       "category": "frontend",
       "reviewMethod": "content-read",
@@ -1404,14 +1464,14 @@
     {
       "path": "apps/web/src/app/layout.tsx",
       "category": "frontend",
-      "reviewMethod": "content-read",
+      "reviewMethod": "source review + focused tests + local gates",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "GitHub Pages frontend preview 2026-12-19: static export, preview empty-state API, banner, registration/sign-in disabled, no secrets. | CI #1150: preview banner extracted to localized PreviewBanner.",
-      "evidence": "Preview build + live URL verification; prettier + audit:stage01.",
-      "reviewer": "Muse (CI #1150 fix, 2026-12-19)",
-      "sha256": "b7ab8365622b62663d580453122374d36f1bab44700ab4fb67c3754ef935ce3a"
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "ffe682ed28902bfb844b3ef1c20c84401f1d8a506f2b0a8f5cb0b34899e84ece"
     },
     {
       "path": "apps/web/src/app/loading.tsx",
@@ -1464,16 +1524,40 @@
       "sha256": "66b588d46b8b0edc3595e9ef753669f4d173799c0145f485b8a10aa806fe29a4"
     },
     {
-      "path": "apps/web/src/app/robots.ts",
+      "path": "apps/web/src/app/resources/page.tsx",
       "category": "frontend",
-      "reviewMethod": "content-read",
+      "reviewMethod": "source review + focused tests + local gates",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "force-static for GitHub Pages preview export 2026-12-19; robots still disallows all.",
-      "evidence": "Preview export build.",
-      "reviewer": "Muse (frontend preview, 2026-12-19)",
-      "sha256": "043d25aa11a766787e516b49427ed75e6591b40abbae23f6f3ed0f475d4c10b9"
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "51863f8c9710d0aaa4a19f5baf9f613ff0effd350a2f3bf5956cac82c523bfce"
+    },
+    {
+      "path": "apps/web/src/app/robots.ts",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "f7f52149cfdf690c041360e046f3112f2b6684e900afb374fb027d1f29661107"
+    },
+    {
+      "path": "apps/web/src/app/sitemap.ts",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "b0b061b25775068198db02f3d8fd3c01bd1b399d709ad10f1f5999b1261493da"
     },
     {
       "path": "apps/web/src/components/account-form.tsx",
@@ -1542,14 +1626,14 @@
     {
       "path": "apps/web/src/components/authenticated-shell.tsx",
       "category": "frontend",
-      "reviewMethod": "content-read",
+      "reviewMethod": "source review + focused tests + local gates",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
-      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
-      "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
-      "sha256": "025be42d62603f5a94568b2be06e4bbf6feec353fe35f6409e007f719ad69efc"
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "f930999655a0f3e105ea6322f7c1574445a97603522cb373c2068e6823f5c313"
     },
     {
       "path": "apps/web/src/components/brand-logo.tsx",
@@ -1574,6 +1658,30 @@
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "0cc49be6e9f273f93af3d23103e70f121938a5ca48003596f067edd8d8350549"
+    },
+    {
+      "path": "apps/web/src/components/command-palette.module.css",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "57ad31fd98ecfb6598054f26fc7e0907b36275b2da77fd0bf5ede6924b35f0c1"
+    },
+    {
+      "path": "apps/web/src/components/command-palette.tsx",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "a73220afe778061f29c2e671143dba823991eb556101e18dfbf0aef380f744d5"
     },
     {
       "path": "apps/web/src/components/dashboard-shell.module.css",
@@ -2033,14 +2141,14 @@
     {
       "path": "apps/web/src/components/match-evidence.tsx",
       "category": "frontend",
-      "reviewMethod": "content-read",
+      "reviewMethod": "source review + focused tests + local gates",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete match evidence component. It explains exclusions, confidence, dimensions and resume contribution with text; server content renders as escaped React text. The matching explanation link is local. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "c8d5a67eca0982c4ed58e74446aaac187e1d07bf5e68e77e7473471eb03c8f50"
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "3ef0d7d2dbc3d6181e80f50eecb46995e3b830c4e9a4f9d0b1f82559441ae8c2"
     },
     {
       "path": "apps/web/src/components/notification-preferences.module.css",
@@ -2177,6 +2285,30 @@
       "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
       "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
       "sha256": "06540cc7d5f5c48a6d88d0d44cb84522b50da61bb1436583f1ba66a93dbbe71e"
+    },
+    {
+      "path": "apps/web/src/components/public-page.module.css",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "6f659db48475191b4586eabb040c8dc0103492f577f6543c9da07df2da2d03ed"
+    },
+    {
+      "path": "apps/web/src/components/public-page.tsx",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "38b95258442db7bca09a9c79a72579b30da12db24674e884577dcd7e453f2fad"
     },
     {
       "path": "apps/web/src/components/recovery-email-section.tsx",
@@ -2804,6 +2936,30 @@
       ]
     },
     {
+      "path": "apps/web/src/lib/command-palette.test.ts",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "d639879b3dd9248472677086036568f2198a27d4a9021c52dc6e8b392dbf10a9"
+    },
+    {
+      "path": "apps/web/src/lib/command-palette.ts",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "e1b98be026ac9fba81f0c49dbd9ff6214b456aacb8141624ded0e9182a3f790a"
+    },
+    {
       "path": "apps/web/src/lib/dashboard-state.test.ts",
       "category": "frontend",
       "reviewMethod": "content-read",
@@ -2904,14 +3060,14 @@
     {
       "path": "apps/web/src/lib/locale.ts",
       "category": "frontend",
-      "reviewMethod": "content-read",
+      "reviewMethod": "source review + focused tests + local gates",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest. CI1140 fix: Telugu pagination searchPageOf లో so పేజీ 1 లో 3 renders. | CI #1150: route-state/preview keys added en/te/hi. Batch 3 update reviewed 2026-12-19: apps/web/src/lib/locale.ts Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "74713cafcb4017e784aaa33b32793e887f08c5838d8a002af9898e835b63671f",
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "433e86126688f25aa0d015caed5ec612ac7dff0cbad04e60462bf393f26187fd",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -3082,6 +3238,30 @@
       "evidence": "Reviewed against origin/dev 2d468d7c23b1784fe42ca3d04b1488a9a69389d2; required dev CI run 42396419372 passed Quality gates and Services/integration/browser suites (production image build is skipped on dev push). SHA-256 pins this reviewed source.",
       "reviewer": "Codex (Stage 01 item 1.01 audit refresh)",
       "sha256": "192b775222ae7d7b59825f7a3ee6b7611eb23870e9c251b52a31145d32a12dc5"
+    },
+    {
+      "path": "apps/web/src/lib/public-routes.test.ts",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "4a41f8c0b7c47c16ba2bf5fde7ea5c537b8b144058b82266b32ffaa62997cd35"
+    },
+    {
+      "path": "apps/web/src/lib/public-routes.ts",
+      "category": "frontend",
+      "reviewMethod": "source review + focused tests + local gates",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "67f7c09f4969f0bf1978665a72d2b98ac4830a9026b9e88edd650743e7f0c811"
     },
     {
       "path": "apps/web/src/lib/query-cache.ts",
@@ -3693,14 +3873,14 @@
     {
       "path": "docs/ALL-STAGES-PLAN.md",
       "category": "documentation",
-      "reviewMethod": "exact-diff and new-file review",
+      "reviewMethod": "source review + focused tests + local gates",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
-      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "4d52bf8eb46c0d5f167d1fa37a792a71af3b80d72942fab9097ec2dc11329d5b",
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "22c0d0971c8a1669aa608f88ee9ca4e32856509277800b01f8481be5ef83a6a7",
       "history": [
         {
           "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
@@ -4292,14 +4472,14 @@
     {
       "path": "docs/PRODUCTION-CHECKLIST.md",
       "category": "documentation",
-      "reviewMethod": "exact-diff and new-file review",
+      "reviewMethod": "source review + focused tests + local gates",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/PRODUCTION-CHECKLIST.md.",
-      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
-      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "a218902251810c3443153487f136c00fafd3696a3fcae68a54e088d86b69d7a4",
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "6b30ffb6b434b935ab6ca8ce42cd9df26808f0ebb58d72164dce47a2c823da7b",
       "history": [
         {
           "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
@@ -4312,7 +4492,7 @@
     {
       "path": "docs/PROGRESS.md",
       "category": "documentation",
-      "reviewMethod": "exact-diff and new-file review",
+      "reviewMethod": "source review + focused tests + local gates",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -4324,10 +4504,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/PROGRESS.md.",
-      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
-      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "5e085ef6bb8f315321d0c506fb434c073c63d8a310620ea2119b79f2aa5dd886",
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "696cd84fcedc76a1100377a8672712d0df3da8750911fc4a09dca4ccf4275dbe",
       "history": [
         {
           "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
@@ -5769,14 +5949,14 @@
     {
       "path": "docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
       "category": "documentation",
-      "reviewMethod": "exact-diff and new-file review",
+      "reviewMethod": "source review + focused tests + local gates",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json.",
-      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
-      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "26a7a89adc5aace6c1772d0c208528fd13a136ce07699f0ffd165e1deeeeb3c4",
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "5b8d9d444dbd19b877778414d6a6d559c690b3e1b2dfbac0d94e4bedb9dfb9d5",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
@@ -7410,14 +7590,14 @@
     {
       "path": "package.json",
       "category": "repository-configuration",
-      "reviewMethod": "exact-diff and new-file review",
+      "reviewMethod": "source review + focused tests + local gates",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: package.json.",
-      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
-      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "88cd0e2b1b74dffa31bffbe2249a634d6a2f950396d24a51eb92e24c3db19e42",
+      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+      "reviewer": "Muse (Batch 7, 2026-12-19)",
+      "sha256": "5f7aee86bac2d1f91058f5b5af44ed73144636ecb2ecb472fde78b6c4fbb0361",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",

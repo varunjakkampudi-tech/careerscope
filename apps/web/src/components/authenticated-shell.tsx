@@ -18,6 +18,7 @@ import {
 } from './dashboard-shell';
 import { ErrorState, LoadingState } from './ui-states';
 import LegalAcceptance from './legal-acceptance';
+import CommandPalette from './command-palette';
 import styles from './dashboard-shell.module.css';
 
 // The one place CS-6 requires: every authenticated route renders through
@@ -157,6 +158,7 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
         />
         <DashboardMobileNav active={active} />
         <LegalAcceptance />
+        <CommandPalette />
         <main id="main-content" className={styles.content} tabIndex={-1}>
           {children}
         </main>

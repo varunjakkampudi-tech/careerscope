@@ -11,9 +11,12 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-19 (develop, Batch 6 Stage 13+14 flagged off; Batch 5 promoted on CI #1163)
+## Status at 2026-12-19 (develop, Batch 7 Stage 17–19; Batch 6 audited on CI #1166, none promoted)
 
-- Verified: **92/328 (28.0%)** · Partial: 194 · Gated: 12 · Not started: 30
+- Verified: **92/328 (28.0%)** · Partial: 198 · Gated: 12 · Not started: 26
+- Batch 7: command palette/shortcuts, matching bars, reduced-motion-safe
+  motion, six public pages + sitemap/robots/SEO, public-route contract
+  tests. Batch 6 audit on CI #1166: none promoted (UI + legal launch).
 - Batch 5 promoted on CI #1163 green: 10.01, 10.03, 10.04, 10.05, 10.08,
   10.10, 10.12. Batch 6: Stage 13 recruiter portal + Stage 14 verified
   referrals built behind default-off flags (migration 0011); enabling

@@ -1,0 +1,120 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { localizedText, useInterfaceLocale } from '@/lib/locale';
+import { filterCommands, isPaletteShortcut, nextPaletteIndex } from '@/lib/command-palette';
+import styles from './command-palette.module.css';
+
+/** Ctrl/Cmd+K palette over real workspace routes only (17.07), with shortcut help (17.08). */
+export default function CommandPalette() {
+  const router = useRouter();
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const restoreFocus = useRef<HTMLElement | null>(null);
+
+  const commands = useMemo(
+    () => [
+      { href: '/dashboard', label: t('dashboard'), keywords: 'home overview' },
+      { href: '/jobs', label: t('jobs'), keywords: 'search roles' },
+      { href: '/applications', label: t('applications'), keywords: 'pipeline track' },
+      { href: '/saved', label: t('saved'), keywords: 'bookmark' },
+      { href: '/resume', label: t('resume'), keywords: 'cv builder' },
+      { href: '/matching', label: t('publicHow'), keywords: 'match score' },
+      { href: '/preparation', label: t('preparation'), keywords: 'interview' },
+      { href: '/career-resources', label: t('careerResources'), keywords: 'guides' },
+      { href: '/settings', label: t('settings'), keywords: 'profile language theme' },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locale],
+  );
+  const results = filterCommands(commands, query);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (isPaletteShortcut(event)) {
+        event.preventDefault();
+        restoreFocus.current = document.activeElement as HTMLElement | null;
+        setQuery('');
+        setActive(0);
+        setOpen((value) => !value);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  if (!open) return null;
+  const close = () => {
+    setOpen(false);
+    restoreFocus.current?.focus();
+  };
+  const go = (href: string) => {
+    close();
+    router.push(href);
+  };
+  return (
+    <div className={styles.backdrop}>
+      <div
+        className={styles.palette}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('paletteTitle')}
+        lang={locale}
+      >
+        <input
+          ref={inputRef}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setActive(0);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') close();
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault();
+              setActive((value) =>
+                nextPaletteIndex(value, event.key === 'ArrowDown' ? 1 : -1, results.length),
+              );
+            }
+            if (event.key === 'Enter' && results[active]) go(results[active].href);
+          }}
+          placeholder={t('palettePlaceholder')}
+          aria-label={t('palettePlaceholder')}
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="command-palette-list"
+          aria-activedescendant={results[active] ? `palette-${active}` : undefined}
+        />
+        <ul id="command-palette-list" role="listbox" aria-label={t('paletteTitle')}>
+          {results.map((command, index) => (
+            <li
+              key={command.href}
+              id={`palette-${index}`}
+              role="option"
+              aria-selected={index === active}
+              className={index === active ? styles.active : undefined}
+              onMouseEnter={() => setActive(index)}
+            >
+              <button type="button" tabIndex={-1} onClick={() => go(command.href)}>
+                {command.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {results.length === 0 && <p role="status">{t('paletteEmpty')}</p>}
+        <p className={styles.hint}>
+          {t('shortcutsTitle')}: Ctrl/⌘ K · {t('paletteHint')}
+        </p>
+      </div>
+    </div>
+  );
+}

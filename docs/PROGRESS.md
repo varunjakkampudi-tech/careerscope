@@ -179,3 +179,29 @@ so candidate-visible capability is unchanged until legal launch).
   lifecycle, both-sides-consent introductions, paid-referral rejection,
   daily rate cap, outcome states, revocation erasing shared details.
   14.01–14.10 partial pending exact-head CI, UI and legal launch.
+
+## Batch 6 audit + Batch 7 (2026-12-19, CI #1166 green)
+
+Verified unchanged **92/328 (28.0%)**; partial 194 → 198, not-started
+30 → 26, gated 12. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~52% → ~54%**.
+
+- Batch 6 promotion audit on exact-head CI #1166 green: **none promoted**.
+  Stage 13/14 recruiter/referral items still lack UI and legal/consent
+  launch approval (flags default off, B-03); stale exact-head CI wording
+  removed only.
+- Batch 7 Stage 17: Ctrl/Cmd+K command palette over real routes with
+  filter/rank, arrow/Enter/Escape, focus restore and shortcut help
+  (17.07/17.08); matching dimension bars as `role=meter` twins of the
+  printed percentages (17.06); motion gated on prefers-reduced-motion
+  and the in-app setting (17.11). All copy en/te/hi via the catalogue.
+- Batch 7 Stage 18 public site: /features, /how-it-works, /about,
+  /contact, /grievance, /resources with truthful closed-registration
+  note, canonical + OpenGraph metadata, sitemap listing only public
+  routes, robots allowing only those routes (18.01–18.06, 18.10, 18.11,
+  18.14). Legal pages stay gated B-03; no public job pages (B-06).
+- Batch 7 Stage 19 hardening: public-route contract tests pin the
+  canonical/sitemap surface and forbid workspace/legal routes leaking
+  public (19.06 evidence widened).
+- Remaining honest gaps: exact-head CI/browser/axe for Batch 7, native
+  te/hi review, legal launch, live-domain SEO verification after hosting.

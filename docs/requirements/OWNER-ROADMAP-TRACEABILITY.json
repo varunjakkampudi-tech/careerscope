@@ -3354,7 +3354,7 @@
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Employer creation route + owner membership behind flag; no public recruiter registration. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Employer creation route + owner membership behind flag; no public recruiter registration. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3372,7 +3372,7 @@
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Employer verification state machine + publish gate; no document/domain verification flow or admin review UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Employer verification state machine + publish gate; no document/domain verification flow or admin review UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3390,7 +3390,7 @@
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Employers table (name/domain/verification); no public company profile pages. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Employers table (name/domain/verification); no public company profile pages. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3421,7 +3421,7 @@
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Posting create/draft route with team permission check. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Posting create/draft route with team permission check. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3439,7 +3439,7 @@
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Posting submit/approve/reject with verified-employer + four-eyes publish rule. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Posting submit/approve/reject with verified-employer + four-eyes publish rule. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3457,7 +3457,7 @@
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Posting pause/resume/expire/edit transitions; edit returns paused/rejected to draft. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Posting pause/resume/expire/edit transitions; edit returns paused/rejected to draft. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3475,7 +3475,7 @@
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Invitation/pipeline model; applicant data never exposed without consent, photos never. No review UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Invitation/pipeline model; applicant data never exposed without consent, photos never. No review UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3493,7 +3493,7 @@
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Candidate-owned consent row + consenting-candidates query (no photo/contact selected). Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Candidate-owned consent row + consenting-candidates query (no photo/contact selected). Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3524,7 +3524,7 @@
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Invitation lifecycle + messaging only after candidate acceptance; no message transport/UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Invitation lifecycle + messaging only after candidate acceptance; no message transport/UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3542,7 +3542,7 @@
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Talent pipeline stages/transitions on invitations; no pipeline UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Talent pipeline stages/transitions on invitations; no pipeline UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3577,7 +3577,7 @@
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Recruiting analytics aggregation over own pipeline, unknown rates as null; no UI/route surface yet. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Recruiting analytics aggregation over own pipeline, unknown rates as null; no UI/route surface yet. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3595,7 +3595,7 @@
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Employer team roles/permissions hierarchy enforced on posting routes; no team management UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Employer team roles/permissions hierarchy enforced on posting routes; no team management UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3613,7 +3613,7 @@
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Employer actions designed for Stage 16 audit log; audit writes on recruiter routes not yet wired. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Employer actions designed for Stage 16 audit log; audit writes on recruiter routes not yet wired. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3631,7 +3631,7 @@
       ],
       "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Referrer verification state machine + profile table; no identity verification flow/UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Referrer verification state machine + profile table; no identity verification flow/UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3649,7 +3649,7 @@
       ],
       "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Company association domain-match rule + profile fields; no work-email confirmation flow. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Company association domain-match rule + profile fields; no work-email confirmation flow. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3667,7 +3667,7 @@
       ],
       "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Availability gated on verified identity/association/capacity in schema and domain logic. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Availability gated on verified identity/association/capacity in schema and domain logic. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3685,7 +3685,7 @@
       ],
       "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Candidate referral request route with rate cap and availability check. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Candidate referral request route with rate cap and availability check. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3703,7 +3703,7 @@
       ],
       "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Introduction requires consent from both sides; candidate consent recorded at request, referrer at accept. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Introduction requires consent from both sides; candidate consent recorded at request, referrer at accept. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3721,7 +3721,7 @@
       ],
       "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Messaging allowed only after acceptance/introduction; no message transport/UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Messaging allowed only after acceptance/introduction; no message transport/UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3739,7 +3739,7 @@
       ],
       "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Accept/decline/withdraw/revoke decision route, referrer-only accept/decline. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Accept/decline/withdraw/revoke decision route, referrer-only accept/decline. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3757,7 +3757,7 @@
       ],
       "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Paid-referral solicitation rejection, daily request cap, availability cap. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Paid-referral solicitation rejection, daily request cap, availability cap. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3775,7 +3775,7 @@
       ],
       "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Coarse candidate-confirmed outcome states/transitions; no outcome UI/route yet. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Coarse candidate-confirmed outcome states/transitions; no outcome UI/route yet. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3793,7 +3793,7 @@
       ],
       "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Revocation erases message/consent flags in DB check + route, keeping audit stub. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
+      "gap": "Revocation erases message/consent flags in DB check + route, keeping audit stub. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4406,11 +4406,12 @@
       "currentStatus": "partial",
       "evidence": [
         "apps/web/src/components/match-evidence.tsx",
-        "apps/web/src/app/(app)/matching/page.tsx"
+        "apps/web/src/app/(app)/matching/page.tsx",
+        "apps/web/src/app/globals.css"
       ],
       "tests": ["packages/matching/src/score.test.ts"],
       "externalEvidence": [],
-      "gap": "Match breakdown (dimension %, reasons, matched/missing skills, exclusion alert) renders as text lists; matching score tests passed 27/27 in focused domain batch. No chart/bar visuals and no visual-acceptance evidence, so matching visuals are partial.",
+      "gap": "Dimension bars (role=meter, aria-valuenow) now twin the printed percentages in match-evidence; exact-head CI/browser and visual-acceptance evidence pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4419,11 +4420,16 @@
       "stageTitle": "Premium UI/UX and localization",
       "title": "`Ctrl/Cmd + K` palette",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
+      "currentStatus": "partial",
+      "evidence": [
+        "docs/PROGRESS.md",
+        "apps/web/src/components/command-palette.tsx",
+        "apps/web/src/lib/command-palette.ts",
+        "apps/web/src/lib/command-palette.test.ts"
+      ],
       "tests": [],
       "externalEvidence": [],
-      "gap": "No command palette exists: grep of apps/web/src finds no Ctrl/Cmd+K handler or palette component. Implementation not started.",
+      "gap": "Ctrl/Cmd+K command palette over real workspace routes: filter/rank, arrow+Enter, Escape, focus restore, en/te/hi copy, unit tests. Exact-head CI/browser evidence pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4436,11 +4442,12 @@
       "evidence": [
         "apps/web/src/app/page.tsx",
         "apps/web/src/components/resume-pdf-preview.tsx",
-        "docs/UI-VERIFICATION.md"
+        "docs/UI-VERIFICATION.md",
+        "apps/web/src/components/command-palette.tsx"
       ],
       "tests": ["scripts/tests/ui-browsers.test.ts"],
       "externalEvidence": [],
-      "gap": "Keyboard skip link and resume PDF keyboard page navigation exist and browser suite checks keyboard navigation. No global shortcut system, shortcut help, or shortcut test suite; general keyboard shortcuts are not implemented.",
+      "gap": "Global Ctrl/Cmd+K plus in-palette shortcut help, jobs keyboard set and skip link exist; full shortcut catalogue/help page and exact-head CI pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4486,11 +4493,12 @@
       "evidence": [
         "apps/web/src/app/globals.css",
         "apps/web/src/components/ui-states.module.css",
-        "apps/web/src/components/saved-leads.module.css"
+        "apps/web/src/components/saved-leads.module.css",
+        "apps/web/src/components/command-palette.module.css"
       ],
       "tests": [],
       "externalEvidence": [],
-      "gap": "Spinner animation, one card transition and prefers-reduced-motion handling exist. Motion is minimal/ad hoc with no motion system, page transitions, or motion acceptance evidence; smooth-motion item not complete.",
+      "gap": "Motion tokens: route entry, palette entry and match-bar width transitions, all gated on prefers-reduced-motion and the in-app reduced-motion setting. Visual acceptance pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4635,10 +4643,15 @@
       "title": "Landing page",
       "sourceStatus": "Partial",
       "currentStatus": "partial",
-      "evidence": ["apps/web/src/app/page.tsx", "apps/web/src/app/robots.ts"],
+      "evidence": [
+        "apps/web/src/app/page.tsx",
+        "apps/web/src/app/robots.ts",
+        "apps/web/src/components/public-page.tsx",
+        "apps/web/src/app/features/page.tsx"
+      ],
       "tests": [],
       "externalEvidence": [],
-      "gap": "Root route is a private sign-in screen, deliberately noindex/disallow-all. No public marketing landing page exists in this repo (robots.ts says a separate static host would carry it); landing page not built.",
+      "gap": "Public product pages exist (features/how-it-works/about) with truthful closed-registration note; root stays private sign-in. No public landing at / until legal launch; exact-head CI pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4647,11 +4660,11 @@
       "stageTitle": "Public website, SEO, legal and trust",
       "title": "Features",
       "sourceStatus": "Design available",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
+      "currentStatus": "partial",
+      "evidence": ["docs/PROGRESS.md", "apps/web/src/app/features/page.tsx"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "No public features page/route exists in apps/web/src/app; only signed-in workspace routes and sign-in.",
+      "gap": "Public /features page, en/te/hi, canonical+OG metadata, in sitemap. Exact-head CI and legal launch pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4660,11 +4673,11 @@
       "stageTitle": "Public website, SEO, legal and trust",
       "title": "How it works",
       "sourceStatus": "Design available",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
+      "currentStatus": "partial",
+      "evidence": ["docs/PROGRESS.md", "apps/web/src/app/how-it-works/page.tsx"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "No public how-it-works page/route exists; matching explanation is a signed-in /matching route only.",
+      "gap": "Public /how-it-works page, en/te/hi, canonical+OG metadata, in sitemap. Exact-head CI and legal launch pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4673,11 +4686,11 @@
       "stageTitle": "Public website, SEO, legal and trust",
       "title": "About",
       "sourceStatus": "Design available",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
+      "currentStatus": "partial",
+      "evidence": ["docs/PROGRESS.md", "apps/web/src/app/about/page.tsx"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "No public about page/route exists in apps/web/src/app.",
+      "gap": "Public /about page, en/te/hi, canonical+OG metadata, in sitemap. Exact-head CI and legal launch pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4687,10 +4700,14 @@
       "title": "Contact/feedback",
       "sourceStatus": "Design available",
       "currentStatus": "partial",
-      "evidence": ["docs/operations/SUPPORT-CASES.md", "scripts/jobs/support-case.ts"],
+      "evidence": [
+        "docs/operations/SUPPORT-CASES.md",
+        "scripts/jobs/support-case.ts",
+        "apps/web/src/app/contact/page.tsx"
+      ],
       "tests": ["packages/core/src/support-cases.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Operator-run support-case CLI exists for lost-mailbox cases. No public contact/feedback page, form, or published contact channel exists; public contact details are unresolved in the legal drafts.",
+      "gap": "Public /contact page publishes admin@careerscope.tech with no-passwords warning, en/te/hi. No contact form/ticketing; exact-head CI pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4702,11 +4719,12 @@
       "currentStatus": "partial",
       "evidence": [
         "apps/web/src/components/career-links-view.tsx",
-        "apps/web/src/app/(app)/career-resources/page.tsx"
+        "apps/web/src/app/(app)/career-resources/page.tsx",
+        "apps/web/src/app/resources/page.tsx"
       ],
       "tests": [],
       "externalEvidence": [],
-      "gap": "Signed-in career-resources page links curated external resources. No public resources/blog, articles, or publishing flow exists.",
+      "gap": "Public /resources page states guides are forthcoming and signed-in library exists; no articles/publishing flow yet.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4755,10 +4773,14 @@
       "title": "SEO metadata",
       "sourceStatus": "Partial",
       "currentStatus": "partial",
-      "evidence": ["apps/web/src/app/layout.tsx", "apps/web/src/app/robots.ts"],
+      "evidence": [
+        "apps/web/src/app/layout.tsx",
+        "apps/web/src/app/robots.ts",
+        "apps/web/src/lib/public-routes.ts"
+      ],
       "tests": [],
       "externalEvidence": [],
-      "gap": "Private-workspace metadata (title/description, robots noindex/nofollow) exists. Public SEO metadata (canonical, OpenGraph/Twitter, per-page) does not exist because there is no public site yet.",
+      "gap": "metadataBase, OpenGraph/Twitter defaults and per-public-page canonical/OG/index metadata; workspace stays noindex. Live-domain verification pending hosting.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4768,10 +4790,14 @@
       "title": "Sitemap and canonical URLs",
       "sourceStatus": "Partial",
       "currentStatus": "partial",
-      "evidence": ["apps/web/src/app/robots.ts"],
+      "evidence": [
+        "apps/web/src/app/robots.ts",
+        "apps/web/src/app/sitemap.ts",
+        "apps/web/src/lib/public-routes.test.ts"
+      ],
       "tests": [],
       "externalEvidence": [],
-      "gap": "robots.ts disallows all crawling for the private workspace. No sitemap.ts or canonical URLs exist; they belong to the future public site and a live domain, neither of which exists (no server running).",
+      "gap": "sitemap.ts lists only the six public routes; robots allows those and disallows everything else, with sitemap URL. Live-domain verification pending hosting.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4807,10 +4833,14 @@
       "title": "Grievance processes",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["docs/operations/SUPPORT-CASES.md", "docs/legal/PRIVACY-POLICY-DRAFT.md"],
+      "evidence": [
+        "docs/operations/SUPPORT-CASES.md",
+        "docs/legal/PRIVACY-POLICY-DRAFT.md",
+        "apps/web/src/app/grievance/page.tsx"
+      ],
       "tests": ["packages/core/src/support-cases.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Internal support-case logging exists. No public grievance process, grievance officer/contact, SLA, or escalation path is published; legal draft lists these as unresolved pending counsel/owner.",
+      "gap": "Public /grievance page: email route, acknowledgement/reference/next-step process; formal officer/SLA publish with approved legal pages before registration.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4938,13 +4968,17 @@
       "title": "API contract tests",
       "sourceStatus": "Automated",
       "currentStatus": "partial",
-      "evidence": ["apps/api/src/openapi.ts", "docs/API-SURFACE.md"],
+      "evidence": [
+        "apps/api/src/openapi.ts",
+        "docs/API-SURFACE.md",
+        "apps/web/src/lib/public-routes.test.ts"
+      ],
       "tests": [
         "apps/api/src/error-handler.test.ts",
         "tests/integration/database.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "OpenAPI document is generated and asserted (error envelope, required declarations, auth security). No consumer-driven contract tests or breaking-change diff gate against a published contract baseline exist.",
+      "gap": "OpenAPI generated/asserted plus public-route contract tests pin canonical/sitemap surface and forbid workspace/legal routes leaking public. Consumer contract/breaking-diff gate still missing.",
       "scopeDisposition": "in-scope"
     },
     {

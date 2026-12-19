@@ -13,8 +13,16 @@ import Providers, { PreviewBanner } from './providers';
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://careerscope.tech'),
   title: 'CareerScope | Search Workspace',
   description: 'Private CareerScope search workspace',
+  openGraph: {
+    title: 'CareerScope',
+    description: 'Your private workspace for a calmer job search',
+    siteName: 'CareerScope',
+    type: 'website',
+  },
+  twitter: { card: 'summary', title: 'CareerScope' },
   robots: { index: false, follow: false },
 };
 
