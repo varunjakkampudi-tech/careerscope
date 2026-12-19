@@ -309,6 +309,32 @@ function previewResponse(path: string, method: string): unknown {
       };
     case '/preparation/system-design':
       return { exercises: [] };
+    case '/preparation/technical':
+      return { exercises: [] };
+    case '/preparation/behavioral':
+      return { questions: [] };
+    case '/admin/release-status':
+      return {
+        version: 'preview',
+        registration: { enabled: false, state: 'closed' },
+        features: { recruiterPortalEnabled: false, referralsEnabled: false },
+        providers: {
+          activation: 'none',
+          permittedLaunchSources: 0,
+          launchSourceCandidates: 0,
+          gate: 'B-06',
+          note: 'Preview only: backend is not connected yet.',
+        },
+        legal: { gate: 'B-03', state: 'paused-by-owner', note: 'Preview only.' },
+        checklist: { counts: null, state: 'unknown-at-runtime', note: 'Preview only.' },
+        rollback: {
+          documentedProcedure: true,
+          procedureDoc: 'docs/operations/ROLLBACK.md',
+          provenOnHost: 'unknown',
+          note: 'Preview only.',
+        },
+        unknowns: ['Preview only: backend is not connected yet.'],
+      };
     case '/admin/users':
       return { items: [] };
     case '/admin/analytics':

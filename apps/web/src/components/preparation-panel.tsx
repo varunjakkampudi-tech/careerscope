@@ -4,7 +4,10 @@ import { LoaderCircle, RefreshCw, UserRound } from 'lucide-react';
 import { apiJson, apiParsed, ApiError } from '../lib/api';
 import {
   parseAnswerDraft,
+  parseBehavioralQuestions,
   parsePreparationReport,
+  parsePreparationReview,
+  parseTechnicalExercises,
   parseSystemDesignExercises,
   parseSystemDesignReview,
   type PreparationReport,
@@ -130,6 +133,8 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
           </>
         )
       )}
+      <TechnicalPractice owner={owner} />
+      <BehavioralPractice owner={owner} />
       <SystemDesignPractice owner={owner} />
       <AnswerDrafts />
     </section>
@@ -159,6 +164,165 @@ function Questions({ items }: { items: PreparationReport['questions'] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+type PracticeItem = { id: string; heading: string; prompt: string; structure: string[] };
+
+/** Shared technical/behavioral practice section (11.07/11.08): catalogue
+ * picker, structure, answer box and rules-based coverage review. */
+function PracticeSection({
+  kind,
+  titleKey,
+  introKey,
+  answerKey,
+  items,
+  reviewPath,
+  idField,
+}: {
+  kind: 'technical' | 'behavioral';
+  titleKey: 'technicalPrepTitle' | 'behavioralPrepTitle';
+  introKey: 'technicalPrepIntro' | 'behavioralPrepIntro';
+  answerKey: 'technicalPrepAnswer' | 'behavioralPrepAnswer';
+  items: PracticeItem[];
+  reviewPath: string;
+  idField: 'exerciseId' | 'questionId';
+}) {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
+  const [itemId, setItemId] = useState('');
+  const [answer, setAnswer] = useState('');
+  const review = useMutation({
+    mutationFn: async () =>
+      parsePreparationReview(
+        await apiJson(reviewPath, {
+          method: 'POST',
+          body: JSON.stringify({ [idField]: itemId, answer }),
+        }),
+      ),
+  });
+  const selected = items.find((item) => item.id === itemId);
+  const headingId = `${kind}-prep-heading`;
+  return (
+    <section aria-labelledby={headingId}>
+      <h2 id={headingId}>{t(titleKey)}</h2>
+      <p className="muted">{t(introKey)}</p>
+      <div>
+        <label htmlFor={`${kind}-prep-item`}>{t(titleKey)}</label>
+        <select
+          id={`${kind}-prep-item`}
+          value={itemId}
+          onChange={(event) => setItemId(event.target.value)}
+        >
+          <option value="" />
+          {items.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.heading}
+            </option>
+          ))}
+        </select>
+      </div>
+      {selected && (
+        <>
+          <p>{selected.prompt}</p>
+          <ol>
+            {selected.structure.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ol>
+        </>
+      )}
+      <div>
+        <label htmlFor={`${kind}-prep-answer`}>{t(answerKey)}</label>
+        <textarea
+          id={`${kind}-prep-answer`}
+          value={answer}
+          maxLength={20000}
+          rows={8}
+          onChange={(event) => setAnswer(event.target.value)}
+        />
+      </div>
+      <button type="button" disabled={!itemId || review.isPending} onClick={() => review.mutate()}>
+        {t('systemDesignReview')}
+      </button>
+      {review.data && (
+        <>
+          <h3>{t('systemDesignCovered')}</h3>
+          <ul>
+            {review.data.covered.map((item) => (
+              <li key={item.id}>{item.label}</li>
+            ))}
+          </ul>
+          <h3>{t('systemDesignMissing')}</h3>
+          <ul>
+            {review.data.missing.map((item) => (
+              <li key={item.id}>
+                {item.label} — {item.hint}
+              </li>
+            ))}
+          </ul>
+          <ul>
+            {review.data.limitations.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function TechnicalPractice({ owner }: { owner: string | undefined }) {
+  const exercises = useQuery({
+    queryKey: ownerKey(owner, 'technical-prep'),
+    enabled: !!owner,
+    queryFn: ({ signal }) =>
+      apiParsed('/preparation/technical', parseTechnicalExercises, { signal }),
+    retry: false,
+    gcTime: 0,
+  });
+  return (
+    <PracticeSection
+      kind="technical"
+      titleKey="technicalPrepTitle"
+      introKey="technicalPrepIntro"
+      answerKey="technicalPrepAnswer"
+      reviewPath="/preparation/technical/review"
+      idField="exerciseId"
+      items={(exercises.data?.exercises ?? []).map((item) => ({
+        id: item.id,
+        heading: `${item.topic}: ${item.title}`,
+        prompt: item.prompt,
+        structure: item.structure,
+      }))}
+    />
+  );
+}
+
+function BehavioralPractice({ owner }: { owner: string | undefined }) {
+  const questions = useQuery({
+    queryKey: ownerKey(owner, 'behavioral-prep'),
+    enabled: !!owner,
+    queryFn: ({ signal }) =>
+      apiParsed('/preparation/behavioral', parseBehavioralQuestions, { signal }),
+    retry: false,
+    gcTime: 0,
+  });
+  return (
+    <PracticeSection
+      kind="behavioral"
+      titleKey="behavioralPrepTitle"
+      introKey="behavioralPrepIntro"
+      answerKey="behavioralPrepAnswer"
+      reviewPath="/preparation/behavioral/review"
+      idField="questionId"
+      items={(questions.data?.questions ?? []).map((item) => ({
+        id: item.id,
+        heading: item.theme,
+        prompt: item.question,
+        structure: item.structure,
+      }))}
+    />
   );
 }
 

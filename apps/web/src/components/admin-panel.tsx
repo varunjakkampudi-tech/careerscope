@@ -17,6 +17,7 @@ import {
   parseModerationCases,
   parseModerationQuality,
   parsePrivacyRequests,
+  parseReleaseStatus,
 } from '@/lib/api-schemas';
 import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
@@ -88,6 +89,12 @@ export default function AdminPanel() {
     queryKey: ownerKey(owner, 'admin-analytics'),
     enabled: !!owner && permissions.has('analytics:read'),
     queryFn: ({ signal }) => apiParsed('/admin/analytics', parseAdminAnalytics, { signal }),
+    retry: 1,
+  });
+  const releaseStatus = useQuery({
+    queryKey: ownerKey(owner, 'admin-release-status'),
+    enabled: !!owner && permissions.has('analytics:read'),
+    queryFn: ({ signal }) => apiParsed('/admin/release-status', parseReleaseStatus, { signal }),
     retry: 1,
   });
   const decide = useMutation({
@@ -483,6 +490,70 @@ export default function AdminPanel() {
               <li key={key} className={styles.row}>
                 <span>{key}</span>
                 <strong>{count}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {permissions.has('analytics:read') && releaseStatus.data && (
+        <section className={styles.card} aria-labelledby="admin-release-status">
+          <h2 id="admin-release-status">{t('adminReleaseTitle')}</h2>
+          <p className={styles.muted}>{t('adminReleaseNote')}</p>
+          <ul className={styles.list}>
+            <li className={styles.row}>
+              <span>{t('adminReleaseVersion')}</span>
+              <strong>{releaseStatus.data.version}</strong>
+            </li>
+            <li className={styles.row}>
+              <span>{t('adminReleaseRegistration')}</span>
+              <strong>
+                {releaseStatus.data.registration.enabled
+                  ? t('adminReleaseOpen')
+                  : t('adminReleaseClosed')}
+              </strong>
+            </li>
+            <li className={styles.row}>
+              <span>{t('adminReleaseRecruiter')}</span>
+              <strong>
+                {releaseStatus.data.features.recruiterPortalEnabled
+                  ? t('adminReleaseOn')
+                  : t('adminReleaseOff')}
+              </strong>
+            </li>
+            <li className={styles.row}>
+              <span>{t('adminReleaseReferrals')}</span>
+              <strong>
+                {releaseStatus.data.features.referralsEnabled
+                  ? t('adminReleaseOn')
+                  : t('adminReleaseOff')}
+              </strong>
+            </li>
+            <li className={styles.row}>
+              <span>{t('adminReleaseProviders')}</span>
+              <strong>
+                {releaseStatus.data.providers.activation} (
+                {releaseStatus.data.providers.permittedLaunchSources}/
+                {releaseStatus.data.providers.launchSourceCandidates},{' '}
+                {releaseStatus.data.providers.gate})
+              </strong>
+            </li>
+            <li className={styles.row}>
+              <span>{t('adminReleaseLegal')}</span>
+              <strong>
+                {releaseStatus.data.legal.state} ({releaseStatus.data.legal.gate})
+              </strong>
+            </li>
+            <li className={styles.row}>
+              <span>{t('adminReleaseRollback')}</span>
+              <strong>
+                {releaseStatus.data.rollback.procedureDoc} · {t('adminReleaseUnknown')}
+              </strong>
+            </li>
+          </ul>
+          <ul>
+            {releaseStatus.data.unknowns.map((item) => (
+              <li key={item}>
+                {t('adminReleaseUnknown')}: {item}
               </li>
             ))}
           </ul>

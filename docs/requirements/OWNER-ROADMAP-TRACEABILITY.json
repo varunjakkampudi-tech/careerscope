@@ -351,7 +351,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Registration remains disabled by default and the four-part gate (explicit flag, versioned HTTPS legal policy, email OTP, no test-access mode) is unit-tested: every incomplete configuration returns 404 with no code sent and nothing persisted. Legal drafts in docs/legal/ are complete as drafts and marked NOT APPROVED. Remaining gate (B-03, owner + qualified counsel): legal entity/contact/jurisdiction details, operative Terms clauses, privacy retention/deletion/legal-basis/processor decisions, marketing language if used, approved versioned text at public HTTPS URLs, and the owner release decision to enable. Exact counsel inputs are listed in docs/BLOCKERS.md. Production deployment is excluded. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs + owner release decision (B-03); registration stays disabled.] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs (B-03); registration stays disabled.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified \u2014 licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
+      "gap": "Registration remains disabled by default and the four-part gate (explicit flag, versioned HTTPS legal policy, email OTP, no test-access mode) is unit-tested: every incomplete configuration returns 404 with no code sent and nothing persisted. Legal drafts in docs/legal/ are complete as drafts and marked NOT APPROVED. Remaining gate (B-03, owner + qualified counsel): legal entity/contact/jurisdiction details, operative Terms clauses, privacy retention/deletion/legal-basis/processor decisions, marketing language if used, approved versioned text at public HTTPS URLs, and the owner release decision to enable. Exact counsel inputs are listed in docs/BLOCKERS.md. Production deployment is excluded. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs + owner release decision (B-03); registration stays disabled.] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: counsel-approved legal text at public HTTPS URLs (B-03); registration stays disabled.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -379,7 +379,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "AI-only copy review fixed Telugu/Hindi terms-acceptance word order and re-acceptance copy that implied accepting rather than acknowledging the privacy notice; auth/legal errors now localize by HTTP status instead of showing English. Telugu and Hindi strings have regression assertions. Native-speaker review of Telugu and Hindi acceptance wording remains outstanding (human gate, owner to arrange); engineering versioned re-acceptance behavior is covered by the cited integration test. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of acceptance wording (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified \u2014 licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
+      "gap": "AI-only copy review fixed Telugu/Hindi terms-acceptance word order and re-acceptance copy that implied accepting rather than acknowledging the privacy notice; auth/legal errors now localize by HTTP status instead of showing English. Telugu and Hindi strings have regression assertions. Native-speaker review of Telugu and Hindi acceptance wording remains outstanding (human gate, owner to arrange); engineering versioned re-acceptance behavior is covered by the cited integration test. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of acceptance wording (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -448,7 +448,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Recovery copy reviewed AI-only for correctness/consistency (generic responses, 72-hour cooldown, invalid/expired-code and rate-limit states now localized in en/te/hi with regression assertions). Native Telugu and Hindi review of recovery copy remains outstanding (human gate, owner to arrange); AI review does not waive this gap. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of recovery copy (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified \u2014 licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
+      "gap": "Recovery copy reviewed AI-only for correctness/consistency (generic responses, 72-hour cooldown, invalid/expired-code and rate-limit states now localized in en/te/hi with regression assertions). Native Telugu and Hindi review of recovery copy remains outstanding (human gate, owner to arrange); AI review does not waive this gap. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gate unchanged: native Telugu/Hindi review of recovery copy (owner to arrange).] [2026-12-18 CI #1126 green on 803b476. Remaining gate unchanged: native Telugu/Hindi review.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -510,7 +510,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Authentication UI state inventory is documented in docs/AUTHENTICATION.md (sign-in, OTP entry/resend, invalid/expired code, rate-limited, unavailable, expired session, recovery, legal acceptance, sign-up only when registration is enabled); error states now localize by HTTP status in en/te/hi with regression assertions, and recovery code inputs strip non-digits like sign-in. Remaining gates: owner acceptance of the complete authentication UI and native-speaker review of Telugu/Hindi copy. Recovery has no in-place resend/change-address control (back and re-enter is the supported path). [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gates unchanged: owner acceptance of authentication UI + native Telugu/Hindi copy review.] [2026-12-18 CI #1126 green on 803b476; authentication UI accepted under owner decision delegation 2026-12-18 12:46 IST. Remaining gate: native Telugu/Hindi copy review only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified \u2014 licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
+      "gap": "Authentication UI state inventory is documented in docs/AUTHENTICATION.md (sign-in, OTP entry/resend, invalid/expired code, rate-limited, unavailable, expired session, recovery, legal acceptance, sign-up only when registration is enabled); error states now localize by HTTP status in en/te/hi with regression assertions, and recovery code inputs strip non-digits like sign-in. Remaining gates: owner acceptance of the complete authentication UI and native-speaker review of Telugu/Hindi copy. Recovery has no in-place resend/change-address control (back and re-enter is the supported path). [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gates unchanged: owner acceptance of authentication UI + native Telugu/Hindi copy review.] [2026-12-18 CI #1126 green on 803b476; authentication UI accepted under owner decision delegation 2026-12-18 12:46 IST. Remaining gate: native Telugu/Hindi copy review only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1015,7 +1015,7 @@
       "externalEvidence": [
         "GitHub Actions run 42581255959 completed successfully on exact PR head 9a1c46fc9060e30eef58475b6f0f5cdf381ecdc3: Quality gates, production image build (not published), and services/integration/browser suites all passed.",
         "GitHub Actions run 42585568281 completed successfully on exact PR head 8734dae78e83470350b45094da9a57ef5176d644: Quality gates, production image build (not published), and services/integration/browser suites all passed. A subsequent review found a technology-evidence provenance issue and the branch was updated; this run does not validate the later correction.",
-        "Review at 8734dae78e83470350b45094da9a57ef5176d644 resolved F1\u2013F5 but found whole-document technology evidence could be mislabeled direct. Follow-up correction at f51b8d8c59ad4a80f39039adb69c36e594be7c80 adds section-scoped direct evidence, document-wide supporting-source fallback, and a regression test; exact-head run 42587143576 passed all three jobs. Independent re-review approved engineering/documentation scope conditional on that CI, while preserving item 4.05 as partial because it did not attest completion of every owner acceptance criterion.",
+        "Review at 8734dae78e83470350b45094da9a57ef5176d644 resolved F1–F5 but found whole-document technology evidence could be mislabeled direct. Follow-up correction at f51b8d8c59ad4a80f39039adb69c36e594be7c80 adds section-scoped direct evidence, document-wide supporting-source fallback, and a regression test; exact-head run 42587143576 passed all three jobs. Independent re-review approved engineering/documentation scope conditional on that CI, while preserving item 4.05 as partial because it did not attest completion of every owner acceptance criterion.",
         "Current local follow-up adds backward-compatible, strict and bounded experienceClaims with source excerpt, explicit title/employer when parseable, dates, description and unverified status. Local domain suite passed 934 tests across 33 files; typecheck passed including 97 canonical test files; format, lint (zero errors), traceability passed. Node runtime is below the project-required Node 24; exact-head hosted CI and independent review remain pending.",
         "Independent exact-head review at 10ee6f6652c102239f3e76c5ab263ba5a67a37fa found two experience provenance issues: employer inference from arbitrary preceding lines and descriptions crossing into subsequent roles. The current follow-up requires same-date employer header evidence, bounds each role excerpt/description at the next role-like header, and adds negative regressions. Domain suite now passes 936 tests across 33 files; full typecheck passes with 97 canonical test files; fresh exact-head hosted CI and independent re-review are pending.",
         "Re-review of 10ee6f6652c102239f3e76c5ab263ba5a67a37fa accepted the role-boundary fix (F2) but found matching dates alone insufficient to establish an employer (F1). The correction now requires an explicit Employer:/Company:/Organization: label on the adjacent same-date line; unlabeled text remains source excerpt only. Added a dated prose line negative test and labeled employer positive test. Focused resume/schema suites pass 103 tests; full typecheck passes. Fresh domain/full gates and exact-head hosted CI/re-review pending.",
@@ -1046,7 +1046,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "The signed-in PDF preview supports keyboard page navigation, verified in hosted Chromium. Stage 4 closeout added an in-app DOCX extracted-text preview (honestly labelled as text-only: no layout/fonts/tables/images), keyboard PageUp/PageDown paging shared with the extracted-text view, and paging unit tests passed locally; web typecheck and lint passed. Remaining gates: browser/axe/keyboard verification of the DOCX preview and corrections UI in hosted Chromium (check-ui not run locally), native assistive-technology checks, exact-head CI, and owner acceptance. No production deployment is recorded. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser/axe/keyboard verification of DOCX preview + exact-head CI. Remaining: native assistive-technology check + owner acceptance.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native assistive-technology check only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified \u2014 licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
+      "gap": "The signed-in PDF preview supports keyboard page navigation, verified in hosted Chromium. Stage 4 closeout added an in-app DOCX extracted-text preview (honestly labelled as text-only: no layout/fonts/tables/images), keyboard PageUp/PageDown paging shared with the extracted-text view, and paging unit tests passed locally; web typecheck and lint passed. Remaining gates: browser/axe/keyboard verification of the DOCX preview and corrections UI in hosted Chromium (check-ui not run locally), native assistive-technology checks, exact-head CI, and owner acceptance. No production deployment is recorded. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser/axe/keyboard verification of DOCX preview + exact-head CI. Remaining: native assistive-technology check + owner acceptance.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native assistive-technology check only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1183,7 +1183,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Stage 4 closeout extended diagnostics with deterministic parser-output signals: contact-channel detection (email/phone/profile link), section completeness (detected of 4 checked sections), and dated-claim counts (experience claims; education claims with a parsed year). Copy states these show what the parser recognized and do not verify accuracy or completeness; no score is assigned. Unit tests passed locally. Remaining gates: browser verification of the updated diagnostics UI, exact-head CI, and item-level closeout review. Localized Telugu and Hindi copy is AI-assisted, not native-speaker validated. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser verification + exact-head CI. Remaining: item-level owner closeout review; te/hi copy not native-validated.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native Telugu/Hindi validation of diagnostics copy only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified \u2014 licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
+      "gap": "Stage 4 closeout extended diagnostics with deterministic parser-output signals: contact-channel detection (email/phone/profile link), section completeness (detected of 4 checked sections), and dated-claim counts (experience claims; education claims with a parsed year). Copy states these show what the parser recognized and do not verify accuracy or completeness; no score is assigned. Unit tests passed locally. Remaining gates: browser verification of the updated diagnostics UI, exact-head CI, and item-level closeout review. Localized Telugu and Hindi copy is AI-assisted, not native-speaker validated. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser verification + exact-head CI. Remaining: item-level owner closeout review; te/hi copy not native-validated.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native Telugu/Hindi validation of diagnostics copy only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2041,7 +2041,7 @@
       "evidence": ["docs/architecture/PGVECTOR-EVALUATION.md", "packages/matching/src/score.ts"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "Batch 16: evaluation recorded in docs/architecture/PGVECTOR-EVALUATION.md \u2014 adoption deferred (no large-corpus retrieval problem at 100 jobs/run, embedding provider/cost/permitted-use gates, explainability regression). Missing: a trigger (shared permitted corpus, measured matching inadequacy, approved embedding route) plus the benchmark in the record before any adoption.",
+      "gap": "Batch 16: evaluation recorded in docs/architecture/PGVECTOR-EVALUATION.md — adoption deferred (no large-corpus retrieval problem at 100 jobs/run, embedding provider/cost/permitted-use gates, explainability regression). Missing: a trigger (shared permitted corpus, measured matching inadequacy, approved embedding route) plus the benchmark in the record before any adoption.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2205,15 +2205,17 @@
       "stageTitle": "Real-time job search and discovery",
       "title": "Incremental job results",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/workers/search/src/collect.ts",
         "packages/core/src/database.ts",
         "apps/web/src/components/job-search-view.tsx"
       ],
       "tests": ["apps/workers/search/src/collect.test.ts"],
-      "externalEvidence": [],
-      "gap": "Batch 16: incremental per-source results \u2014 collect() reports each finished source scored jobs via onSourceComplete; searchHandler persists them fence-checked via Database.appendPartialCollection (jobs upserted, sighting on first insert only, source outcomes merged, SearchSourceCompleted event); polling Jobs UI already renders stored jobs while running; settlement upserts the final deduplicated set. Missing: exact-head CI for Batch 16 (incl. real-Postgres integration).",
+      "externalEvidence": [
+        "Exact-head CI #1188 green on develop 1f87ee8 (Quality 1048/1048, Services PASS)."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2955,12 +2957,13 @@
       "sourceStatus": "Gated",
       "currentStatus": "partial",
       "evidence": [
-        "packages/core/src/preparation.ts",
-        "apps/web/src/components/career-links-view.tsx"
+        "packages/core/src/interview-preparation.ts",
+        "apps/api/src/app.ts",
+        "apps/web/src/components/preparation-panel.tsx"
       ],
-      "tests": ["packages/core/src/profile.test.ts"],
+      "tests": ["packages/core/src/practice.test.ts"],
       "externalEvidence": [],
-      "gap": "Per-skill practice prompts and external learning links exist; no technical preparation curriculum, exercises, or assessed practice. Missing: structured technical prep content and progress tracking. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit.",
+      "gap": "Batch 17: deterministic technical preparation catalogue (8 exercises across DSA, JS/TS, React, APIs, SQL, testing/debugging, web security, Git/CI; prompt, structure, rubric) with rules-based coverage review (concept/example/trade-offs/verification) via GET /api/preparation/technical + POST /api/preparation/technical/review and preparation-panel UI en/te/hi. No AI call, no score or hiring prediction, nothing stored. Missing: exact-head CI for Batch 17.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2970,10 +2973,14 @@
       "title": "Behavioral preparation",
       "sourceStatus": "Gated",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/preparation.ts"],
-      "tests": ["packages/core/src/profile.test.ts"],
+      "evidence": [
+        "packages/core/src/interview-preparation.ts",
+        "apps/api/src/app.ts",
+        "apps/web/src/components/preparation-panel.tsx"
+      ],
+      "tests": ["packages/core/src/practice.test.ts"],
       "externalEvidence": [],
-      "gap": "Two generic practice prompts (project outcome, technical trade-off) exist; no behavioural question bank, STAR structuring or feedback. Missing: behavioural preparation module. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit.",
+      "gap": "Batch 17: behavioral question bank (8 questions: conflict, failure, deadline, ownership, ambiguity, feedback, influence, learning) with STAR structure and rules-based STAR coverage review (situation/task/action/result) via GET /api/preparation/behavioral + POST /api/preparation/behavioral/review and preparation-panel UI en/te/hi. No AI call, no score or hiring prediction, nothing stored; candidates use their own real examples. Missing: exact-head CI for Batch 17.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4000,15 +4007,17 @@
       "stageTitle": "Compensation and career insights",
       "title": "Negotiation guidance",
       "sourceStatus": "Gated",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/negotiation.ts",
         "apps/api/src/app.ts",
         "apps/web/src/components/offers-panel.tsx"
       ],
       "tests": ["packages/core/src/offers.test.ts"],
-      "externalEvidence": [],
-      "gap": "Batch 16: deterministic negotiation guidance from the candidate own captured offer (variable-share/base-share observations, hike vs entered current CTC, gap to entered target/competing own offer, levers, talking points, cautions) via GET /api/offers/:id/negotiation + offers-panel UI en/te/hi. No AI call, no market data, no invented ask. Missing: exact-head CI for Batch 16.",
+      "externalEvidence": [
+        "Exact-head CI #1188 green on develop 1f87ee8 (Quality 1048/1048, Services PASS)."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4353,10 +4362,15 @@
       "title": "Release status dashboard",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["scripts/ci/check-deploy-gate.mjs", "docs/operations/RELEASE-READINESS.md"],
-      "tests": ["scripts/ci/check-deploy-gate.test.mjs"],
+      "evidence": [
+        "packages/core/src/release-status.ts",
+        "apps/api/src/app.ts",
+        "apps/web/src/components/admin-panel.tsx",
+        "docs/operations/ROLLBACK.md"
+      ],
+      "tests": ["packages/core/src/practice.test.ts"],
       "externalEvidence": [],
-      "gap": "CI/deploy-gate checks and release-readiness documentation exist, but no release status dashboard exists. Missing: dashboard surfacing gate, version and rollback status.",
+      "gap": "Batch 17: GET /api/admin/release-status (admin+, analytics:read) + /admin UI en/te/hi. Runtime facts only: app version, registration open/closed, recruiter/referral flags, permitted launch-source count (provider activation none when zero, gate B-06). Legal B-03 paused-by-owner labelled as repository-docs source; checklist counts null/unknown-at-runtime (never fabricated); rollback documented procedure exists, proven-on-host unknown. Missing: exact-head CI for Batch 17.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4594,7 +4608,7 @@
       "evidence": ["apps/web/src/lib/locale.ts"],
       "tests": ["apps/web/src/lib/locale.test.ts"],
       "externalEvidence": [],
-      "gap": "Telugu catalogue and parity/distinctness assertions exist; locale tests passed. Native Telugu review remains outstanding (same gap recorded for Stage 2 items) and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified \u2014 licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
+      "gap": "Telugu catalogue and parity/distinctness assertions exist; locale tests passed. Native Telugu review remains outstanding (same gap recorded for Stage 2 items) and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4607,7 +4621,7 @@
       "evidence": ["apps/web/src/lib/locale.ts"],
       "tests": ["apps/web/src/lib/locale.test.ts"],
       "externalEvidence": [],
-      "gap": "Hindi catalogue and parity/distinctness assertions exist; locale tests passed. Native Hindi review remains outstanding and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified \u2014 licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
+      "gap": "Hindi catalogue and parity/distinctness assertions exist; locale tests passed. Native Hindi review remains outstanding and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4653,7 +4667,7 @@
       "evidence": ["docs/UI-VERIFICATION.md", "apps/web/src/components/ui-states.tsx"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "ARIA roles/labels, skip link and axe checks exist. UI-VERIFICATION states assistive technology needs separate testing; no screen-reader (NVDA/JAWS/VoiceOver/TalkBack) session evidence exists. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate \u2014 Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified \u2014 licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
+      "gap": "ARIA roles/labels, skip link and axe checks exist. UI-VERIFICATION states assistive technology needs separate testing; no screen-reader (NVDA/JAWS/VoiceOver/TalkBack) session evidence exists. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5253,7 +5267,7 @@
       "id": "20.01",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Candidate registration \u2192 onboarding",
+      "title": "Candidate registration → onboarding",
       "sourceStatus": "Pass",
       "currentStatus": "gated",
       "evidence": ["apps/web/src/components/account-form.tsx", "docs/BLOCKERS.md"],
@@ -5266,7 +5280,7 @@
       "id": "20.02",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Resume \u2192 parsing \u2192 matching",
+      "title": "Resume → parsing → matching",
       "sourceStatus": "Pass",
       "currentStatus": "partial",
       "evidence": [
@@ -5282,7 +5296,7 @@
       "id": "20.03",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Job discovery \u2192 trust evaluation",
+      "title": "Job discovery → trust evaluation",
       "sourceStatus": "Pass",
       "currentStatus": "partial",
       "evidence": [
@@ -5301,7 +5315,7 @@
       "id": "20.04",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Match review \u2192 resume tailoring",
+      "title": "Match review → resume tailoring",
       "sourceStatus": "Pass if enabled",
       "currentStatus": "partial",
       "evidence": [
@@ -5317,7 +5331,7 @@
       "id": "20.05",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Application \u2192 interview \u2192 outcome",
+      "title": "Application → interview → outcome",
       "sourceStatus": "Pass",
       "currentStatus": "partial",
       "evidence": [
@@ -5352,7 +5366,7 @@
       "id": "20.07",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Recruiter verification \u2192 job posting",
+      "title": "Recruiter verification → job posting",
       "sourceStatus": "Pass",
       "currentStatus": "gated",
       "evidence": ["docs/API-SURFACE.md", "docs/PRODUCT-SURFACE.md"],
@@ -5365,7 +5379,7 @@
       "id": "20.08",
       "stage": 20,
       "stageTitle": "Full application end-to-end acceptance",
-      "title": "Candidate interaction \u2192 recruitment pipeline",
+      "title": "Candidate interaction → recruitment pipeline",
       "sourceStatus": "Pass",
       "currentStatus": "gated",
       "evidence": ["docs/API-SURFACE.md"],

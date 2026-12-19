@@ -216,6 +216,10 @@ requires the staging password and private proxy assertion.
 | GET    | `/api/preparation`                      | yes  | no   |
 | GET    | `/api/preparation/system-design`        | yes  | no   |
 | POST   | `/api/preparation/system-design/review` | yes  | yes  |
+| GET    | `/api/preparation/technical`            | yes  | no   |
+| POST   | `/api/preparation/technical/review`     | yes  | yes  |
+| GET    | `/api/preparation/behavioral`           | yes  | no   |
+| POST   | `/api/preparation/behavioral/review`    | yes  | yes  |
 | POST   | `/api/application-answers/draft`        | yes  | yes  |
 | GET    | `/api/profile/accessibility`            | yes  | no   |
 | PUT    | `/api/profile/scheduled-discovery`      | yes  | yes  |
@@ -496,6 +500,7 @@ public job corpus or inferred market predictions.
 | GET    | `/api/admin/me`                              | None (own role + permissions)                                                            |
 | GET    | `/api/admin/users`                           | Optional q search, limit (admin+)                                                        |
 | GET    | `/api/admin/analytics`                       | Aggregate counts only (admin+)                                                           |
+| GET    | `/api/admin/release-status`                  | Runtime release facts + explicit unknowns; checklist counts null (admin+)                |
 | POST   | `/api/admin/users/:id/role`                  | Role (super admin only, audited)                                                         |
 | POST   | `/api/admin/users/:id/suspend`               | Suspended flag (admin+, audited; privileged target needs super admin)                    |
 | POST   | `/api/admin/users/:id/reset-credentials`     | Confirm true (admin+, audited; clears password + authenticator, demotes)                 |

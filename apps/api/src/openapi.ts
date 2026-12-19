@@ -1198,6 +1198,69 @@ function contracts(options: {
         failures: [400, 404, 429],
       },
     ),
+    'GET /api/preparation/technical': operation(
+      'Deterministic technical preparation exercises (11.07)',
+      object({
+        exercises: array(
+          object({
+            id: text(),
+            topic: text(),
+            title: text(),
+            prompt: text(),
+            structure: array(text()),
+            rubric: array(object({ id: text(), label: text(), terms: array(text()) })),
+          }),
+        ),
+      }),
+      { querystring: object({}), failures: [400, 429] },
+    ),
+    'POST /api/preparation/technical/review': operation(
+      'Rules-based rubric coverage review of a technical answer (no score)',
+      object({
+        kind: text({ enum: ['technical', 'behavioral'] }),
+        itemId: text(),
+        method: text({ enum: ['rules-v1'] }),
+        wordCount: integer(),
+        covered: array(object({ id: text(), label: text() })),
+        missing: array(object({ id: text(), label: text(), hint: text() })),
+        limitations: array(text()),
+      }),
+      {
+        body: object({ exerciseId: text(), answer: text() }),
+        failures: [400, 404, 429],
+      },
+    ),
+    'GET /api/preparation/behavioral': operation(
+      'Deterministic behavioral question bank with STAR structure (11.08)',
+      object({
+        questions: array(
+          object({
+            id: text(),
+            theme: text(),
+            question: text(),
+            structure: array(text()),
+            rubric: array(object({ id: text(), label: text(), terms: array(text()) })),
+          }),
+        ),
+      }),
+      { querystring: object({}), failures: [400, 429] },
+    ),
+    'POST /api/preparation/behavioral/review': operation(
+      'Rules-based STAR coverage review of a behavioral answer (no score)',
+      object({
+        kind: text({ enum: ['technical', 'behavioral'] }),
+        itemId: text(),
+        method: text({ enum: ['rules-v1'] }),
+        wordCount: integer(),
+        covered: array(object({ id: text(), label: text() })),
+        missing: array(object({ id: text(), label: text(), hint: text() })),
+        limitations: array(text()),
+      }),
+      {
+        body: object({ questionId: text(), answer: text() }),
+        failures: [400, 404, 429],
+      },
+    ),
     'POST /api/application-answers/draft': operation(
       'Deterministic application-answer draft from saved profile facts only',
       object({
@@ -1811,6 +1874,53 @@ function contracts(options: {
         privacyByStatus: { type: 'object', additionalProperties: integer({ minimum: 0 }) },
       }),
       { failures: [403, 429], description: 'Aggregate counts only; no personal rows.' },
+    ),
+    'GET /api/admin/release-status': operation(
+      'Release status dashboard: runtime facts with explicit unknowns (admin and above)',
+      object({
+        version: text(),
+        registration: object({
+          enabled: bool,
+          state: text({ enum: ['open', 'closed'] }),
+          source: text({ enum: ['runtime'] }),
+        }),
+        features: object({
+          recruiterPortalEnabled: bool,
+          referralsEnabled: bool,
+          source: text({ enum: ['runtime'] }),
+        }),
+        providers: object({
+          activation: text({ enum: ['none', 'partial'] }),
+          permittedLaunchSources: integer({ minimum: 0 }),
+          launchSourceCandidates: integer({ minimum: 0 }),
+          gate: text({ enum: ['B-06'] }),
+          source: text({ enum: ['runtime'] }),
+          note: text(),
+        }),
+        legal: object({
+          gate: text({ enum: ['B-03'] }),
+          state: text({ enum: ['paused-by-owner'] }),
+          source: text({ enum: ['repository-docs'] }),
+          note: text(),
+        }),
+        checklist: object({
+          counts: { type: 'object', nullable: true },
+          state: text({ enum: ['unknown-at-runtime'] }),
+          note: text(),
+        }),
+        rollback: object({
+          documentedProcedure: bool,
+          procedureDoc: text(),
+          provenOnHost: text({ enum: ['unknown'] }),
+          note: text(),
+        }),
+        unknowns: array(text()),
+      }),
+      {
+        failures: [403, 429],
+        description:
+          'Version and flags from the running process; checklist counts are null (unknown at runtime) and rollback host proof is unknown — never fabricated.',
+      },
     ),
     'GET /api/admin/me': operation(
       'Your account role and effective permissions',

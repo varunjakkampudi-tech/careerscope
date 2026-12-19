@@ -102,6 +102,13 @@ import {
   draftApplicationAnswer,
   getSystemDesignExercise,
   reviewSystemDesignAnswer,
+  TECHNICAL_EXERCISES,
+  BEHAVIORAL_QUESTIONS,
+  getTechnicalExercise,
+  getBehavioralQuestion,
+  reviewTechnicalAnswer,
+  reviewBehavioralAnswer,
+  buildReleaseStatus,
   compareStoredOffers,
   negotiationGuidance,
   offerCreateSchema,
@@ -2164,6 +2171,43 @@ export async function createApp(
     if (!exercise) throw new HttpError(404, 'Exercise not found');
     return reviewSystemDesignAnswer(exercise, input.answer);
   });
+  // Technical (11.07) and behavioral (11.08) preparation: deterministic
+  // catalogue + rules-based STAR/rubric coverage review. No model call, no
+  // score, nothing stored.
+  app.get('/api/preparation/technical', async (request) => {
+    z.object({}).strict().parse(request.query);
+    if (!(await consumeRateLimit(request, `technical-prep:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many preparation requests');
+    return { exercises: TECHNICAL_EXERCISES };
+  });
+  app.post('/api/preparation/technical/review', async (request) => {
+    const input = z
+      .object({ exerciseId: z.string().trim().min(1).max(60), answer: z.string().max(20000) })
+      .strict()
+      .parse(request.body);
+    if (!(await consumeRateLimit(request, `technical-prep-review:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many preparation requests');
+    const exercise = getTechnicalExercise(input.exerciseId);
+    if (!exercise) throw new HttpError(404, 'Exercise not found');
+    return reviewTechnicalAnswer(exercise, input.answer);
+  });
+  app.get('/api/preparation/behavioral', async (request) => {
+    z.object({}).strict().parse(request.query);
+    if (!(await consumeRateLimit(request, `behavioral-prep:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many preparation requests');
+    return { questions: BEHAVIORAL_QUESTIONS };
+  });
+  app.post('/api/preparation/behavioral/review', async (request) => {
+    const input = z
+      .object({ questionId: z.string().trim().min(1).max(60), answer: z.string().max(20000) })
+      .strict()
+      .parse(request.body);
+    if (!(await consumeRateLimit(request, `behavioral-prep-review:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many preparation requests');
+    const question = getBehavioralQuestion(input.questionId);
+    if (!question) throw new HttpError(404, 'Question not found');
+    return reviewBehavioralAnswer(question, input.answer);
+  });
   app.post('/api/application-answers/draft', async (request) => {
     const input = z
       .object({
@@ -3495,6 +3539,26 @@ export async function createApp(
       grouped(`SELECT status AS key, count(*)::int AS count FROM privacy_requests GROUP BY status`),
     ]);
     return { usersByRole, leadsByStatus, moderationByStatus, privacyByStatus };
+  });
+  // Release status dashboard (16.18), admin+ via analytics:read. Runtime
+  // facts only; checklist counts and host rollback proof are explicit
+  // unknowns, never fabricated (see packages/core/src/release-status.ts).
+  app.get('/api/admin/release-status', async (request) => {
+    await requirePermission(request, 'analytics:read');
+    z.object({}).strict().parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-release-status-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const sourcePermitted = options.sourcePermitted ?? isJobSourcePermittedForCandidateDiscovery;
+    return buildReleaseStatus({
+      version,
+      registrationEnabled: registrationAvailable,
+      recruiterPortalEnabled: options.recruiterPortalEnabled === true,
+      referralsEnabled: options.referralsEnabled === true,
+      permittedLaunchSourceCount: LAUNCH_JOB_SOURCE_CANDIDATES.filter((source) =>
+        sourcePermitted(source),
+      ).length,
+      launchSourceCandidateCount: LAUNCH_JOB_SOURCE_CANDIDATES.length,
+    });
   });
   app.get('/api/admin/me', async (request) => {
     const result = await database.pool.query<{ role: string }>(

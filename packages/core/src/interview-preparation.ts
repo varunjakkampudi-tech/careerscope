@@ -1,0 +1,338 @@
+/**
+ * Technical (11.07) and behavioral (11.08) interview preparation.
+ * Deterministic catalogue plus a rules-based coverage review of a written
+ * answer, following the system-design practice pattern. No model or network
+ * call, no score and no hiring prediction: the review only reports which
+ * expected sections the answer mentions and which are missing, so the
+ * candidate can revise before an interview. Nothing is stored.
+ */
+
+export interface PreparationRubricSection {
+  id: string;
+  label: string;
+  terms: string[];
+}
+
+export interface TechnicalExercise {
+  id: string;
+  topic: string;
+  title: string;
+  prompt: string;
+  /** Worked structure the candidate can follow; not a model answer to copy. */
+  structure: string[];
+  rubric: PreparationRubricSection[];
+}
+
+export interface BehavioralQuestion {
+  id: string;
+  theme: string;
+  question: string;
+  /** STAR structure the candidate can follow with their own example. */
+  structure: string[];
+  rubric: PreparationRubricSection[];
+}
+
+const technicalRubric = (
+  conceptTerms: string[],
+  exampleTerms: string[],
+): PreparationRubricSection[] => [
+  {
+    id: 'concept',
+    label: 'Core concept explained in your own words',
+    terms: conceptTerms,
+  },
+  {
+    id: 'example',
+    label: 'Concrete example or worked case',
+    terms: exampleTerms,
+  },
+  {
+    id: 'tradeoffs',
+    label: 'Trade-offs, limits or failure cases',
+    terms: ['trade-off', 'tradeoff', 'however', 'downside', 'limit', 'fail', 'edge case', 'cost'],
+  },
+  {
+    id: 'verification',
+    label: 'How you would test or verify it',
+    terms: ['test', 'verify', 'measure', 'log', 'monitor', 'check', 'assert'],
+  },
+];
+
+export const TECHNICAL_EXERCISES: TechnicalExercise[] = [
+  {
+    id: 'dsa-complexity',
+    topic: 'Data structures and algorithms',
+    title: 'Explain time and space complexity',
+    prompt:
+      'Explain how you would choose between a hash map and a sorted array for repeated lookups, and state the time and space complexity of each choice.',
+    structure: ['Define the operation', 'State complexity', 'Worked example', 'When each wins'],
+    rubric: technicalRubric(
+      ['o(1)', 'o(log', 'o(n', 'hash', 'binary search', 'complexity'],
+      ['example', 'for instance', 'lookup', 'insert'],
+    ),
+  },
+  {
+    id: 'javascript-async',
+    topic: 'JavaScript and TypeScript',
+    title: 'Explain asynchronous JavaScript',
+    prompt:
+      'Explain the event loop, promises and async/await. What happens when several awaited calls run one after another, and how would you run them in parallel safely?',
+    structure: ['Event loop', 'Promises', 'Sequential vs parallel', 'Error handling'],
+    rubric: technicalRubric(
+      ['event loop', 'promise', 'async', 'await', 'microtask', 'callback'],
+      ['example', 'promise.all', 'fetch', 'request'],
+    ),
+  },
+  {
+    id: 'react-rendering',
+    topic: 'React and frontend',
+    title: 'Explain React rendering and state',
+    prompt:
+      'Explain when a React component re-renders, where you would keep server data versus local state, and how you would stop an expensive list from re-rendering on every keystroke.',
+    structure: ['Render triggers', 'State placement', 'Memoisation', 'Measuring first'],
+    rubric: technicalRubric(
+      ['re-render', 'rerender', 'state', 'props', 'memo', 'key'],
+      ['example', 'list', 'input', 'keystroke', 'component'],
+    ),
+  },
+  {
+    id: 'api-design',
+    topic: 'APIs and backend',
+    title: 'Design a safe REST endpoint',
+    prompt:
+      'Design an endpoint that updates a user profile. Cover authentication, authorisation, validation, idempotency and the error responses a client can rely on.',
+    structure: ['Contract', 'Auth checks', 'Validation', 'Errors and retries'],
+    rubric: technicalRubric(
+      ['auth', 'authoris', 'authoriz', 'validation', 'idempot', 'status code', '401', '403'],
+      ['example', 'request', 'response', 'profile', 'endpoint'],
+    ),
+  },
+  {
+    id: 'sql-indexes',
+    topic: 'Databases and SQL',
+    title: 'Explain indexes and query plans',
+    prompt:
+      'A query filtering by user id and created date is slow. Explain how an index helps, how you would confirm it is used, and when an index makes things worse.',
+    structure: ['Why it is slow', 'Index choice', 'Query plan', 'Write cost'],
+    rubric: technicalRubric(
+      ['index', 'query plan', 'explain', 'scan', 'composite'],
+      ['example', 'user id', 'created', 'table', 'rows'],
+    ),
+  },
+  {
+    id: 'testing-strategy',
+    topic: 'Testing and debugging',
+    title: 'Debug a production-only bug',
+    prompt:
+      'A bug appears only in production and cannot be reproduced locally. Walk through how you would narrow it down, fix it and prove the fix without guessing.',
+    structure: ['Reproduce or observe', 'Narrow down', 'Fix', 'Regression test'],
+    rubric: technicalRubric(
+      ['reproduce', 'log', 'hypothesis', 'regression', 'root cause'],
+      ['example', 'production', 'error', 'release', 'data'],
+    ),
+  },
+  {
+    id: 'web-security',
+    topic: 'Web security',
+    title: 'Explain XSS and CSRF defences',
+    prompt:
+      'Explain cross-site scripting and cross-site request forgery, how each attack works, and the layered defences you would put in a cookie-based web app.',
+    structure: ['Attack mechanics', 'Output encoding', 'CSRF tokens', 'Cookie flags'],
+    rubric: technicalRubric(
+      ['xss', 'csrf', 'escape', 'sanitize', 'sanitise', 'token', 'samesite', 'httponly'],
+      ['example', 'script', 'cookie', 'form', 'attacker'],
+    ),
+  },
+  {
+    id: 'git-ci',
+    topic: 'Git and delivery',
+    title: 'Explain a safe release flow',
+    prompt:
+      'Explain how you would ship a change safely: branching, code review, automated checks, deployment and what you do when the release breaks something.',
+    structure: ['Branch and review', 'Automated checks', 'Deploy', 'Rollback'],
+    rubric: technicalRubric(
+      ['branch', 'review', 'ci', 'pipeline', 'deploy', 'rollback'],
+      ['example', 'pull request', 'release', 'production', 'check'],
+    ),
+  },
+];
+
+const starRubric: PreparationRubricSection[] = [
+  {
+    id: 'situation',
+    label: 'Situation: the context and stakes',
+    terms: ['situation', 'context', 'at the time', 'we had', 'the team', 'project', 'deadline'],
+  },
+  {
+    id: 'task',
+    label: 'Task: your specific responsibility',
+    terms: ['my task', 'my role', 'i was responsible', 'i needed to', 'my goal', 'assigned'],
+  },
+  {
+    id: 'action',
+    label: 'Action: what you personally did',
+    terms: [
+      'i did',
+      'i built',
+      'i decided',
+      'i spoke',
+      'i wrote',
+      'i fixed',
+      'i organised',
+      'i organized',
+      'i led',
+      'i checked',
+    ],
+  },
+  {
+    id: 'result',
+    label: 'Result: the outcome and what you learned',
+    terms: [
+      'result',
+      'outcome',
+      'in the end',
+      'learned',
+      'improved',
+      'reduced',
+      'delivered',
+      'shipped',
+    ],
+  },
+];
+
+const starStructure = [
+  'Situation: set the scene in two or three sentences',
+  'Task: name your own responsibility, not only the team goal',
+  'Action: describe the steps you personally took',
+  'Result: state the outcome with evidence and one lesson',
+];
+
+export const BEHAVIORAL_QUESTIONS: BehavioralQuestion[] = [
+  {
+    id: 'conflict',
+    theme: 'Conflict',
+    question:
+      'Tell me about a time you disagreed with a teammate or manager. How did you handle it?',
+    structure: starStructure,
+    rubric: starRubric,
+  },
+  {
+    id: 'failure',
+    theme: 'Failure',
+    question: 'Tell me about a time something you owned went wrong. What did you do next?',
+    structure: starStructure,
+    rubric: starRubric,
+  },
+  {
+    id: 'deadline',
+    theme: 'Deadline pressure',
+    question:
+      'Tell me about a time you had to deliver under a tight deadline. How did you prioritise?',
+    structure: starStructure,
+    rubric: starRubric,
+  },
+  {
+    id: 'ownership',
+    theme: 'Ownership',
+    question:
+      'Tell me about a problem you noticed that nobody had asked you to fix. What did you do?',
+    structure: starStructure,
+    rubric: starRubric,
+  },
+  {
+    id: 'ambiguity',
+    theme: 'Ambiguity',
+    question: 'Tell me about a time the requirements were unclear. How did you make progress?',
+    structure: starStructure,
+    rubric: starRubric,
+  },
+  {
+    id: 'feedback',
+    theme: 'Feedback',
+    question: 'Tell me about difficult feedback you received. How did you respond and change?',
+    structure: starStructure,
+    rubric: starRubric,
+  },
+  {
+    id: 'influence',
+    theme: 'Influence without authority',
+    question: 'Tell me about a time you persuaded others to adopt your approach.',
+    structure: starStructure,
+    rubric: starRubric,
+  },
+  {
+    id: 'learning',
+    theme: 'Learning',
+    question: 'Tell me about a time you had to learn something new quickly to finish a task.',
+    structure: starStructure,
+    rubric: starRubric,
+  },
+];
+
+export function getTechnicalExercise(id: string): TechnicalExercise | null {
+  return TECHNICAL_EXERCISES.find((exercise) => exercise.id === id) ?? null;
+}
+
+export function getBehavioralQuestion(id: string): BehavioralQuestion | null {
+  return BEHAVIORAL_QUESTIONS.find((question) => question.id === id) ?? null;
+}
+
+export interface PreparationReview {
+  kind: 'technical' | 'behavioral';
+  itemId: string;
+  method: 'rules-v1';
+  wordCount: number;
+  covered: { id: string; label: string }[];
+  missing: { id: string; label: string; hint: string }[];
+  limitations: string[];
+}
+
+/** Coverage review only: mentions are detected by term, quality is not judged. */
+function review(
+  kind: PreparationReview['kind'],
+  itemId: string,
+  rubric: PreparationRubricSection[],
+  answer: string,
+): PreparationReview {
+  const text = answer.toLowerCase();
+  const covered: PreparationReview['covered'] = [];
+  const missing: PreparationReview['missing'] = [];
+  for (const section of rubric) {
+    if (section.terms.some((term) => text.includes(term))) {
+      covered.push({ id: section.id, label: section.label });
+    } else {
+      missing.push({
+        id: section.id,
+        label: section.label,
+        hint: `Add a short section on ${section.label.toLowerCase()} before you practise aloud.`,
+      });
+    }
+  }
+  return {
+    kind,
+    itemId,
+    method: 'rules-v1',
+    wordCount: answer.trim() ? answer.trim().split(/\s+/).length : 0,
+    covered,
+    missing,
+    limitations: [
+      'Rules-based coverage check, not an AI assessment or hiring prediction.',
+      'Mentioning a section is not the same as answering it well; review each section yourself.',
+      'Use only your own real experience; do not invent examples.',
+    ],
+  };
+}
+
+export function reviewTechnicalAnswer(
+  exercise: TechnicalExercise,
+  answer: string,
+): PreparationReview {
+  return review('technical', exercise.id, exercise.rubric, answer);
+}
+
+export function reviewBehavioralAnswer(
+  question: BehavioralQuestion,
+  answer: string,
+): PreparationReview {
+  return review('behavioral', question.id, question.rubric, answer);
+}

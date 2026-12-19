@@ -11,9 +11,20 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 16 negotiation/pgvector/incremental; Batch 15 promoted on CI #1186)
+## Status at 2026-12-20 (develop, Batch 17 technical/behavioral prep + release status; Batch 16 promoted on CI #1188)
 
-- Verified: **119/328 (36.3%)** · Partial: 181 · Gated: 12 · Not started: 16
+- Verified: **121/328 (36.9%)** · Partial: 179 · Gated: 12 · Not started: 16
+- Batch 17: technical preparation (11.07 — 8 deterministic exercises with
+  prompt/structure/rubric, rules-based coverage review, no AI/score;
+  API + preparation-panel UI en/te/hi), behavioral preparation (11.08 —
+  8-question STAR bank + STAR coverage review), release status dashboard
+  (16.18 — `GET /api/admin/release-status`, admin+ `analytics:read`;
+  runtime facts only, checklist counts unknown-at-runtime, rollback
+  documented/not proven on host, legal B-03 paused, providers B-06).
+  Batch 16 promoted on exact-head CI #1188 green (1f87ee8, Quality
+  1048/1048, Services PASS): **15.10, 8.07**. Legal/deployment paused by
+  owner; registration closed. Deployment-readiness estimate ~64% → ~65%
+  (estimate). Batch 17 items stay partial pending exact-head CI.
 - Batch 16: deterministic negotiation guidance (15.10 — own-offer
   arithmetic only, no AI/market data/invented ask; API + offers-panel UI
   en/te/hi), pgvector evaluation record (7.13 — adoption deferred with

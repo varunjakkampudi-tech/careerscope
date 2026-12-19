@@ -747,6 +747,68 @@ export const parseAdminAnalytics = parser(
     privacyByStatus: z.record(z.string(), z.number()),
   }),
 );
+export const parseTechnicalExercises = parser(
+  z.object({
+    exercises: z.array(
+      z.object({
+        id: z.string(),
+        topic: z.string(),
+        title: z.string(),
+        prompt: z.string(),
+        structure: z.array(z.string()),
+      }),
+    ),
+  }),
+);
+export const parseBehavioralQuestions = parser(
+  z.object({
+    questions: z.array(
+      z.object({
+        id: z.string(),
+        theme: z.string(),
+        question: z.string(),
+        structure: z.array(z.string()),
+      }),
+    ),
+  }),
+);
+export const parsePreparationReview = parser(
+  z.object({
+    kind: z.enum(['technical', 'behavioral']),
+    itemId: z.string(),
+    wordCount: z.number(),
+    covered: z.array(z.object({ id: z.string(), label: z.string() })),
+    missing: z.array(z.object({ id: z.string(), label: z.string(), hint: z.string() })),
+    limitations: z.array(z.string()),
+  }),
+);
+/** Release status (16.18): runtime facts; checklist counts stay null/unknown. */
+export const parseReleaseStatus = parser(
+  z.object({
+    version: z.string(),
+    registration: z.object({ enabled: z.boolean(), state: z.enum(['open', 'closed']) }),
+    features: z.object({
+      recruiterPortalEnabled: z.boolean(),
+      referralsEnabled: z.boolean(),
+    }),
+    providers: z.object({
+      activation: z.enum(['none', 'partial']),
+      permittedLaunchSources: z.number(),
+      launchSourceCandidates: z.number(),
+      gate: z.string(),
+      note: z.string(),
+    }),
+    legal: z.object({ gate: z.string(), state: z.string(), note: z.string() }),
+    checklist: z.object({ counts: z.null(), state: z.string(), note: z.string() }),
+    rollback: z.object({
+      documentedProcedure: z.boolean(),
+      procedureDoc: z.string(),
+      provenOnHost: z.string(),
+      note: z.string(),
+    }),
+    unknowns: z.array(z.string()),
+  }),
+);
 export const parseAdminMe = parser(
   z.object({
     role: z.enum(['candidate', 'moderator', 'admin', 'super_admin']),

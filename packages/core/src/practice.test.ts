@@ -62,3 +62,108 @@ test('missing facts become confirm placeholders, salary never suggested', () => 
   const notice = draftApplicationAnswer('notice-period', facts, { title: 'Engineer' });
   assert.match(notice.draft, /60 days/);
 });
+
+import {
+  BEHAVIORAL_QUESTIONS,
+  TECHNICAL_EXERCISES,
+  getBehavioralQuestion,
+  getTechnicalExercise,
+  reviewBehavioralAnswer,
+  reviewTechnicalAnswer,
+} from './interview-preparation.js';
+import { buildReleaseStatus } from './release-status.js';
+
+test('technical catalogue is bounded and complete (11.07)', () => {
+  assert.ok(TECHNICAL_EXERCISES.length >= 6);
+  const ids = new Set(TECHNICAL_EXERCISES.map((item) => item.id));
+  assert.equal(ids.size, TECHNICAL_EXERCISES.length);
+  for (const exercise of TECHNICAL_EXERCISES) {
+    assert.ok(exercise.topic.length > 0);
+    assert.ok(exercise.prompt.length > 40);
+    assert.ok(exercise.structure.length >= 4);
+    assert.ok(exercise.rubric.length >= 4);
+  }
+  assert.equal(getTechnicalExercise('nope'), null);
+});
+
+test('technical coverage review reports covered/missing, never a score (11.07)', () => {
+  const exercise = getTechnicalExercise('dsa-complexity')!;
+  const review = reviewTechnicalAnswer(
+    exercise,
+    'A hash map gives O(1) lookup; for example finding a user id. However it uses more memory.',
+  );
+  assert.equal(review.kind, 'technical');
+  assert.ok(review.covered.some((s) => s.id === 'concept'));
+  assert.ok(review.covered.some((s) => s.id === 'tradeoffs'));
+  assert.ok(review.missing.some((s) => s.id === 'verification'));
+  assert.ok(!('score' in review));
+  const empty = reviewTechnicalAnswer(exercise, '  ');
+  assert.equal(empty.wordCount, 0);
+  assert.equal(empty.covered.length, 0);
+});
+
+test('behavioral bank has STAR structure on every question (11.08)', () => {
+  assert.ok(BEHAVIORAL_QUESTIONS.length >= 6);
+  const ids = new Set(BEHAVIORAL_QUESTIONS.map((item) => item.id));
+  assert.equal(ids.size, BEHAVIORAL_QUESTIONS.length);
+  for (const question of BEHAVIORAL_QUESTIONS) {
+    assert.ok(question.question.length > 30);
+    assert.deepEqual(
+      question.rubric.map((section) => section.id),
+      ['situation', 'task', 'action', 'result'],
+    );
+    assert.equal(question.structure.length, 4);
+  }
+  assert.equal(getBehavioralQuestion('nope'), null);
+});
+
+test('behavioral coverage review detects STAR sections, never a score (11.08)', () => {
+  const question = getBehavioralQuestion('deadline')!;
+  const review = reviewBehavioralAnswer(
+    question,
+    'The situation was a release deadline. My task was the checkout fix. I built a smaller version and I checked it with tests. In the end we delivered on time and I learned to cut scope early.',
+  );
+  assert.equal(review.kind, 'behavioral');
+  assert.deepEqual(
+    review.covered.map((s) => s.id),
+    ['situation', 'task', 'action', 'result'],
+  );
+  assert.equal(review.missing.length, 0);
+  assert.ok(!('score' in review));
+  const thin = reviewBehavioralAnswer(question, 'It went fine.');
+  assert.ok(thin.missing.length >= 3);
+});
+
+test('release status reports runtime facts and explicit unknowns (16.18)', () => {
+  const status = buildReleaseStatus({
+    version: '3.0.0',
+    registrationEnabled: false,
+    recruiterPortalEnabled: false,
+    referralsEnabled: false,
+    permittedLaunchSourceCount: 0,
+    launchSourceCandidateCount: 9,
+  });
+  assert.equal(status.version, '3.0.0');
+  assert.equal(status.registration.state, 'closed');
+  assert.equal(status.features.recruiterPortalEnabled, false);
+  assert.equal(status.features.referralsEnabled, false);
+  assert.equal(status.providers.activation, 'none');
+  assert.equal(status.providers.gate, 'B-06');
+  assert.equal(status.legal.gate, 'B-03');
+  assert.equal(status.legal.state, 'paused-by-owner');
+  // Never fabricated: checklist counts are null and rollback host proof unknown.
+  assert.equal(status.checklist.counts, null);
+  assert.equal(status.rollback.provenOnHost, 'unknown');
+  assert.ok(status.unknowns.length >= 3);
+  const partial = buildReleaseStatus({
+    version: '3.0.0',
+    registrationEnabled: true,
+    recruiterPortalEnabled: true,
+    referralsEnabled: false,
+    permittedLaunchSourceCount: 99,
+    launchSourceCandidateCount: 9,
+  });
+  assert.equal(partial.registration.state, 'open');
+  assert.equal(partial.providers.activation, 'partial');
+  assert.equal(partial.providers.permittedLaunchSources, 9);
+});

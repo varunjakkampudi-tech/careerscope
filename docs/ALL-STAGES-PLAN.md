@@ -443,3 +443,40 @@ Deployment-readiness estimate **~63% → ~64%**.
   projects complete; registration stays closed. Exact-head CI for Batch 16
   pending; 15.10/8.07 not promoted before it is green, 7.13 stays partial
   until a trigger plus benchmark exist.
+
+## Batch 16 audit + Batch 17 (2026-12-20, CI #1188 green)
+
+Verified **119/328 (36.3%) → 121/328 (36.9%)**; partial 181 → 179, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~64% → ~65%** (estimate).
+
+- Batch 16 promotion audit on exact-head CI #1188 green (1f87ee8, Quality
+  1048/1048, Services PASS): promoted **15.10** negotiation guidance and
+  **8.07** incremental job results. 7.13 pgvector stays partial until a
+  trigger plus benchmark exist.
+- Batch 17 technical preparation (11.07): deterministic catalogue in
+  `packages/core/src/interview-preparation.ts` — 8 exercises (DSA, JS/TS,
+  React, APIs, SQL, testing/debugging, web security, Git/CI) with prompt,
+  worked structure and rubric; rules-based coverage review
+  (concept/example/trade-offs/verification), never a score or hiring
+  prediction, nothing stored. `GET /api/preparation/technical` +
+  `POST /api/preparation/technical/review` (auth + rate limit) and
+  preparation-panel UI en/te/hi with preview stub.
+- Batch 17 behavioral preparation (11.08): 8-question bank (conflict,
+  failure, deadline, ownership, ambiguity, feedback, influence, learning)
+  with STAR structure and rules-based STAR coverage review
+  (situation/task/action/result) over the candidate's own real example.
+  `GET /api/preparation/behavioral` +
+  `POST /api/preparation/behavioral/review` and preparation-panel UI
+  en/te/hi with preview stub. No AI call.
+- Batch 17 release status dashboard (16.18):
+  `GET /api/admin/release-status` (admin+, `analytics:read`) + /admin UI
+  en/te/hi with preview stub. Runtime facts only — app version,
+  registration open/closed, recruiter/referral flags, permitted
+  launch-source count (provider activation `none` when zero, gate B-06).
+  Legal B-03 paused-by-owner is labelled with its repository-docs source;
+  checklist counts are `null` / unknown-at-runtime and rollback
+  proven-on-host is `unknown` — explicit unknowns, never fabricated.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 17
+  pending; 11.07/11.08/16.18 not promoted before it is green.
