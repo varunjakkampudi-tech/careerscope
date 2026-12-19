@@ -13309,10 +13309,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "CI 1159 fix: matching snapshot candidate keys location+educationLevel (7.04), level null without education entries.",
-      "evidence": "Exact diff reviewed; stale assertion updated to intentional Stage 7-9 behavior. Hosted CI exact-head required.",
-      "reviewer": "Muse (CI 1159 fix review, 2026-12-19)",
-      "sha256": "cfcc45cb96bbe8d892c52ce7ee0b97de1324cc345b9faee6f763e75d6e9198ae",
+      "observations": "CI 1185 fix: auth concurrency barrier wait updated to Batch 15 login query text (password_hash, suspended_at FOR UPDATE); exact pg_stat_activity match.",
+      "evidence": "Diff reviewed: Batch 15 changed login query, test waited for old exact string. Hosted CI exact-head required.",
+      "reviewer": "Muse (CI 1185 fix review, 2026-12-20)",
+      "sha256": "e8ec1a36f2ec46e45b3715c2d0482b24764a8af05d8a2dcebe0d57c140bc1140",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",
@@ -13341,6 +13341,12 @@
           "evidence": "Exact bytes refreshed after set-based settlement semantic review and disposable PostgreSQL concurrency, rollback, latest-run, and absent-job tests.",
           "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
           "sha256": "e3d70871a2b4205c3ef5a86661ee11250529f5acb012a7f722c93c5a08c31542"
+        },
+        {
+          "observations": "CI 1159 fix: matching snapshot candidate keys location+educationLevel (7.04), level null without education entries.",
+          "evidence": "Exact diff reviewed; stale assertion updated to intentional Stage 7-9 behavior. Hosted CI exact-head required.",
+          "reviewer": "Muse (CI 1159 fix review, 2026-12-19)",
+          "sha256": "cfcc45cb96bbe8d892c52ce7ee0b97de1324cc345b9faee6f763e75d6e9198ae"
         }
       ]
     },

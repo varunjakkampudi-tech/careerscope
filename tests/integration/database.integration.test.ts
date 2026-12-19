@@ -1287,7 +1287,7 @@ test('revoke-others serializes with login and enforces CSRF, origin and rate lim
             'SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND query=$1 AND cardinality(pg_blocking_pids(pid))>0) AS ready',
             [
               firstOperation === 'revoke'
-                ? 'SELECT password_hash FROM users WHERE id = $1 FOR UPDATE'
+                ? 'SELECT password_hash, suspended_at FROM users WHERE id = $1 FOR UPDATE'
                 : 'SELECT id FROM users WHERE id = $1 FOR UPDATE',
             ],
           );
