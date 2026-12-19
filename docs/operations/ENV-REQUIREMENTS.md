@@ -37,23 +37,24 @@ checklist: place each value, restart, then run the verification column.
 
 ## Required configuration (non-secret, safe defaults exist)
 
-| Variable                                        | Default / rule                                                                                                                                                      |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                                      | `production` on the host, `development`/`test` elsewhere                                                                                                            |
-| `DEPLOYMENT_ENVIRONMENT`                        | `production` enables production caps and fail-closed startup checks                                                                                                 |
-| `DATABASE_URL`                                  | PostgreSQL connection string; password comes from `DATABASE_PASSWORD_FILE`                                                                                          |
-| `REDIS_URL`                                     | Rate-limit Redis; password from `REDIS_PASSWORD_FILE`, never in the URL                                                                                             |
-| `QUEUE_REDIS_URL`                               | Queue Redis; same secret-file rule                                                                                                                                  |
-| `SEARCH_QUEUE_TRANSPORT`                        | `bullmq` in production; `redis` for the local queue                                                                                                                 |
-| `SEARCH_QUEUE_REDIS_URL`                        | Queue Redis for the search worker                                                                                                                                   |
-| `REGISTRATION_ENABLED`                          | **`false` until counsel approves legal text and public URLs (B-03).** Setting it `true` without `EMAIL_OTP_ENABLED` and legal versions/URLs fails startup by design |
-| `EMAIL_OTP_ENABLED`                             | `true` in production; required before registration can be enabled                                                                                                   |
-| `TEST_ACCESS_MODE`                              | Local/private test access only; never a public authentication system                                                                                                |
-| `FILES_QUEUE_NAME`                              | Files worker queue name                                                                                                                                             |
-| `RESUME_STORAGE_DIRECTORY`                      | Private encrypted resume object directory on the host volume                                                                                                        |
-| `RESUME_STORAGE_KEY_FILE`                       | Path to the resume encryption key file                                                                                                                              |
-| `CAREERSCOPE_REVISION`                          | Deployed commit SHA; provenance checks compare it everywhere                                                                                                        |
-| `CAREERSCOPE_IMAGE` / `CAREERSCOPE_PROXY_IMAGE` | Digest-pinned images from `RELEASE_RECORD`; no mutable tags                                                                                                         |
+| Variable                                         | Default / rule                                                                                                                                                      |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                       | `production` on the host, `development`/`test` elsewhere                                                                                                            |
+| `DEPLOYMENT_ENVIRONMENT`                         | `production` enables production caps and fail-closed startup checks                                                                                                 |
+| `DATABASE_URL`                                   | PostgreSQL connection string; password comes from `DATABASE_PASSWORD_FILE`                                                                                          |
+| `REDIS_URL`                                      | Rate-limit Redis; password from `REDIS_PASSWORD_FILE`, never in the URL                                                                                             |
+| `QUEUE_REDIS_URL`                                | Queue Redis; same secret-file rule                                                                                                                                  |
+| `SEARCH_QUEUE_TRANSPORT`                         | `bullmq` in production; `redis` for the local queue                                                                                                                 |
+| `SEARCH_QUEUE_REDIS_URL`                         | Queue Redis for the search worker                                                                                                                                   |
+| `REGISTRATION_ENABLED`                           | **`false` until counsel approves legal text and public URLs (B-03).** Setting it `true` without `EMAIL_OTP_ENABLED` and legal versions/URLs fails startup by design |
+| `RECRUITER_PORTAL_ENABLED` / `REFERRALS_ENABLED` | **`false` (default).** Stage 13/14 surfaces; setting either `true` while registration/legal approval (B-03) is closed fails startup                                 |
+| `EMAIL_OTP_ENABLED`                              | `true` in production; required before registration can be enabled                                                                                                   |
+| `TEST_ACCESS_MODE`                               | Local/private test access only; never a public authentication system                                                                                                |
+| `FILES_QUEUE_NAME`                               | Files worker queue name                                                                                                                                             |
+| `RESUME_STORAGE_DIRECTORY`                       | Private encrypted resume object directory on the host volume                                                                                                        |
+| `RESUME_STORAGE_KEY_FILE`                        | Path to the resume encryption key file                                                                                                                              |
+| `CAREERSCOPE_REVISION`                           | Deployed commit SHA; provenance checks compare it everywhere                                                                                                        |
+| `CAREERSCOPE_IMAGE` / `CAREERSCOPE_PROXY_IMAGE`  | Digest-pinned images from `RELEASE_RECORD`; no mutable tags                                                                                                         |
 
 ## Optional provider credentials (disabled until approved)
 

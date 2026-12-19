@@ -51,6 +51,13 @@ const tableDisclosures: Record<string, string> = {
   audit_logs: 'append-only audit log of privileged actions',
   moderation_cases: 'moderation reports you submit',
   privacy_requests: 'privacy requests you submit',
+  employers: 'employer name and domain',
+  employer_members: 'employer team membership',
+  employer_postings: 'employer job postings',
+  candidate_consents: 'recruiter discoverability consent',
+  recruiter_invitations: 'recruiter invitations',
+  referrer_profiles: 'referrer company association',
+  referral_requests: 'referral requests and outcomes',
 };
 
 test('every database table is disclosed in the privacy notice draft', () => {

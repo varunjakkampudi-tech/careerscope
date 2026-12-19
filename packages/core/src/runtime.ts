@@ -208,6 +208,8 @@ export function configuration(
         .enum(['development', 'staging', 'production'])
         .default('development'),
       REGISTRATION_ENABLED: z.enum(['true', 'false']).default('false'),
+      RECRUITER_PORTAL_ENABLED: z.enum(['true', 'false']).default('false'),
+      REFERRALS_ENABLED: z.enum(['true', 'false']).default('false'),
       EMAIL_OTP_ENABLED: z.enum(['true', 'false']).default('false'),
       EMAIL_OTP_HMAC_SECRET: z.string().optional(),
       RESEND_API_KEY: z.string().optional(),
@@ -267,6 +269,15 @@ export function configuration(
         throw new ConfigurationError(`${name} must use HTTPS`);
     }
   }
+  // Stage 13/14 surfaces stay off until registration itself is legally open (B-03):
+  // enabling either flag earlier fails startup instead of exposing the surface.
+  if (
+    (env.RECRUITER_PORTAL_ENABLED === 'true' || env.REFERRALS_ENABLED === 'true') &&
+    env.REGISTRATION_ENABLED !== 'true'
+  )
+    throw new ConfigurationError(
+      'Recruiter portal and referrals require registration with approved legal documents',
+    );
   if (env.DEPLOYMENT_ENVIRONMENT === 'production' && env.EMAIL_OTP_ENABLED !== 'true')
     throw new ConfigurationError('Production requires email OTP sign-in to be enabled');
   if (env.EMAIL_OTP_ENABLED === 'true') {

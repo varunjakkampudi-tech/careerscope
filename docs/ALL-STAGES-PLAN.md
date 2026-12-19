@@ -194,3 +194,32 @@ estimate **~48% → ~50%**.
   rectification, 30-day due, own + admin queues), migration 0010.
   6.11, 16.02, 16.03, 16.07, 16.09, 16.10, 16.16 partial pending
   exact-head CI/integration DB proof and admin UI.
+
+## Batch 5 promotions + Batch 6 (2026-12-19, CI #1163 green)
+
+Verified **85/328 (25.9%) → 92/328 (28.0%)**; partial 194, gated 12,
+not-started 30. Stages 1–4 unchanged 50/57 (87.7%). Deployment-readiness
+estimate **~50% → ~52%** (recruiter/referral surfaces remain flagged off,
+so candidate-visible capability is unchanged until legal launch).
+
+- Batch 5 promoted on exact-head CI #1163 green: **10.01** templates,
+  **10.03** job variants, **10.04** ATS analysis, **10.05** keyword
+  comparison, **10.08** split-screen editor, **10.10** candidate approval,
+  **10.12** cover letters. Not promoted honestly: 10.02 (no persistence),
+  10.09 (no side-by-side), 10.11 (non-Latin PDF), 6.11/16.02/16.03/16.07/
+  16.09/16.10/16.16 (admin/moderator UI, decision effects and real-Postgres
+  route integration still missing).
+- Batch 6 Stage 13 recruiter portal, **feature-flagged off**
+  (`RECRUITER_PORTAL_ENABLED=false` default; startup refuses enabling
+  before registration/legal B-03): employer + verification state machine,
+  team roles/permissions, posting draft→approval→published lifecycle with
+  verified-employer + four-eyes publish rule, candidate-owned consent,
+  consenting-candidate query (no photo/contact), invitations/pipeline,
+  messaging/scheduling consent guards, analytics aggregation. Migration 0011. 13.01, 13.02, 13.03, 13.05–13.09, 13.11, 13.12, 13.14–13.16
+  partial; 13.04 dashboard and 13.10 recruiter matching remain open.
+- Batch 6 Stage 14 verified referrals, **feature-flagged off**
+  (`REFERRALS_ENABLED=false` default, same startup gate): referrer
+  verification + company-domain association, availability caps, request
+  lifecycle, both-sides-consent introductions, paid-referral rejection,
+  daily rate cap, outcome states, revocation erasing shared details.
+  14.01–14.10 partial pending exact-head CI, UI and legal launch.

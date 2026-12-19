@@ -457,21 +457,28 @@ public job corpus or inferred market predictions.
 
 ## Resume builder, moderation, audit and privacy requests
 
-| Method | Path                                 | Input                                            |
-| ------ | ------------------------------------ | ------------------------------------------------ |
-| POST   | `/api/resume-builder/render`         | Structured document + template id                |
-| POST   | `/api/resume-builder/analyze`        | Structured document + optional job text          |
-| POST   | `/api/resume-builder/variant`        | Structured document + job text + template id     |
-| POST   | `/api/resume-builder/cover-letter`   | Structured document + role/organization/job text |
-| POST   | `/api/resume-builder/export.pdf`     | Structured document + template id                |
-| POST   | `/api/moderation/reports`            | Subject type/id, reason, optional details        |
-| POST   | `/api/moderation/reports/:id/appeal` | Appeal reason (reporter only, once)              |
-| GET    | `/api/admin/moderation`              | Optional status filter, limit (moderator+)       |
-| POST   | `/api/admin/moderation/:id/decision` | Action + optional note (moderator+)              |
-| GET    | `/api/admin/audit`                   | Optional action filter, limit (admin+)           |
-| POST   | `/api/account/privacy-requests`      | Type access/erasure/rectification, details       |
-| GET    | `/api/account/privacy-requests`      | None (own requests)                              |
-| GET    | `/api/admin/privacy-requests`        | Optional status filter, limit (admin+)           |
+| Method | Path                                    | Input                                            |
+| ------ | --------------------------------------- | ------------------------------------------------ |
+| POST   | `/api/resume-builder/render`            | Structured document + template id                |
+| POST   | `/api/resume-builder/analyze`           | Structured document + optional job text          |
+| POST   | `/api/resume-builder/variant`           | Structured document + job text + template id     |
+| POST   | `/api/resume-builder/cover-letter`      | Structured document + role/organization/job text |
+| POST   | `/api/resume-builder/export.pdf`        | Structured document + template id                |
+| POST   | `/api/moderation/reports`               | Subject type/id, reason, optional details        |
+| POST   | `/api/moderation/reports/:id/appeal`    | Appeal reason (reporter only, once)              |
+| GET    | `/api/admin/moderation`                 | Optional status filter, limit (moderator+)       |
+| POST   | `/api/admin/moderation/:id/decision`    | Action + optional note (moderator+)              |
+| GET    | `/api/admin/audit`                      | Optional action filter, limit (admin+)           |
+| POST   | `/api/account/privacy-requests`         | Type access/erasure/rectification, details       |
+| GET    | `/api/account/privacy-requests`         | None (own requests)                              |
+| GET    | `/api/admin/privacy-requests`           | Optional status filter, limit (admin+)           |
+| POST   | `/api/recruiter/employers`              | Name + domain (flagged off by default)           |
+| POST   | `/api/recruiter/employers/:id/postings` | Title + description (team permission)            |
+| POST   | `/api/recruiter/postings/:id/action`    | Submit/approve/reject/pause/resume/expire/edit   |
+| PUT    | `/api/account/recruiter-consent`        | Candidate-owned discoverability consent          |
+| GET    | `/api/recruiter/candidates`             | Consenting candidates only, no photo/contact     |
+| POST   | `/api/referrals/requests`               | Referrer id + message (flagged off by default)   |
+| POST   | `/api/referrals/requests/:id/decision`  | Accept/decline/introduce/withdraw/revoke         |
 
 Resume-builder routes are stateless and deterministic; nothing is stored
 and no AI provider is called. Privileged roles require a confirmed

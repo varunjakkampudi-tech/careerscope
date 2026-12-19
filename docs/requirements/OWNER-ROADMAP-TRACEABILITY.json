@@ -1746,7 +1746,7 @@
       "evidence": ["docs/PROGRESS.md", "docs/ALL-STAGES-PLAN.md"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "Moderator queue + decision/appeal state machine with audit (migration 0010, /api/admin/moderation). Missing: exact-head CI/integration DB proof, moderator UI, false-positive loop 6.12.",
+      "gap": "Moderator queue + decision/appeal state machine with audit (migration 0010, /api/admin/moderation); CI #1163 green. Missing: moderator UI, effect of actioned decision on subject, real-Postgres route integration test, false-positive loop 6.12.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2562,11 +2562,15 @@
       "stageTitle": "AI resume builder and dynamic tailoring",
       "title": "Resume templates",
       "sourceStatus": "New",
-      "currentStatus": "partial",
-      "evidence": ["apps/web/src/components/resume-panel.tsx", "docs/ALL-STAGES-PLAN.md"],
-      "tests": [],
+      "currentStatus": "verified",
+      "evidence": [
+        "packages/core/src/resume-builder.ts",
+        "apps/web/src/components/resume-builder-panel.tsx",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/resume-builder.test.ts", "apps/api/src/resume-builder.test.ts"],
       "externalEvidence": [],
-      "gap": "3 ATS-safe templates catalogue + render HTML/text/PDF (resume-builder.ts). Missing: exact-head CI/browser, persistence, native review.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2587,7 +2591,7 @@
         "apps/api/src/resumes.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Structured builder split-screen editor/preview, stateless render API. Missing: persistence/versioning, links editing in UI, exact-head CI/browser.",
+      "gap": "Structured split-screen builder with stateless render/analyze/variant/cover-letter/PDF API; exact-head CI #1163 green. Missing: persistence/versioning (editor starts empty, no prefill from profile or saved versions), links editing in UI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2596,16 +2600,15 @@
       "stageTitle": "AI resume builder and dynamic tailoring",
       "title": "Job-specific variants",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
-        "apps/web/src/components/resume-panel.tsx",
-        "migrations/0005_resume_versions.sql",
-        "packages/core/src/resumes.ts",
-        "docs/ALL-STAGES-PLAN.md"
+        "packages/core/src/resume-builder.ts",
+        "apps/web/src/components/resume-builder-panel.tsx",
+        "apps/api/src/app.ts"
       ],
-      "tests": ["apps/api/src/resumes.integration.test.ts"],
+      "tests": ["packages/core/src/resume-builder.test.ts", "apps/api/src/resume-builder.test.ts"],
       "externalEvidence": [],
-      "gap": "Job variant reorders/highlights existing facts only with diff proof. Missing: saved variants, exact-head CI.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2614,15 +2617,15 @@
       "stageTitle": "AI resume builder and dynamic tailoring",
       "title": "ATS formatting analysis",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
-        "apps/web/src/lib/resume-quality.ts",
-        "apps/web/src/components/resume-quality-diagnostics.tsx",
-        "docs/ALL-STAGES-PLAN.md"
+        "packages/core/src/resume-builder.ts",
+        "apps/web/src/components/resume-builder-panel.tsx",
+        "apps/api/src/app.ts"
       ],
-      "tests": ["apps/web/src/lib/resume-quality.test.ts"],
+      "tests": ["packages/core/src/resume-builder.test.ts", "apps/api/src/resume-builder.test.ts"],
       "externalEvidence": [],
-      "gap": "ATS analysis 12 checks score/sections. Missing: labelled-corpus validation, localized check text, exact-head CI.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2631,15 +2634,15 @@
       "stageTitle": "AI resume builder and dynamic tailoring",
       "title": "Job/resume keyword comparison",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
-        "packages/matching/src/score.ts",
-        "apps/web/src/components/match-evidence.tsx",
-        "docs/ALL-STAGES-PLAN.md"
+        "packages/core/src/resume-builder.ts",
+        "apps/web/src/components/resume-builder-panel.tsx",
+        "apps/api/src/app.ts"
       ],
-      "tests": ["packages/matching/src/score.test.ts"],
+      "tests": ["packages/core/src/resume-builder.test.ts", "apps/api/src/resume-builder.test.ts"],
       "externalEvidence": [],
-      "gap": "Job/resume keyword matched/missing/coverage (unigram). Missing: phrases/synonyms, exact-head CI.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2684,18 +2687,15 @@
       "stageTitle": "AI resume builder and dynamic tailoring",
       "title": "Split-screen editor",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
-        "apps/web/src/components/resume-proposal-review.tsx",
-        "apps/web/src/components/resume-pdf-preview.tsx",
-        "docs/ALL-STAGES-PLAN.md"
+        "apps/web/src/components/resume-builder-panel.tsx",
+        "apps/web/src/app/(app)/resume/page.tsx",
+        "apps/web/src/lib/locale.ts"
       ],
-      "tests": [
-        "apps/web/src/lib/resume-preview-bytes.test.ts",
-        "apps/web/src/components/resume-proposal-validation.test.ts"
-      ],
+      "tests": ["apps/web/src/lib/resume-builder-document.test.ts", "scripts/tests/check-ui.ts"],
       "externalEvidence": [],
-      "gap": "Split-screen editor + sandboxed live preview. Missing: exact-head CI/browser/axe, Pages preview API.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2712,7 +2712,7 @@
       ],
       "tests": ["apps/api/src/resumes.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Before/after diff incl reorder-only proof. Missing: saved-version diff UI, exact-head CI.",
+      "gap": "Textual diff incl. reorder-only proof plus variant preview; CI #1163 green. Missing: true side-by-side before/after and complete diff coverage (headline/contact/links/education).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2721,15 +2721,17 @@
       "stageTitle": "AI resume builder and dynamic tailoring",
       "title": "Candidate approval",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
-        "apps/web/src/components/resume-proposal-review.tsx",
-        "apps/web/src/components/profile-editor.tsx",
-        "docs/ALL-STAGES-PLAN.md"
+        "apps/web/src/components/resume-builder-panel.tsx",
+        "apps/web/src/components/resume-proposal-review.tsx"
       ],
-      "tests": ["apps/web/src/components/resume-proposal-validation.test.ts"],
+      "tests": [
+        "apps/web/src/components/resume-proposal-validation.test.ts",
+        "packages/core/src/resume-builder.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Candidate approval for parsed proposals + variant apply-back explicit. Missing: saved draft approval workflow, exact-head CI.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2746,7 +2748,7 @@
       ],
       "tests": ["apps/api/src/resumes.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Role PDF export deterministic A4. Missing: non-Latin fonts, saved role versions, exact-head CI.",
+      "gap": "Deterministic A4 PDF export of the editor document; CI #1163 green. Missing: direct role-variant PDF export, non-Latin fonts, saved role versions.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2755,11 +2757,15 @@
       "stageTitle": "AI resume builder and dynamic tailoring",
       "title": "Cover letter generation",
       "sourceStatus": "Gated",
-      "currentStatus": "partial",
-      "evidence": ["apps/web/src/components/career-links-view.tsx", "docs/ALL-STAGES-PLAN.md"],
-      "tests": [],
+      "currentStatus": "verified",
+      "evidence": [
+        "packages/core/src/resume-builder.ts",
+        "apps/web/src/components/resume-builder-panel.tsx",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/resume-builder.test.ts", "apps/api/src/resume-builder.test.ts"],
       "externalEvidence": [],
-      "gap": "Deterministic cover letter from candidate facts only with usedFacts. Missing: editing/storage, localized output, exact-head CI.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3339,11 +3345,16 @@
       "stageTitle": "Recruiter and employer portal",
       "title": "Recruiter registration",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No recruiter registration exists; only candidate/admin roles exist. Recruiter access remains restricted and public registration is disabled pending counsel-approved legal text (B-03); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Employer creation route + owner membership behind flag; no public recruiter registration. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3352,11 +3363,16 @@
       "stageTitle": "Recruiter and employer portal",
       "title": "Employer identity verification",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No employer identity verification (domain, documents or manual review) exists. Recruiter access remains restricted and public registration is disabled pending counsel-approved legal text (B-03); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Employer verification state machine + publish gate; no document/domain verification flow or admin review UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3366,10 +3382,15 @@
       "title": "Company profiles",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/market.ts", "apps/api/src/app.ts"],
-      "tests": ["packages/core/src/market.integration.test.ts"],
+      "evidence": [
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Company names on postings and a per-company sightings aggregation API exist, but there are no company profile entities or pages. Missing: employer/company profile model, ownership and public page. Recruiter access remains restricted and public registration is disabled pending counsel-approved legal text (B-03); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Employers table (name/domain/verification); no public company profile pages. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3391,11 +3412,16 @@
       "stageTitle": "Recruiter and employer portal",
       "title": "Job creation/drafts",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No employer job creation/drafts exist; jobs are ingested from providers only. Recruiter access remains restricted and public registration is disabled pending counsel-approved legal text (B-03); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Posting create/draft route with team permission check. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3404,11 +3430,16 @@
       "stageTitle": "Recruiter and employer portal",
       "title": "Job approval/publishing",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No job approval/publishing workflow exists for employer postings. Recruiter access remains restricted and public registration is disabled pending counsel-approved legal text (B-03); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Posting submit/approve/reject with verified-employer + four-eyes publish rule. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3417,11 +3448,16 @@
       "stageTitle": "Recruiter and employer portal",
       "title": "Edit/pause/expire postings",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No posting edit/pause/expire lifecycle exists for employer-owned postings. Recruiter access remains restricted and public registration is disabled pending counsel-approved legal text (B-03); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Posting pause/resume/expire/edit transitions; edit returns paused/rejected to draft. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3430,11 +3466,16 @@
       "stageTitle": "Recruiter and employer portal",
       "title": "Applicant review",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No applicant review exists; application records are candidate-owned and not exposed to employers. Profile photos remain owner-only. Recruiter access remains restricted and public registration is disabled pending counsel-approved legal text (B-03); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Invitation/pipeline model; applicant data never exposed without consent, photos never. No review UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3443,11 +3484,16 @@
       "stageTitle": "Recruiter and employer portal",
       "title": "Consenting candidate search",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No consenting-candidate search exists; candidate profiles are not searchable by employers and profile photos are owner-only. Recruiter access remains restricted and public registration is disabled pending counsel-approved legal text (B-03); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Candidate-owned consent row + consenting-candidates query (no photo/contact selected). Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3469,11 +3515,16 @@
       "stageTitle": "Recruiter and employer portal",
       "title": "Invitations and messaging",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No recruiter invitations or messaging exist. Recruiter access remains restricted and public registration is disabled pending counsel-approved legal text (B-03); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Invitation lifecycle + messaging only after candidate acceptance; no message transport/UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3482,11 +3533,16 @@
       "stageTitle": "Recruiter and employer portal",
       "title": "Talent pipeline",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No talent pipeline exists; the pipeline view is the candidate's own application stages. Recruiter access remains restricted and public registration is disabled pending counsel-approved legal text (B-03); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Talent pipeline stages/transitions on invitations; no pipeline UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3512,11 +3568,16 @@
       "stageTitle": "Recruiter and employer portal",
       "title": "Recruiting analytics",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No recruiting analytics exist; analytics are candidate-side only. Recruiter access remains restricted and public registration is disabled pending counsel-approved legal text (B-03); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Recruiting analytics aggregation over own pipeline, unknown rates as null; no UI/route surface yet. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3525,11 +3586,16 @@
       "stageTitle": "Recruiter and employer portal",
       "title": "Team permissions",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No employer team permissions exist; roles are candidate/admin only. Recruiter access remains restricted and public registration is disabled pending counsel-approved legal text (B-03); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Employer team roles/permissions hierarchy enforced on posting routes; no team management UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3538,11 +3604,16 @@
       "stageTitle": "Recruiter and employer portal",
       "title": "Employer audit history",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No employer audit history exists. Recruiter access remains restricted and public registration is disabled pending counsel-approved legal text (B-03); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Employer actions designed for Stage 16 audit log; audit writes on recruiter routes not yet wired. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3551,11 +3622,16 @@
       "stageTitle": "Verified referrals and warm introductions",
       "title": "Verified referrer identity",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/referrals.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No verified referrer identity exists; there are no referrer accounts or verification. Registration remains disabled pending counsel (B-03), so any referral launch also needs that gate plus a consent/privacy model.",
+      "gap": "Referrer verification state machine + profile table; no identity verification flow/UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3564,11 +3640,16 @@
       "stageTitle": "Verified referrals and warm introductions",
       "title": "Company associations",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/referrals.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No referrer-company association model exists; company names appear only on ingested postings. Registration remains disabled pending counsel (B-03), so any referral launch also needs that gate plus a consent/privacy model.",
+      "gap": "Company association domain-match rule + profile fields; no work-email confirmation flow. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3577,11 +3658,16 @@
       "stageTitle": "Verified referrals and warm introductions",
       "title": "Referral availability",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/referrals.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No referral availability signalling exists. Registration remains disabled pending counsel (B-03), so any referral launch also needs that gate plus a consent/privacy model.",
+      "gap": "Availability gated on verified identity/association/capacity in schema and domain logic. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3590,11 +3676,16 @@
       "stageTitle": "Verified referrals and warm introductions",
       "title": "Candidate referral requests",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/referrals.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No candidate referral-request flow exists. Registration remains disabled pending counsel (B-03), so any referral launch also needs that gate plus a consent/privacy model.",
+      "gap": "Candidate referral request route with rate cap and availability check. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3603,11 +3694,16 @@
       "stageTitle": "Verified referrals and warm introductions",
       "title": "Consent-based introductions",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/referrals.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No consent-based introduction flow exists; candidate data is not shared with third parties. Registration remains disabled pending counsel (B-03), so any referral launch also needs that gate plus a consent/privacy model.",
+      "gap": "Introduction requires consent from both sides; candidate consent recorded at request, referrer at accept. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3616,11 +3712,16 @@
       "stageTitle": "Verified referrals and warm introductions",
       "title": "Referral messaging",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/referrals.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No referral messaging exists. Registration remains disabled pending counsel (B-03), so any referral launch also needs that gate plus a consent/privacy model.",
+      "gap": "Messaging allowed only after acceptance/introduction; no message transport/UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3629,11 +3730,16 @@
       "stageTitle": "Verified referrals and warm introductions",
       "title": "Approval/rejection",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/referrals.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No referral approval/rejection workflow exists. Registration remains disabled pending counsel (B-03), so any referral launch also needs that gate plus a consent/privacy model.",
+      "gap": "Accept/decline/withdraw/revoke decision route, referrer-only accept/decline. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3642,11 +3748,16 @@
       "stageTitle": "Verified referrals and warm introductions",
       "title": "Abuse protection",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/referrals.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No referral-specific abuse protection exists (rate limits and job-trust signals do not cover referral spam, fake referrers or paid-referral abuse). Registration remains disabled pending counsel (B-03), so any referral launch also needs that gate plus a consent/privacy model.",
+      "gap": "Paid-referral solicitation rejection, daily request cap, availability cap. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3655,11 +3766,16 @@
       "stageTitle": "Verified referrals and warm introductions",
       "title": "Referral outcome tracking",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/referrals.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No referral outcome tracking exists. Registration remains disabled pending counsel (B-03), so any referral launch also needs that gate plus a consent/privacy model.",
+      "gap": "Coarse candidate-confirmed outcome states/transitions; no outcome UI/route yet. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3668,11 +3784,16 @@
       "stageTitle": "Verified referrals and warm introductions",
       "title": "Revocation and deletion",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/referrals.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0011_recruiter_referrals.sql",
+        "apps/api/src/app.ts"
+      ],
+      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No referral revocation/deletion flow exists because no referral data is collected. Registration remains disabled pending counsel (B-03), so any referral launch also needs that gate plus a consent/privacy model.",
+      "gap": "Revocation erases message/consent flags in DB check + route, keeping audit stub. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: exact-head CI, UI, legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3932,7 +4053,7 @@
       ],
       "tests": ["apps/api/src/admin-second-factor.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "RBAC candidate/moderator/admin/super_admin permission matrix, DB role check, TOTP for privileged, requirePermission per request. Missing: role-assignment UI/API, exact-head CI/integration.",
+      "gap": "RBAC permission matrix, DB role check, TOTP for privileged, per-request requirePermission; CI #1163 green. Missing: role-assignment UI/API (CLI only), real-Postgres route integration test.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3945,7 +4066,7 @@
       "evidence": ["apps/web/src/app/(app)/dashboard/page.tsx", "docs/ALL-STAGES-PLAN.md"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "Admin APIs for moderation/audit/privacy queues; no admin dashboard UI yet. Missing: UI, exact-head CI.",
+      "gap": "Admin APIs for moderation/audit/privacy queues; CI #1163 green. Missing: admin dashboard UI entirely.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4009,7 +4130,7 @@
         "apps/api/src/job-feedback.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Job moderation cases report/queue/decision/appeal + audit. Missing: hide/restore effect on listings, moderator UI, exact-head CI.",
+      "gap": "Job moderation report/queue/decision/appeal + audit; CI #1163 green. Missing: hide/restore effect on listings, moderator UI, real-Postgres route integration test.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4039,7 +4160,7 @@
       ],
       "tests": ["packages/core/src/support-cases.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Complaints via moderation reports + appeal once. Missing: general complaints intake/UI, exact-head CI.",
+      "gap": "Content complaints via moderation reports with one reporter appeal; CI #1163 green. Missing: general complaints intake/UI, reporter view of own reports, real-Postgres route integration test.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4057,7 +4178,7 @@
       ],
       "tests": ["apps/api/src/applications-export.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "DSAR access/erasure/rectification intake, 30d due, own+admin queues. Missing: admin decision endpoint, export/erasure execution, exact-head CI.",
+      "gap": "DSAR intake, 30-day due, own + admin queues; CI #1163 green. Missing: admin decision endpoint, export/erasure/rectification execution, UI, real-Postgres route integration test.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4154,7 +4275,7 @@
         "packages/core/src/support-cases.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Append-only audit_logs trigger, redacted metadata, admin audit API. Missing: coverage of all privileged ops, exact-head CI/integration.",
+      "gap": "Append-only audit_logs, redacted metadata, transactional writes, admin audit API; CI #1163 green. Missing: coverage of all privileged operations, real-Postgres trigger/route test.",
       "scopeDisposition": "in-scope"
     },
     {

@@ -105,6 +105,18 @@ import {
   renderResumeText,
   resumeDocumentSchema,
   resumeTemplateIdSchema,
+  canIntroduce,
+  canPublishPosting,
+  canSignalAvailability,
+  employerCan,
+  postingActions,
+  postingTransition,
+  referralRequestAllowed,
+  referralTransition,
+  type EmployerTeamRole,
+  type EmployerVerificationStatus,
+  type PostingStatus,
+  type ReferralRequestStatus,
   type UploadStorage,
   type ParsedContentCipher,
   type EmailOtpProvider,
@@ -425,6 +437,10 @@ export async function createApp(
     /** Critical shared dependencies that must be healthy before this API is ready. */
     readiness?: () => Promise<void>;
     registrationEnabled?: boolean;
+    /** Stage 13 recruiter portal; default off, and never implied by registration. */
+    recruiterPortalEnabled?: boolean;
+    /** Stage 14 verified referrals; default off, and never implied by registration. */
+    referralsEnabled?: boolean;
     registrationPolicy?: {
       termsVersion: string;
       termsUrl: string;
@@ -2906,6 +2922,271 @@ export async function createApp(
       [query.status ?? null, query.limit],
     );
     return { items: result.rows.map(withOverdue) };
+  });
+
+  // Stage 13/14: recruiter portal and verified referrals, feature-flagged OFF by default.
+  // While a flag is off every route below refuses with 403 before touching the database,
+  // so no recruiter/referral surface exists in production until the operator enables it
+  // after counsel-approved legal text (B-03) and a consent model are in place. Candidate
+  // consent is written only by the candidate; photos are never exposed to recruiters.
+  const requireRecruiterPortal = () => {
+    if (options.recruiterPortalEnabled !== true)
+      throw new HttpError(403, 'Recruiter portal is not available');
+  };
+  const requireReferrals = () => {
+    if (options.referralsEnabled !== true) throw new HttpError(403, 'Referrals are not available');
+  };
+  const employerCreateSchema = z
+    .object({
+      name: z.string().trim().min(1).max(200),
+      domain: z.string().trim().min(3).max(253),
+    })
+    .strict();
+  const postingCreateSchema = z
+    .object({
+      title: z.string().trim().min(1).max(200),
+      description: z.string().trim().max(20000).optional(),
+    })
+    .strict();
+  const postingActionSchema = z.object({ action: z.enum(postingActions) }).strict();
+  const consentSchema = z.object({ discoverable: z.boolean() }).strict();
+  const referralCreateSchema = z
+    .object({
+      referrerId: z.string().uuid(),
+      message: z.string().trim().max(2000).optional(),
+    })
+    .strict();
+  const referralDecisionSchema = z
+    .object({ action: z.enum(['accept', 'decline', 'introduce', 'withdraw', 'revoke']) })
+    .strict();
+  const employerMembership = async (employerId: string, userId: string) => {
+    const result = await database.pool.query<{
+      teamRole: EmployerTeamRole;
+      verificationStatus: EmployerVerificationStatus;
+    }>(
+      `SELECT m.team_role AS "teamRole", e.verification_status AS "verificationStatus"
+       FROM employer_members m JOIN employers e ON e.id = m.employer_id
+       WHERE m.employer_id = $1 AND m.user_id = $2`,
+      [employerId, userId],
+    );
+    return result.rows[0] ?? null;
+  };
+  app.post('/api/recruiter/employers', async (request, reply) => {
+    requireRecruiterPortal();
+    const input = employerCreateSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `recruiter-employer:${request.ownerId!}`, 5, 86400)))
+      throw new HttpError(429, 'Too many requests');
+    const employerId = randomUUID();
+    const client = await database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('INSERT INTO employers (id, name, domain) VALUES ($1, $2, $3)', [
+        employerId,
+        input.name,
+        input.domain.toLowerCase(),
+      ]);
+      await client.query(
+        "INSERT INTO employer_members (employer_id, user_id, team_role) VALUES ($1, $2, 'owner')",
+        [employerId, request.ownerId!],
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+    return reply.code(201).send({ id: employerId, verificationStatus: 'unverified' });
+  });
+  app.post('/api/recruiter/employers/:id/postings', async (request, reply) => {
+    requireRecruiterPortal();
+    const { id } = identifier.parse(request.params);
+    const input = postingCreateSchema.parse(request.body);
+    const membership = await employerMembership(id, request.ownerId!);
+    if (!membership || !employerCan(membership.teamRole, 'postings:write'))
+      throw new HttpError(403, 'You do not have permission to do this');
+    const created = await database.pool.query<{ id: string; status: string }>(
+      `INSERT INTO employer_postings (id, employer_id, title, description)
+       VALUES ($1, $2, $3, $4) RETURNING id, status`,
+      [randomUUID(), id, input.title, input.description ?? ''],
+    );
+    return reply.code(201).send(created.rows[0]);
+  });
+  app.post('/api/recruiter/postings/:id/action', async (request) => {
+    requireRecruiterPortal();
+    const { id } = identifier.parse(request.params);
+    const input = postingActionSchema.parse(request.body);
+    const found = await database.pool.query<{
+      employerId: string;
+      status: PostingStatus;
+      submittedBy: string | null;
+    }>(
+      'SELECT employer_id AS "employerId", status, submitted_by AS "submittedBy" FROM employer_postings WHERE id = $1',
+      [id],
+    );
+    const posting = found.rows[0];
+    if (!posting) throw new HttpError(404, 'Posting not found');
+    const membership = await employerMembership(posting.employerId, request.ownerId!);
+    if (!membership || !employerCan(membership.teamRole, 'postings:write'))
+      throw new HttpError(403, 'You do not have permission to do this');
+    const next = postingTransition(posting.status, input.action);
+    if (!next) throw new HttpError(409, 'This posting cannot move to that state');
+    if (
+      input.action === 'approve' &&
+      !canPublishPosting({
+        verification: membership.verificationStatus,
+        role: membership.teamRole,
+        submittedBy: posting.submittedBy ?? '',
+        approverId: request.ownerId!,
+      })
+    )
+      throw new HttpError(403, 'Publishing needs a verified employer and a second approver');
+    await database.pool.query(
+      `UPDATE employer_postings SET status = $2,
+         submitted_by = CASE WHEN $3 = 'submit' THEN $4 ELSE submitted_by END,
+         approved_by = CASE WHEN $3 = 'approve' THEN $4 ELSE approved_by END,
+         updated_at = now() WHERE id = $1`,
+      [id, next, input.action, request.ownerId!],
+    );
+    return { id, status: next };
+  });
+  app.put('/api/account/recruiter-consent', async (request) => {
+    requireRecruiterPortal();
+    const input = consentSchema.parse(request.body);
+    await database.pool.query(
+      `INSERT INTO candidate_consents (owner_id, discoverable, withdrawn_at)
+       VALUES ($1, $2, CASE WHEN $2 THEN NULL ELSE now() END)
+       ON CONFLICT (owner_id) DO UPDATE
+         SET discoverable = EXCLUDED.discoverable,
+             withdrawn_at = EXCLUDED.withdrawn_at, updated_at = now()`,
+      [request.ownerId!, input.discoverable],
+    );
+    return { discoverable: input.discoverable };
+  });
+  app.get('/api/recruiter/candidates', async (request) => {
+    requireRecruiterPortal();
+    // Consenting candidates only; no photo and no contact details are ever selected here.
+    const result = await database.pool.query(
+      `SELECT c.owner_id AS "candidateId" FROM candidate_consents c
+       WHERE c.discoverable = true AND c.withdrawn_at IS NULL LIMIT 50`,
+    );
+    void request;
+    return { items: result.rows };
+  });
+  app.post('/api/referrals/requests', async (request, reply) => {
+    requireReferrals();
+    const input = referralCreateSchema.parse(request.body);
+    if (input.referrerId === request.ownerId!)
+      throw new HttpError(400, 'You cannot request a referral from yourself');
+    const profile = await database.pool.query<{
+      verificationStatus: string;
+      associationVerified: boolean;
+      available: boolean;
+      openRequests: string;
+    }>(
+      `SELECT p.verification_status AS "verificationStatus",
+              p.association_verified AS "associationVerified", p.available,
+              (SELECT count(*) FROM referral_requests r
+               WHERE r.referrer_id = p.owner_id AND r.status IN ('pending', 'accepted'))::text AS "openRequests"
+       FROM referrer_profiles p WHERE p.owner_id = $1`,
+      [input.referrerId],
+    );
+    const referrer = profile.rows[0];
+    const today = await database.pool.query<{ count: string }>(
+      `SELECT count(*)::text AS count FROM referral_requests
+       WHERE candidate_id = $1 AND created_at >= date_trunc('day', now())`,
+      [request.ownerId!],
+    );
+    const decision = referralRequestAllowed({
+      requestsToday: Number(today.rows[0]?.count ?? 0),
+      message: input.message ?? '',
+      referrerAvailable:
+        referrer !== undefined &&
+        referrer.available &&
+        canSignalAvailability({
+          verification: referrer.verificationStatus as never,
+          associationVerified: referrer.associationVerified,
+          openRequests: Number(referrer.openRequests),
+        }),
+    });
+    if (!decision.allowed)
+      throw new HttpError(
+        decision.reason === 'rate_limit' ? 429 : 403,
+        decision.reason === 'paid_referral'
+          ? 'Paid referrals are not allowed'
+          : decision.reason === 'rate_limit'
+            ? 'Too many referral requests today'
+            : 'This referrer is not available',
+      );
+    const created = await database.pool.query<{ id: string; status: string }>(
+      `INSERT INTO referral_requests (id, candidate_id, referrer_id, message, candidate_consented)
+       VALUES ($1, $2, $3, $4, true) RETURNING id, status`,
+      [randomUUID(), request.ownerId!, input.referrerId, input.message ?? ''],
+    );
+    return reply.code(201).send(created.rows[0]);
+  });
+  app.post('/api/referrals/requests/:id/decision', async (request) => {
+    requireReferrals();
+    const { id } = identifier.parse(request.params);
+    const input = referralDecisionSchema.parse(request.body);
+    const found = await database.pool.query<{
+      candidateId: string;
+      referrerId: string;
+      status: ReferralRequestStatus;
+      candidateConsented: boolean;
+      referrerConsented: boolean;
+    }>(
+      `SELECT candidate_id AS "candidateId", referrer_id AS "referrerId", status,
+              candidate_consented AS "candidateConsented",
+              referrer_consented AS "referrerConsented"
+       FROM referral_requests WHERE id = $1`,
+      [id],
+    );
+    const row = found.rows[0];
+    if (!row || (row.candidateId !== request.ownerId && row.referrerId !== request.ownerId))
+      throw new HttpError(404, 'Referral request not found');
+    const isReferrer = row.referrerId === request.ownerId;
+    const target: ReferralRequestStatus =
+      input.action === 'accept'
+        ? 'accepted'
+        : input.action === 'decline'
+          ? 'declined'
+          : input.action === 'introduce'
+            ? 'introduced'
+            : input.action === 'withdraw'
+              ? 'withdrawn'
+              : 'revoked';
+    if ((input.action === 'accept' || input.action === 'decline') && !isReferrer)
+      throw new HttpError(403, 'Only the referrer can decide this request');
+    if (!referralTransition(row.status, target))
+      throw new HttpError(409, 'This request cannot move to that state');
+    if (
+      input.action === 'introduce' &&
+      !canIntroduce({
+        status: row.status,
+        candidateConsented: row.candidateConsented,
+        referrerConsented: true,
+        revoked: false,
+      })
+    )
+      throw new HttpError(403, 'Introduction needs consent from both sides');
+    if (target === 'revoked') {
+      // Revocation erases shared details and consent flags, keeping an audit stub.
+      await database.pool.query(
+        `UPDATE referral_requests SET status = 'revoked', message = '',
+           candidate_consented = false, referrer_consented = false,
+           revoked_at = now(), updated_at = now() WHERE id = $1`,
+        [id],
+      );
+    } else {
+      await database.pool.query(
+        `UPDATE referral_requests SET status = $2,
+           referrer_consented = CASE WHEN $3 THEN true ELSE referrer_consented END,
+           updated_at = now() WHERE id = $1`,
+        [id, target, input.action === 'accept' || input.action === 'introduce'],
+      );
+    }
+    return { id, status: target };
   });
   return app;
 }

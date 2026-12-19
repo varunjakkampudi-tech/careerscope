@@ -451,10 +451,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/api/src/app.ts Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "52181d68f177f5ae498db3f790ff5d23d4a6a6ac3e883b83ba14e4efae37e74c",
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: apps/api/src/app.ts.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "e1b31972a9dfbfe7fd9c895253d4290312e19ae90386e3f6dbfb0588ef0d7444",
       "history": [
         {
           "observations": "Add existing owner-and-fingerprint date-advance counter to bounded search observations, with no new data reach.",
@@ -655,14 +655,14 @@
     {
       "path": "apps/api/src/main.ts",
       "category": "backend-api",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/api/src/main.ts",
-      "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "aa68b97703dd43848be3798cc137f243610c2a5fda8db31095cb28d2a489a260"
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: apps/api/src/main.ts.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "e778881d69db4c2213791bc428194086a7eed6d0b9991e4fb99fa38564f26ffe"
     },
     {
       "path": "apps/api/src/new-device-alert.integration.test.ts",
@@ -815,6 +815,18 @@
       "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "2037f7f0e8149e08feb35f18b23dd1d275f65e193753608e18408563e3e4e8de"
+    },
+    {
+      "path": "apps/api/src/recruiter-referrals.test.ts",
+      "category": "backend-api",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: apps/api/src/recruiter-referrals.test.ts.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "71bdc1057455ea08a12d22d6fb23481a95bd76390c960968300163cebc4f0a98"
     },
     {
       "path": "apps/api/src/registration-disabled.test.ts",
@@ -3681,14 +3693,14 @@
     {
       "path": "docs/ALL-STAGES-PLAN.md",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2/UI promotion 2026-12-19 on CI #1155 green c2d9f85: counts 80/328, honest partials kept, no secrets. Batch 3 update reviewed 2026-12-19: docs/ALL-STAGES-PLAN.md Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "8275bcd6a4821c66f3b9409a19f860816026c985c5cab40097a01396faf39486",
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/ALL-STAGES-PLAN.md.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "4d52bf8eb46c0d5f167d1fa37a792a71af3b80d72942fab9097ec2dc11329d5b",
       "history": [
         {
           "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
@@ -3701,7 +3713,7 @@
     {
       "path": "docs/API-SURFACE.md",
       "category": "documentation",
-      "reviewMethod": "content-read-and-diff-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -3713,10 +3725,10 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/API-SURFACE.md Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "ffa800de0443dbddaf30079ad066bb89cb4b22bc4f5ba3e1d5c3a94c032dbc73",
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/API-SURFACE.md.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "9a700e10f11c4a53f8a7d83f2c74570fd151acc2ab1765aff621bea1779490bb",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -3988,14 +4000,14 @@
     {
       "path": "docs/GAP-MATRIX.md",
       "category": "documentation",
-      "reviewMethod": "focused-content-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/GAP-MATRIX.md Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "83a040046231508178bc81c7ac2d0b9992c4b7bc723c47707f09f5904bf4f2ba",
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/GAP-MATRIX.md.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "cf1c9562d9c88ad67f4fd190a16a410c5a0ad44e46baf108a63c5607a4061a85",
       "history": [
         {
           "reviewer": "Codex (owner Stage 02 item 2.10)",
@@ -4280,14 +4292,14 @@
     {
       "path": "docs/PRODUCTION-CHECKLIST.md",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2/UI promotion 2026-12-19 on CI #1155 green c2d9f85: counts 80/328, honest partials kept, no secrets. Batch 3 update reviewed 2026-12-19: docs/PRODUCTION-CHECKLIST.md Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "42901aa38b0d869abf7c68bef638745133629256b7f089fc7abf5721bceabecc",
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/PRODUCTION-CHECKLIST.md.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "a218902251810c3443153487f136c00fafd3696a3fcae68a54e088d86b69d7a4",
       "history": [
         {
           "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
@@ -4300,7 +4312,7 @@
     {
       "path": "docs/PROGRESS.md",
       "category": "documentation",
-      "reviewMethod": "focused-content-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -4312,10 +4324,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: docs/PROGRESS.md Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "5c4a12a8e9e242ed88fc4827e8d68d111faaa310f26c34126252f455a4479648",
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/PROGRESS.md.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "5e085ef6bb8f315321d0c506fb434c073c63d8a310620ea2119b79f2aa5dd886",
       "history": [
         {
           "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
@@ -5372,14 +5384,14 @@
     {
       "path": "docs/legal/PRIVACY-POLICY-DRAFT.md",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
-      "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "d01b75314c3a821b1e86701812f414b65e5b608b77a6de4dcf696ad25ea6cea0"
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/legal/PRIVACY-POLICY-DRAFT.md.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "08587011accc34a8254f47551634fe8beb65cca3044c179100ca20bc9f568e99"
     },
     {
       "path": "docs/legal/TERMS-OF-SERVICE-DRAFT.md",
@@ -5465,14 +5477,14 @@
     {
       "path": "docs/operations/ENV-REQUIREMENTS.md",
       "category": "documentation",
-      "reviewMethod": "full-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Every env variable documented: required, generated, optional provider, test-only; no real values.",
-      "evidence": "",
-      "reviewer": "Muse (coordinator, 2026-12-17)",
-      "sha256": "e15fe1139b2febe71f530eab80639a4bec0ab202106187ce97e8400c7e7b6aba"
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/operations/ENV-REQUIREMENTS.md.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "d7139ff44e903ba611b49ac3fdce54c5df61d9b34e2dfac23f40f40fe4e764ff"
     },
     {
       "path": "docs/operations/FIREWALL.md",
@@ -5757,14 +5769,14 @@
     {
       "path": "docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2/UI promotion 2026-12-19 on CI #1155 green c2d9f85: counts 80/328, honest partials kept, no secrets. Batch 3 update reviewed 2026-12-19: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "4ec5cce9364bde0a1f304ce5a250fdb5f979c685ce4001a026d21c544ecdf1b4",
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "26a7a89adc5aace6c1772d0c208528fd13a136ce07699f0ffd165e1deeeeb3c4",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
@@ -7216,6 +7228,18 @@
       "sha256": "704903739903589ed3f0670aa40de64630264c48d9e8ab7a56cebcdb45b96533"
     },
     {
+      "path": "migrations/0011_recruiter_referrals.sql",
+      "category": "database-migration",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: migrations/0011_recruiter_referrals.sql.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "56edac3a68da8b1dc543bc1a5a68dec7bf3deb9d84b10039240dd3c770ff3f2f"
+    },
+    {
       "path": "migrations/meta/0000_snapshot.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "classification-only",
@@ -7340,16 +7364,28 @@
       "sha256": "be09f16ab37f8af8aa82c39838d29bc285d022f245a1391d704595641f43d933"
     },
     {
+      "path": "migrations/meta/0011_snapshot.json",
+      "category": "generated-lockfile-or-snapshot",
+      "reviewMethod": "classification-only",
+      "state": "not-applicable-source",
+      "concerns": [],
+      "findings": [],
+      "observations": "Generated file: its integrity is covered by the package manager or migration tooling and it is not hand-written source.",
+      "evidence": "",
+      "reviewer": "",
+      "sha256": ""
+    },
+    {
       "path": "migrations/meta/_journal.json",
       "category": "generated-lockfile-or-snapshot",
-      "reviewMethod": "content-read-and-diff-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: migrations/meta/_journal.json",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "eee69cd3eb8aaee977ba9c91a16ff25f05280fd06d5e595b479ea7272a4f769f",
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: migrations/meta/_journal.json.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "699203316a44f0a4226ce014bdc2b485ff9de2f6ad53e9ffe7db3be453b31bcf",
       "history": [
         {
           "observations": "Reviewed generated migration journal entry for resume version group counters.",
@@ -7374,14 +7410,14 @@
     {
       "path": "package.json",
       "category": "repository-configuration",
-      "reviewMethod": "full-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: package.json | 2026-12-18: Wired db:backfill-parsed-text and backfill unit/integration tests into suites. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "2c5ec8b98fc667c7648eea32cf929510b12c1e963325f87076d8b073618e2d28",
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: package.json.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "88cd0e2b1b74dffa31bffbe2249a634d6a2f950396d24a51eb92e24c3db19e42",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -7940,14 +7976,14 @@
     {
       "path": "packages/core/src/index.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "prior complete source review plus current exact-dev-diff review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/core/src/index.ts",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "971be5eedcd789602139d5eff976b0142243bfe373d774287d2a8050ca0b5d5e"
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: packages/core/src/index.ts.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "8628a00cd003ffe8533c38cfd96c94d8cc10c8512e3e0661340dba68f07d625d"
     },
     {
       "path": "packages/core/src/interviews.ts",
@@ -8414,6 +8450,54 @@
       "sha256": "2c7ad236e361def9e4f0427e400c89dae4fbef55f13cf576ddfd603802d59601"
     },
     {
+      "path": "packages/core/src/recruiter.test.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: packages/core/src/recruiter.test.ts.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "f7139cb2c4d1c74939a430a8db1d70889be70e6606afb5836d2633682f5683e3"
+    },
+    {
+      "path": "packages/core/src/recruiter.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: packages/core/src/recruiter.ts.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "90fd371ae534423c1c761cb1ff60e3f999e0a9b9b5e01cfd00e8e5fc911692c8"
+    },
+    {
+      "path": "packages/core/src/referrals.test.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: packages/core/src/referrals.test.ts.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "9dbaef10d3f90283c90b579371a387136d6d58f62b59d8d782c8fd26251a2a7b"
+    },
+    {
+      "path": "packages/core/src/referrals.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: packages/core/src/referrals.ts.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "b4f81e618d59dd79663d7311886d2921a31029b5766e9f179c391ea02d30e256"
+    },
+    {
       "path": "packages/core/src/resume-builder.test.ts",
       "category": "shared-domain-package",
       "reviewMethod": "none",
@@ -8564,7 +8648,7 @@
     {
       "path": "packages/core/src/runtime.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -8576,15 +8660,15 @@
           "remediation": "DATABASE_PASSWORD_FILE and POSTGRES_PASSWORD_FILE from a mounted secret written by infra/host/render-database-password.sh; resolveDatabaseUrl applies it; runtime.database-url.test.ts (6 pass); infra/checks/check-production-config.mjs (all pass). Not exercised by a live production deploy; that remains a deploy-time check."
         }
       ],
-      "observations": "Read in full (327 lines earlier; this change adds resolveDatabaseUrl, about 20 lines). Checked: the database password comes from DATABASE_PASSWORD_FILE through the hardened file reader and the plain-token rule, applied only when the URL has no password. The resolver is used by configuration() and by every entry point that opens the database. Defect S1-F016 (medium): the production compose file put the database password into DATABASE_URL and POSTGRES_PASSWORD, which are container environment values visible in docker inspect, contrary to the stack's own comments. Fixed by the file secret, with tests in runtime.database-url.test.ts and assertions in infra/checks/check-production-config.mjs.",
-      "evidence": "node --import tsx --test packages/core/src/runtime.database-url.test.ts: 6 pass, 0 fail. node infra/checks/check-production-config.mjs: all checks passed. npx tsc -b exit 0.",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "b7ec7da89528004f671e328fbfcafe689d67ebd3e2241c9ddcd4a191c7fd4fd1"
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: packages/core/src/runtime.ts.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "2a97edc51305f495cb43d101e9dc6044a28be28c9402afa61ad318309bcecdfb"
     },
     {
       "path": "packages/core/src/schema.ts",
       "category": "shared-domain-package",
-      "reviewMethod": "content-read-and-diff-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -8596,10 +8680,10 @@
           "remediation": "Add a lower-case check in a migration after verifying existing data. Recorded for the next migration window; no migration is added in Stage 01 to avoid rewriting applied data."
         }
       ],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/core/src/schema.ts",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "c7d0de6d153586f5751a925076dd017c21ca004bee22c75401ab4cef3dea5b04",
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: packages/core/src/schema.ts.",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "3eb91889146e2d6335d19646b50036cc7bdc64b312144eca716500081b74e125",
       "history": [
         {
           "observations": "Reviewed resume version group table, owner composite primary key, role constraint and next-number check.",
@@ -11968,13 +12052,14 @@
     {
       "path": "scripts/tests/privacy-notice-coverage.test.ts",
       "category": "tooling-and-tests",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 2 addition reviewed by coordinator: notification spine / AI gateway / cross-check coverage; gates run before push.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "20398295aeb1df054c39b84b3d665b3207feeb689ddce85090b554318652760b"
+      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: scripts/tests/privacy-notice-coverage.test.ts.",
+      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+      "sha256": "aa66f0fda6b61813ef50628bfb4830ca59a15e562c043ff99789cf7e6cbaab44",
+      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6."
     },
     {
       "path": "scripts/tests/ui-browsers.test.ts",

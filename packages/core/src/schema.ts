@@ -1188,3 +1188,205 @@ export const privacyRequests = pgTable(
     index('privacy_requests_status_due_idx').on(table.status, table.dueAt),
   ],
 );
+
+/**
+ * Recruiter/employer portal (Stage 13), feature-flagged off in the API. Employers must be
+ * identity-verified before publishing; candidate consent rows are written only by the
+ * candidate. No recruiter surface is reachable while the flag is off, and registration
+ * remains disabled pending counsel-approved legal text (B-03).
+ */
+export const employers = pgTable(
+  'employers',
+  {
+    id: uuid('id').primaryKey(),
+    name: text('name').notNull(),
+    domain: text('domain').notNull(),
+    verificationStatus: text('verification_status').notNull().default('unverified'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('employers_name_bounded', sql`length(btrim(${table.name})) BETWEEN 1 AND 200`),
+    check('employers_domain_bounded', sql`length(btrim(${table.domain})) BETWEEN 3 AND 253`),
+    check(
+      'employers_verification_valid',
+      sql`${table.verificationStatus} IN ('unverified', 'pending', 'verified', 'rejected', 'suspended')`,
+    ),
+    uniqueIndex('employers_domain_unique').on(table.domain),
+  ],
+);
+
+export const employerMembers = pgTable(
+  'employer_members',
+  {
+    employerId: uuid('employer_id')
+      .notNull()
+      .references(() => employers.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    teamRole: text('team_role').notNull().default('viewer'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ name: 'employer_members_pkey', columns: [table.employerId, table.userId] }),
+    check(
+      'employer_members_role_valid',
+      sql`${table.teamRole} IN ('viewer', 'recruiter', 'admin', 'owner')`,
+    ),
+    index('employer_members_user_idx').on(table.userId),
+  ],
+);
+
+export const employerPostings = pgTable(
+  'employer_postings',
+  {
+    id: uuid('id').primaryKey(),
+    employerId: uuid('employer_id')
+      .notNull()
+      .references(() => employers.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    status: text('status').notNull().default('draft'),
+    submittedBy: uuid('submitted_by').references(() => users.id, { onDelete: 'set null' }),
+    approvedBy: uuid('approved_by').references(() => users.id, { onDelete: 'set null' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('employer_postings_title_bounded', sql`length(btrim(${table.title})) BETWEEN 1 AND 200`),
+    check('employer_postings_description_bounded', sql`length(${table.description}) <= 20000`),
+    check(
+      'employer_postings_status_valid',
+      sql`${table.status} IN ('draft', 'pending_approval', 'published', 'paused', 'expired', 'rejected')`,
+    ),
+    check(
+      'employer_postings_four_eyes',
+      sql`${table.approvedBy} IS NULL OR ${table.submittedBy} IS NULL OR ${table.approvedBy} <> ${table.submittedBy}`,
+    ),
+    index('employer_postings_employer_status_idx').on(table.employerId, table.status),
+  ],
+);
+
+/** Candidate-owned discoverability consent; recruiters can never write this row. */
+export const candidateConsents = pgTable(
+  'candidate_consents',
+  {
+    ownerId: uuid('owner_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    discoverable: boolean('discoverable').notNull().default(false),
+    withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'candidate_consents_withdrawal_wins',
+      sql`${table.withdrawnAt} IS NULL OR ${table.discoverable} = false`,
+    ),
+  ],
+);
+
+export const recruiterInvitations = pgTable(
+  'recruiter_invitations',
+  {
+    id: uuid('id').primaryKey(),
+    employerId: uuid('employer_id')
+      .notNull()
+      .references(() => employers.id, { onDelete: 'cascade' }),
+    candidateId: uuid('candidate_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: text('status').notNull().default('sent'),
+    pipelineStage: text('pipeline_stage').notNull().default('invited'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'recruiter_invitations_status_valid',
+      sql`${table.status} IN ('sent', 'accepted', 'declined', 'withdrawn', 'expired')`,
+    ),
+    check(
+      'recruiter_invitations_stage_valid',
+      sql`${table.pipelineStage} IN ('sourced', 'invited', 'screening', 'interview', 'offer', 'hired', 'rejected', 'withdrawn')`,
+    ),
+    uniqueIndex('recruiter_invitations_pair_unique').on(table.employerId, table.candidateId),
+    index('recruiter_invitations_candidate_idx').on(table.candidateId, table.status),
+  ],
+);
+
+/**
+ * Verified referrals (Stage 14), feature-flagged off in the API. Referrers need verified
+ * identity plus a verified company association; introductions need consent from both
+ * sides; revocation deletes shared details and messages, keeping an audit stub.
+ */
+export const referrerProfiles = pgTable(
+  'referrer_profiles',
+  {
+    ownerId: uuid('owner_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    companyName: text('company_name').notNull(),
+    companyDomain: text('company_domain').notNull(),
+    verificationStatus: text('verification_status').notNull().default('unverified'),
+    associationVerified: boolean('association_verified').notNull().default(false),
+    available: boolean('available').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'referrer_profiles_company_bounded',
+      sql`length(btrim(${table.companyName})) BETWEEN 1 AND 200 AND length(btrim(${table.companyDomain})) BETWEEN 3 AND 253`,
+    ),
+    check(
+      'referrer_profiles_verification_valid',
+      sql`${table.verificationStatus} IN ('unverified', 'pending', 'verified', 'rejected', 'suspended')`,
+    ),
+    check(
+      'referrer_profiles_availability_gated',
+      sql`${table.available} = false OR (${table.verificationStatus} = 'verified' AND ${table.associationVerified} = true)`,
+    ),
+  ],
+);
+
+export const referralRequests = pgTable(
+  'referral_requests',
+  {
+    id: uuid('id').primaryKey(),
+    candidateId: uuid('candidate_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    referrerId: uuid('referrer_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: text('status').notNull().default('pending'),
+    message: text('message').notNull().default(''),
+    candidateConsented: boolean('candidate_consented').notNull().default(false),
+    referrerConsented: boolean('referrer_consented').notNull().default(false),
+    outcome: text('outcome').notNull().default('unknown'),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'referral_requests_status_valid',
+      sql`${table.status} IN ('pending', 'accepted', 'declined', 'introduced', 'completed', 'withdrawn', 'revoked', 'expired')`,
+    ),
+    check('referral_requests_message_bounded', sql`length(${table.message}) <= 2000`),
+    check('referral_requests_not_self', sql`${table.candidateId} <> ${table.referrerId}`),
+    check(
+      'referral_requests_outcome_valid',
+      sql`${table.outcome} IN ('unknown', 'applied', 'interviewing', 'offer', 'hired', 'not_progressed')`,
+    ),
+    check(
+      'referral_requests_revocation_erases',
+      sql`${table.status} <> 'revoked' OR (${table.message} = '' AND ${table.candidateConsented} = false AND ${table.referrerConsented} = false AND ${table.revokedAt} IS NOT NULL)`,
+    ),
+    index('referral_requests_candidate_idx').on(table.candidateId, table.createdAt),
+    index('referral_requests_referrer_idx').on(table.referrerId, table.status),
+  ],
+);

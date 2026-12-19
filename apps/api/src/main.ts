@@ -85,6 +85,8 @@ try {
     shutdown.signal.throwIfAborted();
     app = await createApp(database, env.APP_ORIGIN, openLimiter.consume, {
       registrationEnabled: env.REGISTRATION_ENABLED === 'true',
+      recruiterPortalEnabled: env.RECRUITER_PORTAL_ENABLED === 'true',
+      referralsEnabled: env.REFERRALS_ENABLED === 'true',
       registrationPolicy:
         env.LEGAL_TERMS_VERSION &&
         env.LEGAL_TERMS_URL &&

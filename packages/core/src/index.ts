@@ -38,3 +38,5 @@ export * from './support-cases.js';
 export * from './ai-gateway.js';
 export * from './ai-bullet-rewrite.js';
 export * from './resume-builder.js';
+export * from './recruiter.js';
+export * from './referrals.js';
