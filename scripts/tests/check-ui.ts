@@ -3611,7 +3611,12 @@ try {
       );
       // A controlled textarea can receive focus with its caret and scroll already at the
       // end. Start inside the range so the keyboard test has room in both directions.
-      const initialScroll = await extractedText.evaluate((element) => {
+      // The caret must move too: WebKit ties PageDown scrolling to the caret, so with
+      // the caret left at the end PageDown cannot advance and scrollTop never changes
+      // (CI #1182 timeout at this wait).
+      const initialScroll = await extractedText.evaluate((element: HTMLTextAreaElement) => {
+        const middle = Math.floor(element.value.length / 2);
+        element.setSelectionRange(middle, middle);
         element.scrollTop = (element.scrollHeight - element.clientHeight) / 2;
         return element.scrollTop;
       });

@@ -12539,11 +12539,16 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "CI #1172 fix 2026-12-19: sidebar Tab walk names any non-link tab stop by tag/class instead of recording concatenated textContent, so a scroll-container focus regression fails readably.",
-      "evidence": "CI #1172 firefox sidebar keyboard extra concatenated entry.",
-      "reviewer": "Muse (CI #1172 sidebar focus fix, 2026-12-19)",
-      "sha256": "88cc6d534601c6c633cb4645200f1bc6d02073c1b7ce3f7717ade58f2f6b26f1",
+      "observations": "CI #1182 fix 2026-12-19: extracted-text keyboard scroll check places the caret mid-text as well as scrollTop, because WebKit ties PageDown scrolling to the caret and a caret left at the end cannot advance.",
+      "reviewer": "Muse (CI #1182 WebKit PageDown fix, 2026-12-19)",
+      "sha256": "973ee2776b308f7e983005a9665cdb7d63c8edfba8fcdb9192257698c6510c91",
       "history": [
+        {
+          "observations": "CI #1172 fix 2026-12-19: sidebar Tab walk names any non-link tab stop by tag/class instead of recording concatenated textContent, so a scroll-container focus regression fails readably.",
+          "reviewer": "Muse (CI #1172 sidebar focus fix, 2026-12-19)",
+          "sha256": "88cc6d534601c6c633cb4645200f1bc6d02073c1b7ce3f7717ade58f2f6b26f1",
+          "evidence": "CI #1172 firefox sidebar keyboard extra concatenated entry."
+        },
         {
           "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. CI #1135: email-channel notification controls disabled until account email verified, with browser assertions both ways. CI #1136: recovery request assertion includes stored locale 'en' sent by recovery-sign-in.tsx. CI #1137: signup request assertion includes locale 'en'; audited all request-body deepEquals - recovery already includes locale, verification bodies send no locale.",
           "evidence": "CI #1136 check-ui.ts:1136 deepEqual actual {email, locale:'en'} expected {email}; recovery-sign-in.tsx sends {email, locale}.",
