@@ -42,6 +42,11 @@ function fakeDatabase() {
     cases: new Map<string, CaseRow>(),
     privacy: [] as PrivacyRow[],
     audit: [] as Array<Record<string, unknown>>,
+    targetRole: 'candidate',
+    targetTotp: false,
+    deletedTables: [] as string[],
+    profilePatch: null as unknown,
+    exportAccess: false,
   };
   const query = async (sql: string, params: unknown[] = []) => {
     if (sql.includes('token_hash = $1 AND access_expires_at'))
@@ -50,6 +55,69 @@ function fakeDatabase() {
       return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };
     if (sql.includes('SELECT role FROM users WHERE id'))
       return { rows: [{ role: state.role }], rowCount: 1 };
+    if (sql.includes('totp_confirmed_at IS NOT NULL'))
+      return {
+        rows: [{ role: state.targetRole, totpConfirmed: state.targetTotp }],
+        rowCount: 1,
+      };
+    if (sql.includes('UPDATE users SET role')) {
+      state.targetRole = params[1] as string;
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes("SET status = 'withdrawn'")) {
+      const row = state.privacy.find(
+        (entry) =>
+          entry.id === params[0] &&
+          entry.ownerId === params[1] &&
+          ['received', 'in_progress'].includes(entry.status),
+      );
+      if (!row) return { rows: [], rowCount: 0 };
+      row.status = 'withdrawn';
+      row.resolvedAt = new Date();
+      return { rows: [row], rowCount: 1 };
+    }
+    if (sql.includes("type = 'access' AND status = 'completed'"))
+      return {
+        rows: state.exportAccess ? [{ id: 'x' }] : [],
+        rowCount: state.exportAccess ? 1 : 0,
+      };
+    if (sql.includes('FROM users WHERE id = $1') && sql.includes('email_verified_at'))
+      return {
+        rows: [{ id: ownerId, email: 'candidate@example.com', role: state.role }],
+        rowCount: 1,
+      };
+    if (
+      sql.includes('FROM candidate_profiles') ||
+      sql.includes('FROM saved_leads') ||
+      sql.includes('FROM search_runs') ||
+      sql.includes('FROM resume_uploads') ||
+      sql.includes('FROM resume_builder_documents') ||
+      sql.includes('FROM notification_preferences')
+    )
+      return { rows: [], rowCount: 0 };
+    if (sql.includes('UPDATE candidate_profiles')) {
+      state.profilePatch = params.slice(1);
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.startsWith('DELETE FROM ')) {
+      state.deletedTables.push(sql.split(' ')[2]!);
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes('SELECT owner_id AS "ownerId", type, status FROM privacy_requests')) {
+      const row = state.privacy.find((entry) => entry.id === params[0]);
+      return {
+        rows: row ? [{ ownerId: row.ownerId, type: row.type, status: row.status }] : [],
+        rowCount: row ? 1 : 0,
+      };
+    }
+    if (sql.includes('UPDATE privacy_requests') && sql.includes('handled_by')) {
+      const row = state.privacy.find((entry) => entry.id === params[0])!;
+      row.status = params[1] as string;
+      row.handledBy = params[2] as string;
+      if (params[3]) row.resolutionNote = params[3] as string;
+      if (['completed', 'rejected'].includes(row.status)) row.resolvedAt = new Date();
+      return { rows: [row], rowCount: 1 };
+    }
     if (sql.includes('INSERT INTO moderation_cases')) {
       const row: CaseRow = {
         id: params[0] as string,
@@ -119,6 +187,10 @@ function fakeDatabase() {
       return { rows: [], rowCount: 1 };
     }
     if (sql.includes('FROM moderation_cases')) {
+      if (sql.includes('WHERE reporter_id = $1')) {
+        const rows = [...state.cases.values()].filter((row) => row.reporterId === params[0]);
+        return { rows, rowCount: rows.length };
+      }
       const rows = [...state.cases.values()].filter(
         (row) => params[0] === null || row.status === params[0],
       );
@@ -475,6 +547,169 @@ test('validation, anonymity and an unknown stored role all fail closed', async (
       headers: { cookie },
     });
     assert.equal(queue.statusCode, 403);
+  } finally {
+    await app.close();
+  }
+});
+
+test('admin surface: me, own reports, role assignment guards and audit', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    await app.inject({ method: 'POST', url: '/api/moderation/reports', headers, payload: report });
+    const me = await app.inject({ method: 'GET', url: '/api/admin/me', headers: { cookie } });
+    assert.equal(me.statusCode, 200);
+    assert.equal(me.json().role, 'candidate');
+    assert.deepEqual(me.json().permissions, ['moderation:report', 'privacy:request']);
+    const own = await app.inject({
+      method: 'GET',
+      url: '/api/moderation/reports',
+      headers: { cookie },
+    });
+    assert.equal(own.statusCode, 200);
+    assert.equal(own.json().items.length, 1);
+
+    const targetId = '44444444-4444-4444-8444-444444444444';
+    const asCandidate = await app.inject({
+      method: 'POST',
+      url: `/api/admin/users/${targetId}/role`,
+      headers,
+      payload: { role: 'moderator' },
+    });
+    assert.equal(asCandidate.statusCode, 403);
+    state.role = 'super_admin';
+    const self = await app.inject({
+      method: 'POST',
+      url: `/api/admin/users/${ownerId}/role`,
+      headers,
+      payload: { role: 'candidate' },
+    });
+    assert.equal(self.statusCode, 409);
+    const noTotp = await app.inject({
+      method: 'POST',
+      url: `/api/admin/users/${targetId}/role`,
+      headers,
+      payload: { role: 'moderator' },
+    });
+    assert.equal(noTotp.statusCode, 409);
+    state.targetTotp = true;
+    const assigned = await app.inject({
+      method: 'POST',
+      url: `/api/admin/users/${targetId}/role`,
+      headers,
+      payload: { role: 'moderator' },
+    });
+    assert.equal(assigned.statusCode, 200);
+    assert.equal(state.targetRole, 'moderator');
+    assert.equal(state.audit.at(-1)?.action, 'roles.assign');
+  } finally {
+    await app.close();
+  }
+});
+
+test('DSAR execution: withdraw, export gate, rectification patch, erasure guards', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/account/privacy-requests',
+      headers,
+      payload: { type: 'rectification', details: 'Fix my location' },
+    });
+    const id = state.privacy[0]!.id;
+    assert.equal(created.statusCode, 201);
+
+    const exportEarly = await app.inject({
+      method: 'GET',
+      url: '/api/account/privacy-export',
+      headers: { cookie },
+    });
+    assert.equal(exportEarly.statusCode, 409);
+    state.exportAccess = true;
+    const exported = await app.inject({
+      method: 'GET',
+      url: '/api/account/privacy-export',
+      headers: { cookie },
+    });
+    assert.equal(exported.statusCode, 200);
+    assert.equal(exported.json().account.email, 'candidate@example.com');
+    assert.equal(JSON.stringify(exported.json()).includes('password'), true); // note only
+    assert.equal('passwordHash' in exported.json().account, false);
+
+    state.role = 'admin';
+    const completeEarly = await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${id}/decision`,
+      headers,
+      payload: { action: 'complete', profilePatch: { location: 'Hyderabad' } },
+    });
+    assert.equal(completeEarly.statusCode, 409);
+    const started = await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${id}/decision`,
+      headers,
+      payload: { action: 'start' },
+    });
+    assert.equal(started.statusCode, 200);
+    const noPatch = await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${id}/decision`,
+      headers,
+      payload: { action: 'complete' },
+    });
+    assert.equal(noPatch.statusCode, 409);
+    const completed = await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${id}/decision`,
+      headers,
+      payload: { action: 'complete', profilePatch: { location: 'Hyderabad' } },
+    });
+    assert.equal(completed.statusCode, 200);
+    assert.equal(completed.json().status, 'completed');
+    assert.deepEqual(state.profilePatch, [null, null, 'Hyderabad']);
+    assert.equal(state.audit.at(-1)?.action, 'privacy.decide');
+
+    // Erasure of the acting admin's own account is refused; unconfirmed too.
+    state.role = 'candidate';
+    await app.inject({
+      method: 'POST',
+      url: '/api/account/privacy-requests',
+      headers,
+      payload: { type: 'erasure' },
+    });
+    const erasureId = state.privacy.at(-1)!.id;
+    state.role = 'admin';
+    await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${erasureId}/decision`,
+      headers,
+      payload: { action: 'start' },
+    });
+    const unconfirmed = await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${erasureId}/decision`,
+      headers,
+      payload: { action: 'complete' },
+    });
+    assert.equal(unconfirmed.statusCode, 409);
+    const ownErasure = await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${erasureId}/decision`,
+      headers,
+      payload: { action: 'complete', confirmErasure: true },
+    });
+    assert.equal(ownErasure.statusCode, 409);
+    assert.deepEqual(state.deletedTables, []);
+
+    // Withdraw works for the owner on a fresh open request.
+    state.role = 'candidate';
+    const withdrawn = await app.inject({
+      method: 'POST',
+      url: `/api/account/privacy-requests/${erasureId}/withdraw`,
+      headers,
+      payload: {},
+    });
+    assert.equal(withdrawn.statusCode, 200);
+    assert.equal(withdrawn.json().status, 'withdrawn');
   } finally {
     await app.close();
   }

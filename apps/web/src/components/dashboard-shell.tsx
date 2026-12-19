@@ -18,6 +18,7 @@ import {
   Moon,
   Mountain,
   Search,
+  ShieldCheck,
   Sparkles,
   Sun,
   TrendingUp,
@@ -236,7 +237,7 @@ const navItems = [
   { key: 'saved', message: 'saved', icon: Bookmark, href: '/saved' },
   { key: 'resume', message: 'resume', icon: FileText, href: '/resume' },
   { key: 'skills', message: 'skills', icon: TrendingUp, href: null },
-  { key: 'insights', message: 'insights', icon: BarChart3, href: null },
+  { key: 'insights', message: 'insights', icon: BarChart3, href: '/insights' },
   { key: 'ai-assistant', message: 'aiAssistant', icon: Sparkles, href: null },
   {
     key: 'career-resources',
@@ -246,6 +247,7 @@ const navItems = [
   },
   { key: 'settings', message: 'settings', icon: UserRound, href: '/settings' },
   { key: 'preparation', message: 'preparation', icon: ClipboardCheck, href: '/preparation' },
+  { key: 'admin', message: 'navAdmin', icon: ShieldCheck, href: '/admin' },
 ] as const;
 type NavKey = (typeof navItems)[number]['key'];
 

@@ -85,6 +85,13 @@
       "when": 1797671710570,
       "tag": "0011_recruiter_referrals",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797679826912,
+      "tag": "0012_resume_builder_documents",
+      "breakpoints": true
     }
   ]
 }

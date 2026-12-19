@@ -59,3 +59,14 @@ performance reports exist as living evidence in this repo; final versions
 are produced at a release candidate, not before. The blocker/gated report
 is [BLOCKERS](BLOCKERS.md). Completion percentage is the verified count
 over 328, recomputed by the release-candidate script above.
+
+## Batch 9 update (2026-12-19)
+
+CI #1169 is green on the Batch 8 head (`c9e3384`). Promotion audit: no
+Stage 20–22 item became verified on that evidence alone — release-candidate,
+tag/publication, real-device, independent-review and live gates remain.
+Batch 9 then closed the highest-impact internal partial gaps: admin UI,
+DSAR execution, resume-builder persistence/versioning and the insights
+dashboard. Those items stay partial until exact-head CI and browser evidence
+for Batch 9 exist. Conclusion unchanged: NOT READY for full production
+sign-off (B-03 legal, B-06 provider permitted use, B-05 hosting).

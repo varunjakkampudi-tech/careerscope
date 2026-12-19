@@ -199,3 +199,136 @@ test('strict schemas reject unknown fields and bad documents; rate limit applies
     await limited.app.close();
   }
 });
+
+test('saved builder versions append immutably and insights aggregate own leads', async () => {
+  const saved: Array<Record<string, unknown>> = [];
+  const leads = [
+    {
+      status: 'applied',
+      salary: { annualMin: 900000, annualMax: 1200000, currency: 'INR', raw: '₹9-12 LPA' },
+      missingSkills: ['GraphQL', 'Testing'],
+    },
+    {
+      status: 'saved',
+      salary: { annualMin: null, annualMax: null, currency: null, raw: null },
+      missingSkills: ['GraphQL'],
+    },
+  ];
+  const query = async (sql: string, params: unknown[] = []) => {
+    if (sql.includes('token_hash = $1 AND access_expires_at'))
+      return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
+    if (sql.includes('FROM users'))
+      return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };
+    if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+    if (sql.includes('count(*)::text AS total FROM resume_builder_documents'))
+      return { rows: [{ total: String(saved.length) }], rowCount: 1 };
+    if (sql.includes('INSERT INTO resume_builder_documents')) {
+      const groupId = params[2] as string;
+      const version =
+        Math.max(
+          0,
+          ...saved.filter((row) => row.groupId === groupId).map((row) => row.version as number),
+        ) + 1;
+      const row = {
+        id: params[0],
+        groupId,
+        version,
+        title: params[3],
+        templateId: params[4],
+        document: JSON.parse(params[5] as string) as unknown,
+        createdAt: new Date(),
+      };
+      saved.push(row);
+      return { rows: [row], rowCount: 1 };
+    }
+    if (
+      sql.startsWith('SELECT') &&
+      sql.includes('FROM resume_builder_documents') &&
+      sql.includes('AND id = $2')
+    ) {
+      const row = saved.find((entry) => entry.id === params[1]);
+      return { rows: row ? [row] : [], rowCount: row ? 1 : 0 };
+    }
+    if (sql.includes('DELETE FROM resume_builder_documents')) {
+      const index = saved.findIndex((entry) => entry.id === params[1]);
+      if (index >= 0) saved.splice(index, 1);
+      return { rows: [], rowCount: index >= 0 ? 1 : 0 };
+    }
+    if (sql.includes('FROM resume_builder_documents'))
+      return { rows: [...saved].reverse(), rowCount: saved.length };
+    if (sql.includes('FROM saved_leads')) return { rows: leads, rowCount: leads.length };
+    if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql.trim())) return { rows: [], rowCount: 0 };
+    return { rows: [], rowCount: 0 };
+  };
+  const database = {
+    pool: { query, connect: async () => ({ query, release: () => undefined }) },
+  } as unknown as Database;
+  const app = await createApp(database, origin, async () => true);
+  try {
+    const session = await app.inject({
+      method: 'GET',
+      url: '/api/session',
+      headers: { cookie: sessionCookie },
+    });
+    const headers = {
+      cookie: sessionCookie,
+      origin,
+      'x-csrf-token': session.json().csrf as string,
+    };
+    const first = await app.inject({
+      method: 'POST',
+      url: '/api/resume-builder/documents',
+      headers,
+      payload: { document, templateId: 'modern' },
+    });
+    assert.equal(first.statusCode, 201);
+    assert.equal(first.json().version, 1);
+    const second = await app.inject({
+      method: 'POST',
+      url: '/api/resume-builder/documents',
+      headers,
+      payload: { document, templateId: 'modern', groupId: first.json().groupId },
+    });
+    assert.equal(second.statusCode, 201);
+    assert.equal(second.json().version, 2);
+    const list = await app.inject({
+      method: 'GET',
+      url: '/api/resume-builder/documents',
+      headers: { cookie: sessionCookie },
+    });
+    assert.equal(list.json().items.length, 2);
+    const loaded = await app.inject({
+      method: 'GET',
+      url: `/api/resume-builder/documents/${first.json().id}`,
+      headers: { cookie: sessionCookie },
+    });
+    assert.equal(loaded.json().document.fullName, 'Candidate Example');
+    const removed = await app.inject({
+      method: 'DELETE',
+      url: `/api/resume-builder/documents/${first.json().id}`,
+      headers,
+    });
+    assert.equal(removed.statusCode, 204);
+    const missing = await app.inject({
+      method: 'GET',
+      url: `/api/resume-builder/documents/${first.json().id}`,
+      headers: { cookie: sessionCookie },
+    });
+    assert.equal(missing.statusCode, 404);
+
+    const insights = await app.inject({
+      method: 'GET',
+      url: '/api/insights',
+      headers: { cookie: sessionCookie },
+    });
+    assert.equal(insights.statusCode, 200);
+    assert.equal(insights.json().sampledLeads, 2);
+    assert.equal(insights.json().insights.applicationsByStatus.applied, 1);
+    assert.equal(insights.json().insights.salaryDisclosedPostings, 1);
+    assert.equal(insights.json().insights.medianAnnualDisclosed, 1200000);
+    assert.equal(insights.json().skillGaps[0].skill, 'GraphQL');
+    assert.equal(insights.json().skillGaps[0].postings, 2);
+  } finally {
+    await app.close();
+  }
+});

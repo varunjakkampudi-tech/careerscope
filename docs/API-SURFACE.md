@@ -457,37 +457,55 @@ public job corpus or inferred market predictions.
 
 ## Resume builder, moderation, audit and privacy requests
 
-| Method | Path                                    | Input                                            |
-| ------ | --------------------------------------- | ------------------------------------------------ |
-| POST   | `/api/resume-builder/render`            | Structured document + template id                |
-| POST   | `/api/resume-builder/analyze`           | Structured document + optional job text          |
-| POST   | `/api/resume-builder/variant`           | Structured document + job text + template id     |
-| POST   | `/api/resume-builder/cover-letter`      | Structured document + role/organization/job text |
-| POST   | `/api/resume-builder/export.pdf`        | Structured document + template id                |
-| POST   | `/api/moderation/reports`               | Subject type/id, reason, optional details        |
-| POST   | `/api/moderation/reports/:id/appeal`    | Appeal reason (reporter only, once)              |
-| GET    | `/api/admin/moderation`                 | Optional status filter, limit (moderator+)       |
-| POST   | `/api/admin/moderation/:id/decision`    | Action + optional note (moderator+)              |
-| GET    | `/api/admin/audit`                      | Optional action filter, limit (admin+)           |
-| POST   | `/api/account/privacy-requests`         | Type access/erasure/rectification, details       |
-| GET    | `/api/account/privacy-requests`         | None (own requests)                              |
-| GET    | `/api/admin/privacy-requests`           | Optional status filter, limit (admin+)           |
-| POST   | `/api/recruiter/employers`              | Name + domain (flagged off by default)           |
-| POST   | `/api/recruiter/employers/:id/postings` | Title + description (team permission)            |
-| POST   | `/api/recruiter/postings/:id/action`    | Submit/approve/reject/pause/resume/expire/edit   |
-| PUT    | `/api/account/recruiter-consent`        | Candidate-owned discoverability consent          |
-| GET    | `/api/recruiter/candidates`             | Consenting candidates only, no photo/contact     |
-| POST   | `/api/referrals/requests`               | Referrer id + message (flagged off by default)   |
-| POST   | `/api/referrals/requests/:id/decision`  | Accept/decline/introduce/withdraw/revoke         |
+| Method | Path                                         | Input                                            |
+| ------ | -------------------------------------------- | ------------------------------------------------ |
+| POST   | `/api/resume-builder/render`                 | Structured document + template id                |
+| POST   | `/api/resume-builder/analyze`                | Structured document + optional job text          |
+| POST   | `/api/resume-builder/variant`                | Structured document + job text + template id     |
+| POST   | `/api/resume-builder/cover-letter`           | Structured document + role/organization/job text |
+| POST   | `/api/resume-builder/export.pdf`             | Structured document + template id                |
+| GET    | `/api/resume-builder/documents`              | None (own saved versions)                        |
+| POST   | `/api/resume-builder/documents`              | Document + template + optional group id          |
+| GET    | `/api/resume-builder/documents/:id`          | None (own saved version)                         |
+| DELETE | `/api/resume-builder/documents/:id`          | None (own saved version)                         |
+| GET    | `/api/insights`                              | None (own saved-lead aggregates)                 |
+| GET    | `/api/moderation/reports`                    | None (own reports)                               |
+| POST   | `/api/moderation/reports`                    | Subject type/id, reason, optional details        |
+| POST   | `/api/moderation/reports/:id/appeal`         | Appeal reason (reporter only, once)              |
+| GET    | `/api/admin/moderation`                      | Optional status filter, limit (moderator+)       |
+| POST   | `/api/admin/moderation/:id/decision`         | Action + optional note (moderator+)              |
+| GET    | `/api/admin/audit`                           | Optional action filter, limit (admin+)           |
+| POST   | `/api/account/privacy-requests`              | Type access/erasure/rectification, details       |
+| GET    | `/api/account/privacy-requests`              | None (own requests)                              |
+| GET    | `/api/admin/privacy-requests`                | Optional status filter, limit (admin+)           |
+| GET    | `/api/admin/me`                              | None (own role + permissions)                    |
+| POST   | `/api/admin/users/:id/role`                  | Role (super admin only, audited)                 |
+| POST   | `/api/account/privacy-requests/:id/withdraw` | None (own open request)                          |
+| GET    | `/api/account/privacy-export`                | None (after completed access request)            |
+| POST   | `/api/admin/privacy-requests/:id/decision`   | Start/complete/reject (admin+, audited)          |
+| POST   | `/api/recruiter/employers`                   | Name + domain (flagged off by default)           |
+| POST   | `/api/recruiter/employers/:id/postings`      | Title + description (team permission)            |
+| POST   | `/api/recruiter/postings/:id/action`         | Submit/approve/reject/pause/resume/expire/edit   |
+| PUT    | `/api/account/recruiter-consent`             | Candidate-owned discoverability consent          |
+| GET    | `/api/recruiter/candidates`                  | Consenting candidates only, no photo/contact     |
+| POST   | `/api/referrals/requests`                    | Referrer id + message (flagged off by default)   |
+| POST   | `/api/referrals/requests/:id/decision`       | Accept/decline/introduce/withdraw/revoke         |
 
-Resume-builder routes are stateless and deterministic; nothing is stored
-and no AI provider is called. Privileged roles require a confirmed
-authenticator; every moderation decision writes an append-only audit entry.
+Resume-builder render/analyze/variant/cover-letter/PDF routes are
+deterministic and call no AI provider; a document is stored only when the
+candidate explicitly saves a version (immutable, owner-scoped, at most 100).
+Insights aggregate only the caller's saved leads. Privileged roles require a
+confirmed authenticator; moderation, privacy and role decisions write
+append-only audit entries. Completing erasure requires explicit confirmation
+and a different administrator than the account owner, removes stored resume
+objects first, then deletes the account and its rows transactionally; the
+completed request and audit proof survive with the owner link nulled.
 
 ## What is not here
 
 No public/unauthenticated job browsing, skills aggregates or alerts.
-Admin endpoints exist for moderation, audit and privacy queues
-(moderator/admin roles, TOTP required); resume-builder endpoints are
-stateless and deterministic. See OpenAPI at `/api/docs`. The owner-scoped market routes above do not provide a public company
+Admin endpoints exist for moderation, audit, privacy execution and role
+assignment (moderator/admin/super-admin roles, TOTP required), with the
+/admin UI; resume-builder computation is deterministic and storage is
+explicit-save only. See OpenAPI at `/api/docs`. The owner-scoped market routes above do not provide a public company
 directory.

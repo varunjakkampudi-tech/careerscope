@@ -1572,6 +1572,32 @@ function contracts(options: {
       }),
       { failures: [429] },
     ),
+    'GET /api/moderation/reports': operation(
+      'Your own moderation reports, newest first',
+      object({ items: array(moderationCase) }),
+      { failures: [429] },
+    ),
+    'GET /api/admin/me': operation(
+      'Your account role and effective permissions',
+      object({
+        role: text({ enum: ['candidate', 'moderator', 'admin', 'super_admin'] }),
+        permissions: array(text()),
+      }),
+      { failures: [403] },
+    ),
+    'POST /api/admin/users/:id/role': operation(
+      'Assign an account role (super admin only, audited)',
+      object({
+        id: uuid,
+        role: text({ enum: ['candidate', 'moderator', 'admin', 'super_admin'] }),
+      }),
+      {
+        body: object({ role: text({ enum: ['candidate', 'moderator', 'admin', 'super_admin'] }) }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Privileged roles require a confirmed authenticator on the target account. You cannot change your own role.',
+      },
+    ),
     'POST /api/moderation/reports': operation(
       'Report a job, profile, message or account for moderation',
       object({ id: uuid, status: text({ enum: ['open'] }), createdAt: timestamp }),
@@ -1685,6 +1711,45 @@ function contracts(options: {
           [],
         ),
         failures: [400, 403, 429],
+      },
+    ),
+    'POST /api/account/privacy-requests/:id/withdraw': operation(
+      'Withdraw your own open privacy request',
+      privacyRequest,
+      { failures: [404, 429] },
+    ),
+    'GET /api/account/privacy-export': operation(
+      'Download your data export after a completed access request',
+      { type: 'string', format: 'binary' },
+      {
+        failures: [409, 429],
+        description:
+          'JSON bundle of account, profile, saved leads, searches, resume metadata, saved builder documents, preferences, privacy requests and reports. Never includes passwords, authenticator secrets, token digests, photo bytes or resume file contents.',
+      },
+    ),
+    'POST /api/admin/privacy-requests/:id/decision': operation(
+      'Start, complete or reject a privacy request (admin and above, audited)',
+      adminPrivacyRequest,
+      {
+        body: object(
+          {
+            action: text({ enum: ['start', 'complete', 'reject'] }),
+            note: text({ maxLength: 2000 }),
+            confirmErasure: bool,
+            profilePatch: object(
+              {
+                fullName: text({ minLength: 1, maxLength: 120 }),
+                phone: text({ maxLength: 40 }),
+                location: text({ minLength: 1, maxLength: 120 }),
+              },
+              [],
+            ),
+          },
+          ['action'],
+        ),
+        failures: [400, 403, 404, 409, 429, 503],
+        description:
+          'Completing rectification applies the bounded profile correction. Completing erasure requires confirmErasure, a different administrator than the account owner, stored resume object removal, then deletes the account and its rows; audit proof survives.',
       },
     ),
     'POST /api/recruiter/employers': operation(
@@ -1802,6 +1867,41 @@ function contracts(options: {
       'Export the structured resume document as PDF',
       { type: 'string', format: 'binary' },
       { body: { type: 'object', additionalProperties: true }, failures: [400, 429] },
+    ),
+    'GET /api/resume-builder/documents': operation(
+      'Your saved resume builder versions, newest first',
+      { type: 'object', additionalProperties: true },
+      { failures: [429] },
+    ),
+    'POST /api/resume-builder/documents': operation(
+      'Save a new immutable resume builder version',
+      { type: 'object', additionalProperties: true },
+      {
+        code: 201,
+        body: { type: 'object', additionalProperties: true },
+        failures: [400, 409, 429],
+        description:
+          'Pass an existing groupId to append the next version in that group; omit it to start a new group at version 1. At most 100 saved versions per account.',
+      },
+    ),
+    'GET /api/resume-builder/documents/:id': operation(
+      'One of your saved resume builder versions',
+      { type: 'object', additionalProperties: true },
+      { failures: [404, 429] },
+    ),
+    'DELETE /api/resume-builder/documents/:id': operation(
+      'Delete one of your saved resume builder versions',
+      { type: 'null' },
+      { code: 204, failures: [404, 429] },
+    ),
+    'GET /api/insights': operation(
+      'Workspace career insights and skill gaps from your saved leads',
+      { type: 'object', additionalProperties: true },
+      {
+        failures: [429],
+        description:
+          'Aggregates only the caller saved leads: application funnel, disclosed-salary summary in its own currency, and missing-skill counts from stored match evidence. Not a market benchmark; undisclosed salaries are never estimated.',
+      },
     ),
   };
 }

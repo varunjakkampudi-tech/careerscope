@@ -670,3 +670,79 @@ const interviewRoundSchema = z.object({
 export type InterviewRound = z.infer<typeof interviewRoundSchema>;
 export const parseInterviewRound = parser(interviewRoundSchema);
 export const parseInterviewRounds = parser(z.object({ items: z.array(interviewRoundSchema) }));
+
+/* ------------------------- Insights, admin, builder ------------------------ */
+
+export const parseInsights = parser(
+  z.object({
+    insights: z.object({
+      applicationsByStatus: z.record(z.string(), z.number()),
+      totalApplications: z.number(),
+      postingsSeen: z.number(),
+      salaryDisclosedPostings: z.number(),
+      salaryDisclosureShare: z.number(),
+      medianAnnualDisclosed: z.number().nullable(),
+      medianCurrency: z.string().nullable(),
+      note: z.string(),
+    }),
+    skillGaps: z.array(z.object({ skill: z.string(), postings: z.number(), share: z.number() })),
+    sampledLeads: z.number(),
+  }),
+);
+export type Insights = ReturnType<typeof parseInsights>;
+
+export const parseAdminMe = parser(
+  z.object({
+    role: z.enum(['candidate', 'moderator', 'admin', 'super_admin']),
+    permissions: z.array(z.string()),
+  }),
+);
+
+const moderationCaseSchema = z.object({
+  id: z.string(),
+  reporterId: z.string().nullable(),
+  subjectType: z.string(),
+  subjectId: z.string(),
+  reason: z.string(),
+  details: z.string(),
+  status: z.string(),
+  decisionNote: z.string().nullable(),
+  createdAt: z.string(),
+});
+export const parseModerationCases = parser(z.object({ items: z.array(moderationCaseSchema) }));
+
+const privacyRequestSchema = z.object({
+  id: z.string(),
+  type: z.string(),
+  status: z.string(),
+  details: z.string(),
+  dueAt: z.string(),
+  overdue: z.boolean(),
+  createdAt: z.string(),
+});
+export const parsePrivacyRequests = parser(z.object({ items: z.array(privacyRequestSchema) }));
+
+const auditEntrySchema = z.object({
+  id: z.string(),
+  actorRole: z.string(),
+  action: z.string(),
+  targetType: z.string(),
+  targetId: z.string(),
+  createdAt: z.string(),
+});
+export const parseAuditEntries = parser(z.object({ items: z.array(auditEntrySchema) }));
+
+const savedBuilderDocumentSchema = z.object({
+  id: z.string(),
+  groupId: z.string(),
+  version: z.number(),
+  title: z.string(),
+  templateId: z.string(),
+  createdAt: z.string(),
+});
+export const parseSavedBuilderDocuments = parser(
+  z.object({ items: z.array(savedBuilderDocumentSchema) }),
+);
+export const parseSavedBuilderDocument = parser(
+  savedBuilderDocumentSchema.extend({ document: z.unknown() }),
+);

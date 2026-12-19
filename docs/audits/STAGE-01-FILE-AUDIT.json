@@ -387,14 +387,22 @@
     {
       "path": "apps/api/src/admin-rbac.test.ts",
       "category": "backend-api",
-      "reviewMethod": "none",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 5 Stage 10 resume builder / Stage 16 RBAC-audit-moderation-DSAR; content read and tests run.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "895883766feb0bbda8a51befe869268f9e92af1c9762061852534c2303e3c55c"
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/api/src/admin-rbac.test.ts.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "e0866c3abad1d7ca50255f2c8d534292df43c50ae0001b0f42b831ca814786dd",
+      "history": [
+        {
+          "observations": "Batch 5 Stage 10 resume builder / Stage 16 RBAC-audit-moderation-DSAR; content read and tests run.",
+          "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
+          "reviewer": "Muse (Batch 5, CI #1161 promotions)",
+          "sha256": "895883766feb0bbda8a51befe869268f9e92af1c9762061852534c2303e3c55c"
+        }
+      ]
     },
     {
       "path": "apps/api/src/admin-second-factor.integration.test.ts",
@@ -451,10 +459,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: apps/api/src/app.ts.",
-      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
-      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "e1b31972a9dfbfe7fd9c895253d4290312e19ae90386e3f6dbfb0588ef0d7444",
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/api/src/app.ts.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "4b1a4c897d5825b932c1d17c5f892de5b2947921e921fb811621bf8268678597",
       "history": [
         {
           "observations": "Add existing owner-and-fingerprint date-advance counter to bounded search observations, with no new data reach.",
@@ -497,6 +505,12 @@
           "evidence": "Scoped refresh of historical PR #83. Existing ownership, source validation and browser acceptance tests retained; exact current head must pass full local and hosted gates. Local #73 prerequisite scope review; in-app rendering and exact hosted gates are not claimed. #73 data-minimization follow-up: scoped source/test review; exact hosted evidence and in-app preview remain separate.",
           "reviewer": "Dot (CareerScope Stage 4.08 reconciliation)",
           "sha256": "fc66a1537b3975b63e2158173968a369e0a7176c26ba6cb935daa623390022a5"
+        },
+        {
+          "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: apps/api/src/app.ts.",
+          "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+          "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+          "sha256": "e1b31972a9dfbfe7fd9c895253d4290312e19ae90386e3f6dbfb0588ef0d7444"
         }
       ]
     },
@@ -627,7 +641,7 @@
       "sha256": "8fd211ae7f74eb5ff36e9b0f214f10a2be4bc45edd7e4c095eb3a874c9b43393",
       "history": [
         {
-          "observations": "A synthetic collision on fingerprint across owners is isolated, and the current owner\u2019s dates round-trip through the search route.",
+          "observations": "A synthetic collision on fingerprint across owners is isolated, and the current owner’s dates round-trip through the search route.",
           "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
           "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
           "sha256": "fdb57b1cec677f60c8d3d4af2c7b76a470f90d205b70268f3ced486f9964eb74"
@@ -687,7 +701,7 @@
     {
       "path": "apps/api/src/openapi.ts",
       "category": "backend-api",
-      "reviewMethod": "content-read-and-diff-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -699,10 +713,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "CI #1165 fix reviewed 2026-12-19: added OpenAPI contracts for all seven Stage 13/14 recruiter/referral routes (employers, postings, posting action, recruiter consent, candidates, referral requests, referral decision) with flagged-off, consent and privacy descriptions matching app.ts handlers.",
-      "evidence": "error-handler + recruiter-referrals tests 18/18 pass locally; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (CI #1165 OpenAPI fix)",
-      "sha256": "10c463744f3cc7e4b0ee6eb5b4461106bd2c93abb62cf10d2c4c872a5336c53b",
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/api/src/openapi.ts.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "f1ac6ca40ed4b9a424cf94ef0b47f34611bf6015a43a7cff841a43bdef1ea578",
       "history": [
         {
           "observations": "The additive nullable observation shape documents timestamps separately from employer posting dates.",
@@ -736,7 +750,7 @@
         },
         {
           "observations": [
-            "The search-list OpenAPI response matches the route\u2019s nullable outcome field and shares the detail-route outcome shape."
+            "The search-list OpenAPI response matches the route’s nullable outcome field and shares the detail-route outcome shape."
           ],
           "evidence": [
             "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
@@ -753,6 +767,12 @@
           ],
           "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
           "sha256": "86c0dadf8a1416e477cb3ef946f065f841bba343a98e796c5fe1c75b7afffc15"
+        },
+        {
+          "observations": "CI #1165 fix reviewed 2026-12-19: added OpenAPI contracts for all seven Stage 13/14 recruiter/referral routes (employers, postings, posting action, recruiter consent, candidates, referral requests, referral decision) with flagged-off, consent and privacy descriptions matching app.ts handlers.",
+          "evidence": "error-handler + recruiter-referrals tests 18/18 pass locally; SHA-256 records reviewed bytes.",
+          "reviewer": "Muse (CI #1165 OpenAPI fix)",
+          "sha256": "10c463744f3cc7e4b0ee6eb5b4461106bd2c93abb62cf10d2c4c872a5336c53b"
         }
       ]
     },
@@ -842,14 +862,22 @@
     {
       "path": "apps/api/src/resume-builder.test.ts",
       "category": "backend-api",
-      "reviewMethod": "none",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 5 Stage 10 resume builder / Stage 16 RBAC-audit-moderation-DSAR; content read and tests run.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "aa2f01133329c33bdca6024cc4a701ce07ce9c5d9e0d3335a5a46f65ba6ab28e"
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/api/src/resume-builder.test.ts.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "6bcb66518d119d483bbc613fce171e14cb54e5af053d20f8e397f814767508e8",
+      "history": [
+        {
+          "observations": "Batch 5 Stage 10 resume builder / Stage 16 RBAC-audit-moderation-DSAR; content read and tests run.",
+          "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
+          "reviewer": "Muse (Batch 5, CI #1161 promotions)",
+          "sha256": "aa2f01133329c33bdca6024cc4a701ce07ce9c5d9e0d3335a5a46f65ba6ab28e"
+        }
+      ]
     },
     {
       "path": "apps/api/src/resumes.integration.test.ts",
@@ -925,7 +953,7 @@
         },
         {
           "observations": "Restored the full append-only item 4.10 API deletion review sequence from current dev into the synchronized audit manifest; preserved all four original records and their evidence/hash references.\nDec 7 resume deletion concurrency evidence: Observed the second of two synthetic owner deletion requests waiting on PostgreSQL, asserted metadata remained until storage completion, and verified one exact-version removal and two non-enumerating 204 responses. Another owner remains untouched.",
-          "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merge f11c50714f1840f43263010257e617b0294ce733.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 r\u00e9sum\u00e9 API integration tests. Hosted current-head gates required.",
+          "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merge f11c50714f1840f43263010257e617b0294ce733.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
           "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
           "sha256": "f7cd0dc35b1f11a1756c043ed7537132f7fd90099efbcdd0b3fe371266ced1ac"
         },
@@ -1144,6 +1172,18 @@
       "sha256": "d0bfd1261a1a500accaf13044a6cd3f16d1e2e4f895d40e982175f682ce9c445"
     },
     {
+      "path": "apps/web/src/app/(app)/admin/page.tsx",
+      "category": "frontend",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/app/(app)/admin/page.tsx.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "fcbe7993358842f0cdbea7a609522666db8945b7ebe3f51da639cf268f71757d"
+    },
+    {
       "path": "apps/web/src/app/(app)/applications/page.tsx",
       "category": "frontend",
       "reviewMethod": "content-read",
@@ -1178,6 +1218,18 @@
       "evidence": "Stage 03 item 3.16 local validation: focused profile tests 6/6, complete npm test 371 passed/3 skipped/0 failed, npm run build including CSP, typecheck, lint, format, and roadmap traceability passed. Local browser execution unavailable because .env is absent; exact-SHA hosted CI pending.",
       "reviewer": "Codex (Stage 03 item 3.16)",
       "sha256": "87c99d05cb680573375a1490d0085b9073b53f2832bca8005fb5593ea89089cf"
+    },
+    {
+      "path": "apps/web/src/app/(app)/insights/page.tsx",
+      "category": "frontend",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/app/(app)/insights/page.tsx.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "911ebbb07fc6ba1d36c74cde615da71cbe5a32e4c463d598cbf264a2678ad370"
     },
     {
       "path": "apps/web/src/app/(app)/jobs/page.tsx",
@@ -1337,14 +1389,22 @@
     {
       "path": "apps/web/src/app/(app)/settings/page.tsx",
       "category": "frontend",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete settings route. Security and notification panels load lazily; navigation is disabled while sign-out is pending.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "2e89d5143111358ec69f6789c83d256b1b86aef95689de49b4a1d940a856b025"
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/app/(app)/settings/page.tsx.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "b36577abfc6cf7555c4eb6cb122ea18e5b8fdce8620b66dcf604caeb04cb08ea",
+      "history": [
+        {
+          "observations": "Read the complete settings route. Security and notification panels load lazily; navigation is disabled while sign-out is pending.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "2e89d5143111358ec69f6789c83d256b1b86aef95689de49b4a1d940a856b025"
+        }
+      ]
     },
     {
       "path": "apps/web/src/app/about/page.tsx",
@@ -1626,6 +1686,18 @@
       "sha256": "f75af91f66790577a5b800f549b06e23b96d9c669dfab5ad406a5f12dd367f47"
     },
     {
+      "path": "apps/web/src/components/admin-panel.tsx",
+      "category": "frontend",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/components/admin-panel.tsx.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "be4f9c155d09a1f3f46e6e2e111987a57886d1e49c897894ccbc098f2b65854f"
+    },
+    {
       "path": "apps/web/src/components/application-analytics.tsx",
       "category": "frontend",
       "reviewMethod": "content-read",
@@ -1696,14 +1768,22 @@
     {
       "path": "apps/web/src/components/command-palette.tsx",
       "category": "frontend",
-      "reviewMethod": "source review + focused tests + local gates",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
-      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
-      "reviewer": "Muse (Batch 7, 2026-12-19)",
-      "sha256": "a73220afe778061f29c2e671143dba823991eb556101e18dfbf0aef380f744d5"
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/components/command-palette.tsx.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "cd1e9af914f08a246ff832a59ae3bf40fece92c771669ef00a563232b9c3ddfa",
+      "history": [
+        {
+          "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+          "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+          "reviewer": "Muse (Batch 7, 2026-12-19)",
+          "sha256": "a73220afe778061f29c2e671143dba823991eb556101e18dfbf0aef380f744d5"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/dashboard-shell.module.css",
@@ -1740,20 +1820,26 @@
     {
       "path": "apps/web/src/components/dashboard-shell.tsx",
       "category": "frontend",
-      "reviewMethod": "prior complete source review plus current exact-dev-diff review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links. | 2026-12-19: topbar search link aria-label/title added; label span hidden at <=420px left icon-only link unnamed (CI #1149 axe link-name 320px). Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "a298094867ec89364083f7d5ad9dc848cd608b56033f22e6f06cd0e27bf3bc48",
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/components/dashboard-shell.tsx.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "632c7e28f331476adf2c23424a9509b0d4e4b0875c4d9cdda8ff8cd7e10a9ea8",
       "history": [
         {
           "observations": "Re-reviewed profile avatar changes: query identity is owner-scoped, fetch is same-origin/no-store and abortable, two avatar slots share React Query, update events remove cached owner photo and refetch, errors fall back to initials, and the data URL is rendered unoptimized with empty alt inside an aria-hidden avatar. Integration/browser checks cover two slots, reload, removal and one shared refresh.",
           "evidence": "Reviewed against origin/dev 2d468d7c23b1784fe42ca3d04b1488a9a69389d2; required dev CI run 42396419372 passed Quality gates and Services/integration/browser suites (production image build is skipped on dev push). SHA-256 pins this reviewed source.",
           "reviewer": "Codex (Stage 01 item 1.01 audit refresh)",
           "sha256": "39d6d414ccd1abfa3e8384c05188479cf3b71be8f827ccd7e384c94be6cccfb1"
+        },
+        {
+          "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links. | 2026-12-19: topbar search link aria-label/title added; label span hidden at <=420px left icon-only link unnamed (CI #1149 axe link-name 320px). Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+          "evidence": "docs/ALL-STAGES-PLAN.md",
+          "reviewer": "Muse (Batch 4)",
+          "sha256": "a298094867ec89364083f7d5ad9dc848cd608b56033f22e6f06cd0e27bf3bc48"
         }
       ]
     },
@@ -1768,6 +1854,30 @@
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "9f096122a99d3076cb8a5b551173f62aa05a88f61a5dbd1cb3d6215257854f73"
+    },
+    {
+      "path": "apps/web/src/components/insights-admin.module.css",
+      "category": "frontend",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/components/insights-admin.module.css.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "ccc0117092b613275165d34fc2d9b196366ab67e4af220e59b6bb062bb153b38"
+    },
+    {
+      "path": "apps/web/src/components/insights-panel.tsx",
+      "category": "frontend",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/components/insights-panel.tsx.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "967fb06f06a580c597b44690ec172da032055dc1dde8f0da65232f9a27b261b0"
     },
     {
       "path": "apps/web/src/components/interface-language-preference.module.css",
@@ -2223,6 +2333,18 @@
       "sha256": "cb1761df46b3a4ca9771701c9825f88b81d849d3c047df86667581941187e40b"
     },
     {
+      "path": "apps/web/src/components/privacy-panel.tsx",
+      "category": "frontend",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/components/privacy-panel.tsx.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "ad01331d14b1256b3664d3aa5b22eb7ee8512223c4faa96439d5718f16f10aea"
+    },
+    {
       "path": "apps/web/src/components/profile-editor.module.css",
       "category": "frontend",
       "reviewMethod": "prior complete source review plus current exact-dev-diff review",
@@ -2393,14 +2515,22 @@
     {
       "path": "apps/web/src/components/resume-builder-panel.tsx",
       "category": "frontend",
-      "reviewMethod": "none",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 5 Stage 10 resume builder / Stage 16 RBAC-audit-moderation-DSAR; content read and tests run.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "66a0049ea667a8e6e8e5b058a0ba6f4ea351860e3e1ceac68b47dde676a09405"
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/components/resume-builder-panel.tsx.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "d414d2a8458a8e83ba94aeeea723ede964ca3645a09f715981ecc381f9d7dbb8",
+      "history": [
+        {
+          "observations": "Batch 5 Stage 10 resume builder / Stage 16 RBAC-audit-moderation-DSAR; content read and tests run.",
+          "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
+          "reviewer": "Muse (Batch 5, CI #1161 promotions)",
+          "sha256": "66a0049ea667a8e6e8e5b058a0ba6f4ea351860e3e1ceac68b47dde676a09405"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/resume-docx-preview.tsx",
@@ -2453,7 +2583,7 @@
         {
           "observations": "Responsive native field choices use border-box on fieldset padding and wrap the legend to prevent 360px overflow without suppressing overflow.",
           "evidence": "Exact hosted run 48267428625 failed the responsive assertion at 360px. Isolated Windows Chromium reproduced content-box overflow. The existing hosted responsive assertion is retained.",
-          "reviewer": "Dot (CareerScope per-field r\u00e9sum\u00e9 proposal audit)",
+          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
           "sha256": "6de25b662144c4c0a7627d071ee704a1c0b3c24fe609e2d37618676ee9c7da0a"
         },
         {
@@ -2485,7 +2615,7 @@
         {
           "observations": "A nonempty role filter clears the active resume when that version will be hidden. Matching and All filters preserve the active version.",
           "evidence": "Local Chromium at 320px and 1280px uses the actual ProfileEditor and ResumePanel with synthetic owner-scoped cache data. Baseline leaves the hidden version's download visible; corrected flow clears it, retains filter focus and preserves dirty profile and correction fields. Hosted browser tests remain separate.",
-          "reviewer": "Dot (CareerScope filtered r\u00e9sum\u00e9 review self-review)",
+          "reviewer": "Dot (CareerScope filtered résumé review self-review)",
           "sha256": "c0686a41f838efe86e9b0641eef292efdf70a621ba20bb350d4729c96d9c1b34"
         },
         {
@@ -2545,7 +2675,7 @@
         {
           "observations": "Per-field source review copies only selected values to the existing editable profile draft. Saved profile and raw parsed data are not changed by opening the draft.",
           "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
-          "reviewer": "Dot (CareerScope per-field r\u00e9sum\u00e9 proposal audit)",
+          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
           "sha256": "7ca8ab85b337915946573104fc7e337fbf863b328ec4b7b2af34f42fd06a497e"
         },
         {
@@ -2819,14 +2949,14 @@
     {
       "path": "apps/web/src/lib/api-schemas.ts",
       "category": "frontend",
-      "reviewMethod": "content-read-and-diff-review",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/lib/api-schemas.ts Batch 3 update reviewed 2026-12-19: apps/web/src/lib/api-schemas.ts Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "67069b6e3bd31e0aa4a5569024e47254c7daac4c56a7ca24a6cb2c1f10e71f1e",
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/lib/api-schemas.ts.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "e5a222193be2573c9cb79533ea7763ba6afe851e1bdeeeb73bd178617f5b2b68",
       "history": [
         {
           "observations": "Accept optional count for existing payloads and require a nonnegative integer when supplied.",
@@ -2889,6 +3019,12 @@
           ],
           "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
           "sha256": "a455be019638bb11dd11ada9720c2ae6eac4e0b7ecb63c94a2a0db49cf0f0e4e"
+        },
+        {
+          "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/web/src/lib/api-schemas.ts Batch 3 update reviewed 2026-12-19: apps/web/src/lib/api-schemas.ts Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+          "evidence": "docs/ALL-STAGES-PLAN.md",
+          "reviewer": "Muse (Batch 4)",
+          "sha256": "67069b6e3bd31e0aa4a5569024e47254c7daac4c56a7ca24a6cb2c1f10e71f1e"
         }
       ]
     },
@@ -2946,20 +3082,26 @@
     {
       "path": "apps/web/src/lib/api.ts",
       "category": "frontend",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "GitHub Pages frontend preview 2026-12-19: static export, preview empty-state API, banner, registration/sign-in disabled, no secrets. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "755a961a221e2ef0b1106de6ada3efdbfc60ee8cf67650526709ab0512efd939",
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/lib/api.ts.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "ee87974fda1f906674c3d751fca23f9a4a15e50ab99faa2c58bc2a7e77a0f896",
       "history": [
         {
           "observations": "Read the complete API client. Requests are same-origin, no-store, time limited, CSRF-protected on mutations, and perform one shared refresh attempt on eligible 401s. Response bodies are parsed as unknown; server error text is not surfaced, with conflict codes allowlisted. Error response streams are canceled when unused.\nDec 7 recovery sign-in refresh: Recovery verification 401 follows the safe invalid-code path without treating a signed-out recovery form as an expired session.",
           "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.\nReviewed current diff against the original recovery coverage in PR #114; focused client tests run separately.",
           "reviewer": "Codex (Stage 01 item 1.01)",
           "sha256": "648011511e59e95c9705b6609e83b470eb4a0a9d48f3764aeae2ff9b30b4c870"
+        },
+        {
+          "observations": "GitHub Pages frontend preview 2026-12-19: static export, preview empty-state API, banner, registration/sign-in disabled, no secrets. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+          "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
+          "reviewer": "Muse (Batch 5, CI #1161 promotions)",
+          "sha256": "755a961a221e2ef0b1106de6ada3efdbfc60ee8cf67650526709ab0512efd939"
         }
       ]
     },
@@ -3088,14 +3230,14 @@
     {
       "path": "apps/web/src/lib/locale.ts",
       "category": "frontend",
-      "reviewMethod": "source review + focused tests + local gates",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
-      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
-      "reviewer": "Muse (Batch 7, 2026-12-19)",
-      "sha256": "433e86126688f25aa0d015caed5ec612ac7dff0cbad04e60462bf393f26187fd",
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/lib/locale.ts.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "3d1d3abc7ba32268003e146770c38110fd2f5432df0b75c0c904245e6bfaf1dc",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -3192,6 +3334,12 @@
           ],
           "reviewer": "Dot (CareerScope source timing reader compatibility self-review)",
           "sha256": "5f9f3f31b473bb38a548c4e6a6425a8fcd2b7f6be3563d69d6e57cca94dea800"
+        },
+        {
+          "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+          "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
+          "reviewer": "Muse (Batch 7, 2026-12-19)",
+          "sha256": "433e86126688f25aa0d015caed5ec612ac7dff0cbad04e60462bf393f26187fd"
         }
       ]
     },
@@ -3349,14 +3497,22 @@
     {
       "path": "apps/web/src/lib/resume-builder-document.ts",
       "category": "frontend",
-      "reviewMethod": "none",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 5 Stage 10 resume builder / Stage 16 RBAC-audit-moderation-DSAR; content read and tests run.",
-      "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "7d3a82ffd69ad40a5611db45c8ed07952bc87eda39368c1e8d93fdee5b0bf259"
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/lib/resume-builder-document.ts.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "14a50342c1ae19c61327c7a5e38e6394a2eb4804bf2f409bf04b014dfab348a3",
+      "history": [
+        {
+          "observations": "Batch 5 Stage 10 resume builder / Stage 16 RBAC-audit-moderation-DSAR; content read and tests run.",
+          "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
+          "reviewer": "Muse (Batch 5, CI #1161 promotions)",
+          "sha256": "7d3a82ffd69ad40a5611db45c8ed07952bc87eda39368c1e8d93fdee5b0bf259"
+        }
+      ]
     },
     {
       "path": "apps/web/src/lib/resume-preview-bytes.test.ts",
@@ -3650,7 +3806,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete import-order regression test. It checks the detector\u2019s type-only handling and scans client modules for zod/shared runtime imports that precede configuration.",
+      "observations": "Read the complete import-order regression test. It checks the detector’s type-only handling and scans client modules for zod/shared runtime imports that precede configuration.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "6ce2ff57d576604df8060aea0a4657ad2f8f4a96c0bf681563c42e84eb25c791"
@@ -3929,14 +4085,14 @@
           "id": "S1-F047",
           "severity": "low",
           "status": "fixed",
-          "summary": "The API contract documented an obsolete 409 fallback message (\u201cIdempotency conflict\u201d) after the handler had been corrected.",
+          "summary": "The API contract documented an obsolete 409 fallback message (“Idempotency conflict”) after the handler had been corrected.",
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/API-SURFACE.md.",
-      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
-      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "9a700e10f11c4a53f8a7d83f2c74570fd151acc2ab1765aff621bea1779490bb",
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. docs/API-SURFACE.md.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "762c4f21420b2aa68842de88955e76225d8cbb9e61d55df09998e173119a4bf9",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -3967,7 +4123,7 @@
               "id": "S1-F047",
               "severity": "low",
               "status": "fixed",
-              "summary": "The API contract documented an obsolete 409 fallback message (\u201cIdempotency conflict\u201d) after the handler had been corrected.",
+              "summary": "The API contract documented an obsolete 409 fallback message (“Idempotency conflict”) after the handler had been corrected.",
               "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
             }
           ],
@@ -3991,6 +4147,12 @@
           ],
           "reviewer": "Dot (CareerScope source outcome history self-review)",
           "sha256": "c386e167ab0e25f598f272a6a69b872fbed0253722c548ad40d4593cdb77fb4d"
+        },
+        {
+          "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/API-SURFACE.md.",
+          "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+          "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+          "sha256": "9a700e10f11c4a53f8a7d83f2c74570fd151acc2ab1765aff621bea1779490bb"
         }
       ]
     },
@@ -4142,14 +4304,22 @@
     {
       "path": "docs/FINAL-AUDIT.md",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 8 Stage 20-22 acceptance/RC/final-audit deliverable; honest NOT READY conclusion, fail-closed RC validation.",
-      "evidence": "Created and unit-tested in Batch 8; CI #1168 green for Batch 7 head.",
-      "reviewer": "Muse (Batch 8 Stage 20-22)",
-      "sha256": "3083e5c61a4f6c628df454192180a8d90b7048c6776e90cb8cbe33d4643fe2ed"
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. docs/FINAL-AUDIT.md.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "8cca1b74af7ad6a3f9daa213fa523238a52b64e2c2e0fbb372492a52b3ee58fe",
+      "history": [
+        {
+          "observations": "Batch 8 Stage 20-22 acceptance/RC/final-audit deliverable; honest NOT READY conclusion, fail-closed RC validation.",
+          "evidence": "Created and unit-tested in Batch 8; CI #1168 green for Batch 7 head.",
+          "reviewer": "Muse (Batch 8 Stage 20-22)",
+          "sha256": "3083e5c61a4f6c628df454192180a8d90b7048c6776e90cb8cbe33d4643fe2ed"
+        }
+      ]
     },
     {
       "path": "docs/FOUNDATIONS.md",
@@ -4298,17 +4468,17 @@
         {
           "reviewer": "Codex (CareerScope Stage 05 item 5.04 evidence update)",
           "sha256": "95ea168cb67e690a6e3a26e2ab3e5e95c12cb6ea96bd59f1ae0c2cec241799d0",
-          "observations": "Updated Stage 05 gap evidence for owner items 5.02\u20135.04; merged verification for #97/#98 is recorded and Lever remains partial.",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial.",
           "evidence": "Source permission, live schema/rights evidence, and production activation are not claimed for Lever."
         },
         {
           "reviewer": "Codex (CareerScope Stage 05 item 5.04 LF hash correction)",
           "sha256": "b57f9d20a3415ecda803093274d998aae647a7ccc82ee5fbcadb01d13ba1d0ad",
-          "observations": "Updated Stage 05 gap evidence for owner items 5.02\u20135.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes.",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes.",
           "evidence": "The prior CI run rejected CRLF worktree hashes against LF Git content; SHA-256 now matches the committed file bytes."
         },
         {
-          "observations": "Updated Stage 05 gap evidence for owner items 5.02\u20135.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes. Formatted with repository Prettier settings and refreshed current content hash.",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes. Formatted with repository Prettier settings and refreshed current content hash.",
           "evidence": "Prettier 3.9.9 formatted this file; SHA-256 is calculated from the final LF bytes.",
           "reviewer": "Codex (CareerScope Stage 05 item 5.04 formatting correction)",
           "sha256": "7e04253e56e0acc656b9ed4d4653fd997413d767bbc1a511fdf7e4fe93c0495d"
@@ -4512,20 +4682,26 @@
     {
       "path": "docs/PRODUCTION-CHECKLIST.md",
       "category": "documentation",
-      "reviewMethod": "source review + focused tests + local gates",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Batch 8 final audit on CI #1168 green; counts 99/328.",
-      "reviewer": "Muse (Batch 8 Stage 20-22)",
-      "sha256": "e11c363be4ebe37be29e6191d2f901d2fea9c38ee16fff4a62748e264843ea30",
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. docs/PRODUCTION-CHECKLIST.md.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "e0cd0924881b04d099db98cd20d8a6b02f089b7222787ec9867b3e9c55103196",
       "history": [
         {
           "observations": "All-stages Batch 1 2026-12-18: authored/updated and read in full; no secrets, no false promotion, external gates kept honest.",
           "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
           "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
           "sha256": "ff482c1b8c3c2e4b7750965b37be0b3695d883bf00e9896e8915d592d3923232"
+        },
+        {
+          "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+          "evidence": "Batch 8 final audit on CI #1168 green; counts 99/328.",
+          "reviewer": "Muse (Batch 8 Stage 20-22)",
+          "sha256": "e11c363be4ebe37be29e6191d2f901d2fea9c38ee16fff4a62748e264843ea30"
         }
       ]
     },
@@ -4558,7 +4734,7 @@
         {
           "observations": "Added a bounded readiness checkpoint; clearly separates owner checklist and v12 gap counts, synthetic and live validation, and included and excluded scope.",
           "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
-          "reviewer": "Dot (CareerScope Stage 4\u20136 readiness evidence review)",
+          "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
           "sha256": "b72d03beb42695c8ddb8d296173272000e7029543f87cc11ec8e0568c993a09d"
         },
         {
@@ -5164,7 +5340,7 @@
         },
         {
           "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Mapped the exact hosted recovery and matching UI flows and recorded the bounded local skill suite.\nDec 7 partial market-sighting verification: Recorded the mixed-source settlement, rollback and replay engineering evidence without moving owner acceptance.\nDec 7 provider URL validation refresh: Documented URL shape and validated fallback coverage separately from reachability or owner acceptance.\nDec 7 resume deletion concurrency evidence: Recorded bounded concurrency and retention behavior; storage-provider and transaction-commit outages remain outside this fixture.",
-          "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 r\u00e9sum\u00e9 API integration tests. Hosted current-head gates required.",
+          "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
           "reviewer": "Dot (CareerScope experience evidence refresh)",
           "sha256": "bf4a885cbe3ac43cc9f1b55a5d0dea1cd53bc59c839b9130c879eaddfe29abfc"
         },
@@ -5608,10 +5784,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/legal/PRIVACY-POLICY-DRAFT.md.",
-      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
-      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "08587011accc34a8254f47551634fe8beb65cca3044c179100ca20bc9f568e99"
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. docs/legal/PRIVACY-POLICY-DRAFT.md.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "8d434ab47ba377ce36498a193eac85eea85a34fab304eb0f28b53deccf723405",
+      "history": [
+        {
+          "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: docs/legal/PRIVACY-POLICY-DRAFT.md.",
+          "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+          "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+          "sha256": "08587011accc34a8254f47551634fe8beb65cca3044c179100ca20bc9f568e99"
+        }
+      ]
     },
     {
       "path": "docs/legal/TERMS-OF-SERVICE-DRAFT.md",
@@ -5989,19 +6173,19 @@
     {
       "path": "docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
       "category": "documentation",
-      "reviewMethod": "source review + focused tests + local gates",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
-      "evidence": "Batch 8 final audit on CI #1168 green; counts 99/328.",
-      "reviewer": "Muse (Batch 8 Stage 20-22)",
-      "sha256": "74d72af82f31fb1e59316245701d545873a9f55f34740f94851de5add424b41c",
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. docs/requirements/OWNER-ROADMAP-TRACEABILITY.json.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "2ea8f066e12bbadeba59df036aedd73d9ae6d637be3f9accf66ede10bf3bf41c",
       "history": [
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
           "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
-          "reviewer": "Dot (CareerScope Stage 4\u20136 readiness evidence review)",
+          "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
           "sha256": "5857d61d232d9266332bc55c18b2780c8e4c16a8798a8151127ea26b91a8e6e1"
         },
         {
@@ -6309,6 +6493,12 @@
           "evidence": "Batch 1 gates: traceability, file-audit, format, lint, typecheck, unit/domain focused tests.",
           "reviewer": "Muse (all-stages Batch 1, 2026-12-18)",
           "sha256": "c2fef2b78f8f3ad35471b7fff49552109f4af8da7cce13ef5c67af47e7f90d3a"
+        },
+        {
+          "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
+          "evidence": "Batch 8 final audit on CI #1168 green; counts 99/328.",
+          "reviewer": "Muse (Batch 8 Stage 20-22)",
+          "sha256": "74d72af82f31fb1e59316245701d545873a9f55f34740f94851de5add424b41c"
         }
       ]
     },
@@ -7460,6 +7650,18 @@
       "sha256": "56edac3a68da8b1dc543bc1a5a68dec7bf3deb9d84b10039240dd3c770ff3f2f"
     },
     {
+      "path": "migrations/0012_resume_builder_documents.sql",
+      "category": "database-migration",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. migrations/0012_resume_builder_documents.sql.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "c5aab46ea149c1fbfee2f9a7534ae3f349eae928358d536b056816ae9c5ea23e"
+    },
+    {
       "path": "migrations/meta/0000_snapshot.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "classification-only",
@@ -7596,22 +7798,48 @@
       "sha256": ""
     },
     {
+      "path": "migrations/meta/0012_snapshot.json",
+      "category": "generated-lockfile-or-snapshot",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. migrations/meta/0012_snapshot.json.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "3450dffe088bc4d987630cce7209c4d6522635fbbf3fa4dab389e1df3330d536",
+      "history": [
+        {
+          "observations": "Generated file: its integrity is covered by the package manager or migration tooling and it is not hand-written source.",
+          "evidence": "",
+          "reviewer": "",
+          "sha256": ""
+        }
+      ]
+    },
+    {
       "path": "migrations/meta/_journal.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: migrations/meta/_journal.json.",
-      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
-      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "699203316a44f0a4226ce014bdc2b485ff9de2f6ad53e9ffe7db3be453b31bcf",
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. migrations/meta/_journal.json.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "84b69c84325a9671b6989f8b8e2147ec0759d6974683974200ce1012c4537ea6",
       "history": [
         {
           "observations": "Reviewed generated migration journal entry for resume version group counters.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
           "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
           "sha256": "f12ac6eb8e1e812a5f8891939117bfa46de80d7ddc90f2a92584511a41f3e855"
+        },
+        {
+          "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: migrations/meta/_journal.json.",
+          "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+          "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+          "sha256": "699203316a44f0a4226ce014bdc2b485ff9de2f6ad53e9ffe7db3be453b31bcf"
         }
       ]
     },
@@ -8900,16 +9128,22 @@
           "remediation": "Add a lower-case check in a migration after verifying existing data. Recorded for the next migration window; no migration is added in Stage 01 to avoid rewriting applied data."
         }
       ],
-      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: packages/core/src/schema.ts.",
-      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
-      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "3eb91889146e2d6335d19646b50036cc7bdc64b312144eca716500081b74e125",
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. packages/core/src/schema.ts.",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "4310f6585966e8e2adef5c86b9c6955713b48ec86a378d8e2238bb28e8edd822",
       "history": [
         {
           "observations": "Reviewed resume version group table, owner composite primary key, role constraint and next-number check.",
           "evidence": "Current worktree bytes reviewed on codex/stage04-item407-multiple-versions; focused F-025, migration integration, and Chromium browser evidence was run locally.",
           "reviewer": "Codex (CareerScope item 4.07 follow-up audit)",
           "sha256": "25d91936158d9f95f3e6d5827fb1be9a00a18e103b813ebea15e07dbe8f3208e"
+        },
+        {
+          "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: packages/core/src/schema.ts.",
+          "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+          "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+          "sha256": "3eb91889146e2d6335d19646b50036cc7bdc64b312144eca716500081b74e125"
         }
       ]
     },
@@ -9024,7 +9258,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. RFC 4226 HOTP and RFC 6238 step matching use constant-time comparison per candidate and a \u00b11 drift window. Base32 encode and decode are bounded for the 20-byte secret. AES-256-GCM uses a fresh 12-byte nonce per encryption, stores the 16-byte tag, and derives its key with HKDF from the master secret under a fixed info string. Decryption throws on tag mismatch, which is the intended failure. No finding.",
+      "observations": "Read in full. RFC 4226 HOTP and RFC 6238 step matching use constant-time comparison per candidate and a ±1 drift window. Base32 encode and decode are bounded for the 20-byte secret. AES-256-GCM uses a fresh 12-byte nonce per encryption, stores the 16-byte tag, and derives its key with HKDF from the master secret under a fixed info string. Decryption throws on tag mismatch, which is the intended failure. No finding.",
       "evidence": "Stage 01 file audit session, read on the working tree at the hash above.",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "c0aaecc1d5e0ab319fb64a447da18baabd8a13d6182fe7e5245e224d2a5c4633"
@@ -9340,7 +9574,7 @@
       "sha256": "c30dcceef310c5492d3ff0d27521ef428b21783fc0cfd9803f406d1c00e2e889",
       "history": [
         {
-          "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+          "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
           "evidence": "",
           "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
           "sha256": "20e0bcaacbbd56978a9de684bd4282e6ad10d8befafb0b7c758712fbc32ac15b"
@@ -9396,7 +9630,7 @@
       "sha256": "bc1e8c7983d3e9402aa93f1526278593ad69cb72b66ffec223477de18d5902f7",
       "history": [
         {
-          "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+          "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
           "evidence": "",
           "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
           "sha256": "bc1e8c7983d3e9402aa93f1526278593ad69cb72b66ffec223477de18d5902f7"
@@ -9410,7 +9644,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "3ffb39a17ae1d98e0f66f33f23e7055048e555cb0bb54e8bc91845385a1263fe"
@@ -9422,7 +9656,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "5d11faddf4d9311b614544ba160a1f1fd0526f94008f6bd81d50009673629017"
@@ -9434,7 +9668,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "3bb894810fcc04d0b9ed394b8d901fe87bdff9e11dd29629d11c9aab82968c83"
@@ -9446,7 +9680,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "e56a5615ab0dfe65a8ceb5e91e24bd5157ae6e6bd1766d47c903c53441ab831c"
@@ -12081,7 +12315,7 @@
         {
           "observations": "The synthetic browser review selects parsed skills while skipping a distinct parsed email, checks disabled state with no selection, and checks a different resume resets choices.",
           "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
-          "reviewer": "Dot (CareerScope per-field r\u00e9sum\u00e9 proposal audit)",
+          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
           "sha256": "ae018f307f7238d51f289b3b81abe0b8dde694a4edd75e1f7ad126731315f2b4"
         },
         {
@@ -12300,10 +12534,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: scripts/tests/privacy-notice-coverage.test.ts.",
-      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "aa66f0fda6b61813ef50628bfb4830ca59a15e562c043ff99789cf7e6cbaab44",
-      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6."
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. scripts/tests/privacy-notice-coverage.test.ts.",
+      "reviewer": "Muse (Batch 9, CI #1169 audit)",
+      "sha256": "76c408b2e3bc3577ea61b63988353fddc058577ef6a1c0b057353b122b7f87d6",
+      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+      "history": [
+        {
+          "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: scripts/tests/privacy-notice-coverage.test.ts.",
+          "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
+          "reviewer": "Muse (Batch 6, CI #1163 promotions)",
+          "sha256": "aa66f0fda6b61813ef50628bfb4830ca59a15e562c043ff99789cf7e6cbaab44"
+        }
+      ]
     },
     {
       "path": "scripts/tests/ui-browsers.test.ts",

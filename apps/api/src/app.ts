@@ -18,9 +18,12 @@ import {
   LAUNCH_JOB_SOURCE_CANDIDATES,
   SOURCE_LABELS,
   isJobSourcePermittedForCandidateDiscovery,
+  careerInsights,
   jobFeedbackReasonSchema,
+  skillGapSummary,
   resumeFieldCorrectionsSchema,
   resumeImportFieldsSchema,
+  type Salary,
   type SourceId,
 } from '@careerscope/shared';
 import { registerOpenApi } from './openapi.js';
@@ -53,6 +56,8 @@ import {
   moderationStatuses,
   moderationSubjectTypes,
   moderationTransition,
+  permissionsFor,
+  privacyTransition,
   privacyRequestDueAt,
   privacyRequestStatuses,
   privacyRequestTypes,
@@ -61,6 +66,7 @@ import {
   type ModerationStatus,
   type Permission,
   type PrivacyRequestStatus,
+  type PrivacyRequestType,
   claimAdminCode,
   confirmTotpEnrolment,
   legalStatus,
@@ -300,6 +306,27 @@ const privacyRequestCreateSchema = z
 const privacyListQuerySchema = z
   .object({ status: z.enum(privacyRequestStatuses).optional(), limit: listLimitSchema })
   .strict();
+/** Administrator DSAR decision. Erasure needs an explicit confirmation flag; rectification
+ * carries only the bounded candidate fields an administrator may correct. */
+const privacyDecisionSchema = z
+  .object({
+    action: z.enum(['start', 'complete', 'reject']),
+    note: z.string().trim().max(2000).optional(),
+    confirmErasure: z.boolean().optional(),
+    profilePatch: z
+      .object({
+        fullName: z.string().trim().min(1).max(120).optional(),
+        phone: z.string().trim().max(40).optional(),
+        location: z.string().trim().min(1).max(120).optional(),
+      })
+      .strict()
+      .refine((value) => Object.keys(value).length > 0)
+      .optional(),
+  })
+  .strict();
+const roleAssignSchema = z
+  .object({ role: z.enum(['candidate', 'moderator', 'admin', 'super_admin']) })
+  .strict();
 
 /** Full preferences plus the legacy interview in-app switch, so older clients keep working. */
 const notificationPreferencesResponse = (preferences: NotificationPreferences) => ({
@@ -390,6 +417,14 @@ const resumeBuilderCoverLetterSchema = z
     role: z.string().trim().min(1).max(160),
     organization: z.string().trim().max(160).optional(),
     jobText: z.string().trim().max(20000).optional(),
+  })
+  .strict();
+const resumeBuilderSaveSchema = z
+  .object({
+    title: z.string().trim().min(1).max(160).optional(),
+    groupId: z.string().uuid().optional(),
+    document: resumeDocumentSchema,
+    templateId: resumeTemplateIdSchema.default('classic'),
   })
   .strict();
 const identifier = z.object({ id: z.string().uuid() });
@@ -2030,7 +2065,7 @@ export async function createApp(
             resumeId: record.id,
             sha256: record.sha256,
             bytes: record.bytes,
-            contentType: record.contentType,
+            contentType: record.contentType as 'application/pdf',
           },
           record.objectVersion,
           AbortSignal.timeout(15000),
@@ -2127,6 +2162,140 @@ export async function createApp(
       .header('Content-Type', 'application/pdf')
       .header('Content-Disposition', 'attachment; filename="resume.pdf"')
       .send(Buffer.from(renderResumePdf(document, templateId)));
+  });
+  // Saved builder versions (10.02): immutable, owner-scoped, append-only history.
+  // Saving into an existing group appends the next version under an advisory lock;
+  // a group id that belongs to another owner is indistinguishable from a new group
+  // only in shape, never in data — the insert is always scoped to the caller and
+  // the version sequence is computed inside the caller's own rows.
+  const resumeBuilderDocumentColumns = `id, group_id AS "groupId", version, title,
+    template_id AS "templateId", created_at AS "createdAt"`;
+  app.get('/api/resume-builder/documents', async (request) => {
+    await resumeBuilderBudget(request);
+    const result = await database.pool.query(
+      `SELECT ${resumeBuilderDocumentColumns} FROM resume_builder_documents
+       WHERE owner_id = $1 ORDER BY created_at DESC, version DESC LIMIT 100`,
+      [request.ownerId!],
+    );
+    return { items: result.rows };
+  });
+  app.post('/api/resume-builder/documents', async (request, reply) => {
+    await resumeBuilderBudget(request);
+    const input = resumeBuilderSaveSchema.parse(request.body);
+    const groupId = input.groupId ?? randomUUID();
+    const title =
+      input.title ??
+      (input.document.headline
+        ? `${input.document.fullName} — ${input.document.headline}`.slice(0, 160)
+        : input.document.fullName);
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `resume-builder:${request.ownerId!}:${groupId}`,
+      ]);
+      const count = await client.query<{ total: string }>(
+        'SELECT count(*)::text AS total FROM resume_builder_documents WHERE owner_id = $1',
+        [request.ownerId!],
+      );
+      if (Number(count.rows[0]?.total ?? 0) >= 100)
+        throw new HttpError(
+          409,
+          'Saved resume version limit reached. Delete an old version first.',
+        );
+      const created = await client.query(
+        `INSERT INTO resume_builder_documents
+           (id, owner_id, group_id, version, title, template_id, document)
+         SELECT $1, $2, $3,
+                COALESCE((SELECT max(version) FROM resume_builder_documents
+                          WHERE owner_id = $2 AND group_id = $3), 0) + 1,
+                $4, $5, $6::jsonb
+         RETURNING ${resumeBuilderDocumentColumns}`,
+        [
+          randomUUID(),
+          request.ownerId!,
+          groupId,
+          title,
+          input.templateId,
+          JSON.stringify(input.document),
+        ],
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(201).send(created.rows[0]);
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.get('/api/resume-builder/documents/:id', async (request) => {
+    await resumeBuilderBudget(request);
+    const { id } = identifier.parse(request.params);
+    const result = await database.pool.query(
+      `SELECT ${resumeBuilderDocumentColumns}, document FROM resume_builder_documents
+       WHERE owner_id = $1 AND id = $2`,
+      [request.ownerId!, id],
+    );
+    if (!result.rows[0]) throw new HttpError(404, 'Saved resume version not found');
+    return result.rows[0];
+  });
+  app.delete('/api/resume-builder/documents/:id', async (request, reply) => {
+    await resumeBuilderBudget(request);
+    const { id } = identifier.parse(request.params);
+    const result = await database.pool.query(
+      'DELETE FROM resume_builder_documents WHERE owner_id = $1 AND id = $2',
+      [request.ownerId!, id],
+    );
+    if (!result.rowCount) throw new HttpError(404, 'Saved resume version not found');
+    return reply.code(204).send();
+  });
+  // Career insights (15.11/15.12): aggregates over the caller's own saved leads
+  // only. Salary figures stay in their disclosed currency, missing skills are
+  // counted from stored match evidence, and the response states plainly that
+  // this is a workspace summary, never a market benchmark.
+  app.get('/api/insights', async (request) => {
+    await readBudget(request, 'insights-read', 60);
+    const result = await database.pool.query<{
+      status: string;
+      salary: unknown;
+      missingSkills: unknown;
+    }>(
+      `SELECT status,
+              data->'salary' AS salary,
+              data->'match'->'missingSkills' AS "missingSkills"
+       FROM saved_leads WHERE owner_id = $1
+       ORDER BY created_at DESC, id DESC LIMIT 500`,
+      [request.ownerId!],
+    );
+    const emptySalary: Salary = {
+      min: null,
+      max: null,
+      currency: null,
+      period: null,
+      annualMin: null,
+      annualMax: null,
+      raw: null,
+    };
+    const postings = result.rows.map((row) => ({
+      salary:
+        row.salary && typeof row.salary === 'object'
+          ? ({ ...emptySalary, ...(row.salary as Record<string, unknown>) } as Salary)
+          : emptySalary,
+      missingSkills: Array.isArray(row.missingSkills)
+        ? row.missingSkills.filter((skill): skill is string => typeof skill === 'string')
+        : [],
+    }));
+    return {
+      insights: careerInsights({
+        applications: result.rows.map((row) => ({ status: row.status })),
+        postings,
+      }),
+      skillGaps: skillGapSummary(postings),
+      sampledLeads: result.rows.length,
+    };
   });
   app.put('/api/profile', async (request) => {
     if (!(await consumeRateLimit(request, `profile:${request.ownerId!}`, 30, 60)))
@@ -2922,6 +3091,357 @@ export async function createApp(
       [query.status ?? null, query.limit],
     );
     return { items: result.rows.map(withOverdue) };
+  });
+
+  // Administration surface (16.02/16.03): the caller's own role and permissions,
+  // reporter-visible own cases (16.09), and super-admin role assignment. Role
+  // changes are audited in the same transaction; a privileged target role is
+  // refused until the account has a confirmed authenticator, and nobody can
+  // change their own role, so the last super admin cannot lock the platform out
+  // through this route.
+  app.get('/api/admin/me', async (request) => {
+    const result = await database.pool.query<{ role: string }>(
+      'SELECT role FROM users WHERE id = $1',
+      [request.ownerId!],
+    );
+    const role = result.rows[0]?.role;
+    if (!isAccountRole(role)) throw new HttpError(403, 'Account role is not recognised');
+    return { role, permissions: permissionsFor(role) };
+  });
+  app.get('/api/moderation/reports', async (request) => {
+    await requirePermission(request, 'moderation:report');
+    if (!(await consumeRateLimit(request, `moderation-own-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const result = await database.pool.query(
+      `SELECT ${moderationCaseColumns} FROM moderation_cases
+       WHERE reporter_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50`,
+      [request.ownerId!],
+    );
+    return { items: result.rows };
+  });
+  app.post('/api/admin/users/:id/role', async (request) => {
+    const actorRole = await requirePermission(request, 'roles:assign');
+    const { id } = identifier.parse(request.params);
+    const input = roleAssignSchema.parse(request.body);
+    if (id === request.ownerId) throw new HttpError(409, 'You cannot change your own role');
+    if (!(await consumeRateLimit(request, `admin-role-assign:${request.ownerId!}`, 20, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const target = await client.query<{ role: string; totpConfirmed: boolean }>(
+        `SELECT role, totp_confirmed_at IS NOT NULL AS "totpConfirmed"
+         FROM users WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      if (!target.rows[0]) throw new HttpError(404, 'User not found');
+      if (input.role !== 'candidate' && !target.rows[0].totpConfirmed)
+        throw new HttpError(
+          409,
+          'That account must confirm an authenticator before it can hold a privileged role',
+        );
+      await client.query('UPDATE users SET role = $2 WHERE id = $1', [id, input.role]);
+      await insertAuditEntry(client, {
+        actorId: request.ownerId!,
+        actorRole,
+        action: 'roles.assign',
+        targetType: 'user',
+        targetId: id,
+        metadata: { from: target.rows[0].role, to: input.role },
+        requestId: request.id,
+      });
+      await client.query('COMMIT');
+      committed = true;
+      return { id, role: input.role };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  // DSAR execution (16.10). The owner may withdraw an open request and, once an
+  // access request is completed, download a JSON export of their own stored
+  // data. The export never contains password/TOTP material, token digests,
+  // photo bytes or resume file contents. Administrators start, complete or
+  // reject from the queue; completing rectification applies a bounded profile
+  // correction, and completing erasure deletes the account and its rows in one
+  // transaction after any stored resume objects are removed. Audit rows and
+  // the completed request itself survive with the owner link nulled, as proof
+  // the request was honoured. Backups and third-party copies are outside this
+  // route and stay governed by the published retention wording.
+  app.post('/api/account/privacy-requests/:id/withdraw', async (request) => {
+    await requirePermission(request, 'privacy:request');
+    const { id } = identifier.parse(request.params);
+    const updated = await database.pool.query(
+      `UPDATE privacy_requests
+       SET status = 'withdrawn', resolved_at = now(), updated_at = now()
+       WHERE id = $1 AND owner_id = $2 AND status IN ('received', 'in_progress')
+       RETURNING ${privacyRequestColumns}`,
+      [id, request.ownerId!],
+    );
+    if (!updated.rows[0]) throw new HttpError(404, 'Open privacy request not found');
+    return withOverdue(updated.rows[0] as never);
+  });
+  app.get('/api/account/privacy-export', async (request, reply) => {
+    await requirePermission(request, 'privacy:request');
+    if (!(await consumeRateLimit(request, `privacy-export:${request.ownerId!}`, 5, 86400)))
+      throw new HttpError(429, 'Too many exports. Try again later.');
+    const completed = await database.pool.query(
+      `SELECT id FROM privacy_requests
+       WHERE owner_id = $1 AND type = 'access' AND status = 'completed'
+       ORDER BY resolved_at DESC LIMIT 1`,
+      [request.ownerId!],
+    );
+    if (!completed.rows[0])
+      throw new HttpError(409, 'Complete an access request before downloading your export');
+    const ownerId = request.ownerId!;
+    const [
+      account,
+      profile,
+      leads,
+      searchesList,
+      uploadsList,
+      builder,
+      preferences,
+      requests,
+      reports,
+    ] = await Promise.all([
+      database.pool.query(
+        `SELECT id, email, role, email_verified_at AS "emailVerifiedAt",
+                  created_at AS "createdAt" FROM users WHERE id = $1`,
+        [ownerId],
+      ),
+      database.pool.query(
+        'SELECT data, revision, updated_at AS "updatedAt" FROM candidate_profiles WHERE owner_id = $1',
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, status, notes, tags, data, created_at AS "createdAt",
+                  updated_at AS "updatedAt"
+           FROM saved_leads WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 500`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, status, request, created_at AS "createdAt"
+           FROM search_runs WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 200`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, content_type AS "contentType", bytes, target_role AS "targetRole",
+                  version_number AS "versionNumber", status, created_at AS "createdAt"
+           FROM resume_uploads WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 100`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, group_id AS "groupId", version, title, template_id AS "templateId",
+                  document, created_at AS "createdAt"
+           FROM resume_builder_documents WHERE owner_id = $1
+           ORDER BY created_at DESC LIMIT 100`,
+        [ownerId],
+      ),
+      database.pool.query('SELECT * FROM notification_preferences WHERE owner_id = $1', [ownerId]),
+      database.pool.query(
+        `SELECT ${privacyRequestColumns} FROM privacy_requests
+           WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 50`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT ${moderationCaseColumns} FROM moderation_cases
+           WHERE reporter_id = $1 ORDER BY created_at DESC LIMIT 50`,
+        [ownerId],
+      ),
+    ]);
+    const bundle = {
+      exportedAt: new Date().toISOString(),
+      account: account.rows[0] ?? null,
+      profile: profile.rows[0] ?? null,
+      savedLeads: leads.rows,
+      searches: searchesList.rows,
+      resumeUploads: uploadsList.rows,
+      resumeBuilderDocuments: builder.rows,
+      notificationPreferences: preferences.rows[0] ?? null,
+      privacyRequests: requests.rows,
+      moderationReports: reports.rows,
+      note: 'Resume file contents, profile photo bytes, passwords, authenticator secrets and session tokens are never included.',
+    };
+    return reply
+      .header('content-type', 'application/json; charset=utf-8')
+      .header('content-disposition', 'attachment; filename="careerscope-export.json"')
+      .send(JSON.stringify(bundle, null, 2));
+  });
+  app.post('/api/admin/privacy-requests/:id/decision', async (request) => {
+    const actorRole = await requirePermission(request, 'privacy:decide');
+    const { id } = identifier.parse(request.params);
+    const input = privacyDecisionSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `admin-privacy-decide:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const existing = await database.pool.query<{
+      ownerId: string | null;
+      type: PrivacyRequestType;
+      status: PrivacyRequestStatus;
+    }>('SELECT owner_id AS "ownerId", type, status FROM privacy_requests WHERE id = $1', [id]);
+    if (!existing.rows[0]) throw new HttpError(404, 'Privacy request not found');
+    const next = privacyTransition(existing.rows[0].status, input.action);
+    if (!next) throw new HttpError(409, 'That decision is not available for this request');
+    const ownerId = existing.rows[0].ownerId;
+    const completing = input.action === 'complete';
+    if (completing && existing.rows[0].type === 'erasure') {
+      if (input.confirmErasure !== true)
+        throw new HttpError(409, 'Erasure needs explicit confirmation');
+      if (!ownerId) throw new HttpError(409, 'This account has already been erased');
+      if (ownerId === request.ownerId)
+        throw new HttpError(409, 'Another administrator must complete your own erasure');
+      const target = await database.pool.query<{ role: string }>(
+        'SELECT role FROM users WHERE id = $1',
+        [ownerId],
+      );
+      if (target.rows[0] && target.rows[0].role !== 'candidate' && actorRole !== 'super_admin')
+        throw new HttpError(403, 'Only a super admin can erase a privileged account');
+      // Stored resume objects go first; if storage cannot remove them the
+      // account stays intact and the request stays open for a retry.
+      const stored = await database.pool.query<{
+        id: string;
+        bucket: string;
+        sha256: string;
+        bytes: number;
+        contentType: string;
+        objectVersion: string | null;
+      }>(
+        `SELECT id, bucket, sha256, bytes, content_type AS "contentType",
+                object_version AS "objectVersion"
+         FROM resume_uploads WHERE owner_id = $1 AND object_version IS NOT NULL`,
+        [ownerId],
+      );
+      if (stored.rows.length > 0) {
+        if (!options.resumeStorage)
+          throw new HttpError(503, 'Resume storage unavailable; erasure cannot complete yet');
+        for (const record of stored.rows) {
+          if (record.bucket !== options.resumeStorage.bucket || !record.objectVersion)
+            throw new HttpError(409, 'Resume storage changed; erasure cannot complete yet');
+          await options.resumeStorage.delete(
+            {
+              ownerId,
+              resumeId: record.id,
+              sha256: record.sha256,
+              bytes: record.bytes,
+              contentType: record.contentType as 'application/pdf',
+            },
+            record.objectVersion,
+            AbortSignal.timeout(15000),
+          );
+        }
+      }
+    }
+    if (completing && existing.rows[0].type === 'rectification' && !input.profilePatch)
+      throw new HttpError(409, 'Rectification needs the corrected profile fields');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const locked = await client.query<{
+        ownerId: string | null;
+        type: PrivacyRequestType;
+        status: PrivacyRequestStatus;
+      }>(
+        'SELECT owner_id AS "ownerId", type, status FROM privacy_requests WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      if (!locked.rows[0] || privacyTransition(locked.rows[0].status, input.action) !== next)
+        throw new HttpError(409, 'That decision is not available for this request');
+      const metadata: Record<string, string | number> = {
+        type: locked.rows[0].type,
+        from: locked.rows[0].status,
+        to: next,
+      };
+      if (completing && locked.rows[0].type === 'rectification' && locked.rows[0].ownerId) {
+        const patch = input.profilePatch!;
+        const corrected = await client.query(
+          `UPDATE candidate_profiles
+           SET data = jsonb_set(
+                 jsonb_set(
+                   jsonb_set(data, '{candidate,fullName}',
+                     COALESCE(to_jsonb($2::text), data->'candidate'->'fullName')),
+                   '{candidate,phone}',
+                   COALESCE(to_jsonb($3::text), data->'candidate'->'phone')),
+                 '{candidate,location}',
+                 COALESCE(to_jsonb($4::text), data->'candidate'->'location')),
+               revision = revision + 1, updated_at = now()
+           WHERE owner_id = $1`,
+          [
+            locked.rows[0].ownerId,
+            patch.fullName ?? null,
+            patch.phone ?? null,
+            patch.location ?? null,
+          ],
+        );
+        if (!corrected.rowCount)
+          throw new HttpError(409, 'This account has no profile to correct yet');
+        metadata.correctedFields = Object.keys(patch).join(',');
+      }
+      const updated = await client.query(
+        `UPDATE privacy_requests
+         SET status = $2, handled_by = $3,
+             resolution_note = COALESCE($4, resolution_note),
+             resolved_at = CASE WHEN $2 IN ('completed', 'rejected') THEN now() ELSE resolved_at END,
+             updated_at = now()
+         WHERE id = $1
+         RETURNING ${privacyRequestColumns}, owner_id AS "ownerId",
+                   handled_by AS "handledBy", resolution_note AS "resolutionNote"`,
+        [id, next, request.ownerId!, input.note ?? null],
+      );
+      if (completing && locked.rows[0].type === 'erasure' && locked.rows[0].ownerId) {
+        const targetId = locked.rows[0].ownerId;
+        // Child rows without ON DELETE CASCADE are removed in dependency order;
+        // cascading tables (photo, preferences, consents, builder documents,
+        // notifications, referrals) follow the user row. Moderation and privacy
+        // rows keep their history with the owner link nulled.
+        const deletions: Array<[string, string]> = [
+          ['interview_round_documents', 'owner_id'],
+          ['interview_rounds', 'owner_id'],
+          ['lead_history', 'owner_id'],
+          ['employer_application_acknowledgements', 'owner_id'],
+          ['job_feedback', 'owner_id'],
+          ['saved_leads', 'owner_id'],
+          ['run_events', 'owner_id'],
+          ['search_jobs', 'owner_id'],
+          ['search_runs', 'owner_id'],
+          ['resume_results', 'owner_id'],
+          ['resume_uploads', 'owner_id'],
+          ['job_sightings', 'owner_id'],
+          ['candidate_profiles', 'owner_id'],
+          ['account_acceptances', 'owner_id'],
+          ['sessions', 'owner_id'],
+        ];
+        let removed = 0;
+        for (const [table, column] of deletions) {
+          const result = await client.query(`DELETE FROM ${table} WHERE ${column} = $1`, [
+            targetId,
+          ]);
+          removed += result.rowCount ?? 0;
+        }
+        await client.query('DELETE FROM users WHERE id = $1', [targetId]);
+        metadata.erasedRows = removed;
+      }
+      await insertAuditEntry(client, {
+        actorId: request.ownerId!,
+        actorRole,
+        action: 'privacy.decide',
+        targetType: 'privacy_request',
+        targetId: id,
+        metadata,
+        requestId: request.id,
+      });
+      await client.query('COMMIT');
+      committed = true;
+      return withOverdue(updated.rows[0] as never);
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   });
 
   // Stage 13/14: recruiter portal and verified referrals, feature-flagged OFF by default.

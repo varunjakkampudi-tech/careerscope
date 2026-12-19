@@ -4,12 +4,14 @@
  * Deterministic resume builder panel (Stage 10): structured editor on the
  * left, live preview on the right, plus ATS/keyword analysis, a job-specific
  * variant, a cover letter and PDF export. All computation happens in the
- * builder API; nothing entered here is saved by this panel.
+ * builder API; a draft is saved only when the candidate chooses Save version,
+ * which appends an immutable owner-scoped version they can reload or delete.
  */
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Download, FileText, LoaderCircle, Sparkles, Target } from 'lucide-react';
-import { PREVIEW_MODE, apiBlob, apiJson } from '../lib/api';
+import { PREVIEW_MODE, apiBlob, apiJson, apiParsed } from '../lib/api';
+import { parseSavedBuilderDocument, parseSavedBuilderDocuments } from '../lib/api-schemas';
 import { localizedText, localizedValue, useInterfaceLocale } from '../lib/locale';
 import {
   documentToEditorState,
@@ -71,6 +73,11 @@ export default function ResumeBuilderPanel() {
   const [variant, setVariant] = useState<{ forDocument: string; result: Variant } | null>(null);
   const [letter, setLetter] = useState<CoverLetter | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [saved, setSaved] = useState<
+    { id: string; groupId: string; version: number; title: string; templateId: string }[]
+  >([]);
+  const [groupId, setGroupId] = useState<string | undefined>(undefined);
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
   const document = useMemo(() => editorStateToDocument(state), [state]);
@@ -104,6 +111,60 @@ export default function ResumeBuilderPanel() {
       controller.abort();
     };
   }, [document, templateId, ready]);
+
+  // Saved versions + one-time profile prefill for an empty editor. Prefill only
+  // copies the candidate's own saved profile facts; it never overwrites typing.
+  useEffect(() => {
+    if (PREVIEW_MODE) return;
+    const controller = new AbortController();
+    apiParsed('/resume-builder/documents', parseSavedBuilderDocuments, {
+      signal: controller.signal,
+    })
+      .then((result) => setSaved(result.items))
+      .catch(() => undefined);
+    apiJson('/profile', { signal: controller.signal })
+      .then((result) => {
+        const profile = (
+          result as {
+            profile?: {
+              candidate?: {
+                fullName?: string;
+                email?: string;
+                phone?: string;
+                location?: string;
+                linkedin?: string;
+                github?: string;
+                portfolio?: string;
+              };
+              preferences?: { titles?: string[]; techStack?: string[] };
+            } | null;
+          }
+        ).profile;
+        if (!profile?.candidate) return;
+        setState((current) => {
+          if (current.fullName || current.summary || current.skills) return current;
+          const links = [
+            profile.candidate?.linkedin ? `LinkedIn | ${profile.candidate.linkedin}` : '',
+            profile.candidate?.github ? `GitHub | ${profile.candidate.github}` : '',
+            profile.candidate?.portfolio ? `Portfolio | ${profile.candidate.portfolio}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n');
+          return {
+            ...current,
+            fullName: profile.candidate?.fullName ?? '',
+            headline: profile.preferences?.titles?.[0] ?? '',
+            email: profile.candidate?.email ?? '',
+            phone: profile.candidate?.phone ?? '',
+            location: profile.candidate?.location ?? '',
+            links,
+            skills: (profile.preferences?.techStack ?? []).join(', '),
+          };
+        });
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
 
   async function run(action: string, task: () => Promise<void>) {
     setBusy(action);
@@ -203,6 +264,7 @@ export default function ResumeBuilderPanel() {
               </select>
             </div>
           </div>
+          {field('links', 'builderLinks', { rows: 2 })}
           {field('summary', 'builderSummary', { rows: 3 })}
           {field('skills', 'builderSkills')}
           {field('experience', 'builderExperience', { rows: 6, hint: 'builderExperienceHint' })}
@@ -312,6 +374,85 @@ export default function ResumeBuilderPanel() {
               )}
               {busy === 'pdf' ? t('builderWorking') : t('builderDownloadPdf')}
             </button>
+          </div>
+          <div className={styles.results}>
+            <h3>{t('builderSavedVersions')}</h3>
+            {notice ? <p role="status">{notice}</p> : null}
+            <div className={styles.actions}>
+              <button
+                type="button"
+                disabled={!ready || busy !== null}
+                onClick={() =>
+                  run('save-version', async () => {
+                    const created = (await post('/resume-builder/documents', {
+                      document,
+                      templateId,
+                      groupId,
+                    })) as {
+                      id: string;
+                      groupId: string;
+                      version: number;
+                      title: string;
+                      templateId: string;
+                    };
+                    setGroupId(created.groupId);
+                    setSaved((current) => [created, ...current]);
+                    setNotice(t('builderSaved'));
+                  }).catch(() => setError(t('builderSaveError')))
+                }
+              >
+                {busy === 'save-version' ? t('builderWorking') : t('builderSaveVersion')}
+              </button>
+            </div>
+            {saved.length === 0 ? (
+              <p>{t('builderNoSaved')}</p>
+            ) : (
+              <ul>
+                {saved.map((item) => (
+                  <li key={item.id}>
+                    <span>
+                      {item.title} ·{' '}
+                      {localizedValue(locale, 'builderVersion', String(item.version))}
+                    </span>{' '}
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      onClick={() =>
+                        run('load-version', async () => {
+                          const loaded = await apiParsed(
+                            `/resume-builder/documents/${item.id}`,
+                            parseSavedBuilderDocument,
+                          );
+                          setState(documentToEditorState(loaded.document as BuilderDocument));
+                          setTemplateId(
+                            templateIds.includes(loaded.templateId as TemplateId)
+                              ? (loaded.templateId as TemplateId)
+                              : 'classic',
+                          );
+                          setGroupId(loaded.groupId);
+                        })
+                      }
+                    >
+                      {t('builderLoad')}
+                    </button>{' '}
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      onClick={() =>
+                        run('delete-version', async () => {
+                          await apiJson(`/resume-builder/documents/${item.id}`, {
+                            method: 'DELETE',
+                          });
+                          setSaved((current) => current.filter((entry) => entry.id !== item.id));
+                        }).catch(() => setError(t('builderDeleteError')))
+                      }
+                    >
+                      {t('builderDelete')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
         <div className={styles.previewColumn}>

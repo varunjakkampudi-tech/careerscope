@@ -250,6 +250,28 @@ function previewResponse(path: string, method: string): unknown {
         stalled: 0,
         thresholds: { savedDays: 7, appliedInterviewingDays: 14 },
       };
+    case '/insights':
+      return {
+        insights: {
+          applicationsByStatus: {},
+          totalApplications: 0,
+          postingsSeen: 0,
+          salaryDisclosedPostings: 0,
+          salaryDisclosureShare: 0,
+          medianAnnualDisclosed: null,
+          medianCurrency: null,
+          note: 'Workspace summary only.',
+        },
+        skillGaps: [],
+        sampledLeads: 0,
+      };
+    case '/admin/me':
+      return { role: 'candidate', permissions: ['moderation:report', 'privacy:request'] };
+    case '/resume-builder/documents':
+      return { items: [] };
+    case '/moderation/reports':
+    case '/account/privacy-requests':
+      return { items: [] };
     case '/searches':
       return { items: [] };
     case '/job-sources':

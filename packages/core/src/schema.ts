@@ -1390,3 +1390,48 @@ export const referralRequests = pgTable(
     index('referral_requests_referrer_idx').on(table.referrerId, table.status),
   ],
 );
+
+/**
+ * Saved resume-builder documents (Stage 10 persistence). Each save is an immutable
+ * version inside a candidate-owned group; editing and saving again appends the next
+ * version instead of overwriting history. The JSON document is validated by
+ * `resumeDocumentSchema` before insert and bounded again here, so a direct database
+ * write cannot store an unbounded or non-object document. Rows cascade with the
+ * account, which is what DSAR erasure relies on.
+ */
+export const resumeBuilderDocuments = pgTable(
+  'resume_builder_documents',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    groupId: uuid('group_id').notNull(),
+    version: integer('version').notNull(),
+    title: text('title').notNull(),
+    templateId: text('template_id').notNull().default('classic'),
+    document: jsonb('document').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'resume_builder_documents_title_bounded',
+      sql`length(btrim(${table.title})) BETWEEN 1 AND 160`,
+    ),
+    check(
+      'resume_builder_documents_template_valid',
+      sql`${table.templateId} IN ('classic', 'modern', 'compact')`,
+    ),
+    check('resume_builder_documents_version_positive', sql`${table.version} BETWEEN 1 AND 1000`),
+    check(
+      'resume_builder_documents_document_bounded',
+      sql`jsonb_typeof(${table.document}) = 'object' AND octet_length(${table.document}::text) <= 131072`,
+    ),
+    uniqueIndex('resume_builder_documents_owner_group_version').on(
+      table.ownerId,
+      table.groupId,
+      table.version,
+    ),
+    index('resume_builder_documents_owner_created_idx').on(table.ownerId, table.createdAt),
+  ],
+);

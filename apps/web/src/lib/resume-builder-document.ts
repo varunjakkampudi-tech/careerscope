@@ -54,6 +54,7 @@ export interface BuilderEditorState {
   email: string;
   phone: string;
   location: string;
+  links: string;
   summary: string;
   skills: string;
   experience: string;
@@ -67,6 +68,7 @@ export const emptyBuilderEditorState: BuilderEditorState = {
   email: '',
   phone: '',
   location: '',
+  links: '',
   summary: '',
   skills: '',
   experience: '',
@@ -155,7 +157,15 @@ export function editorStateToDocument(state: BuilderEditorState): BuilderDocumen
     email: optional(state.email),
     phone: optional(state.phone),
     location: optional(state.location),
-    links: [],
+    links: state.links
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .flatMap((line) => {
+        const [label, url] = line.split('|').map((part) => part.trim());
+        return label && url && /^https?:\/\//i.test(url) ? [{ label, url }] : [];
+      })
+      .slice(0, 10),
     summary: state.summary.trim(),
     skills: state.skills
       .split(',')
@@ -181,6 +191,7 @@ export function documentToEditorState(document: BuilderDocument): BuilderEditorS
     email: document.email ?? '',
     phone: document.phone ?? '',
     location: document.location ?? '',
+    links: document.links.map((link) => `${link.label} | ${link.url}`).join('\n'),
     summary: document.summary,
     skills: document.skills.join(', '),
     experience: document.experience

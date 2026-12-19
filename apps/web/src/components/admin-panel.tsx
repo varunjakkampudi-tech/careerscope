@@ -1,0 +1,372 @@
+'use client';
+
+/**
+ * Administration (16.03): moderation queue, privacy (DSAR) queue with
+ * execution, audit log and super-admin role assignment. Sections render only
+ * for permissions the API confirms for this account; every decision is
+ * audited server-side in the same transaction.
+ */
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiJson, apiParsed } from '@/lib/api';
+import {
+  parseAdminMe,
+  parseAuditEntries,
+  parseModerationCases,
+  parsePrivacyRequests,
+} from '@/lib/api-schemas';
+import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
+import { ownerKey, useOwner } from '@/lib/session';
+import { ErrorState, LoadingState } from './ui-states';
+import styles from './insights-admin.module.css';
+
+const post = (path: string, body: unknown) =>
+  apiJson(path, { method: 'POST', body: JSON.stringify(body) });
+
+export default function AdminPanel() {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
+  const owner = useOwner();
+  const queryClient = useQueryClient();
+  const [note, setNote] = useState('');
+  const [confirmErasure, setConfirmErasure] = useState(false);
+  const [roleUserId, setRoleUserId] = useState('');
+  const [role, setRole] = useState('moderator');
+  const [patchName, setPatchName] = useState('');
+  const [patchPhone, setPatchPhone] = useState('');
+  const [patchLocation, setPatchLocation] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const me = useQuery({
+    queryKey: ownerKey(owner, 'admin-me'),
+    enabled: !!owner,
+    queryFn: ({ signal }) => apiParsed('/admin/me', parseAdminMe, { signal }),
+    retry: 1,
+  });
+  const permissions = new Set(me.data?.permissions ?? []);
+  const moderation = useQuery({
+    queryKey: ownerKey(owner, 'admin-moderation'),
+    enabled: !!owner && permissions.has('moderation:read'),
+    queryFn: ({ signal }) => apiParsed('/admin/moderation', parseModerationCases, { signal }),
+    retry: 1,
+  });
+  const privacy = useQuery({
+    queryKey: ownerKey(owner, 'admin-privacy'),
+    enabled: !!owner && permissions.has('privacy:read'),
+    queryFn: ({ signal }) => apiParsed('/admin/privacy-requests', parsePrivacyRequests, { signal }),
+    retry: 1,
+  });
+  const audit = useQuery({
+    queryKey: ownerKey(owner, 'admin-audit'),
+    enabled: !!owner && permissions.has('audit:read'),
+    queryFn: ({ signal }) => apiParsed('/admin/audit', parseAuditEntries, { signal }),
+    retry: 1,
+  });
+  const decide = useMutation({
+    mutationFn: (input: { path: string; body: unknown }) => post(input.path, input.body),
+    onSuccess: async () => {
+      setNotice(t('adminSaved'));
+      setConfirmErasure(false);
+      await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'admin-moderation') });
+      await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'admin-privacy') });
+      await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'admin-audit') });
+    },
+    onError: () => setNotice(t('adminLoadError')),
+  });
+  const roleLabel = (value: string) =>
+    value === 'super_admin'
+      ? t('adminRoleSuper')
+      : value === 'admin'
+        ? t('adminRoleAdmin')
+        : value === 'moderator'
+          ? t('adminRoleModerator')
+          : t('adminRoleCandidate');
+  const date = (value: string) =>
+    new Intl.DateTimeFormat(locale === 'en' ? 'en-IN' : locale, { dateStyle: 'medium' }).format(
+      new Date(value),
+    );
+
+  return (
+    <div className={styles.page} lang={locale}>
+      <header>
+        <h1>{t('adminTitle')}</h1>
+        <p className={styles.intro}>{t('adminIntro')}</p>
+      </header>
+      {me.isPending && <LoadingState variant="inline" message={t('adminTitle')} />}
+      {me.error && (
+        <ErrorState
+          variant="inline"
+          what={t('adminLoadError')}
+          detail={t('adminLoadError')}
+          action={
+            <button type="button" onClick={() => void me.refetch()}>
+              {t('retry')}
+            </button>
+          }
+        />
+      )}
+      {me.data && (
+        <p>
+          {t('adminRole')}: <span className={styles.badge}>{roleLabel(me.data.role)}</span>
+        </p>
+      )}
+      {me.data && me.data.role === 'candidate' && (
+        <section className={styles.card}>
+          <p className={styles.muted}>{t('adminNoAccess')}</p>
+        </section>
+      )}
+      {notice && (
+        <p role="status" className={styles.card}>
+          {notice}
+        </p>
+      )}
+      {permissions.has('moderation:read') && (
+        <section className={styles.card} aria-labelledby="admin-moderation">
+          <h2 id="admin-moderation">{t('adminModeration')}</h2>
+          {moderation.data?.items.length === 0 && <p className={styles.muted}>{t('adminEmpty')}</p>}
+          <ul className={styles.list}>
+            {(moderation.data?.items ?? []).map((item) => (
+              <li key={item.id}>
+                <div className={styles.row}>
+                  <strong>
+                    {item.subjectType}: {item.subjectId}
+                  </strong>
+                  <span className={styles.badge}>{item.status}</span>
+                </div>
+                <p className={styles.muted}>
+                  {item.reason}
+                  {item.details ? ` — ${item.details}` : ''}
+                </p>
+                <div className={styles.actions}>
+                  {item.status === 'open' && (
+                    <button
+                      type="button"
+                      disabled={decide.isPending}
+                      onClick={() =>
+                        decide.mutate({
+                          path: `/admin/moderation/${item.id}/decision`,
+                          body: { action: 'start_review' },
+                        })
+                      }
+                    >
+                      {t('adminStartReview')}
+                    </button>
+                  )}
+                  {item.status === 'in_review' && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={decide.isPending}
+                        onClick={() =>
+                          decide.mutate({
+                            path: `/admin/moderation/${item.id}/decision`,
+                            body: { action: 'action', note: note || undefined },
+                          })
+                        }
+                      >
+                        {t('adminAction')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={decide.isPending}
+                        onClick={() =>
+                          decide.mutate({
+                            path: `/admin/moderation/${item.id}/decision`,
+                            body: { action: 'dismiss', note: note || undefined },
+                          })
+                        }
+                      >
+                        {t('adminDismiss')}
+                      </button>
+                    </>
+                  )}
+                  {item.status === 'appealed' && (
+                    <button
+                      type="button"
+                      disabled={decide.isPending}
+                      onClick={() =>
+                        decide.mutate({
+                          path: `/admin/moderation/${item.id}/decision`,
+                          body: { action: 'reopen' },
+                        })
+                      }
+                    >
+                      {t('adminReopen')}
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {permissions.has('privacy:read') && (
+        <section className={styles.card} aria-labelledby="admin-privacy">
+          <h2 id="admin-privacy">{t('adminPrivacy')}</h2>
+          <div className={styles.field}>
+            <label htmlFor="admin-note">{t('adminNote')}</label>
+            <input id="admin-note" value={note} onChange={(event) => setNote(event.target.value)} />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="admin-patch-name">{t('builderName')}</label>
+            <input
+              id="admin-patch-name"
+              value={patchName}
+              onChange={(e) => setPatchName(e.target.value)}
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="admin-patch-phone">{t('builderPhone')}</label>
+            <input
+              id="admin-patch-phone"
+              value={patchPhone}
+              onChange={(e) => setPatchPhone(e.target.value)}
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="admin-patch-location">{t('builderLocation')}</label>
+            <input
+              id="admin-patch-location"
+              value={patchLocation}
+              onChange={(e) => setPatchLocation(e.target.value)}
+            />
+          </div>
+          <label className={styles.row}>
+            <span>{t('adminConfirmErasure')}</span>
+            <input
+              type="checkbox"
+              checked={confirmErasure}
+              onChange={(event) => setConfirmErasure(event.target.checked)}
+            />
+          </label>
+          {privacy.data?.items.length === 0 && <p className={styles.muted}>{t('adminEmpty')}</p>}
+          <ul className={styles.list}>
+            {(privacy.data?.items ?? []).map((item) => (
+              <li key={item.id}>
+                <div className={styles.row}>
+                  <strong>{item.type}</strong>
+                  <span className={styles.badge}>{item.status}</span>
+                  {item.overdue && <span className={styles.badge}>{t('adminOverdue')}</span>}
+                </div>
+                <p className={styles.muted}>
+                  {localizedValue(locale, 'adminDue', date(item.dueAt))}
+                  {item.details ? ` — ${item.details}` : ''}
+                </p>
+                <div className={styles.actions}>
+                  {item.status === 'received' && (
+                    <button
+                      type="button"
+                      disabled={decide.isPending}
+                      onClick={() =>
+                        decide.mutate({
+                          path: `/admin/privacy-requests/${item.id}/decision`,
+                          body: { action: 'start' },
+                        })
+                      }
+                    >
+                      {t('adminStart')}
+                    </button>
+                  )}
+                  {item.status === 'in_progress' && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={decide.isPending || (item.type === 'erasure' && !confirmErasure)}
+                        onClick={() =>
+                          decide.mutate({
+                            path: `/admin/privacy-requests/${item.id}/decision`,
+                            body: {
+                              action: 'complete',
+                              note: note || undefined,
+                              confirmErasure: item.type === 'erasure' ? confirmErasure : undefined,
+                              profilePatch:
+                                item.type === 'rectification'
+                                  ? {
+                                      ...(patchName.trim() ? { fullName: patchName.trim() } : {}),
+                                      ...(patchPhone.trim() ? { phone: patchPhone.trim() } : {}),
+                                      ...(patchLocation.trim()
+                                        ? { location: patchLocation.trim() }
+                                        : {}),
+                                    }
+                                  : undefined,
+                            },
+                          })
+                        }
+                      >
+                        {t('adminComplete')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={decide.isPending}
+                        onClick={() =>
+                          decide.mutate({
+                            path: `/admin/privacy-requests/${item.id}/decision`,
+                            body: { action: 'reject', note: note || undefined },
+                          })
+                        }
+                      >
+                        {t('adminReject')}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {permissions.has('roles:assign') && (
+        <section className={styles.card} aria-labelledby="admin-role">
+          <h2 id="admin-role">{t('adminAssignRole')}</h2>
+          <div className={styles.field}>
+            <label htmlFor="admin-user-id">{t('adminUserId')}</label>
+            <input
+              id="admin-user-id"
+              value={roleUserId}
+              onChange={(event) => setRoleUserId(event.target.value)}
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="admin-role-select">{t('adminRole')}</label>
+            <select
+              id="admin-role-select"
+              value={role}
+              onChange={(event) => setRole(event.target.value)}
+            >
+              <option value="candidate">{t('adminRoleCandidate')}</option>
+              <option value="moderator">{t('adminRoleModerator')}</option>
+              <option value="admin">{t('adminRoleAdmin')}</option>
+              <option value="super_admin">{t('adminRoleSuper')}</option>
+            </select>
+          </div>
+          <button
+            type="button"
+            className={styles.primary}
+            disabled={decide.isPending || roleUserId.trim().length === 0}
+            onClick={() =>
+              decide.mutate({ path: `/admin/users/${roleUserId.trim()}/role`, body: { role } })
+            }
+          >
+            {t('adminAssignRole')}
+          </button>
+        </section>
+      )}
+      {permissions.has('audit:read') && (
+        <section className={styles.card} aria-labelledby="admin-audit">
+          <h2 id="admin-audit">{t('adminAudit')}</h2>
+          {audit.data?.items.length === 0 && <p className={styles.muted}>{t('adminEmpty')}</p>}
+          <ul className={styles.list}>
+            {(audit.data?.items ?? []).map((item) => (
+              <li key={item.id} className={styles.row}>
+                <span>
+                  <strong>{item.action}</strong> · {item.targetType} · {roleLabel(item.actorRole)}
+                </span>
+                <span className={styles.muted}>{date(item.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

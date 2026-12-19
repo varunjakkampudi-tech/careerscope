@@ -35,7 +35,7 @@ such rather than left ambiguous.
 - **18+ eligibility** (basis: legal/contractual requirement): age-screening result (the date of birth you enter is used for the check and is not retained)
 - **Matching, workspace and application preparation** (basis: your consent): profile you enter: full name, contact email and phone, location, career stage, education, work-experience and project summaries, graduation year, LinkedIn/GitHub/portfolio links, target roles, skills, preferred locations, remote preference, minimum salary and currency, employment types, excluded keywords and companies, current and expected compensation, notice period and availability, preferred contact method, relocation willingness, years of experience, a reduced-motion accessibility preference, scheduled-discovery on/off, and candidate-declared verification claims (type, issuer, reference and date — stored as claimed and unverified; we do not check them against issuers)
 - **Your workspace** (basis: your consent): profile picture you upload, normalised and stored in the database, readable only by your own account
-- **Resume review and matching** (basis: your consent): resume files (encrypted at rest with AES-256-GCM in private storage) and their metadata (size, file type, target role, version), parsed fields, extracted text (encrypted at rest when the production cipher is configured), your corrections to parsed fields, and quality-check results
+- **Resume review and matching** (basis: your consent): resume files (encrypted at rest with AES-256-GCM in private storage) and their metadata (size, file type, target role, version), parsed fields, extracted text (encrypted at rest when the production cipher is configured), your corrections to parsed fields, quality-check results, and resume builder documents you save (structured versions you choose to keep, with title, template and version number)
 - **Permitted job discovery, matching and trust signals** (basis: your consent / legitimate use under dpdp where applicable): search requests and a snapshot of the matching-relevant profile (location and preferences) taken when a search starts, per-source outcomes, job records collected for you, your feedback reason on a posting, and records of when a posting was first and last seen in your searches
 - **Candidate-managed tracking** (basis: your consent): saved jobs and application tracking: posting snapshot, status, notes, tags, application evidence you record, employer acknowledgement details you enter (date, source, reference), and a history of status/note/tag changes
 - **Interview preparation and in-app reminders** (basis: your consent): interview rounds you plan: title, date/time and time zone, format, status, contacts you enter (names and details of other people — only enter what you are entitled to record), checklist items, notes, reminder time, and links to your resume versions
@@ -93,11 +93,19 @@ rights requests within 30 days after verifying identity. Marketing consent
 is separate, unchecked by default, optional and withdrawable; sign-in
 messages are not marketing.
 
-[BEFORE PUBLICATION: there is currently no self-service account-deletion
-control in the service. The operative version must either describe the
-deletion control that ships, or state plainly that erasure is requested by
-email to admin@careerscope.tech and the timeline that will actually be
-met. Do not publish a deletion timeline the service cannot meet.]
+There is no self-service account-deletion control in the service. You may
+open an access, rectification or erasure request in Settings (or by email to
+admin@careerscope.tech). After identity verification, an administrator
+completes it: a completed access request lets you download a JSON export of
+your stored data (never passwords, authenticator secrets, token digests,
+profile-photo bytes or resume file contents); rectification applies the
+corrected profile fields; erasure first removes stored resume objects, then
+deletes the account and its workspace rows. The completed request and the
+audit entry proving it was honoured are retained with the link to your
+account removed. [BEFORE PUBLICATION: confirm the response timeline that
+will actually be met; do not publish a deletion timeline the service cannot
+meet, and do not promise backup or third-party deletion until those copies
+and their rotation are verified.]
 
 ## 4. Children
 

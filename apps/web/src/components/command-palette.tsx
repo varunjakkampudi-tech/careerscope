@@ -27,6 +27,8 @@ export default function CommandPalette() {
       { href: '/matching', label: t('publicHow'), keywords: 'match score' },
       { href: '/preparation', label: t('preparation'), keywords: 'interview' },
       { href: '/career-resources', label: t('careerResources'), keywords: 'guides' },
+      { href: '/insights', label: t('insights'), keywords: 'analytics salary skills funnel' },
+      { href: '/admin', label: t('navAdmin'), keywords: 'moderation privacy audit roles' },
       { href: '/settings', label: t('settings'), keywords: 'profile language theme' },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -11,9 +11,19 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-19 (develop, Batch 8 Stage 20–22; Batch 7 promoted on CI #1168)
+## Status at 2026-12-19 (develop, Batch 9 admin/DSAR/resume/insights; Batch 8 audited on CI #1169)
 
 - Verified: **99/328 (30.2%)** · Partial: 191 · Gated: 12 · Not started: 26
+- Batch 9: admin dashboard UI (/admin: moderation, privacy, audit, role
+  assignment), DSAR execution (access export download, bounded rectification
+  patch, confirmed erasure with storage-first transactional deletion, owner
+  withdraw, Settings self-service + own reports), resume builder saved
+  immutable versions (migration 0012, profile prefill, links editing) and
+  /insights dashboard (funnel, disclosed-salary median, skill gaps).
+  Batch 8 promotion audit on CI #1169 green: **none promoted** — Stage 20–22
+  items still need RC/tag/publication, real-device/independent review or
+  live gates. Counts unchanged pending exact-head CI for Batch 9;
+  deployment-readiness estimate stays ~56% until that CI is green.
 - Batch 8: [FINAL-AUDIT](FINAL-AUDIT.md) acceptance/RC/conclusion
   (honest NOT READY), release-candidate validation/manifest script
   (SemVer/tag/checksum/counts, fail-closed, unit-tested). Batch 7

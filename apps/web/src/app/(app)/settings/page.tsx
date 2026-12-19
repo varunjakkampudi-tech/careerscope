@@ -11,6 +11,7 @@ import styles from './page.module.css';
 
 const AccountSecurity = lazy(() => import('@/components/account-security'));
 const NotificationPreferences = lazy(() => import('@/components/notification-preferences'));
+const PrivacyPanel = lazy(() => import('@/components/privacy-panel'));
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -33,6 +34,9 @@ export default function SettingsPage() {
       </Suspense>
       <Suspense fallback={<LoadingState message="Loading notification preferences…" />}>
         <NotificationPreferences />
+      </Suspense>
+      <Suspense fallback={<LoadingState message="Loading privacy…" />}>
+        <PrivacyPanel />
       </Suspense>
     </div>
   );
