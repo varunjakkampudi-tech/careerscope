@@ -2408,6 +2408,11 @@ try {
         const focused = await page.evaluate(() => {
           const element = document.activeElement;
           if (!element || !element.closest('nav[aria-label="CareerScope"]')) return null;
+          // A non-link tab stop inside the nav (Firefox tabs to overflowing
+          // scroll containers) is a defect: name it by tag/class instead of
+          // recording its concatenated textContent as a phantom destination.
+          if (element.tagName !== 'A')
+            return `<${element.tagName.toLowerCase()} class="${element.className}">`;
           return element.textContent?.trim() ?? '';
         });
         if (focused === null) {

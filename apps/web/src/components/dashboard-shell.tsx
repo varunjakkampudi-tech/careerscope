@@ -349,7 +349,10 @@ export function DashboardSidebar({
           </div>
         </div>
       </div>
-      <div className={styles.nav} lang={locale}>
+      {/* tabIndex -1: Firefox puts overflowing scroll containers in the Tab
+          order; the links inside are already tabbable, so the container
+          itself must not become an extra, unlabelled tab stop. */}
+      <div className={styles.nav} lang={locale} tabIndex={-1}>
         {navItems.map(({ key, message, icon: Icon, href }) =>
           href ? (
             <Link
@@ -411,7 +414,7 @@ export function DashboardMobileNav({ active }: { active: (typeof navItems)[numbe
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   return (
     <div className={styles.mobileNavFade}>
-      <nav className={styles.mobileNav} aria-label="CareerScope, compact" lang="en">
+      <nav className={styles.mobileNav} aria-label="CareerScope, compact" lang="en" tabIndex={-1}>
         {navItems.map(({ key, message, icon: Icon, href }) =>
           href ? (
             <Link

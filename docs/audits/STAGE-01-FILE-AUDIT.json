@@ -1824,10 +1824,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/components/dashboard-shell.tsx.",
-      "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
-      "reviewer": "Muse (Batch 9, CI #1169 audit)",
-      "sha256": "632c7e28f331476adf2c23424a9509b0d4e4b0875c4d9cdda8ff8cd7e10a9ea8",
+      "observations": "CI #1172 fix 2026-12-19: sidebar nav list and compact nav are overflowing scroll containers; Firefox adds them to Tab order, creating an extra unlabelled tab stop whose textContent concatenates all destinations. tabIndex=-1 on both containers; links inside remain tabbable.",
+      "evidence": "CI #1172 firefox sidebar keyboard extra concatenated entry.",
+      "reviewer": "Muse (CI #1172 sidebar focus fix, 2026-12-19)",
+      "sha256": "077ab7005d197e29ddaf13123f009704c78d9c27133aaae97b4bc51c9e739dd3",
       "history": [
         {
           "observations": "Re-reviewed profile avatar changes: query identity is owner-scoped, fetch is same-origin/no-store and abortable, two avatar slots share React Query, update events remove cached owner photo and refetch, errors fall back to initials, and the data URL is rendered unoptimized with empty alt inside an aria-hidden avatar. Integration/browser checks cover two slots, reload, removal and one shared refresh.",
@@ -1840,6 +1840,12 @@
           "evidence": "docs/ALL-STAGES-PLAN.md",
           "reviewer": "Muse (Batch 4)",
           "sha256": "a298094867ec89364083f7d5ad9dc848cd608b56033f22e6f06cd0e27bf3bc48"
+        },
+        {
+          "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/components/dashboard-shell.tsx.",
+          "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
+          "reviewer": "Muse (Batch 9, CI #1169 audit)",
+          "sha256": "632c7e28f331476adf2c23424a9509b0d4e4b0875c4d9cdda8ff8cd7e10a9ea8"
         }
       ]
     },
@@ -12061,10 +12067,10 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "CI #1171 fix 2026-12-19: sidebar/compact expected destinations add Insights (/insights, after Resume) and Admin (/admin, last); inert Soon items now only Skills and AI Assistant.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (CI #1171 sidebar fix, 2026-12-19)",
-      "sha256": "a00e85c2a4386b0ce5130fc3abb57826062e945c5b469ad2aaeed3752455895d",
+      "observations": "CI #1172 fix 2026-12-19: sidebar Tab walk names any non-link tab stop by tag/class instead of recording concatenated textContent, so a scroll-container focus regression fails readably.",
+      "evidence": "CI #1172 firefox sidebar keyboard extra concatenated entry.",
+      "reviewer": "Muse (CI #1172 sidebar focus fix, 2026-12-19)",
+      "sha256": "88cc6d534601c6c633cb4645200f1bc6d02073c1b7ce3f7717ade58f2f6b26f1",
       "history": [
         {
           "observations": "Resume quality browser assertion aligned with the contact check added in e198bb7: the synthetic parse carries an email and a React tech stack, so contact and skills are detected (2) while experience and education are not (2). Contact details label asserted alongside Skills. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass. CI #1133 fix: acceptance checkboxes use re-resolving check with checked-state assertion. CI #1134 fix: OTP preferences mock returns full Batch2 preferences shape so schema parses and reminder checkbox renders. CI #1135: email-channel notification controls disabled until account email verified, with browser assertions both ways. CI #1136: recovery request assertion includes stored locale 'en' sent by recovery-sign-in.tsx. CI #1137: signup request assertion includes locale 'en'; audited all request-body deepEquals - recovery already includes locale, verification bodies send no locale.",
@@ -12498,6 +12504,12 @@
           "observations": "CI #1139 fix 2026-12-19: docs index links LOCAL-TESTING.md; check-ui html lang expectations synced to te/hi after lang-sync fix. Read in full, no secrets. | CI #1152: empty history waits for No searches yet and asserts Search history nav count 0. | CI #1153: Firefox resource-list wait/count, empty-history Retry path, stale earlier-route GET fetch/script dropped in Firefox. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. | CI #1162: Email/Location/Education/Projects locators scoped to form.profile-form (resume builder panel renders same labels).",
           "reviewer": "Muse (Batch 4)",
           "sha256": "de17dde4637479c0e60d28ab678cfd718efabb36248c0528615a58e294c229e5"
+        },
+        {
+          "observations": "CI #1171 fix 2026-12-19: sidebar/compact expected destinations add Insights (/insights, after Resume) and Admin (/admin, last); inert Soon items now only Skills and AI Assistant.",
+          "evidence": "docs/ALL-STAGES-PLAN.md",
+          "reviewer": "Muse (CI #1171 sidebar fix, 2026-12-19)",
+          "sha256": "a00e85c2a4386b0ce5130fc3abb57826062e945c5b469ad2aaeed3752455895d"
         }
       ]
     },
