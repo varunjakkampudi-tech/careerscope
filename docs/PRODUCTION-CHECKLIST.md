@@ -11,9 +11,16 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-19 (develop, Batch 11 false-positive monitoring + audit registry; Batch 10 promoted on CI #1177)
+## Status at 2026-12-19 (develop, Batch 12 offer capture/comparison + calendar export; Batch 11 promoted on CI #1179)
 
-- Verified: **107/328 (32.6%)** · Partial: 188 · Gated: 12 · Not started: 21
+- Verified: **110/328 (33.5%)** · Partial: 185 · Gated: 12 · Not started: 21
+- Batch 12: offer capture/comparison (11.14/15.08 — migration 0014,
+  owner-scoped CRUD + same-currency compare API, breakdowns on read,
+  Insights panel en/te/hi, DSAR/privacy covered) and interview calendar
+  export (11.13 — consent-based .ics download, contacts/notes excluded).
+  Batch 11 promoted on exact-head CI #1179 green (71ebce9): **6.11, 6.12,
+  16.16**. Legal/deployment paused by owner; registration closed.
+  Deployment-readiness estimate ~59% → ~60%.
 - Batch 11: false-positive monitoring (6.12 — dismissal/appeal-overturn
   rates from recorded outcomes only, null when unknown, attention flag on
   a minimum sample; API + /admin UI en/te/hi), privileged-operation audit

@@ -96,6 +96,12 @@ import {
   prepareProfile,
   LeadRepository,
   InterviewRepository,
+  buildInterviewCalendar,
+  compareStoredOffers,
+  offerCreateSchema,
+  offerPatchSchema,
+  offerWithBreakdown,
+  type StoredOffer,
   InAppNotificationRepository,
   isValidTimeZone,
   type NotificationPreferences,
@@ -2528,6 +2534,16 @@ export async function createApp(
     if (!round) throw new HttpError(404, 'Interview round not found');
     return round;
   });
+  // Stage 11.13: consent-based calendar export. Download only — no invites are
+  // sent and no calendar account is connected or synced.
+  app.get('/api/interviews/calendar.ics', async (request, reply) => {
+    await readBudget(request, 'interviews-calendar', 30);
+    const rounds = await interviews.listAll(request.ownerId!);
+    return reply
+      .header('content-type', 'text/calendar; charset=utf-8')
+      .header('content-disposition', 'attachment; filename="careerscope-interviews.ics"')
+      .send(buildInterviewCalendar(rounds, new Date()));
+  });
   app.get('/api/notifications', async (request) => {
     await readBudget(request, 'notifications-read', 120);
     return notifications.list(request.ownerId!);
@@ -2919,6 +2935,103 @@ export async function createApp(
     );
     if (!deleted.rowCount) throw new HttpError(404, 'Saved search not found');
     return reply.code(204).send();
+  });
+
+  // Stages 11.14 / 15.08: candidate-captured offers with deterministic
+  // breakdowns computed on read. Private to the owner, never shared; a
+  // cross-currency comparison is refused instead of inventing a rate.
+  const offerColumns = `id, label, currency, components,
+    created_at AS "createdAt", updated_at AS "updatedAt"`;
+  const readOffer = async (ownerId: string, id: string): Promise<StoredOffer | null> => {
+    const result = await database.pool.query<StoredOffer>(
+      `SELECT ${offerColumns} FROM offers WHERE owner_id = $1 AND id = $2`,
+      [ownerId, id],
+    );
+    return result.rows[0] ?? null;
+  };
+  app.get('/api/offers', async (request) => {
+    await readBudget(request, 'offers-read', 120);
+    const result = await database.pool.query<StoredOffer>(
+      `SELECT ${offerColumns} FROM offers
+       WHERE owner_id = $1 ORDER BY created_at ASC, id ASC LIMIT 50`,
+      [request.ownerId],
+    );
+    return { items: result.rows.map(offerWithBreakdown) };
+  });
+  app.post('/api/offers', async (request, reply) => {
+    if (!(await consumeRateLimit(request, `offer-create:${request.ownerId!}`, 20, 3600)))
+      throw new HttpError(429, 'Too many offers. Try again later.');
+    const input = offerCreateSchema.parse(request.body);
+    const created = await database.pool.query<StoredOffer>(
+      `INSERT INTO offers (id, owner_id, label, currency, components)
+       SELECT $1, $2, $3, $4, $5::jsonb
+       WHERE (SELECT count(*) FROM offers WHERE owner_id = $2) < 20
+       RETURNING ${offerColumns}`,
+      [
+        randomUUID(),
+        request.ownerId,
+        input.label,
+        input.currency,
+        JSON.stringify(input.components),
+      ],
+    );
+    if (!created.rows[0]) throw new HttpError(409, 'Offer limit reached (20)');
+    return reply.code(201).send(offerWithBreakdown(created.rows[0]));
+  });
+  app.patch('/api/offers/:id', async (request) => {
+    if (!(await consumeRateLimit(request, `offer-update:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many updates. Try again later.');
+    const { id } = identifier.parse(request.params);
+    const input = offerPatchSchema.parse(request.body);
+    const updated = await database.pool.query<StoredOffer>(
+      `UPDATE offers
+       SET label = COALESCE($3, label), currency = COALESCE($4, currency),
+           components = COALESCE($5::jsonb, components), updated_at = now()
+       WHERE owner_id = $1 AND id = $2
+       RETURNING ${offerColumns}`,
+      [
+        request.ownerId,
+        id,
+        input.label ?? null,
+        input.currency ?? null,
+        input.components ? JSON.stringify(input.components) : null,
+      ],
+    );
+    if (!updated.rows[0]) throw new HttpError(404, 'Offer not found');
+    return offerWithBreakdown(updated.rows[0]);
+  });
+  app.delete('/api/offers/:id', async (request, reply) => {
+    if (!(await consumeRateLimit(request, `offer-delete:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many deletes. Try again later.');
+    const { id } = identifier.parse(request.params);
+    const deleted = await database.pool.query(
+      'DELETE FROM offers WHERE owner_id = $1 AND id = $2',
+      [request.ownerId, id],
+    );
+    if (!deleted.rowCount) throw new HttpError(404, 'Offer not found');
+    return reply.code(204).send();
+  });
+  app.get('/api/offers/compare', async (request) => {
+    await readBudget(request, 'offers-compare', 120);
+    const query = z
+      .object({ a: z.string().uuid(), b: z.string().uuid() })
+      .strict()
+      .parse(request.query);
+    const [a, b] = await Promise.all([
+      readOffer(request.ownerId!, query.a),
+      readOffer(request.ownerId!, query.b),
+    ]);
+    if (!a || !b) throw new HttpError(404, 'Offer not found');
+    try {
+      return {
+        a: offerWithBreakdown(a),
+        b: offerWithBreakdown(b),
+        comparison: compareStoredOffers(a, b),
+      };
+    } catch (error) {
+      if (error instanceof RangeError) throw new HttpError(422, error.message);
+      throw error;
+    }
   });
 
   // Stage 16: RBAC, moderation, audit log and privacy (DSAR) requests. Authorisation is
@@ -3358,6 +3471,7 @@ export async function createApp(
       requests,
       reports,
       savedSearchesList,
+      offersList,
     ] = await Promise.all([
       database.pool.query(
         `SELECT id, email, role, email_verified_at AS "emailVerifiedAt",
@@ -3410,6 +3524,12 @@ export async function createApp(
            FROM saved_searches WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 50`,
         [ownerId],
       ),
+      database.pool.query(
+        `SELECT id, label, currency, components, created_at AS "createdAt",
+                updated_at AS "updatedAt"
+           FROM offers WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 50`,
+        [ownerId],
+      ),
     ]);
     const bundle = {
       exportedAt: new Date().toISOString(),
@@ -3423,6 +3543,7 @@ export async function createApp(
       privacyRequests: requests.rows,
       moderationReports: reports.rows,
       savedSearches: savedSearchesList.rows,
+      offers: offersList.rows,
       note: 'Resume file contents, profile photo bytes, passwords, authenticator secrets and session tokens are never included.',
     };
     return reply
@@ -3563,6 +3684,7 @@ export async function createApp(
           ['employer_application_acknowledgements', 'owner_id'],
           ['job_feedback', 'owner_id'],
           ['saved_searches', 'owner_id'],
+          ['offers', 'owner_id'],
           ['saved_leads', 'owner_id'],
           ['run_events', 'owner_id'],
           ['search_jobs', 'owner_id'],

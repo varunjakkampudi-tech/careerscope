@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Database } from './database.js';
 import { Conflict } from './errors.js';
+import { generateIcs } from '@careerscope/shared';
 
 /** A contact at the employer. Free text, stored as JSON with the round and never used for outbound mail. */
 const contactSchema = z
@@ -258,6 +259,46 @@ export class InterviewRepository {
       client.release();
     }
   }
+  /** All of the owner's rounds (bounded), for the calendar export. */
+  async listAll(ownerId: string, limit = 200): Promise<InterviewRound[]> {
+    const result = await this.database.pool.query<InterviewRound>(
+      `SELECT ${columns},
+         ARRAY(SELECT document.upload_id::text FROM interview_round_documents document
+               WHERE document.owner_id = round.owner_id AND document.round_id = round.id
+               ORDER BY document.upload_id) AS "resumeUploadIds"
+       FROM interview_rounds round
+       WHERE round.owner_id = $1
+       ORDER BY round.starts_at, round.id
+       LIMIT $2`,
+      [ownerId, Math.min(Math.max(limit, 1), 500)],
+    );
+    return result.rows.map(hydrate);
+  }
+}
+
+/**
+ * RFC 5545 calendar export of the owner's interview rounds (11.13). Consent-based
+ * download only: CareerScope never sends invites or syncs a calendar account.
+ * Cancelled rounds export as CANCELLED so an imported copy updates instead of
+ * lingering; contact emails and notes stay out of the file.
+ */
+export function buildInterviewCalendar(rounds: InterviewRound[], dtstamp: Date): string {
+  return generateIcs(
+    rounds.map((round) => ({
+      uid: `interview-${round.id}@careerscope`,
+      title: round.title,
+      start: round.startsAt,
+      description: `Format: ${round.format}. Time zone: ${round.timeZone}.`,
+      status:
+        round.status === 'cancelled'
+          ? ('CANCELLED' as const)
+          : round.status === 'completed'
+            ? ('CONFIRMED' as const)
+            : ('TENTATIVE' as const),
+      sequence: round.revision,
+    })),
+    { dtstamp, calendarName: 'CareerScope interviews' },
+  );
 }
 
 /** Column list mapping `interview_rounds` (aliased `round`) onto `InterviewRound`. */

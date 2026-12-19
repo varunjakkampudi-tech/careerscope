@@ -60,6 +60,7 @@ const tableDisclosures: Record<string, string> = {
   referral_requests: 'referral requests and outcomes',
   resume_builder_documents: 'resume builder documents you save',
   saved_searches: 'saved searches you create',
+  offers: 'offer details you capture for comparison',
   moderated_subjects: 'subjects hidden by a moderation decision',
 };
 

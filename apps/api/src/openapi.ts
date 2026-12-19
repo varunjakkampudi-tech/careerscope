@@ -77,6 +77,57 @@ const savedSearchPatch = object(
   },
   [],
 );
+/** Stages 11.14 / 15.08 candidate-captured offer with computed breakdown. */
+const number = (extra: Schema = {}): Schema => ({ type: 'number', ...extra });
+const offerComponents = object(
+  {
+    baseSalary: number({ minimum: 0 }),
+    hra: number({ minimum: 0 }),
+    allowances: number({ minimum: 0 }),
+    fixedBonus: number({ minimum: 0 }),
+    variablePay: number({ minimum: 0 }),
+    joiningBonus: number({ minimum: 0 }),
+    employerPf: number({ minimum: 0 }),
+    employerNps: number({ minimum: 0 }),
+    gratuity: number({ minimum: 0 }),
+    otherEmployerCost: number({ minimum: 0 }),
+    employeePf: number({ minimum: 0 }),
+    professionalTax: number({ minimum: 0 }),
+    otherDeductions: number({ minimum: 0 }),
+    estimatedAnnualTax: number({ minimum: 0 }),
+  },
+  ['baseSalary'],
+);
+const offerBreakdown = object({
+  currency: text(),
+  totalCtc: number(),
+  fixedCtc: number(),
+  expectedVariablePay: number(),
+  grossAnnualCash: number(),
+  firstYearGrossCash: number(),
+  effectiveAnnualCtc: number(),
+  totalDeductions: number(),
+  estimatedAnnualInHand: number(),
+  estimatedMonthlyInHand: number(),
+  assumptions: array(text()),
+});
+const offer = object({
+  id: uuid,
+  label: text({ maxLength: 120 }),
+  currency: text(),
+  components: offerComponents,
+  breakdown: offerBreakdown,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+const offerInput = object(
+  { label: text({ maxLength: 120 }), currency: text(), components: offerComponents },
+  ['label', 'components'],
+);
+const offerPatch = object(
+  { label: text({ maxLength: 120 }), currency: text(), components: offerComponents },
+  [],
+);
 /** Stage 16 moderation case, as returned by the admin queue. */
 const moderationCase = object({
   id: uuid,
@@ -1397,6 +1448,11 @@ function contracts(options: {
         failures: [400, 401, 403, 404, 409, 429],
       },
     ),
+    'GET /api/interviews/calendar.ics': operation(
+      'Download the candidate’s interview rounds as an RFC 5545 calendar file; no invites are sent and no calendar account is synced',
+      text(),
+      { failures: [401, 403, 429] },
+    ),
     'GET /api/notifications': operation(
       'List the authenticated candidate’s current in-app notifications of every kind',
       object({ items: array(inAppNotification, { maxItems: 50 }), unreadCount: integer() }),
@@ -1439,6 +1495,45 @@ function contracts(options: {
       code: 204,
       failures: [400, 401, 403, 404, 429],
     }),
+    'GET /api/offers': operation(
+      'List the authenticated candidate’s captured offers with deterministic breakdowns',
+      object({ items: array(offer, { maxItems: 50 }) }),
+      { failures: [401, 403, 429] },
+    ),
+    'POST /api/offers': operation(
+      'Capture an offer from its annual components (at most 20); tax is the candidate estimate or labelled before-tax',
+      offer,
+      { code: 201, body: offerInput, failures: [400, 401, 403, 409, 429] },
+    ),
+    'PATCH /api/offers/:id': operation('Update an owned offer', offer, {
+      body: offerPatch,
+      failures: [400, 401, 403, 404, 429],
+    }),
+    'DELETE /api/offers/:id': operation('Delete an owned offer', object({}, []), {
+      code: 204,
+      failures: [400, 401, 403, 404, 429],
+    }),
+    'GET /api/offers/compare': operation(
+      'Compare two owned offers in the same currency; cross-currency is refused, never converted with an invented rate',
+      object({
+        a: offer,
+        b: offer,
+        comparison: object({
+          a: offerBreakdown,
+          b: offerBreakdown,
+          ctcDelta: number(),
+          monthlyInHandDelta: number(),
+          ctcDeltaPercent: nullable(number()),
+          monthlyInHandDeltaPercent: nullable(number()),
+          higherCtc: text({ enum: ['a', 'b', 'equal'] }),
+          higherMonthlyInHand: text({ enum: ['a', 'b', 'equal'] }),
+        }),
+      }),
+      {
+        querystring: object({ a: uuid, b: uuid }),
+        failures: [400, 401, 403, 404, 422, 429],
+      },
+    ),
     'GET /api/job-sources': operation(
       'List launch discovery sources and whether each has a current approved permission profile',
       object({

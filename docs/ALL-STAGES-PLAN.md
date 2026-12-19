@@ -313,3 +313,24 @@ Deployment-readiness estimate **~58% → ~59%**.
   projects complete; registration stays closed, drafts unpublished.
   Exact-head CI for Batch 11 pending; no Batch 11 item promoted before it
   is green.
+
+## Batch 11 audit + Batch 12 (2026-12-19, CI #1179 green)
+
+Verified **107/328 (32.6%) → 110/328 (33.5%)**; partial 188 → 185, gated 12,
+not-started 21. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~59% → ~60%**.
+
+- Batch 11 promotion audit on exact-head CI #1179 green (71ebce9, Quality
+  1048/1048, Services/integration/browser PASS): promoted **6.11** moderator
+  review, **6.12** false-positive monitoring, **16.16** audit logs.
+- Batch 12 offer capture/comparison (11.14/15.08): `offers` table
+  (migration 0014), owner-scoped CRUD + compare API (same currency only;
+  cross-currency refused 422, no invented rate), deterministic breakdowns
+  computed on read with before-tax labelling, Insights offers panel
+  en/te/hi, DSAR export/erasure and privacy draft updated.
+- Batch 12 calendar export (11.13): `GET /api/interviews/calendar.ics`
+  consent-based download (contacts/notes excluded, cancelled rounds export
+  as CANCELLED) + interview-organizer download button. No OAuth sync.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 12
+  pending; no Batch 12 item promoted before it is green.

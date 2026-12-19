@@ -238,6 +238,58 @@ test(
       assert.equal(me.json().role, 'admin');
       assert.ok(me.json().permissions.includes('privacy:decide'));
 
+      // Offers (11.14/15.08): capture, breakdown, compare, owner scope,
+      // cross-currency refusal; calendar export (11.13) is a download.
+      const offerA = await call('POST', '/api/offers', candidateCookie, {
+        label: 'Offer A',
+        currency: 'INR',
+        components: { baseSalary: 900000, variablePay: 100000 },
+      });
+      assert.equal(offerA.statusCode, 201);
+      assert.equal(offerA.json().breakdown.totalCtc, 1000000);
+      const offerB = await call('POST', '/api/offers', candidateCookie, {
+        label: 'Offer B',
+        currency: 'INR',
+        components: { baseSalary: 1100000, variablePay: 100000 },
+      });
+      assert.equal(offerB.statusCode, 201);
+      const compared = await call(
+        'GET',
+        `/api/offers/compare?a=${offerA.json().id}&b=${offerB.json().id}`,
+        candidateCookie,
+      );
+      assert.equal(compared.statusCode, 200);
+      assert.equal(compared.json().comparison.ctcDelta, 200000);
+      assert.equal(
+        (
+          await call(
+            'GET',
+            `/api/offers/compare?a=${offerA.json().id}&b=${offerB.json().id}`,
+            moderatorCookie,
+          )
+        ).statusCode,
+        404,
+      );
+      const offerUsd = await call('POST', '/api/offers', candidateCookie, {
+        label: 'Offer USD',
+        currency: 'USD',
+        components: { baseSalary: 50000 },
+      });
+      assert.equal(
+        (
+          await call(
+            'GET',
+            `/api/offers/compare?a=${offerA.json().id}&b=${offerUsd.json().id}`,
+            candidateCookie,
+          )
+        ).statusCode,
+        422,
+      );
+      const calendar = await call('GET', '/api/interviews/calendar.ics', candidateCookie);
+      assert.equal(calendar.statusCode, 200);
+      assert.match(calendar.headers['content-type'] as string, /text\/calendar/);
+      assert.match(calendar.body, /BEGIN:VCALENDAR/);
+
       // DSAR access: request, admin completes, export carries saved searches.
       const privacy = await call('POST', '/api/account/privacy-requests', candidateCookie, {
         type: 'access',
@@ -257,6 +309,7 @@ test(
       const exported = await call('GET', '/api/account/privacy-export', candidateCookie);
       assert.equal(exported.statusCode, 200);
       assert.equal(exported.json().savedSearches.length, 1);
+      assert.equal(exported.json().offers.length, 3);
       // Audit trail exists and is append-only in the real database.
       const audit = await database.pool.query(
         "SELECT action FROM audit_logs WHERE action IN ('moderation.decision', 'privacy.decide')",

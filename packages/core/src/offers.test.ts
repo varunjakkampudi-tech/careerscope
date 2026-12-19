@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { compareStoredOffers, offerCreateSchema, offerWithBreakdown } from './offers.js';
+import { buildInterviewCalendar, type InterviewRound } from './interviews.js';
+
+const stored = (label: string, currency: string, baseSalary: number) => ({
+  id: '00000000-0000-4000-8000-000000000001',
+  label,
+  currency,
+  components: { baseSalary, variablePay: 100_000 },
+  createdAt: new Date('2026-12-19T00:00:00Z'),
+  updatedAt: new Date('2026-12-19T00:00:00Z'),
+});
+
+test('offer input is bounded and total CTC must be above zero', () => {
+  assert.equal(
+    offerCreateSchema.safeParse({ label: 'A', components: { baseSalary: 0 } }).success,
+    false,
+  );
+  assert.equal(
+    offerCreateSchema.safeParse({ label: 'A', components: { baseSalary: -1 } }).success,
+    false,
+  );
+  assert.equal(
+    offerCreateSchema.safeParse({ label: 'A', currency: 'inr', components: { baseSalary: 1 } })
+      .success,
+    false,
+  );
+  const parsed = offerCreateSchema.parse({ label: ' A ', components: { baseSalary: 900_000 } });
+  assert.equal(parsed.currency, 'INR');
+  assert.equal(parsed.label, 'A');
+});
+
+test('breakdown is computed on read and comparison refuses cross-currency', () => {
+  const a = offerWithBreakdown(stored('A', 'INR', 900_000));
+  assert.equal(a.breakdown.totalCtc, 1_000_000);
+  assert.match(a.breakdown.assumptions.join(' '), /BEFORE income tax/);
+  const comparison = compareStoredOffers(
+    stored('A', 'INR', 900_000),
+    stored('B', 'INR', 1_100_000),
+  );
+  assert.equal(comparison.higherCtc, 'b');
+  assert.equal(comparison.ctcDelta, 200_000);
+  assert.throws(
+    () => compareStoredOffers(stored('A', 'INR', 1), stored('B', 'USD', 1)),
+    /different currencies/,
+  );
+});
+
+test('interview calendar export is deterministic and excludes contacts and notes', () => {
+  const round: InterviewRound = {
+    id: '00000000-0000-4000-8000-000000000002',
+    leadId: '00000000-0000-4000-8000-000000000003',
+    title: 'Technical round, panel',
+    startsAt: new Date('2026-12-20T10:00:00Z'),
+    timeZone: 'Asia/Kolkata',
+    format: 'video',
+    status: 'cancelled',
+    contacts: [{ name: 'Private Person', role: null, email: 'private@example.com' }],
+    checklist: [],
+    notes: 'private note',
+    reminderAt: null,
+    resumeUploadIds: [],
+    revision: 3,
+    createdAt: new Date('2026-12-19T00:00:00Z'),
+    updatedAt: new Date('2026-12-19T00:00:00Z'),
+  };
+  const ics = buildInterviewCalendar([round], new Date('2026-12-19T00:00:00Z'));
+  assert.match(ics, /BEGIN:VCALENDAR/);
+  assert.match(ics, /SUMMARY:Technical round\\, panel/);
+  assert.match(ics, /STATUS:CANCELLED/);
+  assert.match(ics, /SEQUENCE:3/);
+  assert.doesNotMatch(ics, /private@example\.com|private note|Private Person/);
+});

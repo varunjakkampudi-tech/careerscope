@@ -279,6 +279,7 @@ function previewResponse(path: string, method: string): unknown {
       };
     case '/resume-builder/documents':
     case '/saved-searches':
+    case '/offers':
       return { items: [] };
     case '/moderation/reports':
     case '/account/privacy-requests':

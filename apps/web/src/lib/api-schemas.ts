@@ -772,3 +772,42 @@ const savedSearchSchema = z.object({
 export type SavedSearch = z.infer<typeof savedSearchSchema>;
 export const parseSavedSearches = parser(z.object({ items: z.array(savedSearchSchema) }));
 export const parseSavedSearch = parser(savedSearchSchema);
+
+const offerSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  currency: z.string(),
+  components: z.record(z.string(), z.number()),
+  breakdown: z.object({
+    currency: z.string(),
+    totalCtc: z.number(),
+    fixedCtc: z.number(),
+    expectedVariablePay: z.number(),
+    grossAnnualCash: z.number(),
+    firstYearGrossCash: z.number(),
+    effectiveAnnualCtc: z.number(),
+    totalDeductions: z.number(),
+    estimatedAnnualInHand: z.number(),
+    estimatedMonthlyInHand: z.number(),
+    assumptions: z.array(z.string()),
+  }),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Offer = z.infer<typeof offerSchema>;
+export const parseOffers = parser(z.object({ items: z.array(offerSchema) }));
+export const parseOffer = parser(offerSchema);
+export const parseOfferComparison = parser(
+  z.object({
+    a: offerSchema,
+    b: offerSchema,
+    comparison: z.object({
+      ctcDelta: z.number(),
+      monthlyInHandDelta: z.number(),
+      ctcDeltaPercent: z.number().nullable(),
+      monthlyInHandDeltaPercent: z.number().nullable(),
+      higherCtc: z.enum(['a', 'b', 'equal']),
+      higherMonthlyInHand: z.enum(['a', 'b', 'equal']),
+    }),
+  }),
+);

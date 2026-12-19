@@ -27,6 +27,7 @@ import type { WritableProfile, MatchingProfile } from './profile.js';
 import type { z } from 'zod';
 import type { parsedResumeSchema } from './resume-parser.js';
 import type { ApplicationEvidence } from './leads.js';
+import type { OfferComponents } from '@careerscope/shared';
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
 
@@ -1493,5 +1494,32 @@ export const savedSearches = pgTable(
     check('saved_searches_schedule_valid', sql`${table.schedule} IN ('daily', 'weekly', 'off')`),
     uniqueIndex('saved_searches_owner_name_unique').on(table.ownerId, sql`lower(${table.name})`),
     index('saved_searches_owner_created_idx').on(table.ownerId, table.createdAt),
+  ],
+);
+
+/**
+ * Candidate-captured job offers (Stages 11.14 / 15.08). Components are the annual
+ * figures exactly as read off the offer letter; breakdowns are computed
+ * deterministically on read, never stored, so arithmetic fixes apply to old rows.
+ * Private to the owner; cascade with the account (DSAR erasure deletes explicitly).
+ */
+export const offers = pgTable(
+  'offers',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    currency: text('currency').notNull().default('INR'),
+    components: jsonb('components').$type<OfferComponents>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('offers_label_bounded', sql`length(btrim(${table.label})) BETWEEN 1 AND 120`),
+    check('offers_currency_code', sql`${table.currency} ~ '^[A-Z]{3}$'`),
+    check('offers_components_object', sql`jsonb_typeof(${table.components}) = 'object'`),
+    index('offers_owner_created_idx').on(table.ownerId, table.createdAt),
   ],
 );

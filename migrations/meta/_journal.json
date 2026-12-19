@@ -99,6 +99,13 @@
       "when": 1797686320339,
       "tag": "0013_moderated_subjects_saved_searches",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797695013838,
+      "tag": "0014_offers",
+      "breakpoints": true
     }
   ]
 }

@@ -363,6 +363,7 @@ claim, not an ATS event. Opening the application URL never mutates the status.
 | GET    | `/api/leads/:id/interviews`      | yes  | no   | `200 { items: InterviewRound[] }`                                                                                                                                                   |
 | POST   | `/api/leads/:id/interviews`      | yes  | yes  | `200 InterviewRound`                                                                                                                                                                |
 | PUT    | `/api/interviews/:id`            | yes  | yes  | `200 InterviewRound`; a stale `revision` is a 409                                                                                                                                   |
+| GET    | `/api/interviews/calendar.ics`   | yes  | no   | `200 text/calendar` download of own rounds (contacts/notes excluded); no invites sent, no calendar sync                                                                             |
 | GET    | `/api/notifications`             | yes  | no   | `200 { items: [{ id, kind, template, locale, payload, roundId, leadId, createdAt, readAt }], unreadCount }` (all kinds, newest 50)                                                  |
 | GET    | `/api/notifications/preferences` | yes  | no   | `200` full preferences: per-kind in-app/email switches, locale, time zone, quiet hours, digest, job-match threshold, marketing opt-in, plus legacy `interviewRemindersInAppEnabled` |
 | PUT    | `/api/notifications/preferences` | yes  | yes  | Partial update (at least one field, unknown fields rejected); `200` full preferences as above                                                                                       |
@@ -473,6 +474,11 @@ public job corpus or inferred market predictions.
 | POST   | `/api/saved-searches`                        | Name + query + schedule + alert switch (max 20)                                 |
 | PATCH  | `/api/saved-searches/:id`                    | Name/query/schedule/alert switch (own only)                                     |
 | DELETE | `/api/saved-searches/:id`                    | None (own only)                                                                 |
+| GET    | `/api/offers`                                | None (own offers with computed breakdowns)                                      |
+| POST   | `/api/offers`                                | Label + currency + annual components (max 20)                                   |
+| PATCH  | `/api/offers/:id`                            | Label/currency/components (own only)                                            |
+| DELETE | `/api/offers/:id`                            | None (own only)                                                                 |
+| GET    | `/api/offers/compare`                        | Two own offer ids; same currency only, cross-currency refused (422)             |
 | GET    | `/api/moderation/reports`                    | None (own reports)                                                              |
 | POST   | `/api/moderation/reports`                    | Subject type/id, reason, optional details                                       |
 | POST   | `/api/moderation/reports/:id/appeal`         | Appeal reason (reporter only, once)                                             |

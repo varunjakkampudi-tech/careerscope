@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Save, X } from 'lucide-react';
-import { apiParsed } from '../lib/api';
+import { PREVIEW_MODE, apiBlob, apiParsed } from '../lib/api';
 import {
   parseInterviewRound,
   parseInterviewRounds,
@@ -11,7 +11,7 @@ import {
   type InterviewRound as Round,
 } from '../lib/api-schemas';
 import { ownerKey, useOwner } from '../lib/session';
-import { interfaceLocaleTag, useInterfaceLocale } from '../lib/locale';
+import { interfaceLocaleTag, localizedText, useInterfaceLocale } from '../lib/locale';
 import { ErrorState, LoadingState } from './ui-states';
 import styles from './interview-organizer.module.css';
 
@@ -132,7 +132,8 @@ function displayDate(value: string, timeZone: string, localeTag: string): string
 }
 
 export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; csrf: string }) {
-  const localeTag = interfaceLocaleTag(useInterfaceLocale());
+  const locale = useInterfaceLocale();
+  const localeTag = interfaceLocaleTag(locale);
   const owner = useOwner();
   const cache = useQueryClient();
   const [editing, setEditing] = useState<{ id: string; revision: number } | 'new' | null>(null);
@@ -228,6 +229,23 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
           <h2>Interview rounds</h2>
           <p>Plan interview details and preparation for this application.</p>
         </div>
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          disabled={PREVIEW_MODE}
+          onClick={() => {
+            void apiBlob('/interviews/calendar.ics').then((blob) => {
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'careerscope-interviews.ics';
+              link.click();
+              URL.revokeObjectURL(url);
+            });
+          }}
+        >
+          {localizedText(locale, 'interviewCalendarDownload')}
+        </button>
         {!editing && (
           <button
             type="button"
