@@ -56,7 +56,7 @@ candidate mailbox integration, and it is disabled. A real per-user Gmail
 connection needs the `gmail.readonly` restricted scope, which requires:
 
 - Google OAuth app verification (privacy policy URL, homepage, scope
-  justification, demo video) — itself gated on counsel-approved legal text
+  justification, demo video) — itself gated on owner self-approved legal text
   and public HTTPS URLs (B-03/B-05).
 - An annual **CASA** (Cloud Application Security Assessment) by a
   Google-approved assessor — paid, external, recurring.

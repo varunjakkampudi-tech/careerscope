@@ -3447,7 +3447,7 @@ export async function createApp(
   // Stage 13/14: recruiter portal and verified referrals, feature-flagged OFF by default.
   // While a flag is off every route below refuses with 403 before touching the database,
   // so no recruiter/referral surface exists in production until the operator enables it
-  // after counsel-approved legal text (B-03) and a consent model are in place. Candidate
+  // after owner self-approved legal text is published (B-03) and a consent model are in place. Candidate
   // consent is written only by the candidate; photos are never exposed to recruiters.
   const requireRecruiterPortal = () => {
     if (options.recruiterPortalEnabled !== true)

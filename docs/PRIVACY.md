@@ -1,7 +1,7 @@
 # CareerScope privacy and data boundary
 
 CareerScope is a private, candidate-owned job-search workspace; public
-registration is disabled until counsel-approved legal text exists at public
+registration is disabled until owner self-approved legal text exists at public
 HTTPS URLs (B-03), so the only accounts are operator-created ones. Profile
 fields, profile pictures, resume files, saved jobs, application notes,
 interview contacts, support-case records and sessions are private runtime

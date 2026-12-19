@@ -16,8 +16,8 @@ checklist: place each value, restart, then run the verification column.
 | `RESEND_API_KEY`          | Sends email sign-in codes and account notices        | API only, via `RESEND_API_KEY_FILE`  | Sign-in code arrives in inbox, not spam         |
 | `RESEND_FROM_EMAIL`       | Verified sender identity for those emails            | API                                  | Sender domain shows Verified in Resend          |
 | `APP_ORIGIN`              | Public HTTPS origin, e.g. `https://careerscope.tech` | API, web, cookies, email links       | Sign-in link and cookie work on the real domain |
-| `LEGAL_TERMS_URL`         | Public HTTPS Terms page (counsel-approved)           | Registration gate, acceptance ledger | Page loads publicly; version matches below      |
-| `LEGAL_PRIVACY_URL`       | Public HTTPS privacy page (counsel-approved)         | Registration gate, acceptance ledger | Page loads publicly; version matches below      |
+| `LEGAL_TERMS_URL`         | Public HTTPS Terms page (owner self-approved)        | Registration gate, acceptance ledger | Page loads publicly; version matches below      |
+| `LEGAL_PRIVACY_URL`       | Public HTTPS privacy page (owner self-approved)      | Registration gate, acceptance ledger | Page loads publicly; version matches below      |
 | `LEGAL_TERMS_VERSION`     | Version string recorded when a user accepts          | `account_acceptances` ledger         | New acceptance row records this version         |
 | `LEGAL_PRIVACY_VERSION`   | Version string recorded when a user accepts          | `account_acceptances` ledger         | New acceptance row records this version         |
 | `LEGAL_MARKETING_VERSION` | Version for optional marketing consent               | `account_acceptances` ledger         | Consent toggle records this version             |

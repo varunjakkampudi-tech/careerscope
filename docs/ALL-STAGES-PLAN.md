@@ -15,7 +15,7 @@ and counts in [PRODUCTION-CHECKLIST](PRODUCTION-CHECKLIST.md).
 - **100%** means ready for deployment: every item verified, wording
   production-ready, cleanup done, deployment artifacts proven. It does not
   mean "code exists" and it is not claimed while external gates remain open.
-- External gates (counsel approval, native review, provider permitted use,
+- External gates (owner legal self-approval, native review, provider permitted use,
   Google CASA, hosting spend) are facts, not decisions. Delegated decisions
   cannot waive them; each has a ready-to-execute pack so only the external
   act remains. See [BLOCKERS](BLOCKERS.md).
@@ -32,9 +32,11 @@ and counts in [PRODUCTION-CHECKLIST](PRODUCTION-CHECKLIST.md).
 1. **Operator form**: sole proprietor operating CareerScope; public contact
    `admin@careerscope.tech`. Legal drafts in `docs/legal/` are updated to
    this form and remain **NOT APPROVED, NOT EFFECTIVE, NOT FOR
-   PUBLICATION**. Registration stays disabled until counsel-approved text
-   and public HTTPS URLs exist (B-03). Exact legal name/address for the
-   operative text is supplied to counsel, not invented here.
+   PUBLICATION**. Registration stays disabled until the owner self-approves
+   the final text, placeholders are filled, and public HTTPS URLs exist
+   (B-03; licensed counsel is an optional check, not a gate). Exact legal
+   name/address for the operative text is supplied by the owner, not
+   invented here.
 2. **Workday (5.06) de-scoped**: no authorised Workday access exists and
    none will be sought for launch. Item stays not-started with the decision
    recorded; it is not counted verified. Final 100% requires either an

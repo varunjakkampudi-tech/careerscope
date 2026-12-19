@@ -71,8 +71,9 @@ Each row names the repository behavior, evidence, and remaining gap. Status valu
   delivery provider is added in stage 02. The roadmap stage 02 says no second fallback. The provider-
   neutral fallback interface stays in place, and a real fallback remains a launch gate for later.
 - **Registration (B-03, owner item 2.05; legacy row 2.09):** the registration implementation is
-  present, but `REGISTRATION_ENABLED` remains `false`. Owner approval to enable registration does
-  not replace counsel approval of the effective legal text and public HTTPS URLs (see
+  present, but `REGISTRATION_ENABLED` remains `false`. Enabling registration still
+  needs the owner's self-approval of the effective legal text, placeholders filled,
+  and public HTTPS URLs (licensed counsel optional, not a gate; see
   [AUTHENTICATION](AUTHENTICATION.md)). Owner checklist item 2.05 remains gated until that evidence
   is documented. Deployment is outside the current roadmap scope.
 

@@ -3,8 +3,8 @@
 How a CareerScope version is cut, evidenced, and rolled back. This document is
 process only: it does not authorize a release, a tag, a GitHub Release, a
 `main` sync, provisioning, or a deployment. Each of those needs its own owner
-approval. Registration stays disabled until counsel-approved legal text and
-public URLs exist, no discovery provider is activated by a release, and there
+approval. Registration stays disabled until owner self-approved legal text is
+published at public URLs, no discovery provider is activated by a release, and there
 is currently no running server — deployment artifacts are kept one-step ready
 only. See [RELEASE-READINESS](RELEASE-READINESS.md) for the sign-off gates and
 [BLOCKERS](../BLOCKERS.md) for the current blockers.

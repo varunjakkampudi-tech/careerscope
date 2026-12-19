@@ -190,4 +190,8 @@ test('logs, rate limits and retention claims match the implementation', () => {
   assert.ok(notice.includes('rotate\nby size') || notice.includes('rotate by size'));
   assert.equal(notice.includes('encrypted backups within 90 days,'), false);
   assert.equal(notice.includes('security logs within 180 days'), false);
+  // 2026-12-19 reconciliation: no invented deletion schedule; the only
+  // 30-day rights figure is the implemented request due date.
+  assert.ok(notice.includes('no promised 30/90/180-day deletion schedule'));
+  assert.ok(notice.includes('30-day due date'));
 });

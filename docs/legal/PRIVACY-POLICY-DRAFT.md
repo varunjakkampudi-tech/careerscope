@@ -15,7 +15,7 @@ CareerScope is operated by [PROPRIETOR LEGAL NAME], a sole proprietor based
 in India, acting as Data Fiduciary under the Digital Personal Data
 Protection Act, 2023 ("DPDP Act"). Contact and grievance contact:
 admin@careerscope.tech; postal address: [POSTAL ADDRESS]. This notice is
-available in English. [COUNSEL/OWNER DECISION REQUIRED BEFORE PUBLICATION:
+available in English. [OWNER DECISION REQUIRED BEFORE PUBLICATION:
 whether Telugu and Hindi versions of this notice are published with the
 operative version. The interface consent labels are translated, but this
 notice itself currently exists in English only, and the operative version
@@ -102,10 +102,13 @@ profile-photo bytes or resume file contents); rectification applies the
 corrected profile fields; erasure first removes stored resume objects, then
 deletes the account and its workspace rows. The completed request and the
 audit entry proving it was honoured are retained with the link to your
-account removed. [BEFORE PUBLICATION: confirm the response timeline that
-will actually be met; do not publish a deletion timeline the service cannot
-meet, and do not promise backup or third-party deletion until those copies
-and their rotation are verified.]
+account removed. Requests carry a 30-day due date in the service and are
+flagged overdue after it. Erasure deletes the live account and workspace
+data as described; it does not promise deletion from backups or
+third-party processors, whose copies (if any) follow their own verified
+rotation — see §5. There is no promised 30/90/180-day deletion schedule:
+earlier drafts stated one, it was never implemented, and it has been
+removed.
 
 ## 4. Children
 
@@ -139,17 +142,15 @@ for the routine expiries the service actually enforces:
 - Job records from permitted sources are retained only as their
   permission allows.
 
-[BEFORE PUBLICATION — OWNER/COUNSEL DECISIONS REQUIRED, currently not
-implemented or not verified: (1) the account-erasure process and timeline
-(see §3); (2) backup existence and retention — the current host has no
-application backup and the backup design for the production server is
-pending, so no backup-deletion period may be promised until backups exist
-and their rotation is verified; (3) log retention — container logs rotate
-by size (10 MB × 5 files per service in the production compose file), not
-by a fixed number of days, so any day-based log-retention statement must
-be measured against the real deployment first. Earlier drafts promised
-30/90/180-day deletion periods; those numbers were not implemented and
-have been removed rather than repeated.]
+[BEFORE PUBLICATION — verify against the deployed service: (1) backup
+existence and retention — no production server exists yet and there is no
+application backup, so no backup-deletion period may be promised until backups
+exist and their rotation is verified; (2) log retention — container logs
+rotate by size (10 MB × 5 files per service in the production compose
+file), not by a fixed number of days, so any day-based log-retention
+statement must be measured against the real deployment first. The
+account-erasure/export process itself is implemented (see §3); what
+remains unverified is only backup/log/processor copy rotation.]
 
 ## 6. Security and breaches
 

@@ -7,12 +7,19 @@ review) to the highest practical standard.
 **Honesty boundary**: Muse is not licensed counsel and not a human native
 speaker or screen-reader user. This record evidences a completed internal
 review only. It does **not** promote items whose gate is formal external
-sign-off (2.05 counsel/owner-approved published text; 2.06/2.10/2.12/4.11
+sign-off (2.05 owner-approved published text; 2.06/2.10/2.12/4.11
 human native sign-off; 4.06 human AT session). ChatGPT cross-check was not
 available to this subagent (no browser access); closest available route was
-Muse-only review, recorded here. Formal external sign-off is required only
-before public registration / claiming those items verified — internal work
-is not blocked by it.
+Muse-only review, recorded here.
+
+**Approval gate (clarified 2026-12-19, supersedes earlier counsel-gate
+wording):** licensed-counsel approval is not legally required to publish
+these drafts as sole proprietor and is **not** a blocker. The gate is the
+owner's informed self-approval of the final text + placeholders filled +
+publication at public HTTPS URLs; registration stays disabled until then.
+A licensed-counsel check remains an optional, recommended improvement
+before public registration at scale or taking payments. No document may
+claim counsel approval that has not happened.
 
 ## Legal review (Terms + Privacy, sole proprietor, India)
 
@@ -27,19 +34,34 @@ Outcome: both drafts rewritten publish-ready in `docs/legal/` — operative
 clauses now drafted (eligibility 18+, content licence limited to operating
 the service, acceptable use, free-service/fees, liability cap with
 non-waivable-rights carve-out, indemnity, grievance 48h/30d, India law,
-DPDP rights/retention 30/90/180-day deletion commitment, breach notice,
+DPDP rights/retention as actually implemented (see correction below),
+breach notice,
 cookies, cross-border). Remaining placeholders only the owner can fill:
 proprietor legal name, postal address, grievance name/role, jurisdiction
 city, version/effective date. Contact: admin@careerscope.tech.
 
-Risks flagged for owner approval: (1) deletion/export timelines are
-operator commitments — self-service account deletion/full export (18.15)
-is not built yet, so honour them manually via email until built, and build
-before public registration; (2) processor list must be published with the
-operative version; (3) liability cap at fees paid (₹0 free) must be
-owner-approved; (4) DPDP rules/commencement must be re-checked at
-publication. Approval pack for owner self-approval is delivered via the
-goal files; drafts stay NOT APPROVED until then.
+Risks flagged for owner approval: (1) processor list must be published
+with the operative version; (2) liability cap at fees paid (₹0 free) must
+be owner-approved; (3) DPDP rules/commencement must be re-checked at
+publication; (4) backup/log/processor copy rotation is unverified (no
+production server yet), so no backup-deletion period is promised.
+Approval pack for owner self-approval is delivered via the goal files;
+drafts stay NOT APPROVED until then.
+
+**Correction (2026-12-19 reconciliation):** an earlier version of this
+record and of the approval pack stated a 30/90/180-day deletion
+commitment (primary/backups/security logs) and said deletion/export was
+not built and must be honoured manually. Both were wrong against the
+implemented service and have been removed everywhere. Actual implemented
+behaviour (Batch 9): no instant self-service deletion; the user opens an
+access/rectification/erasure request in Settings (30-day due date,
+overdue flag) and an administrator completes it — access unlocks a JSON
+export (never passwords, TOTP secrets, token digests, photo bytes or
+resume contents), rectification applies bounded profile fields, erasure
+removes stored resume objects first, then deletes account/workspace rows,
+retaining the completed request and audit entry with the account link
+removed. The only 30-day figures that stand are the rights-request due
+date and the grievance-resolution aim; there is no 90/180-day promise.
 
 ## Telugu/Hindi review (full catalogue, 306 keys × te/hi)
 

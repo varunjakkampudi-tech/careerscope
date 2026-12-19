@@ -79,7 +79,7 @@ separate from the percentage.
   acceptance decisions to Muse; with exact-head CI #1126 green on
   `803b476`, items 2.11, 3.14, 3.15, 4.03, 4.04, 4.08 and 4.12 were
   accepted and promoted. Remaining Stage 1–4 gates are external only:
-  counsel (2.05/B-03), native te/hi review (2.06/2.10/2.12/4.11), native
+  owner legal self-approval (2.05/B-03; licensed counsel optional, not a gate), native te/hi review (2.06/2.10/2.12/4.11), native
   assistive-technology check (4.06), and deploy-time backfill/host-volume
   proof (4.02).
 - All 22 stages audited item-by-item on 2026-12-17; every item now carries
@@ -156,8 +156,10 @@ gates were not weakened.
 
 ## Rules that never bend
 
-- Registration stays disabled until counsel-approved legal text and public
-  HTTPS URLs exist (B-03).
+- Registration stays disabled until the owner self-approves the final legal
+  text, placeholders are filled, and it is published at public HTTPS URLs
+  (B-03). Licensed-counsel approval is optional, not a gate, and is never
+  claimed unless it actually happens.
 - Recruiter access stays restricted until implemented and approved; profile
   photos are owner-only.
 - No automatic job applications. The candidate confirms every transition.

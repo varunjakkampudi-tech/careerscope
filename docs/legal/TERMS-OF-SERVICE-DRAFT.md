@@ -92,10 +92,14 @@ misconduct.
 
 ## 9. Termination, export and deletion
 
-You may stop using CareerScope at any time and request account deletion
-from within the service or via admin@careerscope.tech. Before deletion you
-may export your data where the service provides export. Deletion and
-retention timelines are stated in the Privacy Notice. Sections 4, 5, 8, 10
+You may stop using CareerScope at any time. There is no instant
+self-service account-deletion button: you open an erasure request in
+Settings (or by email to admin@careerscope.tech) and, after identity
+verification, an administrator completes it. Before deletion you may open
+an access request and, once it is completed, download a JSON export of
+your stored data (excluding passwords, authenticator secrets, token
+digests, profile-photo bytes and resume file contents). The process and
+retention rules are stated in the Privacy Notice. Sections 4, 5, 8, 10
 and 11 survive termination.
 
 ## 10. Grievances and consumer rights

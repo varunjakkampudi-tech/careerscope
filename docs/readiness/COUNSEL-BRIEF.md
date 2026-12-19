@@ -4,7 +4,12 @@ Status: READY TO SEND TO COUNSEL. Registration stays disabled until every
 approval-checklist item below is complete. Prepared 2026-12-18. This brief is
 not legal advice and does not approve anything.
 
-## Product facts counsel needs
+## Product facts a reviewer needs
+
+> Gate clarification (2026-12-19): this brief supports the owner's informed
+> self-approval, which is the B-03 gate. Licensed-counsel review is
+> optional/recommended before public registration at scale or payments —
+> not a blocker, and never claimed unless it actually happens.
 
 - Candidate-controlled job discovery and application tracking. Private
   single-owner workspace per account. No automatic job applications; nothing
@@ -23,11 +28,11 @@ not legal advice and does not approve anything.
   EFFECTIVE, NOT FOR PUBLICATION). Supporting: `docs/PRIVACY.md`,
   `docs/AUTHENTICATION.md`, `docs/BLOCKERS.md`.
 
-## Inputs only owner/counsel can supply
+## Inputs only the owner can supply
 
 1. Legal entity: sole proprietor operating CareerScope (decided
    2026-12-18), public contact admin@careerscope.tech. Still needed from
-   owner/counsel: proprietor's exact legal name and postal address for the
+   the owner: proprietor's exact legal name and postal address for the
    operative text, privacy/grievance officer designation, jurisdiction,
    governing law, dispute forum.
 2. Operative Terms: eligibility/age, account suspension/termination, support
@@ -40,7 +45,7 @@ not legal advice and does not approve anything.
    processor/subprocessor list (hosting, Resend, any AI provider if enabled),
    cookie inventory, breach/incident notice procedure.
 4. Marketing opt-in language + version, if offered (optional, withdrawable).
-5. Languages of operative text (en; te/hi if counsel requires — native review
+5. Languages of operative text (en; te/hi if the owner decides — native review
    pack covers UI copy separately).
 
 ## Approval checklist (all required before enabling)
@@ -54,7 +59,7 @@ not legal advice and does not approve anything.
 - [ ] Owner release decision recorded; only then `REGISTRATION_ENABLED=true`
 - [ ] Smoke test: register new account, acceptance recorded with versions;
       incomplete-config 404 behaviour re-verified
-- [ ] Traceability 2.05 promoted with counsel evidence; counts updated
+- [ ] Traceability 2.05 promoted with owner self-approval + publication evidence; counts updated
 
 ## Public URL plan
 

@@ -6,8 +6,9 @@ import { configuration, type Database } from '@careerscope/core';
 import { createApp } from './app.js';
 
 /**
- * Registration must stay disabled everywhere until counsel-approved legal
- * text exists at public HTTPS URLs (B-03). unauthorized-access.test.ts pins
+ * Registration must stay disabled everywhere until the owner self-approves
+ * the final legal text and it is published at public HTTPS URLs (B-03;
+ * licensed counsel is optional, not a gate). unauthorized-access.test.ts pins
  * the four-part gate (flag, legal policy, email OTP, no test access); this
  * file pins the surfaces around it: direct/guessed URLs, invite/OAuth/
  * waitlist-shaped paths, intent smuggling, the password/test login route,
