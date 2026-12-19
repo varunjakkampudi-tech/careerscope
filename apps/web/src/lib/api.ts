@@ -268,6 +268,7 @@ function previewResponse(path: string, method: string): unknown {
     case '/admin/me':
       return { role: 'candidate', permissions: ['moderation:report', 'privacy:request'] };
     case '/resume-builder/documents':
+    case '/saved-searches':
       return { items: [] };
     case '/moderation/reports':
     case '/account/privacy-requests':

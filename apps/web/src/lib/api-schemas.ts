@@ -746,3 +746,17 @@ export const parseSavedBuilderDocuments = parser(
 export const parseSavedBuilderDocument = parser(
   savedBuilderDocumentSchema.extend({ document: z.unknown() }),
 );
+
+const savedSearchSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  query: z.string(),
+  schedule: z.enum(['daily', 'weekly', 'off']),
+  alertEnabled: z.boolean(),
+  lastAlertedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type SavedSearch = z.infer<typeof savedSearchSchema>;
+export const parseSavedSearches = parser(z.object({ items: z.array(savedSearchSchema) }));
+export const parseSavedSearch = parser(savedSearchSchema);

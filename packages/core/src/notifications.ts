@@ -12,6 +12,7 @@
  */
 
 import { rollback } from './rollback.js';
+import { savedSearchAlertDue, savedSearchMatches } from './saved-searches.js';
 import type { PoolClient } from 'pg';
 import type { Database } from './database.js';
 import {
@@ -527,6 +528,10 @@ export async function generateJobMatchAlerts(database: Database): Promise<number
            SELECT 1 FROM saved_leads lead
            WHERE lead.owner_id = job.owner_id AND lead.fingerprint = job.fingerprint
          )
+         AND NOT EXISTS (
+           SELECT 1 FROM moderated_subjects hidden
+           WHERE hidden.subject_type = 'job' AND hidden.subject_id = job.fingerprint
+         )
      ) ranked
      WHERE owner_rank <= 20
      ORDER BY "ownerId", "scorePercent" DESC
@@ -674,11 +679,112 @@ export async function releaseDueDigests(database: Database): Promise<number> {
   return released;
 }
 
+/**
+ * Saved-search alerts (12.03): for each enabled saved search whose schedule
+ * is due, match the owner's own recent search results (last 8 days, so a
+ * weekly search still sees its window) against every query term, excluding
+ * saved leads and moderation-hidden postings, and enqueue one job-match
+ * alert per posting per saved search, ever (dedupe by saved search +
+ * fingerprint). At most 20 alerts per saved search per pass. The search's
+ * last-alerted clock advances on every due pass, alert or not, so the
+ * schedule is honoured even when nothing matches. A saved search never runs
+ * a provider search itself; it only alerts on results already collected.
+ */
+export async function generateSavedSearchAlerts(
+  database: Database,
+  now: Date = new Date(),
+): Promise<number> {
+  const searches = await database.pool.query<{
+    id: string;
+    ownerId: string;
+    query: string;
+    schedule: string;
+    alertEnabled: boolean;
+    createdAt: Date;
+    lastAlertedAt: Date | null;
+  }>(
+    `SELECT id, owner_id AS "ownerId", query, schedule,
+            alert_enabled AS "alertEnabled", created_at AS "createdAt",
+            last_alerted_at AS "lastAlertedAt"
+     FROM saved_searches
+     WHERE alert_enabled AND schedule <> 'off'
+     ORDER BY created_at ASC, id ASC LIMIT 200`,
+  );
+  let created = 0;
+  for (const search of searches.rows) {
+    if (!savedSearchAlertDue(search, now)) continue;
+    const candidates = await database.pool.query<{
+      jobId: string;
+      runId: string;
+      fingerprint: string;
+      title: string;
+      company: string;
+      location: string;
+      description: string;
+    }>(
+      `SELECT job.id::text AS "jobId", job.run_id::text AS "runId", job.fingerprint,
+              COALESCE(job.data->>'title', '') AS title,
+              COALESCE(job.data->>'company', '') AS company,
+              COALESCE(job.data->>'location', '') AS location,
+              COALESCE(job.data->>'description', '') AS description
+       FROM search_jobs job
+       JOIN search_runs run ON run.owner_id = job.owner_id AND run.id = job.run_id
+       WHERE job.owner_id = $1
+         AND run.status IN ('completed', 'partial')
+         AND run.created_at > now() - interval '8 days'
+         AND length(job.fingerprint) <= 180
+         AND NOT EXISTS (
+           SELECT 1 FROM saved_leads lead
+           WHERE lead.owner_id = job.owner_id AND lead.fingerprint = job.fingerprint
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM moderated_subjects hidden
+           WHERE hidden.subject_type = 'job' AND hidden.subject_id = job.fingerprint
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM notification_events event
+           WHERE event.owner_id = job.owner_id
+             AND event.dedupe_key = 'saved_search:' || $2 || ':' || job.fingerprint
+         )
+       ORDER BY run.created_at DESC, job.id ASC LIMIT 200`,
+      [search.ownerId, search.id],
+    );
+    let alerted = 0;
+    for (const candidate of candidates.rows) {
+      if (alerted >= 20) break;
+      const text = `${candidate.title} ${candidate.company} ${candidate.location} ${candidate.description}`;
+      if (!savedSearchMatches(search.query, text)) continue;
+      const result = await enqueueNotification(database, {
+        ownerId: search.ownerId,
+        kind: 'job_match',
+        template: 'job_match_alert',
+        payload: {
+          jobId: candidate.jobId,
+          runId: candidate.runId,
+          fingerprint: candidate.fingerprint,
+          savedSearchId: search.id,
+        },
+        dedupeKey: `saved_search:${search.id}:${candidate.fingerprint}`,
+      });
+      if (result?.created) {
+        created += 1;
+        alerted += 1;
+      }
+    }
+    await database.pool.query(
+      'UPDATE saved_searches SET last_alerted_at = $2, updated_at = now() WHERE id = $1',
+      [search.id, now],
+    );
+  }
+  return created;
+}
+
 /** Counts from one scheduled generation pass. */
 export type NotificationGenerationResult = {
   interviewReminders: number;
   jobMatchAlerts: number;
   applicationReminders: number;
+  savedSearchAlerts: number;
   digestsReleased: number;
 };
 
@@ -695,6 +801,7 @@ export async function processNotificationGeneration(
     interviewReminders: 0,
     jobMatchAlerts: 0,
     applicationReminders: 0,
+    savedSearchAlerts: 0,
     digestsReleased: 0,
   };
   let failure: unknown;
@@ -716,6 +823,10 @@ export async function processNotificationGeneration(
   await attempt(
     () => generateApplicationReminders(database),
     (count) => (result.applicationReminders = count),
+  );
+  await attempt(
+    () => generateSavedSearchAlerts(database),
+    (count) => (result.savedSearchAlerts = count),
   );
   await attempt(
     () => releaseDueDigests(database),

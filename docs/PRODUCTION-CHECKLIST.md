@@ -11,9 +11,19 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-19 (develop, Batch 9 admin/DSAR/resume/insights; Batch 8 audited on CI #1169)
+## Status at 2026-12-19 (develop, Batch 10 hide/restore + saved searches + side-by-side; Batch 9 promoted on CI #1173)
 
-- Verified: **99/328 (30.2%)** · Partial: 191 · Gated: 12 · Not started: 26
+- Verified: **103/328 (31.4%)** · Partial: 187 · Gated: 12 · Not started: 26
+- Batch 10: moderation hide/restore effect (migration 0013
+  `moderated_subjects`; actioned hides the subject from market/search/alert
+  reads, dismissal restores), saved searches with daily/weekly alerts on
+  the notification spine (CRUD API + Jobs UI), resume before/after
+  side-by-side preview with complete diff coverage, and a real-Postgres
+  integration suite for admin/moderation/DSAR/saved-search/resume routes.
+  Batch 9 promoted on CI #1173 green (fa00cb2): **10.02, 15.12, 16.02,
+  16.03**. Not promoted honestly: 15.11 (learning-path content), 16.09
+  (general complaints intake), 16.10 (backup/third-party deletion at
+  deployment). Deployment-readiness estimate ~56% → ~58%.
 - Batch 9: admin dashboard UI (/admin: moderation, privacy, audit, role
   assignment), DSAR execution (access export download, bounded rectification
   patch, confirmed erasure with storage-first transactional deletion, owner

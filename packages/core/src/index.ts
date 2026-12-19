@@ -40,3 +40,4 @@ export * from './ai-bullet-rewrite.js';
 export * from './resume-builder.js';
 export * from './recruiter.js';
 export * from './referrals.js';
+export * from './saved-searches.js';

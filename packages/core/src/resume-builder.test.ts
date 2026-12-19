@@ -208,6 +208,20 @@ test('diff reports changes, additions and removals', () => {
   assert.ok(diff.some((entry) => entry.kind === 'removed'));
   const grown = diffResumeDocuments(changed, document);
   assert.ok(grown.some((entry) => entry.kind === 'added'));
+  // Identity, contact, links and education are covered too (10.09).
+  const identity: ResumeDocument = {
+    ...document,
+    headline: 'Staff Engineer',
+    email: 'other@example.test',
+    links: [{ label: 'Site', url: 'https://example.test/other' }],
+    education: [],
+  };
+  const identityDiff = diffResumeDocuments(document, identity);
+  for (const field of ['headline', 'email', 'links', 'education'])
+    assert.ok(
+      identityDiff.some((entry) => entry.field === field),
+      `diff covers ${field}`,
+    );
 });
 
 test('cover letter quotes only document facts and omits absent ones', () => {

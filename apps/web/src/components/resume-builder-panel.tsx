@@ -457,12 +457,36 @@ export default function ResumeBuilderPanel() {
         </div>
         <div className={styles.previewColumn}>
           <h3>{t('builderPreview')}</h3>
-          {ready && !PREVIEW_MODE && previewHtml ? (
+          {ready && !PREVIEW_MODE && previewHtml && activeVariant ? (
+            <div>
+              <h3>{t('builderCompare')}</h3>
+              <div className={styles.compare}>
+                <figure>
+                  <figcaption>{t('builderBefore')}</figcaption>
+                  <iframe
+                    className={styles.preview}
+                    title={t('builderBefore')}
+                    sandbox=""
+                    srcDoc={previewHtml}
+                  />
+                </figure>
+                <figure>
+                  <figcaption>{t('builderAfter')}</figcaption>
+                  <iframe
+                    className={styles.preview}
+                    title={t('builderAfter')}
+                    sandbox=""
+                    srcDoc={activeVariant.html}
+                  />
+                </figure>
+              </div>
+            </div>
+          ) : ready && !PREVIEW_MODE && previewHtml ? (
             <iframe
               className={styles.preview}
               title={t('builderPreview')}
               sandbox=""
-              srcDoc={activeVariant?.html ?? previewHtml}
+              srcDoc={previewHtml}
             />
           ) : (
             <p className={styles.previewEmpty}>{t('builderPreviewEmpty')}</p>

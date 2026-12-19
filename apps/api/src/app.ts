@@ -61,6 +61,7 @@ import {
   privacyRequestDueAt,
   privacyRequestStatuses,
   privacyRequestTypes,
+  savedSearchSchedules,
   type AccountRole,
   type AuditEntry,
   type ModerationStatus,
@@ -306,6 +307,24 @@ const privacyRequestCreateSchema = z
 const privacyListQuerySchema = z
   .object({ status: z.enum(privacyRequestStatuses).optional(), limit: listLimitSchema })
   .strict();
+/** Saved-search bodies (Stage 12). Schedule enum comes from core. */
+const savedSearchCreateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    query: z.string().trim().min(1).max(200),
+    schedule: z.enum(savedSearchSchedules).default('daily'),
+    alertEnabled: z.boolean().default(true),
+  })
+  .strict();
+const savedSearchPatchSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80).optional(),
+    query: z.string().trim().min(1).max(200).optional(),
+    schedule: z.enum(savedSearchSchedules).optional(),
+    alertEnabled: z.boolean().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0);
 /** Administrator DSAR decision. Erasure needs an explicit confirmation flag; rectification
  * carries only the bounded candidate fields an administrator may correct. */
 const privacyDecisionSchema = z
@@ -2621,6 +2640,10 @@ export async function createApp(
       throw new HttpError(409, 'Search is not complete');
     const jobs = await database.pool.query(
       `SELECT data FROM search_jobs WHERE owner_id = $1 AND run_id = $2
+         AND NOT EXISTS (
+           SELECT 1 FROM moderated_subjects hidden
+           WHERE hidden.subject_type = 'job' AND hidden.subject_id = search_jobs.fingerprint
+         )
        ORDER BY (data->'match'->>'score')::double precision DESC NULLS LAST, id LIMIT 100`,
       [request.ownerId, id],
     );
@@ -2778,6 +2801,10 @@ export async function createApp(
        LEFT JOIN job_feedback f ON f.owner_id = j.owner_id AND f.job_id = j.id
        LEFT JOIN job_sightings s ON s.owner_id = j.owner_id AND s.fingerprint = j.fingerprint
        WHERE j.owner_id = $1 AND j.run_id = $2
+         AND NOT EXISTS (
+           SELECT 1 FROM moderated_subjects hidden
+           WHERE hidden.subject_type = 'job' AND hidden.subject_id = j.fingerprint
+         )
        ORDER BY (j.data->'match'->>'score')::double precision DESC NULLS LAST, j.id LIMIT 100`,
       [request.ownerId, id],
     );
@@ -2817,6 +2844,80 @@ export async function createApp(
       events: events.rows,
     };
   });
+  // Stage 12 saved searches: the candidate's own named queries with a
+  // daily/weekly alert schedule. Alerts are generated on the notification
+  // spine from the candidate's own collected results; a saved search never
+  // runs a provider search or applies to anything by itself.
+  const savedSearchColumns = `id, name, query, schedule,
+    alert_enabled AS "alertEnabled", last_alerted_at AS "lastAlertedAt",
+    created_at AS "createdAt", updated_at AS "updatedAt"`;
+  app.get('/api/saved-searches', async (request) => {
+    await readBudget(request, 'saved-searches-read', 120);
+    const result = await database.pool.query(
+      `SELECT ${savedSearchColumns} FROM saved_searches
+       WHERE owner_id = $1 ORDER BY created_at ASC, id ASC LIMIT 50`,
+      [request.ownerId],
+    );
+    return { items: result.rows };
+  });
+  app.post('/api/saved-searches', async (request, reply) => {
+    if (!(await consumeRateLimit(request, `saved-search-create:${request.ownerId!}`, 20, 3600)))
+      throw new HttpError(429, 'Too many saved searches. Try again later.');
+    const input = savedSearchCreateSchema.parse(request.body);
+    // Cap and insert in one statement so concurrent creates cannot pass 20.
+    const created = await database.pool.query(
+      `INSERT INTO saved_searches (id, owner_id, name, query, schedule, alert_enabled)
+       SELECT $1, $2, $3, $4, $5, $6
+       WHERE (SELECT count(*) FROM saved_searches WHERE owner_id = $2) < 20
+       ON CONFLICT (owner_id, lower(name)) DO NOTHING
+       RETURNING ${savedSearchColumns}`,
+      [randomUUID(), request.ownerId, input.name, input.query, input.schedule, input.alertEnabled],
+    );
+    if (!created.rows[0])
+      throw new HttpError(409, 'Saved search limit reached or that name is already used');
+    return reply.code(201).send(created.rows[0]);
+  });
+  app.patch('/api/saved-searches/:id', async (request) => {
+    if (!(await consumeRateLimit(request, `saved-search-update:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many updates. Try again later.');
+    const { id } = identifier.parse(request.params);
+    const input = savedSearchPatchSchema.parse(request.body);
+    const updated = await database.pool.query(
+      `UPDATE saved_searches
+       SET name = COALESCE($3, name), query = COALESCE($4, query),
+           schedule = COALESCE($5, schedule),
+           alert_enabled = COALESCE($6, alert_enabled), updated_at = now()
+       WHERE owner_id = $1 AND id = $2
+         AND NOT EXISTS (
+           SELECT 1 FROM saved_searches other
+           WHERE other.owner_id = $1 AND other.id <> $2
+             AND lower(other.name) = lower(COALESCE($3, saved_searches.name))
+         )
+       RETURNING ${savedSearchColumns}`,
+      [
+        request.ownerId,
+        id,
+        input.name ?? null,
+        input.query ?? null,
+        input.schedule ?? null,
+        input.alertEnabled ?? null,
+      ],
+    );
+    if (!updated.rows[0]) throw new HttpError(404, 'Saved search not found');
+    return updated.rows[0];
+  });
+  app.delete('/api/saved-searches/:id', async (request, reply) => {
+    if (!(await consumeRateLimit(request, `saved-search-delete:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many deletes. Try again later.');
+    const { id } = identifier.parse(request.params);
+    const deleted = await database.pool.query(
+      'DELETE FROM saved_searches WHERE owner_id = $1 AND id = $2',
+      [request.ownerId, id],
+    );
+    if (!deleted.rowCount) throw new HttpError(404, 'Saved search not found');
+    return reply.code(204).send();
+  });
+
   // Stage 16: RBAC, moderation, audit log and privacy (DSAR) requests. Authorisation is
   // permission-based and the role is re-read from the database on every request, so a role
   // change or revocation takes effect immediately and no client-supplied role is trusted.
@@ -2956,8 +3057,13 @@ export async function createApp(
     let committed = false;
     try {
       await client.query('BEGIN');
-      const found = await client.query<{ status: ModerationStatus }>(
-        'SELECT status FROM moderation_cases WHERE id = $1 FOR UPDATE',
+      const found = await client.query<{
+        status: ModerationStatus;
+        subjectType: string;
+        subjectId: string;
+      }>(
+        `SELECT status, subject_type AS "subjectType", subject_id AS "subjectId"
+         FROM moderation_cases WHERE id = $1 FOR UPDATE`,
         [id],
       );
       const current = found.rows[0];
@@ -2980,6 +3086,28 @@ export async function createApp(
           [id, next, request.ownerId!],
         );
       }
+      // Hide/restore effect (16.07): an actioned case hides its subject from
+      // candidate surfaces (for jobs, the fingerprint filtered by market,
+      // search and alert reads); a dismissal — including an appeal overturned
+      // on reopen — removes the hide and restores visibility. Same
+      // transaction as the decision and its audit entry.
+      let subjectHidden: boolean | null = null;
+      if (next === 'actioned') {
+        await client.query(
+          `INSERT INTO moderated_subjects (subject_type, subject_id, case_id, hidden_by)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (subject_type, subject_id) DO UPDATE
+           SET case_id = EXCLUDED.case_id, hidden_by = EXCLUDED.hidden_by, hidden_at = now()`,
+          [current.subjectType, current.subjectId, id, request.ownerId!],
+        );
+        subjectHidden = true;
+      } else if (next === 'dismissed') {
+        await client.query(
+          'DELETE FROM moderated_subjects WHERE subject_type = $1 AND subject_id = $2',
+          [current.subjectType, current.subjectId],
+        );
+        subjectHidden = false;
+      }
       await insertAuditEntry(
         client,
         buildAuditEntry({
@@ -2988,13 +3116,13 @@ export async function createApp(
           action: 'moderation.decision',
           targetType: 'moderation_case',
           targetId: id,
-          metadata: { decision: input.action, from: current.status, to: next },
+          metadata: { decision: input.action, from: current.status, to: next, subjectHidden },
           requestId: request.id,
         }),
       );
       await client.query('COMMIT');
       committed = true;
-      return { id, status: next };
+      return { id, status: next, subjectHidden };
     } catch (error) {
       if (!committed) await client.query('ROLLBACK').catch(() => undefined);
       throw error;
@@ -3207,6 +3335,7 @@ export async function createApp(
       preferences,
       requests,
       reports,
+      savedSearchesList,
     ] = await Promise.all([
       database.pool.query(
         `SELECT id, email, role, email_verified_at AS "emailVerifiedAt",
@@ -3252,6 +3381,13 @@ export async function createApp(
            WHERE reporter_id = $1 ORDER BY created_at DESC LIMIT 50`,
         [ownerId],
       ),
+      database.pool.query(
+        `SELECT id, name, query, schedule, alert_enabled AS "alertEnabled",
+                last_alerted_at AS "lastAlertedAt", created_at AS "createdAt",
+                updated_at AS "updatedAt"
+           FROM saved_searches WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 50`,
+        [ownerId],
+      ),
     ]);
     const bundle = {
       exportedAt: new Date().toISOString(),
@@ -3264,6 +3400,7 @@ export async function createApp(
       notificationPreferences: preferences.rows[0] ?? null,
       privacyRequests: requests.rows,
       moderationReports: reports.rows,
+      savedSearches: savedSearchesList.rows,
       note: 'Resume file contents, profile photo bytes, passwords, authenticator secrets and session tokens are never included.',
     };
     return reply
@@ -3403,6 +3540,7 @@ export async function createApp(
           ['lead_history', 'owner_id'],
           ['employer_application_acknowledgements', 'owner_id'],
           ['job_feedback', 'owner_id'],
+          ['saved_searches', 'owner_id'],
           ['saved_leads', 'owner_id'],
           ['run_events', 'owner_id'],
           ['search_jobs', 'owner_id'],

@@ -88,7 +88,11 @@ export class MarketRepository {
   async posting(ownerId: string, fingerprint: string): Promise<PostingEvidence | null> {
     const { rows } = await this.pool.query(
       `SELECT ${MarketRepository.projection} FROM job_sightings
-       WHERE owner_id = $1 AND fingerprint = $2`,
+       WHERE owner_id = $1 AND fingerprint = $2
+         AND NOT EXISTS (
+           SELECT 1 FROM moderated_subjects hidden
+           WHERE hidden.subject_type = 'job' AND hidden.subject_id = job_sightings.fingerprint
+         )`,
       [ownerId, fingerprint],
     );
     const row = rows[0];
@@ -101,6 +105,10 @@ export class MarketRepository {
     const { rows } = await this.pool.query(
       `SELECT ${MarketRepository.projection} FROM job_sightings
        WHERE owner_id = $1
+         AND NOT EXISTS (
+           SELECT 1 FROM moderated_subjects hidden
+           WHERE hidden.subject_type = 'job' AND hidden.subject_id = job_sightings.fingerprint
+         )
          AND (repost_count > 0
               OR (first_posted_at IS NOT NULL AND first_posted_at < now() - ($2 || ' days')::interval)
               OR (sightings >= $3 AND last_seen_at - first_seen_at >= ($4 || ' days')::interval))
@@ -124,6 +132,10 @@ export class MarketRepository {
                 AS "averageDaysOpen",
               max(last_seen_at) AS "lastSeenAt"
        FROM job_sightings WHERE owner_id = $1
+         AND NOT EXISTS (
+           SELECT 1 FROM moderated_subjects hidden
+           WHERE hidden.subject_type = 'job' AND hidden.subject_id = job_sightings.fingerprint
+         )
        GROUP BY company
        HAVING count(*) > 1
        ORDER BY sum(repost_count) DESC, count(*) DESC

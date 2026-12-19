@@ -251,3 +251,36 @@ Deployment-readiness estimate **~52% → ~54%**.
   public (19.06 evidence widened).
 - Remaining honest gaps: exact-head CI/browser/axe for Batch 7, native
   te/hi review, legal launch, live-domain SEO verification after hosting.
+
+## Batch 9 audit + Batch 10 (2026-12-19, CI #1173 green)
+
+Verified **99/328 (30.2%) → 103/328 (31.4%)**; partial 191 → 187, gated 12,
+not-started 26. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~56% → ~58%**.
+
+- Batch 9 promotion audit on exact-head CI #1173 green (fa00cb2, Quality
+  1048/1048, Services/integration/browser PASS): promoted **10.02** resume
+  builder saved versions, **15.12** insights dashboard, **16.02** RBAC +
+  role assignment, **16.03** admin dashboard. Not promoted: 15.11
+  learning-path content must never be fabricated; 16.09 general complaints
+  intake beyond content reports; 16.10 backup/third-party deletion policy
+  execution waits deployment.
+- Batch 10 Stage 16 hide/restore: `moderated_subjects` (migration 0013);
+  an actioned case hides its subject in the same transaction as the
+  decision + audit (jobs filtered by fingerprint in market, search detail,
+  export, job-match and saved-search alerts); dismissal after appeal
+  deletes the hide and restores visibility.
+- Batch 10 Stage 12 saved searches (12.03): `saved_searches` entities with
+  owner-scoped CRUD API (cap 20, unique name), Jobs-page panel en/te/hi,
+  daily/weekly/off alert schedule generated on the notification spine from
+  the candidate's own collected results, deduped per saved search +
+  fingerprint, saved/hidden postings excluded. A saved search never runs a
+  provider search or applies to anything.
+- Batch 10 Stage 10 before/after (10.09): side-by-side preview in the
+  builder and complete diff coverage (identity, contact, links, education,
+  projects, experience, summary, skills).
+- Batch 10 proof: real-Postgres integration suite
+  (`admin-saved-searches.integration.test.ts`) covering hide/restore,
+  saved-search alert generation, resume save/load, insights, admin/me,
+  DSAR export and audit append-only trigger. Exact-head CI pending; no
+  Batch 10 item promoted before it is green.

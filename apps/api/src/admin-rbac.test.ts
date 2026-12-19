@@ -47,6 +47,7 @@ function fakeDatabase() {
     deletedTables: [] as string[],
     profilePatch: null as unknown,
     exportAccess: false,
+    hidden: new Set<string>(),
   };
   const query = async (sql: string, params: unknown[] = []) => {
     if (sql.includes('token_hash = $1 AND access_expires_at'))
@@ -92,7 +93,8 @@ function fakeDatabase() {
       sql.includes('FROM search_runs') ||
       sql.includes('FROM resume_uploads') ||
       sql.includes('FROM resume_builder_documents') ||
-      sql.includes('FROM notification_preferences')
+      sql.includes('FROM notification_preferences') ||
+      sql.includes('FROM saved_searches')
     )
       return { rows: [], rowCount: 0 };
     if (sql.includes('UPDATE candidate_profiles')) {
@@ -101,6 +103,7 @@ function fakeDatabase() {
     }
     if (sql.startsWith('DELETE FROM ')) {
       state.deletedTables.push(sql.split(' ')[2]!);
+      if (sql.includes('moderated_subjects')) state.hidden.delete(`${params[0]}:${params[1]}`);
       return { rows: [], rowCount: 1 };
     }
     if (sql.includes('SELECT owner_id AS "ownerId", type, status FROM privacy_requests')) {
@@ -149,9 +152,22 @@ function fakeDatabase() {
         rowCount: row && row.reporterId === params[1] ? 1 : 0,
       };
     }
-    if (sql.includes('SELECT status FROM moderation_cases')) {
+    if (sql.includes('subject_type AS "subjectType"') && sql.includes('FOR UPDATE')) {
       const row = state.cases.get(params[0] as string);
-      return { rows: row ? [{ status: row.status }] : [], rowCount: row ? 1 : 0 };
+      return {
+        rows: row
+          ? [{ status: row.status, subjectType: row.subjectType, subjectId: row.subjectId }]
+          : [],
+        rowCount: row ? 1 : 0,
+      };
+    }
+    if (sql.includes('INSERT INTO moderated_subjects')) {
+      state.hidden.add(`${params[0]}:${params[1]}`);
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes('DELETE FROM moderated_subjects')) {
+      state.hidden.delete(`${params[0]}:${params[1]}`);
+      return { rows: [], rowCount: 1 };
     }
     if (sql.includes("SET status = 'appealed'")) {
       const row = state.cases.get(params[0] as string)!;
@@ -373,6 +389,8 @@ test('a moderator works the queue and every decision writes an audit entry', asy
       assert.equal(response.json().status, status);
     }
     assert.equal(state.audit.length, 2);
+    // Actioning hides the reported subject (16.07 hide/restore).
+    assert.equal(state.hidden.size, 1);
     assert.deepEqual(state.audit[1], {
       ...state.audit[1],
       actorId: ownerId,
@@ -380,7 +398,7 @@ test('a moderator works the queue and every decision writes an audit entry', asy
       action: 'moderation.decision',
       targetType: 'moderation_case',
       targetId: id,
-      metadata: { decision: 'action', from: 'in_review', to: 'actioned' },
+      metadata: { decision: 'action', from: 'in_review', to: 'actioned', subjectHidden: true },
     });
     // The free-text decision note is on the case, never copied into audit metadata.
     assert.equal(JSON.stringify(state.audit).includes('Verified against'), false);

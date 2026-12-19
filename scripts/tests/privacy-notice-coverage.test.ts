@@ -59,6 +59,8 @@ const tableDisclosures: Record<string, string> = {
   referrer_profiles: 'referrer company association',
   referral_requests: 'referral requests and outcomes',
   resume_builder_documents: 'resume builder documents you save',
+  saved_searches: 'saved searches you create',
+  moderated_subjects: 'subjects hidden by a moderation decision',
 };
 
 test('every database table is disclosed in the privacy notice draft', () => {

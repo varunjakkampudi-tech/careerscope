@@ -18,6 +18,7 @@ import {
   privacyRequestStatuses,
   privacyRequestTypes,
   referralRequestStatuses,
+  savedSearchSchedules,
   sessionCookie,
 } from '@careerscope/core';
 import { jobFeedbackReasons, resumeImportFieldSchema } from '@careerscope/shared';
@@ -47,6 +48,35 @@ const object = (
 });
 const nullable = (schema: Schema): Schema => ({ ...schema, nullable: true });
 const status = text({ enum: leadStatusSchema.options });
+/** Stage 12 saved search with its alert schedule. */
+const savedSearch = object({
+  id: uuid,
+  name: text({ maxLength: 80 }),
+  query: text({ maxLength: 200 }),
+  schedule: text({ enum: [...savedSearchSchedules] }),
+  alertEnabled: bool,
+  lastAlertedAt: nullable(timestamp),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+const savedSearchInput = object(
+  {
+    name: text({ maxLength: 80 }),
+    query: text({ maxLength: 200 }),
+    schedule: text({ enum: [...savedSearchSchedules] }),
+    alertEnabled: bool,
+  },
+  ['name', 'query'],
+);
+const savedSearchPatch = object(
+  {
+    name: text({ maxLength: 80 }),
+    query: text({ maxLength: 200 }),
+    schedule: text({ enum: [...savedSearchSchedules] }),
+    alertEnabled: bool,
+  },
+  [],
+);
 /** Stage 16 moderation case, as returned by the admin queue. */
 const moderationCase = object({
   id: uuid,
@@ -1390,6 +1420,25 @@ function contracts(options: {
       object({}, []),
       { code: 204, failures: [400, 401, 403, 404, 429] },
     ),
+    'GET /api/saved-searches': operation(
+      'List the authenticated candidate’s saved searches and alert schedules',
+      object({ items: array(savedSearch, { maxItems: 50 }) }),
+      { failures: [401, 403, 429] },
+    ),
+    'POST /api/saved-searches': operation(
+      'Save a named search with a daily or weekly alert schedule (at most 20)',
+      savedSearch,
+      { code: 201, body: savedSearchInput, failures: [400, 401, 403, 409, 429] },
+    ),
+    'PATCH /api/saved-searches/:id': operation(
+      'Update an owned saved search name, query, schedule or alert switch',
+      savedSearch,
+      { body: savedSearchPatch, failures: [400, 401, 403, 404, 429] },
+    ),
+    'DELETE /api/saved-searches/:id': operation('Delete an owned saved search', object({}, []), {
+      code: 204,
+      failures: [400, 401, 403, 404, 429],
+    }),
     'GET /api/job-sources': operation(
       'List launch discovery sources and whether each has a current approved permission profile',
       object({
@@ -1642,7 +1691,11 @@ function contracts(options: {
     ),
     'POST /api/admin/moderation/:id/decision': operation(
       'Move a moderation case through review (moderator and above)',
-      object({ id: uuid, status: text({ enum: [...moderationStatuses] }) }),
+      object({
+        id: uuid,
+        status: text({ enum: [...moderationStatuses] }),
+        subjectHidden: nullable(bool),
+      }),
       {
         body: object(
           {
@@ -1653,7 +1706,7 @@ function contracts(options: {
         ),
         failures: [400, 404, 409, 429],
         description:
-          'Legal moves: open to in_review, in_review to actioned or dismissed, appealed back to in_review. Every decision writes an audit entry in the same transaction.',
+          'Legal moves: open to in_review, in_review to actioned or dismissed, appealed back to in_review. Actioning hides the subject from candidate surfaces; dismissal restores it. Every decision writes an audit entry in the same transaction.',
       },
     ),
     'GET /api/admin/audit': operation(

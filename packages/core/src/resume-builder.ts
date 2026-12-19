@@ -573,6 +573,41 @@ export function diffResumeDocuments(
   after: ResumeDocument,
 ): ResumeDiffEntry[] {
   const diff: ResumeDiffEntry[] = [];
+  // Identity/contact fields first, so the comparison is complete: a variant
+  // never changes these, and the empty diff entries prove that.
+  const scalarFields = [
+    ['fullName', 'Name'],
+    ['headline', 'Headline'],
+    ['email', 'Email'],
+    ['phone', 'Phone'],
+    ['location', 'Location'],
+  ] as const;
+  for (const [field, label] of scalarFields) {
+    if ((before[field] ?? '') !== (after[field] ?? ''))
+      diff.push({ field, kind: 'changed', detail: `${label} changed.` });
+  }
+  const linkText = (links: ResumeDocument['links']) =>
+    links.map((link) => `${link.label}|${link.url}`);
+  if (linkText(before.links).join('\n') !== linkText(after.links).join('\n'))
+    diff.push({
+      field: 'links',
+      kind: sameMultiset(linkText(before.links), linkText(after.links)) ? 'reordered' : 'changed',
+      detail: sameMultiset(linkText(before.links), linkText(after.links))
+        ? 'Links reordered; none added or removed.'
+        : 'Links changed.',
+    });
+  const educationText = (entries: ResumeDocument['education']) =>
+    entries.map((entry) => `${entry.qualification}|${entry.institution}`);
+  if (educationText(before.education).join('\n') !== educationText(after.education).join('\n'))
+    diff.push({
+      field: 'education',
+      kind: sameMultiset(educationText(before.education), educationText(after.education))
+        ? 'reordered'
+        : 'changed',
+      detail: sameMultiset(educationText(before.education), educationText(after.education))
+        ? 'Education reordered; none added or removed.'
+        : 'Education changed.',
+    });
   if (before.summary !== after.summary)
     diff.push({ field: 'summary', kind: 'changed', detail: 'Summary text changed.' });
   if (before.skills.join('\n') !== after.skills.join('\n'))
@@ -603,6 +638,19 @@ export function diffResumeDocuments(
       });
       return;
     }
+    if (
+      job.role !== next.role ||
+      job.organization !== next.organization ||
+      (job.location ?? '') !== (next.location ?? '') ||
+      (job.startDate ?? '') !== (next.startDate ?? '') ||
+      (job.endDate ?? '') !== (next.endDate ?? '') ||
+      job.current !== next.current
+    )
+      diff.push({
+        field: `experience[${index}]`,
+        kind: 'changed',
+        detail: `Role details changed: ${next.role}, ${next.organization}.`,
+      });
     if (job.bullets.join('\n') !== next.bullets.join('\n'))
       diff.push({
         field: `experience[${index}].bullets`,

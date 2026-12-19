@@ -1435,3 +1435,63 @@ export const resumeBuilderDocuments = pgTable(
     index('resume_builder_documents_owner_created_idx').on(table.ownerId, table.createdAt),
   ],
 );
+
+/**
+ * Subjects hidden by an actioned moderation case (Stage 16 hide/restore). One row per
+ * subject; a later dismissal of the same subject (appeal overturned) deletes the row and
+ * restores visibility. `subject_id` is text for the same reason as `moderation_cases`:
+ * for jobs it is the posting fingerprint, which is what market/search reads filter on.
+ */
+export const moderatedSubjects = pgTable(
+  'moderated_subjects',
+  {
+    subjectType: text('subject_type').notNull(),
+    subjectId: text('subject_id').notNull(),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => moderationCases.id, { onDelete: 'cascade' }),
+    hiddenBy: uuid('hidden_by').references(() => users.id, { onDelete: 'set null' }),
+    hiddenAt: timestamp('hidden_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.subjectType, table.subjectId] }),
+    check(
+      'moderated_subjects_type_valid',
+      sql`${table.subjectType} IN ('job', 'profile', 'message', 'account', 'other')`,
+    ),
+    check(
+      'moderated_subjects_id_bounded',
+      sql`length(btrim(${table.subjectId})) BETWEEN 1 AND 256`,
+    ),
+  ],
+);
+
+/**
+ * Saved searches with optional alerts (Stage 12). A saved search is the candidate's own
+ * named query plus a daily/weekly alert schedule; the notification generator matches it
+ * against the candidate's own recent search results and enqueues job-match alerts on the
+ * unified spine. Rows cascade with the account (DSAR erasure also deletes them explicitly).
+ */
+export const savedSearches = pgTable(
+  'saved_searches',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    query: text('query').notNull(),
+    schedule: text('schedule').notNull().default('daily'),
+    alertEnabled: boolean('alert_enabled').notNull().default(true),
+    lastAlertedAt: timestamp('last_alerted_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('saved_searches_name_bounded', sql`length(btrim(${table.name})) BETWEEN 1 AND 80`),
+    check('saved_searches_query_bounded', sql`length(btrim(${table.query})) BETWEEN 1 AND 200`),
+    check('saved_searches_schedule_valid', sql`${table.schedule} IN ('daily', 'weekly', 'off')`),
+    uniqueIndex('saved_searches_owner_name_unique').on(table.ownerId, sql`lower(${table.name})`),
+    index('saved_searches_owner_created_idx').on(table.ownerId, table.createdAt),
+  ],
+);
