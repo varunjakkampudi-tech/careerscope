@@ -91,7 +91,10 @@ test(
       const cookieFor = async (id: string) => {
         const credentials = await auth.loginWithVerifiedEmail(`${id}@example.test`);
         assert.ok(credentials);
-        return `${sessionCookie}=${credentials.accessToken}; ${refreshCookie}=${credentials.refreshToken}`;
+        return {
+          cookie: `${sessionCookie}=${credentials.accessToken}; ${refreshCookie}=${credentials.refreshToken}`,
+          'x-csrf-token': auth.csrfForAccessToken(credentials.accessToken),
+        };
       };
       const candidateCookie = await cookieFor(candidateId);
       const moderatorCookie = await cookieFor(moderatorId);
@@ -102,10 +105,10 @@ test(
       const call = (
         method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
         url: string,
-        cookie: string,
+        headers: { cookie: string; 'x-csrf-token': string },
         payload?: Record<string, unknown>,
       ): Promise<LightMyRequestResponse> =>
-        app!.inject({ method, url, headers: { origin, cookie }, payload });
+        app!.inject({ method, url, headers: { origin, ...headers }, payload });
 
       // Visible before moderation.
       assert.equal(

@@ -8,14 +8,10 @@ CREATE TABLE "moderated_subjects" (
 	"case_id" uuid NOT NULL,
 	"hidden_by" uuid,
 	"hidden_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "moderated_subjects_pk" PRIMARY KEY("subject_type","subject_id"),
+	CONSTRAINT "moderated_subjects_subject_type_subject_id_pk" PRIMARY KEY("subject_type","subject_id"),
 	CONSTRAINT "moderated_subjects_type_valid" CHECK ("moderated_subjects"."subject_type" IN ('job', 'profile', 'message', 'account', 'other')),
 	CONSTRAINT "moderated_subjects_id_bounded" CHECK (length(btrim("moderated_subjects"."subject_id")) BETWEEN 1 AND 256)
 );
---> statement-breakpoint
-ALTER TABLE "moderated_subjects" ADD CONSTRAINT "moderated_subjects_case_id_moderation_cases_id_fk" FOREIGN KEY ("case_id") REFERENCES "public"."moderation_cases"("id") ON DELETE cascade ON UPDATE no action;
---> statement-breakpoint
-ALTER TABLE "moderated_subjects" ADD CONSTRAINT "moderated_subjects_hidden_by_users_id_fk" FOREIGN KEY ("hidden_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 --> statement-breakpoint
 CREATE TABLE "saved_searches" (
 	"id" uuid PRIMARY KEY NOT NULL,
@@ -32,8 +28,8 @@ CREATE TABLE "saved_searches" (
 	CONSTRAINT "saved_searches_schedule_valid" CHECK ("saved_searches"."schedule" IN ('daily', 'weekly', 'off'))
 );
 --> statement-breakpoint
-ALTER TABLE "saved_searches" ADD CONSTRAINT "saved_searches_owner_id_users_id_fk" FOREIGN KEY ("owner_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
---> statement-breakpoint
-CREATE UNIQUE INDEX "saved_searches_owner_name_unique" ON "saved_searches" USING btree ("owner_id",lower("name"));
---> statement-breakpoint
+ALTER TABLE "moderated_subjects" ADD CONSTRAINT "moderated_subjects_case_id_moderation_cases_id_fk" FOREIGN KEY ("case_id") REFERENCES "public"."moderation_cases"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "moderated_subjects" ADD CONSTRAINT "moderated_subjects_hidden_by_users_id_fk" FOREIGN KEY ("hidden_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "saved_searches" ADD CONSTRAINT "saved_searches_owner_id_users_id_fk" FOREIGN KEY ("owner_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "saved_searches_owner_name_unique" ON "saved_searches" USING btree ("owner_id",lower("name"));--> statement-breakpoint
 CREATE INDEX "saved_searches_owner_created_idx" ON "saved_searches" USING btree ("owner_id","created_at");

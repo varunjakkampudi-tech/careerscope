@@ -417,10 +417,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. apps/api/src/admin-saved-searches.integration.test.ts.",
-      "evidence": "Focused saved-search/resume-builder/admin-rbac/error-handler/privacy-coverage/locale tests, typecheck (125 test files), lint 0 errors, traceability, localization, privacy, migrations and architecture checks passed locally; exact-head CI pending for Batch 10.",
+      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. apps/api/src/admin-saved-searches.integration.test.ts. CI #1176 fix reviewed 2026-12-19: integration calls now send x-csrf-token (403 was CSRF check).",
+      "evidence": "db:generate no schema changes; file-audit/typecheck local; exact-head CI pending.",
       "reviewer": "Muse (Batch 10, CI #1173 audit)",
-      "sha256": "d62ab43c7031ae61f79156c3f52898b188131551a45bdd13d3cc7b8e42a52993"
+      "sha256": "69b29ae82b852514832225a10ee98cb705e6d53cb5e83b66bf8578fdbe7324ab"
     },
     {
       "path": "apps/api/src/admin-second-factor.integration.test.ts",
@@ -7798,10 +7798,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. migrations/0013_moderated_subjects_saved_searches.sql.",
-      "evidence": "Focused saved-search/resume-builder/admin-rbac/error-handler/privacy-coverage/locale tests, typecheck (125 test files), lint 0 errors, traceability, localization, privacy, migrations and architecture checks passed locally; exact-head CI pending for Batch 10.",
+      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. migrations/0013_moderated_subjects_saved_searches.sql. CI #1176 fix reviewed 2026-12-19: SQL aligned to drizzle-generated output (PK constraint name), snapshot 0013 generated.",
+      "evidence": "db:generate no schema changes; file-audit/typecheck local; exact-head CI pending.",
       "reviewer": "Muse (Batch 10, CI #1173 audit)",
-      "sha256": "386ef98955ecb76a1c45cf6cfdbc45c7a71c4febb1277533fe78283f4b289ca8"
+      "sha256": "2191aa37d642d80047362017c90b05c3c7e827c7eb54f254e0a451660278e36a"
     },
     {
       "path": "migrations/meta/0000_snapshot.json",
@@ -7958,6 +7958,18 @@
           "sha256": ""
         }
       ]
+    },
+    {
+      "path": "migrations/meta/0013_snapshot.json",
+      "category": "generated-lockfile-or-snapshot",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Generated Drizzle snapshot for migration 0013 (moderated_subjects, saved_searches); prevId chains to 0012 snapshot; db:generate reports no schema changes. CI #1176 fix 2026-12-19.",
+      "evidence": "db:generate no schema changes; exact-head CI pending.",
+      "reviewer": "Muse (CI #1176 fix)",
+      "sha256": "b9c382761ca6dfd588dac68d9752715eaa94d1b3b9c34f9f8728c4b6a8f5b836"
     },
     {
       "path": "migrations/meta/_journal.json",
