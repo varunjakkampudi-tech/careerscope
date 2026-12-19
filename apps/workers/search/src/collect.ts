@@ -254,6 +254,10 @@ export async function collect(
         sourceLinks: sourceLinks.get(normalized) ?? [],
         applyUrl: normalized.applyUrl,
         postedAt: normalized.postedAt,
+        salary: normalized.salary,
+        companyWebsite: normalized.company.website?.startsWith('https://')
+          ? normalized.company.website
+          : null,
         match,
         matchingInput: normalized,
       }),

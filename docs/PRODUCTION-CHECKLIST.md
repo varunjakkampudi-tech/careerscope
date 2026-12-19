@@ -11,9 +11,17 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-19 (develop, Batch 2/UI promotion on CI #1155)
+## Status at 2026-12-19 (develop, Batch 3 Stage 6/15; Batch 2/UI on CI #1155)
 
-- Verified: **80/328 (24.4%)** · Partial: 170 · Gated: 12 · Not started: 66
+- Verified: **80/328 (24.4%)** · Partial: 175 · Gated: 12 · Not started: 61
+- Batch 3 (Stage 6 trust + Stage 15 salary, reordered ahead of plan table):
+  employer-domain/source-verification/scam-indicator/trust-evidence engine
+  (`packages/shared/src/job-trust.ts`) wired into job cards with localized
+  heading/note; salary carried through collected-job projection and rendered
+  with source attribution + freshness; Ashby base/bonus/equity components
+  stored and annualised; skill-gap and workspace-insights aggregation.
+  6.03/6.04/6.08/6.09/6.13 moved not-started → partial. No promotion until
+  exact-head CI for this batch is green; provider activation stays B-06.
 - Batch 2/UI promotion 2026-12-19 on exact-head CI #1155 green (`c2d9f85`,
   Quality 1027/1027; Services/integration/browser Chromium+Firefox+WebKit/
   axe/visual PASS): notification spine 12.01, 12.02, 12.04, 12.05, 12.07–

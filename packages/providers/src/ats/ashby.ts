@@ -115,6 +115,20 @@ const adapter: BoardAdapter<AshbyJob> = {
             salaryPeriod: periodFrom(salary.interval),
           }
         : {}),
+      compensationComponents: (item.compensation?.summaryComponents ?? []).map((c) => ({
+        kind:
+          c.compensationType === 'Salary'
+            ? ('base' as const)
+            : c.compensationType === 'Bonus'
+              ? ('bonus' as const)
+              : c.compensationType === 'Equity'
+                ? ('equity' as const)
+                : ('other' as const),
+        min: c.minValue ?? null,
+        max: c.maxValue ?? null,
+        currency: c.currencyCode ?? null,
+        period: periodFrom(c.interval) ?? null,
+      })),
       salaryRaw:
         item.compensation?.compensationTierSummary ??
         item.compensation?.scrapeableCompensationSalarySummary ??

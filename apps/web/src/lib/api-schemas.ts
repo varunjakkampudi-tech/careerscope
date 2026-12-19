@@ -20,6 +20,7 @@ import {
   matchBreakdownSchema,
   resumeFieldCorrectionsSchema,
   resumeImportFieldsSchema,
+  salarySchema,
 } from '@careerscope/shared';
 
 /** Message for a response that parsed as JSON but not as the expected shape. Fixed, so no server content reaches the screen. */
@@ -396,6 +397,8 @@ const collectedJobSchema = z.object({
   sourceLinks: z.array(z.object({ source: searchSourceSchema, url: z.string() })).optional(),
   applyUrl: z.string(),
   postedAt: z.string().nullable(),
+  salary: salarySchema.optional(),
+  companyWebsite: z.string().nullable().optional(),
   match: matchBreakdownSchema.nullable(),
 });
 /** Stored per-source results shared by history and run detail. */

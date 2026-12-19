@@ -14,6 +14,8 @@ export * from './job-feedback.js';
 export * from './keywords.js';
 export * from './locations.js';
 export * from './suspicious-url.js';
+export * from './job-trust.js';
+export * from './compensation.js';
 export * from './ics.js';
 export * from './offer-comparison.js';
 export * from './resume-corrections.js';

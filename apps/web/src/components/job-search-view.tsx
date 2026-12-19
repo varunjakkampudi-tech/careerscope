@@ -21,6 +21,10 @@ import {
   JOB_SOURCE_PERMISSION_PENDING_MESSAGE,
   LAUNCH_JOB_SOURCE_CANDIDATES,
   SOURCE_LABELS,
+  assessJobTrust,
+  compensationBreakdown,
+  formatSalaryLabel,
+  salaryFreshness,
   jobFeedbackReasons,
   type CreateSearch,
   type JobFeedbackReason,
@@ -877,6 +881,51 @@ function JobSearchWorkspace() {
                       {(observation?.claimedDateAdvances ?? 0) > 0 && (
                         <p lang={locale}>{t('jobClaimedDateChanged')}</p>
                       )}
+                      {data.salary && (
+                        <p lang="en">
+                          {formatSalaryLabel(data.salary, sourceNames[data.source])}
+                          {' · '}
+                          {
+                            salaryFreshness(data.salary, observation?.lastSeenAt ?? data.postedAt)
+                              .label
+                          }
+                          {data.salary.components?.length ? (
+                            <>
+                              {' · '}
+                              {compensationBreakdown(data.salary.components)
+                                .rows.map(
+                                  (r) =>
+                                    `${r.kind}: ${r.annualMin ?? r.annualMax ?? 'not quantified'}${r.currency ? ` ${r.currency}` : ''}${r.annualMin !== null || r.annualMax !== null ? '/year' : ''}`,
+                                )
+                                .join(' · ')}
+                            </>
+                          ) : null}
+                        </p>
+                      )}
+                      {(() => {
+                        const trust = assessJobTrust({
+                          applyUrl: data.applyUrl,
+                          sourceUrl: data.sourceUrl,
+                          source: data.source,
+                          companyWebsite: data.companyWebsite ?? null,
+                          title: data.title,
+                          description: data.description,
+                        });
+                        return (
+                          <section aria-label={t('jobTrustHeading')} lang={locale}>
+                            <h4>
+                              {t('jobTrustHeading')}
+                              {trust.level === 'review' ? ` — ${t('jobTrustReview')}` : ''}
+                            </h4>
+                            <ul lang="en">
+                              {trust.observations.map((o) => (
+                                <li key={o.code}>{o.message}</li>
+                              ))}
+                            </ul>
+                            <p>{t('jobTrustNote')}</p>
+                          </section>
+                        );
+                      })()}
                       <p className="description" lang={data.description ? 'und' : locale}>
                         {data.description || t('jobDescriptionUnavailable')}
                       </p>

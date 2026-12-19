@@ -380,6 +380,20 @@ export const salarySchema = z.object({
   /** min/max normalised to an annual figure in `currency`. */
   annualMin: z.number().nullable(),
   annualMax: z.number().nullable(),
+  /** Base/bonus/equity components when the source states them (15.03). */
+  components: z
+    .array(
+      z.object({
+        kind: z.enum(['base', 'bonus', 'equity', 'other']),
+        min: z.number().nullable(),
+        max: z.number().nullable(),
+        currency: z.string().nullable(),
+        period: z.enum(['year', 'month', 'week', 'day', 'hour']).nullable(),
+        raw: z.string().nullable().optional(),
+      }),
+    )
+    .max(20)
+    .optional(),
 });
 export type Salary = z.infer<typeof salarySchema>;
 

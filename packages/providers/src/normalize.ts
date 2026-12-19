@@ -254,6 +254,7 @@ export function normalizeSalary(raw: RawJob): Salary {
       period,
       annualMin: plausibleAnnual(lo, period),
       annualMax: plausibleAnnual(hi, period),
+      ...(raw.compensationComponents?.length ? { components: raw.compensationComponents } : {}),
     };
   }
 
@@ -265,6 +266,7 @@ export function normalizeSalary(raw: RawJob): Salary {
     period: parsed.period,
     annualMin: parsed.period === null ? null : parsed.annualMin,
     annualMax: parsed.period === null ? null : parsed.annualMax,
+    ...(raw.compensationComponents?.length ? { components: raw.compensationComponents } : {}),
   };
 }
 

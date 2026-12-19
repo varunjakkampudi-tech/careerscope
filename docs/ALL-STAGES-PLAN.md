@@ -106,3 +106,20 @@ Deployment-readiness estimate **~42% → ~46%**.
 - Not promoted honestly: 10.07/10.14 AI gateway partial only (library,
   no API/UI/live activation), 10.15 partial (no eval harness), 12.03
   saved-search alerts, 12.06 recruiter notifications.
+
+## Batch 3 (2026-12-19, Stage 6 trust + Stage 15 salary, reordered)
+
+Verified unchanged **80/328 (24.4%)** pending exact-head CI for this batch;
+partial 170 → 175, not-started 66 → 61, gated 12. Stages 1–4 50/57.
+
+- Stage 6: `job-trust.ts` employer-domain checks (6.03), source
+  verification levels (6.04), scam indicators (6.08), combined trust
+  evidence (6.09), suspicious-URL wiring (6.07), job-card trust UI with
+  en/te/hi heading/note (6.13). Observations only, never a safety verdict.
+- Stage 15: salary in collected-job projection + job-card rendering with
+  source attribution (15.01/15.04), Ashby base/bonus/equity components and
+  annualised breakdown refusing invented totals (15.03), freshness/
+  confidence labels (15.05), skill-gap aggregation (15.11), workspace-only
+  insights aggregation (15.12). No FX, no fabricated benchmarks.
+- Remaining honest gaps: exact-head CI, provider permitted-use B-06,
+  moderator/false-positive loop (6.11/6.12), insights/skill-gap UI surfaces.

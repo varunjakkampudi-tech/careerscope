@@ -46,6 +46,7 @@ export interface RawJob {
   salaryMax?: number;
   salaryCurrency?: string;
   salaryPeriod?: Salary['period'];
+  compensationComponents?: NonNullable<Salary['components']>;
   postedAt?: string;
   applyUrl?: string;
   sourceUrl: string;

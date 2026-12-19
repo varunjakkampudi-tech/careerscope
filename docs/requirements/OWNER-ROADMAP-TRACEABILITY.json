@@ -1604,11 +1604,11 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Employer domain checks",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": ["docs/PROGRESS.md", "packages/shared/src/job-trust.ts"],
+      "tests": ["packages/shared/src/job-trust.test.ts"],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Employer-domain/ATS/free-email checks implemented and wired into job cards. Missing: live authorized-provider observations and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1617,11 +1617,15 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Source verification",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "apps/web/src/components/job-search-view.tsx",
+        "docs/PROGRESS.md",
+        "packages/shared/src/job-trust.ts"
+      ],
+      "tests": ["packages/shared/src/job-trust.test.ts"],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Source verification level (employer ATS board vs aggregator/via publisher) shown as evidence, never as safety guarantee. Missing: provider activation permitted-use evidence B-06.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1678,10 +1682,13 @@
       "title": "Suspicious URL detection",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/shared/src/suspicious-url.ts"],
-      "tests": ["packages/shared/src/suspicious-url.test.ts"],
+      "evidence": ["packages/shared/src/job-trust.ts", "packages/shared/src/suspicious-url.ts"],
+      "tests": [
+        "packages/shared/src/job-trust.test.ts",
+        "packages/shared/src/suspicious-url.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Offline suspicious-URL classifier implemented 2026-12-17 with 12 passing fixture tests (shorteners, IP hosts, punycode, free-hosting subdomains, credentials, display-text mismatch). Missing: wiring into collection/API/UI trust evidence (6.09/6.13) and false-positive monitoring (6.12).",
+      "gap": "Classifier now wired into job-card trust evidence. Missing: false-positive monitoring (6.12) and live provider observations.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1690,11 +1697,11 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Recruitment scam indicators",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": ["docs/PROGRESS.md", "packages/shared/src/job-trust.ts"],
+      "tests": ["packages/shared/src/job-trust.test.ts"],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Scam indicators (fee, gift-card/crypto/wire, upfront bank/OTP, chat-only, no-interview/guaranteed, unrealistic pay) implemented as observations. Missing: moderator review/false-positive monitoring and live observations.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1703,11 +1710,11 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Job-trust evidence",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": ["docs/PROGRESS.md", "packages/shared/src/job-trust.ts"],
+      "tests": ["packages/shared/src/job-trust.test.ts"],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Combined trust evidence (URL+domain+source+text) with review/evidence/unknown levels. Missing: moderator/false-positive loop and live provider data.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1761,11 +1768,15 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Job-trust indicators in UI",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "apps/web/src/components/job-search-view.tsx",
+        "apps/web/src/lib/locale.ts",
+        "docs/PROGRESS.md"
+      ],
+      "tests": ["packages/shared/src/job-trust.test.ts"],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Trust evidence section on job cards, localized heading/note en/te/hi, observations in English. Missing: browser/axe exact-head CI for this batch and native review of new strings.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3596,10 +3607,16 @@
       "title": "Employer salary ranges",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/providers/src/normalize.ts", "packages/shared/src/format.ts"],
+      "evidence": [
+        "apps/web/src/components/job-search-view.tsx",
+        "apps/workers/search/src/collect.ts",
+        "packages/core/src/jobs.ts",
+        "packages/providers/src/normalize.ts",
+        "packages/shared/src/format.ts"
+      ],
       "tests": ["packages/providers/src/normalize.test.ts", "packages/shared/src/format.test.ts"],
       "externalEvidence": [],
-      "gap": "Employer salary ranges are ingested/normalized and formatSalaryLabel (packages/shared/src/format.ts, tested) renders them with source attribution, but it is not yet rendered in the web UI and no provider is activated without permitted-use evidence (B-06). Missing: UI rendering and provider activation evidence.",
+      "gap": "Salary now carried through collected-job projection and rendered on job cards with source attribution. Missing: provider activation B-06 and exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3622,10 +3639,17 @@
       "title": "Base/bonus/equity breakdown",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/providers/src/ats/ashby.ts"],
-      "tests": ["packages/providers/src/ats/adapters.test.ts"],
+      "evidence": [
+        "packages/providers/src/ats/ashby.ts",
+        "packages/shared/src/compensation.ts",
+        "packages/shared/src/schemas.ts"
+      ],
+      "tests": [
+        "packages/providers/src/ats/adapters.test.ts",
+        "packages/shared/src/compensation.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Ashby compensation components are parsed but only the salary component is kept; bonus/equity are discarded and no breakdown is stored or shown. Missing: component model, storage and UI.",
+      "gap": "Base/bonus/equity components captured from Ashby, stored on salary, annualised breakdown rendered; unquantified/cross-currency totals refused. Missing: other providers, exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3636,16 +3660,18 @@
       "sourceStatus": "New",
       "currentStatus": "partial",
       "evidence": [
+        "apps/web/src/components/job-search-view.tsx",
         "packages/providers/src/keyed/adzuna.ts",
         "packages/providers/src/normalize.ts",
         "packages/shared/src/format.ts"
       ],
       "tests": [
         "packages/providers/src/keyed/aggregators.test.ts",
-        "packages/providers/src/normalize.test.ts"
+        "packages/providers/src/normalize.test.ts",
+        "packages/shared/src/format.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Job source is recorded, predicted/modelled salaries are dropped, and formatSalaryLabel attributes disclosed figures to their source (tested) while never attributing undisclosed salary. Missing: per-figure provenance in storage and UI rendering of the label.",
+      "gap": "Per-figure source attribution rendered in UI; predicted salaries dropped upstream. Missing: provider activation B-06.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3655,13 +3681,19 @@
       "title": "Data freshness/confidence",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/market.ts", "packages/matching/src/score.ts"],
+      "evidence": [
+        "apps/web/src/components/job-search-view.tsx",
+        "packages/core/src/market.ts",
+        "packages/matching/src/score.ts",
+        "packages/shared/src/compensation.ts"
+      ],
       "tests": [
         "packages/core/src/market.integration.test.ts",
-        "packages/matching/src/score.test.ts"
+        "packages/matching/src/score.test.ts",
+        "packages/shared/src/compensation.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Posting sightings/freshness signals and match confidence exist, but salary data has no freshness timestamp or confidence level. Missing: salary observed-at, staleness rules and confidence display.",
+      "gap": "Salary freshness/confidence from last-observed date rendered (current/ageing/stale/unknown). Missing: exact-head CI and live data.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3744,10 +3776,14 @@
       "title": "Skill-gap recommendations",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/matching/src/score.ts", "apps/web/src/app/(app)/dashboard/page.tsx"],
-      "tests": ["packages/matching/src/score.test.ts"],
+      "evidence": [
+        "apps/web/src/app/(app)/dashboard/page.tsx",
+        "packages/matching/src/score.ts",
+        "packages/shared/src/compensation.ts"
+      ],
+      "tests": ["packages/matching/src/score.test.ts", "packages/shared/src/compensation.test.ts"],
       "externalEvidence": [],
-      "gap": "Missing skills per posting and top matched skills are shown, but no skill-gap recommendations or learning paths are generated. Missing: aggregated gap analysis and recommendation content.",
+      "gap": "Aggregated skill-gap summary with posting counts/shares implemented. Missing: UI surface and learning-path content (never fabricated).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3757,13 +3793,18 @@
       "title": "Career insights dashboard",
       "sourceStatus": "Partial",
       "currentStatus": "partial",
-      "evidence": ["apps/web/src/app/(app)/dashboard/page.tsx", "packages/core/src/market.ts"],
+      "evidence": [
+        "apps/web/src/app/(app)/dashboard/page.tsx",
+        "packages/core/src/market.ts",
+        "packages/shared/src/compensation.ts"
+      ],
       "tests": [
         "apps/web/src/lib/dashboard-state.test.ts",
-        "packages/core/src/market.integration.test.ts"
+        "packages/core/src/market.integration.test.ts",
+        "packages/shared/src/compensation.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "The candidate dashboard shows recommendations, top skills, activity and progress, but no compensation or market-insights view. Missing: insights aggregation (salary, market, funnel) with honest data limits.",
+      "gap": "Workspace-only insights aggregation (funnel, disclosure share, single-currency median, honest note). Missing: dashboard UI surface.",
       "scopeDisposition": "in-scope"
     },
     {
