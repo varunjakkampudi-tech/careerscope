@@ -1382,3 +1382,42 @@ textarea {
     animation: none;
   }
 }
+
+/* Application analytics (Batch 4, 9.13): long titles/companies and stat
+   values wrap inside the card at 360px instead of widening the page. */
+.application-analytics {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.application-analytics-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.application-analytics-stats > div {
+  min-width: 0;
+}
+.application-analytics li {
+  overflow-wrap: anywhere;
+}
+
+/* Small-screen page padding: 48px side padding left only ~264px of content
+   at 360px, squeezing filter controls and cards on every workspace route. */
+@media (max-width: 600px) {
+  .results {
+    padding: 24px 16px 48px;
+  }
+  .preparation {
+    padding: 20px 16px;
+  }
+  .job summary {
+    padding: 16px;
+    gap: 10px;
+  }
+  .check-row label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

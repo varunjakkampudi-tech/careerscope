@@ -52,3 +52,22 @@ svg {
   display: block;
   max-width: 100%;
 }
+
+/* 360px overflow guard (CI #1160): form controls size to their longest
+   option/content by default, which pushed result-filter selects past the
+   viewport on small screens. Controls must shrink with their container on
+   every route; feature CSS can still set explicit widths below 100%. */
+input,
+select,
+textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+img,
+svg,
+video,
+canvas,
+iframe {
+  max-width: 100%;
+}

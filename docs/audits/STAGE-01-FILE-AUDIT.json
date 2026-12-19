@@ -1325,7 +1325,7 @@
       "observations": "Mobile 1 selected design applied desktop/tablet/mobile (same theme/icons/Inter), bottom tab bar, tablet icon rail, route loader/error/not-found, 360px jobs overflow hardening (CI #1141). Responsive sweep 10 routes x 360/390/768/1024/1440: 0 horizontal overflow; nav click audit all destinations OK, no dead links.",
       "evidence": "Screenshots + report.json in goal files/responsive-mobile1; build pass; click audit 2026-12-19.",
       "reviewer": "Muse (Mobile 1 responsive batch)",
-      "sha256": "18b369423793a47d6a6fe6450a8a856ea4930e5ad44fc49ad00373c318489bcd",
+      "sha256": "dd4f6c504a0bbe4ebae7c14e5560fb605850075b3ec273a9c0872a0fc966007c",
       "history": [
         {
           "observations": "Reviewed responsive sizing and box sizing for resume role controls.",
@@ -1501,7 +1501,7 @@
       "observations": "Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
       "evidence": "docs/ALL-STAGES-PLAN.md",
       "reviewer": "Muse (Batch 4)",
-      "sha256": "60d4715389c03aca7107c10f9867561cf17023f24b1b0102efe5d1d2d8f2a129"
+      "sha256": "54bcfb3f13f13024ed471b56a4382a20cdac40bc2b301525b4c639cf9ec8b866"
     },
     {
       "path": "apps/web/src/components/authenticated-shell.tsx",
@@ -1836,7 +1836,7 @@
       ],
       "evidence": "docs/ALL-STAGES-PLAN.md",
       "reviewer": "Muse (Batch 4)",
-      "sha256": "8c38d129bd129e166bad14531966d1678b971661a552ad92650bb9ee48201d94",
+      "sha256": "bbc54032dd55196b5a1567e2ac25253813947d2fb822d80f09266cd6075e3f16",
       "history": [
         {
           "reviewer": "Codex (Stage 01 item 1.01)",
@@ -2503,7 +2503,7 @@
       "observations": "Button transition limited to border-color: animating background-color made the secondary button (surface/ink swap on theme toggle) pass through ~1:1 contrast mid-flight, the same root cause axe flagged on settings plain buttons (CI #1120); settled dark secondary button is 14.12:1.",
       "evidence": "Diff reviewed 2026-12-18; contrast ratios computed (mid-transition worst ~1.11:1, settled 14.12:1); local gates recorded in commit.",
       "reviewer": "Muse (CareerScope CI #1120 contrast fix)",
-      "sha256": "295c11eadf6e1eefba601bd0f15883adbc1151f9db9ebba60db35ffc8dc20455",
+      "sha256": "5b58f2d3d919d6b88c6debaf9e0748b7c8d6df9304b770629748193efa21b172",
       "history": [
         {
           "observations": "Read the complete saved/application detail stylesheet. Grid layouts collapse through tablet/mobile breakpoints, controls use visible focus and 44px targets, reduced-motion disables transitions, and long user/provider text wraps. Light/dark status tokens are reused; no external assets or imports.",
@@ -3385,7 +3385,7 @@
       "observations": "Read the complete shared reset. It applies border-box sizing, baseline layout, visible focus outlines for interactive elements, and responsive media bounds. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "0c6cacd9ff968205d722308f6d70dbf93561c1e45f1c07183d3c4368f4472529"
+      "sha256": "57c0a3a28b3f29b1b1539e735b65f2b29cbd1860fa46ed6b4b0f06dd9be57bda"
     },
     {
       "path": "apps/web/src/styles/surface.module.css",

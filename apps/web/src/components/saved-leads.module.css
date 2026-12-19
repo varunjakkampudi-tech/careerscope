@@ -52,6 +52,9 @@
 
 .headerText {
   min-width: 0;
+  /* Follow-up notes and possible-duplicate warnings (Batch 4) carry long
+     titles/companies; wrap them instead of widening the page at 360px. */
+  overflow-wrap: anywhere;
 }
 .headerText h1 {
   font-size: 28px;
@@ -86,6 +89,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .latestChange {
   font-size: 13px;

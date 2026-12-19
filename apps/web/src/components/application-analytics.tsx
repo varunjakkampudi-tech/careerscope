@@ -44,7 +44,11 @@ export default function ApplicationAnalytics() {
   );
 
   return (
-    <section aria-labelledby="application-analytics-heading" lang={locale}>
+    <section
+      className="application-analytics"
+      aria-labelledby="application-analytics-heading"
+      lang={locale}
+    >
       <h2 id="application-analytics-heading">{t('analyticsHeading')}</h2>
       {(analytics.isPending || pipeline.isPending) && (
         <LoadingState variant="inline" message={t('analyticsLoading')} />
@@ -81,7 +85,7 @@ export default function ApplicationAnalytics() {
                 </li>
               ))}
           </ul>
-          <dl>
+          <dl className="application-analytics-stats">
             <div>
               <dt>{t('analyticsResponse')}</dt>
               <dd>
