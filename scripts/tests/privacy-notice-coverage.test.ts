@@ -48,6 +48,9 @@ const tableDisclosures: Record<string, string> = {
   notification_deliveries: 'in-app notifications',
   notification_dead_letters: 'in-app notifications',
   support_cases: 'support cases opened by an operator',
+  audit_logs: 'append-only audit log of privileged actions',
+  moderation_cases: 'moderation reports you submit',
+  privacy_requests: 'privacy requests you submit',
 };
 
 test('every database table is disclosed in the privacy notice draft', () => {

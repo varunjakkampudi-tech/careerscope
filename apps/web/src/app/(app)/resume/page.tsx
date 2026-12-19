@@ -8,6 +8,7 @@ import { LoadingState } from '@/components/ui-states';
 import styles from './page.module.css';
 
 const ProfileEditor = lazy(() => import('@/components/profile-editor'));
+const ResumeBuilderPanel = lazy(() => import('@/components/resume-builder-panel'));
 
 export default function ResumePage() {
   const router = useRouter();
@@ -24,6 +25,7 @@ export default function ResumePage() {
           onDirty={setHasUnsavedChanges}
           onBack={() => router.push('/dashboard')}
         />
+        <ResumeBuilderPanel key={`builder-${session.data?.owner ?? '__no-owner__'}`} />
       </div>
     </Suspense>
   );

@@ -1742,11 +1742,11 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Moderator review",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
+      "currentStatus": "partial",
+      "evidence": ["docs/PROGRESS.md", "docs/ALL-STAGES-PLAN.md"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "Stage has not started; item-level implementation and test evidence will be added as work is authorized.",
+      "gap": "Moderator queue + decision/appeal state machine with audit (migration 0010, /api/admin/moderation). Missing: exact-head CI/integration DB proof, moderator UI, false-positive loop 6.12.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2105,7 +2105,7 @@
       "stageTitle": "Real-time job search and discovery",
       "title": "Advanced filtering",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/components/job-search-view.tsx",
         "apps/web/src/lib/api-schemas.ts",
@@ -2113,7 +2113,8 @@
         "apps/web/src/lib/search-results.ts",
         "apps/workers/search/src/collect.ts",
         "packages/core/src/commands.ts",
-        "packages/core/src/jobs.ts"
+        "packages/core/src/jobs.ts",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": [
         "apps/web/src/lib/search-pagination.test.ts",
@@ -2121,7 +2122,7 @@
         "scripts/tests/check-ui.ts"
       ],
       "externalEvidence": [],
-      "gap": "Structured result filters (text/company/location/source/remote/employment/posted-within/min-match/currency-scoped stated salary/trust caution) with facets, clear-all, showing X of Y and unknown-field exclusion disclosure; isRemote/employmentType plumbed collect to card; localized en/te/hi. Missing: exact-head CI/browser evidence for Batch 4 and native review.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2130,12 +2131,13 @@
       "stageTitle": "Real-time job search and discovery",
       "title": "Match/trust sorting",
       "sourceStatus": "New/enhancement",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/api/src/app.ts",
         "apps/web/src/components/job-search-view.tsx",
         "apps/web/src/lib/search-results.ts",
-        "apps/workers/search/src/collect.ts"
+        "apps/workers/search/src/collect.ts",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": [
         "apps/web/src/lib/search-results.test.ts",
@@ -2143,7 +2145,7 @@
         "scripts/tests/check-ui.ts"
       ],
       "externalEvidence": [],
-      "gap": "User-selectable sorting: match, newest, company, stated salary grouped by currency (labelled, no FX conversion), trust evidence first. Missing: exact-head CI/browser evidence for Batch 4 and native review.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2284,11 +2286,15 @@
       "stageTitle": "Real-time job search and discovery",
       "title": "Keyboard-first search",
       "sourceStatus": "New",
-      "currentStatus": "partial",
-      "evidence": ["apps/web/src/components/job-search-view.tsx", "apps/web/src/lib/locale.ts"],
+      "currentStatus": "verified",
+      "evidence": [
+        "apps/web/src/components/job-search-view.tsx",
+        "apps/web/src/lib/locale.ts",
+        "docs/ALL-STAGES-PLAN.md"
+      ],
       "tests": ["apps/web/src/lib/search-results.test.ts", "scripts/tests/check-ui.ts"],
       "externalEvidence": [],
-      "gap": "Keyboard-first search: / focuses filter, j/k move between jobs, n/p change page, ? toggles localized shortcut help; ignored while typing, with modifiers, or in a dialog. Missing: exact-head CI/browser and assistive-technology evidence for Batch 4.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2497,17 +2503,18 @@
       "stageTitle": "Saved jobs and application lifecycle",
       "title": "Duplicate application warnings",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/api/src/app.ts",
         "apps/web/src/components/saved-leads.tsx",
         "packages/core/src/leads.ts",
         "packages/providers/src/normalize.ts",
-        "packages/shared/src/job-identity.ts"
+        "packages/shared/src/job-identity.ts",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": ["packages/core/src/leads.test.ts", "packages/shared/src/job-identity.test.ts"],
       "externalEvidence": [],
-      "gap": "Duplicate application warnings: canonicalizers moved to shared job-identity, core possibleDuplicateApplications (canonical title+company, compatible location, application statuses), GET /api/leads/:id/possible-duplicates, non-blocking localized UI warning. Exact canonical match only, no fuzzy scoring. Missing: exact-head CI/browser evidence for Batch 4 and native review.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2516,12 +2523,13 @@
       "stageTitle": "Saved jobs and application lifecycle",
       "title": "Application analytics",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/api/src/app.ts",
         "apps/web/src/app/(app)/applications/page.tsx",
         "apps/web/src/components/application-analytics.tsx",
-        "packages/core/src/market.ts"
+        "packages/core/src/market.ts",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": [
         "packages/core/src/market.integration.test.ts",
@@ -2529,7 +2537,7 @@
         "tests/integration/database.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Application analytics UI over pipeline/stalled plus GET /api/pipeline/analytics aggregate (funnel, recorded-response fraction, median days in status, coverage honesty, stalled thresholds); preview stubs return empty analytics. Missing: exact-head CI/browser evidence for Batch 4 and native review.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2554,11 +2562,11 @@
       "stageTitle": "AI resume builder and dynamic tailoring",
       "title": "Resume templates",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["apps/web/src/components/resume-panel.tsx"],
+      "currentStatus": "partial",
+      "evidence": ["apps/web/src/components/resume-panel.tsx", "docs/ALL-STAGES-PLAN.md"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "No resume template catalogue, template selection or template rendering exists; resumes are uploaded files only. Missing: template definitions, renderer and preview.",
+      "gap": "3 ATS-safe templates catalogue + render HTML/text/PDF (resume-builder.ts). Missing: exact-head CI/browser, persistence, native review.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2571,14 +2579,15 @@
       "evidence": [
         "apps/web/src/components/resume-panel.tsx",
         "apps/web/src/components/profile-editor.tsx",
-        "packages/core/src/resumes.ts"
+        "packages/core/src/resumes.ts",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": [
         "apps/web/src/components/resume-proposal-validation.test.ts",
         "apps/api/src/resumes.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Upload, parsing, proposal review and profile editing exist, but there is no builder that authors a resume document from structured sections. Missing: section editor, document model and generated output. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass.",
+      "gap": "Structured builder split-screen editor/preview, stateless render API. Missing: persistence/versioning, links editing in UI, exact-head CI/browser.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2591,11 +2600,12 @@
       "evidence": [
         "apps/web/src/components/resume-panel.tsx",
         "migrations/0005_resume_versions.sql",
-        "packages/core/src/resumes.ts"
+        "packages/core/src/resumes.ts",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": ["apps/api/src/resumes.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Version groups keyed by target role exist and each version is downloadable, but variants are manually uploaded files, not job-specific tailored variants generated per posting. Missing: per-job variant generation and linkage to a saved lead. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass.",
+      "gap": "Job variant reorders/highlights existing facts only with diff proof. Missing: saved variants, exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2607,11 +2617,12 @@
       "currentStatus": "partial",
       "evidence": [
         "apps/web/src/lib/resume-quality.ts",
-        "apps/web/src/components/resume-quality-diagnostics.tsx"
+        "apps/web/src/components/resume-quality-diagnostics.tsx",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": ["apps/web/src/lib/resume-quality.test.ts"],
       "externalEvidence": [],
-      "gap": "Diagnostics only report extracted character count and whether skills/experience/education sections were detected; the code explicitly does not judge formatting or ATS parseability. Missing: layout/format checks (columns, tables, headings, fonts) and an ATS-style parse simulation.",
+      "gap": "ATS analysis 12 checks score/sections. Missing: labelled-corpus validation, localized check text, exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2621,10 +2632,14 @@
       "title": "Job/resume keyword comparison",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/matching/src/score.ts", "apps/web/src/components/match-evidence.tsx"],
+      "evidence": [
+        "packages/matching/src/score.ts",
+        "apps/web/src/components/match-evidence.tsx",
+        "docs/ALL-STAGES-PLAN.md"
+      ],
       "tests": ["packages/matching/src/score.test.ts"],
       "externalEvidence": [],
-      "gap": "Matched/missing skills are compared between the candidate profile/resume skills and a posting, but there is no job-versus-resume keyword comparison over full text. Missing: keyword extraction from both documents, coverage view and resume-side highlighting.",
+      "gap": "Job/resume keyword matched/missing/coverage (unigram). Missing: phrases/synonyms, exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2672,14 +2687,15 @@
       "currentStatus": "partial",
       "evidence": [
         "apps/web/src/components/resume-proposal-review.tsx",
-        "apps/web/src/components/resume-pdf-preview.tsx"
+        "apps/web/src/components/resume-pdf-preview.tsx",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": [
         "apps/web/src/lib/resume-preview-bytes.test.ts",
         "apps/web/src/components/resume-proposal-validation.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Parsed-proposal review and a separate PDF preview exist, but not a split-screen editor where edits and rendered output update side by side. Missing: editable document pane bound to a live preview.",
+      "gap": "Split-screen editor + sandboxed live preview. Missing: exact-head CI/browser/axe, Pages preview API.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2691,11 +2707,12 @@
       "currentStatus": "partial",
       "evidence": [
         "apps/web/src/components/resume-panel.tsx",
-        "migrations/0005_resume_versions.sql"
+        "migrations/0005_resume_versions.sql",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": ["apps/api/src/resumes.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Resume versions are listed per target role, but there is no before/after comparison or diff between versions or against a tailored draft. Missing: diff computation and comparison view. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass.",
+      "gap": "Before/after diff incl reorder-only proof. Missing: saved-version diff UI, exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2707,11 +2724,12 @@
       "currentStatus": "partial",
       "evidence": [
         "apps/web/src/components/resume-proposal-review.tsx",
-        "apps/web/src/components/profile-editor.tsx"
+        "apps/web/src/components/profile-editor.tsx",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": ["apps/web/src/components/resume-proposal-validation.test.ts"],
       "externalEvidence": [],
-      "gap": "Candidate approval exists for parsed-resume proposals: extracted fields are reviewed/corrected and never auto-applied to the profile. It does not cover approving AI-tailored resume changes, which do not exist yet. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit.",
+      "gap": "Candidate approval for parsed proposals + variant apply-back explicit. Missing: saved draft approval workflow, exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2721,10 +2739,14 @@
       "title": "Role-specific PDF export",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["apps/web/src/components/resume-panel.tsx", "apps/api/src/app.ts"],
+      "evidence": [
+        "apps/web/src/components/resume-panel.tsx",
+        "apps/api/src/app.ts",
+        "docs/ALL-STAGES-PLAN.md"
+      ],
       "tests": ["apps/api/src/resumes.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "The original uploaded file for a target-role version can be downloaded, but no role-specific PDF is generated/exported from structured data. Missing: PDF generation from a chosen variant. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass.",
+      "gap": "Role PDF export deterministic A4. Missing: non-Latin fonts, saved role versions, exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2733,11 +2755,11 @@
       "stageTitle": "AI resume builder and dynamic tailoring",
       "title": "Cover letter generation",
       "sourceStatus": "Gated",
-      "currentStatus": "not-started",
-      "evidence": ["apps/web/src/components/career-links-view.tsx"],
+      "currentStatus": "partial",
+      "evidence": ["apps/web/src/components/career-links-view.tsx", "docs/ALL-STAGES-PLAN.md"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "Only an external career-services link about cover letters exists; no generation, editing or storage. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit.",
+      "gap": "Deterministic cover letter from candidate facts only with usedFacts. Missing: editing/storage, localized output, exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3905,11 +3927,12 @@
       "evidence": [
         "packages/core/src/admin-second-factor.ts",
         "packages/core/src/schema.ts",
-        "scripts/jobs/set-account-role.ts"
+        "scripts/jobs/set-account-role.ts",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": ["apps/api/src/admin-second-factor.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Roles are candidate/admin only, assigned by operator CLI; the admin role currently grants no admin routes or permissions, and there is no super-admin or permission matrix. Missing: RBAC enforcement points and super-admin separation.",
+      "gap": "RBAC candidate/moderator/admin/super_admin permission matrix, DB role check, TOTP for privileged, requirePermission per request. Missing: role-assignment UI/API, exact-head CI/integration.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3918,11 +3941,11 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "Admin dashboard",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["apps/web/src/app/(app)/dashboard/page.tsx"],
+      "currentStatus": "partial",
+      "evidence": ["apps/web/src/app/(app)/dashboard/page.tsx", "docs/ALL-STAGES-PLAN.md"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "No admin dashboard exists; the dashboard is candidate-only and no admin routes exist.",
+      "gap": "Admin APIs for moderation/audit/privacy queues; no admin dashboard UI yet. Missing: UI, exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3978,14 +4001,15 @@
       "evidence": [
         "packages/shared/src/job-feedback.ts",
         "packages/shared/src/suspicious-url.ts",
-        "packages/core/src/market.ts"
+        "packages/core/src/market.ts",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": [
         "packages/shared/src/suspicious-url.test.ts",
         "apps/api/src/job-feedback.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Candidate job feedback, suspicious-URL classification and trust signals exist, but there is no moderator queue or moderation actions (hide, restore, escalate) with audit. Missing: moderation workflow.",
+      "gap": "Job moderation cases report/queue/decision/appeal + audit. Missing: hide/restore effect on listings, moderator UI, exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4008,10 +4032,14 @@
       "title": "Complaints and appeals",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/support-cases.ts", "scripts/jobs/support-case.ts"],
+      "evidence": [
+        "packages/core/src/support-cases.ts",
+        "scripts/jobs/support-case.ts",
+        "docs/ALL-STAGES-PLAN.md"
+      ],
       "tests": ["packages/core/src/support-cases.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Time-boxed support cases exist as operator CLI tooling for email changes; there is no user-facing complaints or appeals intake, tracking or decision flow. Missing: complaint/appeal model, UI and SLA handling.",
+      "gap": "Complaints via moderation reports + appeal once. Missing: general complaints intake/UI, exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4024,11 +4052,12 @@
       "evidence": [
         "apps/api/src/application-export.ts",
         "scripts/jobs/enforce-search-retention.ts",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": ["apps/api/src/applications-export.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Application/search exports, retention enforcement and consent toggles exist, but there is no privacy-request (access/erasure) workflow and no account deletion. Missing: DSAR intake, identity check, erasure across stores and completion evidence.",
+      "gap": "DSAR access/erasure/rectification intake, 30d due, own+admin queues. Missing: admin decision endpoint, export/erasure execution, exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4117,14 +4146,15 @@
       "evidence": [
         "packages/core/src/leads.ts",
         "packages/core/src/support-cases.ts",
-        "packages/core/src/schema.ts"
+        "packages/core/src/schema.ts",
+        "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": [
         "packages/core/src/leads.test.ts",
         "packages/core/src/support-cases.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Lead history, run events, support cases and structured logs exist, but there is no admin audit log recording actor, action, target and reason for privileged operations. Missing: audit event model and admin read view.",
+      "gap": "Append-only audit_logs trigger, redacted metadata, admin audit API. Missing: coverage of all privileged ops, exact-head CI/integration.",
       "scopeDisposition": "in-scope"
     },
     {

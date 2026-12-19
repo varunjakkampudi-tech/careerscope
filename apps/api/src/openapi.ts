@@ -6,7 +6,17 @@
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import type { FastifyInstance, FastifySchema } from 'fastify';
-import { leadStatusSchema, maximumResumeBytes, sessionCookie } from '@careerscope/core';
+import {
+  accountRoles,
+  leadStatusSchema,
+  maximumResumeBytes,
+  moderationReasons,
+  moderationStatuses,
+  moderationSubjectTypes,
+  privacyRequestStatuses,
+  privacyRequestTypes,
+  sessionCookie,
+} from '@careerscope/core';
 import { jobFeedbackReasons, resumeImportFieldSchema } from '@careerscope/shared';
 import { profilePhotoContentTypes } from './profile-photo.js';
 
@@ -34,6 +44,56 @@ const object = (
 });
 const nullable = (schema: Schema): Schema => ({ ...schema, nullable: true });
 const status = text({ enum: leadStatusSchema.options });
+/** Stage 16 moderation case, as returned by the admin queue. */
+const moderationCase = object({
+  id: uuid,
+  reporterId: nullable(uuid),
+  subjectType: text({ enum: [...moderationSubjectTypes] }),
+  subjectId: text({ maxLength: 256 }),
+  reason: text({ enum: [...moderationReasons] }),
+  details: text({ maxLength: 2000 }),
+  status: text({ enum: [...moderationStatuses] }),
+  assignedTo: nullable(uuid),
+  decidedBy: nullable(uuid),
+  decisionNote: nullable(text({ maxLength: 2000 })),
+  decidedAt: nullable(timestamp),
+  appealReason: nullable(text({ maxLength: 2000 })),
+  appealCount: integer({ minimum: 0, maximum: 1 }),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+/** Stage 16 privacy (DSAR) request; the admin queue adds owner and handler fields. */
+const privacyRequestProperties: Record<string, Schema> = {
+  id: uuid,
+  type: text({ enum: [...privacyRequestTypes] }),
+  status: text({ enum: [...privacyRequestStatuses] }),
+  details: text({ maxLength: 2000 }),
+  dueAt: timestamp,
+  resolvedAt: nullable(timestamp),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  overdue: bool,
+};
+const privacyRequest = object(privacyRequestProperties);
+const adminPrivacyRequest = object({
+  ...privacyRequestProperties,
+  ownerId: nullable(uuid),
+  handledBy: nullable(uuid),
+  resolutionNote: nullable(text({ maxLength: 2000 })),
+});
+/** Stage 16 append-only audit entry; metadata was secret-redacted before storage. */
+const auditEntry = object({
+  id: uuid,
+  sequence: text({ pattern: '^[0-9]+$' }),
+  actorId: uuid,
+  actorRole: text({ enum: [...accountRoles] }),
+  action: text({ maxLength: 128 }),
+  targetType: text({ maxLength: 64 }),
+  targetId: nullable(text({ maxLength: 256 })),
+  metadata: { type: 'object', additionalProperties: true },
+  requestId: nullable(text({ maxLength: 128 })),
+  createdAt: timestamp,
+});
 const applicationEvidence = object({
   method: text({ minLength: 1, maxLength: 120 }),
   appliedAt: timestamp,
@@ -1508,6 +1568,146 @@ function contracts(options: {
         thresholds: object({ savedDays: integer(), appliedInterviewingDays: integer() }),
       }),
       { failures: [429] },
+    ),
+    'POST /api/moderation/reports': operation(
+      'Report a job, profile, message or account for moderation',
+      object({ id: uuid, status: text({ enum: ['open'] }), createdAt: timestamp }),
+      {
+        code: 201,
+        body: object(
+          {
+            subjectType: text({ enum: [...moderationSubjectTypes] }),
+            subjectId: text({ minLength: 1, maxLength: 256 }),
+            reason: text({ enum: [...moderationReasons] }),
+            details: text({ maxLength: 2000 }),
+          },
+          ['subjectType', 'subjectId', 'reason'],
+        ),
+        failures: [400, 429],
+        description: 'Opens a moderation case in the open state for a moderator to review.',
+      },
+    ),
+    'POST /api/moderation/reports/:id/appeal': operation(
+      'Appeal the decision on your own moderation report, once',
+      object({ id: uuid, status: text({ enum: ['appealed'] }) }),
+      {
+        body: object({ reason: text({ minLength: 1, maxLength: 2000 }) }),
+        failures: [400, 404, 409, 429],
+        description:
+          "Only the reporter can appeal, only after a decision, and only once. Another reporter's case is a plain 404.",
+      },
+    ),
+    'GET /api/admin/moderation': operation(
+      'Moderation queue, oldest first (moderator and above)',
+      object({ items: array(moderationCase) }),
+      {
+        querystring: object(
+          {
+            status: text({ enum: [...moderationStatuses] }),
+            limit: integer({ minimum: 1, maximum: 100, default: 50 }),
+          },
+          [],
+        ),
+        failures: [400, 403, 429],
+      },
+    ),
+    'POST /api/admin/moderation/:id/decision': operation(
+      'Move a moderation case through review (moderator and above)',
+      object({ id: uuid, status: text({ enum: [...moderationStatuses] }) }),
+      {
+        body: object(
+          {
+            action: text({ enum: ['start_review', 'action', 'dismiss', 'reopen'] }),
+            note: text({ maxLength: 2000 }),
+          },
+          ['action'],
+        ),
+        failures: [400, 404, 409, 429],
+        description:
+          'Legal moves: open to in_review, in_review to actioned or dismissed, appealed back to in_review. Every decision writes an audit entry in the same transaction.',
+      },
+    ),
+    'GET /api/admin/audit': operation(
+      'Append-only audit log, newest first (admin and above)',
+      object({ items: array(auditEntry) }),
+      {
+        querystring: object(
+          {
+            action: text({ pattern: '^[a-z][a-z0-9_.-]{0,127}$' }),
+            limit: integer({ minimum: 1, maximum: 100, default: 50 }),
+          },
+          [],
+        ),
+        failures: [400, 403, 429],
+      },
+    ),
+    'POST /api/account/privacy-requests': operation(
+      'Open a privacy (data-subject) request for your own account',
+      object({
+        id: uuid,
+        type: text({ enum: [...privacyRequestTypes] }),
+        status: text({ enum: ['received'] }),
+        dueAt: timestamp,
+        createdAt: timestamp,
+        overdue: bool,
+      }),
+      {
+        code: 201,
+        body: object(
+          {
+            type: text({ enum: [...privacyRequestTypes] }),
+            details: text({ maxLength: 2000 }),
+          },
+          ['type'],
+        ),
+        failures: [400, 409, 429],
+        description:
+          'Access, erasure or rectification. Due 30 days after receipt; one open request per kind.',
+      },
+    ),
+    'GET /api/account/privacy-requests': operation(
+      'Your own privacy requests, newest first',
+      object({ items: array(privacyRequest) }),
+      { failures: [429] },
+    ),
+    'GET /api/admin/privacy-requests': operation(
+      'Privacy request queue, soonest due first (admin and above)',
+      object({ items: array(adminPrivacyRequest) }),
+      {
+        querystring: object(
+          {
+            status: text({ enum: [...privacyRequestStatuses] }),
+            limit: integer({ minimum: 1, maximum: 100, default: 50 }),
+          },
+          [],
+        ),
+        failures: [400, 403, 429],
+      },
+    ),
+    'POST /api/resume-builder/render': operation(
+      'Render a structured resume document with a template (deterministic, stateless)',
+      { type: 'object', additionalProperties: true },
+      { body: { type: 'object', additionalProperties: true }, failures: [400, 429] },
+    ),
+    'POST /api/resume-builder/analyze': operation(
+      'ATS formatting analysis and optional job keyword comparison',
+      { type: 'object', additionalProperties: true },
+      { body: { type: 'object', additionalProperties: true }, failures: [400, 429] },
+    ),
+    'POST /api/resume-builder/variant': operation(
+      'Job-specific variant reordering existing facts only, with diff',
+      { type: 'object', additionalProperties: true },
+      { body: { type: 'object', additionalProperties: true }, failures: [400, 429] },
+    ),
+    'POST /api/resume-builder/cover-letter': operation(
+      'Deterministic cover letter from candidate facts only',
+      { type: 'object', additionalProperties: true },
+      { body: { type: 'object', additionalProperties: true }, failures: [400, 429] },
+    ),
+    'POST /api/resume-builder/export.pdf': operation(
+      'Export the structured resume document as PDF',
+      { type: 'string', format: 'binary' },
+      { body: { type: 'object', additionalProperties: true }, failures: [400, 429] },
     ),
   };
 }

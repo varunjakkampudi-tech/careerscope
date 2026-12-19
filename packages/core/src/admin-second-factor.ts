@@ -1,9 +1,10 @@
 /**
- * Authenticator enrolment and the admin second factor (V12-4.1-012). An admin role is refused by the
+ * Authenticator enrolment and the privileged-role second factor (V12-4.1-012). A privileged role is refused by the
  * database unless an authenticator is confirmed (`users_admin_requires_totp`). A confirmed code is
  * recorded as the account's last accepted time step, so the same code cannot be used twice.
  */
 
+import type { AccountRole } from './admin.js';
 import type { Database } from './database.js';
 import {
   authenticatorUri,
@@ -14,7 +15,7 @@ import {
   matchingStep,
 } from './totp.js';
 
-export type AccountRole = 'candidate' | 'admin';
+export type { AccountRole } from './admin.js';
 
 /** Starts or restarts enrolment for an account whose authenticator is not yet confirmed. */
 export async function beginTotpEnrolment(
@@ -59,7 +60,7 @@ export async function confirmTotpEnrolment(
   return (confirmed.rowCount ?? 0) === 1;
 }
 
-/** The role of an account and, for an admin, its confirmed authenticator. Null when there is no account. */
+/** The role of an account and, for a privileged role, its confirmed authenticator. Null when there is no account. */
 export async function accountSecondFactor(
   database: Database,
   email: string,
@@ -78,7 +79,7 @@ export async function accountSecondFactor(
 }
 
 /**
- * Accepts an admin's authenticator code only once: the step is claimed with a conditional update, so two
+ * Accepts a privileged account's authenticator code only once: the step is claimed with a conditional update, so two
  * concurrent sign-ins with the same code cannot both succeed.
  */
 export async function claimAdminCode(
@@ -105,7 +106,7 @@ export async function claimAdminCode(
 }
 
 /**
- * Sets an account's role. Making an account an admin fails with a database error unless its authenticator
+ * Sets an account's role. Making an account privileged fails with a database error unless its authenticator
  * is confirmed. Returns false when no account has that address.
  */
 export async function setAccountRole(

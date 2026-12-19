@@ -11,9 +11,12 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-19 (develop, Batch 4 Stage 7–9; Batch 3 audited on CI #1157)
+## Status at 2026-12-19 (develop, Batch 5 Stage 10+16; Batch 4 promoted on CI #1161)
 
-- Verified: **80/328 (24.4%)** · Partial: 180 · Gated: 12 · Not started: 56
+- Verified: **85/328 (25.9%)** · Partial: 179 · Gated: 12 · Not started: 52
+- Batch 4 promoted on CI #1161 green: 8.02, 8.03, 8.12, 9.12, 9.13.
+  Batch 5: deterministic resume builder (Stage 10) + RBAC/audit/
+  moderation/DSAR (Stage 16, migration 0010), partial pending exact-head CI.
 - Batch 4 (Stage 7–9): education level-only + industry preference matching
   dimensions (deterministic-v3, nine signals, never hard gates, legacy v2
   breakdowns parse at weight 0); structured search filters/sorts/facets with

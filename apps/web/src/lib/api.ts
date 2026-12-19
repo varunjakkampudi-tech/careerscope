@@ -196,6 +196,15 @@ export async function apiParsed<T>(
 }
 
 /**
+ * Like `apiJson`, but resolves the raw body as a `Blob` for file downloads
+ * (the resume-builder PDF export). Same CSRF, session-refresh and error
+ * handling; the caller owns the object URL lifecycle.
+ */
+export async function apiBlob(path: string, options: RequestInit = {}): Promise<Blob> {
+  return (await request(path, options, true, true)) as Blob;
+}
+
+/**
  * GitHub Pages frontend preview (NEXT_PUBLIC_PREVIEW_MODE=1): no backend, no
  * secrets, no data collection. Registration and sign-in stay disabled; every
  * screen renders its real empty state so the UI can be reviewed live. Any
@@ -298,7 +307,12 @@ function previewResponse(path: string, method: string): unknown {
   }
 }
 
-async function request(path: string, options: RequestInit, mayRefresh: boolean): Promise<unknown> {
+async function request(
+  path: string,
+  options: RequestInit,
+  mayRefresh: boolean,
+  asBlob = false,
+): Promise<unknown> {
   if (PREVIEW_MODE) return previewResponse(path, (options.method ?? 'GET').toUpperCase());
   const headers = new Headers(options.headers);
   if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
@@ -325,7 +339,7 @@ async function request(path: string, options: RequestInit, mayRefresh: boolean):
   ) {
     await response.body?.cancel();
     const refresh = await refreshSession();
-    if (refresh === 'refreshed') return request(path, options, false);
+    if (refresh === 'refreshed') return request(path, options, false, asBlob);
     throw new ApiError(
       refresh === 'expired' ? 401 : 503,
       refresh === 'expired'
@@ -385,6 +399,7 @@ async function request(path: string, options: RequestInit, mayRefresh: boolean):
     );
   }
   if (response.status === 204) return undefined;
+  if (asBlob) return response.blob();
   const body: unknown = await response.json();
   return body;
 }

@@ -1,8 +1,8 @@
 /**
- * Sets an account's role to `admin` or `candidate`. An admin role is accepted only for an account whose
+ * Sets an account's role. A privileged role is accepted only for an account whose
  * authenticator is confirmed, and the database enforces that. Run it on the server, with DATABASE_URL set:
  *
- *   node --env-file=.env --import tsx scripts/jobs/set-account-role.ts <email> <admin|candidate>
+ *   node --env-file=.env --import tsx scripts/jobs/set-account-role.ts <email> <candidate|moderator|admin|super_admin>
  */
 
 import { Database } from '../../packages/core/src/database.js';
@@ -13,10 +13,12 @@ import { resolveDatabaseUrl } from '../../packages/core/src/runtime.js';
 installProcessFailureHandlers();
 
 const [suppliedEmail, suppliedRole] = process.argv.slice(2);
-const roles: readonly AccountRole[] = ['candidate', 'admin'];
+const roles: readonly AccountRole[] = ['candidate', 'moderator', 'admin', 'super_admin'];
 
 if (!suppliedEmail || !suppliedRole || !roles.includes(suppliedRole as AccountRole)) {
-  process.stderr.write('Usage: set-account-role.ts <email> <admin|candidate>\n');
+  process.stderr.write(
+    'Usage: set-account-role.ts <email> <candidate|moderator|admin|super_admin>\n',
+  );
   process.exit(2);
 }
 

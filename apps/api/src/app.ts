@@ -44,6 +44,23 @@ import {
   emailOtpLifetimeMs,
   accountSecondFactor,
   beginTotpEnrolment,
+  buildAuditEntry,
+  can,
+  isAccountRole,
+  isPrivacyRequestOverdue,
+  isPrivilegedRole,
+  moderationReasons,
+  moderationStatuses,
+  moderationSubjectTypes,
+  moderationTransition,
+  privacyRequestDueAt,
+  privacyRequestStatuses,
+  privacyRequestTypes,
+  type AccountRole,
+  type AuditEntry,
+  type ModerationStatus,
+  type Permission,
+  type PrivacyRequestStatus,
   claimAdminCode,
   confirmTotpEnrolment,
   legalStatus,
@@ -78,6 +95,16 @@ import {
   ResumeStorageLimit,
   maximumResumeBytes,
   MarketRepository,
+  RESUME_TEMPLATES,
+  analyzeResumeAts,
+  buildCoverLetter,
+  buildJobResumeVariant,
+  compareResumeKeywords,
+  renderResumeHtml,
+  renderResumePdf,
+  renderResumeText,
+  resumeDocumentSchema,
+  resumeTemplateIdSchema,
   type UploadStorage,
   type ParsedContentCipher,
   type EmailOtpProvider,
@@ -222,6 +249,46 @@ const notificationPreferencesUpdateSchema = z
   .strict()
   .refine((value) => Object.keys(value).length > 0);
 
+/** Moderation and privacy bodies (Stage 16). Enums come from core so API and database agree. */
+const moderationReportSchema = z
+  .object({
+    subjectType: z.enum(moderationSubjectTypes),
+    subjectId: z.string().trim().min(1).max(256),
+    reason: z.enum(moderationReasons),
+    details: z.string().trim().max(2000).optional(),
+  })
+  .strict();
+const moderationAppealSchema = z.object({ reason: z.string().trim().min(1).max(2000) }).strict();
+// 'appeal' is the reporter's action, never a moderator decision, so it is absent here.
+const moderationDecisionSchema = z
+  .object({
+    action: z.enum(['start_review', 'action', 'dismiss', 'reopen']),
+    note: z.string().trim().max(2000).optional(),
+  })
+  .strict();
+const listLimitSchema = z.coerce.number().int().min(1).max(100).default(50);
+const moderationListQuerySchema = z
+  .object({ status: z.enum(moderationStatuses).optional(), limit: listLimitSchema })
+  .strict();
+const auditListQuerySchema = z
+  .object({
+    action: z
+      .string()
+      .regex(/^[a-z][a-z0-9_.-]{0,127}$/)
+      .optional(),
+    limit: listLimitSchema,
+  })
+  .strict();
+const privacyRequestCreateSchema = z
+  .object({
+    type: z.enum(privacyRequestTypes),
+    details: z.string().trim().max(2000).optional(),
+  })
+  .strict();
+const privacyListQuerySchema = z
+  .object({ status: z.enum(privacyRequestStatuses).optional(), limit: listLimitSchema })
+  .strict();
+
 /** Full preferences plus the legacy interview in-app switch, so older clients keep working. */
 const notificationPreferencesResponse = (preferences: NotificationPreferences) => ({
   interviewRemindersInAppEnabled: preferences.kinds.interview.inApp,
@@ -285,6 +352,34 @@ const clearSessionCookies = (reply: import('fastify').FastifyReply) => {
   reply.clearCookie(sessionCookie, { path: '/api' });
   reply.clearCookie(refreshCookie, { path: '/api/session' });
 };
+/** Resume-builder bodies (Stage 10): the structured document schema is shared with core. */
+const resumeBuilderRenderSchema = z
+  .object({
+    document: resumeDocumentSchema,
+    templateId: resumeTemplateIdSchema.default('classic'),
+  })
+  .strict();
+const resumeBuilderAnalyzeSchema = z
+  .object({
+    document: resumeDocumentSchema,
+    jobText: z.string().trim().max(20000).optional(),
+  })
+  .strict();
+const resumeBuilderVariantSchema = z
+  .object({
+    document: resumeDocumentSchema,
+    jobText: z.string().trim().min(1).max(20000),
+    templateId: resumeTemplateIdSchema.default('classic'),
+  })
+  .strict();
+const resumeBuilderCoverLetterSchema = z
+  .object({
+    document: resumeDocumentSchema,
+    role: z.string().trim().min(1).max(160),
+    organization: z.string().trim().max(160).optional(),
+    jobText: z.string().trim().max(20000).optional(),
+  })
+  .strict();
 const identifier = z.object({ id: z.string().uuid() });
 const jobIdentifier = z.object({ jobId: z.string().uuid() });
 const idempotencyKey = z.string().regex(/^[a-zA-Z0-9_-]{8,128}$/);
@@ -858,12 +953,13 @@ export async function createApp(
     if (!allowed) throw new HttpError(429, 'Too many attempts. Request a new code later.');
 
     if (intent === 'sign-in') {
-      // An admin also needs a current authenticator code (V12-4.1-012). A missing or wrong code gets the
-      // same response as a wrong email code, so a caller cannot tell which accounts are admins.
+      // A privileged account (moderator, admin or super admin) also needs a current authenticator
+      // code (V12-4.1-012). A missing or wrong code gets the same response as a wrong email code,
+      // so a caller cannot tell which accounts are privileged.
       const factor = await accountSecondFactor(database, email).catch(() => {
         throw new HttpError(503, 'Sign-in is temporarily unavailable');
       });
-      if (factor?.role === 'admin') {
+      if (factor && isPrivilegedRole(factor.role)) {
         const accepted =
           totpCode !== undefined &&
           (await claimAdminCode(database, email, totpCode, options.emailOtp.secret).catch(
@@ -1963,6 +2059,59 @@ export async function createApp(
       throw new HttpError(429, 'Too many preparation requests');
     return prepareProfile(await profiles.get(request.ownerId!));
   });
+  // Deterministic resume builder (Stage 10). Stateless: the document arrives
+  // in the body, nothing is stored, and every route sits behind the same
+  // authenticated + CSRF hook as the profile routes. The shared per-user
+  // budget covers the editor's debounced live preview plus on-demand
+  // analysis, variant, cover-letter and export calls.
+  const resumeBuilderBudget = async (request: FastifyRequest) => {
+    if (!(await consumeRateLimit(request, `resume-builder:${request.ownerId!}`, 120, 60)))
+      throw new HttpError(429, 'Too many resume builder requests');
+  };
+  app.post('/api/resume-builder/render', async (request) => {
+    await resumeBuilderBudget(request);
+    const { document, templateId } = resumeBuilderRenderSchema.parse(request.body);
+    return {
+      templateId,
+      templates: RESUME_TEMPLATES,
+      html: renderResumeHtml(document, templateId),
+      text: renderResumeText(document),
+    };
+  });
+  app.post('/api/resume-builder/analyze', async (request) => {
+    await resumeBuilderBudget(request);
+    const { document, jobText } = resumeBuilderAnalyzeSchema.parse(request.body);
+    return {
+      ats: analyzeResumeAts(document),
+      keywords: jobText ? compareResumeKeywords(document, jobText) : null,
+    };
+  });
+  app.post('/api/resume-builder/variant', async (request) => {
+    await resumeBuilderBudget(request);
+    const { document, jobText, templateId } = resumeBuilderVariantSchema.parse(request.body);
+    const variant = buildJobResumeVariant(document, jobText);
+    return {
+      ...variant,
+      templateId,
+      html: renderResumeHtml(variant.document, templateId),
+      text: renderResumeText(variant.document),
+    };
+  });
+  app.post('/api/resume-builder/cover-letter', async (request) => {
+    await resumeBuilderBudget(request);
+    const { document, role, organization, jobText } = resumeBuilderCoverLetterSchema.parse(
+      request.body,
+    );
+    return buildCoverLetter(document, { role, organization, jobText });
+  });
+  app.post('/api/resume-builder/export.pdf', async (request, reply) => {
+    await resumeBuilderBudget(request);
+    const { document, templateId } = resumeBuilderRenderSchema.parse(request.body);
+    return reply
+      .header('Content-Type', 'application/pdf')
+      .header('Content-Disposition', 'attachment; filename="resume.pdf"')
+      .send(Buffer.from(renderResumePdf(document, templateId)));
+  });
   app.put('/api/profile', async (request) => {
     if (!(await consumeRateLimit(request, `profile:${request.ownerId!}`, 30, 60)))
       throw new HttpError(429, 'Too many profile updates');
@@ -2482,6 +2631,281 @@ export async function createApp(
       }),
       events: events.rows,
     };
+  });
+  // Stage 16: RBAC, moderation, audit log and privacy (DSAR) requests. Authorisation is
+  // permission-based and the role is re-read from the database on every request, so a role
+  // change or revocation takes effect immediately and no client-supplied role is trusted.
+  // An unknown stored role fails closed. Registration and recruiter restrictions are
+  // untouched: there is still no recruiter role, and these routes need a live session.
+  const requirePermission = async (
+    request: FastifyRequest,
+    permission: Permission,
+  ): Promise<AccountRole> => {
+    const result = await database.pool.query<{ role: string }>(
+      'SELECT role FROM users WHERE id = $1',
+      [request.ownerId!],
+    );
+    const role = result.rows[0]?.role;
+    if (!isAccountRole(role) || !can(role, permission))
+      throw new HttpError(403, 'You do not have permission to do this');
+    return role;
+  };
+  // Audit rows are written in the same transaction as the change they record, so an action
+  // can never commit without its audit entry (or the other way round). Metadata was already
+  // secret-redacted by buildAuditEntry; free-text notes are never copied into it.
+  const insertAuditEntry = async (
+    writer: Pick<Database['pool'], 'query'>,
+    entry: AuditEntry,
+  ): Promise<void> => {
+    await writer.query(
+      `INSERT INTO audit_logs
+         (id, actor_id, actor_role, action, target_type, target_id, metadata, request_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)`,
+      [
+        randomUUID(),
+        entry.actorId,
+        entry.actorRole,
+        entry.action,
+        entry.targetType,
+        entry.targetId,
+        JSON.stringify(entry.metadata),
+        entry.requestId,
+      ],
+    );
+  };
+  const moderationCaseColumns = `id, reporter_id AS "reporterId", subject_type AS "subjectType",
+    subject_id AS "subjectId", reason, details, status, assigned_to AS "assignedTo",
+    decided_by AS "decidedBy", decision_note AS "decisionNote", decided_at AS "decidedAt",
+    appeal_reason AS "appealReason", appeal_count AS "appealCount",
+    created_at AS "createdAt", updated_at AS "updatedAt"`;
+  app.post('/api/moderation/reports', async (request, reply) => {
+    await requirePermission(request, 'moderation:report');
+    const input = moderationReportSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `moderation-report:${request.ownerId!}`, 10, 3600)))
+      throw new HttpError(429, 'Too many reports. Try again later.');
+    const created = await database.pool.query<{ id: string; status: string; createdAt: Date }>(
+      `INSERT INTO moderation_cases (id, reporter_id, subject_type, subject_id, reason, details)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, status, created_at AS "createdAt"`,
+      [
+        randomUUID(),
+        request.ownerId!,
+        input.subjectType,
+        input.subjectId,
+        input.reason,
+        input.details ?? '',
+      ],
+    );
+    return reply.code(201).send(created.rows[0]);
+  });
+  app.post('/api/moderation/reports/:id/appeal', async (request) => {
+    const role = await requirePermission(request, 'moderation:report');
+    const { id } = identifier.parse(request.params);
+    const input = moderationAppealSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `moderation-appeal:${request.ownerId!}`, 5, 3600)))
+      throw new HttpError(429, 'Too many appeals. Try again later.');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      // Scoped to the reporter, so another user's case and an unknown id are both 404.
+      const found = await client.query<{ status: ModerationStatus; appealCount: number }>(
+        `SELECT status, appeal_count AS "appealCount" FROM moderation_cases
+         WHERE id = $1 AND reporter_id = $2 FOR UPDATE`,
+        [id, request.ownerId!],
+      );
+      const current = found.rows[0];
+      if (!current) throw new HttpError(404, 'Report not found');
+      if (current.appealCount >= 1 || moderationTransition(current.status, 'appeal') !== 'appealed')
+        throw new HttpError(409, 'This report cannot be appealed');
+      await client.query(
+        `UPDATE moderation_cases
+         SET status = 'appealed', appeal_reason = $2, appeal_count = appeal_count + 1,
+             updated_at = now()
+         WHERE id = $1`,
+        [id, input.reason],
+      );
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole: role,
+          action: 'moderation.appeal',
+          targetType: 'moderation_case',
+          targetId: id,
+          metadata: { from: current.status, to: 'appealed' },
+          requestId: request.id,
+        }),
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return { id, status: 'appealed' };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.get('/api/admin/moderation', async (request) => {
+    await requirePermission(request, 'moderation:read');
+    const query = moderationListQuerySchema.parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-moderation-read:${request.ownerId!}`, 120, 60)))
+      throw new HttpError(429, 'Too many requests');
+    // Oldest first: this is a work queue, not a feed.
+    const result = await database.pool.query(
+      `SELECT ${moderationCaseColumns} FROM moderation_cases
+       WHERE ($1::text IS NULL OR status = $1)
+       ORDER BY created_at ASC, id ASC LIMIT $2`,
+      [query.status ?? null, query.limit],
+    );
+    return { items: result.rows };
+  });
+  app.post('/api/admin/moderation/:id/decision', async (request) => {
+    const role = await requirePermission(request, 'moderation:decide');
+    const { id } = identifier.parse(request.params);
+    const input = moderationDecisionSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `admin-moderation-decide:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many moderation decisions');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{ status: ModerationStatus }>(
+        'SELECT status FROM moderation_cases WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      const current = found.rows[0];
+      if (!current) throw new HttpError(404, 'Moderation case not found');
+      const next = moderationTransition(current.status, input.action);
+      if (!next) throw new HttpError(409, 'This case cannot move to that state');
+      if (next === 'actioned' || next === 'dismissed') {
+        await client.query(
+          `UPDATE moderation_cases
+           SET status = $2, assigned_to = $3, decided_by = $3, decision_note = $4,
+               decided_at = now(), updated_at = now()
+           WHERE id = $1`,
+          [id, next, request.ownerId!, input.note ?? null],
+        );
+      } else {
+        await client.query(
+          `UPDATE moderation_cases
+           SET status = $2, assigned_to = $3, updated_at = now()
+           WHERE id = $1`,
+          [id, next, request.ownerId!],
+        );
+      }
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole: role,
+          action: 'moderation.decision',
+          targetType: 'moderation_case',
+          targetId: id,
+          metadata: { decision: input.action, from: current.status, to: next },
+          requestId: request.id,
+        }),
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return { id, status: next };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.get('/api/admin/audit', async (request) => {
+    await requirePermission(request, 'audit:read');
+    const query = auditListQuerySchema.parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-audit-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const result = await database.pool.query(
+      `SELECT id, sequence::text AS sequence, actor_id AS "actorId",
+              actor_role AS "actorRole", action, target_type AS "targetType",
+              target_id AS "targetId", metadata, request_id AS "requestId",
+              created_at AS "createdAt"
+       FROM audit_logs
+       WHERE ($1::text IS NULL OR action = $1)
+       ORDER BY sequence DESC LIMIT $2`,
+      [query.action ?? null, query.limit],
+    );
+    return { items: result.rows };
+  });
+  const privacyRequestColumns = `id, type, status, details, due_at AS "dueAt",
+    resolved_at AS "resolvedAt", created_at AS "createdAt", updated_at AS "updatedAt"`;
+  const withOverdue = <Row extends { status: PrivacyRequestStatus; dueAt: Date }>(row: Row) => ({
+    ...row,
+    overdue: isPrivacyRequestOverdue(row.status, new Date(row.dueAt), new Date()),
+  });
+  app.post('/api/account/privacy-requests', async (request, reply) => {
+    await requirePermission(request, 'privacy:request');
+    const input = privacyRequestCreateSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `privacy-request:${request.ownerId!}`, 5, 86400)))
+      throw new HttpError(429, 'Too many privacy requests. Try again later.');
+    // One open request per kind: a duplicate adds no information and would split the
+    // response. The NOT EXISTS guard makes the check and the insert one atomic statement.
+    const created = await database.pool.query<{
+      id: string;
+      type: string;
+      status: PrivacyRequestStatus;
+      dueAt: Date;
+      createdAt: Date;
+    }>(
+      `INSERT INTO privacy_requests (id, owner_id, type, details, due_at)
+       SELECT $1, $2, $3, $4, $5
+       WHERE NOT EXISTS (
+         SELECT 1 FROM privacy_requests
+         WHERE owner_id = $2 AND type = $3 AND status IN ('received', 'in_progress')
+       )
+       RETURNING id, type, status, due_at AS "dueAt", created_at AS "createdAt"`,
+      [
+        randomUUID(),
+        request.ownerId!,
+        input.type,
+        input.details ?? '',
+        privacyRequestDueAt(new Date()),
+      ],
+    );
+    if (!created.rows[0]) throw new HttpError(409, 'You already have an open request of this kind');
+    return reply.code(201).send(withOverdue(created.rows[0]));
+  });
+  app.get('/api/account/privacy-requests', async (request) => {
+    await requirePermission(request, 'privacy:request');
+    if (!(await consumeRateLimit(request, `privacy-requests-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const result = await database.pool.query<{
+      status: PrivacyRequestStatus;
+      dueAt: Date;
+      [key: string]: unknown;
+    }>(
+      `SELECT ${privacyRequestColumns} FROM privacy_requests
+       WHERE owner_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50`,
+      [request.ownerId!],
+    );
+    return { items: result.rows.map(withOverdue) };
+  });
+  app.get('/api/admin/privacy-requests', async (request) => {
+    await requirePermission(request, 'privacy:read');
+    const query = privacyListQuerySchema.parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-privacy-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    // Soonest due first: the 30-day deadline drives the queue order.
+    const result = await database.pool.query<{
+      status: PrivacyRequestStatus;
+      dueAt: Date;
+      [key: string]: unknown;
+    }>(
+      `SELECT ${privacyRequestColumns}, owner_id AS "ownerId",
+              handled_by AS "handledBy", resolution_note AS "resolutionNote"
+       FROM privacy_requests
+       WHERE ($1::text IS NULL OR status = $1)
+       ORDER BY due_at ASC, id ASC LIMIT $2`,
+      [query.status ?? null, query.limit],
+    );
+    return { items: result.rows.map(withOverdue) };
   });
   return app;
 }

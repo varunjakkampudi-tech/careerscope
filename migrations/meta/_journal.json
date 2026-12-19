@@ -71,6 +71,13 @@
       "when": 1797610048420,
       "tag": "0009_notification_spine",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797667189574,
+      "tag": "0010_admin_moderation_dsar",
+      "breakpoints": true
     }
   ]
 }

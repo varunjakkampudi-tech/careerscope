@@ -169,3 +169,28 @@ partial 175 → 180, not-started 61 → 56, gated 12. Stages 1–4 50/57
 - Remaining honest gaps: exact-head CI/browser/axe for Batch 4, native
   te/hi review of new strings, extraction/classification accuracy
   measurement, live provider/email evidence.
+
+## Batch 4 promotions + Batch 5 (2026-12-19, CI #1161 green)
+
+Verified **80/328 (24.4%) → 85/328 (25.9%)**; partial 179, gated 12,
+not-started 52. Stages 1–4 unchanged 50/57 (87.7%). Deployment-readiness
+estimate **~48% → ~50%**.
+
+- Batch 4 promoted on exact-head CI #1161 green: **8.02** advanced
+  filtering, **8.03** match/trust sorting, **8.12** keyboard-first search,
+  **9.12** duplicate application warnings, **9.13** application analytics.
+  Not promoted: 7.04/7.06 (extraction/classification accuracy unmeasured),
+  9.10 (live email delivery unproven).
+- Batch 5 Stage 10 deterministic resume builder: 3 templates, structured
+  document, escaped HTML/text render, ATS analysis, job keyword
+  matched/missing, job variant reordering existing facts only with diff,
+  deterministic cover letter from candidate facts only, PDF export,
+  split-screen editor/preview en/te/hi chrome. Stateless, no AI, nothing
+  invented. Items 10.01–10.05, 10.08–10.12 partial pending exact-head CI.
+- Batch 5 Stage 16 RBAC/audit/moderation/DSAR: candidate/moderator/admin/
+  super_admin permission matrix (unknown roles fail closed, TOTP required
+  for privileged), append-only audit log with redaction, moderation
+  report/queue/decision/appeal, privacy requests (access/erasure/
+  rectification, 30-day due, own + admin queues), migration 0010.
+  6.11, 16.02, 16.03, 16.07, 16.09, 16.10, 16.16 partial pending
+  exact-head CI/integration DB proof and admin UI.

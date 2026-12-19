@@ -1,0 +1,392 @@
+'use client';
+
+/**
+ * Deterministic resume builder panel (Stage 10): structured editor on the
+ * left, live preview on the right, plus ATS/keyword analysis, a job-specific
+ * variant, a cover letter and PDF export. All computation happens in the
+ * builder API; nothing entered here is saved by this panel.
+ */
+
+import { useEffect, useId, useMemo, useState } from 'react';
+import { Download, FileText, LoaderCircle, Sparkles, Target } from 'lucide-react';
+import { PREVIEW_MODE, apiBlob, apiJson } from '../lib/api';
+import { localizedText, localizedValue, useInterfaceLocale } from '../lib/locale';
+import {
+  documentToEditorState,
+  editorStateToDocument,
+  emptyBuilderEditorState,
+  type BuilderDocument,
+  type BuilderEditorState,
+} from '../lib/resume-builder-document';
+import styles from './resume-builder-panel.module.css';
+
+type TemplateId = 'classic' | 'modern' | 'compact';
+const templateIds: TemplateId[] = ['classic', 'modern', 'compact'];
+
+interface AtsCheck {
+  id: string;
+  label: string;
+  status: 'pass' | 'warn' | 'fail';
+  detail: string;
+}
+interface KeywordComparison {
+  matched: string[];
+  missing: string[];
+  coveragePercent: number;
+}
+interface Analysis {
+  ats: { score: number; checks: AtsCheck[]; sectionsMissing: string[] };
+  keywords: KeywordComparison | null;
+}
+interface Variant {
+  document: BuilderDocument;
+  highlightedSkills: string[];
+  keywords: KeywordComparison;
+  diff: { field: string; kind: string; detail: string }[];
+  html: string;
+}
+interface CoverLetter {
+  text: string;
+  usedFacts: string[];
+}
+
+function post(path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
+  return apiJson(path, { method: 'POST', body: JSON.stringify(body), signal });
+}
+
+export default function ResumeBuilderPanel() {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
+  const idPrefix = useId();
+  const [state, setState] = useState<BuilderEditorState>(emptyBuilderEditorState);
+  const [templateId, setTemplateId] = useState<TemplateId>('classic');
+  const [templateNames, setTemplateNames] = useState<Record<string, string>>({});
+  const [previewHtml, setPreviewHtml] = useState('');
+  const [jobText, setJobText] = useState('');
+  const [jobRole, setJobRole] = useState('');
+  const [jobOrganization, setJobOrganization] = useState('');
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  // The variant is keyed to the exact document it was built from; editing
+  // the editor makes it stale and it simply stops rendering.
+  const [variant, setVariant] = useState<{ forDocument: string; result: Variant } | null>(null);
+  const [letter, setLetter] = useState<CoverLetter | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState('');
+
+  const document = useMemo(() => editorStateToDocument(state), [state]);
+  const ready = document.fullName.length > 0;
+
+  const documentKey = JSON.stringify(document);
+  const activeVariant = variant?.forDocument === documentKey ? variant.result : null;
+
+  // Debounced live preview. Failures stay silent here (the last good preview
+  // remains) so typing never flashes errors; explicit actions report them.
+  useEffect(() => {
+    if (!ready || PREVIEW_MODE) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      post('/resume-builder/render', { document, templateId }, controller.signal)
+        .then((result) => {
+          const body = result as {
+            html?: unknown;
+            templates?: { id: string; name: string }[];
+          };
+          if (typeof body.html === 'string') setPreviewHtml(body.html);
+          if (Array.isArray(body.templates))
+            setTemplateNames(
+              Object.fromEntries(body.templates.map((entry) => [entry.id, entry.name])),
+            );
+        })
+        .catch(() => undefined);
+    }, 700);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [document, templateId, ready]);
+
+  async function run(action: string, task: () => Promise<void>) {
+    setBusy(action);
+    setError('');
+    try {
+      await task();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : t('builderError'));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const field = (
+    key: keyof BuilderEditorState,
+    label: Parameters<typeof localizedText>[1],
+    options: { rows?: number; hint?: Parameters<typeof localizedText>[1]; type?: string } = {},
+  ) => {
+    const id = `${idPrefix}-${key}`;
+    const hintId = options.hint ? `${id}-hint` : undefined;
+    return (
+      <div className={styles.field}>
+        <label htmlFor={id}>{t(label)}</label>
+        {options.rows ? (
+          <textarea
+            id={id}
+            rows={options.rows}
+            value={state[key]}
+            aria-describedby={hintId}
+            onChange={(event) => setState({ ...state, [key]: event.target.value })}
+          />
+        ) : (
+          <input
+            id={id}
+            type={options.type ?? 'text'}
+            value={state[key]}
+            aria-describedby={hintId}
+            onChange={(event) => setState({ ...state, [key]: event.target.value })}
+          />
+        )}
+        {options.hint ? (
+          <small id={hintId} className={styles.hint}>
+            {t(options.hint)}
+          </small>
+        ) : null}
+      </div>
+    );
+  };
+
+  const keywordList = (
+    label: Parameters<typeof localizedText>[1],
+    keywords: string[],
+    className: string | undefined,
+  ) =>
+    keywords.length ? (
+      <div>
+        <h4>{t(label)}</h4>
+        <ul className={styles.chips} aria-label={t(label)}>
+          {keywords.map((keyword) => (
+            <li key={keyword} className={className}>
+              {keyword}
+            </li>
+          ))}
+        </ul>
+      </div>
+    ) : null;
+
+  return (
+    <section className={styles.panel} aria-labelledby={`${idPrefix}-title`}>
+      <h2 id={`${idPrefix}-title`}>{t('builderTitle')}</h2>
+      <p className={styles.intro}>{t('builderIntro')}</p>
+      {error ? (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      ) : null}
+      <div className={styles.split}>
+        <div className={styles.editor}>
+          <div className={styles.grid2}>
+            {field('fullName', 'builderName')}
+            {field('headline', 'builderHeadline')}
+            {field('email', 'builderEmail', { type: 'email' })}
+            {field('phone', 'builderPhone', { type: 'tel' })}
+            {field('location', 'builderLocation')}
+            <div className={styles.field}>
+              <label htmlFor={`${idPrefix}-template`}>{t('builderTemplate')}</label>
+              <select
+                id={`${idPrefix}-template`}
+                value={templateId}
+                onChange={(event) => setTemplateId(event.target.value as TemplateId)}
+              >
+                {templateIds.map((id) => (
+                  <option key={id} value={id}>
+                    {templateNames[id] ?? id}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          {field('summary', 'builderSummary', { rows: 3 })}
+          {field('skills', 'builderSkills')}
+          {field('experience', 'builderExperience', { rows: 6, hint: 'builderExperienceHint' })}
+          {field('education', 'builderEducation', { rows: 3, hint: 'builderEducationHint' })}
+          {field('projects', 'builderProjects', { rows: 5, hint: 'builderProjectsHint' })}
+          <div className={styles.field}>
+            <label htmlFor={`${idPrefix}-job`}>{t('builderJobText')}</label>
+            <textarea
+              id={`${idPrefix}-job`}
+              rows={5}
+              value={jobText}
+              onChange={(event) => setJobText(event.target.value)}
+            />
+          </div>
+          <div className={styles.grid2}>
+            <div className={styles.field}>
+              <label htmlFor={`${idPrefix}-role`}>{t('builderJobRole')}</label>
+              <input
+                id={`${idPrefix}-role`}
+                value={jobRole}
+                onChange={(event) => setJobRole(event.target.value)}
+              />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor={`${idPrefix}-organization`}>{t('builderJobOrganization')}</label>
+              <input
+                id={`${idPrefix}-organization`}
+                value={jobOrganization}
+                onChange={(event) => setJobOrganization(event.target.value)}
+              />
+            </div>
+          </div>
+          <div className={styles.actions}>
+            <button
+              type="button"
+              disabled={!ready || busy !== null}
+              onClick={() =>
+                run('analyze', async () => {
+                  const result = await post('/resume-builder/analyze', {
+                    document,
+                    jobText: jobText.trim() || undefined,
+                  });
+                  setAnalysis(result as Analysis);
+                })
+              }
+            >
+              <Target size={16} aria-hidden="true" />
+              {busy === 'analyze' ? t('builderWorking') : t('builderAnalyze')}
+            </button>
+            <button
+              type="button"
+              disabled={!ready || !jobText.trim() || busy !== null}
+              onClick={() =>
+                run('variant', async () => {
+                  const result = await post('/resume-builder/variant', {
+                    document,
+                    jobText,
+                    templateId,
+                  });
+                  setVariant({ forDocument: documentKey, result: result as Variant });
+                })
+              }
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              {busy === 'variant' ? t('builderWorking') : t('builderVariant')}
+            </button>
+            <button
+              type="button"
+              disabled={!ready || !jobRole.trim() || busy !== null}
+              onClick={() =>
+                run('letter', async () => {
+                  const result = await post('/resume-builder/cover-letter', {
+                    document,
+                    role: jobRole.trim(),
+                    organization: jobOrganization.trim() || undefined,
+                    jobText: jobText.trim() || undefined,
+                  });
+                  setLetter(result as CoverLetter);
+                })
+              }
+            >
+              <FileText size={16} aria-hidden="true" />
+              {busy === 'letter' ? t('builderWorking') : t('builderCoverLetter')}
+            </button>
+            <button
+              type="button"
+              disabled={!ready || busy !== null}
+              onClick={() =>
+                run('pdf', async () => {
+                  const blob = await apiBlob('/resume-builder/export.pdf', {
+                    method: 'POST',
+                    body: JSON.stringify({ document, templateId }),
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const link = window.document.createElement('a');
+                  link.href = url;
+                  link.download = 'resume.pdf';
+                  link.click();
+                  URL.revokeObjectURL(url);
+                })
+              }
+            >
+              {busy === 'pdf' ? (
+                <LoaderCircle size={16} aria-hidden="true" />
+              ) : (
+                <Download size={16} aria-hidden="true" />
+              )}
+              {busy === 'pdf' ? t('builderWorking') : t('builderDownloadPdf')}
+            </button>
+          </div>
+        </div>
+        <div className={styles.previewColumn}>
+          <h3>{t('builderPreview')}</h3>
+          {ready && !PREVIEW_MODE && previewHtml ? (
+            <iframe
+              className={styles.preview}
+              title={t('builderPreview')}
+              sandbox=""
+              srcDoc={activeVariant?.html ?? previewHtml}
+            />
+          ) : (
+            <p className={styles.previewEmpty}>{t('builderPreviewEmpty')}</p>
+          )}
+          {analysis ? (
+            <div className={styles.results} aria-live="polite">
+              <h3>{localizedValue(locale, 'builderAtsScore', analysis.ats.score)}</h3>
+              <ul className={styles.checks}>
+                {analysis.ats.checks.map((check) => (
+                  <li key={check.id} className={styles[check.status]}>
+                    <strong>{check.label}</strong>
+                    <span>{check.detail}</span>
+                  </li>
+                ))}
+              </ul>
+              {analysis.keywords ? (
+                <>
+                  {keywordList('builderMatched', analysis.keywords.matched, styles.chipGood)}
+                  {keywordList('builderMissing', analysis.keywords.missing, styles.chipMissing)}
+                </>
+              ) : null}
+            </div>
+          ) : null}
+          {activeVariant ? (
+            <div className={styles.results} aria-live="polite">
+              {keywordList('builderHighlighted', activeVariant.highlightedSkills, styles.chipGood)}
+              {keywordList('builderMissing', activeVariant.keywords.missing, styles.chipMissing)}
+              <h4>{t('builderChanges')}</h4>
+              <ul className={styles.diff}>
+                {activeVariant.diff.map((entry) => (
+                  <li key={`${entry.field}-${entry.detail}`}>{entry.detail}</li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className={styles.applyButton}
+                onClick={() => {
+                  setState(documentToEditorState(activeVariant.document));
+                  setVariant(null);
+                }}
+              >
+                {t('builderApplyVariant')}
+              </button>
+            </div>
+          ) : null}
+          {letter ? (
+            <div className={styles.results} aria-live="polite">
+              <h3>{t('builderCoverLetterResult')}</h3>
+              <textarea
+                className={styles.letter}
+                readOnly
+                rows={14}
+                value={letter.text}
+                aria-label={t('builderCoverLetterResult')}
+              />
+              <h4>{t('builderUsedFacts')}</h4>
+              <ul className={styles.diff}>
+                {letter.usedFacts.map((fact) => (
+                  <li key={fact}>{fact}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}

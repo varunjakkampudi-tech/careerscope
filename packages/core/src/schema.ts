@@ -44,7 +44,8 @@ export const users = pgTable(
     // Set only after the address is verified, and the recovery sign-in is refused during the cooldown.
     recoveryEmail: text('recovery_email'),
     recoveryEmailVerifiedAt: timestamp('recovery_email_verified_at', { withTimezone: true }),
-    // 'candidate' or 'admin'. An admin role needs a confirmed authenticator (V12-4.1-012), enforced below.
+    // 'candidate', 'moderator', 'admin' or 'super_admin' (see admin.ts). Every privileged role
+    // needs a confirmed authenticator (V12-4.1-012), enforced below.
     role: text('role').notNull().default('candidate'),
     // The authenticator secret, encrypted at rest. It is set when enrolment starts and is active only once
     // totp_enabled_at is set by a verified code.
@@ -54,7 +55,10 @@ export const users = pgTable(
     totpLastCounter: integer('totp_last_counter'),
   },
   (table) => [
-    check('users_role_valid', sql`${table.role} IN ('candidate', 'admin')`),
+    check(
+      'users_role_valid',
+      sql`${table.role} IN ('candidate', 'moderator', 'admin', 'super_admin')`,
+    ),
     check(
       'users_admin_requires_totp',
       sql`${table.role} = 'candidate' OR ${table.totpEnabledAt} IS NOT NULL`,
@@ -1027,5 +1031,160 @@ export const supportCases = pgTable(
     check('support_cases_reason_present', sql`length(btrim(${table.reason})) BETWEEN 10 AND 500`),
     check('support_cases_window', sql`${table.expiresAt} > ${table.openedAt}`),
     index('support_cases_owner_open_idx').on(table.ownerId, table.expiresAt),
+  ],
+);
+
+/**
+ * Append-only audit log of privileged and moderation actions (Stage 16). Rows are built by
+ * `buildAuditEntry` in `admin.ts`, which redacts secrets from `metadata` before insert, and a
+ * database trigger (migration 0010) refuses every UPDATE, DELETE and TRUNCATE, so history
+ * cannot be rewritten through the application connection. `actor_id` deliberately has no
+ * foreign key: the record of who acted must survive erasure of the actor's account, and a
+ * cascading or nulling reference would either delete or rewrite the row. `sequence` gives a
+ * total order independent of clock resolution, as on `account_acceptances`.
+ */
+export const auditLogs = pgTable(
+  'audit_logs',
+  {
+    id: uuid('id').primaryKey(),
+    actorId: uuid('actor_id').notNull(),
+    actorRole: text('actor_role').notNull(),
+    action: text('action').notNull(),
+    targetType: text('target_type').notNull(),
+    targetId: text('target_id'),
+    metadata: jsonb('metadata')
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    requestId: text('request_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    sequence: bigserial('sequence', { mode: 'bigint' }).notNull().unique(),
+  },
+  (table) => [
+    check(
+      'audit_logs_actor_role_valid',
+      sql`${table.actorRole} IN ('candidate', 'moderator', 'admin', 'super_admin')`,
+    ),
+    check('audit_logs_action_valid', sql`${table.action} ~ '^[a-z][a-z0-9_.-]{0,127}$'`),
+    check('audit_logs_target_type_valid', sql`${table.targetType} ~ '^[a-z][a-z0-9_-]{0,63}$'`),
+    check(
+      'audit_logs_target_id_bounded',
+      sql`${table.targetId} IS NULL OR length(${table.targetId}) BETWEEN 1 AND 256`,
+    ),
+    check(
+      'audit_logs_metadata_bounded',
+      sql`jsonb_typeof(${table.metadata}) = 'object' AND octet_length(${table.metadata}::text) <= 4096`,
+    ),
+    check(
+      'audit_logs_request_id_bounded',
+      sql`${table.requestId} IS NULL OR length(${table.requestId}) BETWEEN 1 AND 128`,
+    ),
+    index('audit_logs_actor_created_idx').on(table.actorId, table.createdAt),
+    index('audit_logs_action_created_idx').on(table.action, table.createdAt),
+    index('audit_logs_target_created_idx').on(table.targetType, table.targetId, table.createdAt),
+  ],
+);
+
+/**
+ * Moderation cases opened by candidate reports (Stage 16). The lifecycle is the state machine
+ * in `admin.ts`: open -> in_review -> actioned/dismissed, with one reporter appeal returning
+ * the case to review. Reporter, assignee and decider references null out on account erasure
+ * so the case record itself survives; `subject_id` is text because subjects span jobs,
+ * profiles, messages and accounts.
+ */
+export const moderationCases = pgTable(
+  'moderation_cases',
+  {
+    id: uuid('id').primaryKey(),
+    reporterId: uuid('reporter_id').references(() => users.id, { onDelete: 'set null' }),
+    subjectType: text('subject_type').notNull(),
+    subjectId: text('subject_id').notNull(),
+    reason: text('reason').notNull(),
+    details: text('details').notNull().default(''),
+    status: text('status').notNull().default('open'),
+    assignedTo: uuid('assigned_to').references(() => users.id, { onDelete: 'set null' }),
+    decidedBy: uuid('decided_by').references(() => users.id, { onDelete: 'set null' }),
+    decisionNote: text('decision_note'),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    appealReason: text('appeal_reason'),
+    appealCount: integer('appeal_count').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'moderation_cases_subject_type_valid',
+      sql`${table.subjectType} IN ('job', 'profile', 'message', 'account', 'other')`,
+    ),
+    check(
+      'moderation_cases_subject_id_bounded',
+      sql`length(btrim(${table.subjectId})) BETWEEN 1 AND 256`,
+    ),
+    check(
+      'moderation_cases_reason_valid',
+      sql`${table.reason} IN ('spam', 'scam', 'harassment', 'incorrect', 'duplicate', 'suspicious', 'other')`,
+    ),
+    check('moderation_cases_details_bounded', sql`length(${table.details}) <= 2000`),
+    check(
+      'moderation_cases_status_valid',
+      sql`${table.status} IN ('open', 'in_review', 'actioned', 'dismissed', 'appealed')`,
+    ),
+    check(
+      'moderation_cases_decision_note_bounded',
+      sql`${table.decisionNote} IS NULL OR length(${table.decisionNote}) <= 2000`,
+    ),
+    check(
+      'moderation_cases_appeal_valid',
+      sql`${table.appealCount} BETWEEN 0 AND 1
+        AND (${table.appealCount} = 0 OR (${table.appealReason} IS NOT NULL AND length(btrim(${table.appealReason})) BETWEEN 1 AND 2000))`,
+    ),
+    index('moderation_cases_status_created_idx').on(table.status, table.createdAt),
+    index('moderation_cases_reporter_created_idx').on(table.reporterId, table.createdAt),
+    index('moderation_cases_subject_idx').on(table.subjectType, table.subjectId),
+  ],
+);
+
+/**
+ * Privacy (data-subject) requests: access, erasure and rectification (Stage 16). `due_at` is
+ * 30 days after receipt (`privacyRequestDueAt` in `admin.ts`); the lifecycle is received ->
+ * in_progress -> completed/rejected, or withdrawn by the requester. `owner_id` nulls out on
+ * account erasure so proof that a request was handled survives the erasure it asked for.
+ */
+export const privacyRequests = pgTable(
+  'privacy_requests',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'set null' }),
+    type: text('type').notNull(),
+    status: text('status').notNull().default('received'),
+    details: text('details').notNull().default(''),
+    dueAt: timestamp('due_at', { withTimezone: true }).notNull(),
+    handledBy: uuid('handled_by').references(() => users.id, { onDelete: 'set null' }),
+    resolutionNote: text('resolution_note'),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'privacy_requests_type_valid',
+      sql`${table.type} IN ('access', 'erasure', 'rectification')`,
+    ),
+    check(
+      'privacy_requests_status_valid',
+      sql`${table.status} IN ('received', 'in_progress', 'completed', 'rejected', 'withdrawn')`,
+    ),
+    check('privacy_requests_details_bounded', sql`length(${table.details}) <= 2000`),
+    check('privacy_requests_due_after_creation', sql`${table.dueAt} > ${table.createdAt}`),
+    check(
+      'privacy_requests_resolution_valid',
+      sql`(${table.status} IN ('completed', 'rejected', 'withdrawn') AND ${table.resolvedAt} IS NOT NULL)
+        OR (${table.status} IN ('received', 'in_progress') AND ${table.resolvedAt} IS NULL)`,
+    ),
+    check(
+      'privacy_requests_resolution_note_bounded',
+      sql`${table.resolutionNote} IS NULL OR length(${table.resolutionNote}) <= 2000`,
+    ),
+    index('privacy_requests_owner_created_idx').on(table.ownerId, table.createdAt),
+    index('privacy_requests_status_due_idx').on(table.status, table.dueAt),
   ],
 );

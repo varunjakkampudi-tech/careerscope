@@ -455,8 +455,32 @@ Market page limits are coerced, floored and capped at 200; non-finite or
 non-positive inputs use the default. These are observed owner data, not a
 public job corpus or inferred market predictions.
 
+## Resume builder, moderation, audit and privacy requests
+
+| Method | Path                                 | Input                                            |
+| ------ | ------------------------------------ | ------------------------------------------------ |
+| POST   | `/api/resume-builder/render`         | Structured document + template id                |
+| POST   | `/api/resume-builder/analyze`        | Structured document + optional job text          |
+| POST   | `/api/resume-builder/variant`        | Structured document + job text + template id     |
+| POST   | `/api/resume-builder/cover-letter`   | Structured document + role/organization/job text |
+| POST   | `/api/resume-builder/export.pdf`     | Structured document + template id                |
+| POST   | `/api/moderation/reports`            | Subject type/id, reason, optional details        |
+| POST   | `/api/moderation/reports/:id/appeal` | Appeal reason (reporter only, once)              |
+| GET    | `/api/admin/moderation`              | Optional status filter, limit (moderator+)       |
+| POST   | `/api/admin/moderation/:id/decision` | Action + optional note (moderator+)              |
+| GET    | `/api/admin/audit`                   | Optional action filter, limit (admin+)           |
+| POST   | `/api/account/privacy-requests`      | Type access/erasure/rectification, details       |
+| GET    | `/api/account/privacy-requests`      | None (own requests)                              |
+| GET    | `/api/admin/privacy-requests`        | Optional status filter, limit (admin+)           |
+
+Resume-builder routes are stateless and deterministic; nothing is stored
+and no AI provider is called. Privileged roles require a confirmed
+authenticator; every moderation decision writes an append-only audit entry.
+
 ## What is not here
 
-No admin endpoints, public/unauthenticated job browsing, skills aggregates or
-alerts. The owner-scoped market routes above do not provide a public company
+No public/unauthenticated job browsing, skills aggregates or alerts.
+Admin endpoints exist for moderation, audit and privacy queues
+(moderator/admin roles, TOTP required); resume-builder endpoints are
+stateless and deterministic. See OpenAPI at `/api/docs`. The owner-scoped market routes above do not provide a public company
 directory.
