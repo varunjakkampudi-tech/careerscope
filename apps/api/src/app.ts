@@ -97,6 +97,11 @@ import {
   LeadRepository,
   InterviewRepository,
   buildInterviewCalendar,
+  SYSTEM_DESIGN_EXERCISES,
+  applicationAnswerKinds,
+  draftApplicationAnswer,
+  getSystemDesignExercise,
+  reviewSystemDesignAnswer,
   compareStoredOffers,
   offerCreateSchema,
   offerPatchSchema,
@@ -2137,6 +2142,52 @@ export async function createApp(
     if (!(await consumeRateLimit(request, `preparation:${request.ownerId!}`, 30, 60)))
       throw new HttpError(429, 'Too many preparation requests');
     return prepareProfile(await profiles.get(request.ownerId!));
+  });
+  // System-design practice (11.09) and deterministic application-answer
+  // drafts (10.13). Rules-based only: no model call, no score, nothing
+  // submitted on the candidate's behalf.
+  app.get('/api/preparation/system-design', async (request) => {
+    z.object({}).strict().parse(request.query);
+    if (!(await consumeRateLimit(request, `system-design:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many preparation requests');
+    return { exercises: SYSTEM_DESIGN_EXERCISES };
+  });
+  app.post('/api/preparation/system-design/review', async (request) => {
+    const input = z
+      .object({ exerciseId: z.string().trim().min(1).max(60), answer: z.string().max(20000) })
+      .strict()
+      .parse(request.body);
+    if (!(await consumeRateLimit(request, `system-design-review:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many preparation requests');
+    const exercise = getSystemDesignExercise(input.exerciseId);
+    if (!exercise) throw new HttpError(404, 'Exercise not found');
+    return reviewSystemDesignAnswer(exercise, input.answer);
+  });
+  app.post('/api/application-answers/draft', async (request) => {
+    const input = z
+      .object({
+        kind: z.enum(applicationAnswerKinds),
+        jobTitle: z.string().trim().max(160).optional(),
+        company: z.string().trim().max(160).optional(),
+      })
+      .strict()
+      .parse(request.body);
+    if (!(await consumeRateLimit(request, `answer-draft:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many draft requests');
+    const record = await profiles.get(request.ownerId!);
+    const profile = record?.profile;
+    return draftApplicationAnswer(
+      input.kind,
+      {
+        targetTitles: profile?.preferences.titles ?? [],
+        techStack: profile?.preferences.techStack ?? [],
+        yearsOfExperience: profile?.application.yearsOfExperience ?? null,
+        availabilityStatus: profile?.application.availabilityStatus ?? null,
+        noticePeriodDays: profile?.application.noticePeriodDays ?? null,
+        location: null,
+      },
+      { title: input.jobTitle, company: input.company },
+    );
   });
   // Deterministic resume builder (Stage 10). Stateless: the document arrives
   // in the body, nothing is stored, and every route sits behind the same

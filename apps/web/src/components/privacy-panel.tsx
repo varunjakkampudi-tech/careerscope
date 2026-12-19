@@ -20,6 +20,7 @@ export default function PrivacyPanel() {
   const queryClient = useQueryClient();
   const [type, setType] = useState('access');
   const [details, setDetails] = useState('');
+  const [complaint, setComplaint] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const requests = useQuery({
     queryKey: ownerKey(owner, 'privacy-requests'),
@@ -40,6 +41,7 @@ export default function PrivacyPanel() {
     onSuccess: async () => {
       setNotice(t('privacySent'));
       await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'privacy-requests') });
+      await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'own-reports') });
     },
     onError: () => setNotice(t('privacyError')),
   });
@@ -126,6 +128,36 @@ export default function PrivacyPanel() {
           ))}
         </ul>
       )}
+      <h3>{t('complaintTitle')}</h3>
+      <p className={styles.muted}>{t('complaintIntro')}</p>
+      <div className={styles.field}>
+        <label htmlFor="complaint-details">{t('complaintDetails')}</label>
+        <input
+          id="complaint-details"
+          value={complaint}
+          maxLength={2000}
+          onChange={(event) => setComplaint(event.target.value)}
+        />
+      </div>
+      <div className={styles.actions}>
+        <button
+          type="button"
+          disabled={act.isPending || !complaint.trim()}
+          onClick={() =>
+            act.mutate({
+              path: '/moderation/reports',
+              body: {
+                subjectType: 'service',
+                subjectId: 'careerscope-service',
+                reason: 'complaint',
+                details: complaint.trim(),
+              },
+            })
+          }
+        >
+          {t('complaintSubmit')}
+        </button>
+      </div>
       <h3>{t('privacyReports')}</h3>
       {(reports.data?.items ?? []).length === 0 ? (
         <p className={styles.muted}>{t('privacyEmpty')}</p>

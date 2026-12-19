@@ -1,8 +1,14 @@
-import { useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LoaderCircle, RefreshCw, UserRound } from 'lucide-react';
-import { apiParsed, ApiError } from '../lib/api';
-import { parsePreparationReport, type PreparationReport } from '../lib/api-schemas';
+import { apiJson, apiParsed, ApiError } from '../lib/api';
+import {
+  parsePreparationReport,
+  parseSystemDesignExercises,
+  parseSystemDesignReview,
+  type PreparationReport,
+} from '../lib/api-schemas';
+import { localizedText, useInterfaceLocale } from '../lib/locale';
 import { ownerKey, useSession } from '../lib/session';
 import { EmptyState, ErrorState, LoadingState } from './ui-states';
 
@@ -123,6 +129,7 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
           </>
         )
       )}
+      <SystemDesignPractice owner={owner} />
     </section>
   );
 }
@@ -150,5 +157,101 @@ function Questions({ items }: { items: PreparationReport['questions'] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+function SystemDesignPractice({ owner }: { owner: string | undefined }) {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
+  const [exerciseId, setExerciseId] = useState('');
+  const [answer, setAnswer] = useState('');
+  const exercises = useQuery({
+    queryKey: ownerKey(owner, 'system-design'),
+    enabled: !!owner,
+    queryFn: ({ signal }) =>
+      apiParsed('/preparation/system-design', parseSystemDesignExercises, { signal }),
+    retry: false,
+    gcTime: 0,
+  });
+  const review = useMutation({
+    mutationFn: async () =>
+      parseSystemDesignReview(
+        await apiJson('/preparation/system-design/review', {
+          method: 'POST',
+          body: JSON.stringify({ exerciseId, answer }),
+        }),
+      ),
+  });
+  const selected = exercises.data?.exercises.find((item) => item.id === exerciseId);
+  return (
+    <section aria-labelledby="system-design-heading">
+      <h2 id="system-design-heading">{t('systemDesignTitle')}</h2>
+      <p className="muted">{t('systemDesignIntro')}</p>
+      <div>
+        <label htmlFor="system-design-exercise">{t('systemDesignTitle')}</label>
+        <select
+          id="system-design-exercise"
+          value={exerciseId}
+          onChange={(event) => setExerciseId(event.target.value)}
+        >
+          <option value="" />
+          {(exercises.data?.exercises ?? []).map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.title}
+            </option>
+          ))}
+        </select>
+      </div>
+      {selected && (
+        <>
+          <p>{selected.prompt}</p>
+          <ul>
+            {selected.constraints.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <ol>
+            {selected.structure.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ol>
+        </>
+      )}
+      <div>
+        <label htmlFor="system-design-answer">{t('systemDesignAnswer')}</label>
+        <textarea
+          id="system-design-answer"
+          value={answer}
+          maxLength={20000}
+          rows={8}
+          onChange={(event) => setAnswer(event.target.value)}
+        />
+      </div>
+      <button
+        type="button"
+        disabled={!exerciseId || review.isPending}
+        onClick={() => review.mutate()}
+      >
+        {t('systemDesignReview')}
+      </button>
+      {review.data && (
+        <>
+          <h3>{t('systemDesignCovered')}</h3>
+          <ul>
+            {review.data.covered.map((item) => (
+              <li key={item.id}>{item.label}</li>
+            ))}
+          </ul>
+          <h3>{t('systemDesignMissing')}</h3>
+          <ul>
+            {review.data.missing.map((item) => (
+              <li key={item.id}>
+                {item.label} — {item.hint}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

@@ -334,3 +334,27 @@ Deployment-readiness estimate **~59% → ~60%**.
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 12
   pending; no Batch 12 item promoted before it is green.
+
+## Batch 12 audit + Batch 13 (2026-12-19, CI #1181 green)
+
+Verified **110/328 (33.5%) → 113/328 (34.5%)**; partial 185 → 184, gated 12,
+not-started 21 → 19. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~60% → ~61%**.
+
+- Batch 12 promotion audit on exact-head CI #1181 green (fe5d74f, Quality
+  1048/1048, Services/integration/browser PASS): promoted **11.13**
+  calendar integration (.ics consent download; OAuth sync remains
+  permitted-use gated and is not claimed), **11.14** offer comparison,
+  **15.08** offer comparison.
+- Batch 13 system design (11.09): 6 exercises with prompt, constraints,
+  worked structure and rubric; coverage review reports covered/missing
+  sections only, never a score or hiring prediction. API + preparation UI.
+- Batch 13 application answers (10.13): deterministic drafts from saved
+  profile facts only; missing facts are [confirm:] placeholders; no salary
+  figure is ever suggested; nothing is submitted for the candidate.
+- Batch 13 general complaints (16.09): `service` subject + `complaint`
+  reason (migration 0015) through the existing moderation queue, reporter
+  view and one-appeal flow; Settings form en/te/hi.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 13
+  pending; no Batch 13 item promoted before it is green.

@@ -84,7 +84,14 @@ export const moderationActions = ['start_review', 'action', 'dismiss', 'appeal',
 export type ModerationAction = (typeof moderationActions)[number];
 
 /** What a report can be about. `subject_id` is the identifier inside that kind. */
-export const moderationSubjectTypes = ['job', 'profile', 'message', 'account', 'other'] as const;
+export const moderationSubjectTypes = [
+  'job',
+  'profile',
+  'message',
+  'account',
+  'service',
+  'other',
+] as const;
 export type ModerationSubjectType = (typeof moderationSubjectTypes)[number];
 
 /** Reason codes for a report, so the queue can be triaged without reading free text. */
@@ -95,6 +102,7 @@ export const moderationReasons = [
   'incorrect',
   'duplicate',
   'suspicious',
+  'complaint',
   'other',
 ] as const;
 export type ModerationReason = (typeof moderationReasons)[number];

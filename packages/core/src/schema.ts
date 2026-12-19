@@ -1114,7 +1114,7 @@ export const moderationCases = pgTable(
   (table) => [
     check(
       'moderation_cases_subject_type_valid',
-      sql`${table.subjectType} IN ('job', 'profile', 'message', 'account', 'other')`,
+      sql`${table.subjectType} IN ('job', 'profile', 'message', 'account', 'service', 'other')`,
     ),
     check(
       'moderation_cases_subject_id_bounded',
@@ -1122,7 +1122,7 @@ export const moderationCases = pgTable(
     ),
     check(
       'moderation_cases_reason_valid',
-      sql`${table.reason} IN ('spam', 'scam', 'harassment', 'incorrect', 'duplicate', 'suspicious', 'other')`,
+      sql`${table.reason} IN ('spam', 'scam', 'harassment', 'incorrect', 'duplicate', 'suspicious', 'complaint', 'other')`,
     ),
     check('moderation_cases_details_bounded', sql`length(${table.details}) <= 2000`),
     check(
@@ -1458,7 +1458,7 @@ export const moderatedSubjects = pgTable(
     primaryKey({ columns: [table.subjectType, table.subjectId] }),
     check(
       'moderated_subjects_type_valid',
-      sql`${table.subjectType} IN ('job', 'profile', 'message', 'account', 'other')`,
+      sql`${table.subjectType} IN ('job', 'profile', 'message', 'account', 'service', 'other')`,
     ),
     check(
       'moderated_subjects_id_bounded',

@@ -491,10 +491,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "b938b05678060c761d2b4e9ad99316d5a0fa7ff0e7c65e22853028ad165ccddb",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "44086213a303841274adb056c615cbaea02b2970ad944af705fdef4f5d0a618d",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -757,10 +757,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "e9c25ea896da85bda0ff7493b27ddd99e84cf827e57abfb415de73026d13a7b3",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "f38e3f106c2561970d20e14cd57fc13cdbfcf6f96f116b08e7a5474f9ef18e3c",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -2425,10 +2425,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete preparation panel. Report reads are owner-scoped, non-retryable errors are routed through the centralized auth expiry event, the component describes its output as rules-based, and evidence/limitations are rendered as escaped text with explicit empty and error states.",
+      "observations": "Read the complete preparation panel. Report reads are owner-scoped, non-retryable errors are routed through the centralized auth expiry event, the component describes its output as rules-based, and evidence/limitations are rendered as escaped text with explicit empty and error states. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "cb1761df46b3a4ca9771701c9825f88b81d849d3c047df86667581941187e40b"
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "4affd054588c5f3f0ff87d1c648255eac8ef4b825ae3f061ab5d04ceaa236526"
     },
     {
       "path": "apps/web/src/components/privacy-panel.tsx",
@@ -2437,10 +2437,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/components/privacy-panel.tsx.",
+      "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/components/privacy-panel.tsx. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
-      "reviewer": "Muse (Batch 9, CI #1169 audit)",
-      "sha256": "ad01331d14b1256b3664d3aa5b22eb7ee8512223c4faa96439d5718f16f10aea"
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "345e001468b632352dbd366e204abdd370185290a68358c9c0245db04c220316"
     },
     {
       "path": "apps/web/src/components/profile-editor.module.css",
@@ -3089,10 +3089,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "19ce1aef98ba0cc6891f4c8d6ccef6dbc502527dc7609bdca4b8675640fafb00",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "93494a9f7a8326f640189840249591846b6a3a6bb1e5ee15f9bc660c7a5c7d5e",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3234,10 +3234,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "98575ff41f2c155404737b9f4803a46271c13fec19a7acdb8349b79425e00eab",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "a440810be121eb4f6c55dc6f41ce9671e57c7bff75b72b34ce004e9fb7500863",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3394,10 +3394,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "dfcdad3d7a68d06ce50dfadf2fc9cabb1a97e36c0dd1f89185bcc64e5a613d75",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "5f585b9495e72c1f39b5bc7835e65c05c1741029a22d46aa2febfb05f9a625db",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4235,8 +4235,8 @@
       "findings": [],
       "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "55ae11da4ab071b2f12fadfeaae38d03ded74c92f1fd61cb0cbf9b54b1b6a16f",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "77f8cffafb0ff26d2e808d821bd6babb754b88acc95a577a83d79b0480a02c99",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4273,10 +4273,10 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "fee7c4655bab3069e766039328495e41ab632a6dd1aec1dbc7ed5bc04e09bc05",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "9e79c13d7efc011bfabfede80665714aaab55d459b8c14e0f44db48839095332",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4884,8 +4884,8 @@
       "findings": [],
       "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "44afd4b1ee385b0443bbaf4ad08e145ce250e278537baf1f5e6d7a9061348ec8",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "637aafe10b19b47b222b687e67edec2c161968bf921b253be26c908e10ecb474",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -6397,10 +6397,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "6260e3241e685555d97a8c50e24c16349317cf50e9b54879db9bf1aac9e5f0d0",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "84454c75d11e048ab691f21a197052941bac78dbe3c4fac567814e63a99609f6",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change.",
@@ -7918,6 +7918,18 @@
       "sha256": "8164bbd4ceac405a74642b0822ae944f6dd23ec2f33f351046c04ee6df597aaf"
     },
     {
+      "path": "migrations/0015_general_complaints.sql",
+      "category": "database",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 13 new file reviewed 2026-12-19. migrations/0015_general_complaints.sql.",
+      "evidence": "Focused practice/admin tests, build:core, typecheck/lint/format/traceability/localization local; exact-head CI pending for Batch 13.",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "b12fffc49d6bb5db8050a96ba4d176ca0acf307ec082b0ffba302cb2babc2971"
+    },
+    {
       "path": "migrations/meta/0000_snapshot.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "classification-only",
@@ -8098,16 +8110,28 @@
       "sha256": "5b7f8ab592f42f776c43f7d03b1592d72bcd7612b89704411a91bd311362dff5"
     },
     {
+      "path": "migrations/meta/0015_snapshot.json",
+      "category": "database",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 13 new file reviewed 2026-12-19. migrations/meta/0015_snapshot.json.",
+      "evidence": "Focused practice/admin tests, build:core, typecheck/lint/format/traceability/localization local; exact-head CI pending for Batch 13.",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "299dd8668794d5c28bdc8233487bcf2bd94ac1120af3673d409bc3581838362a"
+    },
+    {
       "path": "migrations/meta/_journal.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. migrations/meta/_journal.json. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
+      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. migrations/meta/_journal.json. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "04fba11974d887270a7530c1e80a86d32afb027ec9fc97d47fa6ba381f9663e5",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "bb617971636932ec11809cfa198feaad79ceffe93f697ec93b2fdae99adb6649",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. migrations/meta/_journal.json.",
@@ -8154,10 +8178,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. package.json. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
+      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. package.json. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "39e9c881eeceac631484bc7d10cfabf64b338254884d8384652c5b8cb065aa91",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "79c6b30ce7c36f4f1ba82c35b436ed97d14541ae013cabff1299e4eeeabb9e9a",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. package.json.",
@@ -8340,10 +8364,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Batch 11 implementation and focused tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 11, CI #1177 promotions)",
-      "sha256": "0f88439c9ffe31ba72ff88d102399f727eb06cb85e618d9770bb66011b379170"
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "773d481703027853f5430baebc7b09e50e9f14a825c9a90f0d2a9bb9b80e6092"
     },
     {
       "path": "packages/core/src/ai-bullet-rewrite.test.ts",
@@ -8388,6 +8412,18 @@
       "observations": "Batch 2 addition reviewed by coordinator: notification spine / AI gateway / cross-check coverage; gates run before push.",
       "reviewer": "Muse (coordinator)",
       "sha256": "f164232df8336261f563c2c8e1853782716ad0f1e407fcea76f54c01de76747c"
+    },
+    {
+      "path": "packages/core/src/application-answers.ts",
+      "category": "backend",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 13 new file reviewed 2026-12-19. packages/core/src/application-answers.ts.",
+      "evidence": "Focused practice/admin tests, build:core, typecheck/lint/format/traceability/localization local; exact-head CI pending for Batch 13.",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "9dd2a3f10e20c322adb0f2a03bf32677db325efd0357efc247b741f765bde5ac"
     },
     {
       "path": "packages/core/src/auth.ts",
@@ -8732,10 +8768,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. packages/core/src/index.ts. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
+      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. packages/core/src/index.ts. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "abb5928d41e5bd57ed5d107817fa05ce7a85f16d5de7f6c50e60c3682e27000e",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "5b37e082a7bfd97265e9a1fc4fb7e5d5e86bf38ebc371a222556546facaca236",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. packages/core/src/index.ts.",
@@ -9082,6 +9118,18 @@
       "evidence": "Focused tests in bundle reports; traceability and file-audit checks pass.",
       "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
       "sha256": "1d6fcf0c5456a914f5a80fe53abfce300d0f147eb64f5298b2384205733a2fb3"
+    },
+    {
+      "path": "packages/core/src/practice.test.ts",
+      "category": "tests",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 13 new file reviewed 2026-12-19. packages/core/src/practice.test.ts.",
+      "evidence": "Focused practice/admin tests, build:core, typecheck/lint/format/traceability/localization local; exact-head CI pending for Batch 13.",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "f000abc850ab176b63f2aa8b47d9206f2501fa1cd6becaf9f248f98e5172180b"
     },
     {
       "path": "packages/core/src/preparation.ts",
@@ -9534,10 +9582,10 @@
           "remediation": "Add a lower-case check in a migration after verifying existing data. Recorded for the next migration window; no migration is added in Stage 01 to avoid rewriting applied data."
         }
       ],
-      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. packages/core/src/schema.ts. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19.",
+      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. packages/core/src/schema.ts. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "1de321820d368842edee4d944865c859531cfb1a5b4d0cdec1fb4b8fa5705d87",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "3797abace5ba1e65b192f5888f06db86c812cf1c635b6b6098da4fa63585197c",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. packages/core/src/schema.ts.",
@@ -9632,6 +9680,18 @@
       "evidence": "node --env-file=.env --import tsx --test packages/core/src/support-cases.integration.test.ts: 2 pass, 0 fail.",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "8f016dc7a8f8c626a4d6b834ab539f5e2a3dabcd64ab4bf6d7a8d1f4478cbf04"
+    },
+    {
+      "path": "packages/core/src/system-design.ts",
+      "category": "backend",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 13 new file reviewed 2026-12-19. packages/core/src/system-design.ts.",
+      "evidence": "Focused practice/admin tests, build:core, typecheck/lint/format/traceability/localization local; exact-head CI pending for Batch 13.",
+      "reviewer": "Muse (Batch 13, CI #1181 audit)",
+      "sha256": "b72cefdf8dc69b70b5f7bbcd35745851aa1f4a33094a5e1181527c18395b9f58"
     },
     {
       "path": "packages/core/src/test-users.test.ts",

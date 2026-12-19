@@ -307,6 +307,8 @@ function previewResponse(path: string, method: string): unknown {
         jobMatchThresholdPercent: 70,
         marketingOptIn: false,
       };
+    case '/preparation/system-design':
+      return { exercises: [] };
     case '/preparation':
       return {
         profileRevision: 0,

@@ -307,6 +307,29 @@ const preparationReportSchema = z.object({
 export type PreparationReport = z.infer<typeof preparationReportSchema>;
 export const parsePreparationReport = parser(preparationReportSchema);
 
+export const parseSystemDesignExercises = parser(
+  z.object({
+    exercises: z.array(
+      z.object({
+        id: z.string(),
+        title: z.string(),
+        prompt: z.string(),
+        constraints: z.array(z.string()),
+        structure: z.array(z.string()),
+      }),
+    ),
+  }),
+);
+export const parseSystemDesignReview = parser(
+  z.object({
+    exerciseId: z.string(),
+    wordCount: z.number(),
+    covered: z.array(z.object({ id: z.string(), label: z.string() })),
+    missing: z.array(z.object({ id: z.string(), label: z.string(), hint: z.string() })),
+    limitations: z.array(z.string()),
+  }),
+);
+
 /* ---------------------------------- Resumes --------------------------------- */
 
 const resumeListSchema = z.object({

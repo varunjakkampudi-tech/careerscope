@@ -1178,6 +1178,41 @@ function contracts(options: {
       }),
       { querystring: object({}), failures: [400, 429] },
     ),
+    'GET /api/preparation/system-design': operation(
+      'Deterministic system-design practice exercises',
+      object({ exercises: array(object({ id: text(), title: text(), prompt: text() })) }),
+      { querystring: object({}), failures: [400, 429] },
+    ),
+    'POST /api/preparation/system-design/review': operation(
+      'Rules-based coverage review of a system-design answer (no score)',
+      object({
+        exerciseId: text(),
+        method: text({ enum: ['rules-v1'] }),
+        wordCount: integer(),
+        covered: array(object({ id: text(), label: text() })),
+        missing: array(object({ id: text(), label: text(), hint: text() })),
+        limitations: array(text()),
+      }),
+      {
+        body: object({ exerciseId: text(), answer: text() }),
+        failures: [400, 404, 429],
+      },
+    ),
+    'POST /api/application-answers/draft': operation(
+      'Deterministic application-answer draft from saved profile facts only',
+      object({
+        kind: text(),
+        method: text({ enum: ['rules-v1'] }),
+        draft: text(),
+        usedFacts: array(text()),
+        missingFacts: array(text()),
+        limitations: array(text()),
+      }),
+      {
+        body: object({ kind: text(), jobTitle: text(), company: text() }, ['kind']),
+        failures: [400, 429],
+      },
+    ),
     'GET /api/resumes': operation(
       'List the latest 50 resume uploads and capability flags',
       object(

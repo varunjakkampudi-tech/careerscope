@@ -11,9 +11,17 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-19 (develop, Batch 12 offer capture/comparison + calendar export; Batch 11 promoted on CI #1179)
+## Status at 2026-12-19 (develop, Batch 13 system-design + answer drafts + general complaints; Batch 12 promoted on CI #1181)
 
-- Verified: **110/328 (33.5%)** · Partial: 185 · Gated: 12 · Not started: 21
+- Verified: **113/328 (34.5%)** · Partial: 184 · Gated: 12 · Not started: 19
+- Batch 13: system-design exercises (11.09 — 6 deterministic exercises,
+  rules-based coverage review, no score), application-answer drafts
+  (10.13 — saved-profile facts only, [confirm:] placeholders, salary never
+  suggested, never submitted), general service complaints (16.09 —
+  migration 0015, Settings form en/te/hi, same moderation queue/appeal).
+  Batch 12 promoted on exact-head CI #1181 green (fe5d74f): **11.13,
+  11.14, 15.08**. Legal/deployment paused by owner; registration closed.
+  Deployment-readiness estimate ~60% → ~61%.
 - Batch 12: offer capture/comparison (11.14/15.08 — migration 0014,
   owner-scoped CRUD + same-currency compare API, breakdowns on read,
   Insights panel en/te/hi, DSAR/privacy covered) and interview calendar

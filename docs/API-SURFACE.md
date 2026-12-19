@@ -206,22 +206,25 @@ requires the staging password and private proxy assertion.
 
 ### Profile
 
-| Method | Path                                   | Auth | CSRF |
-| ------ | -------------------------------------- | ---- | ---- |
-| GET    | `/api/profile`                         | yes  | no   |
-| PUT    | `/api/profile`                         | yes  | yes  |
-| GET    | `/api/profile/photo`                   | yes  | no   |
-| PUT    | `/api/profile/photo`                   | yes  | yes  |
-| DELETE | `/api/profile/photo`                   | yes  | yes  |
-| GET    | `/api/preparation`                     | yes  | no   |
-| GET    | `/api/profile/accessibility`           | yes  | no   |
-| PUT    | `/api/profile/scheduled-discovery`     | yes  | yes  |
-| GET    | `/api/profile/verification-claims`     | yes  | no   |
-| POST   | `/api/profile/verification-claims`     | yes  | yes  |
-| PUT    | `/api/profile/verification-claims/:id` | yes  | yes  |
-| DELETE | `/api/profile/verification-claims/:id` | yes  | yes  |
-| GET    | `/api/profile/visibility`              | yes  | no   |
-| PUT    | `/api/profile/visibility`              | yes  | yes  |
+| Method | Path                                    | Auth | CSRF |
+| ------ | --------------------------------------- | ---- | ---- |
+| GET    | `/api/profile`                          | yes  | no   |
+| PUT    | `/api/profile`                          | yes  | yes  |
+| GET    | `/api/profile/photo`                    | yes  | no   |
+| PUT    | `/api/profile/photo`                    | yes  | yes  |
+| DELETE | `/api/profile/photo`                    | yes  | yes  |
+| GET    | `/api/preparation`                      | yes  | no   |
+| GET    | `/api/preparation/system-design`        | yes  | no   |
+| POST   | `/api/preparation/system-design/review` | yes  | yes  |
+| POST   | `/api/application-answers/draft`        | yes  | yes  |
+| GET    | `/api/profile/accessibility`            | yes  | no   |
+| PUT    | `/api/profile/scheduled-discovery`      | yes  | yes  |
+| GET    | `/api/profile/verification-claims`      | yes  | no   |
+| POST   | `/api/profile/verification-claims`      | yes  | yes  |
+| PUT    | `/api/profile/verification-claims/:id`  | yes  | yes  |
+| DELETE | `/api/profile/verification-claims/:id`  | yes  | yes  |
+| GET    | `/api/profile/visibility`               | yes  | no   |
+| PUT    | `/api/profile/visibility`               | yes  | yes  |
 
 `GET /api/profile/accessibility` returns `{ reducedMotion }`. `PUT /api/profile/scheduled-discovery`
 takes `{ enabled }` and returns `{ scheduledDiscoveryEnabled }`.
