@@ -726,6 +726,33 @@ export const parseInsights = parser(
 );
 export type Insights = ReturnType<typeof parseInsights>;
 
+/** Workspace-only weekly trends from the candidate's own sightings (15.13). */
+export const parseMarketTrends = parser(
+  z.object({
+    scope: z.literal('workspace-only'),
+    windowWeeks: z.number(),
+    weeks: z.array(
+      z.object({
+        weekStart: z.string(),
+        newPostings: z.number(),
+        newCompanies: z.number(),
+        lastSeenPostings: z.number(),
+        cumulativePostings: z.number(),
+      }),
+    ),
+    totals: z.object({
+      postings: z.number(),
+      companies: z.number(),
+      sightings: z.number(),
+      reposts: z.number(),
+      firstSeenAt: z.string().nullable(),
+      lastSeenAt: z.string().nullable(),
+      excludedInvalid: z.number(),
+    }),
+  }),
+);
+export type MarketTrends = ReturnType<typeof parseMarketTrends>;
+
 export const parseAnswerDraft = parser(
   z.object({
     kind: z.string(),

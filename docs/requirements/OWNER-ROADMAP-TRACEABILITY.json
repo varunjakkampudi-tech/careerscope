@@ -1638,14 +1638,20 @@
       "evidence": [
         "packages/providers/src/normalize.ts",
         "packages/shared/src/job-feedback.ts",
+        "packages/shared/src/job-identity.ts",
+        "apps/web/src/lib/search-results.ts",
+        "apps/web/src/components/job-search-view.tsx",
+        "apps/web/src/lib/locale.ts",
         "docs/KNOWN-LIMITATIONS.md"
       ],
       "tests": [
         "packages/providers/src/normalize.test.ts",
-        "apps/api/src/job-feedback.integration.test.ts"
+        "apps/api/src/job-feedback.integration.test.ts",
+        "apps/web/src/lib/search-results.test.ts",
+        "packages/shared/src/job-identity.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Cross-source deduplication and a duplicate feedback reason exist. Missing: candidate-facing duplicate grouping in the UI and within-source duplicate detection.",
+      "gap": "Batch 23: candidate-facing duplicate grouping in search results — listings sharing a canonical title/company/place identity (same-source or cross-source) are labelled with a similar-listings count and an explanatory note en/te/hi; resemblance only, nothing hidden or merged, grouping covers the current filtered results. Cross-source deduplication and a duplicate feedback reason already existed. Missing: exact-head CI for Batch 23; grouping quality on representative live postings is unmeasured (no live provider data, B-06), and saved-lead/sighting reconciliation is not automatic.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3084,7 +3090,7 @@
       "stageTitle": "Interview preparation and management",
       "title": "Interview feedback",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/interviews.ts",
         "packages/core/src/schema.ts",
@@ -3102,8 +3108,11 @@
         "apps/api/src/interviews.integration.test.ts",
         "packages/core/src/offers.test.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Batch 22: structured interview feedback on rounds (feedbackOutcome pending/advanced/rejected/offer/no_decision, bounded outcome reason/strengths/improvements, follow-up action with optional date requiring an action) — candidate-recorded only, never employer-claimed. Optional on create/update (pending/empty defaults; omitted on update preserves stored feedback) so existing clients keep working; organizer UI en/te/hi; feedback excluded from calendar export, included in DSAR privacy export (interview rounds were missing from the export and are now included), erased with the round/account; privacy draft updated. Missing: exact-head CI for Batch 22.",
+      "externalEvidence": [
+        "Exact-head CI #1202 green on develop 0e1df07 (Batch 22 tree).",
+        "Honest limit: feedback is candidate-recorded only and never presented as an employer decision; fields are optional on create/update (pending/empty defaults, preserve-on-omit) so existing clients keep working; feedback is excluded from the calendar export, included in the DSAR privacy export, and erased with the round/account. No employer-side feedback channel exists or is claimed."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4129,10 +4138,19 @@
       "title": "Market trends",
       "sourceStatus": "Gated",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/market.ts", "apps/api/src/app.ts"],
-      "tests": ["packages/core/src/market.integration.test.ts"],
+      "evidence": [
+        "packages/core/src/market.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/insights-panel.tsx",
+        "apps/web/src/lib/locale.ts",
+        "apps/web/src/lib/api-schemas.ts",
+        "apps/web/src/lib/api.ts",
+        "docs/API-SURFACE.md"
+      ],
+      "tests": ["packages/core/src/market.test.ts", "packages/core/src/market.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "Market evidence APIs expose reposts, days-open, company aggregation and stalled pipelines from the candidate's own sightings, but there are no market-trend time series or trends UI, and live provider data is not activated without permitted-use evidence. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass.",
+      "gap": "Batch 23: workspace-only weekly trend time series from the candidate's own sightings (GET /api/market/trends, weeks clamped 4-26; new postings/companies, last-seen and cumulative per Monday-UTC week, explicit zero weeks, no interpolation; reposts total-only as they carry no per-week date) with insights UI en/te/hi labelled workspace-only, never market data. No new tables; sightings already in DSAR/erasure scope. Missing: exact-head CI for Batch 23; live provider data still not activated without permitted-use evidence (B-06), so no real market-wide trend is claimed.",
       "scopeDisposition": "in-scope"
     },
     {

@@ -7,7 +7,12 @@
  * (no FX conversion is ever implied).
  */
 import './zod-config';
-import { assessJobTrust, type EmploymentType, type Salary } from '@careerscope/shared';
+import {
+  assessJobTrust,
+  jobIdentityKey,
+  type EmploymentType,
+  type Salary,
+} from '@careerscope/shared';
 import { normalizeSearchResultFilter } from './search-pagination';
 
 export interface SearchResultJob {
@@ -223,4 +228,44 @@ export function filterSearchResults<T extends { data: SearchResultJob }>(
       trustCaution: all.filter((job) => trustLevelOf(job) === 'review').length,
     },
   };
+}
+
+export interface SimilarListingGroup {
+  /** Listings in the group, including this one. */
+  count: number;
+  /** Distinct sources the group was seen on, in first-seen order. */
+  sources: string[];
+}
+
+/**
+ * Candidate-facing duplicate grouping (6.05): listings in the current
+ * results that share a canonical title/company/place identity, whether
+ * they came from the same source or different ones. A shared identity is
+ * a resemblance signal, never proof of the same opening, so nothing is
+ * removed or merged — the UI labels the group and the candidate decides.
+ * Groups of one are omitted. Empty canonical titles never group.
+ */
+export function similarListingGroups<T extends { id: string; data: SearchResultJob }>(
+  items: readonly T[],
+): Map<string, SimilarListingGroup> {
+  const byKey = new Map<string, T[]>();
+  for (const item of items) {
+    const key = jobIdentityKey(
+      item.data.title,
+      item.data.company,
+      item.data.location,
+      item.data.isRemote === true,
+    );
+    if (!key.split('|')[0]) continue;
+    const group = byKey.get(key);
+    if (group) group.push(item);
+    else byKey.set(key, [item]);
+  }
+  const groups = new Map<string, SimilarListingGroup>();
+  for (const group of byKey.values()) {
+    if (group.length < 2) continue;
+    const sources = [...new Set(group.map((item) => item.data.source))];
+    for (const item of group) groups.set(item.id, { count: group.length, sources });
+  }
+  return groups;
 }

@@ -2567,6 +2567,12 @@ export async function createApp(
     return evidence;
   });
 
+  app.get('/api/market/trends', async (request) => {
+    await readBudget(request, 'market-read', 120);
+    const query = request.query as Record<string, unknown>;
+    return market.trends(request.ownerId!, { weeks: query.weeks });
+  });
+
   app.get('/api/market/companies', async (request) => {
     await readBudget(request, 'market-read', 120);
     const query = request.query as Record<string, unknown>;

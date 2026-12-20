@@ -497,7 +497,7 @@
       "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
       "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
       "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "04448cb9d37f58f1a74fb5d6ea46e1566b8784da5373fe68dcaf715e3df3a6fb",
+      "sha256": "725c721bf54791167b83fccf9f83b2562e290d7b2103489b3268c98435ac67da",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -774,7 +774,7 @@
       "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
       "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
       "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "90ee6f454bc8234464722f10ce76cdb6de34f85fac7896373f04f85814ed6328",
+      "sha256": "df44eb36ebc443a88438ea2cb55537250bfc73bc8f73197379213929a517c1f6",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -1585,7 +1585,7 @@
       "observations": "CI #1193: html scroll-padding-top 96px so sticky topbar does not cover scrolled-to history items.",
       "evidence": "Local format/audit gates; exact-head CI browser suite is verifying check.",
       "reviewer": "Muse (CI #1193 history overlap fix, 2026-12-20)",
-      "sha256": "283d6f6794619a555369cf9049735a650ee8c12267a820aef6f8ed4442e23a92",
+      "sha256": "4c86812bfbaf992c9a497f22a6d5871a1e1865b48f9e9579e6673483359e9852",
       "history": [
         {
           "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
@@ -2020,7 +2020,7 @@
       "observations": "Batch 9 (admin UI, DSAR execution, resume saved versions, insights; Batch 8 promotion audit on CI #1169: none promoted) change reviewed 2026-12-19. apps/web/src/components/insights-panel.tsx.",
       "evidence": "Focused admin-rbac/resume-builder/privacy-coverage tests, typecheck, lint, localization, traceability, migrations, privacy and architecture checks passed locally; exact-head CI pending for Batch 9.",
       "reviewer": "Muse (Batch 9, CI #1169 audit)",
-      "sha256": "967fb06f06a580c597b44690ec172da032055dc1dde8f0da65232f9a27b261b0"
+      "sha256": "a699e886e1e641f8b24a12404f5dfd105ca87fe6b6cdc151816fb3292d25e3b4"
     },
     {
       "path": "apps/web/src/components/interface-language-preference.module.css",
@@ -2315,7 +2315,7 @@
       ],
       "evidence": "docs/ALL-STAGES-PLAN.md",
       "reviewer": "Muse (Batch 19, CI #1194 audit)",
-      "sha256": "3df66bd073feab9727858aa7884d21984cfda9d4657e37665cf42ab8ea0e0329",
+      "sha256": "1a75743808b5d3259ae77444e0d6fbc0ac73e3922db288c665b2095036dc897a",
       "history": [
         {
           "observations": "The owned search card displays localized observation dates distinct from posting dates, with datetime markup only when data exists.",
@@ -3175,7 +3175,7 @@
       "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
       "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
       "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "e767b08ea664a8bc41cca4d99c423ca413da7ecd950b0d24846d13cf3edf24d5",
+      "sha256": "1d283b735ff25fe51bd8b3300fd8331bd24d7a2642f7dc64a7ba63872064f766",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3328,7 +3328,7 @@
       "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
       "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
       "reviewer": "Muse (Batch 21, CI #1196 audit)",
-      "sha256": "390d4366b1676cb02edaa5d3fd4677bc1a818b366110f9b08b79fcd1e1d6ebb6",
+      "sha256": "56e7b32021eb11185ed9529c2d8c87d646e217ad06a81646cf4380c23a4a9265",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3493,7 +3493,7 @@
       "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
       "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
       "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "d26abf6828bc662f027f6b861272b36521e8d06b0d9fec3805febf74a6becd04",
+      "sha256": "e266a8b6cf15fd8f298da0c1defbc979b2a82dd00b9edb36141a08a76f47aa86",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3938,7 +3938,7 @@
       "observations": "Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
       "evidence": "docs/ALL-STAGES-PLAN.md",
       "reviewer": "Muse (Batch 4)",
-      "sha256": "0992bddb0e30680ebac1791fecfb9308a57a6c725392206b4b129ae3c43e892a"
+      "sha256": "38d6d4a1aa77300f687f835d1304aa580f02f446ffd3eacb82eb36cb555a9fcf"
     },
     {
       "path": "apps/web/src/lib/search-results.ts",
@@ -3950,7 +3950,7 @@
       "observations": "Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. CI 1158 fix: dropped .js suffix from search-pagination import so Next.js build resolves the TypeScript module.",
       "evidence": "docs/ALL-STAGES-PLAN.md",
       "reviewer": "Muse (Batch 4)",
-      "sha256": "fcbbea159b2fbd16247ad6c3f7b69a52fae93043f09dbe6d045cb50a13ce0463"
+      "sha256": "bbc9e6cd03aee487be731560f63a7a4be1dbf83791533c244f03a08ee544b456"
     },
     {
       "path": "apps/web/src/lib/session.test.ts",
@@ -4342,7 +4342,7 @@
       "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
       "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
       "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "66be91c53dc6c7f26f09989a70fbd5ef0ada05de0b2bb61ad946ac9e3b9e1f73",
+      "sha256": "0b77022b7bbe802bb980a1c2cae541aa016d4995808d835af0016fe171b3e0dd",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4390,7 +4390,7 @@
       "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
       "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
       "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "52819aa71e1155829d37cbf5fa0e5fffed26fd8a74674d679122f63def20d9c5",
+      "sha256": "eb3c0579b87dfe6f74c86626c953afc20ee1deeb09d24df49cfd5d0509011443",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -5007,7 +5007,7 @@
       "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
       "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
       "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "66ff1b029edc3a18b8293a2708fbcb1df867433101fa9ac1d25053638fc8a31a",
+      "sha256": "b0b5cffaea9aa68b634d865f4589ba5c50d53ec8ff833ddc21ab26bddb9debbb",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -6545,7 +6545,7 @@
       "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
       "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
       "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "60781933f75706c4417dfc441e559f78209b1ec0044787d75c950dada276dd54",
+      "sha256": "12cf8bf26553971d8c93abf76cd63524bdf9d38812e293f009cfaa97bb29b183",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change.",
@@ -9200,7 +9200,7 @@
       "observations": "Reviewed the posting-date high-water mark in the transactional upsert and its production-path regression. No migration, backfill, API, or checklist-state change.",
       "evidence": "Windows Node 24 with isolated PostgreSQL 17.6 reproduced a stale date overwrite before the fix. Both focused integration tests passed after it, including missing, stale, repeated, and strictly newer dates.",
       "reviewer": "Dot (CareerScope posting-date review)",
-      "sha256": "ac56a10d613f711e24bb0e38b8b5d75bda1f6b3518ec498c674e0a8a1c0cc0c3",
+      "sha256": "4bd095213c09fb19755cfda15de98c7c451c29a429a20fa93172a673fb26b687",
       "history": [
         {
           "path": "packages/core/src/market.integration.test.ts",
@@ -9292,7 +9292,7 @@
       "observations": "Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
       "evidence": "docs/ALL-STAGES-PLAN.md",
       "reviewer": "Muse (Batch 4)",
-      "sha256": "10686da0f02d02f7d4dff692bf499389a3d260ba5a6c8196e0fb9784ac01ea8a"
+      "sha256": "a98757887c5d6d94e22ace8fb6dbaeaab4f703caf11b06385bf0e90d894e649b"
     },
     {
       "path": "packages/core/src/market.ts",
@@ -9304,7 +9304,7 @@
       "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. packages/core/src/market.ts.",
       "evidence": "Focused saved-search/resume-builder/admin-rbac/error-handler/privacy-coverage/locale tests, typecheck (125 test files), lint 0 errors, traceability, localization, privacy, migrations and architecture checks passed locally; exact-head CI pending for Batch 10.",
       "reviewer": "Muse (Batch 10, CI #1173 audit)",
-      "sha256": "ac5eb21c4bcc672b960543850cc64050948c5832d3f14f0c01e6f5db53afa09f",
+      "sha256": "14aba8f3e6202102f8f6816fb31bf9354f413f94c701a5384197f886233b5c6d",
       "history": [
         {
           "observations": "Read in full (178 lines). Read-only analysis over the user's own sightings and leads. Every query is owner scoped; thresholds are named; page size is bounded to 1 to 200; the day windows are bound parameters. No finding. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",

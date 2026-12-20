@@ -46,6 +46,7 @@ import { paginateSearchResults } from '@/lib/search-pagination';
 import {
   emptySearchResultFilters,
   filterSearchResults,
+  similarListingGroups,
   type SearchResultFilters,
   type SearchResultSort,
 } from '@/lib/search-results';
@@ -442,6 +443,9 @@ function JobSearchWorkspace() {
   );
   const jobs = filteredResults.items;
   const resultPageWindow = paginateSearchResults(jobs, resultPage);
+  // Duplicate grouping (6.05) over all filtered results, not just the page:
+  // resemblance only, nothing is hidden or merged.
+  const similarGroups = similarListingGroups(jobs);
 
   // Keyboard-first search (8.12): / or f filter, j/k move between jobs, n/p
   // pages, ? help. Ignored while typing, with modifiers, or in a dialog.
@@ -1256,6 +1260,17 @@ function JobSearchWorkspace() {
                             </span>
                           )}
                         </p>
+                        {similarGroups.get(id) && (
+                          <p lang={locale}>
+                            <span className="job-similar-badge">
+                              {localizedValue(
+                                locale,
+                                'duplicateSimilar',
+                                String(similarGroups.get(id)!.count),
+                              )}
+                            </span>
+                          </p>
+                        )}
                         {(data.isRemote || data.employmentType) && (
                           <p lang={locale}>
                             {[
@@ -1316,6 +1331,7 @@ function JobSearchWorkspace() {
                           Open Posting <ExternalLink size={14} />
                         </a>
                       </div>
+                      {similarGroups.get(id) && <p lang={locale}>{t('duplicateSimilarNote')}</p>}
                       {observation && (
                         <p lang={locale}>
                           {t('jobFirstObserved')}:{' '}

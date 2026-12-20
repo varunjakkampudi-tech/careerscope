@@ -653,3 +653,36 @@ Deployment-readiness estimate **~69% → ~70%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 22
   pending; Batch 22 item not promoted before it is green.
+
+## Batch 22 promotion + Batch 23 (2026-12-20, CI #1202 green)
+
+Verified **134/328 (40.9%) → 135/328 (41.2%)**; partial 166 → 165, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~70% → ~71%** (estimate).
+
+- Promoted on exact-head CI #1202 green (0e1df07, Batch 22 tree): **11.12**
+  structured interview feedback (candidate-recorded only, never presented
+  as an employer decision; optional fields with pending defaults and
+  preserve-on-omit; excluded from calendar export, included in DSAR
+  privacy export, erased with the round/account; no employer-side feedback
+  channel exists or is claimed).
+- Batch 23 workspace trends (15.13): `GET /api/market/trends` (owner-scoped,
+  rate-limited, OpenAPI + API-SURFACE) returning a weekly time series from
+  the candidate's own sightings only — new postings first seen, distinct
+  companies among them, postings last seen that week, cumulative postings
+  tracked — Monday-UTC buckets, weeks clamped 4–26, explicit zero weeks, no
+  interpolation; repost counts carry no per-week date so they are a total
+  only. Insights UI en/te/hi labels the series workspace-only; no market
+  data is fabricated or claimed, and live provider data still needs
+  permitted-use evidence (B-06). No new tables, so DSAR/erasure scope is
+  unchanged. 15.13 stays partial pending exact-head CI.
+- Batch 23 duplicate grouping (6.05): search results sharing a canonical
+  title/company/place identity — same-source or cross-source — are labelled
+  with a similar-listings count and an explanatory note en/te/hi, grouped
+  over the current filtered results. Resemblance only: nothing is hidden,
+  merged or removed, and grouping quality on representative live postings
+  is unmeasured while providers stay gated. 6.05 stays partial pending
+  exact-head CI.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 23
+  pending; Batch 23 items not promoted before it is green.

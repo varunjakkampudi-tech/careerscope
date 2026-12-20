@@ -123,6 +123,21 @@ const messages = {
     insightsWorkspaceNote:
       'Workspace summary only — based on {value} saved jobs you chose, not a market benchmark.',
     insightsLoadError: 'Insights could not be loaded. Try again.',
+    trendsTitle: 'What your searches have seen, week by week',
+    trendsIntro:
+      'Workspace only: counted from postings your own searches saw. This is not market data and says nothing about jobs you never searched for.',
+    trendsEmpty:
+      'No postings seen yet. Run a search and the weeks will fill in from your own sightings.',
+    trendsWeekOf: 'Week of {value}',
+    trendsNewPostings: 'new postings first seen',
+    trendsNewCompanies: 'companies among them',
+    trendsLastSeen: 'last seen that week',
+    trendsCumulative: 'postings tracked so far',
+    trendsTotals: '{value} postings tracked in your workspace',
+    trendsLoadError: 'Trends could not be loaded. Try again.',
+    duplicateSimilar: '{value} similar listings in these results',
+    duplicateSimilarNote:
+      'These listings share the same title, company and place, so they may be the same opening listed more than once. They are grouped here, not removed — check before applying twice.',
     adminTitle: 'Administration',
     adminIntro: 'Moderation, privacy requests, audit log and roles. Every decision is recorded.',
     adminNoAccess:
@@ -933,6 +948,20 @@ const messages = {
     insightsWorkspaceNote:
       'వర్క్\u200cస్పేస్ సారాంశం మాత్రమే — మీరు ఎంచుకున్న {value} సేవ్ చేసిన ఉద్యోగాల ఆధారంగా, మార్కెట్ ప్రమాణం కాదు.',
     insightsLoadError: 'అంతర్దృష్టులు లోడ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.',
+    trendsTitle: 'మీ శోధనలు వారం వారం చూసినవి',
+    trendsIntro:
+      'వర్క్‌స్పేస్ మాత్రమే: మీ సొంత శోధనలు చూసిన పోస్టింగుల నుండి లెక్కించబడింది. ఇది మార్కెట్ డేటా కాదు; మీరు శోధించని ఉద్యోగాల గురించి ఏమీ చెప్పదు.',
+    trendsEmpty: 'ఇంకా పోస్టింగులు కనిపించలేదు. శోధన చేయండి; మీ సొంత చూపుల నుండి వారాలు నిండుతాయి.',
+    trendsWeekOf: '{value} వారం',
+    trendsNewPostings: 'మొదటిసారి కనిపించిన కొత్త పోస్టింగులు',
+    trendsNewCompanies: 'వాటిలో కంపెనీలు',
+    trendsLastSeen: 'ఆ వారంలో చివరిసారి కనిపించినవి',
+    trendsCumulative: 'ఇప్పటివరకు ట్రాక్ చేసిన పోస్టింగులు',
+    trendsTotals: 'మీ వర్క్‌స్పేస్‌లో {value} పోస్టింగులు ట్రాక్ చేయబడ్డాయి',
+    trendsLoadError: 'ధోరణులు లోడ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.',
+    duplicateSimilar: 'ఈ ఫలితాల్లో {value} పోలిన జాబితాలు',
+    duplicateSimilarNote:
+      'ఈ జాబితాలకు ఒకే శీర్షిక, కంపెనీ, ప్రదేశం ఉన్నాయి; కాబట్టి అవి ఒకే ఖాళీని ఒకటి కంటే ఎక్కువసార్లు చూపించవచ్చు. అవి ఇక్కడ సమూహంగా చూపబడ్డాయి, తొలగించబడలేదు — రెండుసార్లు దరఖాస్తు చేసే ముందు చూడండి.',
     adminTitle: 'నిర్వహణ',
     adminIntro: 'మోడరేషన్, గోప్యతా అభ్యర్థనలు, ఆడిట్ లాగ్, పాత్రలు. ప్రతి నిర్ణయం నమోదు అవుతుంది.',
     adminNoAccess:
@@ -1748,6 +1777,21 @@ const messages = {
     insightsWorkspaceNote:
       'केवल वर्कस्पेस सारांश — आपके चुने {value} सहेजी नौकरियों पर आधारित, बाज़ार मानक नहीं।',
     insightsLoadError: 'अंतर्दृष्टि लोड नहीं हो सकी। फिर प्रयास करें।',
+    trendsTitle: 'आपकी खोजों ने हफ़्ते-दर-हफ़्ते क्या देखा',
+    trendsIntro:
+      'केवल वर्कस्पेस: आपकी अपनी खोजों में दिखी पोस्टिंग से गिना गया। यह बाज़ार डेटा नहीं है और जिन नौकरियों को आपने खोजा ही नहीं, उनके बारे में कुछ नहीं कहता।',
+    trendsEmpty:
+      'अभी कोई पोस्टिंग नहीं दिखी। खोज चलाएँ और हफ़्ते आपकी अपनी देखी पोस्टिंग से भरेंगे।',
+    trendsWeekOf: '{value} का हफ़्ता',
+    trendsNewPostings: 'पहली बार दिखी नई पोस्टिंग',
+    trendsNewCompanies: 'उनमें कंपनियाँ',
+    trendsLastSeen: 'उस हफ़्ते अंतिम बार दिखी',
+    trendsCumulative: 'अब तक ट्रैक की गई पोस्टिंग',
+    trendsTotals: 'आपके वर्कस्पेस में {value} पोस्टिंग ट्रैक की गईं',
+    trendsLoadError: 'रुझान लोड नहीं हो सके। फिर प्रयास करें।',
+    duplicateSimilar: 'इन परिणामों में {value} मिलती-जुलती सूची',
+    duplicateSimilarNote:
+      'इन सूचियों का शीर्षक, कंपनी और स्थान एक ही है, इसलिए ये एक ही पद को एक से अधिक बार दिखा सकती हैं। ये यहाँ समूह में दिखती हैं, हटाई नहीं गईं — दो बार आवेदन करने से पहले जाँच लें।',
     adminTitle: 'प्रशासन',
     adminIntro: 'मॉडरेशन, गोपनीयता अनुरोध, ऑडिट लॉग और भूमिकाएँ। हर निर्णय दर्ज होता है।',
     adminNoAccess:

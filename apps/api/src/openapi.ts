@@ -1857,6 +1857,44 @@ function contracts(options: {
       }),
       { querystring: object({ limit: limit(25) }, []), failures: [429] },
     ),
+    'GET /api/market/trends': operation(
+      "Weekly trend series from this owner's own job sightings only (workspace-only, no market data)",
+      object({
+        scope: { type: 'string', enum: ['workspace-only'] },
+        windowWeeks: integer(),
+        weeks: array(
+          object({
+            weekStart: timestamp,
+            newPostings: integer(),
+            newCompanies: integer(),
+            lastSeenPostings: integer(),
+            cumulativePostings: integer(),
+          }),
+        ),
+        totals: object({
+          postings: integer(),
+          companies: integer(),
+          sightings: integer(),
+          reposts: integer(),
+          firstSeenAt: nullable(timestamp),
+          lastSeenAt: nullable(timestamp),
+          excludedInvalid: integer(),
+        }),
+      }),
+      {
+        querystring: object(
+          {
+            weeks: {
+              type: 'number',
+              default: 12,
+              description: 'Coerced, defaults to 12 for zero/NaN, clamped to 4-26.',
+            },
+          },
+          [],
+        ),
+        failures: [429],
+      },
+    ),
     'GET /api/pipeline': operation(
       'Count leads and stalled work by stage',
       object({

@@ -11,9 +11,25 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 22 structured interview feedback; Batch 21 + audit promoted on CI #1199)
+## Status at 2026-12-20 (develop, Batch 23 workspace trends + duplicate grouping; 11.12 promoted on CI #1202)
 
-- Verified: **134/328 (40.9%)** · Partial: 166 · Gated: 12 · Not started: 16
+- Verified: **135/328 (41.2%)** · Partial: 165 · Gated: 12 · Not started: 16
+- Batch 23: workspace-only market-trend time series (15.13 —
+  `GET /api/market/trends`, weeks clamped 4–26, weekly new postings/
+  companies, last-seen and cumulative counts bucketed from the candidate's
+  own sightings only, explicit zero weeks, no interpolation, reposts
+  total-only; insights UI en/te/hi labelled workspace-only, never market
+  data; no new tables) and candidate-facing duplicate grouping (6.05 —
+  search listings sharing a canonical title/company/place identity,
+  same-source or cross-source, labelled with a similar-listings count and
+  note en/te/hi; resemblance only, nothing hidden or merged). Promoted on
+  exact-head CI #1202 green (0e1df07): **11.12** structured interview
+  feedback (candidate-recorded only, never employer-claimed; excluded from
+  calendar export, in DSAR export, erased with round/account). Legal/
+  deployment paused by owner; registration closed. Deployment-readiness
+  estimate ~70% → ~71% (estimate). Batch 23 items stay partial pending
+  exact-head CI.
+- Previous (Batch 22): verified 134/328 (40.9%) · Partial: 166
 - Batch 22: structured interview feedback (11.12 — outcome
   pending/advanced/rejected/offer/no_decision, bounded outcome reason,
   strengths, improvements, follow-up action + optional date on interview

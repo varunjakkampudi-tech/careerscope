@@ -7,7 +7,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { apiParsed } from '@/lib/api';
-import { parseInsights } from '@/lib/api-schemas';
+import { parseInsights, parseMarketTrends } from '@/lib/api-schemas';
 import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
 import { ErrorState, LoadingState } from './ui-states';
@@ -23,7 +23,15 @@ export default function InsightsPanel() {
     queryFn: ({ signal }) => apiParsed('/insights', parseInsights, { signal }),
     retry: 1,
   });
+  const trends = useQuery({
+    queryKey: ownerKey(owner, 'market-trends'),
+    enabled: !!owner,
+    queryFn: ({ signal }) => apiParsed('/market/trends?weeks=12', parseMarketTrends, { signal }),
+    retry: 1,
+  });
   const data = query.data;
+  const trendWeeks = trends.data?.weeks ?? [];
+  const trendMax = Math.max(1, ...trendWeeks.map((week) => week.newPostings));
   const byStatus = data?.insights.applicationsByStatus ?? {};
   const funnel: Array<[string, number]> = [
     [t('insightsSaved'), byStatus.saved ?? 0],
@@ -127,6 +135,60 @@ export default function InsightsPanel() {
           </p>
         </>
       )}
+      <section className={styles.card} aria-labelledby="insights-trends">
+        <h2 id="insights-trends">{t('trendsTitle')}</h2>
+        <p className={styles.muted}>{t('trendsIntro')}</p>
+        {trends.isPending && <LoadingState variant="inline" message={t('trendsTitle')} />}
+        {trends.error && (
+          <ErrorState
+            variant="inline"
+            what={t('trendsLoadError')}
+            detail={t('trendsLoadError')}
+            action={
+              <button type="button" onClick={() => void trends.refetch()}>
+                {t('retry')}
+              </button>
+            }
+          />
+        )}
+        {trends.data && trends.data.totals.postings === 0 && (
+          <p className={styles.muted}>{t('trendsEmpty')}</p>
+        )}
+        {trends.data && trends.data.totals.postings > 0 && (
+          <>
+            <p>{localizedValue(locale, 'trendsTotals', String(trends.data.totals.postings))}</p>
+            <ul className={styles.list}>
+              {trendWeeks.map((week) => (
+                <li key={week.weekStart}>
+                  <div className={styles.row}>
+                    <strong>
+                      {localizedValue(
+                        locale,
+                        'trendsWeekOf',
+                        new Date(week.weekStart).toLocaleDateString(locale, {
+                          day: 'numeric',
+                          month: 'short',
+                          timeZone: 'UTC',
+                        }),
+                      )}
+                    </strong>
+                    <span className={styles.muted}>
+                      {week.newPostings} {t('trendsNewPostings')} · {week.newCompanies}{' '}
+                      {t('trendsNewCompanies')} · {week.lastSeenPostings} {t('trendsLastSeen')} ·{' '}
+                      {week.cumulativePostings} {t('trendsCumulative')}
+                    </span>
+                  </div>
+                  <div className={styles.bar} aria-hidden="true">
+                    <span
+                      style={{ width: `${Math.round((week.newPostings / trendMax) * 100)}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
     </div>
   );
 }

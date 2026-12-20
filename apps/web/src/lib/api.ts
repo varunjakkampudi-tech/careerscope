@@ -255,6 +255,21 @@ function previewResponse(path: string, method: string): unknown {
         stalled: 0,
         thresholds: { savedDays: 7, appliedInterviewingDays: 14 },
       };
+    case '/market/trends':
+      return {
+        scope: 'workspace-only',
+        windowWeeks: 12,
+        weeks: [],
+        totals: {
+          postings: 0,
+          companies: 0,
+          sightings: 0,
+          reposts: 0,
+          firstSeenAt: null,
+          lastSeenAt: null,
+          excludedInvalid: 0,
+        },
+      };
     case '/insights':
       return {
         insights: {

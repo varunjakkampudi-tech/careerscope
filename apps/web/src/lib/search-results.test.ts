@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   emptySearchResultFilters,
   filterSearchResults,
+  similarListingGroups,
   type SearchResultJob,
 } from './search-results.js';
 
@@ -135,4 +136,20 @@ test('posted-within and min-match exclude unknown with disclosure', () => {
   );
   assert.equal(result.items.length, 1);
   assert.ok(result.unknownExcluded >= 1);
+});
+
+test('similar listings group across and within sources, singles omitted (6.05)', () => {
+  const a = { ...entry(), id: 'a' };
+  const b = {
+    ...entry({ company: 'Acme Pvt Ltd', source: 'lever', title: 'Frontend Engineer (Remote)' }),
+    id: 'b',
+  };
+  const c = { ...entry({ source: 'greenhouse' }), id: 'c' };
+  const single = { ...entry({ title: 'Designer', company: 'Beta' }), id: 'd' };
+  const groups = similarListingGroups([a, b, c, single]);
+  assert.equal(groups.get('a')?.count, 3);
+  assert.deepEqual(groups.get('b')?.sources, ['greenhouse', 'lever']);
+  assert.equal(groups.get('c')?.count, 3);
+  assert.equal(groups.has('d'), false);
+  assert.equal(similarListingGroups([]).size, 0);
 });

@@ -192,6 +192,32 @@ export class MarketRepository {
     return summarizeApplicationAnalytics(rows);
   }
 
+  /**
+   * Workspace-only trend series (15.13) over the owner's own sightings.
+   * No other user's data and no external market data is read; weeks with
+   * no sightings are explicit zeros, never interpolated.
+   */
+  async trends(ownerId: string, options: { weeks?: unknown } = {}) {
+    const { rows } = await this.pool.query<{
+      company: string;
+      firstSeenAt: Date | string;
+      lastSeenAt: Date | string;
+      sightings: number;
+      repostCount: number;
+    }>(
+      `SELECT company, first_seen_at AS "firstSeenAt", last_seen_at AS "lastSeenAt",
+              sightings, repost_count AS "repostCount"
+       FROM job_sightings
+       WHERE owner_id = $1
+         AND NOT EXISTS (
+           SELECT 1 FROM moderated_subjects hidden
+           WHERE hidden.subject_type = 'job' AND hidden.subject_id = job_sightings.fingerprint
+         )`,
+      [ownerId],
+    );
+    return summarizeMarketTrends(rows, options.weeks);
+  }
+
   /** Active leads whose status has not changed for `days` (default 21, 1 to 365), oldest first. */
   async stalled(ownerId: string, options: { days?: unknown; limit?: unknown } = {}) {
     const days = Math.min(Math.max(Number(options.days) || 21, 1), 365);
@@ -283,5 +309,105 @@ export function summarizeApplicationAnalytics(
     },
     stalled,
     thresholds: { savedDays: 7, appliedInterviewingDays: 14 },
+  };
+}
+
+export interface MarketTrendRow {
+  company: string;
+  firstSeenAt: Date | string;
+  lastSeenAt: Date | string;
+  sightings: number;
+  repostCount: number;
+}
+
+const DAY_MS = 86_400_000;
+
+/** Monday 00:00 UTC of the week containing `time`. */
+function weekStartUtc(time: number): number {
+  const date = new Date(time);
+  const monday = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  return monday - ((date.getUTCDay() + 6) % 7) * DAY_MS;
+}
+
+/**
+ * Pure weekly trend summary (15.13) from the candidate's own sightings only.
+ * `newPostings` counts postings first seen that week, `newCompanies` the
+ * distinct companies among them, `lastSeenPostings` postings whose most
+ * recent sighting fell that week (a posting seen again later moves to the
+ * later week — earlier weeks are never rewritten as if still active), and
+ * `cumulativePostings` every posting first seen up to that week's end,
+ * including before the window. Repost counts are cumulative observations
+ * with no per-week date, so they are reported only as a total, never
+ * attributed to a week. Invalid dates are excluded and counted.
+ */
+export function summarizeMarketTrends(
+  rows: readonly MarketTrendRow[],
+  requestedWeeks: unknown = 12,
+  now: number = Date.now(),
+) {
+  const parsed = Number(requestedWeeks);
+  const windowWeeks =
+    Number.isFinite(parsed) && parsed > 0 ? Math.min(Math.max(Math.floor(parsed), 4), 26) : 12;
+  const currentWeek = weekStartUtc(now);
+  const firstWeek = currentWeek - (windowWeeks - 1) * 7 * DAY_MS;
+  const weeks = Array.from({ length: windowWeeks }, (_, index) => ({
+    weekStart: new Date(firstWeek + index * 7 * DAY_MS).toISOString(),
+    newPostings: 0,
+    companies: new Set<string>(),
+    lastSeenPostings: 0,
+    cumulativePostings: 0,
+  }));
+  let beforeWindow = 0;
+  let excludedInvalid = 0;
+  let sightings = 0;
+  let reposts = 0;
+  const companies = new Set<string>();
+  let earliest: number | null = null;
+  let latest: number | null = null;
+  for (const row of rows) {
+    const first = new Date(row.firstSeenAt).getTime();
+    const last = new Date(row.lastSeenAt).getTime();
+    if (!Number.isFinite(first) || !Number.isFinite(last)) {
+      excludedInvalid += 1;
+      continue;
+    }
+    companies.add(row.company);
+    sightings += Math.max(0, row.sightings || 0);
+    reposts += Math.max(0, row.repostCount || 0);
+    earliest = earliest === null ? first : Math.min(earliest, first);
+    latest = latest === null ? last : Math.max(latest, last);
+    const firstIndex = Math.floor((weekStartUtc(first) - firstWeek) / (7 * DAY_MS));
+    if (firstIndex < 0) beforeWindow += 1;
+    else if (firstIndex < windowWeeks) {
+      weeks[firstIndex]!.newPostings += 1;
+      weeks[firstIndex]!.companies.add(row.company);
+    }
+    const lastIndex = Math.floor((weekStartUtc(last) - firstWeek) / (7 * DAY_MS));
+    if (lastIndex >= 0 && lastIndex < windowWeeks) weeks[lastIndex]!.lastSeenPostings += 1;
+  }
+  let cumulative = beforeWindow;
+  const series = weeks.map((week) => {
+    cumulative += week.newPostings;
+    return {
+      weekStart: week.weekStart,
+      newPostings: week.newPostings,
+      newCompanies: week.companies.size,
+      lastSeenPostings: week.lastSeenPostings,
+      cumulativePostings: cumulative,
+    };
+  });
+  return {
+    scope: 'workspace-only' as const,
+    windowWeeks,
+    weeks: series,
+    totals: {
+      postings: rows.length - excludedInvalid,
+      companies: companies.size,
+      sightings,
+      reposts,
+      firstSeenAt: earliest === null ? null : new Date(earliest).toISOString(),
+      lastSeenAt: latest === null ? null : new Date(latest).toISOString(),
+      excludedInvalid,
+    },
   };
 }

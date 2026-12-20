@@ -506,13 +506,20 @@ search observations and saved leads:
 | GET    | `/api/market/postings`              | Optional `limit`, default 50                                      |
 | GET    | `/api/market/postings/:fingerprint` | Posting fingerprint, 1-256 characters                             |
 | GET    | `/api/market/companies`             | Optional `limit`, default 25                                      |
+| GET    | `/api/market/trends`                | Optional `weeks`, default 12, clamped 4-26                        |
 | GET    | `/api/pipeline`                     | None                                                              |
 | GET    | `/api/pipeline/stalled`             | Optional `days` (default 21, clamped 1-365), `limit` (default 50) |
 | GET    | `/api/pipeline/analytics`           | None                                                              |
 
 Market page limits are coerced, floored and capped at 200; non-finite or
 non-positive inputs use the default. These are observed owner data, not a
-public job corpus or inferred market predictions.
+public job corpus or inferred market predictions. `/api/market/trends`
+(15.13) returns a weekly time series bucketed from the owner's own
+sightings only (`scope: "workspace-only"`): new postings first seen,
+distinct companies among them, postings last seen that week and cumulative
+postings tracked, with explicit zero weeks and no interpolation. Repost
+counts have no per-week date, so they appear only as a total. The insights
+UI labels the series workspace-only; it is never presented as market data.
 
 ## Resume builder, moderation, audit and privacy requests
 
