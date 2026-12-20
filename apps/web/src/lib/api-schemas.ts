@@ -1055,6 +1055,11 @@ const offerSchema = z.object({
   label: z.string(),
   currency: z.string(),
   components: z.record(z.string(), z.number()),
+  leadId: z.string().nullable(),
+  decisionStatus: z.enum(['pending', 'negotiating', 'accepted', 'declined']),
+  decisionDeadline: z.string().nullable(),
+  negotiationNote: z.string(),
+  deadlineState: z.enum(['none', 'decided', 'overdue', 'due-today', 'due-soon', 'open']),
   breakdown: z.object({
     currency: z.string(),
     totalCtc: z.number(),

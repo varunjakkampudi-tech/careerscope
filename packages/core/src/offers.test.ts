@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareStoredOffers, offerCreateSchema, offerWithBreakdown } from './offers.js';
+import {
+  compareStoredOffers,
+  offerCreateSchema,
+  offerDeadlineState,
+  offerPatchSchema,
+  offerWithBreakdown,
+} from './offers.js';
 import { buildInterviewCalendar, type InterviewRound } from './interviews.js';
 import { negotiationGuidance } from './negotiation.js';
 
@@ -9,6 +15,10 @@ const stored = (label: string, currency: string, baseSalary: number) => ({
   label,
   currency,
   components: { baseSalary, variablePay: 100_000 },
+  leadId: null,
+  decisionStatus: 'pending' as const,
+  decisionDeadline: null,
+  negotiationNote: '',
   createdAt: new Date('2026-12-19T00:00:00Z'),
   updatedAt: new Date('2026-12-19T00:00:00Z'),
 });
@@ -89,6 +99,10 @@ test('negotiation guidance is deterministic arithmetic on entered numbers only',
     label: 'Offer',
     currency: 'INR',
     components: { baseSalary: 800_000, variablePay: 400_000, joiningBonus: 100_000 },
+    leadId: null,
+    decisionStatus: 'negotiating' as const,
+    decisionDeadline: '2026-12-27',
+    negotiationNote: 'Asked about joining date',
     createdAt: new Date('2026-12-19T00:00:00Z'),
     updatedAt: new Date('2026-12-19T00:00:00Z'),
   });
@@ -108,4 +122,53 @@ test('negotiation guidance is deterministic arithmetic on entered numbers only',
   assert.equal(bare.hikePercent, null);
   assert.equal(bare.gapToTarget, null);
   assert.equal(bare.gapToCompeting, null);
+});
+
+test('offer decision tracking validates status, real deadline dates and note bounds', () => {
+  const parsed = offerCreateSchema.parse({
+    label: 'Example Health',
+    components: { baseSalary: 900_000 },
+    leadId: '00000000-0000-4000-8000-000000000003',
+    decisionStatus: 'negotiating',
+    decisionDeadline: '2027-01-15',
+    negotiationNote: '  Asked for a later joining date  ',
+  });
+  assert.equal(parsed.decisionStatus, 'negotiating');
+  assert.equal(parsed.negotiationNote, 'Asked for a later joining date');
+  for (const bad of [
+    { decisionStatus: 'hired' },
+    { decisionDeadline: '2027-02-30' },
+    { decisionDeadline: '15-01-2027' },
+    { leadId: 'not-a-uuid' },
+    { negotiationNote: 'x'.repeat(1001) },
+  ]) {
+    assert.equal(
+      offerCreateSchema.safeParse({ label: 'A', components: { baseSalary: 1 }, ...bad }).success,
+      false,
+      JSON.stringify(bad),
+    );
+  }
+  // Explicit null clears a deadline/lead; an empty patch is still refused.
+  assert.deepEqual(offerPatchSchema.parse({ decisionDeadline: null, leadId: null }), {
+    decisionDeadline: null,
+    leadId: null,
+  });
+  assert.equal(offerPatchSchema.safeParse({}).success, false);
+});
+
+test('deadline state is computed from the captured date and never invented', () => {
+  const today = '2026-12-20';
+  const state = (decisionStatus: 'pending' | 'accepted', decisionDeadline: string | null) =>
+    offerDeadlineState({ decisionStatus, decisionDeadline }, today);
+  assert.equal(state('pending', null), 'none');
+  assert.equal(state('pending', '2026-12-19'), 'overdue');
+  assert.equal(state('pending', '2026-12-20'), 'due-today');
+  assert.equal(state('pending', '2026-12-27'), 'due-soon');
+  assert.equal(state('pending', '2026-12-28'), 'open');
+  assert.equal(state('accepted', '2026-12-19'), 'decided');
+  const withState = offerWithBreakdown(
+    { ...stored('A', 'INR', 900_000), decisionDeadline: '2026-12-21' },
+    today,
+  );
+  assert.equal(withState.deadlineState, 'due-soon');
 });

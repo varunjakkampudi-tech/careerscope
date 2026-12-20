@@ -560,58 +560,58 @@ UI labels the series workspace-only; it is never presented as market data.
 
 ## Resume builder, moderation, audit and privacy requests
 
-| Method | Path                                         | Input                                                                                    |
-| ------ | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| POST   | `/api/resume-builder/render`                 | Structured document + template id                                                        |
-| POST   | `/api/resume-builder/analyze`                | Structured document + optional job text                                                  |
-| POST   | `/api/resume-builder/variant`                | Structured document + job text + template id                                             |
-| POST   | `/api/resume-builder/cover-letter`           | Structured document + role/organization/job text                                         |
-| POST   | `/api/resume-builder/variant/export.pdf`     | Structured document + job text + template id (job variant as PDF)                        |
-| POST   | `/api/resume-builder/export.pdf`             | Structured document + template id                                                        |
-| GET    | `/api/resume-builder/documents`              | None (own saved versions)                                                                |
-| POST   | `/api/resume-builder/documents`              | Document + template + optional group id                                                  |
-| GET    | `/api/resume-builder/documents/:id`          | None (own saved version)                                                                 |
-| DELETE | `/api/resume-builder/documents/:id`          | None (own saved version)                                                                 |
-| GET    | `/api/insights`                              | None (own saved-lead aggregates)                                                         |
-| GET    | `/api/saved-searches`                        | None (own saved searches)                                                                |
-| POST   | `/api/saved-searches`                        | Name + query + schedule + alert switch (max 20)                                          |
-| PATCH  | `/api/saved-searches/:id`                    | Name/query/schedule/alert switch (own only)                                              |
-| DELETE | `/api/saved-searches/:id`                    | None (own only)                                                                          |
-| GET    | `/api/offers`                                | None (own offers with computed breakdowns)                                               |
-| POST   | `/api/offers`                                | Label + currency + annual components (max 20)                                            |
-| PATCH  | `/api/offers/:id`                            | Label/currency/components (own only)                                                     |
-| DELETE | `/api/offers/:id`                            | None (own only)                                                                          |
-| GET    | `/api/offers/compare`                        | Two own offer ids; same currency only, cross-currency refused (422)                      |
-| GET    | `/api/offers/:id/negotiation`                | Optional current/target CTC + competing offer id; deterministic guidance, no market data |
-| GET    | `/api/moderation/reports`                    | None (own reports)                                                                       |
-| POST   | `/api/moderation/reports`                    | Subject type/id, reason, optional details                                                |
-| POST   | `/api/moderation/reports/:id/appeal`         | Appeal reason (reporter only, once)                                                      |
-| GET    | `/api/admin/moderation`                      | Optional status filter, limit (moderator+)                                               |
-| GET    | `/api/admin/moderation/quality`              | False-positive summary, recorded outcomes only (moderator+)                              |
-| POST   | `/api/admin/moderation/:id/decision`         | Action + optional note (moderator+); actioned hides subject, dismissed restores          |
-| GET    | `/api/admin/audit`                           | Optional action filter, limit (admin+)                                                   |
-| POST   | `/api/account/privacy-requests`              | Type access/erasure/rectification, details                                               |
-| GET    | `/api/account/privacy-requests`              | None (own requests)                                                                      |
-| GET    | `/api/admin/privacy-requests`                | Optional status filter, limit (admin+)                                                   |
-| GET    | `/api/admin/me`                              | None (own role + permissions)                                                            |
-| GET    | `/api/admin/users`                           | Optional q search, limit (admin+)                                                        |
-| GET    | `/api/admin/analytics`                       | Aggregate counts only (admin+)                                                           |
-| GET    | `/api/admin/release-status`                  | Runtime release facts + explicit unknowns; checklist counts null (admin+)                |
-| GET    | `/api/admin/system-health`                   | Queue/notification aggregate counts + read-only flag registry; unknowns null (admin+)    |
-| GET    | `/api/admin/providers`                       | Read-only provider registry; credential booleans only (admin+)                           |
-| POST   | `/api/admin/users/:id/role`                  | Role (super admin only, audited)                                                         |
-| POST   | `/api/admin/users/:id/suspend`               | Suspended flag (admin+, audited; privileged target needs super admin)                    |
-| POST   | `/api/admin/users/:id/reset-credentials`     | Confirm true (admin+, audited; clears password + authenticator, demotes)                 |
-| POST   | `/api/account/privacy-requests/:id/withdraw` | None (own open request)                                                                  |
-| GET    | `/api/account/privacy-export`                | None (after completed access request)                                                    |
-| POST   | `/api/admin/privacy-requests/:id/decision`   | Start/complete/reject (admin+, audited)                                                  |
-| POST   | `/api/recruiter/employers`                   | Name + domain (flagged off by default)                                                   |
-| POST   | `/api/recruiter/employers/:id/postings`      | Title + description (team permission)                                                    |
-| POST   | `/api/recruiter/postings/:id/action`         | Submit/approve/reject/pause/resume/expire/edit                                           |
-| PUT    | `/api/account/recruiter-consent`             | Candidate-owned discoverability consent                                                  |
-| GET    | `/api/recruiter/candidates`                  | Consenting candidates only, no photo/contact                                             |
-| POST   | `/api/referrals/requests`                    | Referrer id + message (flagged off by default)                                           |
-| POST   | `/api/referrals/requests/:id/decision`       | Accept/decline/introduce/withdraw/revoke                                                 |
+| Method | Path                                         | Input                                                                                                |
+| ------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| POST   | `/api/resume-builder/render`                 | Structured document + template id                                                                    |
+| POST   | `/api/resume-builder/analyze`                | Structured document + optional job text                                                              |
+| POST   | `/api/resume-builder/variant`                | Structured document + job text + template id                                                         |
+| POST   | `/api/resume-builder/cover-letter`           | Structured document + role/organization/job text                                                     |
+| POST   | `/api/resume-builder/variant/export.pdf`     | Structured document + job text + template id (job variant as PDF)                                    |
+| POST   | `/api/resume-builder/export.pdf`             | Structured document + template id                                                                    |
+| GET    | `/api/resume-builder/documents`              | None (own saved versions)                                                                            |
+| POST   | `/api/resume-builder/documents`              | Document + template + optional group id                                                              |
+| GET    | `/api/resume-builder/documents/:id`          | None (own saved version)                                                                             |
+| DELETE | `/api/resume-builder/documents/:id`          | None (own saved version)                                                                             |
+| GET    | `/api/insights`                              | None (own saved-lead aggregates)                                                                     |
+| GET    | `/api/saved-searches`                        | None (own saved searches)                                                                            |
+| POST   | `/api/saved-searches`                        | Name + query + schedule + alert switch (max 20)                                                      |
+| PATCH  | `/api/saved-searches/:id`                    | Name/query/schedule/alert switch (own only)                                                          |
+| DELETE | `/api/saved-searches/:id`                    | None (own only)                                                                                      |
+| GET    | `/api/offers`                                | None (own offers, computed breakdowns, decision/deadline state)                                      |
+| POST   | `/api/offers`                                | Label + currency + annual components + optional decision status/deadline/note/own-lead link (max 20) |
+| PATCH  | `/api/offers/:id`                            | Label/currency/components/decision fields; explicit null clears deadline/lead (own only)             |
+| DELETE | `/api/offers/:id`                            | None (own only)                                                                                      |
+| GET    | `/api/offers/compare`                        | Two own offer ids; same currency only, cross-currency refused (422)                                  |
+| GET    | `/api/offers/:id/negotiation`                | Optional current/target CTC + competing offer id; deterministic guidance, no market data             |
+| GET    | `/api/moderation/reports`                    | None (own reports)                                                                                   |
+| POST   | `/api/moderation/reports`                    | Subject type/id, reason, optional details                                                            |
+| POST   | `/api/moderation/reports/:id/appeal`         | Appeal reason (reporter only, once)                                                                  |
+| GET    | `/api/admin/moderation`                      | Optional status filter, limit (moderator+)                                                           |
+| GET    | `/api/admin/moderation/quality`              | False-positive summary, recorded outcomes only (moderator+)                                          |
+| POST   | `/api/admin/moderation/:id/decision`         | Action + optional note (moderator+); actioned hides subject, dismissed restores                      |
+| GET    | `/api/admin/audit`                           | Optional action filter, limit (admin+)                                                               |
+| POST   | `/api/account/privacy-requests`              | Type access/erasure/rectification, details                                                           |
+| GET    | `/api/account/privacy-requests`              | None (own requests)                                                                                  |
+| GET    | `/api/admin/privacy-requests`                | Optional status filter, limit (admin+)                                                               |
+| GET    | `/api/admin/me`                              | None (own role + permissions)                                                                        |
+| GET    | `/api/admin/users`                           | Optional q search, limit (admin+)                                                                    |
+| GET    | `/api/admin/analytics`                       | Aggregate counts only (admin+)                                                                       |
+| GET    | `/api/admin/release-status`                  | Runtime release facts + explicit unknowns; checklist counts null (admin+)                            |
+| GET    | `/api/admin/system-health`                   | Queue/notification aggregate counts + read-only flag registry; unknowns null (admin+)                |
+| GET    | `/api/admin/providers`                       | Read-only provider registry; credential booleans only (admin+)                                       |
+| POST   | `/api/admin/users/:id/role`                  | Role (super admin only, audited)                                                                     |
+| POST   | `/api/admin/users/:id/suspend`               | Suspended flag (admin+, audited; privileged target needs super admin)                                |
+| POST   | `/api/admin/users/:id/reset-credentials`     | Confirm true (admin+, audited; clears password + authenticator, demotes)                             |
+| POST   | `/api/account/privacy-requests/:id/withdraw` | None (own open request)                                                                              |
+| GET    | `/api/account/privacy-export`                | None (after completed access request)                                                                |
+| POST   | `/api/admin/privacy-requests/:id/decision`   | Start/complete/reject (admin+, audited)                                                              |
+| POST   | `/api/recruiter/employers`                   | Name + domain (flagged off by default)                                                               |
+| POST   | `/api/recruiter/employers/:id/postings`      | Title + description (team permission)                                                                |
+| POST   | `/api/recruiter/postings/:id/action`         | Submit/approve/reject/pause/resume/expire/edit                                                       |
+| PUT    | `/api/account/recruiter-consent`             | Candidate-owned discoverability consent                                                              |
+| GET    | `/api/recruiter/candidates`                  | Consenting candidates only, no photo/contact                                                         |
+| POST   | `/api/referrals/requests`                    | Referrer id + message (flagged off by default)                                                       |
+| POST   | `/api/referrals/requests/:id/decision`       | Accept/decline/introduce/withdraw/revoke                                                             |
 
 Resume-builder render/analyze/variant/cover-letter/PDF routes are
 deterministic and call no AI provider; a document is stored only when the

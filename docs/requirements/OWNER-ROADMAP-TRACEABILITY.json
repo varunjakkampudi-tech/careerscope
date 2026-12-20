@@ -2570,13 +2570,23 @@
       "sourceStatus": "Partial",
       "currentStatus": "partial",
       "evidence": [
-        "packages/core/src/leads.ts",
-        "packages/core/src/interviews.ts",
-        "apps/web/src/components/interview-organizer.tsx"
+        "packages/core/src/offers.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0019_offer-decision-tracking.sql",
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/offers-panel.tsx",
+        "apps/web/src/lib/locale.ts",
+        "docs/API-SURFACE.md"
       ],
-      "tests": ["apps/api/src/interviews.integration.test.ts", "scripts/tests/check-ui.ts"],
+      "tests": [
+        "packages/core/src/offers.test.ts",
+        "apps/api/src/offers.test.ts",
+        "apps/api/src/interviews.integration.test.ts",
+        "scripts/tests/check-ui.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Interviewing/offer statuses exist and interview rounds (schedule, format, contacts, checklist, reminder, status) are organised per lead. Missing: offer details (compensation, deadline, decision/negotiation tracking) do not exist, and integration/browser suites were not rerun in this bundle.",
+      "gap": "Batch 29: offer decision tracking on captured offers - candidate-reported decision status (pending/negotiating/accepted/declined), decision deadline date with deadline state computed on read (none/decided/overdue/due-today/due-soon/open, never invented), private negotiation note, and an optional link to the candidate's own saved lead (ownership checked, clears if the lead is deleted; migration 0019). Offers panel create form and per-offer decision select are en/te/hi; OpenAPI/API-SURFACE updated; DSAR export includes the new fields; nothing is sent to an employer. Missing: exact-head CI for Batch 29 and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2835,8 +2845,10 @@
         "docs/ALL-STAGES-PLAN.md"
       ],
       "tests": ["apps/api/src/resume-builder.test.ts", "apps/api/src/resumes.integration.test.ts"],
-      "externalEvidence": [],
-      "gap": "Batch 28: direct role-variant PDF export POST /api/resume-builder/variant/export.pdf builds the same facts-only job variant as /variant (existing facts reordered, nothing invented) and renders it with the deterministic PDF exporter (resume-job-version.pdf), without applying the variant to the editor first; UI download button in the variant result (en/te/hi), OpenAPI + API-SURFACE updated, auth/CSRF/rate-limit and strict-schema behaviour tested, deterministic bytes asserted. Honest limit: non-Latin font support in the deterministic PDF remains unsolved. Missing: exact-head CI for Batch 28 and owner acceptance.",
+      "externalEvidence": [
+        "Exact-head CI #1209 green on develop 15ed88f (Batch 28 tree; local b813b94 same tree), Quality + Services."
+      ],
+      "gap": "Batch 28 direct role-variant PDF export POST /api/resume-builder/variant/export.pdf is implemented and exact-head CI #1209 is green on develop 15ed88f, but 10.11 is deliberately NOT promoted: the deterministic PDF exporter uses Helvetica/WinAnsi and replaces every non-Latin-1 character with '?', so a Telugu or Hindi name or summary is silently corrupted in the exported file for this en/te/hi product. Verified requires embedded Unicode font support (or an equally honest non-corrupting export) plus tests proving non-Latin text survives; owner acceptance is also outstanding.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4967,7 +4979,7 @@
       "stageTitle": "Public website, SEO, legal and trust",
       "title": "Resources/blog",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/lib/resource-guides.ts",
         "apps/web/src/components/resource-guides.tsx",
@@ -4983,8 +4995,11 @@
         "apps/web/src/lib/resource-guides.test.ts",
         "apps/web/src/lib/public-routes.test.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Batch 28: four real static public guides published under /resources (how matching works / no auto-apply, tailoring a resume honestly, interview preparation, spotting suspicious job listings), each a canonical indexable route in publicRoutes and the sitemap with OpenGraph article metadata; no fake author, date, statistic or testimonial is claimed. Guide titles, summaries and page chrome are localized en/te/hi; article bodies are English only for now and the page states that in the reader's interface language. No CMS/publishing flow exists - guides are reviewed static content in the repo. Missing: exact-head CI for Batch 28 and owner acceptance.",
+      "externalEvidence": [
+        "Exact-head CI #1209 green on develop 15ed88f (Batch 28 tree; local b813b94 same tree), Quality + Services.",
+        "Honest limits: article bodies are English only (titles, summaries and page chrome are en/te/hi and the page states the body language in the reader's interface language); there is no CMS or publishing flow - guides are reviewed static content in the repo; no author, date, statistic or testimonial is claimed. Owner acceptance is still outstanding."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5322,10 +5337,10 @@
       "title": "SSE/concurrency tests",
       "sourceStatus": "Automated",
       "currentStatus": "partial",
-      "evidence": ["apps/api/src/app.ts"],
-      "tests": ["apps/api/src/email-otp.integration.test.ts"],
+      "evidence": ["apps/api/src/app.ts", "apps/api/src/event-streams.test.ts", "docs/TESTING.md"],
+      "tests": ["apps/api/src/event-streams.test.ts"],
       "externalEvidence": [],
-      "gap": "SSE event stream with concurrent-stream cap and shutdown abort exists; concurrency tests cover OTP verify/refresh races. No dedicated SSE load/reconnect/backpressure test suite was found.",
+      "gap": "Batch 29: dedicated SSE/concurrency suite (apps/api/src/event-streams.test.ts, in test:unit) proves settled-stream framing (retry/progress/settled, unknown source detail as null), Last-Event-ID reconnect without replay, expired-cursor reset resynchronisation, invalid/future cursor 400, anonymous 401, per-user concurrent-stream cap (third stream 429) and session-expiry mid-stream, against a fake pool. Honest limit: no production load, real-network backpressure or multi-instance stream behaviour is proven; the bounded 50-event batch is asserted only as queried. Missing: exact-head CI for Batch 29 and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {

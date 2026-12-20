@@ -914,3 +914,42 @@ Deployment-readiness estimate **~75% → ~76%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 28
   pending; Batch 28 items not promoted before it is green.
+
+## Batch 28 promotion audit + Batch 29 (2026-12-20, CI #1209 green)
+
+Verified **145/328 (44.2%) → 146/328 (44.5%)**; partial 155 → 154, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~76% → ~77%** (estimate).
+
+- Promoted on exact-head CI #1209 green (15ed88f, Batch 28 tree; local
+  b813b94 same tree, Quality + Services): **18.06** public resource guides
+  (honest limits: article bodies English only with titles/summaries/chrome
+  en/te/hi and the body language stated in the reader's language; no CMS or
+  publishing flow, guides are reviewed static content; no author, date,
+  statistic or testimonial claimed; owner acceptance outstanding).
+- **10.11 deliberately NOT promoted** despite CI #1209 green: the
+  deterministic PDF exporter (Helvetica/WinAnsi) replaces every non-Latin-1
+  character with `?`, silently corrupting Telugu/Hindi names and summaries
+  in an en/te/hi product. It stays partial until embedded Unicode font
+  support (or an equally honest non-corrupting export) is proven by tests.
+- Batch 29 offer decision tracking (9.11): captured offers gain
+  candidate-reported decision status (pending/negotiating/accepted/
+  declined), a decision deadline date with deadline state computed on read
+  (none/decided/overdue/due-today/due-soon/open, never invented), a private
+  negotiation note and an optional link to the candidate's own saved lead
+  (ownership checked on write, clears if the lead is deleted; migration
+  0019). Offers-panel create form and per-offer decision select are
+  en/te/hi; OpenAPI/API-SURFACE updated; the DSAR export includes the new
+  fields; nothing is sent to an employer. Stays partial pending exact-head
+  CI and owner acceptance.
+- Batch 29 SSE/concurrency suite (19.11):
+  `apps/api/src/event-streams.test.ts` in `test:unit` proves settled-stream
+  framing, `Last-Event-ID` reconnect without replay, expired-cursor reset,
+  invalid/future cursor 400s, anonymous 401, the per-user concurrent-stream
+  cap (third stream 429) and session expiry mid-stream against a fake pool.
+  Honest limit: no production load, real-network backpressure or
+  multi-instance stream behaviour is proven. Stays partial pending
+  exact-head CI and owner acceptance.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed, no provider activated,
+  recruiter/referrals flagged off.

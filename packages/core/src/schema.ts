@@ -18,6 +18,7 @@ import {
   index,
   check,
   bigserial,
+  date,
   foreignKey,
   primaryKey,
 } from 'drizzle-orm/pg-core';
@@ -1533,7 +1534,7 @@ export const savedSearches = pgTable(
 );
 
 /**
- * Candidate-captured job offers (Stages 11.14 / 15.08). Components are the annual
+ * Candidate-captured job offers (Stages 11.14 / 15.08, decision tracking 9.11). Components are the annual
  * figures exactly as read off the offer letter; breakdowns are computed
  * deterministically on read, never stored, so arithmetic fixes apply to old rows.
  * Private to the owner; cascade with the account (DSAR erasure deletes explicitly).
@@ -1548,6 +1549,15 @@ export const offers = pgTable(
     label: text('label').notNull(),
     currency: text('currency').notNull().default('INR'),
     components: jsonb('components').$type<OfferComponents>().notNull(),
+    // 9.11 decision tracking: candidate-reported only, never inferred or sent
+    // to an employer. The lead link is optional and clears if the lead goes.
+    leadId: uuid('lead_id').references(() => leads.id, { onDelete: 'set null' }),
+    decisionStatus: text('decision_status')
+      .$type<'pending' | 'negotiating' | 'accepted' | 'declined'>()
+      .notNull()
+      .default('pending'),
+    decisionDeadline: date('decision_deadline'),
+    negotiationNote: text('negotiation_note').notNull().default(''),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -1555,6 +1565,12 @@ export const offers = pgTable(
     check('offers_label_bounded', sql`length(btrim(${table.label})) BETWEEN 1 AND 120`),
     check('offers_currency_code', sql`${table.currency} ~ '^[A-Z]{3}$'`),
     check('offers_components_object', sql`jsonb_typeof(${table.components}) = 'object'`),
+    check(
+      'offers_decision_status_valid',
+      sql`${table.decisionStatus} IN ('pending', 'negotiating', 'accepted', 'declined')`,
+    ),
+    check('offers_negotiation_note_bounded', sql`length(${table.negotiationNote}) <= 1000`),
     index('offers_owner_created_idx').on(table.ownerId, table.createdAt),
+    index('offers_lead_idx').on(table.leadId),
   ],
 );

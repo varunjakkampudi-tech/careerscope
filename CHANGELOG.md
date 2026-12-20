@@ -52,6 +52,15 @@ version is actually tagged under the release process.
   variant rendered by the deterministic PDF exporter without applying it
   to the editor first, with a localized download button in the builder.
 
+- Offer decision tracking (9.11): candidate-reported decision status
+  (pending/negotiating/accepted/declined), decision deadline with state
+  computed on read, private negotiation note and an optional link to the
+  candidate's own saved lead on captured offers (migration 0019), with
+  en/te/hi offers-panel controls. Nothing is sent to an employer.
+- Dedicated SSE/concurrency test suite (19.11,
+  `apps/api/src/event-streams.test.ts`): stream framing, reconnect,
+  expired/invalid cursors, per-user stream cap and session expiry.
+
 ### Changed
 
 - Registration remains disabled pending

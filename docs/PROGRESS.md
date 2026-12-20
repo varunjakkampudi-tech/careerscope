@@ -319,3 +319,25 @@ Deployment-readiness estimate **~75% → ~76%** (estimate). Full detail in
   editor first; UI download en/te/hi, OpenAPI/API-SURFACE updated;
   non-Latin PDF fonts remain unsolved). Both stay partial pending
   exact-head CI; legal/deployment paused by owner, registration closed.
+
+## Batch 28 promotion audit + Batch 29 (2026-12-20, CI #1209 green)
+
+Verified **145/328 (44.2%) → 146/328 (44.5%)**; partial 155 → 154, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~76% → ~77%** (estimate). Full detail in
+[ALL-STAGES-PLAN](ALL-STAGES-PLAN.md).
+
+- Promoted on exact-head CI #1209 green (15ed88f, Batch 28 tree; local
+  b813b94 same tree, Quality + Services): **18.06** public resource guides
+  (bodies English only, stated in the reader's language; no CMS; no fake
+  author/date/statistic; owner acceptance outstanding).
+- **10.11 NOT promoted**: non-Latin-1 characters degrade to `?` in the
+  deterministic PDF, corrupting Telugu/Hindi text; stays partial until
+  embedded Unicode fonts are proven.
+- Batch 29: offer decision tracking (9.11 — candidate-reported status,
+  deadline + computed deadline state, private negotiation note, optional
+  own-lead link, migration 0019, en/te/hi UI, DSAR export updated; nothing
+  sent to an employer) and SSE/concurrency suite (19.11 — framing,
+  reconnect, expired/invalid cursors, per-user cap 429, session expiry;
+  no production-load/backpressure claim). Both stay partial pending
+  exact-head CI; legal/deployment paused by owner, registration closed.

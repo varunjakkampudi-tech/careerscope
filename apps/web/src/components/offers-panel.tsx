@@ -1,9 +1,11 @@
 'use client';
 
 /**
- * Offer capture and comparison (11.14 / 15.08): annual figures exactly as read
- * off the offer letter, deterministic breakdowns from the API, and a two-offer
- * comparison in the same currency only. Private to the candidate.
+ * Offer capture and comparison (11.14 / 15.08) with candidate-reported
+ * decision tracking (9.11): annual figures exactly as read off the offer
+ * letter, deterministic breakdowns from the API, a two-offer comparison in
+ * the same currency only, and a private decision status/deadline/note that
+ * is never sent to an employer.
  */
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -40,6 +42,9 @@ export default function OffersPanel() {
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [guidanceFor, setGuidanceFor] = useState<string | null>(null);
+  const [decisionStatus, setDecisionStatus] = useState('pending');
+  const [decisionDeadline, setDecisionDeadline] = useState('');
+  const [negotiationNote, setNegotiationNote] = useState('');
 
   const list = useQuery({
     queryKey: ownerKey(owner, 'offers'),
@@ -64,15 +69,34 @@ export default function OffersPanel() {
       }
       return apiParsed('/offers', parseOffer, {
         method: 'POST',
-        body: JSON.stringify({ label: label.trim(), currency: 'INR', components }),
+        body: JSON.stringify({
+          label: label.trim(),
+          currency: 'INR',
+          components,
+          decisionStatus,
+          decisionDeadline: decisionDeadline || null,
+          negotiationNote: negotiationNote.trim(),
+        }),
       });
     },
     onSuccess: () => {
       setLabel('');
       setAmounts({});
+      setDecisionStatus('pending');
+      setDecisionDeadline('');
+      setNegotiationNote('');
       setError('');
       refresh();
     },
+    onError: () => setError(t('offerError')),
+  });
+  const updateDecision = useMutation({
+    mutationFn: (offer: Offer) =>
+      apiParsed(`/offers/${offer.id}`, parseOffer, {
+        method: 'PATCH',
+        body: JSON.stringify({ decisionStatus: offer.decisionStatus }),
+      }),
+    onSuccess: refresh,
     onError: () => setError(t('offerError')),
   });
   const remove = useMutation({
@@ -102,6 +126,25 @@ export default function OffersPanel() {
     setSelected((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current.slice(-1), id],
     );
+
+  const decisionLabel = (status: Offer['decisionStatus']) =>
+    t(
+      status === 'negotiating'
+        ? 'offerDecisionNegotiating'
+        : status === 'accepted'
+          ? 'offerDecisionAccepted'
+          : status === 'declined'
+            ? 'offerDecisionDeclined'
+            : 'offerDecisionPending',
+    );
+  const deadlineLabel = (offer: Offer) =>
+    offer.deadlineState === 'overdue'
+      ? t('offerDeadlineOverdue')
+      : offer.deadlineState === 'due-today'
+        ? t('offerDeadlineDueToday')
+        : offer.deadlineState === 'due-soon'
+          ? t('offerDeadlineDueSoon')
+          : null;
 
   return (
     <section className={cardStyles.card} aria-labelledby="offers-title">
@@ -136,8 +179,35 @@ export default function OffersPanel() {
                     {t('offerMonthlyInHand')}:{' '}
                     {money(offer.breakdown.estimatedMonthlyInHand, offer.currency)}
                   </span>
+                  <span className={cardStyles.muted}>
+                    {t('offerDecision')}: {decisionLabel(offer.decisionStatus)}
+                    {offer.decisionDeadline &&
+                      ` · ${t('offerDeadlineOn')} ${offer.decisionDeadline}`}
+                    {deadlineLabel(offer) && ` · ${deadlineLabel(offer)}`}
+                  </span>
+                  {offer.negotiationNote && (
+                    <span className={cardStyles.muted}>{offer.negotiationNote}</span>
+                  )}
                 </span>
                 <span className={cardStyles.actions}>
+                  <label>
+                    {t('offerDecision')}
+                    <select
+                      value={offer.decisionStatus}
+                      disabled={PREVIEW_MODE || updateDecision.isPending}
+                      onChange={(event) =>
+                        updateDecision.mutate({
+                          ...offer,
+                          decisionStatus: event.target.value as Offer['decisionStatus'],
+                        })
+                      }
+                    >
+                      <option value="pending">{t('offerDecisionPending')}</option>
+                      <option value="negotiating">{t('offerDecisionNegotiating')}</option>
+                      <option value="accepted">{t('offerDecisionAccepted')}</option>
+                      <option value="declined">{t('offerDecisionDeclined')}</option>
+                    </select>
+                  </label>
                   <label>
                     <input
                       type="checkbox"
@@ -230,6 +300,34 @@ export default function OffersPanel() {
             />
           </label>
         ))}
+        <label>
+          {t('offerDecision')}
+          <select
+            value={decisionStatus}
+            onChange={(event) => setDecisionStatus(event.target.value)}
+          >
+            <option value="pending">{t('offerDecisionPending')}</option>
+            <option value="negotiating">{t('offerDecisionNegotiating')}</option>
+            <option value="accepted">{t('offerDecisionAccepted')}</option>
+            <option value="declined">{t('offerDecisionDeclined')}</option>
+          </select>
+        </label>
+        <label>
+          {t('offerDeadline')}
+          <input
+            type="date"
+            value={decisionDeadline}
+            onChange={(event) => setDecisionDeadline(event.target.value)}
+          />
+        </label>
+        <label>
+          {t('offerNegotiationNote')}
+          <input
+            value={negotiationNote}
+            maxLength={1000}
+            onChange={(event) => setNegotiationNote(event.target.value)}
+          />
+        </label>
         <button
           type="submit"
           className={cardStyles.primary}

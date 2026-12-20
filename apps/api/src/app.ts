@@ -3171,7 +3171,19 @@ export async function createApp(
   // breakdowns computed on read. Private to the owner, never shared; a
   // cross-currency comparison is refused instead of inventing a rate.
   const offerColumns = `id, label, currency, components,
+    lead_id AS "leadId", decision_status AS "decisionStatus",
+    decision_deadline::text AS "decisionDeadline",
+    negotiation_note AS "negotiationNote",
     created_at AS "createdAt", updated_at AS "updatedAt"`;
+  // 9.11: an offer may link only to the candidate's own saved lead.
+  const requireOwnedLead = async (ownerId: string, leadId: string | null | undefined) => {
+    if (!leadId) return;
+    const lead = await database.pool.query(
+      'SELECT 1 FROM saved_leads WHERE owner_id = $1 AND id = $2',
+      [ownerId, leadId],
+    );
+    if (!lead.rowCount) throw new HttpError(404, 'Saved job not found');
+  };
   const readOffer = async (ownerId: string, id: string): Promise<StoredOffer | null> => {
     const result = await database.pool.query<StoredOffer>(
       `SELECT ${offerColumns} FROM offers WHERE owner_id = $1 AND id = $2`,
@@ -3186,15 +3198,17 @@ export async function createApp(
        WHERE owner_id = $1 ORDER BY created_at ASC, id ASC LIMIT 50`,
       [request.ownerId],
     );
-    return { items: result.rows.map(offerWithBreakdown) };
+    return { items: result.rows.map((row) => offerWithBreakdown(row)) };
   });
   app.post('/api/offers', async (request, reply) => {
     if (!(await consumeRateLimit(request, `offer-create:${request.ownerId!}`, 20, 3600)))
       throw new HttpError(429, 'Too many offers. Try again later.');
     const input = offerCreateSchema.parse(request.body);
+    await requireOwnedLead(request.ownerId!, input.leadId);
     const created = await database.pool.query<StoredOffer>(
-      `INSERT INTO offers (id, owner_id, label, currency, components)
-       SELECT $1, $2, $3, $4, $5::jsonb
+      `INSERT INTO offers (id, owner_id, label, currency, components,
+         lead_id, decision_status, decision_deadline, negotiation_note)
+       SELECT $1, $2, $3, $4, $5::jsonb, $6, $7, $8::date, $9
        WHERE (SELECT count(*) FROM offers WHERE owner_id = $2) < 20
        RETURNING ${offerColumns}`,
       [
@@ -3203,6 +3217,10 @@ export async function createApp(
         input.label,
         input.currency,
         JSON.stringify(input.components),
+        input.leadId ?? null,
+        input.decisionStatus ?? 'pending',
+        input.decisionDeadline ?? null,
+        input.negotiationNote ?? '',
       ],
     );
     if (!created.rows[0]) throw new HttpError(409, 'Offer limit reached (20)');
@@ -3213,10 +3231,18 @@ export async function createApp(
       throw new HttpError(429, 'Too many updates. Try again later.');
     const { id } = identifier.parse(request.params);
     const input = offerPatchSchema.parse(request.body);
+    await requireOwnedLead(request.ownerId!, input.leadId);
+    // leadId/decisionDeadline are clearable, so presence flags distinguish
+    // "leave unchanged" (absent) from "clear" (explicit null).
     const updated = await database.pool.query<StoredOffer>(
       `UPDATE offers
        SET label = COALESCE($3, label), currency = COALESCE($4, currency),
-           components = COALESCE($5::jsonb, components), updated_at = now()
+           components = COALESCE($5::jsonb, components),
+           lead_id = CASE WHEN $6 THEN $7 ELSE lead_id END,
+           decision_status = COALESCE($8, decision_status),
+           decision_deadline = CASE WHEN $9 THEN $10::date ELSE decision_deadline END,
+           negotiation_note = COALESCE($11, negotiation_note),
+           updated_at = now()
        WHERE owner_id = $1 AND id = $2
        RETURNING ${offerColumns}`,
       [
@@ -3225,6 +3251,12 @@ export async function createApp(
         input.label ?? null,
         input.currency ?? null,
         input.components ? JSON.stringify(input.components) : null,
+        input.leadId !== undefined,
+        input.leadId ?? null,
+        input.decisionStatus ?? null,
+        input.decisionDeadline !== undefined,
+        input.decisionDeadline ?? null,
+        input.negotiationNote ?? null,
       ],
     );
     if (!updated.rows[0]) throw new HttpError(404, 'Offer not found');
@@ -4073,8 +4105,11 @@ export async function createApp(
         [ownerId],
       ),
       database.pool.query(
-        `SELECT id, label, currency, components, created_at AS "createdAt",
-                updated_at AS "updatedAt"
+        `SELECT id, label, currency, components, lead_id AS "leadId",
+                decision_status AS "decisionStatus",
+                decision_deadline::text AS "decisionDeadline",
+                negotiation_note AS "negotiationNote",
+                created_at AS "createdAt", updated_at AS "updatedAt"
            FROM offers WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 50`,
         [ownerId],
       ),

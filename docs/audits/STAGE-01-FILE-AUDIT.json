@@ -291,14 +291,15 @@
     {
       "path": "CHANGELOG.md",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 28 change reviewed 2026-12-20: CHANGELOG.md (19.06/21.13 promoted on CI #1208; 18.06 public resource guides; 10.11 direct role-variant PDF export); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 28.",
-      "evidence": "Focused tests pass (29: resume-builder incl. variant PDF, resource-guides, public-routes, locale), full unit suite 643/643 (umask 022), typecheck incl. test types, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 28.",
-      "reviewer": "Muse (Batch 28, CI #1208 audit)",
-      "sha256": "bd60a6dec511d53c52cd2e0e38ca9b63f28c46ee6dc82b9b622ed45dec0cdbfe"
+      "observations": "Batch 29 change reviewed 2026-12-20: CHANGELOG.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "aa1a3874c5d18d98bef784feccff52399bb3f68d69756572ef55e0239d74e5f7",
+      "history": ["2026-12-20 Batch 29 review refresh"]
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -490,14 +491,14 @@
     {
       "path": "apps/api/src/app.ts",
       "category": "backend-api",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 28 change reviewed 2026-12-20: apps/api/src/app.ts (19.06/21.13 promoted on CI #1208; 18.06 public resource guides; 10.11 direct role-variant PDF export); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 28.",
-      "evidence": "Focused tests pass (29: resume-builder incl. variant PDF, resource-guides, public-routes, locale), full unit suite 643/643 (umask 022), typecheck incl. test types, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 28.",
-      "reviewer": "Muse (Batch 28, CI #1208 audit)",
-      "sha256": "ef38767a7ac1242c88179a5a54f8453b1ba014387331f4c36b3ff253da209254",
+      "observations": "Batch 29 change reviewed 2026-12-20: apps/api/src/app.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "f1aebd4bfc54603cfa029e9e4caf5f97aee6cbf38b690ff6d97e20b3e67fa2c2",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -566,7 +567,8 @@
         "2026-12-20 Batch 18 review refresh",
         "2026-12-20 Batch 20 review refresh",
         "2026-12-20 Batch 21 review refresh",
-        "2026-12-20 Batch 22 review refresh"
+        "2026-12-20 Batch 22 review refresh",
+        "2026-12-20 Batch 29 review refresh"
       ]
     },
     {
@@ -673,6 +675,19 @@
       "sha256": "f7a53e3c01a45786d52a02330b86b9ac0994f2fd8f836378fb1fd03ebcd54dff"
     },
     {
+      "path": "apps/api/src/event-streams.test.ts",
+      "category": "backend-api",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 29 change reviewed 2026-12-20: apps/api/src/event-streams.test.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "55869227d9d2156928b3eb5c5255733014988eeed97b358187e878e1a39e10bf",
+      "history": ["2026-12-20 Batch 29 review refresh"]
+    },
+    {
       "path": "apps/api/src/interviews.integration.test.ts",
       "category": "backend-api",
       "reviewMethod": "content-read-and-diff-review",
@@ -757,9 +772,22 @@
       ]
     },
     {
+      "path": "apps/api/src/offers.test.ts",
+      "category": "backend-api",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 29 change reviewed 2026-12-20: apps/api/src/offers.test.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "e294159b46057aad2229b69ab0a3ab41fa4d26ec5f97c70f2b5c4c987c84c41b",
+      "history": ["2026-12-20 Batch 29 review refresh"]
+    },
+    {
       "path": "apps/api/src/openapi.ts",
       "category": "backend-api",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -771,10 +799,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Batch 28 change reviewed 2026-12-20: apps/api/src/openapi.ts (19.06/21.13 promoted on CI #1208; 18.06 public resource guides; 10.11 direct role-variant PDF export); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 28.",
-      "evidence": "Focused tests pass (29: resume-builder incl. variant PDF, resource-guides, public-routes, locale), full unit suite 643/643 (umask 022), typecheck incl. test types, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 28.",
-      "reviewer": "Muse (Batch 28, CI #1208 audit)",
-      "sha256": "c7d7410ce278cd1a6698e61e253216fb74df49c337d347ad217b4723dd93425f",
+      "observations": "Batch 29 change reviewed 2026-12-20: apps/api/src/openapi.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "1d7177a3f4a066356b56acabe7b5ee5dd1d65f506bee1a3fa0b548f5d987bc37",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -851,7 +879,8 @@
         "2026-12-20 Batch 18 review refresh",
         "2026-12-20 Batch 20 review refresh",
         "2026-12-20 Batch 21 review refresh",
-        "2026-12-20 Batch 22 review refresh"
+        "2026-12-20 Batch 22 review refresh",
+        "2026-12-20 Batch 29 review refresh"
       ]
     },
     {
@@ -2520,11 +2549,11 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 12 new file reviewed 2026-12-19. apps/web/src/components/offers-panel.tsx. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186.",
-      "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "bc42d043f740b3cc9b38a48fab3197320a8dc550fb01059508c0d9428b001cad",
-      "history": ["2026-12-20 Batch 16 review refresh"]
+      "observations": "Batch 29 change reviewed 2026-12-20: apps/web/src/components/offers-panel.tsx (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "8bc6be839423fa0958bebc7355fafcf805a541c873686c9389e89bbdc7a87712",
+      "history": ["2026-12-20 Batch 16 review refresh", "2026-12-20 Batch 29 review refresh"]
     },
     {
       "path": "apps/web/src/components/preparation-panel.tsx",
@@ -3215,10 +3244,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 25 change reviewed 2026-12-20: apps/web/src/lib/api-schemas.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
-      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
-      "reviewer": "Muse (Batch 25, CI #1205 audit)",
-      "sha256": "6acbf331b2aaafcc6ff24b6decfbe551251ddb90e783038d6c0f6a93b0ce6cf6",
+      "observations": "Batch 29 change reviewed 2026-12-20: apps/web/src/lib/api-schemas.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "4adef24b19343cf9338f1d3c5f2def60f9cdab1c8399e3e1a0097f50c3dad8a4",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3307,7 +3336,8 @@
         "2026-12-20 Batch 18 review refresh",
         "2026-12-20 Batch 20 review refresh",
         "2026-12-20 Batch 21 review refresh",
-        "2026-12-20 Batch 22 review refresh"
+        "2026-12-20 Batch 22 review refresh",
+        "2026-12-20 Batch 29 review refresh"
       ]
     },
     {
@@ -3529,14 +3559,14 @@
     {
       "path": "apps/web/src/lib/locale.ts",
       "category": "frontend",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 28 change reviewed 2026-12-20: apps/web/src/lib/locale.ts (19.06/21.13 promoted on CI #1208; 18.06 public resource guides; 10.11 direct role-variant PDF export); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 28.",
-      "evidence": "Focused tests pass (29: resume-builder incl. variant PDF, resource-guides, public-routes, locale), full unit suite 643/643 (umask 022), typecheck incl. test types, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 28.",
-      "reviewer": "Muse (Batch 28, CI #1208 audit)",
-      "sha256": "197f66fa6b0b98b1713cd315a219ebc4a4e37fb4eb808e53fbd4a03e46d3bbdf",
+      "observations": "Batch 29 change reviewed 2026-12-20: apps/web/src/lib/locale.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "5f3f218d796c6c0406b4b85d9674fe208ac550fb75e3eee32e5db9d97c149541",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3659,7 +3689,8 @@
         "2026-12-20 Batch 18 review refresh",
         "2026-12-20 Batch 20 review refresh",
         "2026-12-20 Batch 21 review refresh",
-        "2026-12-20 Batch 22 review refresh"
+        "2026-12-20 Batch 22 review refresh",
+        "2026-12-20 Batch 29 review refresh"
       ]
     },
     {
@@ -4426,14 +4457,14 @@
     {
       "path": "docs/ALL-STAGES-PLAN.md",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 28 change reviewed 2026-12-20: docs/ALL-STAGES-PLAN.md (19.06/21.13 promoted on CI #1208; 18.06 public resource guides; 10.11 direct role-variant PDF export); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 28.",
-      "evidence": "Focused tests pass (29: resume-builder incl. variant PDF, resource-guides, public-routes, locale), full unit suite 643/643 (umask 022), typecheck incl. test types, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 28.",
-      "reviewer": "Muse (Batch 28, CI #1208 audit)",
-      "sha256": "41ae706239e825103c8cc870a1189542735583292abb0b2f539b136e072cc836",
+      "observations": "Batch 29 change reviewed 2026-12-20: docs/ALL-STAGES-PLAN.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "504377941c641026958c57b97a270dc47483165bceef8753360da6d1b94fbcca",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4460,13 +4491,14 @@
         "2026-12-20 Batch 18 review refresh",
         "2026-12-20 Batch 20 review refresh",
         "2026-12-20 Batch 21 review refresh",
-        "2026-12-20 Batch 22 review refresh"
+        "2026-12-20 Batch 22 review refresh",
+        "2026-12-20 Batch 29 review refresh"
       ]
     },
     {
       "path": "docs/API-SURFACE.md",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -4478,10 +4510,10 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Batch 28 change reviewed 2026-12-20: docs/API-SURFACE.md (19.06/21.13 promoted on CI #1208; 18.06 public resource guides; 10.11 direct role-variant PDF export); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 28.",
-      "evidence": "Focused tests pass (29: resume-builder incl. variant PDF, resource-guides, public-routes, locale), full unit suite 643/643 (umask 022), typecheck incl. test types, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 28.",
-      "reviewer": "Muse (Batch 28, CI #1208 audit)",
-      "sha256": "c0901130f58e09214a4ac6443342ff013650f8958800ed61d81201793fb99628",
+      "observations": "Batch 29 change reviewed 2026-12-20: docs/API-SURFACE.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "6c87022d2b9c0f7afc3b9a5ece7a4d8ec485de038fc9faff50f9720ce98f62f8",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4562,7 +4594,8 @@
         "2026-12-20 Batch 18 review refresh",
         "2026-12-20 Batch 20 review refresh",
         "2026-12-20 Batch 21 review refresh",
-        "2026-12-20 Batch 22 review refresh"
+        "2026-12-20 Batch 22 review refresh",
+        "2026-12-20 Batch 29 review refresh"
       ]
     },
     {
@@ -5091,14 +5124,14 @@
     {
       "path": "docs/PRODUCTION-CHECKLIST.md",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 28 change reviewed 2026-12-20: docs/PRODUCTION-CHECKLIST.md (19.06/21.13 promoted on CI #1208; 18.06 public resource guides; 10.11 direct role-variant PDF export); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 28.",
-      "evidence": "Focused tests pass (29: resume-builder incl. variant PDF, resource-guides, public-routes, locale), full unit suite 643/643 (umask 022), typecheck incl. test types, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 28.",
-      "reviewer": "Muse (Batch 28, CI #1208 audit)",
-      "sha256": "5ff9b6538ac19fe43378dc946ac0b13b743659f1d1b72354511bd5388fd01d60",
+      "observations": "Batch 29 change reviewed 2026-12-20: docs/PRODUCTION-CHECKLIST.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "939005c382b04ffda8c43d82930b56bb500663f916cd97a3549d328a7a685fa9",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -5131,13 +5164,14 @@
         "2026-12-20 Batch 18 review refresh",
         "2026-12-20 Batch 20 review refresh",
         "2026-12-20 Batch 21 review refresh",
-        "2026-12-20 Batch 22 review refresh"
+        "2026-12-20 Batch 22 review refresh",
+        "2026-12-20 Batch 29 review refresh"
       ]
     },
     {
       "path": "docs/PROGRESS.md",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [
@@ -5149,10 +5183,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Batch 28 change reviewed 2026-12-20: docs/PROGRESS.md (19.06/21.13 promoted on CI #1208; 18.06 public resource guides; 10.11 direct role-variant PDF export); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 28.",
-      "evidence": "Focused tests pass (29: resume-builder incl. variant PDF, resource-guides, public-routes, locale), full unit suite 643/643 (umask 022), typecheck incl. test types, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 28.",
-      "reviewer": "Muse (Batch 28, CI #1208 audit)",
-      "sha256": "ef46b4d83de19bbb1ffb6c264bb63691a7be8988401416a4bf549951cb55cfa0",
+      "observations": "Batch 29 change reviewed 2026-12-20: docs/PROGRESS.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "1f2d93ee0175b2c3f377d70b9b21410dbfca0075ab11942dcec0f2f36f30d378",
       "history": [
         {
           "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
@@ -5465,7 +5499,8 @@
           "evidence": "Current dev 845f9aa5; merged PRs #148 and #152 and their exact hosted PR/dev workflows. Independent review of this documentation revision is separate.",
           "reviewer": "Dot (CareerScope Stage 6.01 documentation reconciliation)",
           "sha256": "9f3fa7b5ca3a81c6335b55061284b1f960bd2d8a0b8a0c59a3d0a7a771b0a271"
-        }
+        },
+        "2026-12-20 Batch 29 review refresh"
       ]
     },
     {
@@ -5959,14 +5994,15 @@
     {
       "path": "docs/TESTING.md",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 27 change reviewed 2026-12-20: docs/TESTING.md (21.02/21.09 promoted on CI #1207; 19.06 OpenAPI breaking-diff gate; 21.13 release evidence manifest); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 27.",
-      "evidence": "Focused contract/evidence tests pass (17 new; 33 with changelog/release-notes/release-candidate), full unit suite 639/639 (umask 022), typecheck:tests 132 test files, lint clean on new scripts, format, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 27.",
-      "reviewer": "Muse (Batch 27, CI #1207 audit)",
-      "sha256": "c330dcaa974ddd1681386e35e373e1107ff1cf9d364629730fc2ea9053d6e366"
+      "observations": "Batch 29 change reviewed 2026-12-20: docs/TESTING.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "29675853743712a10de215d3949d618a2c2948f1c60fd1c92b113af3e3fa30eb",
+      "history": ["2026-12-20 Batch 29 review refresh"]
     },
     {
       "path": "docs/TRACEABILITY.md",
@@ -6629,14 +6665,14 @@
     {
       "path": "docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
       "category": "documentation",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 28 change reviewed 2026-12-20: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (19.06/21.13 promoted on CI #1208; 18.06 public resource guides; 10.11 direct role-variant PDF export); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 28.",
-      "evidence": "Focused tests pass (29: resume-builder incl. variant PDF, resource-guides, public-routes, locale), full unit suite 643/643 (umask 022), typecheck incl. test types, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 28.",
-      "reviewer": "Muse (Batch 28, CI #1208 audit)",
-      "sha256": "c4915d4340a70f03a826f1e846c7165ec090064419f1517a93c1448da93d3de1",
+      "observations": "Batch 29 change reviewed 2026-12-20: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "f1d6d4e87ff41a4df40d1ad33fd01627dbcdcb3d952fb0c07b10b266ab49aff7",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change.",
@@ -6975,7 +7011,8 @@
         "2026-12-20 Batch 18 review refresh",
         "2026-12-20 Batch 20 review refresh",
         "2026-12-20 Batch 21 review refresh",
-        "2026-12-20 Batch 22 review refresh"
+        "2026-12-20 Batch 22 review refresh",
+        "2026-12-20 Batch 29 review refresh"
       ]
     },
     {
@@ -8214,6 +8251,19 @@
       "sha256": "572b53c298bb3307d96e506ef7953babc470a51b39f18702d3bd4ab6aadec6ae"
     },
     {
+      "path": "migrations/0019_offer-decision-tracking.sql",
+      "category": "database-migration",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 29 change reviewed 2026-12-20: migrations/0019_offer-decision-tracking.sql (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "adcc4ceacee03a79d4d3b67989f280beb5a89caac257d6c1d23bb4aa5eedaa1c",
+      "history": ["2026-12-20 Batch 29 review refresh"]
+    },
+    {
       "path": "migrations/meta/0000_snapshot.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "classification-only",
@@ -8446,16 +8496,29 @@
       "sha256": "3afeb5216c5eff4cb28159e3c15821c80bb82890f4047fa1bc4b67e6d183366c"
     },
     {
+      "path": "migrations/meta/0019_snapshot.json",
+      "category": "generated-lockfile-or-snapshot",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 29 change reviewed 2026-12-20: migrations/meta/0019_snapshot.json (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "f687517d0f0e9bf77a22eeff4ad33d7cf4dfea81e27d638ed80d52ec5b0fb35b",
+      "history": ["2026-12-20 Batch 29 review refresh"]
+    },
+    {
       "path": "migrations/meta/_journal.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 25 change reviewed 2026-12-20: migrations/meta/_journal.json (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
-      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
-      "reviewer": "Muse (Batch 25, CI #1205 audit)",
-      "sha256": "6f8709b0936a74ea7a902e6de0fa71703ada0ee4c0739fb7049a2a87e86ec6fe",
+      "observations": "Batch 29 change reviewed 2026-12-20: migrations/meta/_journal.json (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "3aa51b48b697482ef586b220bfde6db69816b3f0dd06e696c5230f01dd520d3d",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. migrations/meta/_journal.json.",
@@ -8482,7 +8545,8 @@
           "sha256": "84b69c84325a9671b6989f8b8e2147ec0759d6974683974200ce1012c4537ea6"
         },
         "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184.",
-        "2026-12-20 Batch 22 review refresh"
+        "2026-12-20 Batch 22 review refresh",
+        "2026-12-20 Batch 29 review refresh"
       ]
     },
     {
@@ -8500,14 +8564,14 @@
     {
       "path": "package.json",
       "category": "repository-configuration",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 28 change reviewed 2026-12-20: package.json (19.06/21.13 promoted on CI #1208; 18.06 public resource guides; 10.11 direct role-variant PDF export); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 28.",
-      "evidence": "Focused tests pass (29: resume-builder incl. variant PDF, resource-guides, public-routes, locale), full unit suite 643/643 (umask 022), typecheck incl. test types, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 28.",
-      "reviewer": "Muse (Batch 28, CI #1208 audit)",
-      "sha256": "76ce1e39f5a105588a3db4bfd0e9cfd216a58af9511f942d1aa540401e4ac224",
+      "observations": "Batch 29 change reviewed 2026-12-20: package.json (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "0147113c1fcb6f6fa511b8b586fbac571e9dafc05a0731ea3a26205344683300",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. package.json.",
@@ -8632,7 +8696,8 @@
         "2026-12-20 Batch 18 review refresh",
         "2026-12-20 Batch 20 review refresh",
         "2026-12-20 Batch 21 review refresh",
-        "2026-12-20 Batch 22 review refresh"
+        "2026-12-20 Batch 22 review refresh",
+        "2026-12-20 Batch 29 review refresh"
       ]
     },
     {
@@ -9493,11 +9558,15 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
-      "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
-      "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "ba5162680a23b7b785329718a79ca250c44e21e6fad9daedd433c5ab24e65e0c",
-      "history": ["2026-12-20 Batch 16 review refresh", "2026-12-20 Batch 22 review refresh"]
+      "observations": "Batch 29 change reviewed 2026-12-20: packages/core/src/offers.test.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "100a63c4a4fe81b83d74204f8d6adb8f99515b6f9f4b76827808070ed32cbd86",
+      "history": [
+        "2026-12-20 Batch 16 review refresh",
+        "2026-12-20 Batch 22 review refresh",
+        "2026-12-20 Batch 29 review refresh"
+      ]
     },
     {
       "path": "packages/core/src/offers.ts",
@@ -9506,10 +9575,11 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 12 new file reviewed 2026-12-19. packages/core/src/offers.ts.",
-      "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 12, CI #1179 audit)",
-      "sha256": "b73b81bba861b7b0a16668825637df3c80947d30d7bd5a0138ec6dd9467f94e8"
+      "observations": "Batch 29 change reviewed 2026-12-20: packages/core/src/offers.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "ddac8a463a08b750ba4407cf59c0f527cc5cd9d7684e6aa04fff96c7ca55ca80",
+      "history": ["2026-12-20 Batch 29 review refresh"]
     },
     {
       "path": "packages/core/src/otp-challenges.integration.test.ts",
@@ -10036,10 +10106,10 @@
           "remediation": "Add a lower-case check in a migration after verifying existing data. Recorded for the next migration window; no migration is added in Stage 01 to avoid rewriting applied data."
         }
       ],
-      "observations": "Batch 25 change reviewed 2026-12-20: packages/core/src/schema.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
-      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
-      "reviewer": "Muse (Batch 25, CI #1205 audit)",
-      "sha256": "bcce01cd108c5f17338931c65a96f782200ddf7c21a1d0cceae5cb94b1385b12",
+      "observations": "Batch 29 change reviewed 2026-12-20: packages/core/src/schema.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
+      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
+      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "sha256": "cdf7fc1450a36aee5c008e14470753daf3a059b7c2955a166579af1e4eae6b98",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. packages/core/src/schema.ts.",
@@ -10066,7 +10136,8 @@
           "sha256": "6d00103025ffe84202870e701d8f831d2e1d8c418a61671092be658849dec6a8"
         },
         "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184.",
-        "2026-12-20 Batch 22 review refresh"
+        "2026-12-20 Batch 22 review refresh",
+        "2026-12-20 Batch 29 review refresh"
       ]
     },
     {

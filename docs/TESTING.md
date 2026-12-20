@@ -44,6 +44,15 @@ cross-owner reads and registration/password mutations in test mode.
   `package.json`; a new test file must be added to the matching list.
 - `tsconfig.test.json` type-checks every test file (`npm run typecheck:tests`).
 
+## SSE / concurrency suite (19.11)
+
+`apps/api/src/event-streams.test.ts` (in `test:unit`) drives
+`GET /api/searches/:id/events` against a fake pool: settled-stream framing,
+`Last-Event-ID` reconnect without replay, expired-cursor reset, invalid and
+future cursor 400s, anonymous 401, the per-user concurrent-stream cap (third
+stream 429) and session expiry mid-stream. It proves route behaviour only —
+not production load, real-network backpressure or multi-instance streams.
+
 ## API contract gate
 
 `scripts/ci/check-openapi-breaking.mjs` (`npm run contract:check`) is the

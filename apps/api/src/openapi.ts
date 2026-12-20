@@ -111,21 +111,47 @@ const offerBreakdown = object({
   estimatedMonthlyInHand: number(),
   assumptions: array(text()),
 });
+const offerDecisionStatus = text({
+  enum: ['pending', 'negotiating', 'accepted', 'declined'],
+});
 const offer = object({
   id: uuid,
   label: text({ maxLength: 120 }),
   currency: text(),
   components: offerComponents,
+  leadId: nullable(uuid),
+  decisionStatus: offerDecisionStatus,
+  decisionDeadline: nullable(text({ format: 'date' })),
+  negotiationNote: text({ maxLength: 1000 }),
+  deadlineState: text({
+    enum: ['none', 'decided', 'overdue', 'due-today', 'due-soon', 'open'],
+  }),
   breakdown: offerBreakdown,
   createdAt: timestamp,
   updatedAt: timestamp,
 });
+const offerDecisionInput = {
+  leadId: nullable(uuid),
+  decisionStatus: offerDecisionStatus,
+  decisionDeadline: nullable(text({ format: 'date' })),
+  negotiationNote: text({ maxLength: 1000 }),
+};
 const offerInput = object(
-  { label: text({ maxLength: 120 }), currency: text(), components: offerComponents },
+  {
+    label: text({ maxLength: 120 }),
+    currency: text(),
+    components: offerComponents,
+    ...offerDecisionInput,
+  },
   ['label', 'components'],
 );
 const offerPatch = object(
-  { label: text({ maxLength: 120 }), currency: text(), components: offerComponents },
+  {
+    label: text({ maxLength: 120 }),
+    currency: text(),
+    components: offerComponents,
+    ...offerDecisionInput,
+  },
   [],
 );
 /** Stage 16 moderation case, as returned by the admin queue. */
@@ -1703,9 +1729,9 @@ function contracts(options: {
       { failures: [401, 403, 429] },
     ),
     'POST /api/offers': operation(
-      'Capture an offer from its annual components (at most 20); tax is the candidate estimate or labelled before-tax',
+      'Capture an offer from its annual components (at most 20) with optional candidate-reported decision status, deadline, negotiation note and own saved-lead link; tax is the candidate estimate or labelled before-tax',
       offer,
-      { code: 201, body: offerInput, failures: [400, 401, 403, 409, 429] },
+      { code: 201, body: offerInput, failures: [400, 401, 403, 404, 409, 429] },
     ),
     'PATCH /api/offers/:id': operation('Update an owned offer', offer, {
       body: offerPatch,

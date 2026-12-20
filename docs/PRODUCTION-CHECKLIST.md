@@ -11,9 +11,23 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 28 resource guides + role-variant PDF export; 19.06/21.13 promoted on CI #1208)
+## Status at 2026-12-20 (develop, Batch 29 offer decision tracking + SSE suite; 18.06 promoted on CI #1209, 10.11 held partial)
 
-- Verified: **145/328 (44.2%)** · Partial: 155 · Gated: 12 · Not started: 16
+- Verified: **146/328 (44.5%)** · Partial: 154 · Gated: 12 · Not started: 16
+- Batch 29: offer decision tracking (9.11 — candidate-reported
+  pending/negotiating/accepted/declined, deadline date with computed
+  deadline state, private negotiation note, optional own saved-lead link,
+  migration 0019, en/te/hi offers panel, DSAR export updated; nothing sent
+  to an employer) and SSE/concurrency suite (19.11 — framing, reconnect,
+  expired/invalid cursors, per-user cap, session expiry; no load or
+  backpressure claim). Promoted on exact-head CI #1209 green (15ed88f,
+  Batch 28 tree, Quality + Services): **18.06** resource guides (bodies
+  English only and stated as such; no CMS). **10.11 held partial** despite
+  green CI: non-Latin-1 text degrades to `?` in the deterministic PDF.
+  Legal/deployment paused by owner; registration closed.
+  Deployment-readiness estimate ~76% → ~77% (estimate). Batch 29 items stay
+  partial pending exact-head CI.
+- Previous (Batch 28): verified 145/328 (44.2%) · Partial: 155
 - Batch 28: four real static public resource guides (18.06 — matching/no
   auto-apply, honest resume tailoring, interview preparation, suspicious
   listings; canonical sitemap routes, no fake author/date/statistic;
