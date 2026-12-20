@@ -2572,7 +2572,7 @@
       "evidence": [
         "packages/core/src/offers.ts",
         "packages/core/src/schema.ts",
-        "migrations/0019_offer-decision-tracking.sql",
+        "migrations/0019_offer_decision_tracking.sql",
         "apps/api/src/app.ts",
         "apps/api/src/openapi.ts",
         "apps/web/src/components/offers-panel.tsx",

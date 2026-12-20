@@ -6669,10 +6669,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 29 change reviewed 2026-12-20: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
-      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
-      "reviewer": "Muse (Batch 29, CI #1209 audit)",
-      "sha256": "f1d6d4e87ff41a4df40d1ad33fd01627dbcdcb3d952fb0c07b10b266ab49aff7",
+      "observations": "Batch 29 change reviewed 2026-12-20: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. CI #1210 fix 2026-12-20: migration 0019 tag renamed hyphens to underscores (0019_offer_decision_tracking) to match journal tag pattern; SQL content and 0019_snapshot.json unchanged.",
+      "evidence": "CI #1210 rename fix: grep shows no hyphenated 0019 tag; format/audit/traceability/migrations checks run locally; exact-head CI pending.",
+      "reviewer": "Muse (CI #1210 migration rename fix)",
+      "sha256": "f4324e1b9cf3f936f7f0819f3dc5fa6fb113379c106a9ddaa5801e199edb9994",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change.",
@@ -7012,7 +7012,8 @@
         "2026-12-20 Batch 20 review refresh",
         "2026-12-20 Batch 21 review refresh",
         "2026-12-20 Batch 22 review refresh",
-        "2026-12-20 Batch 29 review refresh"
+        "2026-12-20 Batch 29 review refresh",
+        "2026-12-20 CI #1210 migration 0019 underscore rename"
       ]
     },
     {
@@ -8251,17 +8252,20 @@
       "sha256": "572b53c298bb3307d96e506ef7953babc470a51b39f18702d3bd4ab6aadec6ae"
     },
     {
-      "path": "migrations/0019_offer-decision-tracking.sql",
+      "path": "migrations/0019_offer_decision_tracking.sql",
       "category": "database-migration",
       "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 29 change reviewed 2026-12-20: migrations/0019_offer-decision-tracking.sql (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
-      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
-      "reviewer": "Muse (Batch 29, CI #1209 audit)",
+      "observations": "Batch 29 change reviewed 2026-12-20: migrations/0019_offer_decision_tracking.sql (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. CI #1210 fix 2026-12-20: migration 0019 tag renamed hyphens to underscores (0019_offer_decision_tracking) to match journal tag pattern; SQL content and 0019_snapshot.json unchanged.",
+      "evidence": "CI #1210 rename fix: grep shows no hyphenated 0019 tag; format/audit/traceability/migrations checks run locally; exact-head CI pending.",
+      "reviewer": "Muse (CI #1210 migration rename fix)",
       "sha256": "adcc4ceacee03a79d4d3b67989f280beb5a89caac257d6c1d23bb4aa5eedaa1c",
-      "history": ["2026-12-20 Batch 29 review refresh"]
+      "history": [
+        "2026-12-20 Batch 29 review refresh",
+        "2026-12-20 CI #1210 migration 0019 underscore rename"
+      ]
     },
     {
       "path": "migrations/meta/0000_snapshot.json",
@@ -8515,10 +8519,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 29 change reviewed 2026-12-20: migrations/meta/_journal.json (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29.",
-      "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
-      "reviewer": "Muse (Batch 29, CI #1209 audit)",
-      "sha256": "3aa51b48b697482ef586b220bfde6db69816b3f0dd06e696c5230f01dd520d3d",
+      "observations": "Batch 29 change reviewed 2026-12-20: migrations/meta/_journal.json (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. CI #1210 fix 2026-12-20: migration 0019 tag renamed hyphens to underscores (0019_offer_decision_tracking) to match journal tag pattern; SQL content and 0019_snapshot.json unchanged.",
+      "evidence": "CI #1210 rename fix: grep shows no hyphenated 0019 tag; format/audit/traceability/migrations checks run locally; exact-head CI pending.",
+      "reviewer": "Muse (CI #1210 migration rename fix)",
+      "sha256": "6238d4ba8ecb12a5b5fb9723d42137c9d9e9f8d7994133d238731a40afcb8a94",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. migrations/meta/_journal.json.",
@@ -8546,7 +8550,8 @@
         },
         "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184.",
         "2026-12-20 Batch 22 review refresh",
-        "2026-12-20 Batch 29 review refresh"
+        "2026-12-20 Batch 29 review refresh",
+        "2026-12-20 CI #1210 migration 0019 underscore rename"
       ]
     },
     {
