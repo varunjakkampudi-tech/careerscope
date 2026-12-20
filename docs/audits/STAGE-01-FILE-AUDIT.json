@@ -13539,10 +13539,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "CI 1197 fix: auth concurrency barrier wait deadline 5s -> 30s for loaded CI runners; barrier assertion unchanged.",
-      "evidence": "Integration step failed on 539f35c with Quality green and no deterministic Batch 21 break found; exact-head CI required.",
-      "reviewer": "Muse (CI 1197 fix review, 2026-12-20)",
-      "sha256": "e1b01622939ed6eedc41fec88b32a78ae9ae678cc6c66448857eab20fba812a6",
+      "observations": "CI 1198 fix: OpenAPI required-declaration walk no longer mistakes a property named required (credential.required) for the schema required keyword; regression case added, assertion strength unchanged.",
+      "evidence": "CI 1198 Services failed only on that assertion; exact-head CI required.",
+      "reviewer": "Muse (CI 1198 fix review, 2026-12-20)",
+      "sha256": "f69d7eb61757660398faa54f85c8256c133849d64d00da2c791f3774c5e5e80c",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",

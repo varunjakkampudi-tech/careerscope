@@ -77,14 +77,17 @@ function assertOpenApiRequiredDeclarations(document: unknown): void {
   assert.equal(spec.openapi, '3.0.3');
   assert.ok(spec.paths && typeof spec.paths === 'object' && !Array.isArray(spec.paths));
   assert.ok(Object.keys(spec.paths).length > 0);
-  const visit = (value: unknown, path: string): void => {
+  // A `properties` map's keys are property names, not schema keywords: a
+  // property literally named `required` (e.g. credential.required) is a
+  // schema, not the `required` declaration of its parent object.
+  const visit = (value: unknown, path: string, isPropertiesMap = false): void => {
     if (!value || typeof value !== 'object') return;
     if (Array.isArray(value)) {
       value.forEach((entry, index) => visit(entry, `${path}/${index}`));
       return;
     }
     const node = value as Record<string, unknown>;
-    if (Object.hasOwn(node, 'required')) {
+    if (!isPropertiesMap && Object.hasOwn(node, 'required')) {
       const required = node.required;
       if (typeof required !== 'boolean' || 'type' in node || 'properties' in node) {
         assert.ok(Array.isArray(required), `${path}/required must be an array`);
@@ -96,7 +99,8 @@ function assertOpenApiRequiredDeclarations(document: unknown): void {
         assert.equal(new Set(required).size, required.length, `${path}/required must be unique`);
       }
     }
-    for (const [key, entry] of Object.entries(node)) visit(entry, `${path}/${key}`);
+    for (const [key, entry] of Object.entries(node))
+      visit(entry, `${path}/${key}`, key === 'properties');
   };
   visit(spec, '#');
 }
@@ -122,6 +126,36 @@ test('Swagger required-declaration check rejects empty and malformed input', () 
     },
   });
   assert.doesNotThrow(() => assertOpenApiRequiredDeclarations(document(['name'])));
+  // A property named `required` is not the schema `required` declaration.
+  const propertyNamedRequired = {
+    openapi: '3.0.3',
+    paths: {
+      '/example': {
+        get: {
+          responses: {
+            '200': {
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: {
+                      credential: {
+                        type: 'object',
+                        properties: { required: { type: 'boolean' } },
+                        required: ['required'],
+                      },
+                    },
+                    required: ['credential'],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+  assert.doesNotThrow(() => assertOpenApiRequiredDeclarations(propertyNamedRequired));
   for (const required of [[], null, undefined, 'name', {}, true, false, [123], ['name', 'name']])
     assert.throws(() => assertOpenApiRequiredDeclarations(document(required)), /required/);
 });
