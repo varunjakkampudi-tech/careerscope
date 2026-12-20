@@ -11,9 +11,24 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 27 OpenAPI breaking-diff gate + release evidence manifest; 21.02/21.09 promoted on CI #1207)
+## Status at 2026-12-20 (develop, Batch 28 resource guides + role-variant PDF export; 19.06/21.13 promoted on CI #1208)
 
-- Verified: **143/328 (43.6%)** · Partial: 157 · Gated: 12 · Not started: 16
+- Verified: **145/328 (44.2%)** · Partial: 155 · Gated: 12 · Not started: 16
+- Batch 28: four real static public resource guides (18.06 — matching/no
+  auto-apply, honest resume tailoring, interview preparation, suspicious
+  listings; canonical sitemap routes, no fake author/date/statistic;
+  titles/summaries/chrome en/te/hi, bodies English only and stated as such;
+  no CMS) and direct role-variant PDF export (10.11 —
+  `POST /api/resume-builder/variant/export.pdf`, facts-only variant rendered
+  by the deterministic PDF exporter, UI en/te/hi; non-Latin PDF fonts
+  unsolved). Promoted on exact-head CI #1208 green (6c38ce7, Batch 27 tree,
+  Quality 1048/1048 + Services): **19.06** breaking-diff gate (explicit
+  files only, not wired into CI against a baseline) and **21.13** release
+  evidence manifest (no retained evidence exists yet). Legal/deployment
+  paused by owner; registration closed.
+  Deployment-readiness estimate ~75% → ~76% (estimate). Batch 28 items stay
+  partial pending exact-head CI.
+- Previous (Batch 27): verified 143/328 (43.6%) · Partial: 157
 - Batch 27: consumer contract/breaking-diff gate (19.06 —
   `scripts/ci/check-openapi-breaking.mjs`, pure base/head OpenAPI JSON
   comparison, deterministic sorted findings, additive passes, fail-closed;

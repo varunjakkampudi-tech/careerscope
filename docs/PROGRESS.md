@@ -290,3 +290,32 @@ Deployment-readiness estimate **~74% → ~75%** (estimate). Full detail in
   traceability counts, NOT READY while gated/unverified items remain; no
   retained evidence exists yet). Both stay partial pending exact-head CI;
   legal/deployment paused by owner, registration closed.
+
+## Batch 27 promotion + Batch 28 (2026-12-20, CI #1208 green)
+
+Verified **143/328 (43.6%) → 145/328 (44.2%)**; partial 157 → 155, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~75% → ~76%** (estimate). Full detail in
+[ALL-STAGES-PLAN](ALL-STAGES-PLAN.md).
+
+- Promoted on exact-head CI #1208 green (6c38ce7, Batch 27 tree; local
+  0ada919 same tree, Quality 1048/1048 + Services): **19.06** consumer
+  contract/breaking-diff gate (honest limit: compares explicitly supplied
+  OpenAPI files only, not yet wired into the CI workflow against a stored
+  baseline, no live consumer traffic exercised) and **21.13** release
+  evidence retention manifest (honest limit: no retained release evidence
+  exists yet, no release candidate cut, CI uploads no artifacts; collecting
+  evidence creates no tag/Release/deployment). Owner acceptance outstanding
+  for both.
+- Batch 28: public resource guides (18.06 — four real static guides under
+  `/resources`: how matching works/no auto-apply, tailoring a resume
+  honestly, interview preparation, spotting suspicious job listings;
+  canonical indexable routes in the sitemap, no fake author/date/statistic;
+  titles/summaries/chrome en/te/hi, article bodies English only and stated
+  as such in the reader's language; no CMS/publishing flow) and direct
+  role-variant PDF export (10.11 —
+  `POST /api/resume-builder/variant/export.pdf` renders the facts-only job
+  variant with the deterministic PDF exporter without applying it to the
+  editor first; UI download en/te/hi, OpenAPI/API-SURFACE updated;
+  non-Latin PDF fonts remain unsolved). Both stay partial pending
+  exact-head CI; legal/deployment paused by owner, registration closed.

@@ -91,3 +91,31 @@
 .contact a {
   color: var(--accent);
 }
+.guideLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.guideLink:hover {
+  text-decoration: underline;
+}
+.article {
+  margin-top: 36px;
+  max-width: 760px;
+}
+.article h2 {
+  font-size: 22px;
+  margin: 32px 0 10px;
+}
+.article p,
+.article li {
+  color: var(--muted);
+  line-height: 1.7;
+}
+.article ul {
+  padding-left: 22px;
+}

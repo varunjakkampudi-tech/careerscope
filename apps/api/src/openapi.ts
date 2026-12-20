@@ -2511,6 +2511,11 @@ function contracts(options: {
       { type: 'object', additionalProperties: true },
       { body: { type: 'object', additionalProperties: true }, failures: [400, 429] },
     ),
+    'POST /api/resume-builder/variant/export.pdf': operation(
+      'Export the job-specific variant directly as PDF (existing facts reordered only)',
+      { type: 'string', format: 'binary' },
+      { body: { type: 'object', additionalProperties: true }, failures: [400, 429] },
+    ),
     'POST /api/resume-builder/export.pdf': operation(
       'Export the structured resume document as PDF',
       { type: 'string', format: 'binary' },

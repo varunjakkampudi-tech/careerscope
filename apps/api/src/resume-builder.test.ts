@@ -66,6 +66,7 @@ test('resume-builder routes refuse anonymous and CSRF-less callers', async () =>
       '/api/resume-builder/variant',
       '/api/resume-builder/cover-letter',
       '/api/resume-builder/export.pdf',
+      '/api/resume-builder/variant/export.pdf',
     ]) {
       const anonymous = await app.inject({
         method: 'POST',
@@ -153,6 +154,59 @@ test('export.pdf returns PDF bytes with a download disposition', async () => {
     );
     assert.ok(response.rawPayload.subarray(0, 5).toString('latin1') === '%PDF-');
     assert.ok(response.rawPayload.toString('latin1').trimEnd().endsWith('%%EOF'));
+  } finally {
+    await app.close();
+  }
+});
+
+test('variant/export.pdf exports the job variant directly, facts only', async () => {
+  const { app, headers } = await authedApp();
+  try {
+    const variant = await app.inject({
+      method: 'POST',
+      url: '/api/resume-builder/variant',
+      headers,
+      payload: { document, jobText },
+    });
+    assert.equal(variant.statusCode, 200);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/resume-builder/variant/export.pdf',
+      headers,
+      payload: { document, jobText },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.headers['content-type'], 'application/pdf');
+    assert.match(
+      String(response.headers['content-disposition']),
+      /attachment; filename="resume-job-version\.pdf"/,
+    );
+    assert.ok(response.rawPayload.subarray(0, 5).toString('latin1') === '%PDF-');
+    assert.ok(response.rawPayload.toString('latin1').trimEnd().endsWith('%%EOF'));
+    // Deterministic: same input, same bytes; and different from the plain
+    // editor export because the variant reorders existing skills first.
+    const again = await app.inject({
+      method: 'POST',
+      url: '/api/resume-builder/variant/export.pdf',
+      headers,
+      payload: { document, jobText },
+    });
+    assert.ok(response.rawPayload.equals(again.rawPayload));
+    const plain = await app.inject({
+      method: 'POST',
+      url: '/api/resume-builder/export.pdf',
+      headers,
+      payload: { document },
+    });
+    assert.ok(!response.rawPayload.equals(plain.rawPayload));
+    // Missing job text is refused, never guessed.
+    const noJob = await app.inject({
+      method: 'POST',
+      url: '/api/resume-builder/variant/export.pdf',
+      headers,
+      payload: { document },
+    });
+    assert.equal(noJob.statusCode, 400);
   } finally {
     await app.close();
   }

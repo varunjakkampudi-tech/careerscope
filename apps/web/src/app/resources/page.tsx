@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import PublicPage from '@/components/public-page';
+import { ResourcesIndex } from '@/components/resource-guides';
 import { publicUrl } from '@/lib/public-routes';
 
 export const metadata: Metadata = {
@@ -16,5 +16,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <PublicPage titleKey="publicResources" bodyKey="publicResourcesBody" />;
+  return <ResourcesIndex />;
 }

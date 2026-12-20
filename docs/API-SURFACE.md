@@ -566,6 +566,7 @@ UI labels the series workspace-only; it is never presented as market data.
 | POST   | `/api/resume-builder/analyze`                | Structured document + optional job text                                                  |
 | POST   | `/api/resume-builder/variant`                | Structured document + job text + template id                                             |
 | POST   | `/api/resume-builder/cover-letter`           | Structured document + role/organization/job text                                         |
+| POST   | `/api/resume-builder/variant/export.pdf`     | Structured document + job text + template id (job variant as PDF)                        |
 | POST   | `/api/resume-builder/export.pdf`             | Structured document + template id                                                        |
 | GET    | `/api/resume-builder/documents`              | None (own saved versions)                                                                |
 | POST   | `/api/resume-builder/documents`              | Document + template + optional group id                                                  |

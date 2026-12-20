@@ -2319,6 +2319,19 @@ export async function createApp(
     );
     return buildCoverLetter(document, { role, organization, jobText });
   });
+  // Direct role-variant PDF export (10.11): builds the same facts-only
+  // job variant as /variant (existing facts reordered, nothing invented)
+  // and renders that document with the deterministic PDF exporter, so the
+  // candidate need not apply the variant to the editor first.
+  app.post('/api/resume-builder/variant/export.pdf', async (request, reply) => {
+    await resumeBuilderBudget(request);
+    const { document, jobText, templateId } = resumeBuilderVariantSchema.parse(request.body);
+    const variant = buildJobResumeVariant(document, jobText);
+    return reply
+      .header('Content-Type', 'application/pdf')
+      .header('Content-Disposition', 'attachment; filename="resume-job-version.pdf"')
+      .send(Buffer.from(renderResumePdf(variant.document, templateId)));
+  });
   app.post('/api/resume-builder/export.pdf', async (request, reply) => {
     await resumeBuilderBudget(request);
     const { document, templateId } = resumeBuilderRenderSchema.parse(request.body);

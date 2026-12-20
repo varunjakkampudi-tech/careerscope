@@ -42,8 +42,18 @@ version is actually tagged under the release process.
   artifact inputs (SHA-256 and size per artifact) with traceability counts,
   stating NOT READY while gated items remain.
 
+- Four public resource guides under `/resources` (matching and no
+  auto-apply, honest resume tailoring, interview preparation, spotting
+  suspicious job listings): canonical sitemap routes, localized
+  titles/summaries/chrome (en/te/hi), English article bodies stated as
+  such, no claimed author, date or statistic.
+- Direct role-variant PDF export
+  (`POST /api/resume-builder/variant/export.pdf`): the facts-only job
+  variant rendered by the deterministic PDF exporter without applying it
+  to the editor first, with a localized download button in the builder.
+
 ### Changed
 
-- Nothing user-facing in this entry set. Registration remains disabled pending
+- Registration remains disabled pending
   counsel-approved legal text and public URLs, no discovery provider is
   activated by this work, and no server is provisioned or deployed.

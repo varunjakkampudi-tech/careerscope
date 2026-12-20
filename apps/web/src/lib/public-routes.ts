@@ -7,6 +7,10 @@ export const publicRoutes = [
   '/contact',
   '/grievance',
   '/resources',
+  '/resources/how-matching-works',
+  '/resources/tailoring-a-resume-honestly',
+  '/resources/interview-preparation',
+  '/resources/spotting-suspicious-job-listings',
 ] as const;
 export type PublicRoute = (typeof publicRoutes)[number];
 export function publicUrl(route: PublicRoute): string {

@@ -654,6 +654,7 @@ const messages = {
     builderVariant: 'Build job-specific version',
     builderCoverLetter: 'Write cover letter',
     builderDownloadPdf: 'Download PDF',
+    builderDownloadVariantPdf: 'Download job version as PDF',
     builderAtsScore: 'ATS formatting score: {value}/100',
     builderMatched: 'Keywords already in your resume',
     builderMissing: 'Job keywords not in your resume',
@@ -851,7 +852,23 @@ const messages = {
     publicGrievanceBody:
       'If something goes wrong, email the address below with what happened and when. You will get an acknowledgement, a reference for follow-up, and a clear next step. Formal grievance details will be published with the approved legal pages before registration opens.',
     publicResourcesBody:
-      'Guides on resumes, matching and interview preparation will be published here. Signed-in users already have a career-resources library in the workspace.',
+      'Practical guides on matching, resumes, interview preparation and spotting suspicious job listings. Signed-in users also have a career-resources library in the workspace.',
+    publicGuideRead: 'Read the guide',
+    publicGuideBack: 'Back to all resources',
+    publicGuideEnglishOnly:
+      'The guide title and summary follow your interface language. The full guide text below is currently in English only.',
+    publicGuideMatchingTitle: 'How CareerScope matching works',
+    publicGuideMatchingSummary:
+      'What a match score is built from, why unknown details stay unknown, and why CareerScope never applies on your behalf.',
+    publicGuideResumeTitle: 'Tailoring a resume without inventing facts',
+    publicGuideResumeSummary:
+      'Reorder and emphasise experience you already have for a specific role — without adding skills, dates or results you cannot support.',
+    publicGuideInterviewTitle: 'Preparing for an interview, step by step',
+    publicGuideInterviewSummary:
+      'Turn the job description and your own experience into focused practice: examples, questions to ask, and a calm plan for the day.',
+    publicGuideSuspiciousTitle: 'Spotting a suspicious job listing',
+    publicGuideSuspiciousSummary:
+      'Warning signs of job scams — payment requests, pressure, and contact that avoids official channels — and how to verify before you share anything.',
     previewOnly: 'Preview only.',
     previewBannerBody:
       'This is the CareerScope frontend for UI review — registration and sign-in are disabled, no data is collected or saved, and the backend launches later.',
@@ -1508,6 +1525,7 @@ const messages = {
     builderVariant: 'ఉద్యోగానికి తగిన వెర్షన్ తయారు చేయండి',
     builderCoverLetter: 'కవర్ లెటర్ రాయండి',
     builderDownloadPdf: 'PDF డౌన్‌లోడ్ చేయండి',
+    builderDownloadVariantPdf: 'ఉద్యోగ వెర్షన్‌ను PDFగా డౌన్‌లోడ్ చేయండి',
     builderAtsScore: 'ATS ఫార్మాటింగ్ స్కోరు: {value}/100',
     builderMatched: 'మీ రెజ్యూమేలో ఇప్పటికే ఉన్న కీవర్డ్‌లు',
     builderMissing: 'మీ రెజ్యూమేలో లేని ఉద్యోగ కీవర్డ్‌లు',
@@ -1704,7 +1722,23 @@ const messages = {
     publicGrievanceBody:
       'ఏదైనా తప్పు జరిగితే, ఏమి జరిగిందో ఎప్పుడు జరిగిందో కింది చిరునామాకు ఇమెయిల్ చేయండి. మీకు నిర్ధారణ, ఫాలో-అప్ కోసం రిఫరెన్స్, స్పష్టమైన తదుపరి అడుగు లభిస్తాయి. నమోదు ప్రారంభానికి ముందు ఆమోదించిన న్యాయ పేజీలతో పాటు అధికారిక ఫిర్యాదు వివరాలు ప్రచురించబడతాయి.',
     publicResourcesBody:
-      'రెజ్యూమ్‌లు, మ్యాచింగ్, ఇంటర్వ్యూ సిద్ధతపై మార్గదర్శకాలు ఇక్కడ ప్రచురించబడతాయి. సైన్ ఇన్ చేసిన వినియోగదారులకు వర్క్‌స్పేస్‌లో కెరీర్ వనరుల లైబ్రరీ ఇప్పటికే ఉంది.',
+      'మ్యాచింగ్, రెజ్యూమ్‌లు, ఇంటర్వ్యూ సిద్ధత, అనుమానాస్పద ఉద్యోగ జాబితాలను గుర్తించడంపై ఆచరణాత్మక మార్గదర్శకాలు. సైన్ ఇన్ చేసిన వినియోగదారులకు వర్క్‌స్పేస్‌లో కెరీర్ వనరుల లైబ్రరీ కూడా ఉంది.',
+    publicGuideRead: 'మార్గదర్శకాన్ని చదవండి',
+    publicGuideBack: 'అన్ని వనరులకు తిరిగి వెళ్ళండి',
+    publicGuideEnglishOnly:
+      'మార్గదర్శక శీర్షిక, సారాంశం మీ ఇంటర్‌ఫేస్ భాషలో ఉంటాయి. కింద ఉన్న పూర్తి మార్గదర్శక పాఠ్యం ప్రస్తుతం ఇంగ్లీషులో మాత్రమే ఉంది.',
+    publicGuideMatchingTitle: 'CareerScope మ్యాచింగ్ ఎలా పనిచేస్తుంది',
+    publicGuideMatchingSummary:
+      'మ్యాచ్ స్కోర్ దేని ఆధారంగా వస్తుంది, తెలియని వివరాలు ఎందుకు తెలియనివిగానే ఉంటాయి, CareerScope మీ తరఫున ఎందుకు ఎప్పుడూ దరఖాస్తు చేయదు.',
+    publicGuideResumeTitle: 'వివరాలు కల్పించకుండా రెజ్యూమ్‌ను సరిపోల్చడం',
+    publicGuideResumeSummary:
+      'నిర్దిష్ట పాత్ర కోసం మీకు ఇప్పటికే ఉన్న అనుభవాన్ని క్రమం మార్చి ప్రాధాన్యం ఇవ్వండి — మీరు నిరూపించలేని నైపుణ్యాలు, తేదీలు, ఫలితాలు జోడించకుండా.',
+    publicGuideInterviewTitle: 'ఇంటర్వ్యూకు అడుగడుగునా సిద్ధం కావడం',
+    publicGuideInterviewSummary:
+      'ఉద్యోగ వివరణను, మీ సొంత అనుభవాన్ని కేంద్రీకృత సాధనగా మార్చుకోండి: ఉదాహరణలు, అడగాల్సిన ప్రశ్నలు, ఆ రోజు కోసం ప్రశాంతమైన ప్రణాళిక.',
+    publicGuideSuspiciousTitle: 'అనుమానాస్పద ఉద్యోగ జాబితాను గుర్తించడం',
+    publicGuideSuspiciousSummary:
+      'ఉద్యోగ మోసాల హెచ్చరిక సంకేతాలు — చెల్లింపు అభ్యర్థనలు, ఒత్తిడి, అధికారిక మార్గాలను దాటవేసే సంప్రదింపు — ఏదైనా పంచుకునే ముందు ఎలా ధృవీకరించాలి.',
     previewOnly: 'ప్రివ్యూ మాత్రమే.',
     previewBannerBody:
       'ఇది UI సమీక్ష కోసం CareerScope ఫ్రంట్‌ఎండ్ — నమోదు మరియు సైన్-ఇన్ నిలిపివేయబడ్డాయి, డేటా సేకరించబడదు లేదా సేవ్ చేయబడదు, బ్యాక్‌ఎండ్ తర్వాత ప్రారంభమవుతుంది.',
@@ -2350,6 +2384,7 @@ const messages = {
     builderVariant: 'नौकरी-विशिष्ट संस्करण बनाएँ',
     builderCoverLetter: 'कवर लेटर लिखें',
     builderDownloadPdf: 'PDF डाउनलोड करें',
+    builderDownloadVariantPdf: 'नौकरी संस्करण PDF के रूप में डाउनलोड करें',
     builderAtsScore: 'ATS फ़ॉर्मेटिंग स्कोर: {value}/100',
     builderMatched: 'आपके रिज़्यूमे में पहले से मौजूद कीवर्ड',
     builderMissing: 'आपके रिज़्यूमे में नहीं मौजूद नौकरी कीवर्ड',
@@ -2547,7 +2582,23 @@ const messages = {
     publicGrievanceBody:
       'कुछ गलत हो तो क्या हुआ और कब हुआ, यह नीचे दिए पते पर ईमेल करें। आपको पुष्टि, फॉलो-अप के लिए संदर्भ और स्पष्ट अगला कदम मिलेगा। पंजीकरण खुलने से पहले स्वीकृत कानूनी पेजों के साथ औपचारिक शिकायत विवरण प्रकाशित किए जाएँगे।',
     publicResourcesBody:
-      'रिज़्यूमे, मैचिंग और साक्षात्कार तैयारी पर मार्गदर्शिकाएँ यहाँ प्रकाशित होंगी। साइन इन किए उपयोगकर्ताओं के पास कार्यक्षेत्र में कैरियर संसाधन लाइब्रेरी पहले से है।',
+      'मैचिंग, रिज़्यूमे, साक्षात्कार तैयारी और संदिग्ध नौकरी सूचियों को पहचानने पर व्यावहारिक मार्गदर्शिकाएँ। साइन इन किए उपयोगकर्ताओं के पास कार्यक्षेत्र में कैरियर संसाधन लाइब्रेरी भी है।',
+    publicGuideRead: 'मार्गदर्शिका पढ़ें',
+    publicGuideBack: 'सभी संसाधनों पर वापस जाएँ',
+    publicGuideEnglishOnly:
+      'मार्गदर्शिका का शीर्षक और सारांश आपकी इंटरफ़ेस भाषा में हैं। नीचे दिया पूरा मार्गदर्शिका पाठ अभी केवल अंग्रेज़ी में है।',
+    publicGuideMatchingTitle: 'CareerScope मैचिंग कैसे काम करती है',
+    publicGuideMatchingSummary:
+      'मैच स्कोर किस पर आधारित होता है, अज्ञात विवरण अज्ञात क्यों रहते हैं, और CareerScope आपकी ओर से कभी आवेदन क्यों नहीं करता।',
+    publicGuideResumeTitle: 'तथ्य गढ़े बिना रिज़्यूमे को अनुकूल बनाना',
+    publicGuideResumeSummary:
+      'किसी विशिष्ट भूमिका के लिए अपने मौजूदा अनुभव को क्रम बदलकर उजागर करें — ऐसे कौशल, तिथियाँ या परिणाम जोड़े बिना जिन्हें आप साबित नहीं कर सकते।',
+    publicGuideInterviewTitle: 'साक्षात्कार की तैयारी, कदम दर कदम',
+    publicGuideInterviewSummary:
+      'नौकरी विवरण और अपने अनुभव को केंद्रित अभ्यास में बदलें: उदाहरण, पूछने योग्य प्रश्न, और उस दिन के लिए शांत योजना।',
+    publicGuideSuspiciousTitle: 'संदिग्ध नौकरी सूची को पहचानना',
+    publicGuideSuspiciousSummary:
+      'नौकरी धोखाधड़ी के चेतावनी संकेत — भुगतान की माँग, दबाव, और आधिकारिक माध्यमों से बचने वाला संपर्क — और कुछ भी साझा करने से पहले कैसे सत्यापित करें।',
     previewOnly: 'केवल पूर्वावलोकन।',
     previewBannerBody:
       'यह UI समीक्षा के लिए CareerScope फ्रंटएंड है — पंजीकरण और साइन-इन अक्षम हैं, कोई डेटा एकत्र या सहेजा नहीं जाता, और बैकएंड बाद में शुरू होगा।',

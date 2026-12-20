@@ -868,3 +868,49 @@ Deployment-readiness estimate **~74% → ~75%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 27
   pending; Batch 27 items not promoted before it is green.
+
+## Batch 27 promotion + Batch 28 (2026-12-20, CI #1208 green)
+
+Verified **143/328 (43.6%) → 145/328 (44.2%)**; partial 157 → 155, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~75% → ~76%** (estimate).
+
+- Promoted on exact-head CI #1208 green (6c38ce7, Batch 27 tree; local
+  0ada919 same tree, Quality 1048/1048 + Services): **19.06** consumer
+  contract/breaking-diff gate (honest limit: the gate compares explicitly
+  supplied OpenAPI files only — it is not yet wired into the CI workflow
+  against a stored baseline, a workflow change needs separate approval, and
+  it does not exercise live consumer traffic; owner acceptance outstanding)
+  and **21.13** release evidence retention manifest (honest limit: no
+  retained release evidence exists yet because no release candidate has
+  been cut and CI uploads no artifacts; the manifest records only
+  artifacts explicitly passed to it and collecting evidence creates no
+  tag, GitHub Release or deployment; owner acceptance outstanding).
+- Batch 28 public resource guides (18.06): four real static guides under
+  `/resources` — how CareerScope matching works (including why it never
+  applies on the candidate's behalf), tailoring a resume without inventing
+  facts, interview preparation, and spotting suspicious job listings
+  (`apps/web/src/lib/resource-guides.ts`,
+  `apps/web/src/app/resources/[slug]/page.tsx`). Each guide is a canonical,
+  indexable public route listed in the sitemap with OpenGraph article
+  metadata; no author, date, statistic or testimonial is claimed. Guide
+  titles, summaries and page chrome are localized en/te/hi; article bodies
+  are English only for now and the page states that in the reader's
+  interface language. Honest limit: there is no CMS or publishing flow —
+  guides are reviewed static content in the repository. 18.06 stays
+  partial pending exact-head CI and owner acceptance.
+- Batch 28 direct role-variant PDF export (10.11):
+  `POST /api/resume-builder/variant/export.pdf` builds the same facts-only
+  job variant as `/api/resume-builder/variant` (existing facts reordered,
+  nothing invented) and renders that document with the deterministic PDF
+  exporter as `resume-job-version.pdf`, so the candidate need not apply
+  the variant to the editor first. The builder UI offers the download from
+  the variant result (en/te/hi, keyed to the exact document/job
+  text/template the variant was built from); OpenAPI and API-SURFACE are
+  updated; auth/CSRF/rate-limit, strict-schema and deterministic-bytes
+  behaviour are tested. Honest limit: non-Latin font support in the
+  deterministic PDF remains unsolved. 10.11 stays partial pending
+  exact-head CI and owner acceptance.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 28
+  pending; Batch 28 items not promoted before it is green.

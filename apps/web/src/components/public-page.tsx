@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import BrandLogo from './brand-logo';
 import { localizedText, useInterfaceLocale, type InterfaceMessage } from '@/lib/locale';
@@ -20,11 +21,13 @@ export default function PublicPage({
   bodyKey,
   cards,
   showContact,
+  children,
 }: {
   titleKey: InterfaceMessage;
   bodyKey: InterfaceMessage;
   cards?: { titleKey: InterfaceMessage; bodyKey: InterfaceMessage }[];
   showContact?: boolean;
+  children?: ReactNode;
 }) {
   const locale = useInterfaceLocale();
   const t = (key: InterfaceMessage) => localizedText(locale, key);
@@ -57,6 +60,7 @@ export default function PublicPage({
             ))}
           </div>
         )}
+        {children}
         {showContact && (
           <p className={styles.contact}>
             <a href="mailto:admin@careerscope.tech">admin@careerscope.tech</a>

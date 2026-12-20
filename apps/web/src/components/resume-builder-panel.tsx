@@ -70,7 +70,12 @@ export default function ResumeBuilderPanel() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   // The variant is keyed to the exact document it was built from; editing
   // the editor makes it stale and it simply stops rendering.
-  const [variant, setVariant] = useState<{ forDocument: string; result: Variant } | null>(null);
+  const [variant, setVariant] = useState<{
+    forDocument: string;
+    jobText: string;
+    templateId: TemplateId;
+    result: Variant;
+  } | null>(null);
   const [letter, setLetter] = useState<CoverLetter | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [saved, setSaved] = useState<
@@ -324,7 +329,12 @@ export default function ResumeBuilderPanel() {
                     jobText,
                     templateId,
                   });
-                  setVariant({ forDocument: documentKey, result: result as Variant });
+                  setVariant({
+                    forDocument: documentKey,
+                    jobText,
+                    templateId,
+                    result: result as Variant,
+                  });
                 })
               }
             >
@@ -529,6 +539,37 @@ export default function ResumeBuilderPanel() {
                 }}
               >
                 {t('builderApplyVariant')}
+              </button>{' '}
+              <button
+                type="button"
+                className={styles.applyButton}
+                disabled={busy !== null || !variant}
+                onClick={() =>
+                  variant &&
+                  run('variant-pdf', async () => {
+                    const blob = await apiBlob('/resume-builder/variant/export.pdf', {
+                      method: 'POST',
+                      body: JSON.stringify({
+                        document,
+                        jobText: variant.jobText,
+                        templateId: variant.templateId,
+                      }),
+                    });
+                    const url = URL.createObjectURL(blob);
+                    const link = window.document.createElement('a');
+                    link.href = url;
+                    link.download = 'resume-job-version.pdf';
+                    link.click();
+                    URL.revokeObjectURL(url);
+                  })
+                }
+              >
+                {busy === 'variant-pdf' ? (
+                  <LoaderCircle size={16} aria-hidden="true" />
+                ) : (
+                  <Download size={16} aria-hidden="true" />
+                )}{' '}
+                {busy === 'variant-pdf' ? t('builderWorking') : t('builderDownloadVariantPdf')}
               </button>
             </div>
           ) : null}
