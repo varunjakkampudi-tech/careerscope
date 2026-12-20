@@ -210,14 +210,17 @@ test('posting evidence accumulates across searches and detects a refreshed listi
     assert.equal(companies[0].company, 'Acme');
     assert.equal(companies[0].reposts, 1);
 
-    // Workspace-only trends (15.13): own sightings only, stranger sees none.
+    // Workspace-only trends (15.13): each owner sees only their own sightings.
+    // The owner has four fingerprints by now; the stranger sighted the same
+    // 'long-open' fingerprint once, so their total is exactly that one.
     const trends = await market.trends(owner, { weeks: 12 });
     assert.equal(trends.scope, 'workspace-only');
     assert.equal(trends.weeks.length, 12);
-    assert.ok(trends.totals.postings >= 3);
+    assert.equal(trends.totals.postings, 4);
     assert.equal(trends.weeks.at(-1)?.cumulativePostings, trends.totals.postings);
     const strangerTrends = await market.trends(stranger, { weeks: 12 });
-    assert.equal(strangerTrends.totals.postings, 0);
+    assert.equal(strangerTrends.totals.postings, 1);
+    assert.equal(strangerTrends.totals.sightings, 1);
 
     // Bounds are not negotiable from the caller.
     assert.ok((await market.stalePostings(owner, { limit: 100000 })).length <= 200);

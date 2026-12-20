@@ -9197,10 +9197,10 @@
           "remediation": "Added a loopback hostname assertion before the test opens its database connection."
         }
       ],
-      "observations": "Reviewed the posting-date high-water mark in the transactional upsert and its production-path regression. No migration, backfill, API, or checklist-state change.",
+      "observations": "CI #1203 fix 2026-12-20: Batch 23 trends assertion expected the stranger to have zero postings, but the stranger sighted 'long-open' earlier in the same test, so their workspace-only total is exactly one posting/one sighting; owner total pinned at four fingerprints. Reviewed the posting-date high-water mark in the transactional upsert and its production-path regression. No migration, backfill, API, or checklist-state change.",
       "evidence": "Windows Node 24 with isolated PostgreSQL 17.6 reproduced a stale date overwrite before the fix. Both focused integration tests passed after it, including missing, stale, repeated, and strictly newer dates.",
-      "reviewer": "Dot (CareerScope posting-date review)",
-      "sha256": "4bd095213c09fb19755cfda15de98c7c451c29a429a20fa93172a673fb26b687",
+      "reviewer": "Muse (CI #1203 trends assertion fix)",
+      "sha256": "c8aeae91b10bdaf3a06334a437ebcf40691a4bde3cd3462202c0c005d219c734",
       "history": [
         {
           "path": "packages/core/src/market.integration.test.ts",
