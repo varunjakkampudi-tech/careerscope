@@ -820,3 +820,51 @@ Deployment-readiness estimate **~73% → ~74%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 26
   pending; Batch 26 items not promoted before it is green.
+
+## Batch 26 promotion + Batch 27 (2026-12-20, CI #1207 green)
+
+Verified **141/328 (43.0%) → 143/328 (43.6%)**; partial 159 → 157, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~74% → ~75%** (estimate).
+
+- Promoted on exact-head CI #1207 green (e30b7fd, Batch 26 tree; local
+  f35bb77 same tree): **21.02** automated changelog (honest limit:
+  generated output is a draft reviewed against the diff before it enters
+  `CHANGELOG.md`; nothing is auto-committed, tagged or published, and
+  non-Conventional subjects are warned about, failing only under
+  `--check`, not rewritten; owner acceptance outstanding) and **21.09**
+  automated release notes (honest limit: generating notes creates no tag,
+  GitHub Release or deployment and authorizes none; the notes state NOT
+  READY while gated/unverified items remain and registration stays
+  closed; owner acceptance outstanding).
+- Batch 27 consumer contract/breaking-diff gate (19.06):
+  `scripts/ci/check-openapi-breaking.mjs` (`npm run contract:check`)
+  purely compares two explicitly supplied OpenAPI JSON documents
+  (`--base`/`--head`) and exits 1 with deterministic, sorted findings on
+  removed path/operation/response status/response or request property,
+  added required request property or body, property type/format change,
+  removed enum value or schema variant, newly required or removed
+  parameter, and response properties becoming optional or newly
+  nullable. Additive changes pass; missing files, invalid JSON and
+  path-less documents fail closed. Local `$ref`/`allOf` schemas are
+  resolved inside each document. Honest limit: the gate compares files
+  it is given only — it is not yet wired into the CI workflow against a
+  stored baseline (a workflow change needs separate approval) and it
+  does not exercise live consumer traffic. 19.06 stays partial pending
+  exact-head CI and owner acceptance.
+- Batch 27 release evidence retention manifest (21.13):
+  `scripts/release/collect-evidence.mjs` (`npm run release:evidence`)
+  builds a deterministic JSON manifest from explicit inputs only —
+  version, commit SHA, date, optional CI run id/URL, artifact files
+  recorded with SHA-256 and size, and traceability verification counts —
+  stating NOT READY with registration closed while gated/unverified
+  items remain, and failing closed on missing/invalid version, SHA or
+  date, no artifacts, or a missing/empty artifact file. Collecting
+  evidence creates no tag or GitHub Release, deploys nothing and uses
+  no network. Honest limit: no retained release evidence exists yet
+  because no release candidate has been cut and CI uploads no artifacts;
+  the manifest records only artifacts explicitly passed to it. 21.13
+  stays partial pending exact-head CI and owner acceptance.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 27
+  pending; Batch 27 items not promoted before it is green.

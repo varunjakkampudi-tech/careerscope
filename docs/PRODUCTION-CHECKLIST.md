@@ -11,9 +11,26 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 26 automated changelog + release notes; 17.10/8.06 promoted on CI #1206)
+## Status at 2026-12-20 (develop, Batch 27 OpenAPI breaking-diff gate + release evidence manifest; 21.02/21.09 promoted on CI #1207)
 
-- Verified: **141/328 (43.0%)** · Partial: 159 · Gated: 12 · Not started: 16
+- Verified: **143/328 (43.6%)** · Partial: 157 · Gated: 12 · Not started: 16
+- Batch 27: consumer contract/breaking-diff gate (19.06 —
+  `scripts/ci/check-openapi-breaking.mjs`, pure base/head OpenAPI JSON
+  comparison, deterministic sorted findings, additive passes, fail-closed;
+  compares explicitly supplied files only, not yet wired into the CI
+  workflow against a stored baseline) and release evidence retention
+  manifest (21.13 — `scripts/release/collect-evidence.mjs`, deterministic
+  JSON from explicit version/commit/date/CI run/artifacts with SHA-256+size
+  and traceability counts, NOT READY while gated items remain; no retained
+  evidence exists yet, no tag/Release/deployment created). Promoted on
+  exact-head CI #1207 green (e30b7fd, Batch 26 tree): **21.02** automated
+  changelog (draft reviewed against the diff; nothing auto-committed,
+  tagged or published) and **21.09** automated release notes (creates no
+  tag/Release/deployment; NOT READY while gated items remain). Legal/
+  deployment paused by owner; registration closed.
+  Deployment-readiness estimate ~74% → ~75% (estimate). Batch 27 items stay
+  partial pending exact-head CI.
+- Previous (Batch 26): verified 141/328 (43.0%) · Partial: 159
 - Batch 26: automated changelog (21.02 — Conventional Commit subjects from
   stdin/git range into Keep-a-Changelog sections, de-duplicated, breaking
   flagged, fail-closed) and automated release notes (21.09 — changelog

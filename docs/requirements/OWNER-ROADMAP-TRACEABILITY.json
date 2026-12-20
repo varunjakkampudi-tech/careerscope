@@ -5222,14 +5222,18 @@
       "evidence": [
         "apps/api/src/openapi.ts",
         "docs/API-SURFACE.md",
-        "apps/web/src/lib/public-routes.test.ts"
+        "apps/web/src/lib/public-routes.test.ts",
+        "scripts/ci/check-openapi-breaking.mjs",
+        "docs/TESTING.md",
+        "package.json"
       ],
       "tests": [
         "apps/api/src/error-handler.test.ts",
-        "tests/integration/database.integration.test.ts"
+        "tests/integration/database.integration.test.ts",
+        "scripts/ci/check-openapi-breaking.test.mjs"
       ],
       "externalEvidence": [],
-      "gap": "OpenAPI generated/asserted plus public-route contract tests pin canonical/sitemap surface and forbid workspace/legal routes leaking public. Consumer contract/breaking-diff gate still missing.",
+      "gap": "Batch 27: consumer contract/breaking-diff gate scripts/ci/check-openapi-breaking.mjs (npm run contract:check -- --base <openapi.json> --head <openapi.json>) purely compares two OpenAPI JSON documents and fails (exit 1, deterministic sorted findings) on removed path/operation/response status/response or request property, added required request property or body, property type/format change, removed enum value or schema variant, newly required or removed parameter, response property becoming optional or newly nullable; additive changes pass and missing/invalid/path-less input fails closed. Local $ref/allOf schemas are resolved per document. Honest limit: the gate compares explicitly supplied files only; it is not yet wired into the CI workflow against a stored baseline (a workflow change needs separate approval) and it does not exercise live consumer traffic. Missing: exact-head CI for Batch 27 and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5683,7 +5687,7 @@
       "stageTitle": "Release automation and versioning",
       "title": "Automated changelog",
       "sourceStatus": "Required",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "scripts/release/generate-changelog.mjs",
         "CHANGELOG.md",
@@ -5691,8 +5695,11 @@
         "package.json"
       ],
       "tests": ["scripts/release/generate-changelog.test.mjs"],
-      "externalEvidence": [],
-      "gap": "Batch 26: scripts/release/generate-changelog.mjs (npm run release:changelog) generates a Keep-a-Changelog section from Conventional Commit subjects read from stdin or a git log range, grouping feat/fix/perf/refactor/docs/test/chore/build/ci/style/revert into Added/Changed/Fixed/Removed/Documentation/Tests/Maintenance, preserving log order, de-duplicating entries, stripping scopes unless --keep-scope, flagging breaking '!' entries, skipping merges, warning on unparseable subjects and failing closed (--check, empty or unparseable-only input). Generated output is a draft for review: CHANGELOG.md stays hand-checked against the diff before a release, and nothing is committed, tagged or published automatically. Missing: exact-head CI for Batch 26 and owner acceptance.",
+      "externalEvidence": [
+        "Exact-head CI #1207 green on develop e30b7fd (Batch 26 tree; local f35bb77 same tree).",
+        "Honest limit: generated output is a draft reviewed against the diff before it enters CHANGELOG.md; nothing is auto-committed, tagged or published, and non-Conventional subjects are warned about (failing only under --check), not rewritten. Owner acceptance is still outstanding."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5792,7 +5799,7 @@
       "stageTitle": "Release automation and versioning",
       "title": "Automated release notes",
       "sourceStatus": "Required",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "scripts/release/generate-release-notes.mjs",
         "scripts/release/release-candidate.mjs",
@@ -5801,8 +5808,11 @@
         "package.json"
       ],
       "tests": ["scripts/release/generate-release-notes.test.mjs"],
-      "externalEvidence": [],
-      "gap": "Batch 26: scripts/release/generate-release-notes.mjs (npm run release:notes) extracts a version or Unreleased section from CHANGELOG.md, prepends a title/version/date header and appends traceability verification counts, stating NOT READY with registration closed while gated/unverified items remain; it fails closed when the section is missing or has no entries. Generating notes does not create a tag or GitHub Release and does not authorize deployment; publication stays a separate owner-authorized step. Missing: exact-head CI for Batch 26 and owner acceptance.",
+      "externalEvidence": [
+        "Exact-head CI #1207 green on develop e30b7fd (Batch 26 tree; local f35bb77 same tree).",
+        "Honest limit: generating notes creates no tag, GitHub Release or deployment and authorizes none; the notes state NOT READY while gated/unverified items remain and registration stays closed. Owner acceptance is still outstanding."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5851,10 +5861,15 @@
       "title": "Release evidence retention",
       "sourceStatus": "Required",
       "currentStatus": "partial",
-      "evidence": ["docs/operations/RELEASE.md", "docs/operations/RELEASE-READINESS.md"],
-      "tests": [],
+      "evidence": [
+        "docs/operations/RELEASE.md",
+        "docs/operations/RELEASE-READINESS.md",
+        "scripts/release/collect-evidence.mjs",
+        "package.json"
+      ],
+      "tests": ["scripts/release/collect-evidence.test.mjs"],
       "externalEvidence": [],
-      "gap": "Evidence-retention list documented (SHA, tag, CI runs, SBOM, checksums, digests, approver). No retained release evidence exists yet because no release candidate has been cut; CI uploads no artifacts.",
+      "gap": "Batch 27: scripts/release/collect-evidence.mjs (npm run release:evidence) builds a deterministic JSON evidence-retention manifest from explicit inputs only - version, commit SHA, date, optional CI run id/URL, artifact files recorded with SHA-256 and size, and traceability verification counts - stating NOT READY with registration closed while gated/unverified items remain and failing closed on missing/invalid version, SHA or date, no artifacts, or a missing/empty artifact file. Collecting evidence creates no tag or GitHub Release, deploys nothing and uses no network. Honest limit: no retained release evidence exists yet because no release candidate has been cut and CI uploads no artifacts; the manifest records only the artifacts explicitly passed to it. Missing: exact-head CI for Batch 27 and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {

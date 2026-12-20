@@ -32,6 +32,15 @@ version is actually tagged under the release process.
   (`scripts/release/generate-release-notes.mjs`, `npm run release:notes`):
   a version/Unreleased changelog section with title, date and traceability
   verification counts, stating NOT READY while gated items remain.
+- Consumer contract/breaking-diff gate
+  (`scripts/ci/check-openapi-breaking.mjs`, `npm run contract:check`): a
+  pure base/head OpenAPI JSON comparison with deterministic sorted findings;
+  additive changes pass, breaking changes and invalid input fail closed.
+- Release evidence retention manifest
+  (`scripts/release/collect-evidence.mjs`, `npm run release:evidence`): a
+  deterministic JSON manifest from explicit version/commit/date/CI run/
+  artifact inputs (SHA-256 and size per artifact) with traceability counts,
+  stating NOT READY while gated items remain.
 
 ### Changed
 

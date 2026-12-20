@@ -265,3 +265,28 @@ Deployment-readiness estimate **~73% → ~74%** (estimate). Full detail in
   traceability counts, NOT READY while gated items remain). Both stay
   partial pending exact-head CI; legal/deployment paused by owner,
   registration closed.
+
+## Batch 26 promotion + Batch 27 (2026-12-20, CI #1207 green)
+
+Verified **141/328 (43.0%) → 143/328 (43.6%)**; partial 159 → 157, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~74% → ~75%** (estimate). Full detail in
+[ALL-STAGES-PLAN](ALL-STAGES-PLAN.md).
+
+- Promoted on exact-head CI #1207 green (e30b7fd, Batch 26 tree; local
+  f35bb77 same tree): **21.02** automated changelog (generated output is a
+  draft reviewed against the diff; nothing is auto-committed, tagged or
+  published) and **21.09** automated release notes (generating notes
+  creates no tag, GitHub Release or deployment; NOT READY while gated
+  items remain, registration closed).
+- Batch 27: consumer contract/breaking-diff gate (19.06 —
+  `scripts/ci/check-openapi-breaking.mjs`, pure base/head OpenAPI JSON
+  comparison with deterministic sorted findings, additive changes pass,
+  missing/invalid input fails closed; explicitly supplied files only, not
+  yet wired into the CI workflow against a stored baseline) and release
+  evidence retention manifest (21.13 —
+  `scripts/release/collect-evidence.mjs`, deterministic JSON from explicit
+  version/commit/date/optional CI run/artifact files with SHA-256+size and
+  traceability counts, NOT READY while gated/unverified items remain; no
+  retained evidence exists yet). Both stay partial pending exact-head CI;
+  legal/deployment paused by owner, registration closed.

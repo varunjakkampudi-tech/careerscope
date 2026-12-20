@@ -145,6 +145,28 @@ approver, and the decision date. Evidence tied to one commit does not carry
 over to another. Screenshots and test outputs that may contain personal data
 are not published as artifacts without a separate privacy review.
 
+Collect that evidence into one deterministic JSON manifest from explicit
+inputs only:
+
+```sh
+npm run release:evidence -- --version 3.0.0 --commit <full-sha> \
+  --date 2026-12-20 --ci-run-id <id> --ci-run-url <https-url> \
+  --artifact sbom.cdx.json --artifact SHA256SUMS --out evidence.json
+```
+
+The manifest records the version, commit SHA, date, optional CI run
+reference, each artifact's SHA-256 and size, and the traceability
+verification counts. The same inputs always produce the same manifest (no
+wall-clock timestamp is embedded). While gated or unverified items remain it
+states NOT READY and that registration stays closed; a missing/invalid
+version, SHA or date, no artifacts, or a missing/empty artifact file exits
+non-zero and writes nothing. Collecting evidence creates no tag or GitHub
+Release, deploys nothing and uses no network. No retained release evidence
+exists yet because no release candidate has been cut and CI uploads no
+artifacts; the manifest records only the artifacts explicitly passed to it.
+Its unit test (`scripts/release/collect-evidence.test.mjs`) runs in
+`test:unit`.
+
 ## Rollback and version compatibility
 
 Rollback is a redeploy of a previously known-good revision; follow

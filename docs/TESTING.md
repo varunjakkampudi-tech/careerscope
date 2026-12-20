@@ -44,6 +44,26 @@ cross-owner reads and registration/password mutations in test mode.
   `package.json`; a new test file must be added to the matching list.
 - `tsconfig.test.json` type-checks every test file (`npm run typecheck:tests`).
 
+## API contract gate
+
+`scripts/ci/check-openapi-breaking.mjs` (`npm run contract:check`) is the
+consumer contract/breaking-diff gate: it purely compares two explicitly
+supplied OpenAPI JSON documents and exits non-zero with deterministic,
+sorted findings on breaking changes (removed path, operation, response
+status or property; added required request property; property type/format
+change; removed enum value; newly required or removed parameter; response
+property becoming optional or newly nullable). Additive changes pass;
+missing files, invalid JSON and path-less documents fail closed.
+
+```sh
+npm run contract:check -- --base openapi-base.json --head openapi-head.json
+```
+
+The gate compares files it is given only; it is not yet wired into the CI
+workflow against a stored baseline (a workflow change needs separate
+approval) and it does not exercise live consumer traffic. Its unit test
+(`scripts/ci/check-openapi-breaking.test.mjs`) runs in `test:unit`.
+
 ## Security and release evidence
 
 `npm run security:check` includes the privacy scan and production dependency

@@ -42,6 +42,16 @@ Dependencies are pinned to `@fastify/swagger` 9.8.1 and `@fastify/swagger-ui`
 6.1.1. The latter's published plugin metadata supports Fastify 5 and resolves
 a patched static server; older UI 5.x releases pull an affected static dependency.
 
+Contract changes are checked with the consumer breaking-diff gate
+(`scripts/ci/check-openapi-breaking.mjs`, `npm run contract:check -- --base
+<openapi.json> --head <openapi.json>`): a pure comparison of two OpenAPI JSON
+documents that fails on removed paths/operations/response statuses or
+properties, added required request properties, type/format changes, removed
+enum values and newly required parameters, while additive changes pass and
+invalid input fails closed. It compares explicitly supplied files only and
+is not yet wired into the CI workflow against a stored baseline; see
+[TESTING](TESTING.md).
+
 ---
 
 ## Global request contract
