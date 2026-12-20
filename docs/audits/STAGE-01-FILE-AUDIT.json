@@ -12906,9 +12906,9 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "CI #1192 fix 2026-12-20: search-history run buttons located with anchored name regexes, because the per-run delete button accessible name (\"Delete this search: <query>\") also contains the query and broke strict mode. Batch 19 (2026-12-20): required/preferred skill split + history filter/retention; 9.09/7.10 promoted on CI #1194. Exact-head CI pending for Batch 19.",
-      "reviewer": "Muse (Batch 19, CI #1194 audit)",
-      "sha256": "bd6e0ea8c550746ead140f4192a1c2ce6e959dabbb33bdc29b7d08822eec51a4",
+      "observations": "CI #1201 fix 2026-12-20: interview-organizer Notes field located by textbox role/name /^Notes/ because Batch 22 feedback textareas broke the bare textarea strict locator. CI #1192 fix 2026-12-20: search-history run buttons located with anchored name regexes, because the per-run delete button accessible name (\"Delete this search: <query>\") also contains the query and broke strict mode. Batch 19 (2026-12-20): required/preferred skill split + history filter/retention; 9.09/7.10 promoted on CI #1194. Exact-head CI pending for Batch 19.",
+      "reviewer": "Muse (CI #1201 locator fix)",
+      "sha256": "407e5eb12285311890cab63aad1161a46dd02eb757da0911b20f729a81cd50a2",
       "history": [
         {
           "observations": "CI #1182 fix 2026-12-19: extracted-text keyboard scroll check places the caret mid-text as well as scrollTop, because WebKit ties PageDown scrolling to the caret and a caret left at the end cannot advance.",

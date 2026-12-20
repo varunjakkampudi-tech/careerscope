@@ -5558,7 +5558,9 @@ try {
         .waitFor();
       await interviewOrganizer.getByRole('button', { name: 'Edit round' }).click();
       const editInterviewForm = interviewOrganizer.locator('form');
-      await editInterviewForm.locator('textarea').fill('Unsaved practice notes');
+      await editInterviewForm
+        .getByRole('textbox', { name: /^Notes/ })
+        .fill('Unsaved practice notes');
       await database.pool.query(
         `UPDATE interview_rounds SET revision = revision + 1, title = $1
          WHERE owner_id = $2 AND id = $3`,
@@ -5578,7 +5580,7 @@ try {
       );
       await editInterviewForm.getByText(/This round changed while you were editing/).waitFor();
       assert.equal(
-        await editInterviewForm.locator('textarea').inputValue(),
+        await editInterviewForm.getByRole('textbox', { name: /^Notes/ }).inputValue(),
         'Unsaved practice notes',
       );
       assert.equal(
