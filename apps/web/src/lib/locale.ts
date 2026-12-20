@@ -88,7 +88,7 @@ const messages = {
     settings: 'Settings',
     privacyTitle: 'Your data and reports',
     privacyIntro:
-      'Request access, correction or erasure of your data, withdraw an open request, download your export after an access request completes, and see reports you filed.',
+      'Request access, correction or erasure of your data, withdraw an open request, download your data export immediately, and see reports you filed.',
     privacyAccess: 'Access my data',
     privacyRectification: 'Correct my data',
     privacyErasure: 'Erase my account',
@@ -963,7 +963,7 @@ const messages = {
     settings: 'సెట్టింగ్‌లు',
     privacyTitle: 'మీ డేటా మరియు నివేదికలు',
     privacyIntro:
-      'మీ డేటా ప్రాప్యత, సవరణ లేదా తొలగింపు అభ్యర్థించండి, తెరిచిన అభ్యర్థనను ఉపసంహరించండి, ప్రాప్యత అభ్యర్థన పూర్తైన తర్వాత ఎగుమతి డౌన్\u200cలోడ్ చేయండి, మీరు చేసిన నివేదికలు చూడండి.',
+      'మీ డేటా ప్రాప్యత, సవరణ లేదా తొలగింపు అభ్యర్థించండి, తెరిచిన అభ్యర్థనను ఉపసంహరించండి, మీ డేటా ఎగుమతిని వెంటనే డౌన్\u200cలోడ్ చేయండి, మీరు చేసిన నివేదికలు చూడండి.',
     privacyAccess: 'నా డేటా చూడండి',
     privacyRectification: 'నా డేటా సవరించండి',
     privacyErasure: 'నా ఖాతా తొలగించండి',
@@ -1843,7 +1843,7 @@ const messages = {
     settings: 'सेटिंग्स',
     privacyTitle: 'आपका डेटा और रिपोर्ट',
     privacyIntro:
-      'अपने डेटा की पहुँच, सुधार या मिटाने का अनुरोध करें, खुला अनुरोध वापस लें, पहुँच अनुरोध पूर्ण होने के बाद निर्यात डाउनलोड करें, और अपनी रिपोर्ट देखें।',
+      'अपने डेटा की पहुँच, सुधार या मिटाने का अनुरोध करें, खुला अनुरोध वापस लें, अपना डेटा निर्यात तुरंत डाउनलोड करें, और अपनी रिपोर्ट देखें।',
     privacyAccess: 'मेरा डेटा देखें',
     privacyRectification: 'मेरा डेटा सुधारें',
     privacyErasure: 'मेरा खाता मिटाएँ',

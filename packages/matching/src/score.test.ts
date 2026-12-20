@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MATCH_THRESHOLD,
   LOW_CONFIDENCE_SCORE_CEILING,
+  MATCH_WEIGHTS,
+  MATCH_WEIGHTS_VERSION,
+  MATCH_WEIGHT_HISTORY,
   matchBreakdownSchema,
+  matchWeightsForScoringVersion,
 } from '@careerscope/shared';
 import {
   combine,
@@ -349,5 +353,34 @@ describe('hasReadableDescription', () => {
     expect(
       hasReadableDescription(job({ descriptionText: NEAR_EXACT_JD, hasFullDescription: false })),
     ).toBe(false);
+  });
+});
+
+describe('versioned matching weights (7.11)', () => {
+  it('pins the current weights under an independent version summing to 1', () => {
+    expect(MATCH_WEIGHTS_VERSION).toBe('weights-v3');
+    const total = Object.values(MATCH_WEIGHTS).reduce((sum, w) => sum + w, 0);
+    expect(total).toBeCloseTo(1, 10);
+    const current = MATCH_WEIGHT_HISTORY.at(-1)!;
+    expect(current.weightsVersion).toBe(MATCH_WEIGHTS_VERSION);
+    expect(current.scoringVersion).toBe(MATCH_SCORING_VERSION);
+    expect(current.weights).toBe(MATCH_WEIGHTS);
+  });
+
+  it('resolves weights for a known scoring version and never guesses unknown ones', () => {
+    expect(matchWeightsForScoringVersion(MATCH_SCORING_VERSION)).toBe(MATCH_WEIGHTS);
+    expect(matchWeightsForScoringVersion('deterministic-v999')).toBeNull();
+    expect(matchWeightsForScoringVersion(null)).toBeNull();
+  });
+
+  it('keeps every history entry complete and summing to 1', () => {
+    const versions = new Set<string>();
+    for (const entry of MATCH_WEIGHT_HISTORY) {
+      expect(versions.has(entry.weightsVersion)).toBe(false);
+      versions.add(entry.weightsVersion);
+      const total = Object.values(entry.weights).reduce((sum, w) => sum + w, 0);
+      expect(total).toBeCloseTo(1, 10);
+      expect(Object.keys(entry.weights).sort()).toEqual(Object.keys(MATCH_WEIGHTS).sort());
+    }
   });
 });

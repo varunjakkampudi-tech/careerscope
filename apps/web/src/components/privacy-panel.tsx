@@ -2,8 +2,8 @@
 
 /**
  * Candidate privacy self-service (16.09/16.10): open access / rectification /
- * erasure requests, withdraw an open one, download the export once access is
- * completed, and see moderation reports the candidate filed.
+ * erasure requests, withdraw an open one, download the instant self-service
+ * export, and see moderation reports the candidate filed.
  */
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -57,9 +57,6 @@ export default function PrivacyPanel() {
     },
     onError: () => setNotice(t('privacyError')),
   });
-  const accessCompleted = (requests.data?.items ?? []).some(
-    (item) => item.type === 'access' && item.status === 'completed',
-  );
   return (
     <section className={styles.card} aria-labelledby="privacy-title" lang={locale}>
       <h2 id="privacy-title">{t('privacyTitle')}</h2>
@@ -96,11 +93,7 @@ export default function PrivacyPanel() {
         >
           {t('privacySubmit')}
         </button>
-        <button
-          type="button"
-          disabled={!accessCompleted || download.isPending}
-          onClick={() => download.mutate()}
-        >
+        <button type="button" disabled={download.isPending} onClick={() => download.mutate()}>
           {t('privacyExport')}
         </button>
       </div>

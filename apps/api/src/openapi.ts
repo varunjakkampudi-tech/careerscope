@@ -2395,12 +2395,12 @@ function contracts(options: {
       { failures: [404, 429] },
     ),
     'GET /api/account/privacy-export': operation(
-      'Download your data export after a completed access request',
+      'Download your data export immediately (self-service)',
       { type: 'string', format: 'binary' },
       {
-        failures: [409, 429],
+        failures: [429],
         description:
-          'JSON bundle of account, profile, saved leads, searches, resume metadata, saved builder documents, preferences, privacy requests and reports. Never includes passwords, authenticator secrets, token digests, photo bytes or resume file contents.',
+          'Instant self-service JSON bundle of account, profile, saved leads, searches, resume metadata, saved builder documents, preferences, privacy requests and reports; no completed access request is required. Never includes passwords, authenticator secrets, token digests, photo bytes or resume file contents.',
       },
     ),
     'POST /api/admin/privacy-requests/:id/decision': operation(

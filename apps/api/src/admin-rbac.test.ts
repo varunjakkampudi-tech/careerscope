@@ -47,7 +47,6 @@ function fakeDatabase() {
     targetSuspended: false,
     deletedTables: [] as string[],
     profilePatch: null as unknown,
-    exportAccess: false,
     hidden: new Set<string>(),
   };
   const query = async (sql: string, params: unknown[] = []) => {
@@ -95,11 +94,6 @@ function fakeDatabase() {
       row.resolvedAt = new Date();
       return { rows: [row], rowCount: 1 };
     }
-    if (sql.includes("type = 'access' AND status = 'completed'"))
-      return {
-        rows: state.exportAccess ? [{ id: 'x' }] : [],
-        rowCount: state.exportAccess ? 1 : 0,
-      };
     if (sql.includes('FROM users WHERE id = $1') && sql.includes('email_verified_at'))
       return {
         rows: [{ id: ownerId, email: 'candidate@example.com', role: state.role }],
@@ -714,7 +708,7 @@ test('user management: suspend/reinstate and credential reset guards and audit',
   }
 });
 
-test('DSAR execution: withdraw, export gate, rectification patch, erasure guards', async () => {
+test('DSAR execution: withdraw, instant export, rectification patch, erasure guards', async () => {
   const { app, state, headers } = await harness();
   try {
     const created = await app.inject({
@@ -726,13 +720,7 @@ test('DSAR execution: withdraw, export gate, rectification patch, erasure guards
     const id = state.privacy[0]!.id;
     assert.equal(created.statusCode, 201);
 
-    const exportEarly = await app.inject({
-      method: 'GET',
-      url: '/api/account/privacy-export',
-      headers: { cookie },
-    });
-    assert.equal(exportEarly.statusCode, 409);
-    state.exportAccess = true;
+    // Instant self-service export (18.15): no completed access request needed.
     const exported = await app.inject({
       method: 'GET',
       url: '/api/account/privacy-export',

@@ -362,3 +362,23 @@ Deployment-readiness estimate **~77% → ~78%** (estimate). Full detail in
   outcomes, structured warning logs, en/te/hi UI; no provider activated).
   Both stay partial pending exact-head CI; legal/deployment paused by
   owner, registration closed.
+
+## Batch 30 promotion audit + Batch 31 (2026-12-20, CI #1214 green)
+
+Verified **148/328 (45.1%) → 150/328 (45.7%)**; partial 152 → 150, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~78% → ~79%** (estimate). Full detail in
+[ALL-STAGES-PLAN](ALL-STAGES-PLAN.md).
+
+- Promoted on exact-head CI #1214 green (0fb9aec, Batch 30 tree, Quality +
+  Services): **10.11** role-variant PDF export (embedded Unicode fonts; no
+  Indic-shaping claim) and **5.15** source health monitoring (suspension
+  with cooldown/probe recovery; no provider activated). Owner acceptance
+  outstanding.
+- Batch 31: versioned matching weights (7.11 — independent weights version
+  - frozen history registry, unknown versions never guessed, no silent
+    rescore) and instant self-service data export (18.15 — full JSON bundle
+    from Settings with no completed access request required, rate-limited,
+    secrets/photo/resume contents never included; erasure stays assisted).
+    Both stay partial pending exact-head CI; legal/deployment paused by
+    owner, registration closed.

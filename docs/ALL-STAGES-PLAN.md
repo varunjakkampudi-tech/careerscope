@@ -991,3 +991,37 @@ Deployment-readiness estimate **~77% → ~78%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed, no provider activated,
   recruiter/referrals flagged off.
+
+## Batch 31 (2026-12-20, CI #1214 green)
+
+Verified **148/328 (45.1%) → 150/328 (45.7%)**; partial 152 → 150, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~78% → ~79%** (estimate).
+
+- Promoted on exact-head CI #1214 green (develop 0fb9aec, Batch 30 tree
+  incl. source-health test fix, Quality + Services): **10.11** role-variant
+  PDF export (embedded subset Noto Latin/Telugu/Devanagari, composite
+  Type0/CIDFontType2 + ToUnicode; no Indic-shaping claim, out-of-coverage
+  scripts keep their code point in ToUnicode) and **5.15** source health
+  monitoring (five consecutive real failures suspend a source for six hours
+  with probe recovery, honest `source_suspended` outcomes, structured
+  warning logs, en/te/hi UI; no provider activated, no live observations).
+  Owner acceptance outstanding for both.
+- Batch 31 versioned matching weights (7.11): independent
+  `MATCH_WEIGHTS_VERSION` (`weights-v3`) plus a frozen
+  `MATCH_WEIGHT_HISTORY` registry pinning which weights each scoring
+  version used; `matchWeightsForScoringVersion` returns null for unknown
+  versions, never a guess. Registry tests pin sum-to-1, completeness and
+  alignment with `deterministic-v3`. Weight changes do not silently
+  rescore stored results; recompute happens on profile change (7.12) or
+  the next search. Stays partial pending exact-head CI.
+- Batch 31 instant self-service data export (18.15): any signed-in owner
+  downloads the full JSON bundle from Settings immediately, rate-limited
+  to 5/day, with no completed access request required; passwords,
+  authenticator secrets, token digests, photo bytes and resume file
+  contents are never included. Erasure stays the assisted
+  privacy-request flow; backup/processor deletion propagation remains
+  unverified until deployment. Stays partial pending exact-head CI.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed, no provider activated,
+  recruiter/referrals flagged off.

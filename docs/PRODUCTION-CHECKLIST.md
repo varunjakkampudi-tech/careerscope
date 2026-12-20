@@ -11,9 +11,21 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 30 Unicode PDF fonts + source health; 9.11/19.11 promoted on CI #1212)
+## Status at 2026-12-20 (develop, Batch 31 versioned weights + instant export; 10.11/5.15 promoted on CI #1214)
 
-- Verified: **148/328 (45.1%)** · Partial: 152 · Gated: 12 · Not started: 16
+- Verified: **150/328 (45.7%)** · Partial: 150 · Gated: 12 · Not started: 16
+- Batch 31: versioned matching weights (7.11 — independent weights version
+  - frozen history registry, unknown versions never guessed, no silent
+    rescore of stored results) and instant self-service data export
+    (18.15 — full JSON bundle from Settings, no completed access request
+    required, rate-limited, secrets/photo/resume contents never included;
+    erasure stays the assisted privacy-request flow). Promoted on
+    exact-head CI #1214 green (0fb9aec, Batch 30 tree, Quality + Services):
+    **10.11** role-variant PDF export and **5.15** source health
+    monitoring. Legal/deployment paused by owner; registration closed.
+    Deployment-readiness estimate ~78% → ~79% (estimate). Batch 31 items
+    stay partial pending exact-head CI.
+- Previous (Batch 30): verified 148/328 (45.1%) · Partial: 152
 - Batch 30: Unicode PDF export (10.11 — embedded subset Noto
   Latin/Telugu/Devanagari regular+bold, composite Type0/CIDFontType2 with
   ToUnicode; Telugu/Hindi render and extract exactly, no Indic-shaping

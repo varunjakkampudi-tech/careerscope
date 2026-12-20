@@ -121,6 +121,33 @@ export const MATCH_WEIGHTS = {
 
 export type MatchDimension = keyof typeof MATCH_WEIGHTS;
 
+/**
+ * Independent version for the weight set (7.11). Bump this and append a
+ * history entry whenever any weight changes; stored matches already record
+ * the scoring version, and this registry pins which weights that version
+ * used so an old breakdown can always be explained. Changing weights does
+ * not silently rescore stored results: recompute happens on profile change
+ * (7.12) or the next search.
+ */
+export const MATCH_WEIGHTS_VERSION = 'weights-v3';
+
+export const MATCH_WEIGHT_HISTORY = [
+  {
+    weightsVersion: 'weights-v3',
+    scoringVersion: 'deterministic-v3',
+    weights: MATCH_WEIGHTS,
+    note: 'Nine dimensions including education and industry at 0.05 each; skills remain the dominant signal.',
+  },
+] as const;
+
+/** Weights in force for a scoring version, or null when unknown (never guessed). */
+export function matchWeightsForScoringVersion(scoringVersion: string | null) {
+  if (!scoringVersion) return null;
+  return (
+    MATCH_WEIGHT_HISTORY.find((entry) => entry.scoringVersion === scoringVersion)?.weights ?? null
+  );
+}
+
 /** Display names for each match dimension, keyed the same way as {@link MATCH_WEIGHTS}. */
 export const MATCH_DIMENSION_LABELS: Record<MatchDimension, string> = {
   skills: 'Skills',

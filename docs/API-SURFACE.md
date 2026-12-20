@@ -603,7 +603,7 @@ UI labels the series workspace-only; it is never presented as market data.
 | POST   | `/api/admin/users/:id/suspend`               | Suspended flag (admin+, audited; privileged target needs super admin)                                |
 | POST   | `/api/admin/users/:id/reset-credentials`     | Confirm true (admin+, audited; clears password + authenticator, demotes)                             |
 | POST   | `/api/account/privacy-requests/:id/withdraw` | None (own open request)                                                                              |
-| GET    | `/api/account/privacy-export`                | None (after completed access request)                                                                |
+| GET    | `/api/account/privacy-export`                | None (instant self-service, rate-limited)                                                            |
 | POST   | `/api/admin/privacy-requests/:id/decision`   | Start/complete/reject (admin+, audited)                                                              |
 | POST   | `/api/recruiter/employers`                   | Name + domain (flagged off by default)                                                               |
 | POST   | `/api/recruiter/employers/:id/postings`      | Title + description (team permission)                                                                |

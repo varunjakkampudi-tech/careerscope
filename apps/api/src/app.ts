@@ -4030,14 +4030,9 @@ export async function createApp(
     await requirePermission(request, 'privacy:request');
     if (!(await consumeRateLimit(request, `privacy-export:${request.ownerId!}`, 5, 86400)))
       throw new HttpError(429, 'Too many exports. Try again later.');
-    const completed = await database.pool.query(
-      `SELECT id FROM privacy_requests
-       WHERE owner_id = $1 AND type = 'access' AND status = 'completed'
-       ORDER BY resolved_at DESC LIMIT 1`,
-      [request.ownerId!],
-    );
-    if (!completed.rows[0])
-      throw new HttpError(409, 'Complete an access request before downloading your export');
+    // Instant self-service export (18.15): any signed-in owner can download
+    // their own bundle immediately; the access-request flow remains for
+    // assisted/rectification/erasure handling. Rate-limited above.
     const ownerId = request.ownerId!;
     const [
       account,
