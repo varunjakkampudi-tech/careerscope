@@ -173,19 +173,32 @@
   gap: 6px;
   align-items: stretch;
   min-width: 0;
+  /* Sticky topbar must not cover the item when scrolled into view (CI #1193). */
+  scroll-margin-top: 96px;
 }
 
 .historyItem > button:first-child {
   flex: 1;
   min-width: 0;
+  scroll-margin-top: 96px;
 }
 
 :global(.history nav) .historyDelete {
-  width: auto;
+  width: 44px;
+  min-width: 44px;
   flex: none;
   align-items: center;
   justify-content: center;
   padding: 9px 10px;
+  scroll-margin-top: 96px;
+}
+
+@media (max-width: 900px) {
+  /* Horizontal history strip: items keep natural width instead of
+     shrinking so the delete button overlaps the run button. */
+  .historyItem {
+    flex: none;
+  }
 }
 
 .historyClear {

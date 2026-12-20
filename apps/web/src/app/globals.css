@@ -31,6 +31,11 @@
   --shadow-popover: 0 12px 32px rgb(10 31 68 / 16%);
 }
 
+html {
+  /* Sticky dashboard topbar: scrolled-to content stays below it. */
+  scroll-padding-top: 96px;
+}
+
 [data-theme='dark'] {
   /* Accent as text on dark surfaces: #0b5ce6 is only 2.26-2.89:1 there
      (axe color-contrast, CI #1119); #8ab6ff is 6.27:1 or better. Solid
