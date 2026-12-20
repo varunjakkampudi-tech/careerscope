@@ -11,9 +11,22 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 24 profile recompute + notes search/bulk archive; 15.13/6.05 promoted on CI #1204)
+## Status at 2026-12-20 (develop, Batch 25 interview drawers + per-source SSE progress; 7.12/9.02 promoted on CI #1205)
 
-- Verified: **137/328 (41.8%)** · Partial: 163 · Gated: 12 · Not started: 16
+- Verified: **139/328 (42.4%)** · Partial: 161 · Gated: 12 · Not started: 16
+- Batch 25: contextual interview drawers (17.10 — accessible modal drawer
+  hosting the existing organizer for the selected lead; focus trap,
+  Escape/backdrop close, focus restore, en/te/hi) and per-source SSE
+  progress detail (8.06 — started/finished state and accepted counts per
+  source on the owner-scoped stream and run detail, migration 0018,
+  unknown stays unknown, UI en/te/hi, no provider activated). Promoted on
+  exact-head CI #1205 green (a39c306, Batch 24 tree): **7.12**
+  profile-change recompute (asynchronous via the durable queue, not
+  inline) and **9.02** notes search + bulk archive (listed page max 50,
+  substring search not ranked). Legal/deployment paused by owner;
+  registration closed. Deployment-readiness estimate ~72% → ~73%
+  (estimate). Batch 25 items stay partial pending exact-head CI.
+- Previous (Batch 24): verified 137/328 (41.8%) · Partial: 163
 - Batch 24: profile/preference edits trigger durable match recomputation
   (7.12 — matching-change detection inside the revision-guarded save
   transaction under the owner advisory lock, recompute snapshot from the

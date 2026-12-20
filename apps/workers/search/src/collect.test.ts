@@ -183,13 +183,18 @@ test('multi-source collection retains validated partial results and preserves ca
     sources: ['remoteok', 'himalayas'] as ['remoteok', 'himalayas'],
   };
   const incremental: Array<{ source: string; jobs: number }> = [];
+  const progressOrder: string[] = [];
   const { jobs: result, status } = await collect(
     multiRequest,
     signal,
     [remote, himalayas],
     undefined,
     {
+      onSourceStart: async (source) => {
+        progressOrder.push(`started:${source}`);
+      },
       onSourceComplete: async (jobs, outcome) => {
+        progressOrder.push(`finished:${outcome.source}`);
         incremental.push({ source: outcome.source, jobs: jobs.length });
         assert.ok(jobs.every((job) => job.source === outcome.source));
       },
@@ -199,6 +204,13 @@ test('multi-source collection retains validated partial results and preserves ca
   assert.deepEqual(incremental, [
     { source: 'remoteok', jobs: 1 },
     { source: 'himalayas', jobs: 2 },
+  ]);
+  // Per-source progress (8.06): each source starts before it finishes, in order.
+  assert.deepEqual(progressOrder, [
+    'started:remoteok',
+    'finished:remoteok',
+    'started:himalayas',
+    'finished:himalayas',
   ]);
   assert.equal(status, 'completed');
   assert.equal(result.length, 2);
@@ -1205,6 +1217,7 @@ test('search worker collects currently permitted sources and records only denied
   let startCalls = 0;
   let settled: { jobs: unknown[]; outcomes: unknown[] } | undefined;
   const partials: Array<{ source: string; jobs: number }> = [];
+  const startedSources: string[] = [];
   const database = {
     async getSearch() {
       return {
@@ -1234,6 +1247,10 @@ test('search worker collects currently permitted sources and records only denied
       outcome: { source: string },
     ) {
       partials.push({ source: outcome.source, jobs: jobs.length });
+      return true;
+    },
+    async recordSourceStarted(_command: unknown, _fence: number, source: string) {
+      startedSources.push(source);
       return true;
     },
     async recentSourceStatuses() {
@@ -1275,6 +1292,9 @@ test('search worker collects currently permitted sources and records only denied
   assert.equal(startCalls, 1);
   assert.deepEqual(providerCalls, { greenhouse: 1, lever: 0 });
   assert.deepEqual(partials, [{ source: 'greenhouse', jobs: 0 }]);
+  // Only the permitted source is recorded as started; the denied source
+  // never runs, so it never claims progress.
+  assert.deepEqual(startedSources, ['greenhouse']);
   assert.deepEqual(settled, {
     jobs: [],
     outcomes: [

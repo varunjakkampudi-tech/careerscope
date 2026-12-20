@@ -90,6 +90,8 @@ export async function collect(
     now?: number;
     /** Incremental results (8.07): called with each source's scored jobs as it finishes. */
     onSourceComplete?: (jobs: CollectedJob[], outcome: SourceOutcome) => Promise<void>;
+    /** Per-source progress (8.06): called as each source starts, before it runs. */
+    onSourceStart?: (source: SourceOutcome['source']) => Promise<void>;
   } = {},
 ) {
   // Overall limit for the run; each source below also gets its own slice so one slow source cannot use all of it.
@@ -183,6 +185,11 @@ export async function collect(
   const outcomes: SourceOutcome[] = [];
   for (const provider of selected) {
     combined.throwIfAborted();
+    if (options.onSourceStart) {
+      // Selected providers were validated above to match requested sources.
+      await options.onSourceStart(provider.id as SourceOutcome['source']);
+      combined.throwIfAborted();
+    }
     let collected = 0;
     let detailed = 0;
     let limited = false;
@@ -347,6 +354,12 @@ export function searchHandler(
       onSourceComplete: async (jobs, outcome) => {
         if (!(await database.appendPartialCollection(command, fence, jobs, outcome)))
           throw new Error('Search lease lost during incremental persistence');
+      },
+      // Per-source progress (8.06): a lost fence aborts collection the same
+      // way, so a stale worker never writes progress for a run it lost.
+      onSourceStart: async (source) => {
+        if (!(await database.recordSourceStarted(command, fence, source)))
+          throw new Error('Search lease lost during progress recording');
       },
     });
     const deniedOutcome = (source: SourceId): SourceOutcome =>

@@ -7,6 +7,7 @@ import {
   Archive,
   ArrowLeft,
   Bookmark,
+  CalendarClock,
   ExternalLink,
   FileText,
   History as HistoryIcon,
@@ -39,6 +40,7 @@ import {
 } from '../lib/locale';
 import MatchEvidence from './match-evidence';
 import InterviewOrganizer from './interview-organizer';
+import InterviewDrawer from './interview-drawer';
 import { EmptyState, ErrorState, LoadingState } from './ui-states';
 import styles from './saved-leads.module.css';
 
@@ -284,6 +286,7 @@ function LeadEditor({
   const [evidenceSource, setEvidenceSource] = useState('');
   const [confidence, setConfidence] = useState<'unknown' | 'low' | 'medium' | 'high'>('unknown');
   const [acknowledgementOpen, setAcknowledgementOpen] = useState(false);
+  const [interviewDrawerOpen, setInterviewDrawerOpen] = useState(false);
   const [acknowledgementReceivedAtLocal, setAcknowledgementReceivedAtLocal] = useState(() => {
     const now = new Date();
     return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -1104,7 +1107,23 @@ function LeadEditor({
       </div>
 
       {!['saved', 'archived'].includes(record.status) && (
-        <InterviewOrganizer leadId={record.id} csrf={csrf} />
+        <section className={styles.card} aria-label={localizedText(locale, 'interviewDrawerOpen')}>
+          <h2>{localizedText(locale, 'interviewDrawerOpen')}</h2>
+          <p className={styles.cardSubtitle}>{localizedText(locale, 'interviewDrawerIntro')}</p>
+          <button
+            type="button"
+            className={styles.btnSecondary}
+            aria-haspopup="dialog"
+            aria-expanded={interviewDrawerOpen}
+            onClick={() => setInterviewDrawerOpen(true)}
+          >
+            <CalendarClock size={16} aria-hidden="true" />
+            {localizedText(locale, 'interviewDrawerOpen')}
+          </button>
+          <InterviewDrawer open={interviewDrawerOpen} onClose={() => setInterviewDrawerOpen(false)}>
+            <InterviewOrganizer leadId={record.id} csrf={csrf} />
+          </InterviewDrawer>
+        </section>
       )}
 
       <section className={styles.aiPanel} aria-label="AI insights">

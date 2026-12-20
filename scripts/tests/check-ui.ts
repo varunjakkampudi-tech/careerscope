@@ -5365,6 +5365,42 @@ try {
       await applicationDetails
         .getByText('Candidate reports receiving confirmation', { exact: true })
         .waitFor();
+      // Contextual interview drawer (17.10): opened from the lead detail,
+      // focus moves in, Tab stays trapped, Escape closes and focus returns
+      // to the trigger; reopening hosts the same organizer.
+      const interviewDrawerTrigger = applicationDetails.getByRole('button', {
+        name: 'Interview rounds',
+        exact: true,
+      });
+      await interviewDrawerTrigger.click();
+      const interviewDrawer = page.getByRole('dialog', {
+        name: 'Interview rounds for this application',
+      });
+      await interviewDrawer.waitFor();
+      assert.equal(await interviewDrawer.getAttribute('aria-modal'), 'true');
+      assert.equal(
+        await page.evaluate(() => document.activeElement?.getAttribute('aria-label')),
+        'Close interview rounds',
+        `${engine}: drawer must move focus to its close button on open`,
+      );
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(
+        await page.evaluate(
+          () =>
+            document.querySelector('[role="dialog"]')?.contains(document.activeElement) ?? false,
+        ),
+        true,
+        `${engine}: Shift+Tab from the first control must stay inside the drawer`,
+      );
+      await page.keyboard.press('Escape');
+      await interviewDrawer.waitFor({ state: 'detached' });
+      assert.equal(
+        await page.evaluate(() => document.activeElement?.textContent?.trim()),
+        'Interview rounds',
+        `${engine}: Escape must close the drawer and restore focus to the trigger`,
+      );
+      await interviewDrawerTrigger.click();
+      await interviewDrawer.waitFor();
       const interviewOrganizer = applicationDetails.getByRole('region', {
         name: 'Interview organizer',
       });
@@ -5608,11 +5644,19 @@ try {
         .getByRole('navigation', { name: 'Saved lead list' })
         .getByRole('button', { name: /Senior React Engineer/ })
         .click();
+      await page
+        .getByRole('article', { name: 'Lead details' })
+        .getByRole('button', { name: 'Interview rounds', exact: true })
+        .click();
       const persistedOrganizer = page
         .getByRole('article', { name: 'Lead details' })
         .getByRole('region', { name: 'Interview organizer' });
       await persistedOrganizer.getByText('Technical interview updated', { exact: true }).waitFor();
       await persistedOrganizer.getByText('completed', { exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Close interview rounds' }).click();
+      await page
+        .getByRole('dialog', { name: 'Interview rounds for this application' })
+        .waitFor({ state: 'detached' });
       await page.once('dialog', (dialog) => dialog.accept());
       const archiveApplication = page.waitForResponse(
         (response) =>

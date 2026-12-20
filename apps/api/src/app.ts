@@ -96,6 +96,7 @@ import {
   createSearchSchema,
   collectedJobReadSchema,
   sourceOutcomesSchema,
+  parseSourceProgressDetail,
   ProfileRepository,
   ProfilePhotoRepository,
   prepareProfile,
@@ -2951,15 +2952,23 @@ export async function createApp(
               cursor: string;
               type: string;
               createdAt: Date;
+              detail: unknown;
             }>(
-              `SELECT sequence::text AS cursor, type, created_at AS "createdAt" FROM run_events
+              `SELECT sequence::text AS cursor, type, created_at AS "createdAt", detail FROM run_events
              WHERE owner_id = $1 AND run_id = $2 AND sequence > $3::bigint ORDER BY sequence LIMIT 50`,
               [ownerId, id, cursor],
             );
             controller.signal.throwIfAborted();
             for (const event of events.rows) {
               cursor = event.cursor;
-              yield `id: ${cursor}\nevent: progress\ndata: ${JSON.stringify(event)}\n\n`;
+              // Per-source progress (8.06): the stored detail is re-validated
+              // on read; legacy or malformed detail streams as null
+              // (unknown), never as an invented state.
+              const { detail, ...progressEvent } = event;
+              yield `id: ${cursor}\nevent: progress\ndata: ${JSON.stringify({
+                ...progressEvent,
+                sourceProgress: parseSourceProgressDetail(detail),
+              })}\n\n`;
               if (
                 ['SearchCompleted', 'SearchPartial', 'SearchFailed', 'SearchCancelled'].includes(
                   event.type,
@@ -3027,8 +3036,13 @@ export async function createApp(
        ORDER BY (j.data->'match'->>'score')::double precision DESC NULLS LAST, j.id LIMIT 100`,
       [request.ownerId, id],
     );
-    const events = await database.pool.query(
-      `SELECT sequence::text AS cursor, type, created_at AS "createdAt"
+    const events = await database.pool.query<{
+      cursor: string;
+      type: string;
+      createdAt: Date;
+      detail: unknown;
+    }>(
+      `SELECT sequence::text AS cursor, type, created_at AS "createdAt", detail
       FROM run_events WHERE owner_id = $1 AND run_id = $2 ORDER BY sequence LIMIT 100`,
       [request.ownerId, id],
     );
@@ -3060,7 +3074,10 @@ export async function createApp(
               : null,
         };
       }),
-      events: events.rows,
+      events: events.rows.map(({ detail, ...event }) => ({
+        ...event,
+        sourceProgress: parseSourceProgressDetail(detail),
+      })),
     };
   });
   // Stage 12 saved searches: the candidate's own named queries with a

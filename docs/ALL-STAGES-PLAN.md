@@ -732,3 +732,51 @@ Deployment-readiness estimate **~71% → ~72%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 24
   pending; Batch 24 items not promoted before it is green.
+
+## Batch 24 promotion + Batch 25 (2026-12-20, CI #1205 green)
+
+Verified **137/328 (41.8%) → 139/328 (42.4%)**; partial 163 → 161, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~72% → ~73%** (estimate).
+
+- Promoted on exact-head CI #1205 green (a39c306, Batch 24 tree; local
+  7f652ce same tree): **7.12** candidate profile change triggers
+  (profile/preference edits enqueue a durable `search.recompute` in the
+  save transaction when the matching-relevant profile changed; refresh is
+  asynchronous via the durable queue, not inline in the save response, and
+  a stale profile revision is refused at completion) and **9.02** notes and
+  archives (owner-scoped notes/title/company/tag substring search within
+  the selected status — not ranked/full-text — plus bulk archive of the
+  currently listed saved leads, max 50 ids per request, archived vs
+  skipped reported; not a select-all across pages).
+- Batch 25 contextual interview drawers (17.10): the existing interview
+  organizer for the selected lead now opens contextually from the lead
+  detail in an accessible drawer (`role=dialog`, `aria-modal`, labelled
+  en/te/hi, focus to the close button on open, Tab trapped, Escape and
+  backdrop click close, focus restored to the trigger, body scroll
+  locked). Full-height right drawer on desktop, bottom sheet on mobile,
+  transform-only entrance disabled under reduced motion, 44px close
+  target. Organizer behaviour is unchanged; it mounts only when the drawer
+  opens. check-ui asserts open, trap, Escape and focus restore. 17.10
+  stays partial pending exact-head CI and owner acceptance.
+- Batch 25 per-source SSE progress detail (8.06): run events carry a
+  bounded validated `detail` (migration 0018, ≤512 bytes, object only).
+  `SearchSourceStarted` records `{source, state: started}` when a
+  permitted source starts and `SearchSourceCompleted` now records
+  `{source, state: completed/empty/failed, accepted, limited, errorCode}`
+  when it finishes, both fence-checked like incremental persistence.
+  Progress payloads stream `{cursor, type, createdAt, sourceProgress}`
+  owner-scoped with Last-Event-ID/`?after=` replay unchanged; the run
+  detail timeline carries the same `sourceProgress`. Stored detail is
+  re-validated on read — run-level and legacy events stream
+  `sourceProgress: null` (unknown, never inferred) and a permission-pending
+  source that never ran claims no progress. The job-search UI shows
+  per-source waiting/searching/finished/no-results/failed with accepted
+  counts en/te/hi while queued/running, merging detail events, live SSE
+  and stored outcomes (outcomes win; a replayed started never downgrades a
+  terminal state). No provider was activated. OpenAPI, API-SURFACE and
+  DOMAIN-EVENTS updated. 8.06 stays partial pending exact-head CI and
+  owner acceptance.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 25
+  pending; Batch 25 items not promoted before it is green.

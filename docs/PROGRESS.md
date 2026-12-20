@@ -223,3 +223,23 @@ Deployment-readiness estimate **~71% → ~72%** (estimate). Full detail in
   search plus bulk archive of listed saved leads (9.02 — owner-scoped,
   archived/skipped reported, UI en/te/hi). Both stay partial pending
   exact-head CI; legal/deployment paused by owner, registration closed.
+
+## Batch 24 promotion + Batch 25 (2026-12-20, CI #1205 green)
+
+Verified **137/328 (41.8%) → 139/328 (42.4%)**; partial 163 → 161, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~72% → ~73%** (estimate). Full detail in
+[ALL-STAGES-PLAN](ALL-STAGES-PLAN.md).
+
+- Promoted on exact-head CI #1205 green (a39c306, Batch 24 tree; local
+  7f652ce same tree): **7.12** profile-change recompute (asynchronous via
+  the durable queue, not inline in the save response) and **9.02** notes
+  search + bulk archive (listed page, max 50; substring search, not
+  ranked/full-text).
+- Batch 25: contextual interview drawers (17.10 — accessible modal drawer
+  hosting the existing organizer for the selected lead, focus trap,
+  Escape/backdrop close, focus restore, en/te/hi) and per-source SSE
+  progress detail (8.06 — started/finished state and accepted counts per
+  source on the owner-scoped stream and run detail, unknown stays unknown,
+  UI en/te/hi). Both stay partial pending exact-head CI; legal/deployment
+  paused by owner, registration closed.

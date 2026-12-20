@@ -116,6 +116,54 @@ export const sourceOutcomesSchema = z
 
 export type SourceOutcome = z.infer<typeof sourceOutcomeSchema>;
 
+/**
+ * Per-source progress detail stored on a run event (8.06): which source
+ * started or finished, its terminal state and the accepted count already
+ * tracked on the outcome. Nothing else is recorded - no job content, no
+ * provider payload - and a source with no event stays unknown, never
+ * inferred. `started` carries no count because none exists yet.
+ */
+export const sourceProgressDetailSchema = z
+  .object({
+    source: searchSourceSchema,
+    state: z.enum(['started', 'completed', 'empty', 'failed']),
+    accepted: z.number().int().min(0).max(100).optional(),
+    limited: z.boolean().optional(),
+    errorCode: z
+      .enum(['source_failed', 'source_timeout', 'invalid_response', 'source_permission_pending'])
+      .nullable()
+      .optional(),
+  })
+  .strict()
+  .refine((value) => value.state !== 'started' || value.accepted === undefined)
+  .refine((value) => value.state !== 'failed' || value.errorCode != null)
+  .refine(
+    (value) =>
+      value.state === 'failed' || value.errorCode === undefined || value.errorCode === null,
+  );
+
+export type SourceProgressDetail = z.infer<typeof sourceProgressDetailSchema>;
+
+/** Progress detail for a finished source, from its already-validated outcome. */
+export function sourceProgressFromOutcome(outcome: SourceOutcome): SourceProgressDetail {
+  return sourceProgressDetailSchema.parse({
+    source: outcome.source,
+    state: outcome.status,
+    accepted: outcome.accepted,
+    limited: outcome.limited,
+    errorCode: outcome.errorCode,
+  });
+}
+
+/**
+ * Read-side validation for a stored event detail: a malformed or legacy
+ * value reads as null (unknown) instead of reaching a client unfiltered.
+ */
+export function parseSourceProgressDetail(value: unknown): SourceProgressDetail | null {
+  const parsed = sourceProgressDetailSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
 /** `completed` only if every source completed; `partial` if anything was accepted or any source did not fail; otherwise `failed`. */
 export function collectionStatus(jobs: CollectedJobInput[], outcomes: SourceOutcome[]) {
   if (outcomes.every((outcome) => outcome.status === 'completed')) return 'completed';

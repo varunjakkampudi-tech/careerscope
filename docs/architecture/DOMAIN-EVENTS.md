@@ -64,9 +64,12 @@ published. A declared-only kind needs a producer, a queue route, a handler and a
 
 ## 2. Run events (search progress log)
 
-Rows in `run_events` (`id`, `runId`, `ownerId`, `type`, `createdAt`, `sequence`). `sequence` is a
-`bigserial` that orders the events of a run. There is no free-form payload: the event is its type plus
-the run it belongs to. The event is written in the same transaction as the run status change.
+Rows in `run_events` (`id`, `runId`, `ownerId`, `type`, `detail`, `createdAt`, `sequence`).
+`sequence` is a `bigserial` that orders the events of a run. There is no free-form payload: the
+event is its type plus the run it belongs to, and `detail` (migration 0018, bounded to 512 bytes)
+carries only the validated per-source progress object (8.06) on source events — null otherwise,
+including legacy rows, which read as unknown. The event is written in the same transaction as the
+run status change.
 
 Delivery guarantee: the log is the source of truth and is read, not pushed. The API serves it as a
 Server-Sent Events stream (section 5) and as a list, both resumable from a `sequence` cursor, so a
@@ -74,15 +77,16 @@ client that misses an event reads it later. Events are exactly once per state tr
 status update and the insert commit together and a transition only applies from `queued` or
 `running`. Retention deletes events with their run (`scripts/jobs/enforce-search-retention.ts`).
 
-| Event type              | Written when                                                                                        | Producer (`packages/core/src/database.ts`) | Consumers                                                  |
-| ----------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
-| `SearchQueued`          | A search run and its `search.collect` command are created                                           | `createSearch`                             | `GET /api/searches/:id/events` and the run detail timeline |
-| `SearchStarted`         | A worker claims the command and the run moves to `running`                                          | `startSearch`                              | Same                                                       |
-| `SearchSourceCompleted` | One source finishes and its jobs are persisted while the run is still running (incremental results) | `appendPartialCollection`                  | Same                                                       |
-| `SearchCompleted`       | The run settles with every source accepted                                                          | `settle` (via `completeCollection`)        | Same; also ends the SSE stream                             |
-| `SearchPartial`         | The run settles with some sources failed or limited                                                 | `settle` (via `completeCollection`)        | Same; also ends the SSE stream                             |
-| `SearchFailed`          | The run settles as failed, or its command exhausts its retries                                      | `settle` (via `fail`)                      | Same; also ends the SSE stream                             |
-| `SearchCancelled`       | The owner cancels a queued or running run                                                           | `cancelSearch`                             | Same; also ends the SSE stream                             |
+| Event type              | Written when                                                                                                                                                          | Producer (`packages/core/src/database.ts`) | Consumers                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| `SearchQueued`          | A search run and its `search.collect` command are created                                                                                                             | `createSearch`                             | `GET /api/searches/:id/events` and the run detail timeline |
+| `SearchStarted`         | A worker claims the command and the run moves to `running`                                                                                                            | `startSearch`                              | Same                                                       |
+| `SearchSourceStarted`   | One source starts running; `detail` is `{source, state: started}`                                                                                                     | `recordSourceStarted`                      | Same                                                       |
+| `SearchSourceCompleted` | One source finishes and its jobs are persisted while the run is still running (incremental results); `detail` carries `{source, state, accepted, limited, errorCode}` | `appendPartialCollection`                  | Same                                                       |
+| `SearchCompleted`       | The run settles with every source accepted                                                                                                                            | `settle` (via `completeCollection`)        | Same; also ends the SSE stream                             |
+| `SearchPartial`         | The run settles with some sources failed or limited                                                                                                                   | `settle` (via `completeCollection`)        | Same; also ends the SSE stream                             |
+| `SearchFailed`          | The run settles as failed, or its command exhausts its retries                                                                                                        | `settle` (via `fail`)                      | Same; also ends the SSE stream                             |
+| `SearchCancelled`       | The owner cancels a queued or running run                                                                                                                             | `cancelSearch`                             | Same; also ends the SSE stream                             |
 
 ## 3. Notification events (unified spine)
 
@@ -171,13 +175,13 @@ identifiers and times only: no interview title, job title, contact or note text 
 view of section 2, not a separate source. Each stream lives at most 25 seconds and the client
 reconnects with `Last-Event-ID`.
 
-| SSE event         | Payload                          | Sent when                                                               |
-| ----------------- | -------------------------------- | ----------------------------------------------------------------------- |
-| `progress`        | `{ cursor, type, createdAt }`    | A new run event exists after the cursor; the SSE `id` is the cursor     |
-| `reset`           | `{ "reason": "cursor-expired" }` | The cursor predates the retained events; the client resynchronises      |
-| `settled`         | `{}`                             | The run reached a terminal status and no events remain; the stream ends |
-| `session-expired` | `{}`                             | The session ended while the stream was open                             |
-| `unavailable`     | `{}`                             | The stream failed on the server; the client reconnects with its cursor  |
+| SSE event         | Payload                                       | Sent when                                                               |
+| ----------------- | --------------------------------------------- | ----------------------------------------------------------------------- |
+| `progress`        | `{ cursor, type, createdAt, sourceProgress }` | A new run event exists after the cursor; the SSE `id` is the cursor     |
+| `reset`           | `{ "reason": "cursor-expired" }`              | The cursor predates the retained events; the client resynchronises      |
+| `settled`         | `{}`                                          | The run reached a terminal status and no events remain; the stream ends |
+| `session-expired` | `{}`                                          | The session ended while the stream was open                             |
+| `unavailable`     | `{}`                                          | The stream failed on the server; the client reconnects with its cursor  |
 
 Delivery guarantee: at least once and in order per run; a reconnect with the last cursor replays
 anything missed. At most two streams per user and 32 overall.
@@ -239,6 +243,7 @@ No payload carries free text from the user (see the common rules).
 | `progress`               | `cursor`         | string (bigint)                                                                               | None          | Equals the SSE `id`                                          |
 | `progress`               | `type`           | text                                                                                          | None          | Section 2 event types                                        |
 | `progress`               | `createdAt`      | ISO datetime                                                                                  | Linked        |                                                              |
+| `progress`               | `sourceProgress` | object or null                                                                                | None          | Per-source state/count only; null is unknown                 |
 | `reset`                  | `reason`         | `"cursor-expired"`                                                                            | None          |                                                              |
 | `settled`                | (none)           | `{}`                                                                                          | None          |                                                              |
 | `session-expired`        | (none)           | `{}`                                                                                          | None          |                                                              |

@@ -2540,6 +2540,13 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
       assert.match(replay, /SearchPartial/);
       assert.match(replay, /event: settled/);
       assert.doesNotMatch(replay, /Validated partial result|example\.test|sourceOutcomes/);
+      // Run-level events carry no per-source detail: unknown, not invented.
+      assert.match(replay, /"sourceProgress":null/);
+      assert.ok(
+        detail
+          .json()
+          .events.every((event: { sourceProgress: unknown }) => event.sourceProgress === null),
+      );
       const queuedCursor = detail.json().events[0].cursor;
       const terminalCursor = detail.json().events.at(-1).cursor;
       const resumed = await fetch(`${eventUrl}?after=0`, {
@@ -2761,6 +2768,31 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
         const result = await database.getSearch(ownerId, queued.id);
         assert.equal(result?.status, allFailed ? 'failed' : 'partial');
         assert.deepEqual(result?.sourceOutcomes, allFailed ? failedOutcomes : outcomes);
+        // Per-source progress (8.06): each source that ran has a started
+        // event and a finished event carrying its state and accepted count,
+        // in run order; run-level events carry no detail.
+        const progressEvents = await database.pool.query(
+          `SELECT type, detail FROM run_events
+           WHERE owner_id = $1 AND run_id = $2 AND type LIKE 'SearchSource%'
+           ORDER BY sequence`,
+          [ownerId, queued.id],
+        );
+        assert.deepEqual(
+          progressEvents.rows.map(
+            (row: { type: string; detail: { source: string; state: string } }) => [
+              row.type,
+              row.detail.source,
+              row.detail.state,
+            ],
+          ),
+          [
+            ['SearchSourceStarted', 'remoteok', 'started'],
+            ['SearchSourceCompleted', 'remoteok', allFailed ? 'failed' : 'completed'],
+            ['SearchSourceStarted', 'himalayas', 'started'],
+            ['SearchSourceCompleted', 'himalayas', 'failed'],
+          ],
+        );
+        assert.equal(progressEvents.rows[1].detail.accepted, allFailed ? 0 : outcomes[0]!.accepted);
         assert.equal(await database.executionStatus(queuedCommand.id), 'completed');
         assert.equal(
           await executeBullCommand(database, queuedCommand, execute, new AbortController().signal),

@@ -138,7 +138,7 @@ function emittedFields(): Record<string, string[]> {
   };
   const app = read('apps/api/src/app.ts');
   const progress = app.match(
-    /query<\{([^}]*)\}>\(\s*`SELECT sequence::text AS cursor, type, created_at AS "createdAt" FROM run_events/,
+    /query<\{([^}]*)\}>\(\s*`SELECT sequence::text AS cursor, type, created_at AS "createdAt", detail FROM run_events/,
   )?.[1];
   assert.ok(progress, 'the progress event query was not found');
   const reset = app.match(/event: reset\\ndata: (\{[^']*\})/)?.[1];
@@ -150,7 +150,9 @@ function emittedFields(): Record<string, string[]> {
       read('packages/core/src/notification-delivery.ts'),
       'NotificationEvent',
     ),
-    progress: fieldNames(progress),
+    // The stored `detail` column is re-validated and streamed as
+    // `sourceProgress`; the wire field is what section 7 documents.
+    progress: fieldNames(progress).map((field) => (field === 'detail' ? 'sourceProgress' : field)),
     reset: Object.keys(JSON.parse(reset) as object),
     'email delivery message': typeBody(
       read('packages/core/src/email-otp-delivery.ts'),
@@ -216,7 +218,7 @@ test('the payload extractors find the fields they are meant to guard', () => {
     'sequence',
     'type',
   ]);
-  assert.deepEqual(fields.progress!.sort(), ['createdAt', 'cursor', 'type']);
+  assert.deepEqual(fields.progress!.sort(), ['createdAt', 'cursor', 'sourceProgress', 'type']);
   assert.deepEqual(fields.reset, ['reason']);
   assert.ok(fields['notification event']!.includes('payload'));
   assert.deepEqual(fields['email delivery message']!.sort(), [

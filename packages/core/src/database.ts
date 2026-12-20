@@ -18,6 +18,8 @@ import {
   collectionStatus,
   sourceOutcomeSchema,
   sourceOutcomesSchema,
+  sourceProgressDetailSchema,
+  sourceProgressFromOutcome,
   type CollectedJob,
   type SourceOutcome,
   type CollectedJobInput,
@@ -955,8 +957,63 @@ export class Database {
         [command.aggregateId, command.ownerId, JSON.stringify(outcomes)],
       );
       await client.query(
-        `INSERT INTO run_events (id, run_id, owner_id, type) VALUES ($1, $2, $3, 'SearchSourceCompleted')`,
-        [randomUUID(), command.aggregateId, command.ownerId],
+        `INSERT INTO run_events (id, run_id, owner_id, type, detail)
+         VALUES ($1, $2, $3, 'SearchSourceCompleted', $4::jsonb)`,
+        [
+          randomUUID(),
+          command.aggregateId,
+          command.ownerId,
+          JSON.stringify(sourceProgressFromOutcome(parsedOutcome)),
+        ],
+      );
+      await client.query('COMMIT');
+      return true;
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Per-source progress (8.06): records that one source started, under the
+   * same fence and running-run checks as incremental persistence. Returns
+   * false, changing nothing, if the lease or fence was lost or the run is
+   * no longer running. The detail carries only the source id and state.
+   */
+  async recordSourceStarted(
+    command: Command,
+    fence: number,
+    source: SourceOutcome['source'],
+  ): Promise<boolean> {
+    if (command.type !== 'search.collect') throw new Conflict('Unsupported progress type');
+    const detail = sourceProgressDetailSchema.parse({ source, state: 'started' });
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const owned = await client.query(
+        `SELECT id FROM command_executions WHERE id = $1 AND fence = $2 AND status = 'running'
+         AND lease_until > now() AND EXISTS (SELECT 1 FROM outbox_events WHERE id = $1 AND command = $3::jsonb)
+         FOR UPDATE`,
+        [command.id, fence, JSON.stringify(command)],
+      );
+      if (!owned.rowCount) {
+        await rollback(client);
+        return false;
+      }
+      const run = await client.query(
+        `SELECT id FROM search_runs WHERE id = $1 AND owner_id = $2 AND status = 'running' FOR UPDATE`,
+        [command.aggregateId, command.ownerId],
+      );
+      if (!run.rowCount) {
+        await rollback(client);
+        return false;
+      }
+      await client.query(
+        `INSERT INTO run_events (id, run_id, owner_id, type, detail)
+         VALUES ($1, $2, $3, 'SearchSourceStarted', $4::jsonb)`,
+        [randomUUID(), command.aggregateId, command.ownerId, JSON.stringify(detail)],
       );
       await client.query('COMMIT');
       return true;

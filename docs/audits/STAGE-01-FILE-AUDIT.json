@@ -494,10 +494,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 24 change reviewed 2026-12-20: apps/api/src/app.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
-      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
-      "reviewer": "Muse (Batch 24, CI #1204 audit)",
-      "sha256": "26fbab015f65f69e14f5975f6308d3d7c5f67ca6d0632f6416b4018533f77c6b",
+      "observations": "Batch 25 change reviewed 2026-12-20: apps/api/src/app.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "835cfeb7adfca63f0b4f99f35982071b3e94f58a0384836a60f8dd03c12b49e1",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -698,7 +698,7 @@
       "sha256": "8fd211ae7f74eb5ff36e9b0f214f10a2be4bc45edd7e4c095eb3a874c9b43393",
       "history": [
         {
-          "observations": "A synthetic collision on fingerprint across owners is isolated, and the current owner’s dates round-trip through the search route.",
+          "observations": "A synthetic collision on fingerprint across owners is isolated, and the current owner\u2019s dates round-trip through the search route.",
           "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
           "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
           "sha256": "fdb57b1cec677f60c8d3d4af2c7b76a470f90d205b70268f3ced486f9964eb74"
@@ -771,10 +771,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Batch 24 change reviewed 2026-12-20: apps/api/src/openapi.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
-      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
-      "reviewer": "Muse (Batch 24, CI #1204 audit)",
-      "sha256": "35a42801e45a85b19c70433bfce022c964524a2fc4d30d7d9c55cef4ce585cef",
+      "observations": "Batch 25 change reviewed 2026-12-20: apps/api/src/openapi.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "29ba556d6859c18ba25f2628f7a20f1f7525b2bb8358e79bd9991ed754f18075",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -814,7 +814,7 @@
         },
         {
           "observations": [
-            "The search-list OpenAPI response matches the route’s nullable outcome field and shares the detail-route outcome shape."
+            "The search-list OpenAPI response matches the route\u2019s nullable outcome field and shares the detail-route outcome shape."
           ],
           "evidence": [
             "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
@@ -1039,7 +1039,7 @@
         },
         {
           "observations": "Restored the full append-only item 4.10 API deletion review sequence from current dev into the synchronized audit manifest; preserved all four original records and their evidence/hash references.\nDec 7 resume deletion concurrency evidence: Observed the second of two synthetic owner deletion requests waiting on PostgreSQL, asserted metadata remained until storage completion, and verified one exact-version removal and two non-enumerating 204 responses. Another owner remains untouched.",
-          "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merge f11c50714f1840f43263010257e617b0294ce733.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
+          "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merge f11c50714f1840f43263010257e617b0294ce733.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 r\u00e9sum\u00e9 API integration tests. Hosted current-head gates required.",
           "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
           "sha256": "f7cd0dc35b1f11a1756c043ed7537132f7fd90099efbcdd0b3fe371266ced1ac"
         },
@@ -2047,6 +2047,30 @@
       "sha256": "6721ff8f3515a7603d5d70115294f6e9a992d977a6e1d6858ce64c4797b9079e"
     },
     {
+      "path": "apps/web/src/components/interview-drawer.module.css",
+      "category": "frontend",
+      "reviewMethod": "full-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 25 change reviewed 2026-12-20: apps/web/src/components/interview-drawer.module.css (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "9777a75cfeaa3910f27c3a952111fbc8d0c2fe90eb83e3b1a8b6027e63b4ab49"
+    },
+    {
+      "path": "apps/web/src/components/interview-drawer.tsx",
+      "category": "frontend",
+      "reviewMethod": "full-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 25 change reviewed 2026-12-20: apps/web/src/components/interview-drawer.tsx (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "9de33864f3029d444d8fda6d11e99ceba81cdc341a0942d6d1aaa66ad731151c"
+    },
+    {
       "path": "apps/web/src/components/interview-organizer.module.css",
       "category": "frontend",
       "reviewMethod": "content-read",
@@ -2307,15 +2331,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": [
-        "The owner history shows elapsed time only when the latest observation has one, preserving measured zero and rendering the locale-specific unit.",
-        "Batch 3 update reviewed 2026-12-19: apps/web/src/components/job-search-view.tsx",
-        "Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-        "Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18."
-      ],
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 19, CI #1194 audit)",
-      "sha256": "1a75743808b5d3259ae77444e0d6fbc0ac73e3922db288c665b2095036dc897a",
+      "observations": "Batch 25 change reviewed 2026-12-20: apps/web/src/components/job-search-view.tsx (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "5cb3685dee57a53320305c41e56e78bd876b62c465cd2e138c1bd479a17055ec",
       "history": [
         {
           "observations": "The owned search card displays localized observation dates distinct from posting dates, with datetime markup only when data exists.",
@@ -2777,7 +2796,7 @@
         {
           "observations": "Responsive native field choices use border-box on fieldset padding and wrap the legend to prevent 360px overflow without suppressing overflow.",
           "evidence": "Exact hosted run 48267428625 failed the responsive assertion at 360px. Isolated Windows Chromium reproduced content-box overflow. The existing hosted responsive assertion is retained.",
-          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
+          "reviewer": "Dot (CareerScope per-field r\u00e9sum\u00e9 proposal audit)",
           "sha256": "6de25b662144c4c0a7627d071ee704a1c0b3c24fe609e2d37618676ee9c7da0a"
         },
         {
@@ -2809,7 +2828,7 @@
         {
           "observations": "A nonempty role filter clears the active resume when that version will be hidden. Matching and All filters preserve the active version.",
           "evidence": "Local Chromium at 320px and 1280px uses the actual ProfileEditor and ResumePanel with synthetic owner-scoped cache data. Baseline leaves the hidden version's download visible; corrected flow clears it, retains filter focus and preserves dirty profile and correction fields. Hosted browser tests remain separate.",
-          "reviewer": "Dot (CareerScope filtered résumé review self-review)",
+          "reviewer": "Dot (CareerScope filtered r\u00e9sum\u00e9 review self-review)",
           "sha256": "c0686a41f838efe86e9b0641eef292efdf70a621ba20bb350d4729c96d9c1b34"
         },
         {
@@ -2869,7 +2888,7 @@
         {
           "observations": "Per-field source review copies only selected values to the existing editable profile draft. Saved profile and raw parsed data are not changed by opening the draft.",
           "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
-          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
+          "reviewer": "Dot (CareerScope per-field r\u00e9sum\u00e9 proposal audit)",
           "sha256": "7ca8ab85b337915946573104fc7e337fbf863b328ec4b7b2af34f42fd06a497e"
         },
         {
@@ -3085,10 +3104,10 @@
           "remediation": "Expose the Applied transition from saved leads and permit tags when the record is saved or archived before the transition; retain the restriction on tag edits after entering application statuses."
         }
       ],
-      "observations": "Batch 24 change reviewed 2026-12-20: apps/web/src/components/saved-leads.tsx (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
-      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
-      "reviewer": "Muse (Batch 24, CI #1204 audit)",
-      "sha256": "0a23e65e766e53cace4a0c353bdf68ef47c78d26ba05cb06e0bbe10a8bb01b65",
+      "observations": "Batch 25 change reviewed 2026-12-20: apps/web/src/components/saved-leads.tsx (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "08202c4d7f4ab1338e890c5987343fc9680c2416e26711db485f40f848148d17",
       "history": [
         {
           "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
@@ -3172,10 +3191,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 24 change reviewed 2026-12-20: apps/web/src/lib/api-schemas.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
-      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
-      "reviewer": "Muse (Batch 24, CI #1204 audit)",
-      "sha256": "9e543dc3229798fb33dbae18ccc8453e9f2237792370a45cd9c16638b1979855",
+      "observations": "Batch 25 change reviewed 2026-12-20: apps/web/src/lib/api-schemas.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "6acbf331b2aaafcc6ff24b6decfbe551251ddb90e783038d6c0f6a93b0ce6cf6",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3490,10 +3509,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 24 change reviewed 2026-12-20: apps/web/src/lib/locale.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
-      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
-      "reviewer": "Muse (Batch 24, CI #1204 audit)",
-      "sha256": "da934df664f2557acc1698cad5bc4f6667a1ef2616e468d05cd25a014779e6f2",
+      "observations": "Batch 25 change reviewed 2026-12-20: apps/web/src/lib/locale.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "cd92f616bbf5ef463b1b30770aa61acfa183e5287ec0bbd18ff1c72f6bbcbcb8",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3929,6 +3948,30 @@
       ]
     },
     {
+      "path": "apps/web/src/lib/search-progress.test.ts",
+      "category": "frontend",
+      "reviewMethod": "full-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 25 change reviewed 2026-12-20: apps/web/src/lib/search-progress.test.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "03294606a247127ac5df6af8fd5baea2f93907ad5daf14f8db3c038bf019e8d1"
+    },
+    {
+      "path": "apps/web/src/lib/search-progress.ts",
+      "category": "frontend",
+      "reviewMethod": "full-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 25 change reviewed 2026-12-20: apps/web/src/lib/search-progress.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "1148ff7ed40bad8ac90dfbaf4a2abf31e0d7b553a51c868bb01d4f402b4b72a7"
+    },
+    {
       "path": "apps/web/src/lib/search-results.test.ts",
       "category": "frontend",
       "reviewMethod": "content-read",
@@ -4082,7 +4125,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete import-order regression test. It checks the detector’s type-only handling and scans client modules for zod/shared runtime imports that precede configuration.",
+      "observations": "Read the complete import-order regression test. It checks the detector\u2019s type-only handling and scans client modules for zod/shared runtime imports that precede configuration.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "6ce2ff57d576604df8060aea0a4657ad2f8f4a96c0bf681563c42e84eb25c791"
@@ -4154,10 +4197,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: apps/workers/search/src/collect.test.ts Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186.",
-      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "467ec4ebaf07bf77681befcbcf13ef25467ff1282b8da6670dc7b6d936c55952",
+      "observations": "Batch 25 change reviewed 2026-12-20: apps/workers/search/src/collect.test.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "d5a4c1b658473730730082061fcaf7aad3e7174066892901a2acc590a2b2b9c0",
       "history": [
         {
           "observations": "A deterministic source deadline after one accepted and one malformed listing verifies the final partial outcome and retained listing.",
@@ -4201,10 +4244,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Persists normalized scoring input and passes the collection-time resume snapshot to settlement on both result paths. Batch 3 update reviewed 2026-12-19: apps/workers/search/src/collect.ts Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "951c5965de2609f0174cb0111e61d928c224b9082ec405eb94b50a8cbd1c4d74",
+      "observations": "Batch 25 change reviewed 2026-12-20: apps/workers/search/src/collect.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "ab252c2390d9ed5e28b177d75b27c252c51caf98b0a4f98bbd081a0f5b867e60",
       "history": [
         {
           "observations": "A source deadline takes precedence over a malformed-row diagnostic, while accepted rows and redacted skip counts remain.",
@@ -4339,10 +4382,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 24 change reviewed 2026-12-20: docs/ALL-STAGES-PLAN.md (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
-      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
-      "reviewer": "Muse (Batch 24, CI #1204 audit)",
-      "sha256": "3d2e062eb5dcd72c53c8a0f78c6a835d3761227a93116b9f2de5b808dea165e9",
+      "observations": "Batch 25 change reviewed 2026-12-20: docs/ALL-STAGES-PLAN.md (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "3807fdfefa00641dbf232b485a5606e63ce830a94afee0f2ed555c969398a7a9",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4383,14 +4426,14 @@
           "id": "S1-F047",
           "severity": "low",
           "status": "fixed",
-          "summary": "The API contract documented an obsolete 409 fallback message (“Idempotency conflict”) after the handler had been corrected.",
+          "summary": "The API contract documented an obsolete 409 fallback message (\u201cIdempotency conflict\u201d) after the handler had been corrected.",
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Batch 24 change reviewed 2026-12-20: docs/API-SURFACE.md (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
-      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
-      "reviewer": "Muse (Batch 24, CI #1204 audit)",
-      "sha256": "2e31d91b4f386a075f8044c05e1603a94b5e931aca1ff1e9250523e50e70e40a",
+      "observations": "Batch 25 change reviewed 2026-12-20: docs/API-SURFACE.md (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "46b35680e88f042afba4f11a058dc6da94b211de8664c57308124013bb5d6ccd",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4427,7 +4470,7 @@
               "id": "S1-F047",
               "severity": "low",
               "status": "fixed",
-              "summary": "The API contract documented an obsolete 409 fallback message (“Idempotency conflict”) after the handler had been corrected.",
+              "summary": "The API contract documented an obsolete 409 fallback message (\u201cIdempotency conflict\u201d) after the handler had been corrected.",
               "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
             }
           ],
@@ -4786,17 +4829,17 @@
         {
           "reviewer": "Codex (CareerScope Stage 05 item 5.04 evidence update)",
           "sha256": "95ea168cb67e690a6e3a26e2ab3e5e95c12cb6ea96bd59f1ae0c2cec241799d0",
-          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial.",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02\u20135.04; merged verification for #97/#98 is recorded and Lever remains partial.",
           "evidence": "Source permission, live schema/rights evidence, and production activation are not claimed for Lever."
         },
         {
           "reviewer": "Codex (CareerScope Stage 05 item 5.04 LF hash correction)",
           "sha256": "b57f9d20a3415ecda803093274d998aae647a7ccc82ee5fbcadb01d13ba1d0ad",
-          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes.",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02\u20135.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes.",
           "evidence": "The prior CI run rejected CRLF worktree hashes against LF Git content; SHA-256 now matches the committed file bytes."
         },
         {
-          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes. Formatted with repository Prettier settings and refreshed current content hash.",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02\u20135.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes. Formatted with repository Prettier settings and refreshed current content hash.",
           "evidence": "Prettier 3.9.9 formatted this file; SHA-256 is calculated from the final LF bytes.",
           "reviewer": "Codex (CareerScope Stage 05 item 5.04 formatting correction)",
           "sha256": "7e04253e56e0acc656b9ed4d4653fd997413d767bbc1a511fdf7e4fe93c0495d"
@@ -5004,10 +5047,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 24 change reviewed 2026-12-20: docs/PRODUCTION-CHECKLIST.md (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
-      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
-      "reviewer": "Muse (Batch 24, CI #1204 audit)",
-      "sha256": "14ca1e8f312a051081a4242574cd5ff7de86d595296648ce0b217cf56006af39",
+      "observations": "Batch 25 change reviewed 2026-12-20: docs/PRODUCTION-CHECKLIST.md (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "1bbd6baecb2177b41e8430a7fd4ab51c53effe47802d57f51b2669491aa989b7",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -5058,10 +5101,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Batch 24 change reviewed 2026-12-20: docs/PROGRESS.md (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
-      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
-      "reviewer": "Muse (Batch 24, CI #1204 audit)",
-      "sha256": "867ff10628962807aa9ea57a27b42f50fe7e545f41f769c210cde60be8efeae1",
+      "observations": "Batch 25 change reviewed 2026-12-20: docs/PROGRESS.md (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "e97df26ea809bbd0d014c439ef73bd2f6b463c5cffcd37828bd23b64f287c3f9",
       "history": [
         {
           "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
@@ -5072,7 +5115,7 @@
         {
           "observations": "Added a bounded readiness checkpoint; clearly separates owner checklist and v12 gap counts, synthetic and live validation, and included and excluded scope.",
           "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
-          "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
+          "reviewer": "Dot (CareerScope Stage 4\u20136 readiness evidence review)",
           "sha256": "b72d03beb42695c8ddb8d296173272000e7029543f87cc11ec8e0568c993a09d"
         },
         {
@@ -5679,7 +5722,7 @@
         },
         {
           "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Mapped the exact hosted recovery and matching UI flows and recorded the bounded local skill suite.\nDec 7 partial market-sighting verification: Recorded the mixed-source settlement, rollback and replay engineering evidence without moving owner acceptance.\nDec 7 provider URL validation refresh: Documented URL shape and validated fallback coverage separately from reachability or owner acceptance.\nDec 7 resume deletion concurrency evidence: Recorded bounded concurrency and retention behavior; storage-provider and transaction-commit outages remain outside this fixture.",
-          "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
+          "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 r\u00e9sum\u00e9 API integration tests. Hosted current-head gates required.",
           "reviewer": "Dot (CareerScope experience evidence refresh)",
           "sha256": "bf4a885cbe3ac43cc9f1b55a5d0dea1cd53bc59c839b9130c879eaddfe29abfc"
         },
@@ -5984,10 +6027,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Documents command triggers, identifier-only inputs and publisher routing. CI #1187 fix (2026-12-20): first duplicate fingerprint in a batch wins; SearchSourceCompleted documented.",
-      "evidence": "Reviewed exact local #87 successor diff against the development tree; SHA-256 identifies inspected bytes. Not owner or production approval.",
-      "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "c73d4275d52ef840d238777d6de814db2e504542354c9d7cc010082e2ab212d6"
+      "observations": "Batch 25 change reviewed 2026-12-20: docs/architecture/DOMAIN-EVENTS.md (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "93ea0c1d9373b79dcc45b085518a6fdf099cdcb8165cd365bc3230faeb64767d"
     },
     {
       "path": "docs/architecture/OUTBOX.md",
@@ -6542,10 +6585,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 24 change reviewed 2026-12-20: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
-      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
-      "reviewer": "Muse (Batch 24, CI #1204 audit)",
-      "sha256": "557e68e3fb121d5f750d37dfcfbba08d3d95a111b44bc53e2dc76f0050f36c85",
+      "observations": "Batch 25 change reviewed 2026-12-20: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "f2c4b853aab908eb1c5508e62c9eda27397234b4ed6f6d29a3d7c613968b6207",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change.",
@@ -6556,7 +6599,7 @@
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
           "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
-          "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
+          "reviewer": "Dot (CareerScope Stage 4\u20136 readiness evidence review)",
           "sha256": "5857d61d232d9266332bc55c18b2780c8e4c16a8798a8151127ea26b91a8e6e1"
         },
         {
@@ -8111,6 +8154,18 @@
       "history": ["2026-12-20 Batch 22 review refresh"]
     },
     {
+      "path": "migrations/0018_lyrical_saracen.sql",
+      "category": "database-migration",
+      "reviewMethod": "full-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 25 change reviewed 2026-12-20: migrations/0018_lyrical_saracen.sql (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "572b53c298bb3307d96e506ef7953babc470a51b39f18702d3bd4ab6aadec6ae"
+    },
+    {
       "path": "migrations/meta/0000_snapshot.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "classification-only",
@@ -8331,16 +8386,28 @@
       "history": ["2026-12-20 Batch 22 review refresh"]
     },
     {
+      "path": "migrations/meta/0018_snapshot.json",
+      "category": "database-migration",
+      "reviewMethod": "full-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 25 change reviewed 2026-12-20: migrations/meta/0018_snapshot.json (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "3afeb5216c5eff4cb28159e3c15821c80bb82890f4047fa1bc4b67e6d183366c"
+    },
+    {
       "path": "migrations/meta/_journal.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
-      "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
-      "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "bb2bef5d9c95315f2219d5191496f0d0bada86b1f70a1412fbf9dbaa68352c5c",
+      "observations": "Batch 25 change reviewed 2026-12-20: migrations/meta/_journal.json (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "6f8709b0936a74ea7a902e6de0fa71703ada0ee4c0739fb7049a2a87e86ec6fe",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. migrations/meta/_journal.json.",
@@ -8389,10 +8456,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
-      "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
-      "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "9cd56028e0544a412fef01db8620a27e7dc2e0525d3e42b7bd907493d35c487c",
+      "observations": "Batch 25 change reviewed 2026-12-20: package.json (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "91ba5e8da92b861f5ccc45034ad0d6c82c1d7ec0b1ac0fa5a064d86e6eb63c7d",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. package.json.",
@@ -8764,10 +8831,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 24 change reviewed 2026-12-20: packages/core/src/database.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
-      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
-      "reviewer": "Muse (Batch 24, CI #1204 audit)",
-      "sha256": "8a005cb51e664b3a0589386eeb81419587fb80623e736caeecb65aa1ffa29754",
+      "observations": "Batch 25 change reviewed 2026-12-20: packages/core/src/database.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "296b1d51cc656092b03dac844b22c5993cf76f7ccb2ff54cfb4085870a93b26e",
       "history": [
         {
           "observations": "Read in full (624 lines, in ranges 1 to 135 and 136 to 625). Checked: pool limits and timeouts; error listener; createSearch idempotency with a canonical request hash, a snapshot of profile and latest derived resume, and the command enqueued in the same transaction; cancelSearch fences the execution so a stale worker cannot settle; outbox selection with a two-minute republish rule that excludes finished or leased work; claim takes a lease with fence increment only on an expired lease; renew and release are fence-checked; settle checks fence, lease and the stored command in one transaction, derives run status from outcomes and refuses results for a different source set; job sightings are written with the job. Earlier finding S1-F002 fixed. No further finding.",
@@ -9125,10 +9192,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Separates optional normalized storage input from the stripped public read schema. Batch 3 update reviewed 2026-12-19: packages/core/src/jobs.ts Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "60414fc3ac5b12d1e3f9f7a0b20cb6af387fbac2662f33ff81cce69dfc4ce855",
+      "observations": "Batch 25 change reviewed 2026-12-20: packages/core/src/jobs.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "4b36c8b55342d521c347a34f590d3d20e2c099e84a1fec4b7ef9df34d3c33c01",
       "history": [
         {
           "observations": "Read in full (102 lines). Checked: strict collected-job schema; HTTPS-only public links without embedded credentials; match breakdown validated and strict; per-source outcome refinements tie failed to an error code and empty to zero accepted jobs; at most six sources with no repeats; collection status rule. No finding.",
@@ -9921,10 +9988,10 @@
           "remediation": "Add a lower-case check in a migration after verifying existing data. Recorded for the next migration window; no migration is added in Stage 01 to avoid rewriting applied data."
         }
       ],
-      "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
-      "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
-      "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "369c7184b3d8eee6e2bcaef5c99af46a7bbfa8ff46b2de974117ad2310d5f846",
+      "observations": "Batch 25 change reviewed 2026-12-20: packages/core/src/schema.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "bcce01cd108c5f17338931c65a96f782200ddf7c21a1d0cceae5cb94b1385b12",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. packages/core/src/schema.ts.",
@@ -10103,7 +10170,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. RFC 4226 HOTP and RFC 6238 step matching use constant-time comparison per candidate and a ±1 drift window. Base32 encode and decode are bounded for the 20-byte secret. AES-256-GCM uses a fresh 12-byte nonce per encryption, stores the 16-byte tag, and derives its key with HKDF from the master secret under a fixed info string. Decryption throws on tag mismatch, which is the intended failure. No finding.",
+      "observations": "Read in full. RFC 4226 HOTP and RFC 6238 step matching use constant-time comparison per candidate and a \u00b11 drift window. Base32 encode and decode are bounded for the 20-byte secret. AES-256-GCM uses a fresh 12-byte nonce per encryption, stores the 16-byte tag, and derives its key with HKDF from the master secret under a fixed info string. Decryption throws on tag mismatch, which is the intended failure. No finding.",
       "evidence": "Stage 01 file audit session, read on the working tree at the hash above.",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "c0aaecc1d5e0ab319fb64a447da18baabd8a13d6182fe7e5245e224d2a5c4633"
@@ -10419,7 +10486,7 @@
       "sha256": "c30dcceef310c5492d3ff0d27521ef428b21783fc0cfd9803f406d1c00e2e889",
       "history": [
         {
-          "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+          "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
           "evidence": "",
           "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
           "sha256": "20e0bcaacbbd56978a9de684bd4282e6ad10d8befafb0b7c758712fbc32ac15b"
@@ -10475,7 +10542,7 @@
       "sha256": "bc1e8c7983d3e9402aa93f1526278593ad69cb72b66ffec223477de18d5902f7",
       "history": [
         {
-          "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+          "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
           "evidence": "",
           "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
           "sha256": "bc1e8c7983d3e9402aa93f1526278593ad69cb72b66ffec223477de18d5902f7"
@@ -10489,7 +10556,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "3ffb39a17ae1d98e0f66f33f23e7055048e555cb0bb54e8bc91845385a1263fe"
@@ -10501,7 +10568,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "5d11faddf4d9311b614544ba160a1f1fd0526f94008f6bd81d50009673629017"
@@ -10513,7 +10580,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "3bb894810fcc04d0b9ed394b8d901fe87bdff9e11dd29629d11c9aab82968c83"
@@ -10525,7 +10592,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "e56a5615ab0dfe65a8ceb5e91e24bd5157ae6e6bd1766d47c903c53441ab831c"
@@ -12906,9 +12973,9 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "CI #1201 fix 2026-12-20: interview-organizer Notes field located by textbox role/name /^Notes/ because Batch 22 feedback textareas broke the bare textarea strict locator. CI #1192 fix 2026-12-20: search-history run buttons located with anchored name regexes, because the per-run delete button accessible name (\"Delete this search: <query>\") also contains the query and broke strict mode. Batch 19 (2026-12-20): required/preferred skill split + history filter/retention; 9.09/7.10 promoted on CI #1194. Exact-head CI pending for Batch 19.",
-      "reviewer": "Muse (CI #1201 locator fix)",
-      "sha256": "407e5eb12285311890cab63aad1161a46dd02eb757da0911b20f729a81cd50a2",
+      "observations": "Batch 25 change reviewed 2026-12-20: scripts/tests/check-ui.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "07f9ce15e0513355e93114b49838c77a475f5d65ea09b95a16be757a065a640e",
       "history": [
         {
           "observations": "CI #1182 fix 2026-12-19: extracted-text keyboard scroll check places the caret mid-text as well as scrollTop, because WebKit ties PageDown scrolling to the caret and a caret left at the end cannot advance.",
@@ -13175,7 +13242,7 @@
         {
           "observations": "The synthetic browser review selects parsed skills while skipping a distinct parsed email, checks disabled state with no selection, and checks a different resume resets choices.",
           "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
-          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
+          "reviewer": "Dot (CareerScope per-field r\u00e9sum\u00e9 proposal audit)",
           "sha256": "ae018f307f7238d51f289b3b81abe0b8dde694a4edd75e1f7ad126731315f2b4"
         },
         {
@@ -13361,7 +13428,7 @@
           "sha256": "a00e85c2a4386b0ce5130fc3abb57826062e945c5b469ad2aaeed3752455895d"
         }
       ],
-      "evidence": "docs/ALL-STAGES-PLAN.md"
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25."
     },
     {
       "path": "scripts/tests/design-system-doc.test.ts",
@@ -13382,10 +13449,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete file. It cross-checks emitted commands, event fields, and personal-data classifications against documentation and migration schema; it performs no writes or network requests. No finding.",
-      "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "cfbc8700f43fd4df6907af43a41d495c04af0a9d4a0bf35b7d0421245a5196f3"
+      "observations": "Batch 25 change reviewed 2026-12-20: scripts/tests/domain-events-doc.test.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "39c4946b430b7b04fe2db9b25e9947d633aef4f60ee969649912ba23a8cde235"
     },
     {
       "path": "scripts/tests/fixtures/resume-preview-fiction.pdf.base64",
@@ -13594,10 +13661,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 24 change reviewed 2026-12-20: tests/integration/database.integration.test.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
-      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
-      "reviewer": "Muse (Batch 24, CI #1204 audit)",
-      "sha256": "a10c8f7e5c75dc91a27121b2027a7af89e8bd003077b12d9ed412a2793688d0a",
+      "observations": "Batch 25 change reviewed 2026-12-20: tests/integration/database.integration.test.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+      "reviewer": "Muse (Batch 25, CI #1205 audit)",
+      "sha256": "aab2f3429b29aee5fdda352c0787e6bf214e6e402fa5d9a210408b6924a0d599",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",

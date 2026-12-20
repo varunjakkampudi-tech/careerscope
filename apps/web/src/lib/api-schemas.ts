@@ -500,8 +500,35 @@ const searchDetailSchema = z.object({
         .nullish(),
     }),
   ),
-  events: z.array(z.object({ cursor: z.string(), type: z.string(), createdAt: z.string() })),
+  events: z.array(
+    z.object({
+      cursor: z.string(),
+      type: z.string(),
+      createdAt: z.string(),
+      // Per-source progress (8.06); null/absent on run-level and legacy
+      // events, which read as unknown.
+      sourceProgress: z
+        .object({
+          source: searchSourceSchema,
+          state: z.enum(['started', 'completed', 'empty', 'failed']),
+          accepted: z.number().int().min(0).max(100).optional(),
+          limited: z.boolean().optional(),
+          errorCode: z
+            .enum([
+              'source_failed',
+              'source_timeout',
+              'invalid_response',
+              'source_permission_pending',
+            ])
+            .nullable()
+            .optional(),
+        })
+        .nullable()
+        .optional(),
+    }),
+  ),
 });
+export type SearchSourceProgress = NonNullable<SearchDetail['events'][number]['sourceProgress']>;
 /** Body of GET /api/searches/:id. */
 export type SearchDetail = z.infer<typeof searchDetailSchema>;
 export const parseSearchDetail = parser(searchDetailSchema);

@@ -418,6 +418,29 @@ const sourceOutcomes = nullable(
     ),
   ),
 );
+// Per-source progress detail on a run event (8.06); null for run-level and
+// legacy events, which read as unknown.
+const sourceProgress = nullable(
+  object(
+    {
+      source: text({ enum: sources }),
+      state: text({ enum: ['started', 'completed', 'empty', 'failed'] }),
+      accepted: integer({ minimum: 0, maximum: 100 }),
+      limited: bool,
+      errorCode: nullable(
+        text({
+          enum: [
+            'source_failed',
+            'source_timeout',
+            'invalid_response',
+            'source_permission_pending',
+          ],
+        }),
+      ),
+    },
+    ['source', 'state'],
+  ),
+);
 const job = object(
   {
     fingerprint: text({ minLength: 1, maxLength: 256 }),
@@ -1794,7 +1817,7 @@ function contracts(options: {
             ),
           }),
         ),
-        events: array(object({ cursor, type: text(), createdAt: timestamp })),
+        events: array(object({ cursor, type: text(), createdAt: timestamp, sourceProgress })),
       }),
       { failures: [400, 404, 429] },
     ),
@@ -1840,7 +1863,7 @@ function contracts(options: {
         headers: object({ 'last-event-id': cursor }, []),
         failures: [400, 404, 429],
         description:
-          'Up to 25 seconds per connection. Events: progress, reset, settled, session-expired, unavailable; heartbeat comments and retry: 2000. At most two streams per owner and 32 globally. Try It Out buffers until the connection closes; it is not a live EventSource viewer.',
+          'Up to 25 seconds per connection. Events: progress, reset, settled, session-expired, unavailable; heartbeat comments and retry: 2000. A progress payload is {cursor, type, createdAt, sourceProgress}; sourceProgress carries per-source detail ({source, state: started|completed|empty|failed, accepted, limited, errorCode}) on SearchSourceStarted/SearchSourceCompleted and is null otherwise (unknown). Replay with Last-Event-ID or ?after=. At most two streams per owner and 32 globally. Try It Out buffers until the connection closes; it is not a live EventSource viewer.',
       },
     ),
     'GET /api/market/postings': operation(

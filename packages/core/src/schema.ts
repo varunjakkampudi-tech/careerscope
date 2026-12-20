@@ -22,7 +22,7 @@ import {
   primaryKey,
 } from 'drizzle-orm/pg-core';
 import type { Command, CreateSearch } from './commands.js';
-import type { CollectedJob, SourceOutcome } from './jobs.js';
+import type { CollectedJob, SourceOutcome, SourceProgressDetail } from './jobs.js';
 import type { WritableProfile, MatchingProfile } from './profile.js';
 import type { z } from 'zod';
 import type { parsedResumeSchema } from './resume-parser.js';
@@ -340,6 +340,10 @@ export const events = pgTable(
     runId: uuid('run_id').notNull(),
     ownerId: uuid('owner_id').notNull(),
     type: text('type').notNull(),
+    // Per-source progress detail (8.06) for SearchSourceStarted /
+    // SearchSourceCompleted; null for run-level and legacy events, which
+    // read as unknown rather than being backfilled with a guess.
+    detail: jsonb('detail').$type<SourceProgressDetail>(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     sequence: bigserial('sequence', { mode: 'bigint' }).notNull(),
   },
@@ -355,6 +359,11 @@ export const events = pgTable(
       foreignColumns: [searches.ownerId, searches.id],
     }),
     index('event_owner_run_sequence').on(table.ownerId, table.runId, table.sequence),
+    check(
+      'event_detail_bounded',
+      sql`${table.detail} IS NULL OR (jsonb_typeof(${table.detail}) = 'object'
+        AND octet_length(${table.detail}::text) <= 512)`,
+    ),
   ],
 );
 

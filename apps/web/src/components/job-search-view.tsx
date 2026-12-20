@@ -41,6 +41,8 @@ import {
   type SearchDetail,
 } from '@/lib/api-schemas';
 import { summarizeRecentSourceHealth } from '@/lib/source-health';
+import { parseProgressEventData, sourceProgressRows } from '@/lib/search-progress';
+import type { SearchSourceProgress } from '@/lib/api-schemas';
 import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
 import { paginateSearchResults } from '@/lib/search-pagination';
 import {
@@ -201,6 +203,12 @@ function JobSearchWorkspace() {
   const [historyMessage, setHistoryMessage] = useState<string | null>(null);
   const [historyFilter, setHistoryFilter] = useState('');
   const [historyStatus, setHistoryStatus] = useState('all');
+  // Per-source progress (8.06) received live over SSE, keyed by run so a
+  // selection change never shows another run's sources.
+  const [liveSourceProgress, setLiveSourceProgress] = useState<{
+    runId: string;
+    events: { sourceProgress: SearchSourceProgress }[];
+  } | null>(null);
 
   const sourceCatalog = useQuery({
     queryKey: ownerKey(owner, 'job-sources'),
@@ -380,7 +388,18 @@ function JobSearchWorkspace() {
     const refresh = () => {
       void refreshSearchCache(cache, owner, selectedId);
     };
-    source.addEventListener('progress', refresh);
+    source.addEventListener('progress', (event) => {
+      const progress = parseProgressEventData((event as MessageEvent<string>).data);
+      if (progress)
+        setLiveSourceProgress((current) => ({
+          runId: selectedId,
+          events: [
+            ...(current?.runId === selectedId ? current.events : []),
+            { sourceProgress: progress },
+          ].slice(-50),
+        }));
+      refresh();
+    });
     source.addEventListener('reset', () => {
       void resyncSearchRun(cache, owner, selectedId);
     });
@@ -930,10 +949,45 @@ function JobSearchWorkspace() {
                 <p role="status">Download started.</p>
               )}
               {['queued', 'running'].includes(detail.data.status) && (
-                <p className="progress" role="status">
-                  <LoaderCircle className="spin" size={16} />
-                  Search in progress
-                </p>
+                <>
+                  <p className="progress" role="status">
+                    <LoaderCircle className="spin" size={16} />
+                    Search in progress
+                  </p>
+                  <div lang={locale}>
+                    <h3>{t('searchSourceProgressHeading')}</h3>
+                    <ul className="source-outcomes" aria-label={t('searchSourceProgressHeading')}>
+                      {sourceProgressRows(
+                        detail.data.request.sources,
+                        [
+                          ...detail.data.events,
+                          ...(liveSourceProgress?.runId === detail.data.runId
+                            ? liveSourceProgress.events
+                            : []),
+                        ],
+                        detail.data.sourceOutcomes,
+                      ).map((row) => (
+                        <li key={row.source}>
+                          <strong>{sourceNames[row.source]}</strong>:{' '}
+                          {t(
+                            row.state === 'waiting'
+                              ? 'searchSourceWaiting'
+                              : row.state === 'started'
+                                ? 'searchSourceStarted'
+                                : row.state === 'completed'
+                                  ? 'searchSourceCompleted'
+                                  : row.state === 'empty'
+                                    ? 'searchSourceEmpty'
+                                    : 'searchSourceFailed',
+                          )}
+                          {row.accepted !== null
+                            ? ` · ${localizedValue(locale, 'searchSourceAccepted', row.accepted)}`
+                            : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </>
               )}
               {detail.data.status === 'failed' && (
                 <ErrorState

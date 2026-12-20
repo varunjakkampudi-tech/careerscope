@@ -511,6 +511,13 @@ record.
   `(ownerId, runId, sequence)`.
 - The client sends `Last-Event-ID` on reconnect and the server resumes after
   that sequence.
+- A `progress` payload is `{cursor, type, createdAt, sourceProgress}`.
+  `sourceProgress` carries per-source detail (8.06) —
+  `{source, state: started|completed|empty|failed, accepted, limited,
+errorCode}` — on `SearchSourceStarted`/`SearchSourceCompleted` events and
+  is `null` on run-level and legacy events (unknown, never inferred). The
+  run detail timeline (`GET /api/searches/:id`) carries the same
+  `sourceProgress` per event. Stored detail is re-validated on read.
 - Open streams are tracked in a `Map` and aborted on `preClose`, so a shutdown
   does not leak connections.
 
