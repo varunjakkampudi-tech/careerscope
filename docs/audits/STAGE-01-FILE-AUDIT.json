@@ -12735,10 +12735,15 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "CI #1182 fix 2026-12-19: extracted-text keyboard scroll check places the caret mid-text as well as scrollTop, because WebKit ties PageDown scrolling to the caret and a caret left at the end cannot advance.",
-      "reviewer": "Muse (CI #1182 WebKit PageDown fix, 2026-12-19)",
-      "sha256": "973ee2776b308f7e983005a9665cdb7d63c8edfba8fcdb9192257698c6510c91",
+      "observations": "CI #1192 fix 2026-12-20: search-history run buttons located with anchored name regexes, because the per-run delete button accessible name (\"Delete this search: <query>\") also contains the query and broke strict mode.",
+      "reviewer": "Muse (CI #1192 search-history locator fix, 2026-12-20)",
+      "sha256": "e760fb43915b6a8567ff0eaf9293661954216efba4557686ee9738ea89dab925",
       "history": [
+        {
+          "observations": "CI #1182 fix 2026-12-19: extracted-text keyboard scroll check places the caret mid-text as well as scrollTop, because WebKit ties PageDown scrolling to the caret and a caret left at the end cannot advance.",
+          "reviewer": "Muse (CI #1182 WebKit PageDown fix, 2026-12-19)",
+          "sha256": "973ee2776b308f7e983005a9665cdb7d63c8edfba8fcdb9192257698c6510c91"
+        },
         {
           "observations": "CI #1172 fix 2026-12-19: sidebar Tab walk names any non-link tab stop by tag/class instead of recording concatenated textContent, so a scroll-container focus regression fails readably.",
           "reviewer": "Muse (CI #1172 sidebar focus fix, 2026-12-19)",

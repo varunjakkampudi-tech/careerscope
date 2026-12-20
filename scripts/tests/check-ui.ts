@@ -4788,8 +4788,10 @@ try {
         name: 'Search history',
         exact: true,
       });
+      // Anchored: the per-run delete button's accessible name also contains
+      // the query ("Delete this search: Pagination state isolation").
       const isolatedRunButton = historyNavigation.getByRole('button', {
-        name: /Pagination state isolation/,
+        name: /^Pagination state isolation/,
       });
       await isolatedRunButton.waitFor();
       const originalPaginationUrl = page.url();
@@ -4818,7 +4820,7 @@ try {
       await isolatedRunButton.press('Enter');
       await page.getByText(`${paginationTitlePrefix} Isolated run 1`, { exact: true }).waitFor();
       await historyNavigation
-        .getByRole('button', { name: /Original pagination run/ })
+        .getByRole('button', { name: /^Original pagination run/ })
         .press('Enter');
       await page.getByText('Page 1 of 3', { exact: true }).waitFor();
       assert.equal(await page.locator('details.job').count(), 20);
