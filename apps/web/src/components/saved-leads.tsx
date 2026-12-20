@@ -14,11 +14,13 @@ import {
   MailCheck,
   RefreshCw,
   Save,
+  Search,
   Sparkles,
   Undo2,
 } from 'lucide-react';
 import { apiParsed, offersDiscardAndReload } from '../lib/api';
 import {
+  parseBulkArchiveLeads,
   parseLead,
   parseLeadByJob,
   parseLeadHistoryPage,
@@ -1140,6 +1142,7 @@ export default function SavedLeads({
   scope?: 'saved' | 'applications';
 }) {
   const statuses: readonly Lead['status'][] = SCOPE_STATUSES[scope];
+  const locale = useInterfaceLocale();
   const cache = useQueryClient();
   // CS-61: owner-scoped query keys. Present exactly when authenticated.
   const owner = useOwner();
@@ -1147,6 +1150,14 @@ export default function SavedLeads({
     statuses[0] ?? (scope === 'saved' ? 'saved' : 'applied'),
   );
   const [selected, setSelected] = useState(initialId);
+  // 9.02 notes/title/company/tag search, debounced so typing does not spend
+  // the leads read budget per keystroke.
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
   const [pendingDeepLink, setPendingDeepLink] = useState(initialId);
   const [dirty, setDirty] = useState(false);
   // `?lead=` can change while this screen stays mounted (a notification or
@@ -1211,7 +1222,7 @@ export default function SavedLeads({
     if (statuses.includes(detail.data.status)) setStatus(detail.data.status);
   }
   const leads = useInfiniteQuery({
-    queryKey: ownerKey(owner, 'leads', status),
+    queryKey: ownerKey(owner, 'leads', status, debouncedSearch),
     // CS-61: MANDATORY. Without this the query can run before the session
     // resolves, building `[name, undefined, ...]` - which merges every owner
     // back into one bucket and looks owner-scoped in the source.
@@ -1219,7 +1230,7 @@ export default function SavedLeads({
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
       apiParsed(
-        `/leads?status=${status}${pageParam ? `&before=${pageParam}` : ''}`,
+        `/leads?status=${status}${debouncedSearch ? `&q=${encodeURIComponent(debouncedSearch)}` : ''}${pageParam ? `&before=${pageParam}` : ''}`,
         parseLeadPage,
         { signal },
       ),
@@ -1234,10 +1245,32 @@ export default function SavedLeads({
     (value) =>
       value !== status &&
       (cache
-        .getQueryData<{ pages: { items: Lead[] }[] }>(ownerKey(owner, 'leads', value))
+        .getQueryData<{ pages: { items: Lead[] }[] }>(
+          ownerKey(owner, 'leads', value, debouncedSearch),
+        )
         ?.pages.some((page) => page.items.length > 0) ??
         false),
   );
+  // 9.02 bulk archive covers the saved leads currently listed (first 50,
+  // the API bound); it never reaches into unloaded pages.
+  const listedSaved =
+    scope === 'saved' && status === 'saved'
+      ? (leads.data?.pages.flatMap((page) => page.items) ?? [])
+          .filter((lead) => lead.status === 'saved')
+          .slice(0, 50)
+      : [];
+  const bulkArchive = useMutation({
+    mutationFn: (ids: string[]) =>
+      apiParsed('/leads/bulk-archive', parseBulkArchiveLeads, {
+        method: 'POST',
+        headers: { 'x-csrf-token': csrf },
+        body: JSON.stringify({ ids }),
+      }),
+    onSuccess: (result) => {
+      if (selected && result.archived.includes(selected)) selectManually(null);
+      void cache.invalidateQueries({ queryKey: ['leads'] });
+    },
+  });
   return (
     <section className="results saved-workspace">
       <div className={styles.workspaceActions}>
@@ -1275,6 +1308,55 @@ export default function SavedLeads({
           </button>
         ))}
       </div>
+      <div className={styles.leadTools} lang={locale}>
+        <label className={styles.leadSearch}>
+          <Search size={16} aria-hidden="true" />
+          <span className="sr-only">{localizedText(locale, 'leadSearchLabel')}</span>
+          <input
+            type="search"
+            name="lead-search"
+            maxLength={120}
+            value={search}
+            placeholder={localizedText(locale, 'leadSearchPlaceholder')}
+            aria-label={localizedText(locale, 'leadSearchLabel')}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        {listedSaved.length > 0 && (
+          <button
+            type="button"
+            className={styles.btnSecondary}
+            disabled={bulkArchive.isPending || dirty}
+            onClick={() => {
+              if (
+                window.confirm(
+                  localizedValue(locale, 'bulkArchiveConfirm', String(listedSaved.length)),
+                )
+              )
+                bulkArchive.mutate(listedSaved.map((lead) => lead.id));
+            }}
+          >
+            <Archive size={16} aria-hidden="true" />
+            {bulkArchive.isPending
+              ? localizedText(locale, 'bulkArchiving')
+              : localizedText(locale, 'bulkArchiveListed')}
+          </button>
+        )}
+        {bulkArchive.data && (
+          <p role="status">
+            {localizedValue(locale, 'bulkArchiveDone', String(bulkArchive.data.archived.length))}
+            {bulkArchive.data.skipped.length > 0 &&
+              ` ${localizedValue(locale, 'bulkArchiveSkipped', String(bulkArchive.data.skipped.length))}`}
+          </p>
+        )}
+        {bulkArchive.error && (
+          <ErrorState
+            variant="inline"
+            what={localizedText(locale, 'bulkArchiveError')}
+            detail={bulkArchive.error.message}
+          />
+        )}
+      </div>
       <div className={styles.layout}>
         <div>
           {leads.isPending && <LoadingState variant="inline" message="Loading leads..." />}
@@ -1306,25 +1388,31 @@ export default function SavedLeads({
               variant="inline"
               // Same condition as the copy: a populated sibling status means
               // data exists and only THIS filtered view is empty.
-              reason={populatedSibling ? 'filtered' : 'nothing-yet'}
+              reason={populatedSibling || debouncedSearch ? 'filtered' : 'nothing-yet'}
               message={
-                scope === 'saved'
-                  ? populatedSibling
-                    ? `No jobs with status “${statusLabel(status)}”. That is this status filter only — “${statusLabel(populatedSibling)}” has jobs; choose it above to see them.`
-                    : `No jobs with status “${statusLabel(status)}” yet.`
-                  : populatedSibling
-                    ? `No leads with status “${statusLabel(status)}”. That is this status filter only — “${statusLabel(populatedSibling)}” has leads; choose it above to see them.`
-                    : `No leads with status “${statusLabel(status)}” yet. Open a saved job and record its application to start tracking it here.`
+                debouncedSearch
+                  ? localizedText(locale, 'leadSearchEmpty')
+                  : scope === 'saved'
+                    ? populatedSibling
+                      ? `No jobs with status “${statusLabel(status)}”. That is this status filter only — “${statusLabel(populatedSibling)}” has jobs; choose it above to see them.`
+                      : `No jobs with status “${statusLabel(status)}” yet.`
+                    : populatedSibling
+                      ? `No leads with status “${statusLabel(status)}”. That is this status filter only — “${statusLabel(populatedSibling)}” has leads; choose it above to see them.`
+                      : `No leads with status “${statusLabel(status)}” yet. Open a saved job and record its application to start tracking it here.`
               }
             />
           )}
-          {scope === 'saved' && leads.data?.pages[0]?.items.length === 0 && !populatedSibling && (
-            <Link className={styles.btnSecondary} href="/jobs" prefetch={false}>
-              Find jobs
-            </Link>
-          )}
+          {scope === 'saved' &&
+            !debouncedSearch &&
+            leads.data?.pages[0]?.items.length === 0 &&
+            !populatedSibling && (
+              <Link className={styles.btnSecondary} href="/jobs" prefetch={false}>
+                Find jobs
+              </Link>
+            )}
           {scope === 'applications' &&
             status === 'applied' &&
+            !debouncedSearch &&
             leads.data?.pages[0]?.items.length === 0 &&
             !populatedSibling && (
               <Link className={styles.btnSecondary} href="/saved" prefetch={false}>

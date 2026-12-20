@@ -96,11 +96,27 @@ export const updateLeadSchema = z
     tags: leadTagsSchema.optional(),
   })
   .strict();
-const listSchema = z
+/**
+ * Lead list query (9.02): one status page, optionally narrowed by `q` - a
+ * bounded, trimmed substring matched case-insensitively against the owner's
+ * notes, the posting title/company and tags. An empty `q` is no filter.
+ */
+export const leadListSchema = z
   .object({
     status: leadStatusSchema.default('saved'),
     before: z.string().uuid().optional(),
     limit: z.coerce.number().int().min(1).max(50).default(25),
+    q: z.string().trim().max(120).optional(),
+  })
+  .strict();
+/** Bulk archive body (9.02): 1-50 unique lead ids; only saved leads archive. */
+export const bulkArchiveLeadsSchema = z
+  .object({
+    ids: z
+      .array(z.string().uuid())
+      .min(1)
+      .max(50)
+      .refine((ids) => new Set(ids).size === ids.length, 'Lead ids must be unique'),
   })
   .strict();
 /** Statuses that count as applications for the export. */
@@ -252,15 +268,25 @@ export class LeadRepository {
     return result.rows[0] ? hydrate(result.rows[0]) : null;
   }
 
-  /** One page of leads in a status, newest first, with a keyset cursor (`before`) rather than an offset. */
+  /**
+   * One page of leads in a status, newest first, with a keyset cursor
+   * (`before`) rather than an offset. `q` (9.02) narrows the same
+   * owner/status scope by a case-insensitive substring over notes, title,
+   * company and tags; LIKE wildcards in `q` are escaped, never patterns.
+   */
   async list(ownerId: string, input: unknown) {
-    const { status, before, limit } = listSchema.parse(input);
+    const { status, before, limit, q } = leadListSchema.parse(input);
+    const pattern = q ? `%${q.replace(/[\\%_]/g, (char) => `\\${char}`)}%` : null;
     const result = await this.database.pool.query<LeadRecord>(
       `SELECT ${columns} FROM saved_leads WHERE owner_id = $1 AND status = $2
        AND ($3::uuid IS NULL OR (created_at, id) <
          (SELECT created_at, id FROM saved_leads WHERE owner_id = $1 AND id = $3))
+       AND ($5::text IS NULL OR notes ILIKE $5 ESCAPE '\\'
+         OR data->>'title' ILIKE $5 ESCAPE '\\'
+         OR data->>'company' ILIKE $5 ESCAPE '\\'
+         OR EXISTS (SELECT 1 FROM unnest(tags) AS tag WHERE tag ILIKE $5 ESCAPE '\\'))
        ORDER BY created_at DESC, id DESC LIMIT $4`,
-      [ownerId, status, before ?? null, limit + 1],
+      [ownerId, status, before ?? null, limit + 1, pattern],
     );
     const items = result.rows.slice(0, limit).map(hydrate);
     return { items, nextCursor: result.rows.length > limit ? items.at(-1)!.id : null };
@@ -494,6 +520,64 @@ export class LeadRepository {
       );
       await client.query('COMMIT');
       return hydrate(updated.rows[0]!);
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Bulk archive (9.02): archives the caller's `saved` leads among `ids`
+   * (1-50 unique) in one transaction. Only saved leads move - a lead in an
+   * application status, already archived, or not the caller's is skipped
+   * and reported, never confirmed or disturbed. Each archived lead gets
+   * revision+1, a moved status_changed_at and one history row, exactly as
+   * the single-lead update path records an archive. Both lists keep the
+   * caller's id order.
+   */
+  async bulkArchive(
+    ownerId: string,
+    input: unknown,
+  ): Promise<{ archived: string[]; skipped: string[] }> {
+    const { ids } = bulkArchiveLeadsSchema.parse(input);
+    const client = await this.database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const updated = await client.query<{
+        id: string;
+        revision: number;
+        tags: string[];
+        applicationEvidence: ApplicationEvidence | null;
+      }>(
+        `UPDATE saved_leads SET status = 'archived', revision = revision + 1,
+           updated_at = now(), status_changed_at = now()
+         WHERE owner_id = $1 AND id = ANY($2::uuid[]) AND status = 'saved'
+         RETURNING id, revision, tags, application_evidence AS "applicationEvidence"`,
+        [ownerId, ids],
+      );
+      for (const lead of updated.rows) {
+        await client.query(
+          `INSERT INTO lead_history (id, owner_id, lead_id, revision, status, notes_changed,
+           previous_status, application_evidence_changed, application_evidence, tags_changed, tags)
+           VALUES ($1, $2, $3, $4, 'archived', 0, 'saved', false, $5::jsonb, false, $6::text[])`,
+          [
+            randomUUID(),
+            ownerId,
+            lead.id,
+            lead.revision,
+            lead.applicationEvidence === null ? null : JSON.stringify(lead.applicationEvidence),
+            lead.tags,
+          ],
+        );
+      }
+      await client.query('COMMIT');
+      const archivedIds = new Set(updated.rows.map((lead) => lead.id));
+      return {
+        archived: ids.filter((id) => archivedIds.has(id)),
+        skipped: ids.filter((id) => !archivedIds.has(id)),
+      };
     } catch (error) {
       await rollback(client);
       throw error;

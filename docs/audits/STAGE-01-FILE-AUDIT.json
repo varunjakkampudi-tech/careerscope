@@ -494,10 +494,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
-      "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
-      "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "725c721bf54791167b83fccf9f83b2562e290d7b2103489b3268c98435ac67da",
+      "observations": "Batch 24 change reviewed 2026-12-20: apps/api/src/app.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "26fbab015f65f69e14f5975f6308d3d7c5f67ca6d0632f6416b4018533f77c6b",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -771,10 +771,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
-      "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
-      "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "df44eb36ebc443a88438ea2cb55537250bfc73bc8f73197379213929a517c1f6",
+      "observations": "Batch 24 change reviewed 2026-12-20: apps/api/src/openapi.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "35a42801e45a85b19c70433bfce022c964524a2fc4d30d7d9c55cef4ce585cef",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3044,10 +3044,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Button transition limited to border-color: animating background-color made the secondary button (surface/ink swap on theme toggle) pass through ~1:1 contrast mid-flight, the same root cause axe flagged on settings plain buttons (CI #1120); settled dark secondary button is 14.12:1.",
-      "evidence": "Diff reviewed 2026-12-18; contrast ratios computed (mid-transition worst ~1.11:1, settled 14.12:1); local gates recorded in commit.",
-      "reviewer": "Muse (CareerScope CI #1120 contrast fix)",
-      "sha256": "5b58f2d3d919d6b88c6debaf9e0748b7c8d6df9304b770629748193efa21b172",
+      "observations": "Batch 24 change reviewed 2026-12-20: apps/web/src/components/saved-leads.module.css (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "94705629d8f2c8d55a1757f9d10445efceeba6fe7d789ff4c9b673dd8a689f5b",
       "history": [
         {
           "observations": "Read the complete saved/application detail stylesheet. Grid layouts collapse through tablet/mobile breakpoints, controls use visible focus and 44px targets, reduced-motion disables transitions, and long user/provider text wraps. Light/dark status tokens are reused; no external assets or imports.",
@@ -3085,10 +3085,10 @@
           "remediation": "Expose the Applied transition from saved leads and permit tags when the record is saved or archived before the transition; retain the restriction on tag edits after entering application statuses."
         }
       ],
-      "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 18, CI #1189 audit)",
-      "sha256": "5bfb7266195953bae0d50c33b10edd63e3124e743f519f12f3ffcf21e06100ca",
+      "observations": "Batch 24 change reviewed 2026-12-20: apps/web/src/components/saved-leads.tsx (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "0a23e65e766e53cace4a0c353bdf68ef47c78d26ba05cb06e0bbe10a8bb01b65",
       "history": [
         {
           "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
@@ -3172,10 +3172,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
-      "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
-      "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "1d283b735ff25fe51bd8b3300fd8331bd24d7a2642f7dc64a7ba63872064f766",
+      "observations": "Batch 24 change reviewed 2026-12-20: apps/web/src/lib/api-schemas.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "9e543dc3229798fb33dbae18ccc8453e9f2237792370a45cd9c16638b1979855",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3490,10 +3490,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
-      "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
-      "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "e266a8b6cf15fd8f298da0c1defbc979b2a82dd00b9edb36141a08a76f47aa86",
+      "observations": "Batch 24 change reviewed 2026-12-20: apps/web/src/lib/locale.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "da934df664f2557acc1698cad5bc4f6667a1ef2616e468d05cd25a014779e6f2",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4339,10 +4339,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
-      "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
-      "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "0b77022b7bbe802bb980a1c2cae541aa016d4995808d835af0016fe171b3e0dd",
+      "observations": "Batch 24 change reviewed 2026-12-20: docs/ALL-STAGES-PLAN.md (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "3d2e062eb5dcd72c53c8a0f78c6a835d3761227a93116b9f2de5b808dea165e9",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4387,10 +4387,10 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
-      "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
-      "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "eb3c0579b87dfe6f74c86626c953afc20ee1deeb09d24df49cfd5d0509011443",
+      "observations": "Batch 24 change reviewed 2026-12-20: docs/API-SURFACE.md (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "2e31d91b4f386a075f8044c05e1603a94b5e931aca1ff1e9250523e50e70e40a",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -5004,10 +5004,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
-      "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
-      "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "b0b5cffaea9aa68b634d865f4589ba5c50d53ec8ff833ddc21ab26bddb9debbb",
+      "observations": "Batch 24 change reviewed 2026-12-20: docs/PRODUCTION-CHECKLIST.md (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "14ca1e8f312a051081a4242574cd5ff7de86d595296648ce0b217cf56006af39",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -5058,10 +5058,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
-      "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
-      "reviewer": "Muse (Batch 7, 2026-12-19)",
-      "sha256": "696cd84fcedc76a1100377a8672712d0df3da8750911fc4a09dca4ccf4275dbe",
+      "observations": "Batch 24 change reviewed 2026-12-20: docs/PROGRESS.md (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "867ff10628962807aa9ea57a27b42f50fe7e545f41f769c210cde60be8efeae1",
       "history": [
         {
           "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
@@ -6542,10 +6542,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 22 (2026-12-20): structured interview feedback on rounds (11.12, candidate-recorded only, optional fields with pending defaults/preserve-on-omit, migration 0017, DSAR export now includes interview rounds); 11.06/16.13/11.05/17.09 promoted on CI #1199 green (64dab66, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 22.",
-      "evidence": "Focused interviews/offers/locale/privacy/job-questions/admin-providers/notification-delivery/resume-builder tests (50 pass), build:core, typecheck, lint (0 errors), format:check, traceability/localization/privacy checks, db:generate clean, migrations:check; exact-head CI pending for Batch 22.",
-      "reviewer": "Muse (Batch 22, CI #1199 audit)",
-      "sha256": "12cf8bf26553971d8c93abf76cd63524bdf9d38812e293f009cfaa97bb29b183",
+      "observations": "Batch 24 change reviewed 2026-12-20: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "557e68e3fb121d5f750d37dfcfbba08d3d95a111b44bc53e2dc76f0050f36c85",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change.",
@@ -8764,10 +8764,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviews owner-scoped snapshot, command fence and stale-resume guard, compensating command and lead refresh; transaction lock scaling remains unverified. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. CI #1187 fix (2026-12-20): first duplicate fingerprint in a batch wins; SearchSourceCompleted documented. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
-      "evidence": "Exact bytes refreshed after set-based settlement semantic review and disposable PostgreSQL concurrency, rollback, latest-run, and absent-job tests.",
-      "reviewer": "Muse (Batch 18, CI #1189 audit)",
-      "sha256": "005f51b9c81039b28483ea8cf870f8f28735cf2933119b1309f8a95e1623d96a",
+      "observations": "Batch 24 change reviewed 2026-12-20: packages/core/src/database.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "8a005cb51e664b3a0589386eeb81419587fb80623e736caeecb65aa1ffa29754",
       "history": [
         {
           "observations": "Read in full (624 lines, in ranges 1 to 135 and 136 to 625). Checked: pool limits and timeouts; error listener; createSearch idempotency with a canonical request hash, a snapshot of profile and latest derived resume, and the command enqueued in the same transaction; cancelSearch fences the execution so a stale worker cannot settle; outbox selection with a two-minute republish rule that excludes finished or leased work; claim takes a lease with fence increment only on an expired lease; renew and release are fence-checked; settle checks fence, lease and the stored command in one transaction, derives run status from outcomes and refuses results for a different source set; job sightings are written with the job. Earlier finding S1-F002 fixed. No further finding.",
@@ -9145,10 +9145,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Verifies legacy match normalization, bounded/trimmed/case-unique tags, rejected control characters, and that client updates cannot set owner identity or bypass optimistic revision. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 18, CI #1189 audit)",
-      "sha256": "68d796633c71d1f4e208b884e91ee721fd96700bfa9e7cb8f23d78ea92dc2d9a"
+      "observations": "Batch 24 change reviewed 2026-12-20: packages/core/src/leads.test.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "73134cf8167c5f8bad37e6b2ca5c0c37495648ce9dff1a9d50941a924075e585"
     },
     {
       "path": "packages/core/src/leads.ts",
@@ -9157,10 +9157,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Scopes recompute serialization and latest-result selection to the owner; hydrated lead data excludes private input. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 18, CI #1189 audit)",
-      "sha256": "b78caf802ea6559918029dd745c527df5f383dabc7cc586590a7f326570d659f"
+      "observations": "Batch 24 change reviewed 2026-12-20: packages/core/src/leads.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "6c16f4073b1efdb1b54e609484a42272abd5280c81f20c13ecf8754b355d5ad1"
     },
     {
       "path": "packages/core/src/legal-acceptance.ts",
@@ -9512,10 +9512,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/core/src/profile.test.ts Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "640c30bdc301484423540c28d4b969aead0016847e29e5ebe5f07edcfad04c14",
+      "observations": "Batch 24 change reviewed 2026-12-20: packages/core/src/profile.test.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "96b790fb64a008a76405d208c01ab77868c79c9c7df4bac1d6159b43c6431559",
       "history": [
         {
           "observations": "Added profile-domain assertions that normalize and retain salary floor and currency in the saved matching preferences. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending. Re-reviewed modified availability evidence, including raw legacy stored-profile reads where availabilityStatus is absent; zero notice days map to immediate and positive days retain the notice-period value.",
@@ -9550,10 +9550,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: packages/core/src/profile.ts Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "f18e01ef2035e503e64c9c82271be8a2e369f26910586d587e224dec9fa7d7f7",
+      "observations": "Batch 24 change reviewed 2026-12-20: packages/core/src/profile.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "a09d535ee0ef685ad78cf1d2e5b414ba1c764469d78296d4e43d28ba4cf3d26c",
       "history": [
         {
           "observations": "Read in full (183 lines). Checked: strict per-section schemas with one generic issue and no field details; link fields are HTTPS only without credentials, and the URL parse runs only after the base URL check passes; revision-guarded save (revision 0 creates, anything else requires a match, a mismatch raises a 409 conflict); scheduled-discovery toggle is outside the revision and refuses before the profile is saved; matching snapshot copies only the fields scoring reads. No finding. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending.",
@@ -13594,10 +13594,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "CI 1198 fix: OpenAPI required-declaration walk no longer mistakes a property named required (credential.required) for the schema required keyword; regression case added, assertion strength unchanged.",
-      "evidence": "CI 1198 Services failed only on that assertion; exact-head CI required.",
-      "reviewer": "Muse (CI 1198 fix review, 2026-12-20)",
-      "sha256": "f69d7eb61757660398faa54f85c8256c133849d64d00da2c791f3774c5e5e80c",
+      "observations": "Batch 24 change reviewed 2026-12-20: tests/integration/database.integration.test.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
+      "reviewer": "Muse (Batch 24, CI #1204 audit)",
+      "sha256": "a10c8f7e5c75dc91a27121b2027a7af89e8bd003077b12d9ed412a2793688d0a",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",

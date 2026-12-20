@@ -11,9 +11,25 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 23 workspace trends + duplicate grouping; 11.12 promoted on CI #1202)
+## Status at 2026-12-20 (develop, Batch 24 profile recompute + notes search/bulk archive; 15.13/6.05 promoted on CI #1204)
 
-- Verified: **135/328 (41.2%)** · Partial: 165 · Gated: 12 · Not started: 16
+- Verified: **137/328 (41.8%)** · Partial: 163 · Gated: 12 · Not started: 16
+- Batch 24: profile/preference edits trigger durable match recomputation
+  (7.12 — matching-change detection inside the revision-guarded save
+  transaction under the owner advisory lock, recompute snapshot from the
+  current profile + latest derived resume, stale profile revision refused;
+  non-matching edits enqueue nothing) and leads gain notes/title/company/
+  tag search plus bulk archive (9.02 — bounded `q` on `GET /api/leads`,
+  `POST /api/leads/bulk-archive` archives only the caller's saved leads
+  with history rows and reports archived vs skipped; UI en/te/hi, preview
+  refuses the write). Promoted on exact-head CI #1204 green (f8d2fc0,
+  Batch 23 tree): **15.13** workspace-only trends (own sightings, never
+  market data, B-06 gates live providers) and **6.05** duplicate grouping
+  (resemblance only, nothing hidden/merged, live quality unmeasured).
+  Legal/deployment paused by owner; registration closed.
+  Deployment-readiness estimate ~71% → ~72% (estimate). Batch 24 items
+  stay partial pending exact-head CI.
+- Previous (Batch 23): verified 135/328 (41.2%) · Partial: 165
 - Batch 23: workspace-only market-trend time series (15.13 —
   `GET /api/market/trends`, weeks clamped 4–26, weekly new postings/
   companies, last-seen and cumulative counts bucketed from the candidate's

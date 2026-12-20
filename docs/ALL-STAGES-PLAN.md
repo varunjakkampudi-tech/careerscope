@@ -686,3 +686,49 @@ Deployment-readiness estimate **~70% → ~71%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 23
   pending; Batch 23 items not promoted before it is green.
+
+## Batch 23 promotion + Batch 24 (2026-12-20, CI #1204 green)
+
+Verified **135/328 (41.2%) → 137/328 (41.8%)**; partial 165 → 163, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~71% → ~72%** (estimate).
+
+- Promoted on exact-head CI #1204 green (f8d2fc0, Batch 23 tree; local
+  8ad48cb same tree): **15.13** workspace trends (workspace-only series
+  from the candidate's own sightings, labelled workspace-only en/te/hi,
+  never market data; live provider data still needs permitted-use evidence
+  B-06, so no market-wide trend is claimed) and **6.05** duplicate
+  grouping (resemblance only — similar-listings count and note over the
+  current filtered results, nothing hidden or merged; grouping quality on
+  representative live postings unmeasured while providers stay gated, and
+  saved-lead/sighting reconciliation is not automatic).
+- Batch 24 profile-change recompute (7.12): a revision-guarded profile
+  save runs in one transaction under the owner advisory lock, compares the
+  matching-relevant profile (matchingProfile without derived resume data)
+  before and after, and enqueues a durable `search.recompute` in the same
+  transaction when it changed and recomputable searches exist — including
+  first profile creation with existing searches; a non-matching edit such
+  as fullName enqueues nothing. The recompute snapshot builds each
+  search's matching profile from the current saved profile plus the latest
+  derived resume and stamps the current profile revision (stored snapshot
+  kept only when no profile exists), completion refuses a stale profile
+  revision so a newer save's recompute wins, and the existing
+  stale-resume check is preserved. Search creation takes the same owner
+  lock so a concurrent search either exists before the save (and is
+  recomputed) or snapshots the new profile. Refresh is asynchronous via
+  the durable queue. 7.12 stays partial pending exact-head CI.
+- Batch 24 notes search + bulk archive (9.02): `GET /api/leads` accepts a
+  bounded trimmed `q` searching notes, title, company and tags
+  case-insensitively, owner-scoped within the selected status (LIKE
+  wildcards literal); `POST /api/leads/bulk-archive` {ids: 1–50 unique}
+  archives only the caller's saved leads (revision+1, status_changed_at
+  moved, one history row per lead) and reports archived vs skipped ids —
+  non-saved or foreign ids are skipped, never confirmed. Saved-leads UI
+  en/te/hi wires a debounced search input to `q` and offers bulk archive
+  of the currently listed saved leads (first 50) behind a confirm;
+  preview mode keeps the honest empty list and refuses the write. OpenAPI
+  - API-SURFACE updated. 9.02 stays partial pending exact-head CI and
+    owner acceptance; search is substring matching, not ranked/full-text.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 24
+  pending; Batch 24 items not promoted before it is green.

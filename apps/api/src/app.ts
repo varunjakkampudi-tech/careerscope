@@ -2608,6 +2608,14 @@ export async function createApp(
     if (!lead) throw new HttpError(404, 'Completed job not found');
     return lead;
   });
+  // 9.02 bulk archive: registered ahead of the /api/leads/:id routes so the
+  // literal path part can never be read as a lead id. Only the caller's saved
+  // leads archive; the rest are reported skipped.
+  app.post('/api/leads/bulk-archive', async (request) => {
+    if (!(await consumeRateLimit(request, `leads:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many lead updates');
+    return leads.bulkArchive(request.ownerId!, request.body);
+  });
   app.get('/api/leads/by-job/:jobId', async (request) => {
     await readBudget(request, 'leads-read', 240);
     const { jobId } = jobIdentifier.parse(request.params);

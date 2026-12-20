@@ -571,6 +571,11 @@ export const parseLeadPage = parser(
   z.object({ items: z.array(leadSchema), nextCursor: z.string().nullable() }),
 );
 
+/** Bulk archive result (9.02): archived vs skipped lead ids, request order kept. */
+export const parseBulkArchiveLeads = parser(
+  z.object({ archived: z.array(z.string()), skipped: z.array(z.string()) }),
+);
+
 const leadHistorySchema = z.object({
   revision: z.number(),
   previousStatus: leadStatusSchema.nullable(),

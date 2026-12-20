@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  bulkArchiveLeadsSchema,
   employerApplicationAcknowledgementSchema,
+  leadListSchema,
   findPossibleDuplicateApplications,
   leadTagsSchema,
   recordEmployerAcknowledgementSchema,
@@ -130,6 +132,37 @@ test('acknowledgement write schema trims source and refuses future receipt (9.09
       reference: null,
       ownerId: 'not-client-controlled',
     }).success,
+    false,
+  );
+});
+
+test('lead list q is trimmed, bounded and strict (9.02)', () => {
+  assert.deepEqual(leadListSchema.parse({}), { status: 'saved', limit: 25 });
+  assert.equal(leadListSchema.parse({ q: '  react notes  ' }).q, 'react notes');
+  assert.equal(leadListSchema.parse({ q: '   ' }).q, '');
+  assert.equal(leadListSchema.safeParse({ q: 'x'.repeat(121) }).success, false);
+  assert.equal(leadListSchema.safeParse({ q: 42 }).success, false);
+  assert.equal(leadListSchema.safeParse({ ownerId: 'not-client-controlled' }).success, false);
+});
+
+test('bulk archive body is 1-50 unique uuids and strict (9.02)', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const other = '22222222-2222-4222-8222-222222222222';
+  assert.deepEqual(bulkArchiveLeadsSchema.parse({ ids: [id, other] }), { ids: [id, other] });
+  assert.equal(bulkArchiveLeadsSchema.safeParse({ ids: [] }).success, false);
+  assert.equal(bulkArchiveLeadsSchema.safeParse({ ids: [id, id] }).success, false);
+  assert.equal(bulkArchiveLeadsSchema.safeParse({ ids: ['not-a-uuid'] }).success, false);
+  assert.equal(
+    bulkArchiveLeadsSchema.safeParse({
+      ids: Array.from(
+        { length: 51 },
+        (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+      ),
+    }).success,
+    false,
+  );
+  assert.equal(
+    bulkArchiveLeadsSchema.safeParse({ ids: [id], ownerId: 'not-client-controlled' }).success,
     false,
   );
 });

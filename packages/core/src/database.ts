@@ -22,7 +22,7 @@ import {
   type SourceOutcome,
   type CollectedJobInput,
 } from './jobs.js';
-import { matchingProfile, type MatchingProfile } from './profile.js';
+import { matchingProfile, writableProfileSchema, type MatchingProfile } from './profile.js';
 import { logger } from './runtime.js';
 
 import { Conflict } from './errors.js';
@@ -138,6 +138,12 @@ export class Database {
     const request = createSearchSchema.parse(input);
     const requestHash = createHash('sha256').update(JSON.stringify(request)).digest('hex');
     return this.db.transaction(async (transaction) => {
+      // 7.12: serialize search creation with profile saves, resume parses and
+      // recomputations for this owner. Either the search exists before a
+      // matching profile change (and that save enqueues its recompute) or it
+      // snapshots the already-committed new profile - never a stale profile
+      // with no recompute behind it.
+      await transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${ownerId}))`);
       const id = randomUUID();
       const [profile] = await transaction
         .select()
@@ -214,7 +220,15 @@ export class Database {
     });
   }
 
-  /** Current owner-scoped scoring inputs and stored jobs for the resume recomputation worker. */
+  /**
+   * Current owner-scoped scoring inputs and stored jobs for the recomputation
+   * worker (resume parse and, since 7.12, profile/preference edits). Each
+   * search is rescored against the CURRENT saved profile plus the latest
+   * derived resume, stamped with the current profile revision - not the
+   * snapshot stored when the search was created, which is exactly what a
+   * profile edit makes stale. Only when no profile exists does a search
+   * keep its stored snapshot and revision.
+   */
   async resumeRecomputeSnapshot(ownerId: string) {
     const resumeResult = await this.pool.query<{
       uploadId: string;
@@ -226,6 +240,21 @@ export class Database {
     );
     const derived = resumeResult.rows[0]?.derived ?? null;
     const sourceUploadId = resumeResult.rows[0]?.uploadId ?? null;
+    const profileResult = await this.pool.query<{
+      revision: number;
+      profile: Parameters<typeof matchingProfile>[0];
+    }>(`SELECT revision, data AS profile FROM candidate_profiles WHERE owner_id = $1`, [ownerId]);
+    // A stored profile that no longer parses cannot build a matching
+    // snapshot; fall back to each search's stored snapshot rather than
+    // failing every recompute for the owner.
+    const storedProfile = profileResult.rows[0] ?? null;
+    const parsedProfile = storedProfile
+      ? writableProfileSchema.safeParse(storedProfile.profile)
+      : null;
+    const currentProfile =
+      storedProfile && parsedProfile?.success
+        ? { revision: storedProfile.revision, profile: parsedProfile.data }
+        : null;
     const searches = await this.pool.query<{
       id: string;
       createdAt: Date;
@@ -259,7 +288,16 @@ export class Database {
       sourceUploadId,
       searches: searches.rows.map((search) => ({
         ...search,
-        matchingProfile: search.matchingProfile ? { ...search.matchingProfile, derived } : null,
+        ...(currentProfile
+          ? {
+              profileRevision: currentProfile.revision,
+              matchingProfile: matchingProfile(currentProfile.profile, derived),
+            }
+          : {
+              matchingProfile: search.matchingProfile
+                ? { ...search.matchingProfile, derived }
+                : null,
+            }),
         jobs: jobsByRun.get(search.id) ?? [],
       })),
     };
@@ -292,6 +330,29 @@ export class Database {
         [command.ownerId],
       );
       if ((latestResume.rows[0]?.uploadId ?? null) !== result.sourceUploadId) {
+        await client.query('ROLLBACK');
+        return false;
+      }
+      // 7.12: refuse a result computed against a superseded profile revision.
+      // The save that moved the revision enqueued its own recompute in the
+      // same transaction, so the newer command wins and this stale attempt
+      // changes nothing. With no saved profile there is nothing newer, and
+      // the stored-snapshot result may still settle.
+      const currentProfile = await client.query<{ revision: number; profile: unknown }>(
+        'SELECT revision, data AS profile FROM candidate_profiles WHERE owner_id = $1',
+        [command.ownerId],
+      );
+      // Mirror the snapshot: an unparsable stored profile falls back to the
+      // stored search snapshots, so it must not also block their settlement.
+      const currentRevision =
+        currentProfile.rows[0] &&
+        writableProfileSchema.safeParse(currentProfile.rows[0].profile).success
+          ? currentProfile.rows[0].revision
+          : null;
+      if (
+        currentRevision !== null &&
+        result.searches.some((search) => search.profileRevision !== currentRevision)
+      ) {
         await client.query('ROLLBACK');
         return false;
       }

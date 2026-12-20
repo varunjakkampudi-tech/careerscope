@@ -4449,11 +4449,15 @@ test('createSearch snapshots the latest parsed resume and recompute retries stal
     const other = await seed(otherOwner);
     const own = await database.resumeRecomputeSnapshot(ownerId);
     const different = await database.resumeRecomputeSnapshot(otherOwner);
+    // 7.12: the snapshot stamps the CURRENT profile revision, and completion
+    // refuses any other revision as stale - so this result keeps the
+    // snapshot revision instead of inventing one.
+    const snapshotRevision = own.searches[0]?.profileRevision;
+    assert.equal(typeof snapshotRevision, 'number');
     const result = {
       ...own,
       searches: own.searches.map((search) => ({
         ...search,
-        profileRevision: 987,
         jobs: search.jobs.map((job) => ({ fingerprint: job.fingerprint, match: null })),
       })),
     };
@@ -4469,7 +4473,7 @@ test('createSearch snapshots the latest parsed resume and recompute retries stal
         )
       ).rows[0];
     const old = await read();
-    assert.notEqual(old.revision, 987);
+    assert.equal(old.revision, snapshotRevision);
     assert.notEqual(old.job_match, null);
     assert.notEqual(old.lead_match, null);
     await database.pool
@@ -4505,12 +4509,15 @@ test('createSearch snapshots the latest parsed resume and recompute retries stal
       assert.equal(
         await database.completeResumeRecompute(other.cmd, other.fence, {
           ...different,
-          searches: different.searches.map((s) => ({ ...s, jobs: [], profileRevision: 999 })),
+          searches: different.searches.map((s) => ({ ...s, jobs: [] })),
         }),
         true,
       );
       assert.deepEqual(await read(), old, 'other-owner commit does not change held owner');
-      assert.equal((await database.getSearch(otherOwner, otherSearch.id))?.profileRevision, 999);
+      assert.equal(
+        (await database.getSearch(otherOwner, otherSearch.id))?.profileRevision,
+        different.searches[0]?.profileRevision,
+      );
     } finally {
       await lock.query('SELECT pg_advisory_unlock(73001,17)');
       lock.release();
@@ -4519,7 +4526,7 @@ test('createSearch snapshots the latest parsed resume and recompute retries stal
     assert.equal(await a, true);
     assert.equal(await b, false);
     assert.deepEqual(await read(), {
-      revision: 987,
+      revision: snapshotRevision,
       job_match: null,
       lead_match: null,
       command_status: 'completed',
@@ -4543,7 +4550,7 @@ test('createSearch snapshots the latest parsed resume and recompute retries stal
       'running',
     );
     assert.deepEqual(await read(), {
-      revision: 987,
+      revision: snapshotRevision,
       job_match: null,
       lead_match: null,
       command_status: 'completed',
@@ -5619,3 +5626,218 @@ test('createSearch takes UNPARSED input, and canonicalises it before storing or 
     await admin.close();
   }
 });
+
+test('Batch 24: profile edits trigger recompute (7.12); notes search and bulk archive (9.02)', () =>
+  withFreshDatabase(async (database) => {
+    const ownerId = randomUUID();
+    const otherOwner = randomUUID();
+    for (const owner of [ownerId, otherOwner])
+      await database.db.insert(users).values({
+        id: owner,
+        email: `${owner}@example.test`,
+        passwordHash: 'synthetic-not-a-login',
+      });
+    const profiles = new ProfileRepository(database);
+    const profile = (overrides: Record<string, unknown> = {}) =>
+      writableProfileSchema.parse({
+        candidate: {
+          fullName: 'Example Candidate',
+          email: 'candidate@example.test',
+          location: 'Hyderabad',
+        },
+        preferences: { titles: ['React Engineer'], techStack: ['React'] },
+        application: { yearsOfExperience: 2 },
+        ...overrides,
+      });
+    const recomputesFor = async (owner: string) =>
+      (await database.unpublished(['search.recompute'])).filter(
+        (entry) => entry.command.ownerId === owner,
+      );
+
+    // No searches yet: a first profile has nothing to rescore, no command.
+    await profiles.save(ownerId, { revision: 0, profile: profile() });
+    assert.equal((await recomputesFor(ownerId)).length, 0);
+    const search = await database.createSearch(ownerId, 'batch24-search', {
+      query: 'React',
+      sources: ['remoteok'],
+    });
+
+    // A non-matching edit (fullName) enqueues nothing.
+    await profiles.save(ownerId, {
+      revision: 1,
+      profile: profile({
+        candidate: {
+          fullName: 'Renamed Candidate',
+          email: 'candidate@example.test',
+          location: 'Hyderabad',
+        },
+      }),
+    });
+    assert.equal((await recomputesFor(ownerId)).length, 0, 'fullName edit is not matching');
+
+    // A preference edit enqueues exactly one durable recompute.
+    await profiles.save(ownerId, {
+      revision: 2,
+      profile: profile({
+        candidate: {
+          fullName: 'Renamed Candidate',
+          email: 'candidate@example.test',
+          location: 'Hyderabad',
+        },
+        preferences: { titles: ['Backend Engineer'], techStack: ['Go'] },
+      }),
+    });
+    const queued = await recomputesFor(ownerId);
+    assert.equal(queued.length, 1, 'preference edit enqueues one recompute');
+    const command = queued[0]!.command;
+    assert.equal(command.type, 'search.recompute');
+    assert.equal(command.aggregateId, ownerId);
+
+    // The snapshot carries the NEW preferences and current revision (3),
+    // even though the search was created under revision 1.
+    const snapshot = await database.resumeRecomputeSnapshot(ownerId);
+    assert.equal(snapshot.searches.length, 1);
+    assert.equal(snapshot.searches[0]?.id, search.id);
+    assert.equal(snapshot.searches[0]?.profileRevision, 3);
+    assert.deepEqual(snapshot.searches[0]?.matchingProfile?.preferences.titles, [
+      'Backend Engineer',
+    ]);
+    assert.deepEqual(snapshot.searches[0]?.matchingProfile?.preferences.techStack, ['Go']);
+
+    // A result computed against the superseded revision is refused and
+    // changes nothing; the same command then settles from a fresh snapshot.
+    const fence = await database.claim(command.id);
+    assert.ok(fence);
+    assert.equal(
+      await database.completeResumeRecompute(command, fence!, {
+        sourceUploadId: snapshot.sourceUploadId,
+        searches: snapshot.searches.map((entry) => ({
+          id: entry.id,
+          profileRevision: 2,
+          matchingProfile: entry.matchingProfile,
+          jobs: [],
+        })),
+      }),
+      false,
+      'stale profile revision is refused',
+    );
+    assert.equal((await database.getSearch(ownerId, search.id))?.profileRevision, 1);
+    assert.equal(
+      await resumeRecomputeHandler(database)(command, fence!, new AbortController().signal),
+      true,
+    );
+    const refreshed = await database.getSearch(ownerId, search.id);
+    assert.equal(refreshed?.profileRevision, 3);
+    assert.deepEqual(refreshed?.matchingProfile?.preferences.titles, ['Backend Engineer']);
+
+    // First profile creation with an existing search also enqueues.
+    await database.createSearch(otherOwner, 'batch24-other-search', {
+      query: 'React',
+      sources: ['remoteok'],
+    });
+    await profiles.save(otherOwner, { revision: 0, profile: profile() });
+    assert.equal((await recomputesFor(otherOwner)).length, 1);
+
+    // 9.02 notes search + bulk archive over directly seeded leads.
+    const leads = new LeadRepository(database);
+    const seedLead = async (
+      owner: string,
+      title: string,
+      company: string,
+      notes: string,
+      status: string,
+      tags: string[],
+    ) => {
+      const id = randomUUID();
+      const fingerprint = `batch24-${id}`;
+      await database.pool.query(
+        `INSERT INTO saved_leads (id, owner_id, fingerprint, data, notes, status, tags)
+         VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7::text[])`,
+        [
+          id,
+          owner,
+          fingerprint,
+          JSON.stringify({
+            fingerprint,
+            title,
+            company,
+            location: 'Remote',
+            description: 'Synthetic posting',
+            source: 'remoteok',
+            sourceUrl: 'https://example.test/jobs/batch24',
+            applyUrl: 'https://example.test/apply/batch24',
+            postedAt: null,
+            match: null,
+          }),
+          notes,
+          status,
+          tags,
+        ],
+      );
+      return id;
+    };
+    const reactLead = await seedLead(
+      ownerId,
+      'Frontend Engineer',
+      'Acme',
+      'Call recruiter about the React role',
+      'saved',
+      ['Remote'],
+    );
+    const globexLead = await seedLead(ownerId, 'Backend Engineer', 'Globex', '', 'saved', []);
+    const appliedLead = await seedLead(
+      ownerId,
+      'Platform Engineer',
+      'Acme',
+      'React follow-up sent',
+      'applied',
+      [],
+    );
+    await seedLead(otherOwner, 'Frontend Engineer', 'Acme', 'React secret', 'saved', []);
+
+    // q searches notes/title/company/tags case-insensitively, owner+status scoped.
+    assert.deepEqual(
+      (await leads.list(ownerId, { status: 'saved', q: 'REACT' })).items.map((lead) => lead.id),
+      [reactLead],
+    );
+    assert.deepEqual(
+      (await leads.list(ownerId, { status: 'saved', q: 'globex' })).items.map((lead) => lead.id),
+      [globexLead],
+    );
+    assert.deepEqual(
+      (await leads.list(ownerId, { status: 'saved', q: 'remote' })).items.map((lead) => lead.id),
+      [reactLead],
+      'tag match',
+    );
+    assert.deepEqual(
+      (await leads.list(ownerId, { status: 'applied', q: 'react' })).items.map((lead) => lead.id),
+      [appliedLead],
+    );
+    // LIKE wildcards in q are literal, never patterns.
+    assert.equal((await leads.list(ownerId, { status: 'saved', q: '%' })).items.length, 0);
+    assert.equal((await leads.list(ownerId, { status: 'saved', q: '  ' })).items.length, 2);
+
+    // Bulk archive: only the caller's saved leads move; the rest are skipped.
+    const foreignId = randomUUID();
+    const result = await leads.bulkArchive(ownerId, {
+      ids: [reactLead, appliedLead, globexLead, foreignId],
+    });
+    assert.deepEqual(result, {
+      archived: [reactLead, globexLead],
+      skipped: [appliedLead, foreignId],
+    });
+    const archived = await leads.get(ownerId, reactLead);
+    assert.equal(archived?.status, 'archived');
+    assert.equal(archived?.revision, 2);
+    assert.equal((await leads.get(ownerId, appliedLead))?.status, 'applied');
+    const history = await leads.history(ownerId, reactLead, {});
+    assert.equal(history?.items[0]?.status, 'archived');
+    assert.equal(history?.items[0]?.previousStatus, 'saved');
+    assert.equal(history?.items[0]?.revision, 2);
+    // Already-archived leads are skipped on a repeat, not re-archived.
+    assert.deepEqual(await leads.bulkArchive(ownerId, { ids: [reactLead] }), {
+      archived: [],
+      skipped: [reactLead],
+    });
+    assert.equal((await leads.get(ownerId, reactLead))?.revision, 2);
+  }));

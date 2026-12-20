@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   matchingProfile,
+  matchingProfileChanged,
   writableProfileSchema,
   saveProfileSchema,
   verificationClaimInputSchema,
@@ -586,4 +587,48 @@ test('visibility refuses public/recruiter values before storage (3.15)', async (
     unsaved.repository.setVisibility(ownerId, { visibility: 'private' }),
     /Save your profile/,
   );
+});
+
+test('matchingProfileChanged detects only scoring-relevant edits (7.12)', () => {
+  const base = writableProfileSchema.parse(syntheticProfile);
+  // First profile creation is a change from no matching profile at all.
+  assert.equal(matchingProfileChanged(null, base), true);
+  // A stored JSONB round-trip of the same profile is not a change, whatever
+  // key order Postgres returned it in.
+  assert.equal(matchingProfileChanged(JSON.parse(JSON.stringify(base)), base), false);
+  // Non-matching edits enqueue nothing.
+  const renamed = writableProfileSchema.parse({
+    ...syntheticProfile,
+    candidate: { ...syntheticProfile.candidate, fullName: 'Another Name' },
+  });
+  assert.equal(matchingProfileChanged(base, renamed), false);
+  // Preference, location and application edits are matching changes.
+  for (const changed of [
+    { ...syntheticProfile, preferences: { titles: ['Backend Engineer'], techStack: ['React'] } },
+    { ...syntheticProfile, preferences: { titles: ['React Engineer'], techStack: ['Go'] } },
+    {
+      ...syntheticProfile,
+      candidate: { ...syntheticProfile.candidate, location: 'Pune' },
+    },
+    { ...syntheticProfile, application: { yearsOfExperience: 9 } },
+    {
+      ...syntheticProfile,
+      candidate: { ...syntheticProfile.candidate, education: ['M.Tech, Computer Science'] },
+    },
+  ])
+    assert.equal(matchingProfileChanged(base, writableProfileSchema.parse(changed)), true);
+  // Education enters matching as level only: same level, other institution
+  // is not a matching change.
+  const bachelor = writableProfileSchema.parse({
+    ...syntheticProfile,
+    candidate: { ...syntheticProfile.candidate, education: ['B.Tech, Example College'] },
+  });
+  const bachelorElsewhere = writableProfileSchema.parse({
+    ...syntheticProfile,
+    candidate: { ...syntheticProfile.candidate, education: ['B.Tech, Other College'] },
+  });
+  assert.equal(matchingProfileChanged(bachelor, bachelorElsewhere), false);
+  // An unparsable stored profile is treated as changed so recomputation
+  // re-snapshots from the new profile instead of trusting the comparison.
+  assert.equal(matchingProfileChanged({ nonsense: true }, base), true);
 });

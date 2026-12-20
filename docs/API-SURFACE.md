@@ -347,6 +347,7 @@ supplies both when private resume storage is configured.
 | ------ | ------------------------------------ | ---- | ---- |
 | GET    | `/api/leads`                         | yes  | no   |
 | POST   | `/api/leads`                         | yes  | yes  |
+| POST   | `/api/leads/bulk-archive`            | yes  | yes  | `200 { archived: string[], skipped: string[] }`   |
 | GET    | `/api/leads/by-job/:jobId`           | yes  | no   |
 | GET    | `/api/leads/:id`                     | yes  | no   |
 | GET    | `/api/leads/:id/history`             | yes  | no   |
@@ -357,6 +358,25 @@ supplies both when private resume storage is configured.
 
 Leads are revisioned like profiles; `PUT` with a stale revision is a 409.
 `lead_history` records every revision.
+
+`GET /api/leads` accepts an optional `q` (trimmed, max 120 chars, 9.02):
+a case-insensitive substring over the owner's notes, the posting
+title/company and tags, inside the selected status; LIKE wildcards in `q`
+are literal and an empty `q` is no filter. `POST /api/leads/bulk-archive`
+(9.02) takes `{ ids }` with 1–50 unique lead ids and archives only the
+caller's `saved` leads (revision+1, `status_changed_at` moved, one history
+row each); leads in an application status, already archived, or not the
+caller's are reported in `skipped`, never confirmed. Both lists keep the
+request order.
+
+Profile/preference edits trigger match recomputation (7.12): a
+revision-guarded profile save that changes the matching-relevant profile
+(titles, skills, locations, salary, experience — not name/contact) enqueues
+a durable `search.recompute` in the same transaction when recomputable
+searches exist. The worker rescores against the current profile plus the
+latest derived resume; a result computed against a superseded profile
+revision is refused, so the newer save's recompute wins. Refresh is
+asynchronous, not part of the save response.
 
 Updates may carry nullable candidate-reported `applicationEvidence`: method,
 appliedAt (valid non-future ISO timestamp), confirmation, source and confidence.

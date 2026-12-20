@@ -1634,7 +1634,7 @@
       "stageTitle": "Ghost-job, spam and fraud detection",
       "title": "Duplicate listing detection",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/providers/src/normalize.ts",
         "packages/shared/src/job-feedback.ts",
@@ -1650,8 +1650,11 @@
         "apps/web/src/lib/search-results.test.ts",
         "packages/shared/src/job-identity.test.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Batch 23: candidate-facing duplicate grouping in search results — listings sharing a canonical title/company/place identity (same-source or cross-source) are labelled with a similar-listings count and an explanatory note en/te/hi; resemblance only, nothing hidden or merged, grouping covers the current filtered results. Cross-source deduplication and a duplicate feedback reason already existed. Missing: exact-head CI for Batch 23; grouping quality on representative live postings is unmeasured (no live provider data, B-06), and saved-lead/sighting reconciliation is not automatic.",
+      "externalEvidence": [
+        "Exact-head CI #1204 green on develop f8d2fc0 (Batch 23 tree; local 8ad48cb same tree).",
+        "Honest limit: duplicate grouping is resemblance only - search listings sharing a canonical title/company/place identity (same-source or cross-source) are labelled with a similar-listings count and an explanatory note en/te/hi over the current filtered results; nothing is hidden, merged or removed. Grouping quality on representative live postings is unmeasured while providers stay gated (no live provider data, B-06), and saved-lead/sighting reconciliation is not automatic."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2034,15 +2037,18 @@
       "evidence": [
         "packages/core/src/resumes.ts",
         "apps/workers/search/src/recompute.ts",
-        "packages/core/src/database.ts"
+        "packages/core/src/database.ts",
+        "packages/core/src/profile.ts",
+        "tests/integration/database.integration.test.ts"
       ],
       "tests": [
         "apps/workers/search/src/recompute.test.ts",
         "packages/core/src/commands.test.ts",
-        "packages/core/src/dispatch.test.ts"
+        "packages/core/src/dispatch.test.ts",
+        "tests/integration/database.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "A successfully parsed resume enqueues a durable search.recompute that rescores saved matches; recompute/commands/dispatch tests reran locally on 2026-12-17 (all passing). Missing: profile/preference edits (skills, locations, salary, titles) do not trigger recomputation, so stored matches can go stale until a new search or resume parse.",
+      "gap": "Batch 24: profile/preference edits now trigger recomputation - a revision-guarded profile save runs in one transaction under the owner advisory lock, compares the matching-relevant profile (matchingProfile without derived resume data) before and after, and enqueues a durable search.recompute in the same transaction when it changed and recomputable searches exist (including first profile creation with existing searches); a non-matching edit such as fullName enqueues nothing. The recompute snapshot builds each search's matching profile from the CURRENT saved profile plus the latest derived resume and stamps the current profile revision (stored snapshot kept only when no profile exists), and completion refuses a stale profile revision so a newer save's recompute wins; the existing stale-resume check is preserved. Missing: exact-head CI for Batch 24 (integration proof runs there); recomputation is asynchronous via the durable queue, so stored matches refresh when the worker settles, not inline in the save response.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2363,14 +2369,22 @@
       "title": "Notes and archives",
       "sourceStatus": "Existing",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/leads.ts", "apps/web/src/components/saved-leads.tsx"],
+      "evidence": [
+        "packages/core/src/leads.ts",
+        "apps/web/src/components/saved-leads.tsx",
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/lib/locale.ts",
+        "apps/web/src/lib/api-schemas.ts",
+        "docs/API-SURFACE.md"
+      ],
       "tests": [
         "packages/core/src/leads.test.ts",
         "tests/integration/database.integration.test.ts",
         "scripts/tests/check-ui.ts"
       ],
       "externalEvidence": [],
-      "gap": "Notes (bounded, revision-guarded), tags, archive and restore-to-saved are implemented; leads unit tests reran locally on 2026-12-17 (all passing). Missing: database/browser suites were not rerun in this bundle, bulk archive/notes search do not exist, and owner acceptance is open.",
+      "gap": "Batch 24: notes search and bulk archive added to the existing notes/tags/archive/restore-to-saved. GET /api/leads accepts a bounded trimmed q searching notes, title, company and tags case-insensitively, owner-scoped within the selected status; POST /api/leads/bulk-archive {ids: 1-50 unique uuids} archives only the caller's saved leads (revision+1, status_changed_at moved, one history row per lead) and reports archived vs skipped ids (non-saved or foreign ids are skipped, never confirmed). Saved-leads UI en/te/hi wires the search input to q and offers bulk archive of the currently listed saved leads behind a confirm; preview mode keeps the honest empty list and refuses the write. Missing: exact-head CI for Batch 24 (integration/browser proof runs there) and owner acceptance; bulk archive covers the listed page (max 50 ids per request), not a select-all across pages, and search is substring matching, not ranked/full-text.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4137,7 +4151,7 @@
       "stageTitle": "Compensation and career insights",
       "title": "Market trends",
       "sourceStatus": "Gated",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/market.ts",
         "apps/api/src/app.ts",
@@ -4149,8 +4163,11 @@
         "docs/API-SURFACE.md"
       ],
       "tests": ["packages/core/src/market.test.ts", "packages/core/src/market.integration.test.ts"],
-      "externalEvidence": [],
-      "gap": "Batch 23: workspace-only weekly trend time series from the candidate's own sightings (GET /api/market/trends, weeks clamped 4-26; new postings/companies, last-seen and cumulative per Monday-UTC week, explicit zero weeks, no interpolation; reposts total-only as they carry no per-week date) with insights UI en/te/hi labelled workspace-only, never market data. No new tables; sightings already in DSAR/erasure scope. Missing: exact-head CI for Batch 23; live provider data still not activated without permitted-use evidence (B-06), so no real market-wide trend is claimed.",
+      "externalEvidence": [
+        "Exact-head CI #1204 green on develop f8d2fc0 (Batch 23 tree; local 8ad48cb same tree).",
+        "Honest limit: trends are workspace-only, computed from the candidate's own sightings (GET /api/market/trends, weeks clamped 4-26, Monday-UTC buckets, explicit zero weeks, no interpolation, reposts total-only as they carry no per-week date) and labelled workspace-only in the insights UI en/te/hi, never as market data. Live provider data is still not activated without permitted-use evidence (B-06), so no real market-wide trend exists or is claimed. No new tables; sightings were already in DSAR/erasure scope."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {

@@ -1464,16 +1464,31 @@ function contracts(options: {
             status: { ...status, default: 'saved' },
             before: uuid,
             limit: integer({ minimum: 1, maximum: 50, default: 25 }),
+            q: text({ maxLength: 120 }),
           },
           [],
         ),
         failures: [400, 429],
+        description:
+          'Owner-scoped page in one status. Optional q (trimmed, max 120 chars) narrows it by a case-insensitive substring over notes, title, company and tags (9.02); LIKE wildcards in q are literal.',
       },
     ),
     'POST /api/leads': operation('Save a job from a completed or partial search', lead, {
       body: object({ jobId: uuid }),
       failures: [400, 404, 429],
     }),
+    'POST /api/leads/bulk-archive': operation(
+      'Bulk archive saved leads (9.02)',
+      object({ archived: array(uuid), skipped: array(uuid) }),
+      {
+        body: object({
+          ids: array(uuid, { minItems: 1, maxItems: 50, uniqueItems: true }),
+        }),
+        failures: [400, 401, 403, 429],
+        description:
+          'Archives only the caller saved leads among 1-50 unique ids (revision+1, status_changed_at moved, one history row each). Leads in an application status, already archived, or not the caller are skipped and reported in skipped, never confirmed; both lists keep the request order.',
+      },
+    ),
     'GET /api/leads/by-job/:jobId': operation(
       "Resolve the current owner's saved lead for a search job without exposing other owners",
       object({ lead: nullable(lead) }),

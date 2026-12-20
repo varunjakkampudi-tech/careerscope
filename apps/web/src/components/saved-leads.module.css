@@ -552,6 +552,41 @@
   border-color: transparent;
   color: var(--dash-on-accent);
 }
+/* 9.02 search + bulk archive tools row above the lead list. */
+.leadTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dash-space-3);
+  margin-bottom: var(--dash-space-5);
+  min-width: 0;
+}
+.leadTools p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dash-muted);
+}
+.leadSearch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dash-space-2);
+  min-width: 0;
+  color: var(--dash-muted);
+}
+.leadSearch input {
+  min-height: 44px;
+  width: min(320px, 70vw);
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--dash-control-border);
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  font-size: 13px;
+}
+.leadSearch input:focus-visible {
+  outline: 3px solid var(--dash-focus);
+  outline-offset: 2px;
+}
 .layout {
   display: grid;
   grid-template-columns: minmax(240px, 1fr) minmax(0, 2.2fr);

@@ -14,8 +14,10 @@ import {
   type DerivedResume,
   resumeImportFieldsSchema,
 } from '@careerscope/shared';
+import type { Command } from './commands.js';
 import type { Database } from './database.js';
 import { Conflict } from './errors.js';
+import { rollback } from './rollback.js';
 
 /** Profile links must be HTTPS and carry no credentials. Empty is allowed. */
 const link = candidateSchema.shape.portfolio.refine((value) => {
@@ -252,6 +254,33 @@ export function matchingProfile(
     derived,
   };
 }
+/** Canonical JSON (object keys sorted) so a stored JSONB profile compares equal to a fresh parse. */
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value !== null && typeof value === 'object')
+    return `{${Object.entries(value as Record<string, unknown>)
+      .filter(([, entry]) => entry !== undefined)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, entry]) => `${JSON.stringify(key)}:${canonicalJson(entry)}`)
+      .join(',')}}`;
+  return JSON.stringify(value) ?? 'null';
+}
+
+/**
+ * Whether a save changes anything scoring reads (7.12): the matching profile
+ * without derived resume data, so a name/contact/claim edit is not a change
+ * while titles, skills, locations, salary or experience are. A first profile
+ * (previous null) is a change. A stored profile that no longer parses is
+ * treated as changed, so recomputation re-snapshots from the new profile
+ * instead of trusting a comparison that cannot be made.
+ */
+export function matchingProfileChanged(previous: unknown, next: WritableProfile): boolean {
+  if (previous === null || previous === undefined) return true;
+  const parsed = writableProfileSchema.safeParse(previous);
+  if (!parsed.success) return true;
+  return canonicalJson(matchingProfile(parsed.data)) !== canonicalJson(matchingProfile(next));
+}
+
 /** A stored profile with its revision and the scheduled-discovery toggle, which is stored beside it but is not part of the revisioned data. */
 export type ProfileRecord = {
   revision: number;
@@ -424,23 +453,41 @@ export class ProfileRepository {
   /**
    * Creates the profile (revision 0 means create) or updates it only if the stored revision still
    * matches; either way an unmatched revision raises `ProfileRevisionConflict`. Each update increments the revision.
+   *
+   * 7.12: the save is one transaction under the same owner advisory lock the
+   * recompute worker, resume-parse settlement and lead creation use, so a
+   * profile change can never interleave with a recompute snapshot/completion.
+   * When the matching-relevant profile changed and recomputable searches
+   * exist, a durable `search.recompute` command is enqueued in the same
+   * transaction (same envelope shape as the resume-parse trigger); stored
+   * matches then refresh asynchronously when the worker settles. A
+   * non-matching edit enqueues nothing, and with no searches there is
+   * nothing to rescore, so no command is written.
    */
   async save(ownerId: string, input: unknown): Promise<ProfileRecord> {
     const { revision, profile } = saveProfileSchema.parse(input);
-    const result =
-      revision === 0
-        ? await this.database.pool.query<ProfileRecord>(
-            `INSERT INTO candidate_profiles (owner_id, data, revision)
+    const client = await this.database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [ownerId]);
+      const previous = await client.query<{ profile: unknown }>(
+        'SELECT data AS profile FROM candidate_profiles WHERE owner_id = $1',
+        [ownerId],
+      );
+      const result =
+        revision === 0
+          ? await client.query<ProfileRecord>(
+              `INSERT INTO candidate_profiles (owner_id, data, revision)
           VALUES ($1, $2::jsonb, 1) ON CONFLICT (owner_id) DO NOTHING
           RETURNING revision, data AS profile, updated_at AS "updatedAt",
                     scheduled_discovery_enabled AS "scheduledDiscoveryEnabled"`,
-            [ownerId, JSON.stringify(profile)],
-          )
-        : await this.database.pool.query<ProfileRecord>(
-            // Claims and privacy have their own endpoints as sole writers after
-            // creation; a form save (possibly holding a stale snapshot) must
-            // never overwrite them, so the stored values win on update.
-            `UPDATE candidate_profiles
+              [ownerId, JSON.stringify(profile)],
+            )
+          : await client.query<ProfileRecord>(
+              // Claims and privacy have their own endpoints as sole writers after
+              // creation; a form save (possibly holding a stale snapshot) must
+              // never overwrite them, so the stored values win on update.
+              `UPDATE candidate_profiles
           SET data = $2::jsonb || jsonb_build_object(
                 'verificationClaims', ${storedClaimsSql},
                 'privacy', CASE WHEN data->'privacy' = '{"visibility":"private"}'::jsonb
@@ -449,17 +496,46 @@ export class ProfileRepository {
           WHERE owner_id = $1 AND revision = $3
           RETURNING revision, data AS profile, updated_at AS "updatedAt",
                     scheduled_discovery_enabled AS "scheduledDiscoveryEnabled"`,
-            [ownerId, JSON.stringify(profile), revision],
-          );
-    const record = result.rows[0];
-    if (!record) throw new ProfileRevisionConflict('Profile revision changed');
-    return {
-      ...record,
-      profile: {
-        ...record.profile,
-        verificationClaims: normalizeVerificationClaims(record.profile.verificationClaims),
-        privacy: normalizeProfilePrivacy(record.profile.privacy),
-      },
-    };
+              [ownerId, JSON.stringify(profile), revision],
+            );
+      const record = result.rows[0];
+      if (!record) throw new ProfileRevisionConflict('Profile revision changed');
+      if (matchingProfileChanged(previous.rows[0]?.profile ?? null, profile)) {
+        const searches = await client.query(
+          `SELECT 1 FROM search_runs WHERE owner_id = $1
+           AND status IN ('queued', 'running', 'completed', 'partial') LIMIT 1`,
+          [ownerId],
+        );
+        if (searches.rowCount) {
+          const recompute: Command = {
+            id: randomUUID(),
+            type: 'search.recompute',
+            version: 1,
+            aggregateId: ownerId,
+            ownerId,
+            occurredAt: new Date().toISOString(),
+            correlationId: ownerId,
+          };
+          await client.query('INSERT INTO outbox_events (id, command) VALUES ($1, $2::jsonb)', [
+            recompute.id,
+            JSON.stringify(recompute),
+          ]);
+        }
+      }
+      await client.query('COMMIT');
+      return {
+        ...record,
+        profile: {
+          ...record.profile,
+          verificationClaims: normalizeVerificationClaims(record.profile.verificationClaims),
+          privacy: normalizeProfilePrivacy(record.profile.privacy),
+        },
+      };
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 }

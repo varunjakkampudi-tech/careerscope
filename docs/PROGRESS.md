@@ -205,3 +205,21 @@ Deployment-readiness estimate **~52% → ~54%**.
   public (19.06 evidence widened).
 - Remaining honest gaps: exact-head CI/browser/axe for Batch 7, native
   te/hi review, legal launch, live-domain SEO verification after hosting.
+
+## Batch 23 promotion + Batch 24 (2026-12-20, CI #1204 green)
+
+Verified **135/328 (41.2%) → 137/328 (41.8%)**; partial 165 → 163, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~71% → ~72%** (estimate). Full detail in
+[ALL-STAGES-PLAN](ALL-STAGES-PLAN.md).
+
+- Promoted on exact-head CI #1204 green (f8d2fc0, Batch 23 tree): **15.13**
+  workspace-only trends (own sightings only, never market data; B-06 still
+  gates live provider data) and **6.05** duplicate grouping (resemblance
+  only, nothing hidden or merged; live grouping quality unmeasured).
+- Batch 24: profile/preference edits trigger durable match recomputation
+  (7.12 — matching-change detection in the save transaction, current-profile
+  snapshot, stale-revision refusal) and leads gain notes/title/company/tag
+  search plus bulk archive of listed saved leads (9.02 — owner-scoped,
+  archived/skipped reported, UI en/te/hi). Both stay partial pending
+  exact-head CI; legal/deployment paused by owner, registration closed.
