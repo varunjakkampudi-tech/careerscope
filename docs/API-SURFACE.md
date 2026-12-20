@@ -389,19 +389,29 @@ foreign lead is 404; nothing is stored.
 
 ### Interviews, notifications, feedback and sources
 
-| Method | Path                             | Auth | CSRF | Success                                                                                                                                                                             |
-| ------ | -------------------------------- | ---- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/leads/:id/interviews`      | yes  | no   | `200 { items: InterviewRound[] }`                                                                                                                                                   |
-| POST   | `/api/leads/:id/interviews`      | yes  | yes  | `200 InterviewRound`                                                                                                                                                                |
-| PUT    | `/api/interviews/:id`            | yes  | yes  | `200 InterviewRound`; a stale `revision` is a 409                                                                                                                                   |
-| GET    | `/api/interviews/calendar.ics`   | yes  | no   | `200 text/calendar` download of own rounds (contacts/notes excluded); no invites sent, no calendar sync                                                                             |
-| GET    | `/api/notifications`             | yes  | no   | `200 { items: [{ id, kind, template, locale, payload, roundId, leadId, createdAt, readAt }], unreadCount }` (all kinds, newest 50)                                                  |
-| GET    | `/api/notifications/preferences` | yes  | no   | `200` full preferences: per-kind in-app/email switches, locale, time zone, quiet hours, digest, job-match threshold, marketing opt-in, plus legacy `interviewRemindersInAppEnabled` |
-| PUT    | `/api/notifications/preferences` | yes  | yes  | Partial update (at least one field, unknown fields rejected); `200` full preferences as above                                                                                       |
-| PUT    | `/api/notifications/:id/read`    | yes  | yes  | `204`; `404` for an unknown or foreign id                                                                                                                                           |
-| PUT    | `/api/search-jobs/:id/feedback`  | yes  | yes  | `200 { reason }`                                                                                                                                                                    |
-| GET    | `/api/job-sources`               | yes  | no   | `200 { items: [{ id, label, available, unavailableReason }] }`                                                                                                                      |
-| GET    | `/api/applications/export`       | yes  | no   | `200 text/csv`, privacy-scoped application records                                                                                                                                  |
+| Method | Path                           | Auth | CSRF | Success                                                                                                 |
+| ------ | ------------------------------ | ---- | ---- | ------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/leads/:id/interviews`    | yes  | no   | `200 { items: InterviewRound[] }`                                                                       |
+| POST   | `/api/leads/:id/interviews`    | yes  | yes  | `200 InterviewRound`                                                                                    |
+| PUT    | `/api/interviews/:id`          | yes  | yes  | `200 InterviewRound`; a stale `revision` is a 409                                                       |
+| GET    | `/api/interviews/calendar.ics` | yes  | no   | `200 text/calendar` download of own rounds (contacts/notes excluded); no invites sent, no calendar sync |
+
+Interview rounds carry structured feedback (11.12) recorded by the candidate
+only — `feedbackOutcome` (`pending`/`advanced`/`rejected`/`offer`/
+`no_decision`), `feedbackOutcomeReason` (≤1000), `feedbackStrengths` and
+`feedbackImprovements` (≤2000 each), `feedbackFollowUpAction` (≤500) and
+`feedbackFollowUpAt` (a date requires an action). The fields are optional on
+create/update: omitted on create means pending/empty defaults, omitted on
+update preserves the stored feedback, so older clients keep working. Feedback
+is never an employer-claimed decision, stays out of the calendar export, is
+included in the DSAR privacy export, and is erased with the round.
+| GET | `/api/notifications` | yes | no | `200 { items: [{ id, kind, template, locale, payload, roundId, leadId, createdAt, readAt }], unreadCount }` (all kinds, newest 50) |
+| GET | `/api/notifications/preferences` | yes | no | `200` full preferences: per-kind in-app/email switches, locale, time zone, quiet hours, digest, job-match threshold, marketing opt-in, plus legacy `interviewRemindersInAppEnabled` |
+| PUT | `/api/notifications/preferences` | yes | yes | Partial update (at least one field, unknown fields rejected); `200` full preferences as above |
+| PUT | `/api/notifications/:id/read` | yes | yes | `204`; `404` for an unknown or foreign id |
+| PUT | `/api/search-jobs/:id/feedback` | yes | yes | `200 { reason }` |
+| GET | `/api/job-sources` | yes | no | `200 { items: [{ id, label, available, unavailableReason }] }` |
+| GET | `/api/applications/export` | yes | no | `200 text/csv`, privacy-scoped application records |
 
 The full field list of every body is in the OpenAPI document (`/api/docs/json`, built from
 `apps/api/src/openapi.ts`). `apps/api/src/error-handler.test.ts` fails when a registered route is

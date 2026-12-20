@@ -486,6 +486,19 @@ const interviewChecklistItem = object({
   label: text({ minLength: 1, maxLength: 200 }),
   completed: bool,
 });
+// Structured feedback (11.12) is candidate-recorded only. Input fields are
+// optional: omitted on create means pending/empty defaults, omitted on
+// update preserves the stored feedback.
+const interviewFeedbackFields = {
+  feedbackOutcome: text({
+    enum: ['pending', 'advanced', 'rejected', 'offer', 'no_decision'],
+  }),
+  feedbackOutcomeReason: text({ maxLength: 1000 }),
+  feedbackStrengths: text({ maxLength: 2000 }),
+  feedbackImprovements: text({ maxLength: 2000 }),
+  feedbackFollowUpAction: text({ maxLength: 500 }),
+  feedbackFollowUpAt: nullable(timestamp),
+};
 const interviewRoundInputFields = {
   title: text({ minLength: 1, maxLength: 120 }),
   startsAt: timestamp,
@@ -497,9 +510,16 @@ const interviewRoundInputFields = {
   notes: text({ maxLength: 10000 }),
   reminderAt: nullable(timestamp),
   resumeUploadIds: array(uuid, { maxItems: 10, uniqueItems: true }),
+  ...interviewFeedbackFields,
 };
-const interviewRoundInput = object(interviewRoundInputFields);
-const interviewRoundUpdateInput = object({ ...interviewRoundInputFields, revision });
+const interviewRoundRequiredFields = Object.keys(interviewRoundInputFields).filter(
+  (field) => !(field in interviewFeedbackFields),
+);
+const interviewRoundInput = object(interviewRoundInputFields, interviewRoundRequiredFields);
+const interviewRoundUpdateInput = object({ ...interviewRoundInputFields, revision }, [
+  ...interviewRoundRequiredFields,
+  'revision',
+]);
 const interviewRound = object({
   id: uuid,
   leadId: uuid,
@@ -512,6 +532,7 @@ const interviewRound = object({
   checklist: array(interviewChecklistItem),
   notes: text({ maxLength: 10000 }),
   reminderAt: nullable(timestamp),
+  ...interviewFeedbackFields,
   resumeUploadIds: array(uuid),
   revision,
   createdAt: timestamp,

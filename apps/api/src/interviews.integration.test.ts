@@ -214,6 +214,10 @@ test(
       const round = create.json();
       assert.equal(round.leadId, ownLeadId);
       assert.equal(round.revision, 1);
+      // Feedback omitted by an older client defaults to pending/empty.
+      assert.equal(round.feedbackOutcome, 'pending');
+      assert.equal(round.feedbackOutcomeReason, '');
+      assert.equal(round.feedbackFollowUpAt, null);
       assert.equal(Object.hasOwn(round, 'ownerId'), false);
       assert.deepEqual(round.resumeUploadIds, [uploadId]);
 
@@ -258,6 +262,12 @@ test(
         ...input,
         status: 'completed',
         revision: round.revision,
+        feedbackOutcome: 'advanced',
+        feedbackOutcomeReason: 'Panel said the design discussion went well',
+        feedbackStrengths: 'System design depth',
+        feedbackImprovements: 'Shorter answers',
+        feedbackFollowUpAction: 'Send thank-you note',
+        feedbackFollowUpAt: '2030-05-12T04:30:00.000Z',
       };
       const update = await app.inject({
         method: 'PUT',
@@ -268,6 +278,13 @@ test(
       assert.equal(update.statusCode, 200, update.body);
       assert.equal(update.json().status, 'completed');
       assert.equal(update.json().revision, 2);
+      assert.equal(update.json().feedbackOutcome, 'advanced');
+      assert.equal(update.json().feedbackStrengths, 'System design depth');
+      assert.equal(update.json().feedbackFollowUpAction, 'Send thank-you note');
+      assert.equal(
+        new Date(update.json().feedbackFollowUpAt).toISOString(),
+        '2030-05-12T04:30:00.000Z',
+      );
 
       const staleUpdate = await app.inject({
         method: 'PUT',
@@ -278,6 +295,26 @@ test(
       assert.equal(staleUpdate.statusCode, 409);
       assert.equal(staleUpdate.json().code, 'INTERVIEW_REVISION_CONFLICT');
       assert.equal(staleUpdate.json().message, 'Interview round changed; reload before saving');
+
+      // An older client omitting feedback must not erase recorded feedback.
+      const {
+        feedbackOutcome: _o,
+        feedbackOutcomeReason: _r,
+        feedbackStrengths: _s,
+        feedbackImprovements: _i,
+        feedbackFollowUpAction: _a,
+        feedbackFollowUpAt: _at,
+        ...withoutFeedback
+      } = updateInput;
+      const preserve = await app.inject({
+        method: 'PUT',
+        url: `/api/interviews/${round.id}`,
+        headers: { origin, cookie, 'x-csrf-token': session.csrf },
+        payload: { ...withoutFeedback, revision: 2 },
+      });
+      assert.equal(preserve.statusCode, 200, preserve.body);
+      assert.equal(preserve.json().feedbackOutcome, 'advanced');
+      assert.equal(preserve.json().feedbackImprovements, 'Shorter answers');
 
       const lead = await database.pool.query<{ status: string }>(
         'SELECT status FROM saved_leads WHERE owner_id = $1 AND id = $2',

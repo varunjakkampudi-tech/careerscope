@@ -113,7 +113,8 @@ function fakeDatabase() {
       sql.includes('FROM resume_builder_documents') ||
       sql.includes('FROM notification_preferences') ||
       sql.includes('FROM saved_searches') ||
-      sql.includes('FROM offers')
+      sql.includes('FROM offers') ||
+      sql.includes('FROM interview_rounds')
     )
       return { rows: [], rowCount: 0 };
     if (sql.includes('UPDATE candidate_profiles')) {
@@ -742,6 +743,7 @@ test('DSAR execution: withdraw, export gate, rectification patch, erasure guards
     assert.equal(JSON.stringify(exported.json()).includes('password'), true); // note only
     assert.equal('passwordHash' in exported.json().account, false);
     assert.deepEqual(exported.json().offers, []);
+    assert.deepEqual(exported.json().interviewRounds, []);
 
     state.role = 'admin';
     const completeEarly = await app.inject({

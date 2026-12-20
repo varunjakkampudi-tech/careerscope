@@ -51,6 +51,16 @@ const commonInput = z
     checklist: z.array(checklistItemSchema).max(30),
     notes: z.string().max(10000),
     reminderAt: z.string().datetime({ offset: true }).nullable(),
+    // Structured feedback (11.12), recorded by the candidate only — never an
+    // employer-claimed decision. Optional so existing clients keep working:
+    // omitted on create means the pending/empty defaults, omitted on update
+    // preserves the stored feedback.
+    feedbackOutcome: z.enum(['pending', 'advanced', 'rejected', 'offer', 'no_decision']).optional(),
+    feedbackOutcomeReason: z.string().trim().max(1000).optional(),
+    feedbackStrengths: z.string().trim().max(2000).optional(),
+    feedbackImprovements: z.string().trim().max(2000).optional(),
+    feedbackFollowUpAction: z.string().trim().max(500).optional(),
+    feedbackFollowUpAt: z.string().datetime({ offset: true }).nullable().optional(),
     resumeUploadIds: z.array(z.string().uuid()).max(10),
   })
   .strict();
@@ -71,6 +81,13 @@ function validateCommonInput(input: z.infer<typeof commonInput>, context: z.Refi
       message: 'Duplicate document',
     });
   }
+  if (input.feedbackFollowUpAt && !input.feedbackFollowUpAction) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['feedbackFollowUpAction'],
+      message: 'A follow-up date needs a follow-up action',
+    });
+  }
   if (input.reminderAt && Date.parse(input.reminderAt) >= Date.parse(input.startsAt)) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
@@ -88,11 +105,30 @@ export const updateInterviewRoundSchema = commonInput
   .superRefine(validateCommonInput);
 
 export type InterviewRoundInput = z.infer<typeof createInterviewRoundSchema>;
-export type InterviewRound = Omit<InterviewRoundInput, 'startsAt' | 'reminderAt'> & {
+export type InterviewFeedbackOutcome =
+  'pending' | 'advanced' | 'rejected' | 'offer' | 'no_decision';
+
+export type InterviewRound = Omit<
+  InterviewRoundInput,
+  | 'startsAt'
+  | 'reminderAt'
+  | 'feedbackOutcome'
+  | 'feedbackOutcomeReason'
+  | 'feedbackStrengths'
+  | 'feedbackImprovements'
+  | 'feedbackFollowUpAction'
+  | 'feedbackFollowUpAt'
+> & {
   id: string;
   leadId: string;
   startsAt: Date;
   reminderAt: Date | null;
+  feedbackOutcome: InterviewFeedbackOutcome;
+  feedbackOutcomeReason: string;
+  feedbackStrengths: string;
+  feedbackImprovements: string;
+  feedbackFollowUpAction: string;
+  feedbackFollowUpAt: Date | null;
   revision: number;
   createdAt: Date;
   updatedAt: Date;
@@ -149,8 +185,11 @@ export class InterviewRepository {
       await client.query(
         `INSERT INTO interview_rounds
           (id, owner_id, lead_id, title, starts_at, time_zone, format, status,
-           contacts, checklist, notes, reminder_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12)`,
+           contacts, checklist, notes, reminder_at, feedback_outcome,
+           feedback_outcome_reason, feedback_strengths, feedback_improvements,
+           feedback_follow_up_action, feedback_follow_up_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12,
+                 $13, $14, $15, $16, $17, $18)`,
         [
           id,
           ownerId,
@@ -164,6 +203,12 @@ export class InterviewRepository {
           JSON.stringify(input.checklist),
           input.notes,
           input.reminderAt,
+          input.feedbackOutcome ?? 'pending',
+          input.feedbackOutcomeReason ?? '',
+          input.feedbackStrengths ?? '',
+          input.feedbackImprovements ?? '',
+          input.feedbackFollowUpAction ?? '',
+          input.feedbackFollowUpAt ?? null,
         ],
       );
       await insertDocuments(client, ownerId, id, input.resumeUploadIds);
@@ -192,8 +237,22 @@ export class InterviewRepository {
     const client = await this.database.pool.connect();
     try {
       await client.query('BEGIN');
-      const current = await client.query<{ revision: number }>(
-        'SELECT revision FROM interview_rounds WHERE owner_id = $1 AND id = $2 FOR UPDATE',
+      const current = await client.query<{
+        revision: number;
+        feedbackOutcome: InterviewFeedbackOutcome;
+        feedbackOutcomeReason: string;
+        feedbackStrengths: string;
+        feedbackImprovements: string;
+        feedbackFollowUpAction: string;
+        feedbackFollowUpAt: Date | null;
+      }>(
+        `SELECT revision, feedback_outcome AS "feedbackOutcome",
+                feedback_outcome_reason AS "feedbackOutcomeReason",
+                feedback_strengths AS "feedbackStrengths",
+                feedback_improvements AS "feedbackImprovements",
+                feedback_follow_up_action AS "feedbackFollowUpAction",
+                feedback_follow_up_at AS "feedbackFollowUpAt"
+           FROM interview_rounds WHERE owner_id = $1 AND id = $2 FOR UPDATE`,
         [ownerId, id],
       );
       if (!current.rowCount) {
@@ -202,11 +261,32 @@ export class InterviewRepository {
       }
       if (current.rows[0]!.revision !== input.revision) throw new InterviewRevisionConflict();
       await assertOwnedDocuments(client, ownerId, input.resumeUploadIds);
+      const stored = current.rows[0]!;
+      // Omitted feedback fields preserve the stored values so older clients
+      // updating other fields never erase recorded feedback. The resolved
+      // pair is re-checked because a date may be inherited.
+      const feedbackFollowUpAction = input.feedbackFollowUpAction ?? stored.feedbackFollowUpAction;
+      const feedbackFollowUpAt =
+        input.feedbackFollowUpAt === undefined
+          ? stored.feedbackFollowUpAt
+          : input.feedbackFollowUpAt;
+      if (feedbackFollowUpAt && !feedbackFollowUpAction) {
+        throw new z.ZodError([
+          {
+            code: z.ZodIssueCode.custom,
+            path: ['feedbackFollowUpAction'],
+            message: 'A follow-up date needs a follow-up action',
+          },
+        ]);
+      }
       await client.query(
         `UPDATE interview_rounds SET title = $3, starts_at = $4, time_zone = $5,
            format = $6, status = $7, contacts = $8::jsonb, checklist = $9::jsonb,
-           notes = $10, reminder_at = $11, revision = revision + 1, updated_at = now()
-         WHERE owner_id = $1 AND id = $2 AND revision = $12`,
+           notes = $10, reminder_at = $11, feedback_outcome = $12,
+           feedback_outcome_reason = $13, feedback_strengths = $14,
+           feedback_improvements = $15, feedback_follow_up_action = $16,
+           feedback_follow_up_at = $17, revision = revision + 1, updated_at = now()
+         WHERE owner_id = $1 AND id = $2 AND revision = $18`,
         [
           ownerId,
           id,
@@ -219,6 +299,12 @@ export class InterviewRepository {
           JSON.stringify(input.checklist),
           input.notes,
           input.reminderAt,
+          input.feedbackOutcome ?? stored.feedbackOutcome,
+          input.feedbackOutcomeReason ?? stored.feedbackOutcomeReason,
+          input.feedbackStrengths ?? stored.feedbackStrengths,
+          input.feedbackImprovements ?? stored.feedbackImprovements,
+          feedbackFollowUpAction,
+          feedbackFollowUpAt,
           input.revision,
         ],
       );
@@ -305,6 +391,12 @@ export function buildInterviewCalendar(rounds: InterviewRound[], dtstamp: Date):
 const columns = `round.id, round.lead_id AS "leadId", round.title,
    round.starts_at AS "startsAt", round.time_zone AS "timeZone", round.format, round.status,
    round.contacts, round.checklist, round.notes, round.reminder_at AS "reminderAt",
+   round.feedback_outcome AS "feedbackOutcome",
+   round.feedback_outcome_reason AS "feedbackOutcomeReason",
+   round.feedback_strengths AS "feedbackStrengths",
+   round.feedback_improvements AS "feedbackImprovements",
+   round.feedback_follow_up_action AS "feedbackFollowUpAction",
+   round.feedback_follow_up_at AS "feedbackFollowUpAt",
    round.revision, round.created_at AS "createdAt", round.updated_at AS "updatedAt"`;
 
 /** Re-validates JSON columns and ids read from the database before returning them. */

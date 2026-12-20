@@ -15,14 +15,27 @@ import { interfaceLocaleTag, localizedText, useInterfaceLocale } from '../lib/lo
 import { ErrorState, LoadingState } from './ui-states';
 import styles from './interview-organizer.module.css';
 
-type Draft = Omit<Round, 'id' | 'leadId' | 'startsAt' | 'reminderAt' | 'revision'> & {
+type Draft = Omit<
+  Round,
+  'id' | 'leadId' | 'startsAt' | 'reminderAt' | 'revision' | 'feedbackFollowUpAt'
+> & {
   startsAtLocal: string;
   reminderAtLocal: string;
+  feedbackFollowUpDateLocal: string;
 };
-type WriteInput = Omit<Draft, 'startsAtLocal' | 'reminderAtLocal'> & {
+type WriteInput = Omit<Draft, 'startsAtLocal' | 'reminderAtLocal' | 'feedbackFollowUpDateLocal'> & {
   startsAt: string;
   reminderAt: string | null;
+  feedbackFollowUpAt: string | null;
 };
+
+const feedbackOutcomeKeys = {
+  pending: 'interviewFeedbackOutcomePending',
+  advanced: 'interviewFeedbackOutcomeAdvanced',
+  rejected: 'interviewFeedbackOutcomeRejected',
+  offer: 'interviewFeedbackOutcomeOffer',
+  no_decision: 'interviewFeedbackOutcomeNoDecision',
+} as const;
 
 function localTimeInZone(value: string, timeZone: string): string {
   const instant = new Date(value);
@@ -104,6 +117,12 @@ function emptyDraft(): Draft {
     checklist: [],
     notes: '',
     reminderAtLocal: '',
+    feedbackOutcome: 'pending',
+    feedbackOutcomeReason: '',
+    feedbackStrengths: '',
+    feedbackImprovements: '',
+    feedbackFollowUpAction: '',
+    feedbackFollowUpDateLocal: '',
     resumeUploadIds: [],
   };
 }
@@ -119,6 +138,14 @@ function editDraft(round: Round): Draft {
     checklist: round.checklist.map((item) => ({ ...item })),
     notes: round.notes,
     reminderAtLocal: round.reminderAt ? localTimeInZone(round.reminderAt, round.timeZone) : '',
+    feedbackOutcome: round.feedbackOutcome,
+    feedbackOutcomeReason: round.feedbackOutcomeReason,
+    feedbackStrengths: round.feedbackStrengths,
+    feedbackImprovements: round.feedbackImprovements,
+    feedbackFollowUpAction: round.feedbackFollowUpAction,
+    feedbackFollowUpDateLocal: round.feedbackFollowUpAt
+      ? localTimeInZone(round.feedbackFollowUpAt, round.timeZone).slice(0, 10)
+      : '',
     resumeUploadIds: [...round.resumeUploadIds],
   };
 }
@@ -205,7 +232,17 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
         : null;
       if (reminderAt && Date.parse(reminderAt) >= Date.parse(startsAt))
         throw new Error('Reminder time must be before the interview.');
+      if (draft.feedbackFollowUpDateLocal && !draft.feedbackFollowUpAction.trim())
+        throw new Error('Add a follow-up action for the follow-up date.');
       mutation.mutate({
+        feedbackOutcome: draft.feedbackOutcome,
+        feedbackOutcomeReason: draft.feedbackOutcomeReason,
+        feedbackStrengths: draft.feedbackStrengths,
+        feedbackImprovements: draft.feedbackImprovements,
+        feedbackFollowUpAction: draft.feedbackFollowUpAction,
+        feedbackFollowUpAt: draft.feedbackFollowUpDateLocal
+          ? instantForTimeZone(`${draft.feedbackFollowUpDateLocal}T09:00`, draft.timeZone)
+          : null,
         title: draft.title,
         startsAt,
         timeZone: draft.timeZone,
@@ -322,6 +359,22 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
                 </ul>
               )}
               {round.notes && <p className={styles.notes}>{round.notes}</p>}
+              {round.feedbackOutcome !== 'pending' && (
+                <p className={styles.detailLine}>
+                  {localizedText(locale, 'interviewFeedbackOutcome')}:{' '}
+                  {localizedText(locale, feedbackOutcomeKeys[round.feedbackOutcome])}
+                  {round.feedbackOutcomeReason ? ` — ${round.feedbackOutcomeReason}` : ''}
+                </p>
+              )}
+              {round.feedbackFollowUpAction && (
+                <p className={styles.detailLine}>
+                  {localizedText(locale, 'interviewFeedbackFollowUpAction')}:{' '}
+                  {round.feedbackFollowUpAction}
+                  {round.feedbackFollowUpAt
+                    ? ` · ${displayDate(round.feedbackFollowUpAt, round.timeZone, localeTag)}`
+                    : ''}
+                </p>
+              )}
               {round.reminderAt && (
                 <p className={styles.notice}>
                   Reminder time saved for {displayDate(round.reminderAt, round.timeZone, localeTag)}
@@ -599,6 +652,81 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
               onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
             />
           </label>
+          <fieldset>
+            <legend>{localizedText(locale, 'interviewFeedbackTitle')}</legend>
+            <p className={styles.notice}>{localizedText(locale, 'interviewFeedbackIntro')}</p>
+            <label>
+              {localizedText(locale, 'interviewFeedbackOutcome')}
+              <select
+                value={draft.feedbackOutcome}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    feedbackOutcome: event.target.value as Draft['feedbackOutcome'],
+                  })
+                }
+              >
+                {(Object.keys(feedbackOutcomeKeys) as Array<keyof typeof feedbackOutcomeKeys>).map(
+                  (outcome) => (
+                    <option key={outcome} value={outcome}>
+                      {localizedText(locale, feedbackOutcomeKeys[outcome])}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+            <label>
+              {localizedText(locale, 'interviewFeedbackReason')}
+              <textarea
+                maxLength={1000}
+                rows={2}
+                value={draft.feedbackOutcomeReason}
+                onChange={(event) =>
+                  setDraft({ ...draft, feedbackOutcomeReason: event.target.value })
+                }
+              />
+            </label>
+            <label>
+              {localizedText(locale, 'interviewFeedbackStrengths')}
+              <textarea
+                maxLength={2000}
+                rows={2}
+                value={draft.feedbackStrengths}
+                onChange={(event) => setDraft({ ...draft, feedbackStrengths: event.target.value })}
+              />
+            </label>
+            <label>
+              {localizedText(locale, 'interviewFeedbackImprovements')}
+              <textarea
+                maxLength={2000}
+                rows={2}
+                value={draft.feedbackImprovements}
+                onChange={(event) =>
+                  setDraft({ ...draft, feedbackImprovements: event.target.value })
+                }
+              />
+            </label>
+            <label>
+              {localizedText(locale, 'interviewFeedbackFollowUpAction')}
+              <input
+                maxLength={500}
+                value={draft.feedbackFollowUpAction}
+                onChange={(event) =>
+                  setDraft({ ...draft, feedbackFollowUpAction: event.target.value })
+                }
+              />
+            </label>
+            <label>
+              {localizedText(locale, 'interviewFeedbackFollowUpDate')}
+              <input
+                type="date"
+                value={draft.feedbackFollowUpDateLocal}
+                onChange={(event) =>
+                  setDraft({ ...draft, feedbackFollowUpDateLocal: event.target.value })
+                }
+              />
+            </label>
+          </fieldset>
           {roundChanged && (
             <p role="status" className={styles.notice}>
               This round changed while you were editing. Copy any unsaved changes, then cancel and

@@ -604,6 +604,17 @@ export const interviewRounds = pgTable(
     checklist: jsonb('checklist').$type<InterviewChecklistItem[]>().notNull().default([]),
     notes: text('notes').notNull().default(''),
     reminderAt: timestamp('reminder_at', { withTimezone: true }),
+    // Structured feedback (11.12) is candidate-recorded only; it never
+    // represents an employer decision communicated to CareerScope.
+    feedbackOutcome: text('feedback_outcome')
+      .$type<'pending' | 'advanced' | 'rejected' | 'offer' | 'no_decision'>()
+      .notNull()
+      .default('pending'),
+    feedbackOutcomeReason: text('feedback_outcome_reason').notNull().default(''),
+    feedbackStrengths: text('feedback_strengths').notNull().default(''),
+    feedbackImprovements: text('feedback_improvements').notNull().default(''),
+    feedbackFollowUpAction: text('feedback_follow_up_action').notNull().default(''),
+    feedbackFollowUpAt: timestamp('feedback_follow_up_at', { withTimezone: true }),
     revision: integer('revision').notNull().default(1),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -631,6 +642,18 @@ export const interviewRounds = pgTable(
     check('interview_round_contacts_array', sql`jsonb_typeof(${table.contacts}) = 'array'`),
     check('interview_round_checklist_array', sql`jsonb_typeof(${table.checklist}) = 'array'`),
     check('interview_round_notes_bounded', sql`length(${table.notes}) <= 10000`),
+    check(
+      'interview_round_feedback_outcome_valid',
+      sql`${table.feedbackOutcome} IN ('pending', 'advanced', 'rejected', 'offer', 'no_decision')`,
+    ),
+    check(
+      'interview_round_feedback_bounded',
+      sql`length(${table.feedbackOutcomeReason}) <= 1000 AND length(${table.feedbackStrengths}) <= 2000 AND length(${table.feedbackImprovements}) <= 2000 AND length(${table.feedbackFollowUpAction}) <= 500`,
+    ),
+    check(
+      'interview_round_feedback_follow_up_paired',
+      sql`${table.feedbackFollowUpAt} IS NULL OR length(btrim(${table.feedbackFollowUpAction})) > 0`,
+    ),
     check('interview_round_revision_positive', sql`${table.revision} > 0`),
     check(
       'interview_round_reminder_before_start',

@@ -688,6 +688,16 @@ const interviewRoundSchema = z.object({
   checklist: z.array(z.object({ id: z.string(), label: z.string(), completed: z.boolean() })),
   notes: z.string(),
   reminderAt: z.string().nullable(),
+  // Structured feedback (11.12), candidate-recorded only. Defaults keep
+  // payloads from before the fields existed parseable.
+  feedbackOutcome: z
+    .enum(['pending', 'advanced', 'rejected', 'offer', 'no_decision'])
+    .default('pending'),
+  feedbackOutcomeReason: z.string().default(''),
+  feedbackStrengths: z.string().default(''),
+  feedbackImprovements: z.string().default(''),
+  feedbackFollowUpAction: z.string().default(''),
+  feedbackFollowUpAt: z.string().nullable().default(null),
   resumeUploadIds: z.array(z.string()),
   revision: z.number(),
 });

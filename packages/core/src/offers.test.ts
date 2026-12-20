@@ -61,6 +61,12 @@ test('interview calendar export is deterministic and excludes contacts and notes
     checklist: [],
     notes: 'private note',
     reminderAt: null,
+    feedbackOutcome: 'rejected',
+    feedbackOutcomeReason: 'private outcome reason',
+    feedbackStrengths: 'private strength',
+    feedbackImprovements: 'private improvement',
+    feedbackFollowUpAction: 'private follow-up',
+    feedbackFollowUpAt: null,
     resumeUploadIds: [],
     revision: 3,
     createdAt: new Date('2026-12-19T00:00:00Z'),
@@ -71,7 +77,10 @@ test('interview calendar export is deterministic and excludes contacts and notes
   assert.match(ics, /SUMMARY:Technical round\\, panel/);
   assert.match(ics, /STATUS:CANCELLED/);
   assert.match(ics, /SEQUENCE:3/);
-  assert.doesNotMatch(ics, /private@example\.com|private note|Private Person/);
+  assert.doesNotMatch(
+    ics,
+    /private@example\.com|private note|Private Person|private outcome|private strength|private improvement|private follow-up/,
+  );
 });
 
 test('negotiation guidance is deterministic arithmetic on entered numbers only', () => {

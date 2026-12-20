@@ -3975,6 +3975,7 @@ export async function createApp(
       reports,
       savedSearchesList,
       offersList,
+      interviewRoundsList,
     ] = await Promise.all([
       database.pool.query(
         `SELECT id, email, role, email_verified_at AS "emailVerifiedAt",
@@ -4033,6 +4034,23 @@ export async function createApp(
            FROM offers WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 50`,
         [ownerId],
       ),
+      // Interview rounds including candidate-recorded feedback (11.12);
+      // erasure already deletes the whole table by owner.
+      database.pool.query(
+        `SELECT id, lead_id AS "leadId", title, starts_at AS "startsAt",
+                time_zone AS "timeZone", format, status, contacts, checklist,
+                notes, reminder_at AS "reminderAt",
+                feedback_outcome AS "feedbackOutcome",
+                feedback_outcome_reason AS "feedbackOutcomeReason",
+                feedback_strengths AS "feedbackStrengths",
+                feedback_improvements AS "feedbackImprovements",
+                feedback_follow_up_action AS "feedbackFollowUpAction",
+                feedback_follow_up_at AS "feedbackFollowUpAt",
+                revision, created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM interview_rounds WHERE owner_id = $1
+           ORDER BY starts_at, id LIMIT 500`,
+        [ownerId],
+      ),
     ]);
     const bundle = {
       exportedAt: new Date().toISOString(),
@@ -4047,6 +4065,7 @@ export async function createApp(
       moderationReports: reports.rows,
       savedSearches: savedSearchesList.rows,
       offers: offersList.rows,
+      interviewRounds: interviewRoundsList.rows,
       note: 'Resume file contents, profile photo bytes, passwords, authenticator secrets and session tokens are never included.',
     };
     return reply

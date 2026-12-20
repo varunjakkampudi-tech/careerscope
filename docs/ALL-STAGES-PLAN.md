@@ -613,3 +613,43 @@ Deployment-readiness estimate **~68% → ~69%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 21
   pending; Batch 21 items not promoted before it is green.
+
+## Batch 21 audit + Batch 22 (2026-12-20, CI #1199 green)
+
+Verified **130/328 (39.6%) → 134/328 (40.9%)**; partial 170 → 166, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~69% → ~70%** (estimate).
+
+- Promoted on exact-head CI #1199 green (64dab66, Batch 21 tree; Quality
+  1048/1048, Services PASS): **11.06** job-specific questions
+  (deterministic rules from the candidate's own saved lead, each question
+  labelled with its saved-posting basis; not the employer's actual
+  questions and AI generation remains gated, not claimed) and **16.13**
+  admin provider management (read-only registry; no enable/activation
+  control, activation needs permitted-use evidence under B-06, credential
+  values never returned, provider health explicit unknown).
+- Audit-promoted on the same CI evidence: **11.05** interview reminders
+  (gap text was stale — reminders run on the unified notification spine
+  with in-app and opt-in email delivery, per-kind preferences, dedupe by
+  round/reminder instant and stale-reminder retirement; push is not sent
+  and not claimed) and **17.09** split-screen resume workspace (gap text
+  was stale — the resume builder panel ships editor-left/live-preview-right
+  on desktop and stacks below 1024px; the separate resume panel, PDF
+  preview and proposal review remain stacked and are not claimed as
+  split-screen).
+- Batch 22 structured interview feedback (11.12): outcome
+  (pending/advanced/rejected/offer/no_decision), bounded outcome reason,
+  strengths and improvements, and a follow-up action with optional date
+  (a date requires an action) on interview rounds, recorded by the
+  candidate only and never presented as an employer decision. Fields are
+  optional on create/update — pending/empty defaults on create,
+  preserve-on-omit on update — so existing clients keep working.
+  Organizer UI en/te/hi, migration 0017 with check constraints, OpenAPI +
+  API-SURFACE updated, feedback excluded from the calendar export,
+  included in the DSAR privacy export (interview rounds were missing from
+  the export entirely and are now included), erased with the
+  round/account, and the privacy draft updated. 11.12 stays partial
+  pending exact-head CI.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 22
+  pending; Batch 22 item not promoted before it is green.

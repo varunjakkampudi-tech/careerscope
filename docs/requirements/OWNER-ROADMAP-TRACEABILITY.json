@@ -2950,15 +2950,23 @@
       "stageTitle": "Interview preparation and management",
       "title": "Interview reminders",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/notifications.ts",
+        "packages/core/src/notification-delivery.ts",
         "apps/workers/search/src/publisher.ts",
-        "apps/web/src/components/dashboard-shell.tsx"
+        "apps/web/src/components/dashboard-shell.tsx",
+        "apps/web/src/components/interview-organizer.tsx"
       ],
-      "tests": ["apps/api/src/interviews.integration.test.ts"],
-      "externalEvidence": [],
-      "gap": "Reminders are in-app only: due reminders are published idempotently and shown with unread state; no email/push reminder is wired. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "tests": [
+        "apps/api/src/interviews.integration.test.ts",
+        "packages/core/src/notification-delivery.test.ts"
+      ],
+      "externalEvidence": [
+        "Exact-head CI #1199 green on develop 64dab66 (Batch 21 tree), Quality 1048/1048, Services PASS.",
+        "Honest limit: reminders are in-app and email only (email opt-in per kind, drained by the API process holding the Resend key); push notifications are not sent and are not claimed. Reminder payloads carry identifiers only, never round title, contacts or notes; stale reminders retire when a round is rescheduled, cancelled or completed."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2967,7 +2975,7 @@
       "stageTitle": "Interview preparation and management",
       "title": "Job-specific questions",
       "sourceStatus": "Gated",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/job-interview-questions.ts",
         "packages/core/src/preparation.ts",
@@ -2982,8 +2990,11 @@
         "packages/core/src/job-interview-questions.test.ts",
         "packages/core/src/profile.test.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Batch 21: deterministic job-specific practice questions from the candidate's own saved lead (GET /api/leads/:id/interview-questions, owner-scoped; title/company plus recorded matched and missing required/preferred skills, each question labelled with its saved-posting basis; preparation UI en/te/hi with saved-job picker and preview stub). No AI/model call and no employer facts beyond the saved snapshot are claimed; these are not the employer's actual questions. Missing: exact-head CI for Batch 21. AI generation remains gated and is not claimed.",
+      "externalEvidence": [
+        "Exact-head CI #1199 green on develop 64dab66 (Batch 21 tree), Quality 1048/1048, Services PASS.",
+        "Honest limit: questions are deterministic rules from the candidate's own saved lead snapshot (title/company plus recorded matched and missing required/preferred skills, each labelled with its saved-posting basis); they are not the employer's actual questions, no employer facts beyond the saved snapshot are claimed, and AI generation remains gated and is not claimed."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3076,12 +3087,23 @@
       "currentStatus": "partial",
       "evidence": [
         "packages/core/src/interviews.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0017_soft_wendell_rand.sql",
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
         "apps/web/src/components/interview-organizer.tsx",
-        "apps/api/src/app.ts"
+        "apps/web/src/lib/locale.ts",
+        "apps/web/src/lib/api-schemas.ts",
+        "docs/API-SURFACE.md",
+        "docs/legal/PRIVACY-POLICY-DRAFT.md"
       ],
-      "tests": ["apps/api/src/interviews.integration.test.ts"],
+      "tests": [
+        "packages/core/src/interviews.test.ts",
+        "apps/api/src/interviews.integration.test.ts",
+        "packages/core/src/offers.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Round status (scheduled/completed/cancelled) and free-text notes can record feedback manually, but there is no structured interview feedback/outcome capture. Missing: feedback fields, outcome reasons and follow-up actions. Implementation appears complete in code, but its integration test was not run in this bundle (no local PostgreSQL); promotion to verified needs that integration run (CI or local database) to pass.",
+      "gap": "Batch 22: structured interview feedback on rounds (feedbackOutcome pending/advanced/rejected/offer/no_decision, bounded outcome reason/strengths/improvements, follow-up action with optional date requiring an action) — candidate-recorded only, never employer-claimed. Optional on create/update (pending/empty defaults; omitted on update preserves stored feedback) so existing clients keep working; organizer UI en/te/hi; feedback excluded from calendar export, included in DSAR privacy export (interview rounds were missing from the export and are now included), erased with the round/account; privacy draft updated. Missing: exact-head CI for Batch 22.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4318,7 +4340,7 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "Job provider management",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/admin-providers.ts",
         "packages/providers/src/registry.ts",
@@ -4336,8 +4358,11 @@
         "packages/providers/src/registry.test.ts",
         "packages/shared/src/job-source-policy.test.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Batch 21: read-only admin provider management (GET /api/admin/providers, admin+ analytics:read; aggregate registry of every known source with permitted-use status, enabled/activation state, credential-configured boolean and names only — never values — implementation presence, summary, health explicit unknown; /admin UI en/te/hi with preview stub). No enable/activation control exists or is claimed; activation needs permitted-use evidence under B-06 and a configured credential alone never activates a source. Missing: exact-head CI for Batch 21; live provider health measurement and any activation workflow remain deployment/B-06 concerns.",
+      "externalEvidence": [
+        "Exact-head CI #1199 green on develop 64dab66 (Batch 21 tree), Quality 1048/1048, Services PASS.",
+        "Honest limit: the registry is read-only — no enable/activation control exists or is claimed; activation needs permitted-use evidence under B-06, a configured credential alone never activates a source, credential values are never returned (boolean and names only), and provider health is explicit unknown; live health measurement and any activation workflow remain deployment/B-06 concerns."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4604,15 +4629,22 @@
       "stageTitle": "Premium UI/UX and localization",
       "title": "Split-screen resume workspace",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
-        "apps/web/src/components/resume-panel.tsx",
-        "apps/web/src/components/resume-pdf-preview.tsx",
-        "apps/web/src/components/resume-proposal-review.tsx"
+        "apps/web/src/components/resume-builder-panel.tsx",
+        "apps/web/src/components/resume-builder-panel.module.css",
+        "apps/web/src/app/(app)/resume/page.tsx"
       ],
-      "tests": ["apps/web/src/lib/resume-preview-bytes.test.ts"],
-      "externalEvidence": [],
-      "gap": "Resume panel, PDF preview and proposal review exist as separate stacked components. No split-screen workspace layout (preview beside editor) is implemented or screenshot-verified.",
+      "tests": [
+        "apps/web/src/lib/resume-preview-bytes.test.ts",
+        "apps/web/src/lib/resume-builder-document.test.ts",
+        "packages/core/src/resume-builder.test.ts"
+      ],
+      "externalEvidence": [
+        "Exact-head CI #1199 green on develop 64dab66 (Batch 21 tree), Quality 1048/1048, Services PASS.",
+        "Honest limit: the split workspace is the resume builder panel (editor left, live preview right on desktop; stacked below 1024px for tablet/mobile). The separate resume panel, PDF preview and proposal review remain stacked components; no claim is made that every resume surface is split-screen."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {

@@ -11,9 +11,29 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 21 job questions + admin providers; Batch 20 promoted on CI #1196)
+## Status at 2026-12-20 (develop, Batch 22 structured interview feedback; Batch 21 + audit promoted on CI #1199)
 
-- Verified: **130/328 (39.6%)** · Partial: 170 · Gated: 12 · Not started: 16
+- Verified: **134/328 (40.9%)** · Partial: 166 · Gated: 12 · Not started: 16
+- Batch 22: structured interview feedback (11.12 — outcome
+  pending/advanced/rejected/offer/no_decision, bounded outcome reason,
+  strengths, improvements, follow-up action + optional date on interview
+  rounds; candidate-recorded only, never employer-claimed; optional on
+  create/update with pending defaults and preserve-on-omit so existing
+  clients keep working; organizer UI en/te/hi; migration 0017; feedback
+  excluded from calendar export, included in DSAR privacy export —
+  interview rounds were missing from the export and are now included —
+  and erased with the round/account; privacy draft updated). Promoted on
+  exact-head CI #1199 green (64dab66, Quality 1048/1048, Services PASS):
+  **11.06** job-specific questions (deterministic from the saved lead, not
+  the employer's actual questions; AI gated, not claimed), **16.13**
+  provider registry (read-only, no activation without B-06 evidence,
+  health explicit unknown), **11.05** interview reminders (audit: unified
+  spine, in-app + opt-in email, stale reminders retire; push not sent or
+  claimed) and **17.09** split-screen resume workspace (audit: builder
+  editor/preview split on desktop, stacked below 1024px; other resume
+  surfaces stay stacked). Legal/deployment paused by owner; registration
+  closed. Deployment-readiness estimate ~69% → ~70% (estimate). Batch 22
+  item stays partial pending exact-head CI.
 - Batch 21: job-specific interview questions (11.06 —
   `GET /api/leads/:id/interview-questions`, owner-scoped, deterministic
   rules from the candidate's own saved lead: title/company plus recorded
