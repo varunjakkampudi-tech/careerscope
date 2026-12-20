@@ -861,6 +861,17 @@ const messages = {
       'CareerScope is a candidate-controlled job discovery and application-tracking product. It is built around one rule: the candidate stays in control of every step, every share and every application.',
     publicContactBody:
       'For questions about CareerScope, write to the address below. Please do not send passwords or one-time codes by email.',
+    publicContactFormTitle: 'Write to us',
+    publicContactFormIntro:
+      'Choose a topic and write your message. This opens your own email app with a draft you review and send yourself — CareerScope does not collect or store anything from this form.',
+    publicContactCategory: 'Topic',
+    publicContactCategoryQuestion: 'Question',
+    publicContactCategoryFeedback: 'Feedback',
+    publicContactCategoryProblem: 'Problem report',
+    publicContactCategoryAccessibility: 'Accessibility feedback',
+    publicContactMessage: 'Message',
+    publicContactMessageHint: 'Do not include passwords, one-time codes or identity documents.',
+    publicContactOpenEmail: 'Open in my email app',
     publicGrievanceBody:
       'If something goes wrong, email the address below with what happened and when. You will get an acknowledgement, a reference for follow-up, and a clear next step. Formal grievance details will be published with the approved legal pages before registration opens.',
     publicResourcesBody:
@@ -1743,6 +1754,17 @@ const messages = {
       'CareerScope అభ్యర్థి నియంత్రణలో ఉండే ఉద్యోగ శోధన మరియు దరఖాస్తు ట్రాకింగ్ ఉత్పత్తి. ప్రతి అడుగు, ప్రతి పంచుకోవడం, ప్రతి దరఖాస్తు అభ్యర్థి నియంత్రణలోనే ఉండాలన్నదే దాని నియమం.',
     publicContactBody:
       'CareerScope గురించి ప్రశ్నల కోసం కింది చిరునామాకు రాయండి. దయచేసి పాస్‌వర్డ్‌లు లేదా వన్-టైమ్ కోడ్‌లను ఇమెయిల్ ద్వారా పంపకండి.',
+    publicContactFormTitle: 'మాకు రాయండి',
+    publicContactFormIntro:
+      'అంశాన్ని ఎంచుకుని మీ సందేశం రాయండి. ఇది మీ సొంత ఇమెయిల్ యాప్‌ను, మీరు సమీక్షించి మీరే పంపే డ్రాఫ్ట్‌తో తెరుస్తుంది — ఈ ఫారమ్ నుండి CareerScope ఏదీ సేకరించదు లేదా నిల్వ చేయదు.',
+    publicContactCategory: 'అంశం',
+    publicContactCategoryQuestion: 'ప్రశ్న',
+    publicContactCategoryFeedback: 'అభిప్రాయం',
+    publicContactCategoryProblem: 'సమస్య నివేదిక',
+    publicContactCategoryAccessibility: 'యాక్సెసిబిలిటీ అభిప్రాయం',
+    publicContactMessage: 'సందేశం',
+    publicContactMessageHint: 'పాస్‌వర్డ్‌లు, వన్-టైమ్ కోడ్‌లు లేదా గుర్తింపు పత్రాలు చేర్చకండి.',
+    publicContactOpenEmail: 'నా ఇమెయిల్ యాప్‌లో తెరవండి',
     publicGrievanceBody:
       'ఏదైనా తప్పు జరిగితే, ఏమి జరిగిందో ఎప్పుడు జరిగిందో కింది చిరునామాకు ఇమెయిల్ చేయండి. మీకు నిర్ధారణ, ఫాలో-అప్ కోసం రిఫరెన్స్, స్పష్టమైన తదుపరి అడుగు లభిస్తాయి. నమోదు ప్రారంభానికి ముందు ఆమోదించిన న్యాయ పేజీలతో పాటు అధికారిక ఫిర్యాదు వివరాలు ప్రచురించబడతాయి.',
     publicResourcesBody:
@@ -2615,6 +2637,17 @@ const messages = {
       'CareerScope उम्मीदवार-नियंत्रित नौकरी खोज और आवेदन ट्रैकिंग उत्पाद है। इसका नियम सरल है: हर कदम, हर साझाकरण और हर आवेदन उम्मीदवार के नियंत्रण में रहता है।',
     publicContactBody:
       'CareerScope के बारे में प्रश्नों के लिए नीचे दिए पते पर लिखें। कृपया पासवर्ड या वन-टाइम कोड ईमेल से न भेजें।',
+    publicContactFormTitle: 'हमें लिखें',
+    publicContactFormIntro:
+      'विषय चुनें और अपना संदेश लिखें। यह आपके अपने ईमेल ऐप को एक ड्राफ्ट के साथ खोलता है जिसे आप स्वयं जाँचकर भेजते हैं — CareerScope इस फॉर्म से कुछ भी एकत्र या संग्रहीत नहीं करता।',
+    publicContactCategory: 'विषय',
+    publicContactCategoryQuestion: 'प्रश्न',
+    publicContactCategoryFeedback: 'प्रतिक्रिया',
+    publicContactCategoryProblem: 'समस्या रिपोर्ट',
+    publicContactCategoryAccessibility: 'पहुँच संबंधी प्रतिक्रिया',
+    publicContactMessage: 'संदेश',
+    publicContactMessageHint: 'पासवर्ड, वन-टाइम कोड या पहचान दस्तावेज़ शामिल न करें।',
+    publicContactOpenEmail: 'मेरे ईमेल ऐप में खोलें',
     publicGrievanceBody:
       'कुछ गलत हो तो क्या हुआ और कब हुआ, यह नीचे दिए पते पर ईमेल करें। आपको पुष्टि, फॉलो-अप के लिए संदर्भ और स्पष्ट अगला कदम मिलेगा। पंजीकरण खुलने से पहले स्वीकृत कानूनी पेजों के साथ औपचारिक शिकायत विवरण प्रकाशित किए जाएँगे।',
     publicResourcesBody:

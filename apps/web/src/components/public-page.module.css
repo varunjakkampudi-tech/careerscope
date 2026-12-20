@@ -119,3 +119,64 @@
 .article ul {
   padding-left: 22px;
 }
+.contactForm {
+  margin-top: 36px;
+  max-width: 720px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+}
+.contactForm h2 {
+  margin: 0 0 10px;
+  font-size: 22px;
+}
+.contactForm p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.contactForm form {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+.contactForm label {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+}
+.contactForm select,
+.contactForm textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--canvas);
+  color: var(--ink);
+  padding: 11px 12px;
+  font: inherit;
+  font-weight: 400;
+}
+.contactForm textarea {
+  resize: vertical;
+}
+.contactHint {
+  margin: 0;
+  font-size: 14px;
+}
+.contactForm button {
+  justify-self: start;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent-solid);
+  color: var(--on-solid);
+  padding: 11px 18px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.contactForm button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}

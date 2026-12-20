@@ -1025,3 +1025,25 @@ Deployment-readiness estimate **~78% → ~79%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed, no provider activated,
   recruiter/referrals flagged off.
+
+## Batch 31 promotion + Batch 32 (2026-12-20, CI #1215 green)
+
+Verified **150/328 (45.7%) → 152/328 (46.3%)**; partial 150 → 148, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~79% → ~80%** (estimate). Full detail in
+this plan.
+
+- Promoted on exact-head CI #1215 green (d293659, Batch 31 tree, Quality +
+  Services): **7.11** versioned matching weights (frozen history registry,
+  unknown versions never guessed, no silent rescore) and **18.15** instant
+  self-service data export (rate-limited, secrets/photo/resume contents
+  never included; erasure stays assisted). Owner acceptance outstanding.
+- Batch 32: structured public contact/feedback composer (18.05 — topic
+  select + message en/te/hi on /contact opens the visitor's own mail client
+  with a reviewable draft; CareerScope collects/stores nothing, no
+  ticketing/server form) and test artifact/report collection (19.19 —
+  `npm run test:artifacts` deterministic SHA-256 manifest of reports/logs,
+  screenshots only with explicit privacy review, secret-looking files
+  always excluded, fail-closed; not yet a hosted upload-artifact step).
+  Both stay partial pending exact-head CI; legal/deployment paused by
+  owner, registration closed.

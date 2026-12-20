@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import PublicPage from '@/components/public-page';
+import ContactFeedbackForm from '@/components/contact-feedback-form';
 import { publicUrl } from '@/lib/public-routes';
 
 export const metadata: Metadata = {
@@ -16,5 +17,9 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <PublicPage titleKey="publicContact" bodyKey="publicContactBody" showContact />;
+  return (
+    <PublicPage titleKey="publicContact" bodyKey="publicContactBody" showContact>
+      <ContactFeedbackForm />
+    </PublicPage>
+  );
 }

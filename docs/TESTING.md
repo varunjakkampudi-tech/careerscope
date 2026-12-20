@@ -89,4 +89,8 @@ closed. The hosted workflow explicitly selects Chromium for manual browser runs
 unless another engine is chosen, and runs all three engines nightly. Its axe,
 keyboard, responsive and user-isolation checks are one browser acceptance
 suite; screenshots are local test outputs and must not be published as artifacts
-without a separate privacy review.
+without a separate privacy review. `npm run test:artifacts -- --dir <path>`
+collects test reports/logs into a deterministic SHA-256 manifest (19.19);
+screenshots are excluded unless `--include-screenshots --privacy-reviewed`
+is passed after review, and secret-looking files are always excluded. It is
+not yet wired as a hosted upload-artifact step.

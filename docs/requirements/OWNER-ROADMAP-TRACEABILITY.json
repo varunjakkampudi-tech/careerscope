@@ -2027,7 +2027,7 @@
       "stageTitle": "Advanced matching and eligibility",
       "title": "Versioned matching weights",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/shared/src/constants.ts",
         "packages/matching/src/score.ts",
@@ -2035,7 +2035,7 @@
       ],
       "tests": ["packages/matching/src/score.test.ts"],
       "externalEvidence": [],
-      "gap": "Batch 31: weights carry an independent version (MATCH_WEIGHTS_VERSION weights-v3) with a frozen MATCH_WEIGHT_HISTORY registry pinning which weights each scoring version used, plus matchWeightsForScoringVersion (unknown versions return null, never guessed); registry tests pin sum-to-1, completeness and current-version alignment with deterministic-v3. Changing weights does not silently rescore stored results: recompute happens on profile change (7.12) or the next search. Stays partial pending exact-head CI and owner acceptance.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4987,13 +4987,18 @@
       "sourceStatus": "Design available",
       "currentStatus": "partial",
       "evidence": [
+        "apps/web/src/app/contact/page.tsx",
+        "apps/web/src/components/contact-feedback-form.tsx",
+        "apps/web/src/lib/contact-feedback.ts",
         "docs/operations/SUPPORT-CASES.md",
-        "scripts/jobs/support-case.ts",
-        "apps/web/src/app/contact/page.tsx"
+        "scripts/jobs/support-case.ts"
       ],
-      "tests": ["packages/core/src/support-cases.integration.test.ts"],
+      "tests": [
+        "apps/web/src/lib/contact-feedback.test.ts",
+        "packages/core/src/support-cases.integration.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Public /contact page publishes admin@careerscope.tech with no-passwords warning, en/te/hi. No contact form/ticketing; exact-head CI pending.",
+      "gap": "Batch 32: public /contact structured feedback composer (question/feedback/problem/accessibility, en/te/hi) opens the visitor own mail client with a reviewable draft to admin@careerscope.tech; CareerScope collects/stores nothing, no account/ticketing/server form, passwords/codes warning in UI and draft. Stays partial pending exact-head CI and owner acceptance; formal grievance process remains 18.14/legal-gated.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5149,7 +5154,7 @@
       "stageTitle": "Public website, SEO, legal and trust",
       "title": "Data export/deletion",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/api/src/application-export.ts",
         "apps/api/src/app.ts",
@@ -5163,7 +5168,7 @@
         "apps/api/src/admin-rbac.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Batch 31: instant self-service data export — any signed-in owner downloads the full JSON bundle (account, profile, saved leads, searches, resume metadata, builder documents, preferences, privacy requests/reports, saved searches, offers, interview rounds) immediately from Settings, rate-limited to 5/day, with no completed access request required; passwords, authenticator secrets, token digests, photo bytes and resume file contents are never included. Erasure remains the assisted privacy-request flow with identity verification; backup/processor deletion propagation is unverified until deployment. Stays partial pending exact-head CI and owner acceptance.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5484,10 +5489,14 @@
       "title": "Test artifact/report collection",
       "sourceStatus": "Automated",
       "currentStatus": "partial",
-      "evidence": [".github/workflows/ci.yml", "docs/TESTING.md"],
-      "tests": [],
+      "evidence": [
+        ".github/workflows/ci.yml",
+        "docs/TESTING.md",
+        "scripts/ci/collect-test-artifacts.mjs"
+      ],
+      "tests": ["scripts/ci/collect-test-artifacts.test.mjs"],
       "externalEvidence": [],
-      "gap": "CI writes step summaries and local suites write screenshots/logs. No upload-artifact step exists, so test reports/screenshots are not retained from hosted runs; TESTING.md also requires privacy review before publishing screenshots.",
+      "gap": "Batch 32: npm run test:artifacts collects test reports/logs from explicitly named directories into a deterministic SHA-256 manifest; screenshots excluded unless --include-screenshots with --privacy-reviewed; secret-looking files always excluded; fail-closed on missing/empty. Honest limit: not yet wired as a CI upload-artifact step (workflow files need owner/browser route), so hosted retention is not proven. Stays partial pending exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {

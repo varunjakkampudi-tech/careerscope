@@ -11,20 +11,20 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 31 versioned weights + instant export; 10.11/5.15 promoted on CI #1214)
+## Status at 2026-12-20 (develop, Batch 32 contact composer + test artifacts; 7.11/18.15 promoted on CI #1215)
 
-- Verified: **150/328 (45.7%)** · Partial: 150 · Gated: 12 · Not started: 16
-- Batch 31: versioned matching weights (7.11 — independent weights version
-  - frozen history registry, unknown versions never guessed, no silent
-    rescore of stored results) and instant self-service data export
-    (18.15 — full JSON bundle from Settings, no completed access request
-    required, rate-limited, secrets/photo/resume contents never included;
-    erasure stays the assisted privacy-request flow). Promoted on
-    exact-head CI #1214 green (0fb9aec, Batch 30 tree, Quality + Services):
-    **10.11** role-variant PDF export and **5.15** source health
-    monitoring. Legal/deployment paused by owner; registration closed.
-    Deployment-readiness estimate ~78% → ~79% (estimate). Batch 31 items
-    stay partial pending exact-head CI.
+- Verified: **152/328 (46.3%)** · Partial: 148 · Gated: 12 · Not started: 16
+- Batch 32: structured public contact/feedback composer (18.05 — en/te/hi
+  topic + message opens visitor's own mail client, nothing collected/stored,
+  no ticketing) and test artifact/report collection (19.19 —
+  `npm run test:artifacts` SHA-256 manifest, screenshots only after privacy
+  review, secrets always excluded; hosted upload step not yet wired).
+  Promoted on exact-head CI #1215 green (d293659, Batch 31 tree, Quality +
+  Services): **7.11** versioned matching weights and **18.15** instant
+  self-service data export. Legal/deployment paused by owner; registration
+  closed. Deployment-readiness estimate ~79% → ~80% (estimate). Batch 32
+  items stay partial pending exact-head CI.
+- Previous (Batch 31): verified 150/328 (45.7%) · Partial: 150
 - Previous (Batch 30): verified 148/328 (45.1%) · Partial: 152
 - Batch 30: Unicode PDF export (10.11 — embedded subset Noto
   Latin/Telugu/Devanagari regular+bold, composite Type0/CIDFontType2 with
