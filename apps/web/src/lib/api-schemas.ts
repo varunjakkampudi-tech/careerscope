@@ -444,12 +444,15 @@ const searchSourceOutcomesSchema = z
             'source_timeout',
             'invalid_response',
             'source_permission_pending',
+            'source_suspended',
           ])
           .nullable(),
       })
       .refine(
         (outcome) =>
-          outcome.errorCode !== 'source_permission_pending' || outcome.durationMs == null,
+          (outcome.errorCode !== 'source_permission_pending' &&
+            outcome.errorCode !== 'source_suspended') ||
+          outcome.durationMs == null,
       ),
   )
   .nullable();
@@ -519,6 +522,7 @@ const searchDetailSchema = z.object({
               'source_timeout',
               'invalid_response',
               'source_permission_pending',
+              'source_suspended',
             ])
             .nullable()
             .optional(),

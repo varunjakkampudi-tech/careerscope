@@ -7,6 +7,7 @@
 import {
   collectedJobSchema,
   collectionStatus,
+  evaluateSourceSuspension,
   logFailure,
   logger,
   sourceOutcomeSchema,
@@ -300,9 +301,11 @@ export async function collect(
 
 /**
  * Queue handler for `search.collect`. Sources without a current permission profile are not run and
- * are recorded as `source_permission_pending`; if none is permitted the search is completed with
- * only those outcomes. Otherwise it starts the run under the fence, collects, and settles atomically.
- * Returns false when the lease or fence was lost, so the queue retries.
+ * are recorded as `source_permission_pending`; permitted sources suspended after repeated real
+ * failures (5.15) are not run and are recorded as `source_suspended`. If no source can run the
+ * search is completed with only those outcomes. Otherwise it starts the run under the fence,
+ * collects, and settles atomically. Returns false when the lease or fence was lost, so the queue
+ * retries.
  */
 export function searchHandler(
   database: Database,
@@ -320,17 +323,46 @@ export function searchHandler(
     const permittedSources = search.request.sources.filter((source) =>
       permissionBySource.get(source),
     );
-    if (permittedSources.length === 0) {
+    // Automated suspension (5.15): a permitted source whose recent recorded
+    // outcomes are an unbroken streak of real failures inside the cooldown
+    // is skipped, system-wide, until a probe run may retry it. The check is
+    // fail-open - a history read failure must not block a search that could
+    // otherwise run - and each skip is a structured warning so operators can
+    // alert on it.
+    const suspendedSources = new Set<SourceId>();
+    for (const source of permittedSources) {
+      try {
+        const decision = evaluateSourceSuspension(await database.recentSourceOutcomes(source));
+        if (decision.suspended) {
+          suspendedSources.add(source);
+          logger.warn(
+            {
+              runId: command.aggregateId,
+              source,
+              consecutiveFailures: decision.consecutiveFailures,
+              retryAt: decision.retryAt?.toISOString() ?? null,
+            },
+            'Source is suspended after repeated failures; skipping it for this search',
+          );
+        }
+      } catch (error) {
+        logFailure(error, {}, 'Source suspension check failed; the source will run');
+      }
+    }
+    const runnableSources = permittedSources.filter((source) => !suspendedSources.has(source));
+    if (runnableSources.length === 0) {
       const outcomes = search.request.sources.map((source) => ({
         source,
         status: 'failed' as const,
         accepted: 0,
         limited: false,
-        errorCode: 'source_permission_pending' as const,
+        errorCode: suspendedSources.has(source)
+          ? ('source_suspended' as const)
+          : ('source_permission_pending' as const),
       }));
       logger.warn(
         { runId: command.aggregateId, sourceCount: outcomes.length },
-        'Search was not run because a source lacks a current permission profile',
+        'Search was not run because no source is currently permitted and unsuspended',
       );
       return database.completeCollection(
         command,
@@ -342,8 +374,8 @@ export function searchHandler(
     }
     if (!(await database.startSearch(command, fence))) return false;
     const started = performance.now();
-    const permittedRequest = { ...search.request, sources: permittedSources };
-    const permittedSourceSet = new Set<SourceId>(permittedSources);
+    const permittedRequest = { ...search.request, sources: runnableSources };
+    const permittedSourceSet = new Set<SourceId>(runnableSources);
     const permittedProviders = providers?.filter((provider) => permittedSourceSet.has(provider.id));
     const result = await collect(permittedRequest, signal, permittedProviders, undefined, {
       profile: search.matchingProfile,
@@ -362,19 +394,19 @@ export function searchHandler(
           throw new Error('Search lease lost during progress recording');
       },
     });
-    const deniedOutcome = (source: SourceId): SourceOutcome =>
+    const skippedOutcome = (source: SourceId): SourceOutcome =>
       sourceOutcomeSchema.parse({
         source,
         status: 'failed',
         accepted: 0,
         limited: false,
-        errorCode: 'source_permission_pending',
+        errorCode: suspendedSources.has(source) ? 'source_suspended' : 'source_permission_pending',
       });
     const outcomes = [
       ...result.outcomes,
       ...search.request.sources
-        .filter((source) => !permissionBySource.get(source))
-        .map(deniedOutcome),
+        .filter((source) => !runnableSources.includes(source))
+        .map(skippedOutcome),
     ];
     // Per-source outcome so a failing or throttled provider is identifiable.
     logger.info(
@@ -415,6 +447,27 @@ export function searchHandler(
     try {
       const EMPTY_STREAK_THRESHOLD = 5;
       for (const outcome of outcomes) {
+        // Alert the moment a failure streak reaches suspension (5.15), so the
+        // suspension is visible to operators before searches start skipping.
+        if (
+          outcome.status === 'failed' &&
+          outcome.errorCode !== 'source_suspended' &&
+          outcome.errorCode !== 'source_permission_pending'
+        ) {
+          const decision = evaluateSourceSuspension(
+            await database.recentSourceOutcomes(outcome.source),
+          );
+          if (decision.suspended)
+            logger.warn(
+              {
+                source: outcome.source,
+                consecutiveFailures: decision.consecutiveFailures,
+                retryAt: decision.retryAt?.toISOString() ?? null,
+              },
+              'Source suspended after repeated failures; it will be skipped until the cooldown elapses',
+            );
+          continue;
+        }
         if (outcome.status !== 'empty') continue;
         const recent = await database.recentSourceStatuses(outcome.source, EMPTY_STREAK_THRESHOLD);
         if (recent.length >= EMPTY_STREAK_THRESHOLD && recent.every((status) => status === 'empty'))
@@ -424,7 +477,7 @@ export function searchHandler(
           );
       }
     } catch (error) {
-      logFailure(error, {}, 'Empty-streak check failed; the search itself still completed');
+      logFailure(error, {}, 'Source-health check failed; the search itself still completed');
     }
     return settled;
   };

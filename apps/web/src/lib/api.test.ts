@@ -507,11 +507,54 @@ test('source history summarizes stored outcomes without treating legacy rows as 
     failed: 1,
     accepted: 2,
     permissionPending: 1,
+    suspended: 0,
     latestStatus: 'failed',
     latestErrorCode: 'source_permission_pending',
     latestRunAt: rows[0]!.createdAt,
     latestDurationMs: null,
   });
+  const [suspended] = summarizeRecentSourceHealth(
+    parseSearchRuns({
+      items: [
+        {
+          ...rows[0],
+          sourceOutcomes: [
+            {
+              source: 'remoteok',
+              status: 'failed',
+              accepted: 0,
+              limited: false,
+              errorCode: 'source_suspended',
+              durationMs: null,
+            },
+          ],
+        },
+      ],
+    }).items,
+  );
+  assert.equal(suspended?.suspended, 1);
+  assert.equal(suspended?.latestErrorCode, 'source_suspended');
+  assert.throws(
+    () =>
+      parseSearchRuns({
+        items: [
+          {
+            ...rows[0],
+            sourceOutcomes: [
+              {
+                source: 'remoteok',
+                status: 'failed',
+                accepted: 0,
+                limited: false,
+                errorCode: 'source_suspended',
+                durationMs: 5,
+              },
+            ],
+          },
+        ],
+      }),
+    /unexpected response/,
+  );
   assert.equal(himalayas?.empty, 1);
   assert.equal(himalayas?.latestDurationMs, 0);
   for (const durationMs of [-1, 0.5, 120_001]) {

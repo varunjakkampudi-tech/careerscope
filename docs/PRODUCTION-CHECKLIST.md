@@ -11,9 +11,21 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 29 offer decision tracking + SSE suite; 18.06 promoted on CI #1209, 10.11 held partial)
+## Status at 2026-12-20 (develop, Batch 30 Unicode PDF fonts + source health; 9.11/19.11 promoted on CI #1212)
 
-- Verified: **146/328 (44.5%)** · Partial: 154 · Gated: 12 · Not started: 16
+- Verified: **148/328 (45.1%)** · Partial: 152 · Gated: 12 · Not started: 16
+- Batch 30: Unicode PDF export (10.11 — embedded subset Noto
+  Latin/Telugu/Devanagari regular+bold, composite Type0/CIDFontType2 with
+  ToUnicode; Telugu/Hindi render and extract exactly, no Indic-shaping
+  claim) and source health monitoring (5.15 — repeated-failure suspension
+  with cooldown/probe recovery, honest suspended outcomes, warning logs,
+  en/te/hi UI; no provider activated). Promoted on exact-head CI #1212
+  green (ed2b1a6, Batch 29 tree, Quality + Services): **9.11** offer
+  decision tracking and **19.11** SSE/concurrency suite. Legal/deployment
+  paused by owner; registration closed.
+  Deployment-readiness estimate ~77% → ~78% (estimate). Batch 30 items stay
+  partial pending exact-head CI.
+- Previous (Batch 29): verified 146/328 (44.5%) · Partial: 154
 - Batch 29: offer decision tracking (9.11 — candidate-reported
   pending/negotiating/accepted/declined, deadline date with computed
   deadline state, private negotiation note, optional own saved-lead link,

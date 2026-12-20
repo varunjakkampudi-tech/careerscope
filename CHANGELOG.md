@@ -15,6 +15,16 @@ version is actually tagged under the release process.
 
 ### Added
 
+- Unicode resume PDF export: embedded subset Noto Sans, Noto Sans Telugu
+  and Noto Sans Devanagari fonts (regular and bold, SIL OFL 1.1) as
+  composite Type0/CIDFontType2 fonts with ToUnicode maps, so Telugu and
+  Hindi resume text renders and extracts exactly instead of degrading to
+  `?`.
+- Source health monitoring: a source with five consecutive real failures
+  is suspended for a six-hour cooldown with probe recovery, honest
+  `source_suspended` outcomes, structured warning logs and a localized
+  job-search status.
+
 - Owner-roadmap traceability evidence for Stages 17–22 in
   `docs/requirements/OWNER-ROADMAP-TRACEABILITY.json`, with honest partial and
   gated states where acceptance, legal approval, provider permission, hosting,

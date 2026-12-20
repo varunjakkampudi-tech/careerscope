@@ -341,3 +341,24 @@ Deployment-readiness estimate **~76% → ~77%** (estimate). Full detail in
   reconnect, expired/invalid cursors, per-user cap 429, session expiry;
   no production-load/backpressure claim). Both stay partial pending
   exact-head CI; legal/deployment paused by owner, registration closed.
+
+## Batch 29 promotion audit + Batch 30 (2026-12-20, CI #1212 green)
+
+Verified **146/328 (44.5%) → 148/328 (45.1%)**; partial 154 → 152, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~77% → ~78%** (estimate). Full detail in
+[ALL-STAGES-PLAN](ALL-STAGES-PLAN.md).
+
+- Promoted on exact-head CI #1212 green (ed2b1a6, Batch 29 tree, Quality +
+  Services): **9.11** offer decision tracking (candidate-reported only,
+  nothing sent to an employer) and **19.11** SSE/concurrency suite
+  (fake-pool; no production-load claim). Owner acceptance outstanding.
+- Batch 30: Unicode PDF export (10.11 — embedded subset Noto
+  Latin/Telugu/Devanagari fonts, composite Type0/CIDFontType2 + ToUnicode;
+  Telugu/Hindi render and extract exactly; no Indic shaping claim;
+  out-of-coverage characters keep their code point in ToUnicode) and
+  source health monitoring (5.15 — five consecutive real failures suspend
+  a source for six hours with probe recovery, honest `source_suspended`
+  outcomes, structured warning logs, en/te/hi UI; no provider activated).
+  Both stay partial pending exact-head CI; legal/deployment paused by
+  owner, registration closed.

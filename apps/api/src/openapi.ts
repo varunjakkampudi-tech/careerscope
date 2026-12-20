@@ -426,7 +426,7 @@ const sourceOutcomes = nullable(
             minimum: 0,
             maximum: 120_000,
             description:
-              'Recorded acquisition elapsed time; absent for older rows, null for unmeasured attempts. Permission-pending outcomes must omit the value or use null.',
+              'Recorded acquisition elapsed time; absent for older rows, null for unmeasured attempts. Permission-pending and suspended outcomes must omit the value or use null.',
           }),
         ),
         errorCode: nullable(
@@ -436,6 +436,7 @@ const sourceOutcomes = nullable(
               'source_timeout',
               'invalid_response',
               'source_permission_pending',
+              'source_suspended',
             ],
           }),
         ),
@@ -460,6 +461,7 @@ const sourceProgress = nullable(
             'source_timeout',
             'invalid_response',
             'source_permission_pending',
+            'source_suspended',
           ],
         }),
       ),

@@ -673,7 +673,9 @@ function JobSearchWorkspace() {
                         ? t('sourceHealthEmpty')
                         : summary.latestErrorCode === 'source_permission_pending'
                           ? t('sourceHealthPermissionPending')
-                          : t('sourceHealthFailed');
+                          : summary.latestErrorCode === 'source_suspended'
+                            ? t('sourceHealthSuspended')
+                            : t('sourceHealthFailed');
                   return (
                     <li key={summary.source}>
                       <strong>{sourceNames[summary.source]}</strong>
@@ -683,10 +685,13 @@ function JobSearchWorkspace() {
                       </span>
                       <span>
                         {summary.completed} {t('sourceHealthCompleted')} · {summary.empty}{' '}
-                        {t('sourceHealthEmpty')} · {summary.failed - summary.permissionPending}{' '}
+                        {t('sourceHealthEmpty')} ·{' '}
+                        {summary.failed - summary.permissionPending - summary.suspended}{' '}
                         {t('sourceHealthFailed')}
                         {summary.permissionPending > 0 &&
                           ` · ${summary.permissionPending} ${t('sourceHealthPermissionPending')}`}
+                        {summary.suspended > 0 &&
+                          ` · ${summary.suspended} ${t('sourceHealthSuspended')}`}
                       </span>
                       <span>
                         {t('sourceHealthAccepted')}: {summary.accepted}
@@ -1015,7 +1020,9 @@ function JobSearchWorkspace() {
                               ? 'invalid response'
                               : outcome.errorCode === 'source_permission_pending'
                                 ? 'permission review pending'
-                                : 'source failed'}
+                                : outcome.errorCode === 'source_suspended'
+                                  ? 'temporarily paused after repeated failures'
+                                  : 'source failed'}
                       {outcome.limited ? '; collection limit reached' : ''}
                     </li>
                   ))}
@@ -1024,6 +1031,7 @@ function JobSearchWorkspace() {
               {detail.data.sourceOutcomes?.some(
                 (outcome) =>
                   outcome.status === 'failed' &&
+                  outcome.errorCode !== 'source_suspended' &&
                   availableSources.has(outcome.source as LaunchSource),
               ) && (
                 <button

@@ -1256,6 +1256,9 @@ test('search worker collects currently permitted sources and records only denied
     async recentSourceStatuses() {
       return [];
     },
+    async recentSourceOutcomes() {
+      return [];
+    },
   } as unknown as Database;
   const greenhouse = {
     ...createGreenhouseProvider(),
@@ -1311,6 +1314,104 @@ test('search worker collects currently permitted sources and records only denied
         accepted: 0,
         limited: false,
         errorCode: 'source_permission_pending',
+      },
+    ],
+  });
+});
+
+test('search worker skips a source suspended after repeated failures and runs the rest', async () => {
+  const providerCalls = { greenhouse: 0, lever: 0 };
+  let settled: { jobs: unknown[]; outcomes: unknown[] } | undefined;
+  const now = Date.now();
+  const database = {
+    async getSearch() {
+      return {
+        status: 'queued',
+        request: { query: 'React', origin: 'manual', sources: ['greenhouse', 'lever'] },
+        createdAt: new Date(now),
+        matchingProfile: null,
+      };
+    },
+    async startSearch() {
+      return true;
+    },
+    async completeCollection(
+      _command: unknown,
+      _fence: number,
+      jobs: unknown[],
+      outcomes: unknown[],
+    ) {
+      settled = { jobs, outcomes };
+      return true;
+    },
+    async appendPartialCollection() {
+      return true;
+    },
+    async recordSourceStarted() {
+      return true;
+    },
+    async recentSourceStatuses() {
+      return [];
+    },
+    async recentSourceOutcomes(source: string) {
+      // Greenhouse has a fresh five-failure streak; lever has no history.
+      if (source !== 'greenhouse') return [];
+      return Array.from({ length: 5 }, (_, index) => ({
+        status: 'failed',
+        errorCode: 'source_failed',
+        createdAt: new Date(now - (index + 1) * 60_000),
+      }));
+    },
+  } as unknown as Database;
+  const greenhouse = {
+    ...createGreenhouseProvider(),
+    async *search() {
+      providerCalls.greenhouse += 1;
+      yield* [];
+    },
+  };
+  const lever = {
+    ...createLeverProvider(),
+    async *search() {
+      providerCalls.lever += 1;
+      yield* [];
+    },
+  };
+  const command = {
+    id: '00000000-0000-4000-8000-000000000021',
+    type: 'search.collect',
+    version: 1,
+    aggregateId: '00000000-0000-4000-8000-000000000022',
+    ownerId: '00000000-0000-4000-8000-000000000023',
+    occurredAt: '2026-10-20T00:00:00.000Z',
+    correlationId: '00000000-0000-4000-8000-000000000024',
+  } as const satisfies Command;
+
+  assert.equal(
+    await searchHandler(database, [greenhouse, lever], () => true)(
+      command,
+      1,
+      new AbortController().signal,
+    ),
+    true,
+  );
+  assert.deepEqual(providerCalls, { greenhouse: 0, lever: 1 });
+  assert.deepEqual(settled, {
+    jobs: [],
+    outcomes: [
+      {
+        source: 'lever',
+        status: 'empty',
+        accepted: 0,
+        limited: false,
+        errorCode: null,
+      },
+      {
+        source: 'greenhouse',
+        status: 'failed',
+        accepted: 0,
+        limited: false,
+        errorCode: 'source_suspended',
       },
     ],
   });

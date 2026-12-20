@@ -99,13 +99,23 @@ export const sourceOutcomeSchema = z
     // Optional so readers remain compatible with history written before timing was captured.
     durationMs: z.number().int().min(0).max(120_000).nullable().optional(),
     errorCode: z
-      .enum(['source_failed', 'source_timeout', 'invalid_response', 'source_permission_pending'])
+      .enum([
+        'source_failed',
+        'source_timeout',
+        'invalid_response',
+        'source_permission_pending',
+        'source_suspended',
+      ])
       .nullable(),
   })
   .strict()
   .refine((value) => (value.status !== 'failed') === (value.errorCode === null))
   .refine((value) => value.status !== 'empty' || value.accepted === 0)
-  .refine((value) => value.errorCode !== 'source_permission_pending' || value.durationMs == null);
+  .refine(
+    (value) =>
+      (value.errorCode !== 'source_permission_pending' && value.errorCode !== 'source_suspended') ||
+      value.durationMs == null,
+  );
 
 /** One to six outcomes, one per source with no repeats. */
 export const sourceOutcomesSchema = z
@@ -130,7 +140,13 @@ export const sourceProgressDetailSchema = z
     accepted: z.number().int().min(0).max(100).optional(),
     limited: z.boolean().optional(),
     errorCode: z
-      .enum(['source_failed', 'source_timeout', 'invalid_response', 'source_permission_pending'])
+      .enum([
+        'source_failed',
+        'source_timeout',
+        'invalid_response',
+        'source_permission_pending',
+        'source_suspended',
+      ])
       .nullable()
       .optional(),
   })

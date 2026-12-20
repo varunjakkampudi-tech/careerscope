@@ -95,3 +95,8 @@ This is the single index of CareerScope documentation. Every document under
 ## Audits
 
 - [STAGE-01-FILE-AUDIT](audits/STAGE-01-FILE-AUDIT.md) and [STAGE-01-FILE-AUDIT.json](audits/STAGE-01-FILE-AUDIT.json) - file-level audit record for every tracked file (full coverage enforced by `npm run audit:stage01`)
+
+## Licenses
+
+- [NOTO-OFL-1.1](licenses/NOTO-OFL-1.1.txt) - SIL Open Font License 1.1 for
+  the embedded Noto font subsets used by resume PDF export

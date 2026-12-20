@@ -12,6 +12,7 @@ export interface SourceHealthSummary {
   empty: number;
   failed: number;
   permissionPending: number;
+  suspended: number;
   accepted: number;
   latestStatus: SearchSourceOutcome['status'];
   latestErrorCode: SearchSourceOutcome['errorCode'];
@@ -36,6 +37,7 @@ export function summarizeRecentSourceHealth(
           empty: 0,
           failed: 0,
           permissionPending: 0,
+          suspended: 0,
           accepted: 0,
           latestStatus: outcome.status,
           latestErrorCode: outcome.errorCode,
@@ -52,6 +54,7 @@ export function summarizeRecentSourceHealth(
       else {
         summary.failed += 1;
         if (outcome.errorCode === 'source_permission_pending') summary.permissionPending += 1;
+        if (outcome.errorCode === 'source_suspended') summary.suspended += 1;
       }
     }
   }

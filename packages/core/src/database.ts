@@ -25,6 +25,7 @@ import {
   type CollectedJobInput,
 } from './jobs.js';
 import { matchingProfile, writableProfileSchema, type MatchingProfile } from './profile.js';
+import type { RecentSourceOutcome } from './source-health.js';
 import { logger } from './runtime.js';
 
 import { Conflict } from './errors.js';
@@ -681,6 +682,30 @@ export class Database {
       [source, limit],
     );
     return rows.map((row) => row.status);
+  }
+
+  /**
+   * The last `limit` recorded outcomes for one source, most recent first,
+   * across every user, with error codes and run times - the history the
+   * source-suspension policy (5.15) is derived from. The limit is generous
+   * because permission-pending and suspended records are skipped by the
+   * policy and must not crowd real failures out of the window.
+   */
+  async recentSourceOutcomes(source: string, limit = 25): Promise<RecentSourceOutcome[]> {
+    const { rows } = await this.pool.query<{
+      status: string;
+      errorCode: string | null;
+      createdAt: Date;
+    }>(
+      `SELECT elem->>'status' AS status, elem->>'errorCode' AS "errorCode",
+              created_at AS "createdAt"
+       FROM search_runs, jsonb_array_elements(source_outcomes) elem
+       WHERE source_outcomes IS NOT NULL AND elem->>'source' = $1
+       ORDER BY created_at DESC, id DESC
+       LIMIT $2`,
+      [source, limit],
+    );
+    return rows;
   }
 
   /** The durable command for an id, used by consumers to check a queue message against stored state. */

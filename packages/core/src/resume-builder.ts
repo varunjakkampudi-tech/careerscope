@@ -13,6 +13,8 @@
 
 import { z } from 'zod';
 
+import { RESUME_PDF_FONTS } from './resume-pdf-fonts.js';
+
 // ---------------------------------------------------------------------------
 // Templates
 // ---------------------------------------------------------------------------
@@ -858,20 +860,76 @@ function wrapLine(line: string): string[] {
   return wrapped;
 }
 
-/** PDF literal-string escaping; non-Latin-1 characters degrade to `?`. */
-function pdfText(value: string): string {
-  return value
-    .replace(/[^\x20-\x7e\xa0-\xff]/g, '?')
-    .replaceAll('\\', '\\\\')
-    .replaceAll('(', '\\(')
-    .replaceAll(')', '\\)');
+interface PdfGlyph {
+  gid: number;
+  width: number;
+}
+
+interface PdfFontState {
+  key: string;
+  resource: string;
+  baseFont: string;
+  glyphs: Map<number, PdfGlyph>;
+  /** Code point -> sequential CID assigned in first-use order. */
+  cids: Map<number, number>;
+  /** CID -> code point (ToUnicode) and glyph/width actually rendered. */
+  rendered: Map<number, { codePoint: number; gid: number; width: number }>;
+}
+
+const PDF_FONT_DEFS: readonly { key: string; baseFont: string }[] = [
+  { key: 'latin', baseFont: 'NotoSans' },
+  { key: 'latinBold', baseFont: 'NotoSans-Bold' },
+  { key: 'telugu', baseFont: 'NotoSansTelugu' },
+  { key: 'teluguBold', baseFont: 'NotoSansTelugu-Bold' },
+  { key: 'devanagari', baseFont: 'NotoSansDevanagari' },
+  { key: 'devanagariBold', baseFont: 'NotoSansDevanagari-Bold' },
+];
+
+const pdfGlyphCache = new Map<string, Map<number, PdfGlyph>>();
+
+function pdfGlyphs(key: string): Map<number, PdfGlyph> {
+  const cached = pdfGlyphCache.get(key);
+  if (cached) return cached;
+  const glyphs = new Map<number, PdfGlyph>();
+  for (const entry of RESUME_PDF_FONTS[key]!.glyphs.split(',')) {
+    const [codePoint, gid, width] = entry.split(':').map(Number);
+    glyphs.set(codePoint!, { gid: gid!, width: width! });
+  }
+  pdfGlyphCache.set(key, glyphs);
+  return glyphs;
+}
+
+function pdfFontKey(codePoint: number, bold: boolean): string {
+  if (codePoint >= 0x0900 && codePoint <= 0x097f) return bold ? 'devanagariBold' : 'devanagari';
+  if (codePoint >= 0x0c00 && codePoint <= 0x0c7f) return bold ? 'teluguBold' : 'telugu';
+  return bold ? 'latinBold' : 'latin';
+}
+
+interface PdfRun {
+  font: PdfFontState;
+  size: number;
+  x: number;
+  y: number;
+  hex: string;
 }
 
 /**
- * Minimal valid PDF 1.4 export of the plain-text rendering (Helvetica,
- * A4, paginated, correct cross-reference offsets). Deterministic: no
- * creation date or document ID, so identical documents export identical
- * bytes. The template only changes the heading accent colour.
+ * Minimal valid PDF 1.4 export of the plain-text rendering (A4, paginated,
+ * correct cross-reference offsets) with embedded subset fonts.
+ *
+ * Latin, Telugu (U+0C00-0C7F) and Devanagari (U+0900-097F) text renders
+ * with embedded Noto subsets (see resume-pdf-fonts.ts) as composite
+ * Type0/CIDFontType2 fonts with Identity-H encoding and a ToUnicode map,
+ * so names and summaries in the product's en/te/hi scripts are never
+ * degraded to `?`. A character outside the embedded coverage renders as
+ * `?` but keeps its true code point in the ToUnicode map, so text
+ * extraction and copy still return the original character. Indic shaping
+ * (conjunct formation, matra reordering) is not performed: glyphs are
+ * placed per code point, which extraction preserves exactly.
+ *
+ * Deterministic: no creation date or document ID, CIDs assigned in
+ * first-use order, so identical documents export identical bytes. The
+ * template only changes the heading accent colour.
  */
 export function renderResumePdf(
   document: ResumeDocument,
@@ -890,47 +948,208 @@ export function renderResumePdf(
     pages.push(lines.slice(start, start + PDF_LINES_PER_PAGE));
   if (pages.length === 0) pages.push([]);
 
-  const objects: string[] = [];
-  // 1: catalog, 2: pages, 3/4: fonts; page/content pairs follow.
-  const pageObjectIds = pages.map((_, index) => 5 + index * 2);
-  objects.push('<< /Type /Catalog /Pages 2 0 R >>');
-  objects.push(
-    `<< /Type /Pages /Kids [${pageObjectIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`,
-  );
-  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
-  objects.push(
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-  );
-  pages.forEach((pageLines, pageIndex) => {
-    const contentId = pageObjectIds[pageIndex]! + 1;
-    objects.push(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PDF_PAGE_WIDTH} ${PDF_PAGE_HEIGHT}] ` +
-        `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`,
-    );
-    const stream: string[] = [];
-    pageLines.forEach((line, lineIndex) => {
-      if (line === '') return;
-      const isName = pageIndex === 0 && lineIndex === 0;
-      const isHeading = /^[A-Z][A-Z ]+$/.test(line) && line.length <= 20;
-      const y = PDF_PAGE_HEIGHT - PDF_MARGIN - lineIndex * 15;
-      const font = isName ? '/F2 17' : isHeading ? '/F2 11' : '/F1 10.5';
-      const colour = isHeading ? `${red} ${green} ${blue} rg ` : '0 0 0 rg ';
-      stream.push(`BT ${colour}${font} Tf ${PDF_MARGIN} ${y} Td (${pdfText(line)}) Tj ET`);
-    });
-    const content = stream.join('\n');
-    objects.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-  });
+  const fonts = new Map<string, PdfFontState>();
+  const fontFor = (key: string): PdfFontState => {
+    let font = fonts.get(key);
+    if (!font) {
+      font = {
+        key,
+        resource: `F${fonts.size + 1}`,
+        baseFont: PDF_FONT_DEFS.find((def) => def.key === key)!.baseFont,
+        glyphs: pdfGlyphs(key),
+        cids: new Map(),
+        rendered: new Map(),
+      };
+      fonts.set(key, font);
+    }
+    return font;
+  };
+  const cidFor = (font: PdfFontState, codePoint: number): { cid: number; width: number } => {
+    const existing = font.cids.get(codePoint);
+    if (existing !== undefined) return { cid: existing, width: font.rendered.get(existing)!.width };
+    const glyph = font.glyphs.get(codePoint) ?? font.glyphs.get(0x3f)!;
+    const cid = font.cids.size + 1;
+    font.cids.set(codePoint, cid);
+    font.rendered.set(cid, { codePoint, gid: glyph.gid, width: glyph.width });
+    return { cid, width: glyph.width };
+  };
 
-  let pdf = '%PDF-1.4\n';
+  // Lay out runs of same-font text with exact advance widths.
+  const pageRuns: { runs: PdfRun[]; headings: Set<PdfRun> }[] = pages.map(
+    (pageLines, pageIndex) => {
+      const runs: PdfRun[] = [];
+      const headings = new Set<PdfRun>();
+      pageLines.forEach((line, lineIndex) => {
+        if (line === '') return;
+        const isName = pageIndex === 0 && lineIndex === 0;
+        const isHeading = /^[A-Z][A-Z ]+$/.test(line) && line.length <= 20;
+        const bold = isName || isHeading;
+        const size = isName ? 17 : isHeading ? 11 : 10.5;
+        const y = PDF_PAGE_HEIGHT - PDF_MARGIN - lineIndex * 15;
+        let x = PDF_MARGIN;
+        let current: { font: PdfFontState; hex: string; width: number } | undefined;
+        const flush = () => {
+          if (!current) return;
+          const run: PdfRun = { font: current.font, size, x, y, hex: current.hex };
+          runs.push(run);
+          if (isHeading) headings.add(run);
+          x += (current.width * size) / 1000;
+          current = undefined;
+        };
+        for (const character of line) {
+          const codePoint = character.codePointAt(0)!;
+          let key = pdfFontKey(codePoint, bold);
+          if (!pdfGlyphs(key).has(codePoint)) {
+            // Fall back across the embedded subsets before giving up on a glyph.
+            const fallback = PDF_FONT_DEFS.map((def) => def.key)
+              .filter((candidate) => candidate.endsWith('Bold') === bold)
+              .find((candidate) => pdfGlyphs(candidate).has(codePoint));
+            if (fallback) key = fallback;
+          }
+          const font = fontFor(key);
+          if (current && current.font !== font) flush();
+          const { cid, width } = cidFor(font, codePoint);
+          if (!current) current = { font, hex: '', width: 0 };
+          current.hex += cid.toString(16).padStart(4, '0');
+          current.width += width;
+        }
+        flush();
+      });
+      return { runs, headings };
+    },
+  );
+
+  // Object assembly is byte based: font streams are binary.
+  const encoder = new TextEncoder();
+  const objects: Uint8Array[] = [];
+  const addObject = (body: string | Uint8Array): number => {
+    objects.push(typeof body === 'string' ? encoder.encode(body) : body);
+    return objects.length;
+  };
+  const streamObject = (dictionary: string, stream: Uint8Array): number => {
+    const head = encoder.encode(`<< ${dictionary} /Length ${stream.length} >>\nstream\n`);
+    const tail = encoder.encode('\nendstream');
+    const body = new Uint8Array(head.length + stream.length + tail.length);
+    body.set(head);
+    body.set(stream, head.length);
+    body.set(tail, head.length + stream.length);
+    return addObject(body);
+  };
+
+  // 1: catalog, 2: pages (filled in once page objects exist).
+  addObject('<< /Type /Catalog /Pages 2 0 R >>');
+  addObject('');
+
+  const fontObjectIds = new Map<string, number>();
+  for (const font of fonts.values()) {
+    const embedded = RESUME_PDF_FONTS[font.key]!;
+    const fontFileId = streamObject(
+      `/Filter /FlateDecode /Length1 ${embedded.length1}`,
+      Buffer.from(embedded.base64, 'base64'),
+    );
+    const descriptorId = addObject(
+      `<< /Type /FontDescriptor /FontName /${font.baseFont} /Flags 4 ` +
+        '/FontBBox [-100 -300 1100 900] /ItalicAngle 0 /Ascent 900 /Descent -300 ' +
+        `/CapHeight 700 /StemV 80 /FontFile2 ${fontFileId} 0 R >>`,
+    );
+    const maxCid = font.rendered.size;
+    const cidToGid = new Uint8Array((maxCid + 1) * 2);
+    for (const [cid, entry] of font.rendered) {
+      cidToGid[cid * 2] = (entry.gid >> 8) & 0xff;
+      cidToGid[cid * 2 + 1] = entry.gid & 0xff;
+    }
+    const cidToGidId = streamObject('', cidToGid);
+    const widths = [...font.rendered.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([cid, entry]) => `${cid} [${entry.width}]`)
+      .join(' ');
+    const descendantId = addObject(
+      `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${font.baseFont} ` +
+        '/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> ' +
+        `/FontDescriptor ${descriptorId} 0 R /DW 600 /W [${widths}] ` +
+        `/CIDToGIDMap ${cidToGidId} 0 R >>`,
+    );
+    const bfchar = [...font.rendered.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([cid, entry]) => {
+        // ToUnicode values are UTF-16BE, so astral code points become a
+        // surrogate pair.
+        const value = String.fromCodePoint(entry.codePoint);
+        let hex = '';
+        for (let index = 0; index < value.length; index += 1)
+          hex += value.charCodeAt(index).toString(16).padStart(4, '0');
+        return `<${cid.toString(16).padStart(4, '0')}> <${hex}>`;
+      });
+    const bfcharBlocks: string[] = [];
+    for (let start = 0; start < bfchar.length; start += 100) {
+      const block = bfchar.slice(start, start + 100);
+      bfcharBlocks.push(`${block.length} beginbfchar\n${block.join('\n')}\nendbfchar`);
+    }
+    const toUnicodeId = streamObject(
+      '',
+      encoder.encode(
+        '/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n' +
+          '/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n' +
+          '/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n' +
+          '1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n' +
+          `${bfcharBlocks.join('\n')}\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend`,
+      ),
+    );
+    fontObjectIds.set(
+      font.key,
+      addObject(
+        `<< /Type /Font /Subtype /Type0 /BaseFont /${font.baseFont} /Encoding /Identity-H ` +
+          `/DescendantFonts [${descendantId} 0 R] /ToUnicode ${toUnicodeId} 0 R >>`,
+      ),
+    );
+  }
+
+  const pageObjectIds: number[] = [];
+  for (const { runs, headings } of pageRuns) {
+    const content = runs
+      .map((run) => {
+        const colour = headings.has(run) ? `${red} ${green} ${blue} rg` : '0 0 0 rg';
+        return (
+          `BT ${colour} /${run.font.resource} ${run.size} Tf ` +
+          `1 0 0 1 ${run.x.toFixed(2)} ${run.y} Tm <${run.hex}> Tj ET`
+        );
+      })
+      .join('\n');
+    const contentId = streamObject('', encoder.encode(content));
+    const resources = [...fonts.values()]
+      .map((font) => `/${font.resource} ${fontObjectIds.get(font.key)} 0 R`)
+      .join(' ');
+    pageObjectIds.push(
+      addObject(
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PDF_PAGE_WIDTH} ${PDF_PAGE_HEIGHT}] ` +
+          `/Resources << /Font << ${resources} >> >> /Contents ${contentId} 0 R >>`,
+      ),
+    );
+  }
+  objects[1] = encoder.encode(
+    `<< /Type /Pages /Kids [${pageObjectIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageObjectIds.length} >>`,
+  );
+
+  const chunks: Uint8Array[] = [encoder.encode('%PDF-1.4\n')];
+  let length = chunks[0]!.length;
   const offsets: number[] = [];
   objects.forEach((body, index) => {
-    offsets.push(pdf.length);
-    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
+    offsets.push(length);
+    const head = encoder.encode(`${index + 1} 0 obj\n`);
+    const tail = encoder.encode('\nendobj\n');
+    chunks.push(head, body, tail);
+    length += head.length + body.length + tail.length;
   });
-  const xrefStart = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (const offset of offsets) pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
-  // Latin-1 bytes: every character above is <= 0xff by construction.
-  return Uint8Array.from(pdf, (character) => character.charCodeAt(0) & 0xff);
+  const xref =
+    `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n` +
+    offsets.map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('') +
+    `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${length}\n%%EOF\n`;
+  chunks.push(encoder.encode(xref));
+  const pdf = new Uint8Array(length + xref.length);
+  let position = 0;
+  for (const chunk of chunks) {
+    pdf.set(chunk, position);
+    position += chunk.length;
+  }
+  return pdf;
 }

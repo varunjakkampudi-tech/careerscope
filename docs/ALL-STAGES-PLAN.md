@@ -953,3 +953,41 @@ Deployment-readiness estimate **~76% → ~77%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed, no provider activated,
   recruiter/referrals flagged off.
+
+## Batch 29 promotion audit + Batch 30 (2026-12-20, CI #1212 green)
+
+Verified **146/328 (44.5%) → 148/328 (45.1%)**; partial 154 → 152, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~77% → ~78%** (estimate).
+
+- Promoted on exact-head CI #1212 green (ed2b1a6, Batch 29 tree incl.
+  migration 0019 underscore rename, Quality + Services): **9.11** offer
+  decision tracking (candidate-reported only, deadline state computed on
+  read and never invented, nothing sent to an employer; owner acceptance
+  outstanding) and **19.11** SSE/concurrency suite (fake-pool suite; no
+  production load, real-network backpressure or multi-instance claim;
+  owner acceptance outstanding).
+- Batch 30 Unicode PDF export (10.11): the deterministic exporter now
+  embeds subset Noto Sans / Noto Sans Telugu / Noto Sans Devanagari fonts
+  (regular + bold, SIL OFL 1.1, `docs/licenses/NOTO-OFL-1.1.txt`) as
+  composite Type0/CIDFontType2 Identity-H fonts with ToUnicode maps.
+  Telugu and Hindi names/summaries render with real glyphs and extract
+  exactly (verified locally with pdf.js); characters outside the embedded
+  Latin/Telugu/Devanagari coverage render as `?` but keep their true code
+  point in ToUnicode, so extraction never silently corrupts text. Honest
+  limit: Indic shaping (conjunct formation, matra reordering) is not
+  performed — glyphs are placed per code point. Stays partial pending
+  exact-head CI and owner acceptance.
+- Batch 30 source health monitoring (5.15): suspension policy derived from
+  recorded outcome history — five consecutive real failures suspend a
+  source for a six-hour cooldown, then a probe run clears or re-suspends;
+  permission-pending/suspended outcomes neither extend nor break the
+  streak; collection skips suspended sources with honest
+  `source_suspended` outcomes and structured warning logs as the operator
+  alerting surface; job-search UI shows the suspended state en/te/hi. No
+  provider is activated by this; terms/permission changes stay blocked as
+  permission-pending. Stays partial pending exact-head CI, browser
+  verification and live observations.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed, no provider activated,
+  recruiter/referrals flagged off.

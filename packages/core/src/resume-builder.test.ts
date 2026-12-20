@@ -254,8 +254,12 @@ test('PDF export is a valid deterministic multi-object document', () => {
   assert.ok(text.startsWith('%PDF-1.4\n'));
   assert.ok(text.trimEnd().endsWith('%%EOF'));
   assert.match(text, /\/Type \/Catalog/);
-  assert.match(text, /\(Candidate Example\)/);
-  assert.match(text, /\(EXPERIENCE\)/);
+  // Composite embedded-font export: Type0/CIDFontType2 with ToUnicode.
+  assert.match(text, /\/Subtype \/Type0/);
+  assert.match(text, /\/Subtype \/CIDFontType2/);
+  assert.match(text, /\/FontFile2 /);
+  assert.match(text, /beginbfchar/);
+  assert.ok(pdfToUnicodeCodePoints(text).has('C'.codePointAt(0)!));
   // startxref must point at the xref table.
   const startxref = Number(/startxref\n(\d+)\n/.exec(text)![1]);
   assert.equal(text.slice(startxref, startxref + 4), 'xref');
@@ -272,7 +276,7 @@ test('PDF export is a valid deterministic multi-object document', () => {
   assert.deepEqual(renderResumePdf(document, 'modern'), pdf);
 });
 
-test('PDF export escapes parentheses and paginates long resumes', () => {
+test('PDF export paginates long resumes', () => {
   const long = parseResumeDocument({
     fullName: 'Candidate (Example) \\ Test',
     experience: Array.from({ length: 12 }, (_, index) => ({
@@ -285,7 +289,42 @@ test('PDF export escapes parentheses and paginates long resumes', () => {
     })),
   });
   const text = Buffer.from(renderResumePdf(long)).toString('latin1');
-  assert.ok(text.includes('(Candidate \\(Example\\) \\\\ Test)'));
+  // Parentheses/backslash are ordinary glyphs in the hex-encoded runs.
+  const codePoints = pdfToUnicodeCodePoints(text);
+  for (const character of 'Candidate (Example) \\ Test')
+    assert.ok(codePoints.has(character.codePointAt(0)!), character);
   const count = Number(/\/Count (\d+)/.exec(text)![1]);
   assert.ok(count >= 2, `pages ${count}`);
+});
+
+/** Code points named by every ToUnicode bfchar entry in the PDF. */
+function pdfToUnicodeCodePoints(pdfLatin1: string): Set<number> {
+  const codePoints = new Set<number>();
+  for (const match of pdfLatin1.matchAll(/<([0-9a-f]{4})> <([0-9a-f]+)>/g)) {
+    const units = match[2]!.match(/.{4}/g)!.map((unit) => parseInt(unit, 16));
+    codePoints.add(String.fromCharCode(...units).codePointAt(0)!);
+  }
+  return codePoints;
+}
+
+test('PDF export preserves Telugu and Hindi text with embedded fonts', () => {
+  const indic = parseResumeDocument({
+    fullName: 'అభ్యర్థి उदाहरण',
+    headline: 'సాఫ్ట్‌వేర్ ఇంజనీర్ · सॉफ़्टवेयर इंजीनियर',
+    summary: 'హైదరాబాద్‌లో పని చేస్తున్నాను। मैं हैदराबाद में काम करता हूँ। ₹7,10,000',
+  });
+  const pdf = renderResumePdf(indic);
+  const text = Buffer.from(pdf).toString('latin1');
+  assert.match(text, /\/BaseFont \/NotoSansTelugu/);
+  assert.match(text, /\/BaseFont \/NotoSansDevanagari/);
+  const codePoints = pdfToUnicodeCodePoints(text);
+  for (const character of 'అభ్యర్థి उदाहरण సాఫ్ట్‌వేర్ सॉफ़्टवेयर ₹')
+    assert.ok(codePoints.has(character.codePointAt(0)!), character);
+  assert.deepEqual(renderResumePdf(indic), pdf);
+});
+
+test('PDF export keeps unsupported characters in ToUnicode instead of corrupting them', () => {
+  const emoji = parseResumeDocument({ fullName: 'Candidate 🚀 Example' });
+  const text = Buffer.from(renderResumePdf(emoji)).toString('latin1');
+  assert.ok(pdfToUnicodeCodePoints(text).has(0x1f680));
 });

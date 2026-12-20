@@ -6,6 +6,7 @@ export * from './schema.js';
 export * from './queue.js';
 export * from './dispatch.js';
 export * from './jobs.js';
+export * from './source-health.js';
 export * from './auth.js';
 export * from './email-otp.js';
 export * from './email-otp-challenges.js';
