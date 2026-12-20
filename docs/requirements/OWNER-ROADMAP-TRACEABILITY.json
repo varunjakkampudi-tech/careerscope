@@ -1946,13 +1946,18 @@
       "title": "Required vs preferred skills",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/matching/src/demands.ts", "packages/matching/src/dimensions.ts"],
+      "evidence": [
+        "packages/matching/src/demands.ts",
+        "packages/matching/src/dimensions.ts",
+        "packages/shared/src/schemas.ts",
+        "apps/web/src/components/match-evidence.tsx"
+      ],
       "tests": [
         "packages/matching/src/demands.test.ts",
         "packages/matching/src/dimensions.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Required asks weigh 1 and preferred/nice-to-have asks 0.5, including inline softeners and title asks; demands/dimensions suites reran locally on 2026-12-17 (all passing). Missing: the UI does not label matched/missing skills as required vs preferred, and extraction quality on representative postings is unmeasured.",
+      "gap": "Required asks weigh 1 and preferred/nice-to-have asks 0.5, including inline softeners and title asks. Batch 19: breakdown carries matchedRequired/matchedPreferred/missingRequired/missingPreferred splits (schema defaults [] for older stored breakdowns) and match evidence labels Required vs Preferred. Missing: exact-head CI for Batch 19 and extraction quality on representative postings (unmeasured, not claimed).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1973,7 +1978,7 @@
         "scripts/tests/check-ui.ts"
       ],
       "externalEvidence": [],
-      "gap": "Missing skills are computed (adjacent-skill partial credit still counts as missing) and rendered beside matched skills; unit suites reran locally on 2026-12-17 (all passing) and the browser suite asserts the rendered lists. Missing: required/preferred labelling, prioritisation or learning guidance, and a local browser-suite rerun in this bundle.",
+      "gap": "Missing skills computed (adjacent partial credit still missing), Batch 19: missing list prioritised required-first, evidence labels Required/Preferred with start-with-required guidance. Missing: exact-head CI for Batch 19; learning-path content is 15.11 and never fabricated.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1982,7 +1987,7 @@
       "stageTitle": "Advanced matching and eligibility",
       "title": "Match dimension visualization",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/components/match-evidence.tsx",
         "apps/web/src/app/(app)/matching/page.tsx",
@@ -1990,7 +1995,7 @@
       ],
       "tests": ["packages/matching/src/score.test.ts", "scripts/tests/check-ui.ts"],
       "externalEvidence": [],
-      "gap": "Per-dimension percentage and reason are rendered on job/saved-lead evidence and the matching transparency page lists canonical weights; score suite reran locally on 2026-12-17 (all passing). Missing: visual bars/charts, friendly dimension labels in the evidence list (raw keys are shown), and a local browser-suite rerun in this bundle.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2190,7 +2195,7 @@
         "tests/integration/database.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Search history lists the latest 50 owner-scoped runs with status/source outcomes, URL-addressable run selection and rerun. Batch 18: DELETE /api/searches/:id (owner-scoped, queued/running or unpublished-command 409 SEARCH_STILL_ACTIVE, child-first transactional delete of search_jobs/run_events, job feedback cascades, saved leads kept) + DELETE /api/searches clear settled history returning deleted count (active runs kept), history UI delete/clear with confirm en/te/hi, OpenAPI + API-SURFACE. Missing: history search/filter, retention policy evidence, owner acceptance and exact-head CI for Batch 18.",
+      "gap": "Search history lists latest 50 owner-scoped runs, URL-addressable selection/rerun, delete/clear settled runs (Batch 18, CI #1194 green). Batch 19: history text+status filter over loaded runs with filtered empty state en/te/hi, retention note in UI + API-SURFACE (last 50 kept until owner deletes/clears or account erasure; saved leads separate; no auto-delete claimed). Missing: exact-head CI for Batch 19.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2464,7 +2469,7 @@
       "stageTitle": "Saved jobs and application lifecycle",
       "title": "Employer acknowledgements",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/leads.ts",
         "apps/api/src/app.ts",
@@ -2481,7 +2486,7 @@
         "apps/api/src/application-export.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Batch 18: candidate-recorded acknowledgement write path - LeadRepository.recordAcknowledgement (owner-scoped, 404 foreign; application statuses only, saved/archived 409 ACKNOWLEDGEMENT_REQUIRES_APPLICATION; future receivedAt refused on write), POST /api/leads/:id/acknowledgement rate-limited, OpenAPI + API-SURFACE, lead-editor display + record form en/te/hi. Honest labelling: candidate records an acknowledgement they received; no employer/ATS ingestion or verification claimed; append-only, newest exposed, status/revision/evidence untouched. Missing: exact-head CI for Batch 18 (integration suite includes the new acknowledgement tests).",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {

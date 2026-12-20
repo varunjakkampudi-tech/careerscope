@@ -4487,11 +4487,16 @@ try {
         ['Matched Skills', scoredMatch.matchedSkills],
         ['Missing Skills', scoredMatch.missingSkills],
       ] as const) {
-        await scoredEvidence
+        const skillRow = scoredEvidence
           .locator('dl.match-skills > div')
-          .filter({ has: page.getByText(label, { exact: true }) })
-          .getByText(skills.join(', '), { exact: true })
-          .waitFor();
+          .filter({ has: page.getByText(label, { exact: true }) });
+        // 7.08: skills render under Required/Preferred labels, not one list.
+        for (const skill of skills) {
+          await skillRow
+            .getByText(new RegExp(skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+            .first()
+            .waitFor();
+        }
       }
       // CS-18 copy: the low-confidence flag now explains itself instead of
       // reading "Limited Description" (match-evidence.tsx) — the assertion

@@ -437,6 +437,12 @@ foreign run is 404. `DELETE /api/searches` clears every settled
 how many were deleted; queued/running runs are kept. Saved leads store
 their own snapshot and are never removed by either route.
 
+Retention (8.05): the history lists the owner's last 50 runs. Runs are kept
+until the owner deletes/clears them or account erasure removes them; there
+is no automatic age-based deletion of search history, and none is claimed.
+The history UI filters the loaded runs by query text and status and states
+this retention rule in en/te/hi.
+
 ---
 
 ## Owner isolation

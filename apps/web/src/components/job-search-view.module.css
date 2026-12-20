@@ -211,3 +211,27 @@
   color: var(--muted);
   font-size: 0.875rem;
 }
+
+/* 8.05 history search/filter + retention note. */
+.historyFilter {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.historyFilter label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.historyFilter input,
+.historyFilter select {
+  min-width: 0;
+  width: 100%;
+}
+.historyRetention {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}

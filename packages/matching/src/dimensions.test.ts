@@ -89,6 +89,11 @@ describe('scoreSkills', () => {
       me,
     );
     expect(missPreferred.dimension.score).toBeGreaterThan(missRequired.dimension.score);
+    // 7.08/7.09: emphasis split is exposed for labelling/prioritisation.
+    expect(missPreferred.matchedRequired).toEqual(['React']);
+    expect(missPreferred.missingPreferred).toEqual(['Kafka']);
+    expect(missPreferred.missingRequired).toEqual([]);
+    expect(missRequired.missingRequired).toEqual(['Kafka']);
   });
 
   it('does not discount anything when the resume had no dated experience', () => {

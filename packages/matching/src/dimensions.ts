@@ -70,6 +70,11 @@ export interface SkillOutcome {
   dimension: MatchDimensionScore;
   matched: string[];
   missing: string[];
+  /** 7.08/7.09: the same lists split by ask weight (required >= 1). */
+  matchedRequired: string[];
+  matchedPreferred: string[];
+  missingRequired: string[];
+  missingPreferred: string[];
 }
 
 /** Full credit for a skill used in the latest role, near-full for an older one. */
@@ -100,6 +105,20 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
 
   const matched: string[] = [];
   const missing: string[] = [];
+  const matchedRequired: string[] = [];
+  const matchedPreferred: string[] = [];
+  const missingRequired: string[] = [];
+  const missingPreferred: string[] = [];
+  const bucket = (
+    list: string[],
+    required: string[],
+    preferred: string[],
+    skill: string,
+    weight: number,
+  ) => {
+    list.push(skill);
+    (weight >= 1 ? required : preferred).push(skill);
+  };
   let earned = 0;
   let possible = 0;
 
@@ -110,7 +129,7 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
     if (held.has(lower(skill))) {
       const credit = !recencyKnown || recent.has(lower(skill)) ? RECENT_CREDIT : HELD_CREDIT;
       earned += ask * credit;
-      matched.push(skill);
+      bucket(matched, matchedRequired, matchedPreferred, skill, weight);
       continue;
     }
 
@@ -120,11 +139,11 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
       const credit = recent.has(lower(relative)) ? RELATED_RECENT_CREDIT : FAMILY_CREDIT;
       earned += ask * credit;
       // Adjacent, not equivalent — the UI still shows this as a gap to close.
-      missing.push(skill);
+      bucket(missing, missingRequired, missingPreferred, skill, weight);
       continue;
     }
 
-    missing.push(skill);
+    bucket(missing, missingRequired, missingPreferred, skill, weight);
   }
 
   if (possible === 0) {
@@ -134,6 +153,10 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
       dimension: dim('skills', 0.5, 'No technologies named in the posting'),
       matched: [],
       missing: [],
+      matchedRequired: [],
+      matchedPreferred: [],
+      missingRequired: [],
+      missingPreferred: [],
     };
   }
 
@@ -146,6 +169,10 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
     ),
     matched,
     missing,
+    matchedRequired,
+    matchedPreferred,
+    missingRequired,
+    missingPreferred,
   };
 }
 

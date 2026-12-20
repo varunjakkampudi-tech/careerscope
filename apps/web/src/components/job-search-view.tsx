@@ -198,6 +198,8 @@ function JobSearchWorkspace() {
   const [sourceSelection, setSourceSelection] = useState<CreateSearch['sources'] | null>(null);
   const [useProfileTitles, setUseProfileTitles] = useState(false);
   const [historyMessage, setHistoryMessage] = useState<string | null>(null);
+  const [historyFilter, setHistoryFilter] = useState('');
+  const [historyStatus, setHistoryStatus] = useState('all');
 
   const sourceCatalog = useQuery({
     queryKey: ownerKey(owner, 'job-sources'),
@@ -504,54 +506,97 @@ function JobSearchWorkspace() {
           />
         )}
         {runs.data?.items.length === 0 && (
-          // The history has no filter control, so this is always the
-          // "nothing yet" case (AC3), unlike the results list further down.
+          // No runs at all: the "nothing yet" case. A filter with no
+          // matches is handled separately below (reason="filtered").
           <EmptyState variant="inline" reason="nothing-yet" message={t('noSearchHistory')} />
         )}
         {runs.data && runs.data.items.length > 0 && (
           <>
+            <div className={styles.historyFilter}>
+              <label>
+                {t('searchHistoryFilterLabel')}
+                <input
+                  type="search"
+                  value={historyFilter}
+                  placeholder={t('searchHistoryFilterPlaceholder')}
+                  onChange={(event) => setHistoryFilter(event.target.value)}
+                />
+              </label>
+              <label>
+                {t('searchHistoryStatusAll')}
+                <select
+                  value={historyStatus}
+                  onChange={(event) => setHistoryStatus(event.target.value)}
+                >
+                  <option value="all">{t('searchHistoryStatusAll')}</option>
+                  {[...new Set(runs.data.items.map((run) => run.status))].map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p className={styles.historyRetention}>{t('searchHistoryRetention')}</p>
+            {runs.data.items.filter(
+              (run) =>
+                (historyStatus === 'all' || run.status === historyStatus) &&
+                run.request.query.toLowerCase().includes(historyFilter.trim().toLowerCase()),
+            ).length === 0 && (
+              <EmptyState
+                variant="inline"
+                reason="filtered"
+                message={t('searchHistoryNoMatches')}
+              />
+            )}
             <nav aria-label={t('searchHistoryLabel')}>
-              {runs.data.items.map((run) => (
-                <div key={run.id} className={styles.historyItem}>
-                  <button
-                    aria-current={selectedId === run.id ? 'true' : undefined}
-                    onClick={() => {
-                      showRun(run.id);
-                      cancel.reset();
-                      exportSearch.reset();
-                    }}
-                  >
-                    <strong lang="und">{run.request.query}</strong>
-                    <span>
-                      <span lang="en">{run.status}</span> &middot;{' '}
-                      {new Date(run.createdAt).toLocaleDateString(
-                        locale === 'en' ? 'en-IN' : locale === 'te' ? 'te-IN' : 'hi-IN',
-                      )}
-                    </span>
-                  </button>
-                  {['completed', 'partial', 'failed', 'cancelled'].includes(run.status) && (
+              {runs.data.items
+                .filter(
+                  (run) =>
+                    (historyStatus === 'all' || run.status === historyStatus) &&
+                    run.request.query.toLowerCase().includes(historyFilter.trim().toLowerCase()),
+                )
+                .map((run) => (
+                  <div key={run.id} className={styles.historyItem}>
                     <button
-                      type="button"
-                      className={styles.historyDelete}
-                      aria-label={localizedValue(
-                        locale,
-                        'searchHistoryDeleteLabel',
-                        run.request.query,
-                      )}
-                      title={t('searchHistoryDelete')}
-                      disabled={deleteRun.isPending || clearHistory.isPending}
+                      aria-current={selectedId === run.id ? 'true' : undefined}
                       onClick={() => {
-                        if (window.confirm(t('searchHistoryDeleteConfirm'))) {
-                          setHistoryMessage(null);
-                          deleteRun.mutate(run.id);
-                        }
+                        showRun(run.id);
+                        cancel.reset();
+                        exportSearch.reset();
                       }}
                     >
-                      <Trash2 size={16} aria-hidden="true" />
+                      <strong lang="und">{run.request.query}</strong>
+                      <span>
+                        <span lang="en">{run.status}</span> &middot;{' '}
+                        {new Date(run.createdAt).toLocaleDateString(
+                          locale === 'en' ? 'en-IN' : locale === 'te' ? 'te-IN' : 'hi-IN',
+                        )}
+                      </span>
                     </button>
-                  )}
-                </div>
-              ))}
+                    {['completed', 'partial', 'failed', 'cancelled'].includes(run.status) && (
+                      <button
+                        type="button"
+                        className={styles.historyDelete}
+                        aria-label={localizedValue(
+                          locale,
+                          'searchHistoryDeleteLabel',
+                          run.request.query,
+                        )}
+                        title={t('searchHistoryDelete')}
+                        disabled={deleteRun.isPending || clearHistory.isPending}
+                        onClick={() => {
+                          if (window.confirm(t('searchHistoryDeleteConfirm'))) {
+                            setHistoryMessage(null);
+                            deleteRun.mutate(run.id);
+                          }
+                        }}
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                ))}
             </nav>
             {runs.data.items.some((run) =>
               ['completed', 'partial', 'failed', 'cancelled'].includes(run.status),

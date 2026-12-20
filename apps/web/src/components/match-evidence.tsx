@@ -5,8 +5,11 @@ import {
   type MatchDimension,
 } from '@careerscope/shared';
 import Link from 'next/link';
+import { localizedText, useInterfaceLocale } from '@/lib/locale';
 
 export default function MatchEvidence({ match }: { match: NonNullable<CollectedJob['match']> }) {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   return (
     <section className="match-evidence" aria-label="Match evidence">
       {/* A visually-styled label, not a heading: this widget is embedded at
@@ -54,11 +57,40 @@ export default function MatchEvidence({ match }: { match: NonNullable<CollectedJ
       <dl className="match-skills">
         <div>
           <dt>Matched Skills</dt>
-          <dd>{match.matchedSkills.join(', ') || 'None identified'}</dd>
+          <dd>
+            {match.matchedRequiredSkills.length > 0 && (
+              <>
+                {t('matchRequiredLabel')}: {match.matchedRequiredSkills.join(', ')}.{' '}
+              </>
+            )}
+            {match.matchedPreferredSkills.length > 0 && (
+              <>
+                {t('matchPreferredLabel')}: {match.matchedPreferredSkills.join(', ')}.{' '}
+              </>
+            )}
+            {match.matchedRequiredSkills.length === 0 &&
+              match.matchedPreferredSkills.length === 0 &&
+              (match.matchedSkills.join(', ') || 'None identified')}
+          </dd>
         </div>
         <div>
           <dt>Missing Skills</dt>
-          <dd>{match.missingSkills.join(', ') || 'None identified'}</dd>
+          <dd>
+            {match.missingRequiredSkills.length > 0 && (
+              <>
+                {t('matchRequiredLabel')}: {match.missingRequiredSkills.join(', ')}.{' '}
+              </>
+            )}
+            {match.missingPreferredSkills.length > 0 && (
+              <>
+                {t('matchPreferredLabel')}: {match.missingPreferredSkills.join(', ')}.{' '}
+              </>
+            )}
+            {match.missingRequiredSkills.length === 0 &&
+              match.missingPreferredSkills.length === 0 &&
+              (match.missingSkills.join(', ') || 'None identified')}
+            {match.missingRequiredSkills.length > 0 && <> {t('matchMissingGuidance')}</>}
+          </dd>
         </div>
         <div>
           <dt>Resume</dt>

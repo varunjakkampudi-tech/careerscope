@@ -509,6 +509,13 @@ export const matchBreakdownSchema = z.object({
   dimensions: matchDimensionsSchema,
   matchedSkills: z.array(z.string()),
   missingSkills: z.array(z.string()),
+  /** 7.08: matched/missing split by how firmly the posting asked.
+   * Required = weight 1 (incl. title/neutral asks), preferred = weight 0.5.
+   * Default [] so breakdowns stored before this split still parse. */
+  matchedRequiredSkills: z.array(z.string()).default([]),
+  matchedPreferredSkills: z.array(z.string()).default([]),
+  missingRequiredSkills: z.array(z.string()).default([]),
+  missingPreferredSkills: z.array(z.string()).default([]),
   /** 'low' when only a snippet was available — score is capped in that case. */
   confidence: z.enum(['high', 'low']),
   /** Populated when a hard gate rejected the listing. */

@@ -11,9 +11,21 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 18 acknowledgement + search-history delete/clear; Batch 17 promoted on CI #1189)
+## Status at 2026-12-20 (develop, Batch 19 skill emphasis + history filter; Batch 18 promoted on CI #1194)
 
-- Verified: **124/328 (37.8%)** · Partial: 176 · Gated: 12 · Not started: 16
+- Verified: **126/328 (38.4%)** · Partial: 174 · Gated: 12 · Not started: 16
+- Batch 19: required/preferred skill split in match breakdown + evidence
+  labels and required-first missing prioritisation (7.08/7.09 — older
+  stored breakdowns parse with empty splits; extraction quality on
+  representative postings still unmeasured, so 7.08 stays partial) and
+  search-history text/status filter + retention note en/te/hi (8.05 —
+  last 50 kept until owner deletes/clears or account erasure, no
+  auto-delete claimed). Promoted on exact-head CI #1194 green (85f411a,
+  Quality 1048/1048, Services PASS): **9.09** employer acknowledgements
+  and **7.10** match dimension visualization (bars + friendly labels
+  already shipped; gap text was stale). Legal/deployment paused by
+  owner; registration closed. Deployment-readiness estimate ~66% → ~67%
+  (estimate). Batch 19 items stay partial pending exact-head CI.
 - Batch 18: employer acknowledgement write path (9.09 — candidate records
   an acknowledgement they received via `POST /api/leads/:id/acknowledgement`,
   owner-scoped, application statuses only, saved/archived 409, future

@@ -515,3 +515,30 @@ Deployment-readiness estimate **~65% → ~66%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 18
   pending; 9.09/8.05 not promoted before it is green.
+
+## Batch 18 audit + Batch 19 (2026-12-20, CI #1194 green)
+
+Verified **124/328 (37.8%) → 126/328 (38.4%)**; partial 176 → 174, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~66% → ~67%** (estimate).
+
+- Promoted on exact-head CI #1194 green (85f411a, Quality 1048/1048,
+  Services PASS): **9.09** employer acknowledgements (candidate-recorded,
+  no employer/ATS ingestion claimed) and **7.10** match dimension
+  visualization (dimension bars with meter semantics + friendly labels
+  already shipped in earlier batches; the recorded gap was stale).
+- Batch 19 required/preferred skills (7.08/7.09): `scoreSkills` returns
+  matched/missing split by ask weight; breakdown schema carries the four
+  split lists with `[]` defaults so older stored breakdowns still parse;
+  missing list is prioritised required-first; match evidence labels
+  Required vs Preferred and guides to required gaps first. Extraction
+  quality on representative postings remains unmeasured, so 7.08 stays
+  partial beyond this batch's CI; 7.09 is the promotion candidate.
+- Batch 19 search-history filter/retention (8.05): text + status filter
+  over the loaded last-50 runs with a filtered empty state, and the
+  retention rule stated in UI en/te/hi and API-SURFACE — kept until the
+  owner deletes/clears or account erasure; no automatic age-based
+  deletion exists or is claimed. 8.05 is the promotion candidate.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 19
+  pending; Batch 19 items not promoted before it is green.

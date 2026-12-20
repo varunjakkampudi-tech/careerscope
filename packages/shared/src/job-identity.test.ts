@@ -51,6 +51,9 @@ describe('legacy v2 breakdown and preferred industries', () => {
       confidence: 'high',
     });
     expect(parsed.dimensions.education.weight).toBe(0);
+    // Breakdowns stored before the 7.08 emphasis split parse with empty splits.
+    expect(parsed.matchedRequiredSkills).toEqual([]);
+    expect(parsed.missingPreferredSkills).toEqual([]);
     expect(parsed.dimensions.industry.weight).toBe(0);
     expect(parsed.dimensions.education.reason).toMatch(/earlier scoring version/);
   });
