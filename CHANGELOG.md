@@ -24,6 +24,14 @@ version is actually tagged under the release process.
   retention, and rollback.
 - `scripts/ci/generate-sbom.mjs`, a tested wrapper around `npm sbom` that
   emits a CycloneDX software bill of materials from the lockfile.
+- Automated changelog generation (`scripts/release/generate-changelog.mjs`,
+  `npm run release:changelog`): a Keep-a-Changelog draft from Conventional
+  Commit subjects (stdin or git range), grouped, de-duplicated, breaking
+  changes flagged, fail-closed on empty/unparseable input.
+- Automated release-notes generation
+  (`scripts/release/generate-release-notes.mjs`, `npm run release:notes`):
+  a version/Unreleased changelog section with title, date and traceability
+  verification counts, stating NOT READY while gated items remain.
 
 ### Changed
 

@@ -243,3 +243,25 @@ Deployment-readiness estimate **~72% → ~73%** (estimate). Full detail in
   source on the owner-scoped stream and run detail, unknown stays unknown,
   UI en/te/hi). Both stay partial pending exact-head CI; legal/deployment
   paused by owner, registration closed.
+
+## Batch 25 promotion + Batch 26 (2026-12-20, CI #1206 green)
+
+Verified **139/328 (42.4%) → 141/328 (43.0%)**; partial 161 → 159, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~73% → ~74%** (estimate). Full detail in
+[ALL-STAGES-PLAN](ALL-STAGES-PLAN.md).
+
+- Promoted on exact-head CI #1206 green (3a9d5d8, Batch 25 tree; local
+  99bf839 same tree): **17.10** contextual interview drawers (the drawer
+  hosts the existing organizer for the selected lead; organizer behaviour
+  unchanged, no separate drawer-native surface) and **8.06** per-source SSE
+  progress (permitted sources that actually ran only; no provider
+  activated, unknown stays `null`, never inferred).
+- Batch 26: automated changelog (21.02 —
+  `scripts/release/generate-changelog.mjs`, Conventional Commit subjects
+  from stdin/git range into Keep-a-Changelog sections, de-duplicated,
+  breaking flagged, fail-closed) and automated release notes (21.09 —
+  `scripts/release/generate-release-notes.mjs`, changelog section plus
+  traceability counts, NOT READY while gated items remain). Both stay
+  partial pending exact-head CI; legal/deployment paused by owner,
+  registration closed.

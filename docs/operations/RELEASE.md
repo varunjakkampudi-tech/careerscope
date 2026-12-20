@@ -41,9 +41,9 @@ only. See [RELEASE-READINESS](RELEASE-READINESS.md) for the sign-off gates and
 1. Freeze the candidate commit on `develop`. Record its full SHA.
 2. Move the relevant [CHANGELOG](../../CHANGELOG.md) entries out of
    **Unreleased** into a dated `## [X.Y.Z] - YYYY-MM-DD` section in the
-   release commit. The changelog is written by hand from merged changes; it
-   is not generated from commit messages, so check it against the actual diff
-   range since the previous tag.
+   release commit. A draft section can be generated from Conventional Commit
+   subjects (below), but it is still checked by hand against the actual diff
+   range since the previous tag before it is committed.
 3. Run the full release regression on the exact candidate: `npm run check`,
    `npm run test:domain`, `npm run test:integration`, `npm run test:ui`
    (all three browser engines), `npm run build`, and the dependency audits
@@ -57,8 +57,45 @@ only. See [RELEASE-READINESS](RELEASE-READINESS.md) for the sign-off gates and
    evidence, not to the repository.
 6. Only after the above is green and the owner approves: sync `develop` to
    `main`, tag `v<version>` on that commit, and publish the GitHub Release
-   with notes taken from the changelog section. Publishing is a separate
-   owner-authorized step; CI never publishes or deploys.
+   with notes generated from the changelog section (below). Publishing is a
+   separate owner-authorized step; CI never publishes or deploys.
+
+## Automated changelog and release notes
+
+Both generators are fail-closed drafts for review; neither commits, tags,
+publishes, or deploys anything.
+
+Generate a Keep-a-Changelog section from Conventional Commit subjects, either
+from a git range or from stdin:
+
+```sh
+npm run release:changelog -- v3.0.0..HEAD --version 3.1.0 --date 2026-12-20
+git log --format=%s v3.0.0..HEAD | npm run release:changelog -- --stdin --keep-scope
+npm run release:changelog -- v3.0.0..HEAD --check
+```
+
+`feat` maps to Added, `fix` to Fixed, `perf`/`refactor`/`style` to Changed,
+`revert` to Removed, `docs` to Documentation, `test` to Tests, and
+`chore`/`build`/`ci` to Maintenance. Log order is preserved within a section,
+exact duplicates are removed, scopes are stripped unless `--keep-scope` is
+given, and breaking (`!`) entries are flagged. Merge commits are skipped;
+unparseable subjects are warned about on stderr and fail `--check`. Empty or
+unparseable-only input exits non-zero and writes nothing. Review the draft
+against the diff before pasting it into `CHANGELOG.md`.
+
+Generate release notes from one changelog section:
+
+```sh
+npm run release:notes -- --version 3.1.0 --date 2026-12-20 --out release-notes.md
+npm run release:notes # Unreleased section, today's date
+```
+
+The notes carry a title/version/date header, the section body, and the
+traceability verification counts. While gated or unverified items remain they
+state NOT READY and that registration stays closed; a missing or entry-less
+section exits non-zero. Unit tests for both generators run in `test:unit`
+(`scripts/release/generate-changelog.test.mjs`,
+`scripts/release/generate-release-notes.test.mjs`).
 
 ## SBOM
 

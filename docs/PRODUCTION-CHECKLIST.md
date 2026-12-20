@@ -11,9 +11,21 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 25 interview drawers + per-source SSE progress; 7.12/9.02 promoted on CI #1205)
+## Status at 2026-12-20 (develop, Batch 26 automated changelog + release notes; 17.10/8.06 promoted on CI #1206)
 
-- Verified: **139/328 (42.4%)** · Partial: 161 · Gated: 12 · Not started: 16
+- Verified: **141/328 (43.0%)** · Partial: 159 · Gated: 12 · Not started: 16
+- Batch 26: automated changelog (21.02 — Conventional Commit subjects from
+  stdin/git range into Keep-a-Changelog sections, de-duplicated, breaking
+  flagged, fail-closed) and automated release notes (21.09 — changelog
+  section plus traceability counts, NOT READY while gated items remain; no
+  tag/Release/deployment created). Promoted on exact-head CI #1206 green
+  (3a9d5d8, Batch 25 tree): **17.10** contextual interview drawers (drawer
+  hosts the existing organizer; behaviour unchanged) and **8.06**
+  per-source SSE progress (no provider activated, unknown stays `null`).
+  Legal/deployment paused by owner; registration closed.
+  Deployment-readiness estimate ~73% → ~74% (estimate). Batch 26 items stay
+  partial pending exact-head CI.
+- Previous (Batch 25): verified 139/328 (42.4%) · Partial: 161
 - Batch 25: contextual interview drawers (17.10 — accessible modal drawer
   hosting the existing organizer for the selected lead; focus trap,
   Escape/backdrop close, focus restore, en/te/hi) and per-source SSE

@@ -2225,7 +2225,7 @@
       "stageTitle": "Real-time job search and discovery",
       "title": "SSE progress streaming",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/api/src/app.ts",
         "apps/api/src/openapi.ts",
@@ -2247,8 +2247,11 @@
         "apps/workers/search/src/collect.test.ts",
         "scripts/tests/domain-events-doc.test.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Batch 25: per-source progress detail added to the owner-scoped SSE stream. Run events carry a bounded validated detail (migration 0018): SearchSourceStarted {source, state: started} when a permitted source starts and SearchSourceCompleted {source, state: completed/empty/failed, accepted, limited, errorCode} when it finishes, both fence-checked; progress payloads stream {cursor, type, createdAt, sourceProgress} with Last-Event-ID/?after= replay unchanged, and the run detail timeline carries the same sourceProgress. Stored detail is re-validated on read; run-level and legacy events stream sourceProgress null (unknown, never inferred), and a source that never ran (permission pending) claims no progress. Job-search UI shows per-source waiting/searching/finished/failed with accepted counts en/te/hi while queued/running, merging detail events, live SSE and stored outcomes. No provider was activated. Missing: exact-head CI for Batch 25 (integration/browser proof runs there) and owner acceptance.",
+      "externalEvidence": [
+        "Exact-head CI #1206 green on develop 3a9d5d8 (Batch 25 tree; local 99bf839 same tree).",
+        "Honest limit: per-source detail covers permitted sources that actually ran; no provider was activated by this work, a permission-pending source that never ran claims no progress, and run-level/legacy events stream sourceProgress null (unknown stays unknown, never inferred). Owner acceptance is still outstanding."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4709,7 +4712,7 @@
       "stageTitle": "Premium UI/UX and localization",
       "title": "Contextual interview drawers",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/components/interview-drawer.tsx",
         "apps/web/src/components/interview-drawer.module.css",
@@ -4718,8 +4721,11 @@
         "apps/web/src/lib/locale.ts"
       ],
       "tests": ["scripts/tests/check-ui.ts"],
-      "externalEvidence": [],
-      "gap": "Batch 25: the existing interview organizer for the selected lead now opens contextually from the lead detail (applications flow) in an accessible drawer - role=dialog, aria-modal, labelled en/te/hi, focus moves to the close button, Tab is trapped, Escape and backdrop click close, focus restores to the trigger, body scroll locks; full-height right drawer on desktop, bottom sheet on mobile, transform-only entrance disabled under reduced motion. Organizer behaviour is unchanged. Missing: exact-head CI for Batch 25 (browser/axe proof runs there) and owner acceptance.",
+      "externalEvidence": [
+        "Exact-head CI #1206 green on develop 3a9d5d8 (Batch 25 tree; local 99bf839 same tree).",
+        "Honest limit: the drawer hosts the existing interview organizer for the selected lead in the applications flow - organizer behaviour is unchanged, it mounts only when the drawer opens, and there is no separate drawer-native interview surface. Accessibility proof is the check-ui browser/axe run in CI; owner acceptance is still outstanding."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5678,10 +5684,15 @@
       "title": "Automated changelog",
       "sourceStatus": "Required",
       "currentStatus": "partial",
-      "evidence": ["CHANGELOG.md", "docs/operations/RELEASE.md"],
-      "tests": [],
+      "evidence": [
+        "scripts/release/generate-changelog.mjs",
+        "CHANGELOG.md",
+        "docs/operations/RELEASE.md",
+        "package.json"
+      ],
+      "tests": ["scripts/release/generate-changelog.test.mjs"],
       "externalEvidence": [],
-      "gap": "Keep-a-Changelog file with honest Unreleased section added in this bundle. It is hand-maintained by design; no automated changelog generation from commits/PRs exists.",
+      "gap": "Batch 26: scripts/release/generate-changelog.mjs (npm run release:changelog) generates a Keep-a-Changelog section from Conventional Commit subjects read from stdin or a git log range, grouping feat/fix/perf/refactor/docs/test/chore/build/ci/style/revert into Added/Changed/Fixed/Removed/Documentation/Tests/Maintenance, preserving log order, de-duplicating entries, stripping scopes unless --keep-scope, flagging breaking '!' entries, skipping merges, warning on unparseable subjects and failing closed (--check, empty or unparseable-only input). Generated output is a draft for review: CHANGELOG.md stays hand-checked against the diff before a release, and nothing is committed, tagged or published automatically. Missing: exact-head CI for Batch 26 and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5782,10 +5793,16 @@
       "title": "Automated release notes",
       "sourceStatus": "Required",
       "currentStatus": "partial",
-      "evidence": ["CHANGELOG.md", "docs/operations/RELEASE.md"],
-      "tests": [],
+      "evidence": [
+        "scripts/release/generate-release-notes.mjs",
+        "scripts/release/release-candidate.mjs",
+        "CHANGELOG.md",
+        "docs/operations/RELEASE.md",
+        "package.json"
+      ],
+      "tests": ["scripts/release/generate-release-notes.test.mjs"],
       "externalEvidence": [],
-      "gap": "Release notes source (changelog section) and process documented. No automated release-notes generation or GitHub Release publication exists.",
+      "gap": "Batch 26: scripts/release/generate-release-notes.mjs (npm run release:notes) extracts a version or Unreleased section from CHANGELOG.md, prepends a title/version/date header and appends traceability verification counts, stating NOT READY with registration closed while gated/unverified items remain; it fails closed when the section is missing or has no entries. Generating notes does not create a tag or GitHub Release and does not authorize deployment; publication stays a separate owner-authorized step. Missing: exact-head CI for Batch 26 and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {

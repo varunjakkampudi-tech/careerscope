@@ -780,3 +780,43 @@ Deployment-readiness estimate **~72% → ~73%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 25
   pending; Batch 25 items not promoted before it is green.
+
+## Batch 25 promotion + Batch 26 (2026-12-20, CI #1206 green)
+
+Verified **139/328 (42.4%) → 141/328 (43.0%)**; partial 161 → 159, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~73% → ~74%** (estimate).
+
+- Promoted on exact-head CI #1206 green (3a9d5d8, Batch 25 tree; local
+  99bf839 same tree): **17.10** contextual interview drawers (honest limit:
+  the drawer hosts the existing interview organizer for the selected lead
+  in the applications flow — organizer behaviour unchanged, mounts only
+  when the drawer opens, no separate drawer-native interview surface;
+  accessibility proof is the check-ui browser/axe run in CI, owner
+  acceptance outstanding) and **8.06** SSE progress streaming (honest
+  limit: per-source detail covers permitted sources that actually ran; no
+  provider was activated, a permission-pending source that never ran claims
+  no progress, and run-level/legacy events stream `sourceProgress: null` —
+  unknown stays unknown, never inferred; owner acceptance outstanding).
+- Batch 26 automated changelog (21.02): `scripts/release/generate-changelog.mjs`
+  (`npm run release:changelog`) turns Conventional Commit subjects from
+  stdin or a git log range into a Keep-a-Changelog section — feat→Added,
+  fix→Fixed, perf/refactor/style→Changed, revert→Removed,
+  docs→Documentation, test→Tests, chore/build/ci→Maintenance — preserving
+  log order, de-duplicating entries, stripping scopes unless
+  `--keep-scope`, flagging breaking `!` entries, skipping merges, warning
+  on unparseable subjects and failing closed under `--check` or on
+  empty/unparseable-only input. Output is a draft reviewed against the
+  diff; nothing is committed, tagged or published automatically. 21.02
+  stays partial pending exact-head CI and owner acceptance.
+- Batch 26 automated release notes (21.09):
+  `scripts/release/generate-release-notes.mjs` (`npm run release:notes`)
+  extracts a version or Unreleased section from `CHANGELOG.md`, prepends a
+  title/version/date header and appends traceability verification counts,
+  stating NOT READY with registration closed while gated/unverified items
+  remain, and failing closed on a missing or entry-less section. Generating
+  notes creates no tag or GitHub Release and authorizes no deployment.
+  21.09 stays partial pending exact-head CI and owner acceptance.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 26
+  pending; Batch 26 items not promoted before it is green.

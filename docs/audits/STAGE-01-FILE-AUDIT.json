@@ -295,10 +295,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: CHANGELOG.md",
-      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
-      "reviewer": "Muse coordinator (2026-12-17 batch review)",
-      "sha256": "e24a476315888fa1eadeed9fbbc3baef1c9ae366dd69cbeca259c1cb9409f5fd"
+      "observations": "Batch 26 change reviewed 2026-12-20: CHANGELOG.md (17.10/8.06 promoted on CI #1206; 21.02 automated changelog; 21.09 automated release notes); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 26.",
+      "evidence": "Focused release-generator tests pass (11 new; 16 with release-candidate), full unit suite 622/622 (umask 022), typecheck incl. 132 test files, lint 0 errors, format:check, traceability check; exact-head CI pending for Batch 26.",
+      "reviewer": "Muse (Batch 26, CI #1206 audit)",
+      "sha256": "67b4c4a85a04920e82ca448658e4bbfe37fbc75afaa340f3feb0f8b10af57842"
     },
     {
       "path": "CODE_OF_CONDUCT.md",
@@ -4382,10 +4382,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 25 change reviewed 2026-12-20: docs/ALL-STAGES-PLAN.md (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
-      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
-      "reviewer": "Muse (Batch 25, CI #1205 audit)",
-      "sha256": "3807fdfefa00641dbf232b485a5606e63ce830a94afee0f2ed555c969398a7a9",
+      "observations": "Batch 26 change reviewed 2026-12-20: docs/ALL-STAGES-PLAN.md (17.10/8.06 promoted on CI #1206; 21.02 automated changelog; 21.09 automated release notes); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 26.",
+      "evidence": "Focused release-generator tests pass (11 new; 16 with release-candidate), full unit suite 622/622 (umask 022), typecheck incl. 132 test files, lint 0 errors, format:check, traceability check; exact-head CI pending for Batch 26.",
+      "reviewer": "Muse (Batch 26, CI #1206 audit)",
+      "sha256": "b3ca884f1af797580fc662a9d6291d58af4ed6572b5780d5be02669a58969972",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -5047,10 +5047,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 25 change reviewed 2026-12-20: docs/PRODUCTION-CHECKLIST.md (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
-      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
-      "reviewer": "Muse (Batch 25, CI #1205 audit)",
-      "sha256": "1bbd6baecb2177b41e8430a7fd4ab51c53effe47802d57f51b2669491aa989b7",
+      "observations": "Batch 26 change reviewed 2026-12-20: docs/PRODUCTION-CHECKLIST.md (17.10/8.06 promoted on CI #1206; 21.02 automated changelog; 21.09 automated release notes); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 26.",
+      "evidence": "Focused release-generator tests pass (11 new; 16 with release-candidate), full unit suite 622/622 (umask 022), typecheck incl. 132 test files, lint 0 errors, format:check, traceability check; exact-head CI pending for Batch 26.",
+      "reviewer": "Muse (Batch 26, CI #1206 audit)",
+      "sha256": "354f366772ae2a9df750e534b9bcf2e3a21a3c2b6ef36c0a967a97bbfd0b2f6b",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -5101,10 +5101,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Batch 25 change reviewed 2026-12-20: docs/PROGRESS.md (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
-      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
-      "reviewer": "Muse (Batch 25, CI #1205 audit)",
-      "sha256": "e97df26ea809bbd0d014c439ef73bd2f6b463c5cffcd37828bd23b64f287c3f9",
+      "observations": "Batch 26 change reviewed 2026-12-20: docs/PROGRESS.md (17.10/8.06 promoted on CI #1206; 21.02 automated changelog; 21.09 automated release notes); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 26.",
+      "evidence": "Focused release-generator tests pass (11 new; 16 with release-candidate), full unit suite 622/622 (umask 022), typecheck incl. 132 test files, lint 0 errors, format:check, traceability check; exact-head CI pending for Batch 26.",
+      "reviewer": "Muse (Batch 26, CI #1206 audit)",
+      "sha256": "aebccedaab60dbfb502fad2510a4d4ba87d14a536e32ffa040c50c9bc662cef1",
       "history": [
         {
           "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
@@ -6397,10 +6397,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "New/changed in 2026-12-17 premium/evidence batch; read and checked for secrets, owner-name copy and gate consistency: docs/operations/RELEASE.md Re-reviewed 2026-12-19 legal reconciliation: deletion/export wording aligned to implemented admin-completed DSAR (no 30/90/180 promise), B-03 gate clarified as owner self-approval (licensed counsel optional, not a gate), registration remains disabled.",
-      "evidence": "Focused tests and checker runs recorded in docs/PRODUCTION-CHECKLIST.md batch notes.",
-      "reviewer": "Muse (legal reconciliation 2026-12-19)",
-      "sha256": "a092d38ff505572bd591d3772870c55d3dbe91f569d4b37765779af185dc0959"
+      "observations": "Batch 26 change reviewed 2026-12-20: docs/operations/RELEASE.md (17.10/8.06 promoted on CI #1206; 21.02 automated changelog; 21.09 automated release notes); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 26.",
+      "evidence": "Focused release-generator tests pass (11 new; 16 with release-candidate), full unit suite 622/622 (umask 022), typecheck incl. 132 test files, lint 0 errors, format:check, traceability check; exact-head CI pending for Batch 26.",
+      "reviewer": "Muse (Batch 26, CI #1206 audit)",
+      "sha256": "a42be240f257398b182e0ff883bcc7b0371a113d283e00ae590d2e47ea23176a"
     },
     {
       "path": "docs/operations/ROLLBACK.md",
@@ -6585,10 +6585,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 25 change reviewed 2026-12-20: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
-      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
-      "reviewer": "Muse (Batch 25, CI #1205 audit)",
-      "sha256": "f2c4b853aab908eb1c5508e62c9eda27397234b4ed6f6d29a3d7c613968b6207",
+      "observations": "Batch 26 change reviewed 2026-12-20: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (17.10/8.06 promoted on CI #1206; 21.02 automated changelog; 21.09 automated release notes); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 26.",
+      "evidence": "Focused release-generator tests pass (11 new; 16 with release-candidate), full unit suite 622/622 (umask 022), typecheck incl. 132 test files, lint 0 errors, format:check, traceability check; exact-head CI pending for Batch 26.",
+      "reviewer": "Muse (Batch 26, CI #1206 audit)",
+      "sha256": "d50a0f435c01ffc2c7340f7c0b9928dda5e453ef7c09fd1e0afcaa67bf1d4f88",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change.",
@@ -8456,10 +8456,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 25 change reviewed 2026-12-20: package.json (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
-      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
-      "reviewer": "Muse (Batch 25, CI #1205 audit)",
-      "sha256": "91ba5e8da92b861f5ccc45034ad0d6c82c1d7ec0b1ac0fa5a064d86e6eb63c7d",
+      "observations": "Batch 26 change reviewed 2026-12-20: package.json (17.10/8.06 promoted on CI #1206; 21.02 automated changelog; 21.09 automated release notes); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 26.",
+      "evidence": "Focused release-generator tests pass (11 new; 16 with release-candidate), full unit suite 622/622 (umask 022), typecheck incl. 132 test files, lint 0 errors, format:check, traceability check; exact-head CI pending for Batch 26.",
+      "reviewer": "Muse (Batch 26, CI #1206 audit)",
+      "sha256": "5d78a38510931ce0160b342f9ac59c130bd648eb0fa1e8522751c4b054d9ab56",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. package.json.",
@@ -12819,6 +12819,54 @@
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "467f80deb5f49df84522335d01b41ec8f027f4df5a45d5d6e503836fdab6d772"
+    },
+    {
+      "path": "scripts/release/generate-changelog.mjs",
+      "category": "repository-tooling",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 26 change reviewed 2026-12-20: scripts/release/generate-changelog.mjs (17.10/8.06 promoted on CI #1206; 21.02 automated changelog; 21.09 automated release notes); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 26.",
+      "evidence": "Focused release-generator tests pass (11 new; 16 with release-candidate), full unit suite 622/622 (umask 022), typecheck incl. 132 test files, lint 0 errors, format:check, traceability check; exact-head CI pending for Batch 26.",
+      "reviewer": "Muse (Batch 26, CI #1206 audit)",
+      "sha256": "6543c9576dc88cb856c85d8e6366c8cf2e4cee011df4b9812cc3e4331d4447b8"
+    },
+    {
+      "path": "scripts/release/generate-changelog.test.mjs",
+      "category": "repository-tooling",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 26 change reviewed 2026-12-20: scripts/release/generate-changelog.test.mjs (17.10/8.06 promoted on CI #1206; 21.02 automated changelog; 21.09 automated release notes); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 26.",
+      "evidence": "Focused release-generator tests pass (11 new; 16 with release-candidate), full unit suite 622/622 (umask 022), typecheck incl. 132 test files, lint 0 errors, format:check, traceability check; exact-head CI pending for Batch 26.",
+      "reviewer": "Muse (Batch 26, CI #1206 audit)",
+      "sha256": "5359af412626e79d54be42ccc48c40da4fe4b8c12e5fd458da4484624bf9b70b"
+    },
+    {
+      "path": "scripts/release/generate-release-notes.mjs",
+      "category": "repository-tooling",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 26 change reviewed 2026-12-20: scripts/release/generate-release-notes.mjs (17.10/8.06 promoted on CI #1206; 21.02 automated changelog; 21.09 automated release notes); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 26.",
+      "evidence": "Focused release-generator tests pass (11 new; 16 with release-candidate), full unit suite 622/622 (umask 022), typecheck incl. 132 test files, lint 0 errors, format:check, traceability check; exact-head CI pending for Batch 26.",
+      "reviewer": "Muse (Batch 26, CI #1206 audit)",
+      "sha256": "a8317f98bda88929565566f3a1a45bd56421f0802d137119a0487fc1a9c3cf87"
+    },
+    {
+      "path": "scripts/release/generate-release-notes.test.mjs",
+      "category": "repository-tooling",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 26 change reviewed 2026-12-20: scripts/release/generate-release-notes.test.mjs (17.10/8.06 promoted on CI #1206; 21.02 automated changelog; 21.09 automated release notes); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 26.",
+      "evidence": "Focused release-generator tests pass (11 new; 16 with release-candidate), full unit suite 622/622 (umask 022), typecheck incl. 132 test files, lint 0 errors, format:check, traceability check; exact-head CI pending for Batch 26.",
+      "reviewer": "Muse (Batch 26, CI #1206 audit)",
+      "sha256": "4d405de7b4b0263ee45426dc82a4bb19f621c1d39dc813f289b37ba728a5e66e"
     },
     {
       "path": "scripts/release/release-candidate.mjs",
