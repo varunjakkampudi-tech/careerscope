@@ -2710,6 +2710,39 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
       assert.ok(ordered.rowCount === 2 || ordered.rowCount === 3);
       if (ordered.rowCount === 3) assert.equal(ordered.rows[1].type, 'SearchStarted');
     }
+    // The synthetic settlements above record five consecutive Himalayas
+    // failures (the all-failed run plus the four event-order runs), which
+    // correctly suspends the source under the 5.15 health policy - the
+    // handler would then skip it and record `source_suspended` instead of
+    // running the failing provider. This test's subject is transport-level
+    // partial settlement, not suspension (covered by the collect/source-health
+    // suites), so break the streak with one completed run first; the four
+    // transport runs below then exercise real `source_failed` outcomes and
+    // stay under the suspension threshold.
+    const healthReset = await database.createSearch(ownerId, 'source-health-reset', request);
+    const healthResetCommand = (await database.unpublished()).find(
+      (entry) => entry.command.aggregateId === healthReset.id,
+    )!.command;
+    const healthResetFence = await database.claim(healthResetCommand.id);
+    assert.ok(healthResetFence);
+    assert.equal(
+      await database.completeCollection(
+        healthResetCommand,
+        healthResetFence,
+        [],
+        [
+          { source: 'remoteok', status: 'completed', accepted: 0, limited: false, errorCode: null },
+          {
+            source: 'himalayas',
+            status: 'completed',
+            accepted: 0,
+            limited: false,
+            errorCode: null,
+          },
+        ],
+      ),
+      true,
+    );
     try {
       await queue.initialize(`test-partial-${randomUUID()}`);
       for (const [transport, allFailed] of [

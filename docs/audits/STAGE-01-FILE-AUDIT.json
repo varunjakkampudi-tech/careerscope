@@ -13920,10 +13920,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 25 change reviewed 2026-12-20: tests/integration/database.integration.test.ts (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
-      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
-      "reviewer": "Muse (Batch 25, CI #1205 audit)",
-      "sha256": "aab2f3429b29aee5fdda352c0787e6bf214e6e402fa5d9a210408b6924a0d599",
+      "observations": "CI #1213 fix reviewed 2026-12-20: partial-outcomes test breaks the synthetic five-failure Himalayas streak (all-failed + four event-order settlements) with one completed run before the transport loop, so the 5.15 source-suspension policy does not skip the provider this test exercises; assertions and production semantics unchanged.",
+      "evidence": "CI #1213 failure from log (source_suspended vs expected source_failed); streak checked against suspension threshold 5; format:check and audit:stage01 pass locally; integration needs real PostgreSQL, exact-head CI pending.",
+      "reviewer": "Muse (CI #1213 fix)",
+      "sha256": "d45a7d610a7b86bcb8f3bc715b5b877e4232d8b4eb227007178356c3f777367e",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",
