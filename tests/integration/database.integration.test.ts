@@ -1246,7 +1246,10 @@ test('revoke-others serializes with login and enforces CSRF, origin and rate lim
         const gate = await database.pool.connect();
         const operations: Promise<unknown>[] = [];
         const waitFor = async (query: string, parameters: unknown[] = []) => {
-          const deadline = Date.now() + 5000;
+          // Generous deadline: the barrier state is deterministic once both
+          // operations are in flight, but a loaded CI runner can take longer
+          // than a few seconds to schedule them (CI #1197 integration flake).
+          const deadline = Date.now() + 30_000;
           while (Date.now() < deadline) {
             if ((await database.pool.query<{ ready: boolean }>(query, parameters)).rows[0]?.ready)
               return;
