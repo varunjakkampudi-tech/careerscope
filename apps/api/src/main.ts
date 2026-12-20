@@ -101,6 +101,18 @@ try {
               marketingVersion: env.LEGAL_MARKETING_VERSION,
             }
           : undefined,
+      // Admin provider view (16.13): configured/not booleans only; the
+      // credential values themselves never leave this process.
+      providerCredentialConfigured: {
+        adzuna: Boolean(process.env.ADZUNA_APP_ID?.trim() && process.env.ADZUNA_APP_KEY?.trim()),
+        jooble: Boolean(process.env.JOOBLE_API_KEY?.trim()),
+        jsearch: Boolean(process.env.RAPIDAPI_KEY?.trim()),
+        gmail: Boolean(
+          process.env.GMAIL_CLIENT_ID?.trim() &&
+          process.env.GMAIL_CLIENT_SECRET?.trim() &&
+          process.env.GMAIL_REFRESH_TOKEN?.trim(),
+        ),
+      },
       testAccess: testAccessConfiguration(process.env, env.APP_ORIGIN),
       emailOtp,
       readiness: async () => {

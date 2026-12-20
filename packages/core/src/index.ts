@@ -47,4 +47,6 @@ export * from './system-design.js';
 export * from './interview-preparation.js';
 export * from './release-status.js';
 export * from './system-health.js';
+export * from './job-interview-questions.js';
+export * from './admin-providers.js';
 export * from './application-answers.js';

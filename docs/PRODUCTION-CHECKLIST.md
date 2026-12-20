@@ -11,9 +11,27 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 20 system health + flag registry; Batch 19 promoted on CI #1195)
+## Status at 2026-12-20 (develop, Batch 21 job questions + admin providers; Batch 20 promoted on CI #1196)
 
-- Verified: **128/328 (39.0%)** · Partial: 172 · Gated: 12 · Not started: 16
+- Verified: **130/328 (39.6%)** · Partial: 170 · Gated: 12 · Not started: 16
+- Batch 21: job-specific interview questions (11.06 —
+  `GET /api/leads/:id/interview-questions`, owner-scoped, deterministic
+  rules from the candidate's own saved lead: title/company plus recorded
+  matched and missing required/preferred skills, each question labelled
+  with its saved-posting basis; preparation UI en/te/hi with saved-job
+  picker; no AI, no employer facts beyond the saved snapshot, not the
+  employer's actual questions) and read-only admin provider management
+  (16.13 — `GET /api/admin/providers`, admin+ `analytics:read`; aggregate
+  registry with permitted-use status, enabled/activation state,
+  credential-configured boolean/names only, health explicit unknown;
+  /admin UI en/te/hi; no enable/activation without B-06 evidence).
+  Promoted on exact-head CI #1196 green (c0757ed, Quality 1048/1048,
+  Services PASS): **16.14** queue/notification health (alerting and live
+  worker/queue observation are deployment-time, explicit nulls, not
+  claimed) and **16.15** feature flags (read-only registry; no runtime
+  toggling claimed). Legal/deployment paused by owner; registration
+  closed. Deployment-readiness estimate ~68% → ~69% (estimate). Batch 21
+  items stay partial pending exact-head CI.
 - Batch 20: queue/notification health admin view (16.14 —
   `GET /api/admin/system-health`, admin+ `analytics:read`; aggregate counts
   only from outbox/executions/search runs/notification deliveries/dead

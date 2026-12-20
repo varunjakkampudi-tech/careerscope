@@ -575,3 +575,41 @@ Deployment-readiness estimate **~67% → ~68%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 20
   pending; Batch 20 items not promoted before it is green.
+
+## Batch 20 audit + Batch 21 (2026-12-20, CI #1196 green)
+
+Verified **128/328 (39.0%) → 130/328 (39.6%)**; partial 172 → 170, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~68% → ~69%** (estimate).
+
+- Promoted on exact-head CI #1196 green (c0757ed, Batch 20 tree; Quality
+  1048/1048, Services PASS): **16.14** queue/notification health (aggregate
+  counts only; external queue depth, worker liveness and alerting are
+  explicit nulls — alerting and live worker/queue observation are
+  deployment-time concerns and are not claimed) and **16.15** feature flags
+  (read-only registry of existing flags with current values; no runtime
+  toggling, targeting or change audit is claimed, and registration stays
+  closed pending B-03).
+- Batch 21 job-specific interview questions (11.06):
+  `GET /api/leads/:id/interview-questions` (owner-scoped, rate-limited,
+  OpenAPI + API-SURFACE) generating deterministic practice questions from
+  the candidate's own saved lead — title, company and the recorded matched
+  and missing required/preferred skills — each labelled with its
+  saved-posting basis; preparation UI en/te/hi with a saved-job picker and
+  a preview stub. No AI/model call, no employer facts beyond the saved
+  snapshot, and not the employer's actual questions; a posting without a
+  match breakdown gets title/company questions with that limit stated.
+  11.06 stays partial pending exact-head CI.
+- Batch 21 admin provider management (16.13): `GET /api/admin/providers`
+  (admin+ `analytics:read`, rate-limited, OpenAPI + API-SURFACE) returning
+  the aggregate registry of every known source — permitted-use status,
+  enabled/activation state, credential-configured boolean and names only
+  (never values), implementation presence and summary — with provider
+  health explicit `unknown`; /admin UI en/te/hi with a preview stub. The
+  view is read-only: no enable/activation control exists or is claimed,
+  activation needs permitted-use evidence under B-06, and a configured
+  credential alone never activates a source. 16.13 stays partial pending
+  exact-head CI.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 21
+  pending; Batch 21 items not promoted before it is green.

@@ -353,6 +353,7 @@ supplies both when private resume storage is configured.
 | GET    | `/api/leads/:id/possible-duplicates` | yes  | no   | `200 { entries: PossibleDuplicateApplication[] }` |
 | PUT    | `/api/leads/:id`                     | yes  | yes  |
 | POST   | `/api/leads/:id/acknowledgement`     | yes  | yes  | `200 Lead` with latest `employerAcknowledgement`  |
+| GET    | `/api/leads/:id/interview-questions` | yes  | no   |
 
 Leads are revisioned like profiles; `PUT` with a stale revision is a 409.
 `lead_history` records every revision.
@@ -375,6 +376,16 @@ rejected, withdrawn) can carry one; a saved or archived lead is
 `409 ACKNOWLEDGEMENT_REQUIRES_APPLICATION`, a foreign lead is 404.
 Acknowledgements are append-only; reads expose the newest. Recording one
 never changes status, revision or application evidence.
+
+`GET /api/leads/:id/interview-questions` (11.06) returns deterministic,
+rules-based practice questions generated from the caller's own saved posting
+only — its title, company and the recorded matched/missing skills
+(required gaps before preferred) — labelled `generatedFrom: saved-posting`
+with the saved field each question is based on. No model call is made, no
+employer facts beyond the saved snapshot are claimed, and these are not the
+employer's actual interview questions. A saved posting without a match
+breakdown gets title/company questions only, with that limit stated. A
+foreign lead is 404; nothing is stored.
 
 ### Interviews, notifications, feedback and sources
 
@@ -532,6 +543,7 @@ public job corpus or inferred market predictions.
 | GET    | `/api/admin/analytics`                       | Aggregate counts only (admin+)                                                           |
 | GET    | `/api/admin/release-status`                  | Runtime release facts + explicit unknowns; checklist counts null (admin+)                |
 | GET    | `/api/admin/system-health`                   | Queue/notification aggregate counts + read-only flag registry; unknowns null (admin+)    |
+| GET    | `/api/admin/providers`                       | Read-only provider registry; credential booleans only (admin+)                           |
 | POST   | `/api/admin/users/:id/role`                  | Role (super admin only, audited)                                                         |
 | POST   | `/api/admin/users/:id/suspend`               | Suspended flag (admin+, audited; privileged target needs super admin)                    |
 | POST   | `/api/admin/users/:id/reset-credentials`     | Confirm true (admin+, audited; clears password + authenticator, demotes)                 |
@@ -565,6 +577,15 @@ feature-flag registry lists the existing environment/registration, recruiter,
 referral, email-OTP, legal-acceptance and provider-policy flags with their
 current values; it is read-only, so no runtime toggling, targeting or change
 audit is claimed, and registration stays closed pending B-03 regardless.
+
+Admin providers (16.13) is a read-only aggregate registry of every known job
+source: permitted-use status, enabled/activation state, whether a required
+credential is configured (boolean and credential names only, never values),
+implementation presence and a summary. Provider health is explicit
+`unknown` — no live provider check is made. Nothing on this route or the
+/admin page enables or activates a provider; activation needs permitted-use
+evidence under B-06, and a configured credential alone never activates a
+source.
 
 ## What is not here
 

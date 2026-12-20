@@ -2969,12 +2969,21 @@
       "sourceStatus": "Gated",
       "currentStatus": "partial",
       "evidence": [
+        "packages/core/src/job-interview-questions.ts",
         "packages/core/src/preparation.ts",
-        "apps/web/src/components/preparation-panel.tsx"
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/preparation-panel.tsx",
+        "apps/web/src/lib/locale.ts",
+        "apps/web/src/lib/api.ts",
+        "docs/API-SURFACE.md"
       ],
-      "tests": ["packages/core/src/profile.test.ts"],
+      "tests": [
+        "packages/core/src/job-interview-questions.test.ts",
+        "packages/core/src/profile.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Rules-based clarification/practice questions are generated from the saved profile and listed skills, not from a specific job posting, and no AI generation exists. Missing: job-specific question generation tied to a lead. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit.",
+      "gap": "Batch 21: deterministic job-specific practice questions from the candidate's own saved lead (GET /api/leads/:id/interview-questions, owner-scoped; title/company plus recorded matched and missing required/preferred skills, each question labelled with its saved-posting basis; preparation UI en/te/hi with saved-job picker and preview stub). No AI/model call and no employer facts beyond the saved snapshot are claimed; these are not the employer's actual questions. Missing: exact-head CI for Batch 21. AI generation remains gated and is not claimed.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4311,16 +4320,24 @@
       "sourceStatus": "New",
       "currentStatus": "partial",
       "evidence": [
+        "packages/core/src/admin-providers.ts",
         "packages/providers/src/registry.ts",
         "apps/api/src/app.ts",
-        "packages/shared/src/job-source-policy.ts"
+        "apps/api/src/main.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/admin-panel.tsx",
+        "apps/web/src/lib/locale.ts",
+        "apps/web/src/lib/api.ts",
+        "packages/shared/src/job-source-policy.ts",
+        "docs/API-SURFACE.md"
       ],
       "tests": [
+        "packages/core/src/admin-providers.test.ts",
         "packages/providers/src/registry.test.ts",
         "packages/shared/src/job-source-policy.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "A provider registry with permitted-use gating and a read-only job-sources API exist, but there is no admin provider management (enable/disable, credentials, health) and no provider may be activated without permitted-use evidence. Missing: admin controls and activation evidence workflow.",
+      "gap": "Batch 21: read-only admin provider management (GET /api/admin/providers, admin+ analytics:read; aggregate registry of every known source with permitted-use status, enabled/activation state, credential-configured boolean and names only — never values — implementation presence, summary, health explicit unknown; /admin UI en/te/hi with preview stub). No enable/activation control exists or is claimed; activation needs permitted-use evidence under B-06 and a configured credential alone never activates a source. Missing: exact-head CI for Batch 21; live provider health measurement and any activation workflow remain deployment/B-06 concerns.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4329,7 +4346,7 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "Queue/notification health",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/system-health.ts",
         "apps/api/src/app.ts",
@@ -4345,8 +4362,11 @@
         "packages/core/src/system-health.test.ts",
         "packages/core/src/notification-delivery.test.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Batch 20: admin queue/notification health view (GET /api/admin/system-health, admin+ analytics:read; aggregate counts only from outbox_events/command_executions/search_runs/notification_deliveries/notification_dead_letters, /admin UI en/te/hi). External queue depth, worker liveness and alerting are explicit nulls — no alerting exists and none is claimed. Missing: exact-head CI for Batch 20; alerting and live worker/queue observation at deployment.",
+      "externalEvidence": [
+        "Exact-head CI #1196 green on develop c0757ed (Batch 20 tree, local 2ad8ef2), Quality 1048/1048, Services PASS.",
+        "Honest limit: external queue depth, worker liveness and alerting are explicit nulls in the response; alerting and live worker/queue observation are deployment-time concerns and are not claimed as implemented."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4355,7 +4375,7 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "Feature flags",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/system-health.ts",
         "apps/api/src/app.ts",
@@ -4369,8 +4389,11 @@
         "packages/core/src/system-health.test.ts",
         "packages/shared/src/job-source-policy.test.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Batch 20: read-only feature-flag registry in the system-health response and /admin UI en/te/hi, listing existing REGISTRATION_ENABLED/registration.effective, RECRUITER_PORTAL_ENABLED, REFERRALS_ENABLED, EMAIL_OTP_ENABLED, legal-acceptance and per-provider permitted-use flags with current runtime values. No runtime toggling, targeting or change audit exists or is claimed; flags change via deployment config. Registration stays disabled pending B-03 regardless. Missing: exact-head CI for Batch 20; runtime evaluation/toggling and change audit if ever required.",
+      "externalEvidence": [
+        "Exact-head CI #1196 green on develop c0757ed (Batch 20 tree, local 2ad8ef2), Quality 1048/1048, Services PASS.",
+        "Honest limit: the registry is read-only with current runtime values; no runtime toggling, targeting or change audit is claimed — flags change via deployment config and registration stays closed pending B-03."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {

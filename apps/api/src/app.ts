@@ -14,8 +14,13 @@ import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import { z } from 'zod';
 import {
+  ALL_SOURCES,
+  API_SOURCES,
+  ATS_SOURCES,
   JOB_SOURCE_PERMISSION_PENDING_MESSAGE,
   LAUNCH_JOB_SOURCE_CANDIDATES,
+  REMOTE_SOURCES,
+  SCRAPE_SOURCES,
   SOURCE_LABELS,
   isJobSourcePermittedForCandidateDiscovery,
   careerInsights,
@@ -110,6 +115,8 @@ import {
   reviewBehavioralAnswer,
   buildReleaseStatus,
   buildSystemHealth,
+  buildAdminProviders,
+  jobInterviewQuestions,
   compareStoredOffers,
   negotiationGuidance,
   offerCreateSchema,
@@ -469,6 +476,29 @@ const resumeBuilderSaveSchema = z
     templateId: resumeTemplateIdSchema.default('classic'),
   })
   .strict();
+/**
+ * Admin provider registry catalogue (16.13): every known source with its kind
+ * and the credential names it needs. Names only — credential values never
+ * enter the API response; the caller reports configured/not as a boolean.
+ * `foundit`/`cutshort` are vocabulary without a provider implementation.
+ */
+const providerCredentialNames: Partial<Record<SourceId, readonly string[]>> = {
+  adzuna: ['ADZUNA_APP_ID', 'ADZUNA_APP_KEY'],
+  jooble: ['JOOBLE_API_KEY'],
+  jsearch: ['RAPIDAPI_KEY'],
+  gmail: ['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN'],
+};
+const providerKind = (source: SourceId) =>
+  (ATS_SOURCES as readonly string[]).includes(source)
+    ? ('ats' as const)
+    : (API_SOURCES as readonly string[]).includes(source)
+      ? ('api' as const)
+      : (REMOTE_SOURCES as readonly string[]).includes(source)
+        ? ('remote' as const)
+        : (SCRAPE_SOURCES as readonly string[]).includes(source)
+          ? ('scrape' as const)
+          : ('email' as const);
+
 const identifier = z.object({ id: z.string().uuid() });
 const jobIdentifier = z.object({ jobId: z.string().uuid() });
 const idempotencyKey = z.string().regex(/^[a-zA-Z0-9_-]{8,128}$/);
@@ -527,6 +557,11 @@ export async function createApp(
     };
     /** Test-only policy injection for isolated synthetic browser/integration fixtures. */
     sourcePermitted?: (source: SourceId) => boolean;
+    /**
+     * Whether each provider's required credentials are configured, boolean
+     * only (16.13). Credential values must never be passed here.
+     */
+    providerCredentialConfigured?: Partial<Record<SourceId, boolean>>;
     resumeStorage?: UploadStorage & {
       /** Cipher for parsed resume text at rest; production wiring always supplies it with storage. */
       parsedContentCipher?: () => ParsedContentCipher;
@@ -2623,6 +2658,29 @@ export async function createApp(
     if (!lead) throw new HttpError(404, 'Lead not found');
     return lead;
   });
+  // Job-specific interview questions (11.06): deterministic practice
+  // questions from the caller's own saved posting only (title, company and
+  // the recorded matched/missing skills). No model call, no employer facts
+  // beyond the saved snapshot, nothing stored.
+  app.get('/api/leads/:id/interview-questions', async (request) => {
+    const { id } = identifier.parse(request.params);
+    z.object({}).strict().parse(request.query);
+    if (!(await consumeRateLimit(request, `job-questions:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many preparation requests');
+    const lead = await leads.get(request.ownerId!, id);
+    if (!lead) throw new HttpError(404, 'Lead not found');
+    const match = lead.data.match;
+    return jobInterviewQuestions({
+      leadId: lead.id,
+      title: lead.data.title,
+      company: lead.data.company,
+      skillsAvailable: match !== null && match !== undefined,
+      matchedSkills: match?.matchedSkills ?? [],
+      missingSkills: match?.missingSkills ?? [],
+      missingRequiredSkills: match?.missingRequiredSkills ?? [],
+      missingPreferredSkills: match?.missingPreferredSkills ?? [],
+    });
+  });
   app.get('/api/leads/:id/interviews', async (request) => {
     await readBudget(request, 'interviews-read', 120);
     const { id } = identifier.parse(request.params);
@@ -3656,6 +3714,36 @@ export async function createApp(
           permitted: sourcePermitted(source),
         })),
       },
+    );
+  });
+  // Admin provider management (16.13), read-only, admin+ via analytics:read.
+  // Aggregate registry only: permitted-use status, enabled/activation state
+  // and credential-configured booleans (never values); health is explicit
+  // unknown. Nothing here enables or activates a provider — that needs
+  // permitted-use evidence under B-06, outside this view.
+  app.get('/api/admin/providers', async (request) => {
+    await requirePermission(request, 'analytics:read');
+    z.object({}).strict().parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-providers-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const sourcePermitted = options.sourcePermitted ?? isJobSourcePermittedForCandidateDiscovery;
+    return buildAdminProviders(
+      ALL_SOURCES.map((source) => {
+        const credentialNames = providerCredentialNames[source] ?? [];
+        return {
+          source,
+          label: SOURCE_LABELS[source],
+          kind: providerKind(source),
+          launchCandidate: (LAUNCH_JOB_SOURCE_CANDIDATES as readonly string[]).includes(source),
+          permitted: sourcePermitted(source),
+          implemented: source !== 'foundit' && source !== 'cutshort',
+          credentialNames,
+          credentialConfigured:
+            credentialNames.length > 0
+              ? (options.providerCredentialConfigured?.[source] ?? null)
+              : null,
+        };
+      }),
     );
   });
   app.get('/api/admin/me', async (request) => {

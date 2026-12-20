@@ -493,10 +493,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 20 (2026-12-20): queue/notification health + read-only feature-flag registry (16.14/16.15); 7.09/8.05 promoted on CI #1195 green (5924d4a). Exact-head CI pending for Batch 20.",
-      "evidence": "Focused system-health/locale/api tests, build:core; exact-head CI pending for Batch 20.",
-      "reviewer": "Muse (Batch 20, CI #1195 audit)",
-      "sha256": "f12abdf2480b4ef68412bce00340471c45dbc5e66baf7c2783b3018b6096888f",
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "9a5b51ef7855ecf48c420ebc3f9eb1f4286170614b82d404d4e4ab47e7f8f496",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -563,7 +563,8 @@
         "2026-12-20 Batch 16 review refresh",
         "2026-12-20 Batch 17 review refresh",
         "2026-12-20 Batch 18 review refresh",
-        "2026-12-20 Batch 20 review refresh"
+        "2026-12-20 Batch 20 review refresh",
+        "2026-12-20 Batch 21 review refresh"
       ]
     },
     {
@@ -726,10 +727,11 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 6 (Stage 13 recruiter flagged + Stage 14 referrals; Batch 5 promotions on CI #1163) change reviewed 2026-12-19: apps/api/src/main.ts.",
-      "evidence": "Focused unit/API tests (recruiter, referrals, recruiter-referrals, privacy-notice coverage), lint, test typecheck, traceability; exact-head CI pending for Batch 6.",
-      "reviewer": "Muse (Batch 6, CI #1163 promotions)",
-      "sha256": "e778881d69db4c2213791bc428194086a7eed6d0b9991e4fb99fa38564f26ffe"
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "2d97145aaf7a958d2c095e67acf1afbbab27082a41768f251d6e6f6a90bd3b12",
+      "history": ["2026-12-20 Batch 21 review refresh"]
     },
     {
       "path": "apps/api/src/new-device-alert.integration.test.ts",
@@ -766,10 +768,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Batch 20 (2026-12-20): queue/notification health + read-only feature-flag registry (16.14/16.15); 7.09/8.05 promoted on CI #1195 green (5924d4a). Exact-head CI pending for Batch 20.",
-      "evidence": "Focused system-health/locale/api tests, build:core; exact-head CI pending for Batch 20.",
-      "reviewer": "Muse (Batch 20, CI #1195 audit)",
-      "sha256": "5d02fd4bfcfa8077a2d330bc71c2c3f95a1794d601545f80e08ea854c734ad57",
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "bbfcc0c014df34c49f6595c17342260525831cb4b9ca61703e8ae5e858df870d",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -844,7 +846,8 @@
         "2026-12-20 Batch 16 review refresh",
         "2026-12-20 Batch 17 review refresh",
         "2026-12-20 Batch 18 review refresh",
-        "2026-12-20 Batch 20 review refresh"
+        "2026-12-20 Batch 20 review refresh",
+        "2026-12-20 Batch 21 review refresh"
       ]
     },
     {
@@ -1811,15 +1814,16 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 20 (2026-12-20): queue/notification health + read-only feature-flag registry (16.14/16.15); 7.09/8.05 promoted on CI #1195 green (5924d4a). Exact-head CI pending for Batch 20.",
-      "evidence": "Focused system-health/locale/api tests, build:core; exact-head CI pending for Batch 20.",
-      "reviewer": "Muse (Batch 20, CI #1195 audit)",
-      "sha256": "aaf23af056369163d7f3b80aa9d1c4d1a36a943b3a5dcebb8b1f7fd7939a008c",
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "a5a879b31d52f671556d488470bd7276f58e4aa14e9cb5e730205bca9810e88c",
       "history": [
         "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
         "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184.",
         "2026-12-20 Batch 17 review refresh",
-        "2026-12-20 Batch 20 review refresh"
+        "2026-12-20 Batch 20 review refresh",
+        "2026-12-20 Batch 21 review refresh"
       ]
     },
     {
@@ -2489,17 +2493,18 @@
     {
       "path": "apps/web/src/components/preparation-panel.tsx",
       "category": "frontend",
-      "reviewMethod": "content-read",
+      "reviewMethod": "exact-diff and new-file review",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete preparation panel. Report reads are owner-scoped, non-retryable errors are routed through the centralized auth expiry event, the component describes its output as rules-based, and evidence/limitations are rendered as escaped text with explicit empty and error states. Batch 13 change reviewed 2026-12-19. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Muse (Batch 17, CI #1188 audit)",
-      "sha256": "804d2ccbf89a33374f2af14ddac11dfbcea0fc916cc932323e0144609cd4266d",
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "90d261304f06724cc984105e60f610ab39a55cc91640b0df018c9c6886156772",
       "history": [
         "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
-        "2026-12-20 Batch 17 review refresh"
+        "2026-12-20 Batch 17 review refresh",
+        "2026-12-20 Batch 21 review refresh"
       ]
     },
     {
@@ -3162,10 +3167,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 20 (2026-12-20): queue/notification health + read-only feature-flag registry (16.14/16.15); 7.09/8.05 promoted on CI #1195 green (5924d4a). Exact-head CI pending for Batch 20.",
-      "evidence": "Focused system-health/locale/api tests, build:core; exact-head CI pending for Batch 20.",
-      "reviewer": "Muse (Batch 20, CI #1195 audit)",
-      "sha256": "aee12b2cd1dcefc3056dcedb2c0ebbd242d4c49133445bfe5191f77e0c53245d",
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "dfa2c6c3f3c8fb5bd8686a837dbc3020a56b454c9db0ae640ed35869c74b6a63",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3252,7 +3257,8 @@
         "2026-12-20 Batch 16 review refresh",
         "2026-12-20 Batch 17 review refresh",
         "2026-12-20 Batch 18 review refresh",
-        "2026-12-20 Batch 20 review refresh"
+        "2026-12-20 Batch 20 review refresh",
+        "2026-12-20 Batch 21 review refresh"
       ]
     },
     {
@@ -3313,10 +3319,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 20 (2026-12-20): queue/notification health + read-only feature-flag registry (16.14/16.15); 7.09/8.05 promoted on CI #1195 green (5924d4a). Exact-head CI pending for Batch 20.",
-      "evidence": "Focused system-health/locale/api tests, build:core; exact-head CI pending for Batch 20.",
-      "reviewer": "Muse (Batch 20, CI #1195 audit)",
-      "sha256": "feb40b52447cf5a1f676d65aa87975eacb7e7d58fbecd8b1ac34b1d02aaca0df",
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "390d4366b1676cb02edaa5d3fd4677bc1a818b366110f9b08b79fcd1e1d6ebb6",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3345,7 +3351,8 @@
         "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
         "2026-12-20 Batch 17 review refresh",
         "2026-12-20 Batch 18 review refresh",
-        "2026-12-20 Batch 20 review refresh"
+        "2026-12-20 Batch 20 review refresh",
+        "2026-12-20 Batch 21 review refresh"
       ]
     },
     {
@@ -3477,10 +3484,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 20 (2026-12-20): queue/notification health + read-only feature-flag registry (16.14/16.15); 7.09/8.05 promoted on CI #1195 green (5924d4a). Exact-head CI pending for Batch 20.",
-      "evidence": "Focused system-health/locale/api tests, build:core; exact-head CI pending for Batch 20.",
-      "reviewer": "Muse (Batch 20, CI #1195 audit)",
-      "sha256": "03974ba17c6385c2263221e62d7600bc9fe27578c96fe571fc4cde31440b1605",
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "710926e96e3ba1ec99cb71fb1769d0e781732d1cc528269b8ca67b60a10e6505",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3601,7 +3608,8 @@
         "2026-12-20 Batch 16 review refresh",
         "2026-12-20 Batch 17 review refresh",
         "2026-12-20 Batch 18 review refresh",
-        "2026-12-20 Batch 20 review refresh"
+        "2026-12-20 Batch 20 review refresh",
+        "2026-12-20 Batch 21 review refresh"
       ]
     },
     {
@@ -4324,10 +4332,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 20 (2026-12-20): queue/notification health + read-only feature-flag registry (16.14/16.15); 7.09/8.05 promoted on CI #1195 green (5924d4a). Exact-head CI pending for Batch 20.",
-      "evidence": "Focused system-health/locale/api tests, build:core; exact-head CI pending for Batch 20.",
-      "reviewer": "Muse (Batch 20, CI #1195 audit)",
-      "sha256": "cd72670251bc0244f56f9e5eece889bb524686a80ed4169642066c8ba2d0559d",
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "e1ded2f10f80d579a5460dbc3ef3c30b58545757b8bc456675404cb99387e8c6",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4352,7 +4360,8 @@
         "2026-12-20 Batch 16 review refresh",
         "2026-12-20 Batch 17 review refresh",
         "2026-12-20 Batch 18 review refresh",
-        "2026-12-20 Batch 20 review refresh"
+        "2026-12-20 Batch 20 review refresh",
+        "2026-12-20 Batch 21 review refresh"
       ]
     },
     {
@@ -4370,10 +4379,10 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Batch 20 (2026-12-20): queue/notification health + read-only feature-flag registry (16.14/16.15); 7.09/8.05 promoted on CI #1195 green (5924d4a). Exact-head CI pending for Batch 20.",
-      "evidence": "Focused system-health/locale/api tests, build:core; exact-head CI pending for Batch 20.",
-      "reviewer": "Muse (Batch 20, CI #1195 audit)",
-      "sha256": "8415e6de8eb648415c0fe68e175bb5d55019f45deda1a256e9f1dc658393ca7f",
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "c6181c33b7ac38174400165418434e30bfe6f8d8b629bc8b74a6afced64bc20c",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4452,7 +4461,8 @@
         "2026-12-20 Batch 16 review refresh",
         "2026-12-20 Batch 17 review refresh",
         "2026-12-20 Batch 18 review refresh",
-        "2026-12-20 Batch 20 review refresh"
+        "2026-12-20 Batch 20 review refresh",
+        "2026-12-20 Batch 21 review refresh"
       ]
     },
     {
@@ -4985,10 +4995,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 20 (2026-12-20): queue/notification health + read-only feature-flag registry (16.14/16.15); 7.09/8.05 promoted on CI #1195 green (5924d4a). Exact-head CI pending for Batch 20.",
-      "evidence": "Focused system-health/locale/api tests, build:core; exact-head CI pending for Batch 20.",
-      "reviewer": "Muse (Batch 20, CI #1195 audit)",
-      "sha256": "0dcaa2e36e805d1c9d4d7323b6728f6351fcf8100118d5de0c68c362a4053f88",
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "66609fe0c33e50b839e8e9a255a008a38b9a4452250664cf15efdb564be60f85",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -5019,7 +5029,8 @@
         "2026-12-20 Batch 16 review refresh",
         "2026-12-20 Batch 17 review refresh",
         "2026-12-20 Batch 18 review refresh",
-        "2026-12-20 Batch 20 review refresh"
+        "2026-12-20 Batch 20 review refresh",
+        "2026-12-20 Batch 21 review refresh"
       ]
     },
     {
@@ -6520,10 +6531,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 20 (2026-12-20): queue/notification health + read-only feature-flag registry (16.14/16.15); 7.09/8.05 promoted on CI #1195 green (5924d4a). Exact-head CI pending for Batch 20.",
-      "evidence": "Focused system-health/locale/api tests, build:core; exact-head CI pending for Batch 20.",
-      "reviewer": "Muse (Batch 20, CI #1195 audit)",
-      "sha256": "7e1c8fed03c5629dc8115ebc5d215d9d3ccc9387563ecb4526c200bcb118d4f6",
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "d1f6838c652a5522fdc283823028691eac2075aad1f48b2e6174b0a74b5ee75d",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change.",
@@ -6860,7 +6871,8 @@
         "2026-12-20 Batch 16 review refresh",
         "2026-12-20 Batch 17 review refresh",
         "2026-12-20 Batch 18 review refresh",
-        "2026-12-20 Batch 20 review refresh"
+        "2026-12-20 Batch 20 review refresh",
+        "2026-12-20 Batch 21 review refresh"
       ]
     },
     {
@@ -8338,10 +8350,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 20 (2026-12-20): queue/notification health + read-only feature-flag registry (16.14/16.15); 7.09/8.05 promoted on CI #1195 green (5924d4a). Exact-head CI pending for Batch 20.",
-      "evidence": "Focused system-health/locale/api tests, build:core; exact-head CI pending for Batch 20.",
-      "reviewer": "Muse (Batch 20, CI #1195 audit)",
-      "sha256": "2ee48743d187e5f02233d4e19a4fa598f787f94673f52ebc7adf7d0544bdfbbc",
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "d4e6e8a49f2681a702d6662e5bd724642b49ad7680f9d8ac413c122435b048f6",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. package.json.",
@@ -8464,7 +8476,8 @@
           "sha256": "96dfa57dd0852b64e4d8bb05b8e7837c5abf8c3974cb8e4e9486817ad91bbfba"
         },
         "2026-12-20 Batch 18 review refresh",
-        "2026-12-20 Batch 20 review refresh"
+        "2026-12-20 Batch 20 review refresh",
+        "2026-12-20 Batch 21 review refresh"
       ]
     },
     {
@@ -8486,6 +8499,32 @@
           "sha256": "63d0e8fef3c141410f5b7114024c4ee52f3d07fabaa7b87cdb90fc3629129621"
         }
       ]
+    },
+    {
+      "path": "packages/core/src/admin-providers.test.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "bb8b8879f9bd9934bb36ed7e790c53582d7e242d4d63f4f7d311e3b71ba072e9",
+      "history": ["2026-12-20 Batch 21 review refresh"]
+    },
+    {
+      "path": "packages/core/src/admin-providers.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "967b1235b0bbbae0722a24cb27733a2c5be34cda222728a7bbfa1cd28c3d3c80",
+      "history": ["2026-12-20 Batch 21 review refresh"]
     },
     {
       "path": "packages/core/src/admin-second-factor.ts",
@@ -8943,10 +8982,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 20 (2026-12-20): queue/notification health + read-only feature-flag registry (16.14/16.15); 7.09/8.05 promoted on CI #1195 green (5924d4a). Exact-head CI pending for Batch 20.",
-      "evidence": "Focused system-health/locale/api tests, build:core; exact-head CI pending for Batch 20.",
-      "reviewer": "Muse (Batch 20, CI #1195 audit)",
-      "sha256": "0a3152a971fde65c2b0d2a738e90eeaa7319c80790b7307be48781b7389aac71",
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "8d9c94a546db844ff86f0adcfe985ef099b9e9c816cd5bbad2eaefba9f7330e0",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. packages/core/src/index.ts.",
@@ -8962,7 +9001,8 @@
         },
         "2026-12-20 Batch 16 review refresh",
         "2026-12-20 Batch 17 review refresh",
-        "2026-12-20 Batch 20 review refresh"
+        "2026-12-20 Batch 20 review refresh",
+        "2026-12-20 Batch 21 review refresh"
       ]
     },
     {
@@ -8997,6 +9037,32 @@
           "sha256": "74b28d9c6de90dbf5375645b42e4b26a7645c60d3e6996ddbe44f06b6487d3de"
         }
       ]
+    },
+    {
+      "path": "packages/core/src/job-interview-questions.test.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "bc2f3635a080b148789b847cb86b74f215e6ef307d6960f1c3010ab97f359986",
+      "history": ["2026-12-20 Batch 21 review refresh"]
+    },
+    {
+      "path": "packages/core/src/job-interview-questions.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 21 (2026-12-20): job-specific interview questions from saved lead (11.06) + read-only admin provider registry (16.13); 16.14/16.15 promoted on CI #1196 green (c0757ed, Quality 1048/1048, Services PASS). Exact-head CI pending for Batch 21.",
+      "evidence": "Focused job-questions/admin-providers/system-health/locale/api tests (67 pass), build:core, typecheck, lint (0 errors), traceability/localization/privacy checks; exact-head CI pending for Batch 21.",
+      "reviewer": "Muse (Batch 21, CI #1196 audit)",
+      "sha256": "6cf8d3c061ac237711e353c791d5de025332496d76acf93065485a9c790957c1",
+      "history": ["2026-12-20 Batch 21 review refresh"]
     },
     {
       "path": "packages/core/src/jobs.ts",

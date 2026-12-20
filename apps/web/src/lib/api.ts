@@ -389,6 +389,34 @@ function previewResponse(path: string, method: string): unknown {
         ],
         unknowns: ['Preview only: backend is not connected yet.'],
       };
+    case '/admin/providers':
+      return {
+        providers: ['greenhouse', 'lever', 'ashby', 'workable'].map((source) => ({
+          source,
+          label: source,
+          kind: 'ats',
+          launchCandidate: true,
+          implemented: true,
+          permittedUse: 'not-permitted',
+          enabled: false,
+          activationState: 'blocked-permitted-use',
+          credential: { required: false, names: [], configured: null },
+          health: 'unknown',
+          mutable: false,
+          note: 'Preview only: backend is not connected yet.',
+        })),
+        summary: {
+          total: 4,
+          launchCandidates: 4,
+          permitted: 0,
+          enabled: 0,
+          credentialRequired: 0,
+          credentialConfigured: 0,
+          healthUnknown: 4,
+        },
+        gate: 'B-06',
+        unknowns: ['Preview only: backend is not connected yet.'],
+      };
     case '/admin/users':
       return { items: [] };
     case '/admin/analytics':
@@ -421,6 +449,18 @@ function previewResponse(path: string, method: string): unknown {
       };
     default:
       if (route.endsWith('/possible-duplicates')) return { entries: [] };
+      if (route.endsWith('/interview-questions'))
+        return {
+          method: 'rules-v1',
+          generatedFrom: 'saved-posting',
+          leadId: 'preview',
+          title: 'Preview role',
+          company: 'Preview company',
+          sourceLabel: 'Generated from your saved posting: Preview role at Preview company',
+          skillsAvailable: false,
+          limitations: ['Preview only: backend is not connected yet.'],
+          questions: [],
+        };
       if (route.startsWith('/leads/')) return { items: [], nextCursor: null };
       if (route.startsWith('/interviews')) return { items: [] };
       throw new ApiError(503, 'Preview only: backend is not connected yet.');

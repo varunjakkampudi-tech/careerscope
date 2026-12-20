@@ -840,6 +840,65 @@ export const parseSystemHealth = parser(
     unknowns: z.array(z.string()),
   }),
 );
+/** Job-specific practice questions (11.06) from the caller's saved posting. */
+export const parseJobInterviewQuestions = parser(
+  z.object({
+    method: z.literal('rules-v1'),
+    generatedFrom: z.literal('saved-posting'),
+    leadId: z.string(),
+    title: z.string(),
+    company: z.string(),
+    sourceLabel: z.string(),
+    skillsAvailable: z.boolean(),
+    limitations: z.array(z.string()),
+    questions: z.array(
+      z.object({
+        id: z.string(),
+        kind: z.enum(['role', 'company', 'matched-skill', 'missing-skill', 'experience']),
+        question: z.string(),
+        basis: z.array(z.object({ field: z.string(), value: z.string() })),
+      }),
+    ),
+  }),
+);
+export type JobInterviewQuestions = ReturnType<typeof parseJobInterviewQuestions>;
+/** Admin provider registry (16.13): read-only, credential booleans only. */
+export const parseAdminProviders = parser(
+  z.object({
+    providers: z.array(
+      z.object({
+        source: z.string(),
+        label: z.string(),
+        kind: z.enum(['ats', 'api', 'remote', 'scrape', 'email']),
+        launchCandidate: z.boolean(),
+        implemented: z.boolean(),
+        permittedUse: z.enum(['permitted', 'not-permitted', 'not-launch-candidate']),
+        enabled: z.boolean(),
+        activationState: z.enum(['enabled', 'blocked-permitted-use', 'not-launch-candidate']),
+        credential: z.object({
+          required: z.boolean(),
+          names: z.array(z.string()),
+          configured: z.boolean().nullable(),
+        }),
+        health: z.literal('unknown'),
+        mutable: z.boolean(),
+        note: z.string(),
+      }),
+    ),
+    summary: z.object({
+      total: z.number(),
+      launchCandidates: z.number(),
+      permitted: z.number(),
+      enabled: z.number(),
+      credentialRequired: z.number(),
+      credentialConfigured: z.number(),
+      healthUnknown: z.number(),
+    }),
+    gate: z.string(),
+    unknowns: z.array(z.string()),
+  }),
+);
+export type AdminProviders = ReturnType<typeof parseAdminProviders>;
 export const parseAdminMe = parser(
   z.object({
     role: z.enum(['candidate', 'moderator', 'admin', 'super_admin']),

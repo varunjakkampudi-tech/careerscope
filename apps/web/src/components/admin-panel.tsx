@@ -12,6 +12,7 @@ import { apiJson, apiParsed } from '@/lib/api';
 import {
   parseAdminAnalytics,
   parseAdminMe,
+  parseAdminProviders,
   parseAdminUsers,
   parseAuditEntries,
   parseModerationCases,
@@ -102,6 +103,12 @@ export default function AdminPanel() {
     queryKey: ownerKey(owner, 'admin-system-health'),
     enabled: !!owner && permissions.has('analytics:read'),
     queryFn: ({ signal }) => apiParsed('/admin/system-health', parseSystemHealth, { signal }),
+    retry: 1,
+  });
+  const providers = useQuery({
+    queryKey: ownerKey(owner, 'admin-providers'),
+    enabled: !!owner && permissions.has('analytics:read'),
+    queryFn: ({ signal }) => apiParsed('/admin/providers', parseAdminProviders, { signal }),
     retry: 1,
   });
   const decide = useMutation({
@@ -637,6 +644,58 @@ export default function AdminPanel() {
           </ul>
           <ul>
             {systemHealth.data.unknowns.map((item) => (
+              <li key={item}>
+                {t('adminReleaseUnknown')}: {item}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {permissions.has('analytics:read') && providers.data && (
+        <section className={styles.card} aria-labelledby="admin-providers">
+          <h2 id="admin-providers">{t('adminProvidersTitle')}</h2>
+          <p className={styles.muted}>{t('adminProvidersNote')}</p>
+          <p className={styles.muted}>
+            {providers.data.summary.enabled}/{providers.data.summary.total} · {providers.data.gate}
+          </p>
+          <ul className={styles.list}>
+            {providers.data.providers.map((provider) => (
+              <li key={provider.source} className={styles.row}>
+                <span>
+                  <strong>{provider.label}</strong> · {provider.source} · {provider.kind}
+                  {' · '}
+                  {provider.permittedUse === 'permitted'
+                    ? t('adminProviderPermitted')
+                    : provider.permittedUse === 'not-permitted'
+                      ? t('adminProviderNotPermitted')
+                      : t('adminProviderNotLaunch')}
+                  {' · '}
+                  {provider.enabled
+                    ? t('adminProviderEnabled')
+                    : provider.activationState === 'blocked-permitted-use'
+                      ? t('adminProviderBlocked')
+                      : t('adminReleaseOff')}
+                  {!provider.implemented ? ` · ${t('adminProviderNotImplemented')}` : ''}
+                  {' · '}
+                  {t('adminProviderCredential')}:{' '}
+                  {!provider.credential.required
+                    ? t('adminProviderCredentialNotRequired')
+                    : provider.credential.configured === null
+                      ? t('adminReleaseUnknown')
+                      : provider.credential.configured
+                        ? t('adminProviderCredentialConfigured')
+                        : t('adminProviderCredentialMissing')}
+                  {' · '}
+                  {t('adminProviderHealthUnknown')}
+                </span>
+                <span className={styles.badge}>
+                  {provider.enabled ? t('adminReleaseOn') : t('adminReleaseOff')}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <ul>
+            {providers.data.unknowns.map((item) => (
               <li key={item}>
                 {t('adminReleaseUnknown')}: {item}
               </li>

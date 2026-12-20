@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LoaderCircle, RefreshCw, UserRound } from 'lucide-react';
+import { Briefcase, LoaderCircle, RefreshCw, UserRound } from 'lucide-react';
 import { apiJson, apiParsed, ApiError } from '../lib/api';
 import {
   parseAnswerDraft,
   parseBehavioralQuestions,
+  parseJobInterviewQuestions,
+  parseLeadPage,
   parsePreparationReport,
   parsePreparationReview,
   parseTechnicalExercises,
@@ -133,6 +135,7 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
           </>
         )
       )}
+      <JobSpecificPractice owner={owner} />
       <TechnicalPractice owner={owner} />
       <BehavioralPractice owner={owner} />
       <SystemDesignPractice owner={owner} />
@@ -164,6 +167,92 @@ function Questions({ items }: { items: PreparationReport['questions'] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Job-specific practice (11.06): pick one of the candidate's own saved
+ * jobs; questions come from that saved posting only and are labelled as
+ * such. No employer facts beyond the saved snapshot are shown. */
+function JobSpecificPractice({ owner }: { owner: string | undefined }) {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
+  const [leadId, setLeadId] = useState('');
+  const leads = useQuery({
+    queryKey: ownerKey(owner, 'job-prep-leads'),
+    enabled: !!owner,
+    queryFn: async ({ signal }) => {
+      const pages = await Promise.all(
+        ['saved', 'applied', 'interviewing', 'offer'].map((status) =>
+          apiParsed(`/leads?status=${status}&limit=50`, parseLeadPage, { signal }),
+        ),
+      );
+      const byId = new Map(pages.flatMap((page) => page.items).map((lead) => [lead.id, lead]));
+      return [...byId.values()];
+    },
+    retry: false,
+    gcTime: 0,
+  });
+  const questions = useQuery({
+    queryKey: ownerKey(owner, 'job-prep-questions', leadId),
+    enabled: !!owner && !!leadId,
+    queryFn: ({ signal }) =>
+      apiParsed(`/leads/${leadId}/interview-questions`, parseJobInterviewQuestions, { signal }),
+    retry: false,
+    gcTime: 0,
+  });
+  return (
+    <section aria-labelledby="job-prep-heading">
+      <h2 id="job-prep-heading">
+        <Briefcase size={18} aria-hidden="true" /> {t('jobPrepTitle')}
+      </h2>
+      <p className="muted">{t('jobPrepIntro')}</p>
+      {leads.data && leads.data.length === 0 ? (
+        <p className="muted">{t('jobPrepEmpty')}</p>
+      ) : (
+        <div>
+          <label htmlFor="job-prep-lead">{t('jobPrepLead')}</label>
+          <select
+            id="job-prep-lead"
+            value={leadId}
+            onChange={(event) => setLeadId(event.target.value)}
+          >
+            <option value="" />
+            {(leads.data ?? []).map((lead) => (
+              <option key={lead.id} value={lead.id}>
+                {lead.data.title} — {lead.data.company}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {questions.isError && <p role="alert">{t('jobPrepError')}</p>}
+      {questions.data && (
+        <>
+          <p className="muted">{questions.data.sourceLabel}</p>
+          <ol className="preparation-list">
+            {questions.data.questions.map((item) => (
+              <li key={item.id}>
+                <p>{item.question}</p>
+                {item.basis.length > 0 && (
+                  <ul className="preparation-evidence">
+                    {item.basis.map((basis, index) => (
+                      <li key={`${basis.field}-${index}`}>
+                        <span>{basis.field}</span>: <q>{basis.value}</q>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+          <ul>
+            {questions.data.limitations.map((limit) => (
+              <li key={limit}>{limit}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
 
