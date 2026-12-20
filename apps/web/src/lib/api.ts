@@ -340,6 +340,55 @@ function previewResponse(path: string, method: string): unknown {
         },
         unknowns: ['Preview only: backend is not connected yet.'],
       };
+    case '/admin/system-health':
+      return {
+        state: 'partial-unknown',
+        queue: {
+          outboxUnpublished: null,
+          oldestUnpublishedOutboxAgeSeconds: null,
+          executionsByStatus: null,
+          searchRunsByStatus: null,
+          externalQueueDepth: null,
+          workerLiveness: null,
+        },
+        notifications: {
+          deliveriesByStatus: null,
+          deliveriesByChannel: null,
+          deadLetters: null,
+          alerting: null,
+        },
+        featureFlags: [
+          {
+            key: 'REGISTRATION_ENABLED',
+            enabled: false,
+            source: 'environment',
+            mutable: false,
+            note: 'Preview only: backend is not connected yet.',
+          },
+          {
+            key: 'registration.effective',
+            enabled: false,
+            source: 'runtime',
+            mutable: false,
+            note: 'Preview only: backend is not connected yet.',
+          },
+          {
+            key: 'RECRUITER_PORTAL_ENABLED',
+            enabled: false,
+            source: 'environment',
+            mutable: false,
+            note: 'Preview only: backend is not connected yet.',
+          },
+          {
+            key: 'REFERRALS_ENABLED',
+            enabled: false,
+            source: 'environment',
+            mutable: false,
+            note: 'Preview only: backend is not connected yet.',
+          },
+        ],
+        unknowns: ['Preview only: backend is not connected yet.'],
+      };
     case '/admin/users':
       return { items: [] };
     case '/admin/analytics':

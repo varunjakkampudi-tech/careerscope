@@ -714,6 +714,20 @@ const messages = {
     adminReleaseUnknown: 'Unknown',
     adminReleaseOff: 'Off',
     adminReleaseOn: 'On',
+    adminHealthTitle: 'Queue and notification health',
+    adminHealthNote:
+      'Aggregate counts only, no personal details. Anything this app cannot measure is shown as unknown, never guessed.',
+    adminHealthState: 'Health state',
+    adminHealthOutbox: 'Unpublished outbox commands',
+    adminHealthOldestOutbox: 'Oldest unpublished command (seconds)',
+    adminHealthExecutions: 'Command executions',
+    adminHealthSearchRuns: 'Search runs',
+    adminHealthDeliveries: 'Notification deliveries',
+    adminHealthChannels: 'Notification channels',
+    adminHealthDeadLetters: 'Notification dead letters',
+    adminFlagsTitle: 'Feature flags (read-only)',
+    adminFlagsNote:
+      'Current flag values only. Flags change through deployment settings, not from this page.',
     shortcutsCatalogue:
       'Ctrl/⌘ K go to page · / focus job search · f filters · j/k next or previous job · n/p next or previous page · ? shortcut help · Esc close',
     complaintTitle: 'General complaint',
@@ -1485,6 +1499,20 @@ const messages = {
     adminReleaseUnknown: 'తెలియదు',
     adminReleaseOff: 'ఆఫ్',
     adminReleaseOn: 'ఆన్',
+    adminHealthTitle: 'క్యూ మరియు నోటిఫికేషన్ ఆరోగ్యం',
+    adminHealthNote:
+      'మొత్తం లెక్కలు మాత్రమే, వ్యక్తిగత వివరాలు లేవు. ఈ యాప్ కొలవలేనిది తెలియదని చూపబడుతుంది, ఊహించబడదు.',
+    adminHealthState: 'ఆరోగ్య స్థితి',
+    adminHealthOutbox: 'ప్రచురించని అవుట్‌బాక్స్ ఆదేశాలు',
+    adminHealthOldestOutbox: 'అత్యంత పాత ప్రచురించని ఆదేశం (సెకన్లు)',
+    adminHealthExecutions: 'ఆదేశ అమలులు',
+    adminHealthSearchRuns: 'శోధన రన్‌లు',
+    adminHealthDeliveries: 'నోటిఫికేషన్ డెలివరీలు',
+    adminHealthChannels: 'నోటిఫికేషన్ ఛానళ్లు',
+    adminHealthDeadLetters: 'నోటిఫికేషన్ డెడ్ లెటర్లు',
+    adminFlagsTitle: 'ఫీచర్ ఫ్లాగ్‌లు (చదవడానికి మాత్రమే)',
+    adminFlagsNote:
+      'ప్రస్తుత ఫ్లాగ్ విలువలు మాత్రమే. ఫ్లాగ్‌లు ఈ పేజీ నుండి కాకుండా డిప్లాయ్‌మెంట్ సెట్టింగ్‌ల ద్వారా మారతాయి.',
     shortcutsCatalogue:
       'Ctrl/⌘ K పేజీకి వెళ్ళండి · / ఉద్యోగ శోధన · f ఫిల్టర్లు · j/k తదుపరి లేదా మునుపటి ఉద్యోగం · n/p తదుపరి లేదా మునుపటి పేజీ · ? సహాయం · Esc మూయండి',
     complaintTitle: 'సాధారణ ఫిర్యాదు',
@@ -2243,6 +2271,20 @@ const messages = {
     adminReleaseUnknown: 'अज्ञात',
     adminReleaseOff: 'बंद',
     adminReleaseOn: 'चालू',
+    adminHealthTitle: 'कतार और सूचना स्वास्थ्य',
+    adminHealthNote:
+      'केवल कुल गिनती, कोई व्यक्तिगत जानकारी नहीं। जो यह ऐप माप नहीं सकता वह अज्ञात दिखाया जाता है, अनुमान नहीं लगाया जाता।',
+    adminHealthState: 'स्वास्थ्य स्थिति',
+    adminHealthOutbox: 'अप्रकाशित आउटबॉक्स आदेश',
+    adminHealthOldestOutbox: 'सबसे पुराना अप्रकाशित आदेश (सेकंड)',
+    adminHealthExecutions: 'आदेश निष्पादन',
+    adminHealthSearchRuns: 'खोज रन',
+    adminHealthDeliveries: 'सूचना डिलीवरी',
+    adminHealthChannels: 'सूचना चैनल',
+    adminHealthDeadLetters: 'सूचना डेड लेटर',
+    adminFlagsTitle: 'फ़ीचर फ़्लैग (केवल पढ़ने के लिए)',
+    adminFlagsNote:
+      'केवल वर्तमान फ़्लैग मान। फ़्लैग इस पेज से नहीं, डिप्लॉयमेंट सेटिंग से बदलते हैं।',
     shortcutsCatalogue:
       'Ctrl/⌘ K पेज पर जाएं · / नौकरी खोज · f फ़िल्टर · j/k अगली या पिछली नौकरी · n/p अगला या पिछला पेज · ? सहायता · Esc बंद करें',
     complaintTitle: 'सामान्य शिकायत',

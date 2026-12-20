@@ -542,3 +542,36 @@ Deployment-readiness estimate **~66% → ~67%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 19
   pending; Batch 19 items not promoted before it is green.
+
+## Batch 19 audit + Batch 20 (2026-12-20, CI #1195 green)
+
+Verified **126/328 (38.4%) → 128/328 (39.0%)**; partial 174 → 172, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~67% → ~68%** (estimate).
+
+- Promoted on exact-head CI #1195 green (5924d4a): **7.09** missing-skills
+  explanation (required-first missing list, Required/Preferred evidence
+  labels; adjacent partial credit is not claimed and learning-path content
+  remains 15.11, never fabricated) and **8.05** search history (last-50
+  owner-scoped runs, filter, delete/clear settled runs; retention as stated
+  — kept until the owner deletes/clears or account erasure, no automatic
+  age-based deletion claimed).
+- Batch 20 queue/notification health (16.14): `GET /api/admin/system-health`
+  (admin+ `analytics:read`, rate-limited, OpenAPI + API-SURFACE) returning
+  aggregate counts only from `outbox_events` (unpublished + oldest age),
+  `command_executions`, `search_runs`, `notification_deliveries` (by status
+  and channel) and `notification_dead_letters`; /admin UI en/te/hi with a
+  preview stub. External queue depth, worker liveness and alerting are
+  explicit nulls — no alerting exists and none is claimed. 16.14 stays
+  partial pending exact-head CI, alerting and live observation.
+- Batch 20 feature-flag registry (16.15): read-only registry in the same
+  response/UI listing the existing `REGISTRATION_ENABLED` and effective
+  registration state, `RECRUITER_PORTAL_ENABLED`, `REFERRALS_ENABLED`,
+  `EMAIL_OTP_ENABLED`, legal-acceptance configuration and per-provider
+  permitted-use flags with current runtime values. No runtime toggling,
+  targeting or change audit exists or is claimed; flags change via
+  deployment config and registration stays closed pending B-03. 16.15 stays
+  partial pending exact-head CI.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 20
+  pending; Batch 20 items not promoted before it is green.

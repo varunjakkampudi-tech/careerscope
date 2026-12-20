@@ -1966,7 +1966,7 @@
       "stageTitle": "Advanced matching and eligibility",
       "title": "Missing-skills explanation",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/matching/src/dimensions.ts",
         "packages/matching/src/score.ts",
@@ -1977,8 +1977,11 @@
         "packages/matching/src/score.test.ts",
         "scripts/tests/check-ui.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Missing skills computed (adjacent partial credit still missing), Batch 19: missing list prioritised required-first, evidence labels Required/Preferred with start-with-required guidance. Missing: exact-head CI for Batch 19; learning-path content is 15.11 and never fabricated.",
+      "externalEvidence": [
+        "Exact-head CI #1195 green on develop 5924d4a (Batch 19 tree).",
+        "Adjacent partial credit is not claimed for 7.09 and learning-path content remains 15.11, never fabricated."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2180,7 +2183,7 @@
       "stageTitle": "Real-time job search and discovery",
       "title": "Search history",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/components/job-search-view.tsx",
         "apps/api/src/app.ts",
@@ -2194,8 +2197,11 @@
         "scripts/tests/check-ui.ts",
         "tests/integration/database.integration.test.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Search history lists latest 50 owner-scoped runs, URL-addressable selection/rerun, delete/clear settled runs (Batch 18, CI #1194 green). Batch 19: history text+status filter over loaded runs with filtered empty state en/te/hi, retention note in UI + API-SURFACE (last 50 kept until owner deletes/clears or account erasure; saved leads separate; no auto-delete claimed). Missing: exact-head CI for Batch 19.",
+      "externalEvidence": [
+        "Exact-head CI #1195 green on develop 5924d4a (Batch 19 tree).",
+        "Retention as stated: last 50 runs kept until owner deletes/clears or account erasure; no automatic age-based deletion claimed."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4325,13 +4331,22 @@
       "sourceStatus": "New",
       "currentStatus": "partial",
       "evidence": [
+        "packages/core/src/system-health.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/admin-panel.tsx",
+        "apps/web/src/lib/locale.ts",
+        "docs/API-SURFACE.md",
         "apps/workers/search/src/publisher.ts",
         "packages/core/src/notification-delivery.ts",
         "infra/systemd/careerscope-scheduler-health.timer"
       ],
-      "tests": ["packages/core/src/notification-delivery.test.ts"],
+      "tests": [
+        "packages/core/src/system-health.test.ts",
+        "packages/core/src/notification-delivery.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Publisher queue-depth logging, a dead-letter table, a health endpoint and scheduler-health timers exist, but there is no admin queue/notification health view or alerting, and the notification outbox is not driven. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "gap": "Batch 20: admin queue/notification health view (GET /api/admin/system-health, admin+ analytics:read; aggregate counts only from outbox_events/command_executions/search_runs/notification_deliveries/notification_dead_letters, /admin UI en/te/hi). External queue depth, worker liveness and alerting are explicit nulls — no alerting exists and none is claimed. Missing: exact-head CI for Batch 20; alerting and live worker/queue observation at deployment.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4341,10 +4356,21 @@
       "title": "Feature flags",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["apps/api/src/app.ts", "packages/shared/src/job-source-policy.ts"],
-      "tests": ["packages/shared/src/job-source-policy.test.ts"],
+      "evidence": [
+        "packages/core/src/system-health.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/admin-panel.tsx",
+        "apps/web/src/lib/locale.ts",
+        "docs/API-SURFACE.md",
+        "packages/shared/src/job-source-policy.ts"
+      ],
+      "tests": [
+        "packages/core/src/system-health.test.ts",
+        "packages/shared/src/job-source-policy.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Environment/registration flags and source-permission policy exist in code, but there is no feature-flag system with admin toggles, targeting or audit. Missing: flag registry, runtime evaluation and change audit. Registration stays disabled pending counsel (B-03) regardless of flags.",
+      "gap": "Batch 20: read-only feature-flag registry in the system-health response and /admin UI en/te/hi, listing existing REGISTRATION_ENABLED/registration.effective, RECRUITER_PORTAL_ENABLED, REFERRALS_ENABLED, EMAIL_OTP_ENABLED, legal-acceptance and per-provider permitted-use flags with current runtime values. No runtime toggling, targeting or change audit exists or is claimed; flags change via deployment config. Registration stays disabled pending B-03 regardless. Missing: exact-head CI for Batch 20; runtime evaluation/toggling and change audit if ever required.",
       "scopeDisposition": "in-scope"
     },
     {

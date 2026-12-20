@@ -811,6 +811,35 @@ export const parseReleaseStatus = parser(
     unknowns: z.array(z.string()),
   }),
 );
+export const parseSystemHealth = parser(
+  z.object({
+    state: z.enum(['ok', 'attention', 'partial-unknown']),
+    queue: z.object({
+      outboxUnpublished: z.number().nullable(),
+      oldestUnpublishedOutboxAgeSeconds: z.number().nullable(),
+      executionsByStatus: z.record(z.string(), z.number()).nullable(),
+      searchRunsByStatus: z.record(z.string(), z.number()).nullable(),
+      externalQueueDepth: z.null(),
+      workerLiveness: z.null(),
+    }),
+    notifications: z.object({
+      deliveriesByStatus: z.record(z.string(), z.number()).nullable(),
+      deliveriesByChannel: z.record(z.string(), z.number()).nullable(),
+      deadLetters: z.number().nullable(),
+      alerting: z.null(),
+    }),
+    featureFlags: z.array(
+      z.object({
+        key: z.string(),
+        enabled: z.boolean().nullable(),
+        source: z.string(),
+        mutable: z.boolean(),
+        note: z.string(),
+      }),
+    ),
+    unknowns: z.array(z.string()),
+  }),
+);
 export const parseAdminMe = parser(
   z.object({
     role: z.enum(['candidate', 'moderator', 'admin', 'super_admin']),

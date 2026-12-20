@@ -109,6 +109,7 @@ import {
   reviewTechnicalAnswer,
   reviewBehavioralAnswer,
   buildReleaseStatus,
+  buildSystemHealth,
   compareStoredOffers,
   negotiationGuidance,
   offerCreateSchema,
@@ -3590,6 +3591,72 @@ export async function createApp(
       ).length,
       launchSourceCandidateCount: LAUNCH_JOB_SOURCE_CANDIDATES.length,
     });
+  });
+  // Queue/notification health (16.14) + feature-flag registry (16.15),
+  // admin+ via analytics:read. Aggregate counts only — no personal rows;
+  // external queue depth, worker liveness and alerting are explicit nulls,
+  // and the flag registry is read-only (no runtime toggling claimed).
+  app.get('/api/admin/system-health', async (request) => {
+    await requirePermission(request, 'analytics:read');
+    z.object({}).strict().parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-system-health-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const grouped = async (sql: string) => {
+      const r = await database.pool.query<{ key: string; count: number }>(sql);
+      return Object.fromEntries(r.rows.map((row) => [row.key, row.count]));
+    };
+    const [
+      outbox,
+      executionsByStatus,
+      searchRunsByStatus,
+      deliveriesByStatus,
+      deliveriesByChannel,
+      deadLetters,
+    ] = await Promise.all([
+      database.pool.query<{ unpublished: number; oldestAgeSeconds: number | null }>(
+        `SELECT count(*) FILTER (WHERE published_at IS NULL)::int AS unpublished,
+                  floor(extract(epoch FROM now() - min(created_at) FILTER (WHERE published_at IS NULL)))::int
+                    AS "oldestAgeSeconds"
+           FROM outbox_events`,
+      ),
+      grouped(
+        `SELECT status AS key, count(*)::int AS count FROM command_executions GROUP BY status`,
+      ),
+      grouped(`SELECT status AS key, count(*)::int AS count FROM search_runs GROUP BY status`),
+      grouped(
+        `SELECT status AS key, count(*)::int AS count FROM notification_deliveries GROUP BY status`,
+      ),
+      grouped(
+        `SELECT channel AS key, count(*)::int AS count FROM notification_deliveries GROUP BY channel`,
+      ),
+      database.pool.query<{ count: number }>(
+        `SELECT count(*)::int AS count FROM notification_dead_letters`,
+      ),
+    ]);
+    const sourcePermitted = options.sourcePermitted ?? isJobSourcePermittedForCandidateDiscovery;
+    return buildSystemHealth(
+      {
+        outboxUnpublished: outbox.rows[0]?.unpublished ?? null,
+        oldestUnpublishedOutboxAgeSeconds: outbox.rows[0]?.oldestAgeSeconds ?? null,
+        executionsByStatus,
+        searchRunsByStatus,
+        notificationDeliveriesByStatus: deliveriesByStatus,
+        notificationDeliveriesByChannel: deliveriesByChannel,
+        notificationDeadLetters: deadLetters.rows[0]?.count ?? null,
+      },
+      {
+        registrationFlagEnabled: options.registrationEnabled === true,
+        registrationEffective: registrationAvailable,
+        recruiterPortalEnabled: options.recruiterPortalEnabled === true,
+        referralsEnabled: options.referralsEnabled === true,
+        emailOtpEnabled: options.emailOtp !== undefined,
+        legalAcceptanceConfigured: registrationPolicy !== undefined,
+        providerFlags: LAUNCH_JOB_SOURCE_CANDIDATES.map((source) => ({
+          source,
+          permitted: sourcePermitted(source),
+        })),
+      },
+    );
   });
   app.get('/api/admin/me', async (request) => {
     const result = await database.pool.query<{ role: string }>(

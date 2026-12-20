@@ -11,9 +11,24 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 19 skill emphasis + history filter; Batch 18 promoted on CI #1194)
+## Status at 2026-12-20 (develop, Batch 20 system health + flag registry; Batch 19 promoted on CI #1195)
 
-- Verified: **126/328 (38.4%)** · Partial: 174 · Gated: 12 · Not started: 16
+- Verified: **128/328 (39.0%)** · Partial: 172 · Gated: 12 · Not started: 16
+- Batch 20: queue/notification health admin view (16.14 —
+  `GET /api/admin/system-health`, admin+ `analytics:read`; aggregate counts
+  only from outbox/executions/search runs/notification deliveries/dead
+  letters, external queue depth/worker liveness/alerting explicit nulls,
+  no alerting claimed; /admin UI en/te/hi) and read-only feature-flag
+  registry (16.15 — existing env/registration/recruiter/referral/email-OTP/
+  legal/provider-policy flags with current values; no runtime toggling,
+  targeting or change audit claimed). Promoted on exact-head CI #1195 green
+  (5924d4a): **7.09** missing-skills explanation (adjacent partial credit
+  not claimed; learning-path content stays 15.11, never fabricated) and
+  **8.05** search history (retention as stated: last 50 kept until owner
+  deletes/clears or account erasure, no auto-delete claimed). Legal/
+  deployment paused by owner; registration closed. Deployment-readiness
+  estimate ~67% → ~68% (estimate). Batch 20 items stay partial pending
+  exact-head CI.
 - Batch 19: required/preferred skill split in match breakdown + evidence
   labels and required-first missing prioritisation (7.08/7.09 — older
   stored breakdowns parse with empty splits; extraction quality on

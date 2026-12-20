@@ -1957,6 +1957,57 @@ function contracts(options: {
           'Version and flags from the running process; checklist counts are null (unknown at runtime) and rollback host proof is unknown — never fabricated.',
       },
     ),
+    'GET /api/admin/system-health': operation(
+      'Queue/notification health and read-only feature-flag registry (admin and above)',
+      object({
+        state: text({ enum: ['ok', 'attention', 'partial-unknown'] }),
+        queue: object({
+          outboxUnpublished: nullable(integer({ minimum: 0 })),
+          oldestUnpublishedOutboxAgeSeconds: nullable(integer({ minimum: 0 })),
+          executionsByStatus: {
+            type: 'object',
+            additionalProperties: integer({ minimum: 0 }),
+            nullable: true,
+          },
+          searchRunsByStatus: {
+            type: 'object',
+            additionalProperties: integer({ minimum: 0 }),
+            nullable: true,
+          },
+          externalQueueDepth: { type: 'integer', nullable: true },
+          workerLiveness: { type: 'integer', nullable: true },
+        }),
+        notifications: object({
+          deliveriesByStatus: {
+            type: 'object',
+            additionalProperties: integer({ minimum: 0 }),
+            nullable: true,
+          },
+          deliveriesByChannel: {
+            type: 'object',
+            additionalProperties: integer({ minimum: 0 }),
+            nullable: true,
+          },
+          deadLetters: nullable(integer({ minimum: 0 })),
+          alerting: { type: 'integer', nullable: true },
+        }),
+        featureFlags: array(
+          object({
+            key: text(),
+            enabled: nullable(bool),
+            source: text({ enum: ['environment', 'runtime', 'provider-policy'] }),
+            mutable: bool,
+            note: text(),
+          }),
+        ),
+        unknowns: array(text()),
+      }),
+      {
+        failures: [403, 429],
+        description:
+          'Aggregate counts only, no personal rows. External queue depth, worker liveness and alerting are null (not measurable here); the flag registry is read-only — no runtime toggling, targeting or change audit.',
+      },
+    ),
     'GET /api/admin/me': operation(
       'Your account role and effective permissions',
       object({

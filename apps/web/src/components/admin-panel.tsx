@@ -18,6 +18,7 @@ import {
   parseModerationQuality,
   parsePrivacyRequests,
   parseReleaseStatus,
+  parseSystemHealth,
 } from '@/lib/api-schemas';
 import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
@@ -95,6 +96,12 @@ export default function AdminPanel() {
     queryKey: ownerKey(owner, 'admin-release-status'),
     enabled: !!owner && permissions.has('analytics:read'),
     queryFn: ({ signal }) => apiParsed('/admin/release-status', parseReleaseStatus, { signal }),
+    retry: 1,
+  });
+  const systemHealth = useQuery({
+    queryKey: ownerKey(owner, 'admin-system-health'),
+    enabled: !!owner && permissions.has('analytics:read'),
+    queryFn: ({ signal }) => apiParsed('/admin/system-health', parseSystemHealth, { signal }),
     retry: 1,
   });
   const decide = useMutation({
@@ -552,6 +559,84 @@ export default function AdminPanel() {
           </ul>
           <ul>
             {releaseStatus.data.unknowns.map((item) => (
+              <li key={item}>
+                {t('adminReleaseUnknown')}: {item}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {permissions.has('analytics:read') && systemHealth.data && (
+        <section className={styles.card} aria-labelledby="admin-system-health">
+          <h2 id="admin-system-health">{t('adminHealthTitle')}</h2>
+          <p className={styles.muted}>{t('adminHealthNote')}</p>
+          <ul className={styles.list}>
+            <li className={styles.row}>
+              <span>{t('adminHealthState')}</span>
+              <strong>{systemHealth.data.state}</strong>
+            </li>
+            <li className={styles.row}>
+              <span>{t('adminHealthOutbox')}</span>
+              <strong>
+                {systemHealth.data.queue.outboxUnpublished ?? t('adminReleaseUnknown')}
+              </strong>
+            </li>
+            <li className={styles.row}>
+              <span>{t('adminHealthOldestOutbox')}</span>
+              <strong>
+                {systemHealth.data.queue.oldestUnpublishedOutboxAgeSeconds ??
+                  t('adminReleaseUnknown')}
+              </strong>
+            </li>
+            {[
+              [t('adminHealthExecutions'), systemHealth.data.queue.executionsByStatus],
+              [t('adminHealthSearchRuns'), systemHealth.data.queue.searchRunsByStatus],
+              [t('adminHealthDeliveries'), systemHealth.data.notifications.deliveriesByStatus],
+              [t('adminHealthChannels'), systemHealth.data.notifications.deliveriesByChannel],
+            ].flatMap(([label, grouped]) =>
+              grouped === null
+                ? [
+                    <li key={label as string} className={styles.row}>
+                      <span>{label as string}</span>
+                      <strong>{t('adminReleaseUnknown')}</strong>
+                    </li>,
+                  ]
+                : Object.entries(grouped as Record<string, number>).map(([key, count]) => (
+                    <li key={`${label as string}:${key}`} className={styles.row}>
+                      <span>
+                        {label as string}: {key}
+                      </span>
+                      <strong>{count}</strong>
+                    </li>
+                  )),
+            )}
+            <li className={styles.row}>
+              <span>{t('adminHealthDeadLetters')}</span>
+              <strong>
+                {systemHealth.data.notifications.deadLetters ?? t('adminReleaseUnknown')}
+              </strong>
+            </li>
+          </ul>
+          <h3>{t('adminFlagsTitle')}</h3>
+          <p className={styles.muted}>{t('adminFlagsNote')}</p>
+          <ul className={styles.list}>
+            {systemHealth.data.featureFlags.map((flag) => (
+              <li key={flag.key} className={styles.row}>
+                <span>
+                  {flag.key} · {flag.source}
+                </span>
+                <strong>
+                  {flag.enabled === null
+                    ? t('adminReleaseUnknown')
+                    : flag.enabled
+                      ? t('adminReleaseOn')
+                      : t('adminReleaseOff')}
+                </strong>
+              </li>
+            ))}
+          </ul>
+          <ul>
+            {systemHealth.data.unknowns.map((item) => (
               <li key={item}>
                 {t('adminReleaseUnknown')}: {item}
               </li>

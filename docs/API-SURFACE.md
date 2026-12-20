@@ -531,6 +531,7 @@ public job corpus or inferred market predictions.
 | GET    | `/api/admin/users`                           | Optional q search, limit (admin+)                                                        |
 | GET    | `/api/admin/analytics`                       | Aggregate counts only (admin+)                                                           |
 | GET    | `/api/admin/release-status`                  | Runtime release facts + explicit unknowns; checklist counts null (admin+)                |
+| GET    | `/api/admin/system-health`                   | Queue/notification aggregate counts + read-only flag registry; unknowns null (admin+)    |
 | POST   | `/api/admin/users/:id/role`                  | Role (super admin only, audited)                                                         |
 | POST   | `/api/admin/users/:id/suspend`               | Suspended flag (admin+, audited; privileged target needs super admin)                    |
 | POST   | `/api/admin/users/:id/reset-credentials`     | Confirm true (admin+, audited; clears password + authenticator, demotes)                 |
@@ -554,6 +555,16 @@ append-only audit entries. Completing erasure requires explicit confirmation
 and a different administrator than the account owner, removes stored resume
 objects first, then deletes the account and its rows transactionally; the
 completed request and audit proof survive with the owner link nulled.
+
+System health (16.14/16.15) returns aggregate counts only — unpublished
+outbox commands and their oldest age, command executions and search runs by
+status, notification deliveries by status/channel and dead-letter count —
+with no personal rows. External queue depth, worker liveness and alerting
+are `null` (not measurable from the API process), never estimated. The
+feature-flag registry lists the existing environment/registration, recruiter,
+referral, email-OTP, legal-acceptance and provider-policy flags with their
+current values; it is read-only, so no runtime toggling, targeting or change
+audit is claimed, and registration stays closed pending B-03 regardless.
 
 ## What is not here
 
