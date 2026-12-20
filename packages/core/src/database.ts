@@ -429,6 +429,111 @@ export class Database {
   }
 
   /**
+   * Deletes one settled search run owned by `ownerId` (8.05 search-history
+   * delete), with its `search_jobs` (job feedback cascades from them) and
+   * `run_events` — both hold `ON DELETE no action` foreign keys to
+   * `search_runs`, so children go first in one transaction, exactly as the
+   * retention job does. Saved leads are untouched: a lead stores its own
+   * data snapshot, not a foreign key to `search_jobs`. Returns false when
+   * the run is not the owner's (the API answers 404). A queued/running run
+   * is refused with a `SEARCH_STILL_ACTIVE` conflict (409) — cancel it
+   * first — as is a settled run whose outbox command is still unpublished
+   * or running, so a worker can never settle into a deleted run.
+   */
+  async deleteSearch(ownerId: string, id: string): Promise<boolean> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const owned = await client.query<{ status: string }>(
+        'SELECT status FROM search_runs WHERE id = $1 AND owner_id = $2 FOR UPDATE',
+        [id, ownerId],
+      );
+      if (!owned.rowCount) {
+        await rollback(client);
+        return false;
+      }
+      if (['queued', 'running'].includes(owned.rows[0]!.status))
+        throw new Conflict('Cancel the search before deleting it', 'SEARCH_STILL_ACTIVE');
+      const pending = await client.query(
+        `SELECT 1 FROM outbox_events o
+         LEFT JOIN command_executions e ON e.id = o.id
+         WHERE o.command->>'aggregateId' = $1 AND o.command->>'ownerId' = $2
+         AND (o.published_at IS NULL OR e.status = 'running')`,
+        [id, ownerId],
+      );
+      if (pending.rowCount)
+        throw new Conflict('Search is still being processed', 'SEARCH_STILL_ACTIVE');
+      await client.query('DELETE FROM search_jobs WHERE owner_id = $1 AND run_id = $2', [
+        ownerId,
+        id,
+      ]);
+      await client.query('DELETE FROM run_events WHERE owner_id = $1 AND run_id = $2', [
+        ownerId,
+        id,
+      ]);
+      await client.query('DELETE FROM search_runs WHERE owner_id = $1 AND id = $2', [ownerId, id]);
+      await client.query('COMMIT');
+      return true;
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Clears the owner's settled search history (8.05): every completed,
+   * partial, failed or cancelled run, with the same child-first deletion
+   * and outbox guard as `deleteSearch`. Queued/running runs and runs with
+   * an unpublished or running command are kept, never silently dropped;
+   * the return value is how many runs were actually deleted.
+   */
+  async clearSearchHistory(ownerId: string): Promise<number> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      // One eligibility rule for all three deletes (see the retention job):
+      // defining it twice is how a jobs delete once ran on a looser rule
+      // than the runs delete.
+      const eligibleRunsCte = `
+        eligible_runs AS (
+          SELECT r.id FROM search_runs r
+          WHERE r.owner_id = $1
+          AND r.status IN ('completed', 'partial', 'failed', 'cancelled')
+          AND NOT EXISTS (
+            SELECT 1 FROM outbox_events o
+            LEFT JOIN command_executions e ON e.id = o.id
+            WHERE o.command->>'aggregateId' = r.id::text
+            AND (o.published_at IS NULL OR e.status = 'running')
+          )
+        )`;
+      await client.query(
+        `WITH ${eligibleRunsCte}
+         DELETE FROM search_jobs WHERE owner_id = $1 AND run_id IN (SELECT id FROM eligible_runs)`,
+        [ownerId],
+      );
+      await client.query(
+        `WITH ${eligibleRunsCte}
+         DELETE FROM run_events WHERE owner_id = $1 AND run_id IN (SELECT id FROM eligible_runs)`,
+        [ownerId],
+      );
+      const runs = await client.query(
+        `WITH ${eligibleRunsCte}
+         DELETE FROM search_runs WHERE owner_id = $1 AND id IN (SELECT id FROM eligible_runs)`,
+        [ownerId],
+      );
+      await client.query('COMMIT');
+      return runs.rowCount ?? 0;
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
    * Outbox rows the publisher should send: never published, or published more than two minutes ago
    * with no execution that is finished or still leased (a lost or dropped message). Oldest first, 20 at a time.
    */

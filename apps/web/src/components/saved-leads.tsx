@@ -11,6 +11,7 @@ import {
   FileText,
   History as HistoryIcon,
   LoaderCircle,
+  MailCheck,
   RefreshCw,
   Save,
   Sparkles,
@@ -280,6 +281,13 @@ function LeadEditor({
   );
   const [evidenceSource, setEvidenceSource] = useState('');
   const [confidence, setConfidence] = useState<'unknown' | 'low' | 'medium' | 'high'>('unknown');
+  const [acknowledgementOpen, setAcknowledgementOpen] = useState(false);
+  const [acknowledgementReceivedAtLocal, setAcknowledgementReceivedAtLocal] = useState(() => {
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  });
+  const [acknowledgementSource, setAcknowledgementSource] = useState('');
+  const [acknowledgementReference, setAcknowledgementReference] = useState('');
   const save = useMutation({
     mutationFn: (input: {
       status: Lead['status'];
@@ -298,6 +306,24 @@ function LeadEditor({
       cache.setQueryData(ownerKey(owner, 'lead', record.id), lead);
       void cache.invalidateQueries({ queryKey: ['leads'] });
       void cache.invalidateQueries({ queryKey: ownerKey(owner, 'lead-history', record.id) });
+    },
+  });
+  // 9.09: candidate records an acknowledgement they received; the API
+  // refuses saved/archived leads, so the form is only offered for
+  // application statuses below.
+  const recordAcknowledgement = useMutation({
+    mutationFn: (input: { receivedAt: string; source: string; reference: string | null }) =>
+      apiParsed(`/leads/${record.id}/acknowledgement`, parseLead, {
+        method: 'POST',
+        headers: { 'x-csrf-token': csrf },
+        body: JSON.stringify(input),
+      }),
+    onSuccess: (lead) => {
+      setAcknowledgementOpen(false);
+      setAcknowledgementSource('');
+      setAcknowledgementReference('');
+      cache.setQueryData(ownerKey(owner, 'lead', record.id), lead);
+      void cache.invalidateQueries({ queryKey: ['leads'] });
     },
   });
   const reload = useMutation({
@@ -612,6 +638,120 @@ function LeadEditor({
             />
           )}
         </section>
+
+        {(!['saved', 'archived'].includes(record.status) || record.employerAcknowledgement) && (
+          <section
+            className={styles.card}
+            lang={locale}
+            aria-label={localizedText(locale, 'acknowledgementHeading')}
+          >
+            <h2>
+              <MailCheck size={16} aria-hidden="true" />{' '}
+              {localizedText(locale, 'acknowledgementHeading')}
+            </h2>
+            <p>{localizedText(locale, 'acknowledgementNote')}</p>
+            {record.employerAcknowledgement ? (
+              <dl className={styles.detailList}>
+                <dt>{localizedText(locale, 'acknowledgementReceivedAt')}</dt>
+                <dd>{absoluteDate(record.employerAcknowledgement.receivedAt, localeTag)}</dd>
+                <dt>{localizedText(locale, 'acknowledgementSource')}</dt>
+                <dd lang="und">{record.employerAcknowledgement.source}</dd>
+                {record.employerAcknowledgement.reference && (
+                  <>
+                    <dt>{localizedText(locale, 'acknowledgementReference')}</dt>
+                    <dd lang="und">{record.employerAcknowledgement.reference}</dd>
+                  </>
+                )}
+              </dl>
+            ) : (
+              <EmptyState
+                variant="inline"
+                reason="awaiting-input"
+                message={localizedText(locale, 'acknowledgementNone')}
+              />
+            )}
+            {recordAcknowledgement.isSuccess && !acknowledgementOpen && (
+              <p role="status">{localizedText(locale, 'acknowledgementSaved')}</p>
+            )}
+            {!['saved', 'archived'].includes(record.status) && !acknowledgementOpen && (
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                disabled={recordAcknowledgement.isPending}
+                onClick={() => setAcknowledgementOpen(true)}
+              >
+                <MailCheck size={16} aria-hidden="true" />
+                {localizedText(locale, 'acknowledgementRecord')}
+              </button>
+            )}
+            {acknowledgementOpen && (
+              <form
+                className={styles.evidenceForm}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const receivedAt = new Date(acknowledgementReceivedAtLocal);
+                  if (Number.isNaN(receivedAt.getTime())) return;
+                  recordAcknowledgement.mutate({
+                    receivedAt: receivedAt.toISOString(),
+                    source: acknowledgementSource.trim(),
+                    reference: acknowledgementReference.trim() || null,
+                  });
+                }}
+              >
+                <label>
+                  {localizedText(locale, 'acknowledgementReceivedLabel')}
+                  <input
+                    required
+                    type="datetime-local"
+                    value={acknowledgementReceivedAtLocal}
+                    onChange={(event) => setAcknowledgementReceivedAtLocal(event.target.value)}
+                  />
+                </label>
+                <label>
+                  {localizedText(locale, 'acknowledgementSourceLabel')}
+                  <input
+                    required
+                    maxLength={160}
+                    value={acknowledgementSource}
+                    onChange={(event) => setAcknowledgementSource(event.target.value)}
+                  />
+                </label>
+                <label>
+                  {localizedText(locale, 'acknowledgementReferenceLabel')}
+                  <input
+                    maxLength={240}
+                    value={acknowledgementReference}
+                    onChange={(event) => setAcknowledgementReference(event.target.value)}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className={styles.btnPrimary}
+                  disabled={recordAcknowledgement.isPending || !acknowledgementSource.trim()}
+                >
+                  {recordAcknowledgement.isPending
+                    ? localizedText(locale, 'acknowledgementSaving')
+                    : localizedText(locale, 'acknowledgementSave')}
+                </button>
+                <button
+                  type="button"
+                  className={styles.btnSecondary}
+                  disabled={recordAcknowledgement.isPending}
+                  onClick={() => setAcknowledgementOpen(false)}
+                >
+                  {localizedText(locale, 'acknowledgementCancel')}
+                </button>
+              </form>
+            )}
+            {recordAcknowledgement.error && (
+              <ErrorState
+                variant="inline"
+                what={localizedText(locale, 'acknowledgementError')}
+                detail={recordAcknowledgement.error.message}
+              />
+            )}
+          </section>
+        )}
 
         <section
           className={`${styles.card} ${styles.actionsCard}`}

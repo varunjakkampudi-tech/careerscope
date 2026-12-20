@@ -166,3 +166,35 @@
   color: var(--ink);
   background: var(--surface);
 }
+
+/* 8.05 search-history delete/clear controls beside each settled run. */
+.historyItem {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.historyItem > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+:global(.history nav) .historyDelete {
+  width: auto;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 10px;
+}
+
+.historyClear {
+  margin-top: 12px;
+  width: 100%;
+}
+
+.historyStatus {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}

@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Search,
   Square,
+  Trash2,
 } from 'lucide-react';
 import {
   JOB_SOURCE_PERMISSION_PENDING_MESSAGE,
@@ -35,6 +36,7 @@ import {
   parseJobSourceCatalog,
   parseSearchCreated,
   parseSearchDetail,
+  parseSearchHistoryCleared,
   parseSearchRuns,
   type SearchDetail,
 } from '@/lib/api-schemas';
@@ -195,6 +197,7 @@ function JobSearchWorkspace() {
   const pageStatusRef = useRef<HTMLSpanElement>(null);
   const [sourceSelection, setSourceSelection] = useState<CreateSearch['sources'] | null>(null);
   const [useProfileTitles, setUseProfileTitles] = useState(false);
+  const [historyMessage, setHistoryMessage] = useState<string | null>(null);
 
   const sourceCatalog = useQuery({
     queryKey: ownerKey(owner, 'job-sources'),
@@ -305,6 +308,46 @@ function JobSearchWorkspace() {
       }),
     onSettled: (_data, _error, runId) => {
       void refreshSearchCache(cache, owner, runId);
+    },
+  });
+  // 8.05 search-history delete/clear: settled runs only (the API refuses a
+  // queued/running run with 409); saved jobs keep their own snapshot.
+  const forgetRunSelection = (runIds: readonly string[]) => {
+    if (!selectedId || !runIds.includes(selectedId)) return;
+    setSelected(null);
+    const next = new URLSearchParams(params.toString());
+    next.delete('run');
+    const query = next.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+  const deleteRun = useMutation({
+    mutationFn: (runId: string) =>
+      apiJson(`/searches/${runId}`, {
+        method: 'DELETE',
+        headers: { 'x-csrf-token': session.data?.csrf ?? '' },
+      }),
+    onSuccess: (_data, runId) => {
+      setHistoryMessage(t('searchHistoryDeleted'));
+      forgetRunSelection([runId]);
+      cache.removeQueries({ queryKey: ownerKey(owner, 'searches', runId), exact: true });
+      void refreshSearchCache(cache, owner);
+    },
+  });
+  const clearHistory = useMutation({
+    mutationFn: () =>
+      apiParsed('/searches', parseSearchHistoryCleared, {
+        method: 'DELETE',
+        headers: { 'x-csrf-token': session.data?.csrf ?? '' },
+      }),
+    onSuccess: (result) => {
+      setHistoryMessage(localizedValue(locale, 'searchHistoryCleared', String(result.deleted)));
+      const settledIds = (runs.data?.items ?? [])
+        .filter((run) => ['completed', 'partial', 'failed', 'cancelled'].includes(run.status))
+        .map((run) => run.id);
+      forgetRunSelection(settledIds);
+      for (const runId of settledIds)
+        cache.removeQueries({ queryKey: ownerKey(owner, 'searches', runId), exact: true });
+      void refreshSearchCache(cache, owner);
     },
   });
   const exportSearch = useMutation({
@@ -466,27 +509,85 @@ function JobSearchWorkspace() {
           <EmptyState variant="inline" reason="nothing-yet" message={t('noSearchHistory')} />
         )}
         {runs.data && runs.data.items.length > 0 && (
-          <nav aria-label={t('searchHistoryLabel')}>
-            {runs.data.items.map((run) => (
+          <>
+            <nav aria-label={t('searchHistoryLabel')}>
+              {runs.data.items.map((run) => (
+                <div key={run.id} className={styles.historyItem}>
+                  <button
+                    aria-current={selectedId === run.id ? 'true' : undefined}
+                    onClick={() => {
+                      showRun(run.id);
+                      cancel.reset();
+                      exportSearch.reset();
+                    }}
+                  >
+                    <strong lang="und">{run.request.query}</strong>
+                    <span>
+                      <span lang="en">{run.status}</span> &middot;{' '}
+                      {new Date(run.createdAt).toLocaleDateString(
+                        locale === 'en' ? 'en-IN' : locale === 'te' ? 'te-IN' : 'hi-IN',
+                      )}
+                    </span>
+                  </button>
+                  {['completed', 'partial', 'failed', 'cancelled'].includes(run.status) && (
+                    <button
+                      type="button"
+                      className={styles.historyDelete}
+                      aria-label={localizedValue(
+                        locale,
+                        'searchHistoryDeleteLabel',
+                        run.request.query,
+                      )}
+                      title={t('searchHistoryDelete')}
+                      disabled={deleteRun.isPending || clearHistory.isPending}
+                      onClick={() => {
+                        if (window.confirm(t('searchHistoryDeleteConfirm'))) {
+                          setHistoryMessage(null);
+                          deleteRun.mutate(run.id);
+                        }
+                      }}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </nav>
+            {runs.data.items.some((run) =>
+              ['completed', 'partial', 'failed', 'cancelled'].includes(run.status),
+            ) && (
               <button
-                key={run.id}
-                aria-current={selectedId === run.id ? 'true' : undefined}
+                type="button"
+                className={styles.historyClear}
+                disabled={deleteRun.isPending || clearHistory.isPending}
                 onClick={() => {
-                  showRun(run.id);
-                  cancel.reset();
-                  exportSearch.reset();
+                  if (window.confirm(t('searchHistoryClearConfirm'))) {
+                    setHistoryMessage(null);
+                    clearHistory.mutate();
+                  }
                 }}
               >
-                <strong lang="und">{run.request.query}</strong>
-                <span>
-                  <span lang="en">{run.status}</span> &middot;{' '}
-                  {new Date(run.createdAt).toLocaleDateString(
-                    locale === 'en' ? 'en-IN' : locale === 'te' ? 'te-IN' : 'hi-IN',
-                  )}
-                </span>
+                <Trash2 size={16} aria-hidden="true" />
+                {t('searchHistoryClear')}
               </button>
-            ))}
-          </nav>
+            )}
+            {historyMessage && (
+              <p role="status" className={styles.historyStatus}>
+                {historyMessage}
+              </p>
+            )}
+            {(deleteRun.error || clearHistory.error) && (
+              <ErrorState
+                variant="inline"
+                what={t('searchHistoryActionError')}
+                detail={
+                  locale === 'en'
+                    ? (deleteRun.error?.message ?? clearHistory.error?.message ?? '')
+                    : ''
+                }
+              />
+            )}
+          </>
         )}
         {runs.data && runs.data.items.length > 0 && (
           <section className={styles.sourceHealth} aria-labelledby="source-health-heading">

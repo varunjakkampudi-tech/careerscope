@@ -462,6 +462,8 @@ const searchRunSchema = z.object({
   request: z.object({ query: z.string() }),
 });
 export const parseSearchRuns = parser(z.object({ items: z.array(searchRunSchema) }));
+/** Result of clearing settled search history (8.05): how many runs were deleted. */
+export const parseSearchHistoryCleared = parser(z.object({ deleted: z.number().int().min(0) }));
 
 const jobSourceCatalogSchema = z.object({
   items: z.array(

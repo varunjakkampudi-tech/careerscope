@@ -2176,10 +2176,21 @@
       "title": "Search history",
       "sourceStatus": "Existing",
       "currentStatus": "partial",
-      "evidence": ["apps/web/src/components/job-search-view.tsx", "apps/api/src/app.ts"],
-      "tests": ["scripts/tests/check-ui.ts", "tests/integration/database.integration.test.ts"],
+      "evidence": [
+        "apps/web/src/components/job-search-view.tsx",
+        "apps/api/src/app.ts",
+        "packages/core/src/database.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/lib/locale.ts",
+        "docs/API-SURFACE.md"
+      ],
+      "tests": [
+        "apps/api/src/search-history-acknowledgement.integration.test.ts",
+        "scripts/tests/check-ui.ts",
+        "tests/integration/database.integration.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Search history lists the latest 50 owner-scoped runs with status/source outcomes, URL-addressable run selection and rerun; browser/integration suites assert it but were not rerun in this bundle (no local database/browser environment). Missing: history search/filter, delete/clear, retention policy evidence and owner acceptance.",
+      "gap": "Search history lists the latest 50 owner-scoped runs with status/source outcomes, URL-addressable run selection and rerun. Batch 18: DELETE /api/searches/:id (owner-scoped, queued/running or unpublished-command 409 SEARCH_STILL_ACTIVE, child-first transactional delete of search_jobs/run_events, job feedback cascades, saved leads kept) + DELETE /api/searches clear settled history returning deleted count (active runs kept), history UI delete/clear with confirm en/te/hi, OpenAPI + API-SURFACE. Missing: history search/filter, retention policy evidence, owner acceptance and exact-head CI for Batch 18.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2456,15 +2467,21 @@
       "currentStatus": "partial",
       "evidence": [
         "packages/core/src/leads.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/saved-leads.tsx",
+        "apps/web/src/lib/locale.ts",
         "apps/api/src/application-export.ts",
-        "apps/web/src/lib/api-schemas.ts"
+        "docs/API-SURFACE.md"
       ],
       "tests": [
+        "packages/core/src/leads.test.ts",
+        "apps/api/src/search-history-acknowledgement.integration.test.ts",
         "apps/api/src/applications-export.integration.test.ts",
         "apps/api/src/application-export.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Employer acknowledgements have a schema, table, latest-acknowledgement read and CSV/API exposure kept separate from the candidate claim; export unit tests reran locally on 2026-12-17 (all passing). Missing: no candidate/API write path or lead-UI display exists, so acknowledgements can only arrive by direct data entry; no employer/ATS acknowledgement ingestion is claimed.",
+      "gap": "Batch 18: candidate-recorded acknowledgement write path - LeadRepository.recordAcknowledgement (owner-scoped, 404 foreign; application statuses only, saved/archived 409 ACKNOWLEDGEMENT_REQUIRES_APPLICATION; future receivedAt refused on write), POST /api/leads/:id/acknowledgement rate-limited, OpenAPI + API-SURFACE, lead-editor display + record form en/te/hi. Honest labelling: candidate records an acknowledgement they received; no employer/ATS ingestion or verification claimed; append-only, newest exposed, status/revision/evidence untouched. Missing: exact-head CI for Batch 18 (integration suite includes the new acknowledgement tests).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2955,15 +2972,17 @@
       "stageTitle": "Interview preparation and management",
       "title": "Technical preparation",
       "sourceStatus": "Gated",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/interview-preparation.ts",
         "apps/api/src/app.ts",
         "apps/web/src/components/preparation-panel.tsx"
       ],
       "tests": ["packages/core/src/practice.test.ts"],
-      "externalEvidence": [],
-      "gap": "Batch 17: deterministic technical preparation catalogue (8 exercises across DSA, JS/TS, React, APIs, SQL, testing/debugging, web security, Git/CI; prompt, structure, rubric) with rules-based coverage review (concept/example/trade-offs/verification) via GET /api/preparation/technical + POST /api/preparation/technical/review and preparation-panel UI en/te/hi. No AI call, no score or hiring prediction, nothing stored. Missing: exact-head CI for Batch 17.",
+      "externalEvidence": [
+        "Exact-head CI #1189 green on develop c73c391 (Quality 1048/1048, Services PASS)."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2972,15 +2991,17 @@
       "stageTitle": "Interview preparation and management",
       "title": "Behavioral preparation",
       "sourceStatus": "Gated",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/interview-preparation.ts",
         "apps/api/src/app.ts",
         "apps/web/src/components/preparation-panel.tsx"
       ],
       "tests": ["packages/core/src/practice.test.ts"],
-      "externalEvidence": [],
-      "gap": "Batch 17: behavioral question bank (8 questions: conflict, failure, deadline, ownership, ambiguity, feedback, influence, learning) with STAR structure and rules-based STAR coverage review (situation/task/action/result) via GET /api/preparation/behavioral + POST /api/preparation/behavioral/review and preparation-panel UI en/te/hi. No AI call, no score or hiring prediction, nothing stored; candidates use their own real examples. Missing: exact-head CI for Batch 17.",
+      "externalEvidence": [
+        "Exact-head CI #1189 green on develop c73c391 (Quality 1048/1048, Services PASS)."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4361,7 +4382,7 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "Release status dashboard",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/release-status.ts",
         "apps/api/src/app.ts",
@@ -4369,8 +4390,10 @@
         "docs/operations/ROLLBACK.md"
       ],
       "tests": ["packages/core/src/practice.test.ts"],
-      "externalEvidence": [],
-      "gap": "Batch 17: GET /api/admin/release-status (admin+, analytics:read) + /admin UI en/te/hi. Runtime facts only: app version, registration open/closed, recruiter/referral flags, permitted launch-source count (provider activation none when zero, gate B-06). Legal B-03 paused-by-owner labelled as repository-docs source; checklist counts null/unknown-at-runtime (never fabricated); rollback documented procedure exists, proven-on-host unknown. Missing: exact-head CI for Batch 17.",
+      "externalEvidence": [
+        "Exact-head CI #1189 green on develop c73c391 (Quality 1048/1048, Services PASS)."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {

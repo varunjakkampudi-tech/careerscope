@@ -185,6 +185,11 @@ const applicationEvidence = object({
   source: text({ maxLength: 160 }),
   confidence: text({ enum: ['unknown', 'low', 'medium', 'high'] }),
 });
+const employerAcknowledgement = object({
+  receivedAt: timestamp,
+  source: text({ minLength: 1, maxLength: 160 }),
+  reference: nullable(text({ maxLength: 240 })),
+});
 const leadTags = array(
   text({
     minLength: 1,
@@ -463,6 +468,7 @@ const lead = object({
   tags: leadTags,
   status,
   applicationEvidence: nullable(applicationEvidence),
+  employerAcknowledgement: nullable(employerAcknowledgement),
   livenessStatus: text({ enum: ['unknown', 'live', 'stale'] }),
   livenessCheckedAt: nullable(timestamp),
   revision,
@@ -1525,6 +1531,16 @@ function contracts(options: {
         failures: [400, 404, 429],
       },
     ),
+    'POST /api/leads/:id/acknowledgement': operation(
+      'Record an employer acknowledgement the candidate received, returning the lead',
+      lead,
+      {
+        body: employerAcknowledgement,
+        failures: [400, 401, 403, 404, 409, 429],
+        description:
+          'Candidate-recorded report only: CareerScope does not ingest employer/ATS acknowledgements or verify the claim with the employer. Only an application-status lead (applied, interviewing, offer, rejected, withdrawn) can carry one — a saved or archived lead is 409 ACKNOWLEDGEMENT_REQUIRES_APPLICATION. A future receivedAt is 400. Acknowledgements are append-only; the newest is exposed on the lead, separate from candidate-reported application evidence.',
+      },
+    ),
     'GET /api/leads/:id/interviews': operation(
       'List candidate-owned interview rounds for an application',
       object({ items: array(interviewRound) }),
@@ -1720,6 +1736,25 @@ function contracts(options: {
     'POST /api/searches/:id/cancel': operation('Cancel an owned search', run, {
       failures: [400, 404, 429],
     }),
+    'DELETE /api/searches/:id': operation(
+      'Delete one settled search from the owner history, with its jobs and events',
+      object({}, []),
+      {
+        code: 204,
+        failures: [400, 401, 403, 404, 409, 429],
+        description:
+          'Owner-scoped. A queued or running search is 409 SEARCH_STILL_ACTIVE — cancel it first. Saved leads keep their own snapshot and are never removed.',
+      },
+    ),
+    'DELETE /api/searches': operation(
+      'Clear the owner settled search history (completed, partial, failed, cancelled)',
+      object({ deleted: integer({ minimum: 0 }) }),
+      {
+        failures: [401, 403, 429],
+        description:
+          'Queued and running searches are kept. Returns how many runs were deleted. Saved leads are never removed.',
+      },
+    ),
     'GET /api/searches/:id/export': operation(
       'Download a completed or partial search as JSON',
       object({

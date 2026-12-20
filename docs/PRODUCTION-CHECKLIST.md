@@ -11,9 +11,22 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 17 technical/behavioral prep + release status; Batch 16 promoted on CI #1188)
+## Status at 2026-12-20 (develop, Batch 18 acknowledgement + search-history delete/clear; Batch 17 promoted on CI #1189)
 
-- Verified: **121/328 (36.9%)** · Partial: 179 · Gated: 12 · Not started: 16
+- Verified: **124/328 (37.8%)** · Partial: 176 · Gated: 12 · Not started: 16
+- Batch 18: employer acknowledgement write path (9.09 — candidate records
+  an acknowledgement they received via `POST /api/leads/:id/acknowledgement`,
+  owner-scoped, application statuses only, saved/archived 409, future
+  receipt refused; lead-editor display + record form en/te/hi; no
+  employer/ATS ingestion claimed) and search-history delete/clear (8.05 —
+  `DELETE /api/searches/:id` settled-only with child-first transactional
+  delete, queued/running 409; `DELETE /api/searches` clears settled history
+  and returns the deleted count; history UI delete/clear en/te/hi; saved
+  leads kept). Batch 17 promoted on exact-head CI #1189 green (c73c391,
+  Quality 1048/1048, Services PASS): **11.07, 11.08, 16.18**. Legal/
+  deployment paused by owner; registration closed.
+  Deployment-readiness estimate ~65% → ~66% (estimate). Batch 18 items stay
+  partial pending exact-head CI.
 - Batch 17: technical preparation (11.07 — 8 deterministic exercises with
   prompt/structure/rubric, rules-based coverage review, no AI/score;
   API + preparation-panel UI en/te/hi), behavioral preparation (11.08 —
@@ -24,7 +37,7 @@ separate from the percentage.
   Batch 16 promoted on exact-head CI #1188 green (1f87ee8, Quality
   1048/1048, Services PASS): **15.10, 8.07**. Legal/deployment paused by
   owner; registration closed. Deployment-readiness estimate ~64% → ~65%
-  (estimate). Batch 17 items stay partial pending exact-head CI.
+  (estimate).
 - Batch 16: deterministic negotiation guidance (15.10 — own-offer
   arithmetic only, no AI/market data/invented ask; API + offers-panel UI
   en/te/hi), pgvector evaluation record (7.13 — adoption deferred with

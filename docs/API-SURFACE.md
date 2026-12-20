@@ -352,6 +352,7 @@ supplies both when private resume storage is configured.
 | GET    | `/api/leads/:id/history`             | yes  | no   |
 | GET    | `/api/leads/:id/possible-duplicates` | yes  | no   | `200 { entries: PossibleDuplicateApplication[] }` |
 | PUT    | `/api/leads/:id`                     | yes  | yes  |
+| POST   | `/api/leads/:id/acknowledgement`     | yes  | yes  | `200 Lead` with latest `employerAcknowledgement`  |
 
 Leads are revisioned like profiles; `PUT` with a stale revision is a 409.
 `lead_history` records every revision.
@@ -362,6 +363,18 @@ Entering an application lifecycle stage requires a report; existing legacy rows
 remain readable. Archive/restore preserves evidence, and history exposes the
 previous status and whether notes/evidence changed. Evidence is the candidate's
 claim, not an ATS event. Opening the application URL never mutates the status.
+
+`POST /api/leads/:id/acknowledgement` (9.09) records an employer
+acknowledgement the candidate received: `receivedAt` (non-future ISO
+timestamp), `source` (1–160 chars, candidate's label for where it came from)
+and nullable `reference` (≤240 chars). It is the candidate's report only —
+CareerScope does not ingest employer/ATS acknowledgements or verify the claim
+with the employer — and it stays separate from candidate-reported application
+evidence. Only application-status leads (applied, interviewing, offer,
+rejected, withdrawn) can carry one; a saved or archived lead is
+`409 ACKNOWLEDGEMENT_REQUIRES_APPLICATION`, a foreign lead is 404.
+Acknowledgements are append-only; reads expose the newest. Recording one
+never changes status, revision or application evidence.
 
 ### Interviews, notifications, feedback and sources
 
@@ -393,6 +406,8 @@ missing from the tables in this file.
 | POST   | `/api/searches/:id/cancel` | yes  | yes  |
 | GET    | `/api/searches/:id/export` | yes  | no   |
 | GET    | `/api/searches/:id/events` | yes  | no   |
+| DELETE | `/api/searches/:id`        | yes  | yes  | `204`                     |
+| DELETE | `/api/searches`            | yes  | yes  | `200 { deleted: number }` |
 
 `POST /api/searches` is idempotent per owner on `idempotencyKey`, enforced by the
 `search_owner_key` unique index rather than by a read-then-write check.
@@ -412,6 +427,15 @@ remain stored. No provider behavior or permission is changed.
 
 `GET /api/searches/:id/events` is the SSE stream. See
 [SSE](#server-sent-events).
+
+`DELETE /api/searches/:id` (8.05) deletes one settled run from the owner's
+history with its `search_jobs` (job feedback cascades) and `run_events`, in
+one transaction. A queued or running run — or one whose outbox command is
+still unpublished/running — is `409 SEARCH_STILL_ACTIVE`; cancel first. A
+foreign run is 404. `DELETE /api/searches` clears every settled
+(completed/partial/failed/cancelled) run under the same guard and returns
+how many were deleted; queued/running runs are kept. Saved leads store
+their own snapshot and are never removed by either route.
 
 ---
 

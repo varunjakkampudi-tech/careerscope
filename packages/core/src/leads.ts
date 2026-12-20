@@ -50,6 +50,19 @@ export const employerApplicationAcknowledgementSchema = z
 export type EmployerApplicationAcknowledgement = z.infer<
   typeof employerApplicationAcknowledgementSchema
 >;
+/**
+ * Write-path body for 9.09: the candidate records an acknowledgement they
+ * received (for example an employer confirmation email). CareerScope does
+ * not ingest employer/ATS acknowledgements and never verifies the claim
+ * with the employer; the record stays separate from the candidate's own
+ * application evidence. A future `receivedAt` is refused on write only —
+ * the read schema above stays permissive so an existing stored row can
+ * never make a lead unreadable.
+ */
+export const recordEmployerAcknowledgementSchema = employerApplicationAcknowledgementSchema.refine(
+  (value) => new Date(value.receivedAt).getTime() <= Date.now(),
+  { path: ['receivedAt'], message: 'Acknowledgement time cannot be in the future' },
+);
 /** Body for saving a lead: the id of a job from a completed or partial run. */
 export const saveLeadSchema = z.object({ jobId: z.string().uuid() }).strict();
 /** Up to 12 unique (case-insensitive) tags of at most 32 characters, with no commas or control characters. */
@@ -143,6 +156,16 @@ export type LeadHistoryRecord = {
 export class LeadRevisionConflict extends Conflict {
   constructor(message: string) {
     super(message, 'LEAD_REVISION_CONFLICT');
+  }
+}
+/**
+ * An acknowledgement was offered for a lead that is not in an application
+ * status (saved/archived): there is no application for an employer to have
+ * acknowledged. The API maps it to a 409; record the application first.
+ */
+export class AcknowledgementStatusConflict extends Conflict {
+  constructor(message: string) {
+    super(message, 'ACKNOWLEDGEMENT_REQUIRES_APPLICATION');
   }
 }
 /** Column list that maps `saved_leads` to `LeadRecord`, including the latest employer acknowledgement as a subselect. */
@@ -471,6 +494,70 @@ export class LeadRepository {
       );
       await client.query('COMMIT');
       return hydrate(updated.rows[0]!);
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Records an employer acknowledgement the candidate received (9.09) and
+   * returns the lead with the latest acknowledgement attached. Owner-scoped:
+   * a lead that is not the owner's returns null (the API answers 404, never
+   * confirming another owner's lead exists). Only application statuses
+   * (applied/interviewing/offer/rejected/withdrawn) can carry an
+   * acknowledgement — a saved or archived lead has no application to
+   * acknowledge, so it throws `AcknowledgementStatusConflict` (409).
+   * Acknowledgements are append-only rows; the newest `receivedAt` is the
+   * one reads expose, and recording one never changes the lead's status,
+   * revision or candidate-reported application evidence.
+   */
+  async recordAcknowledgement(
+    ownerId: string,
+    leadId: string,
+    input: unknown,
+  ): Promise<LeadRecord | null> {
+    const acknowledgement = recordEmployerAcknowledgementSchema.parse(input);
+    const client = await this.database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const current = (
+        await client.query<LeadRecord>(
+          `SELECT ${columns} FROM saved_leads WHERE owner_id = $1 AND id = $2 FOR UPDATE`,
+          [ownerId, leadId],
+        )
+      ).rows[0];
+      if (!current) {
+        await rollback(client);
+        return null;
+      }
+      if (!applicationExportStatuses.includes(current.status))
+        throw new AcknowledgementStatusConflict(
+          'Record the application before recording an employer acknowledgement',
+        );
+      await client.query(
+        `INSERT INTO employer_application_acknowledgements
+           (id, owner_id, lead_id, received_at, source, reference)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+          randomUUID(),
+          ownerId,
+          leadId,
+          acknowledgement.receivedAt,
+          acknowledgement.source,
+          acknowledgement.reference,
+        ],
+      );
+      const updated = (
+        await client.query<LeadRecord>(
+          `SELECT ${columns} FROM saved_leads WHERE owner_id = $1 AND id = $2`,
+          [ownerId, leadId],
+        )
+      ).rows[0]!;
+      await client.query('COMMIT');
+      return hydrate(updated);
     } catch (error) {
       await rollback(client);
       throw error;

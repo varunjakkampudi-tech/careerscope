@@ -69,6 +69,11 @@ const CONFLICT_MESSAGES = new Map<string, string>([
   ['UPLOAD_CANCELLED', 'This upload was already cancelled.'],
   ['UPLOAD_NOT_CANCELLABLE', 'This upload can no longer be cancelled.'],
   ['UPLOAD_VERSION_CONFLICT', 'This upload changed. Refresh and try again.'],
+  [
+    'ACKNOWLEDGEMENT_REQUIRES_APPLICATION',
+    'Record the application before recording an employer acknowledgement.',
+  ],
+  ['SEARCH_STILL_ACTIVE', 'Cancel the search before deleting it.'],
 ]);
 
 // The only conflicts whose correct recovery is to throw local edits away and

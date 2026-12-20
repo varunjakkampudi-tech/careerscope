@@ -774,6 +774,9 @@ export async function createApp(
     UPLOAD_CANCELLED: 'This upload was already cancelled',
     UPLOAD_NOT_CANCELLABLE: 'This upload can no longer be cancelled',
     UPLOAD_VERSION_CONFLICT: 'This upload changed; refresh and try again',
+    ACKNOWLEDGEMENT_REQUIRES_APPLICATION:
+      'Record the application before recording an employer acknowledgement',
+    SEARCH_STILL_ACTIVE: 'Cancel the search before deleting it',
   };
   app.setErrorHandler((error, request, reply) => {
     const frameworkStatus =
@@ -2607,6 +2610,18 @@ export async function createApp(
     if (!lead) throw new HttpError(404, 'Lead not found');
     return lead;
   });
+  // Stage 9.09: the candidate records an employer acknowledgement they
+  // received. CareerScope does not ingest employer/ATS acknowledgements;
+  // the record is the candidate's report, kept separate from their
+  // application evidence, and only an application-status lead can carry it.
+  app.post('/api/leads/:id/acknowledgement', async (request) => {
+    const { id } = identifier.parse(request.params);
+    if (!(await consumeRateLimit(request, `leads:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many lead updates');
+    const lead = await leads.recordAcknowledgement(request.ownerId!, id, request.body);
+    if (!lead) throw new HttpError(404, 'Lead not found');
+    return lead;
+  });
   app.get('/api/leads/:id/interviews', async (request) => {
     await readBudget(request, 'interviews-read', 120);
     const { id } = identifier.parse(request.params);
@@ -2744,6 +2759,22 @@ export async function createApp(
     const search = await database.cancelSearch(request.ownerId!, id);
     if (!search) throw new HttpError(404, 'Search not found');
     return { runId: search.id, status: search.status };
+  });
+  // Stage 8.05 search-history delete/clear. Owner-scoped; a queued/running
+  // run is a 409 (cancel first), clear removes only settled runs and keeps
+  // active ones. Saved leads keep their own snapshot and are never removed.
+  app.delete('/api/searches/:id', async (request, reply) => {
+    const { id } = identifier.parse(request.params);
+    if (!(await consumeRateLimit(request, `search-delete:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many search deletions');
+    if (!(await database.deleteSearch(request.ownerId!, id)))
+      throw new HttpError(404, 'Search not found');
+    return reply.code(204).send();
+  });
+  app.delete('/api/searches', async (request) => {
+    if (!(await consumeRateLimit(request, `search-delete:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many search deletions');
+    return { deleted: await database.clearSearchHistory(request.ownerId!) };
   });
   app.get('/api/searches/:id/export', async (request, reply) => {
     const { id } = identifier.parse(request.params);

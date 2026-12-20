@@ -493,10 +493,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
-      "reviewer": "Muse (Batch 17, CI #1188 audit)",
-      "sha256": "111309a6454e53429cd05ea8d7a77b1fd8baa5fa32478ce77b4c29100e3a3f14",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "d3fb1c61ba5232ba4b46b2da84264defcd3cc54de9d05a480b93999633b5804f",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -561,7 +561,8 @@
         "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
         "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184.",
         "2026-12-20 Batch 16 review refresh",
-        "2026-12-20 Batch 17 review refresh"
+        "2026-12-20 Batch 17 review refresh",
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -764,10 +765,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
-      "reviewer": "Muse (Batch 17, CI #1188 audit)",
-      "sha256": "403622ff84b0b3fcd66f9f1b3036b2ae663f9a61dc22464c6ebc854a2aaa6bb8",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "aaa8401df3f106f13184bf0b13594dd5f0ddedc886709f45fd6a937829fc725f",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -840,7 +841,8 @@
         "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
         "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184.",
         "2026-12-20 Batch 16 review refresh",
-        "2026-12-20 Batch 17 review refresh"
+        "2026-12-20 Batch 17 review refresh",
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -1045,6 +1047,18 @@
           "sha256": "94bfd411da8995a4b5b331d0fdd4f73f91f142847c4bd3a2d931daf5fbd81938"
         }
       ]
+    },
+    {
+      "path": "apps/api/src/search-history-acknowledgement.integration.test.ts",
+      "category": "backend-api",
+      "reviewMethod": "exact-diff and new-file review",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 18 integration suite: acknowledgement recording (owner scope, status gate, future refusal, newest wins) and search-history delete/clear (active 409, child cascade, clear keeps active/foreign, saved lead kept) against real PostgreSQL in CI services job. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
+      "evidence": "docs/ALL-STAGES-PLAN.md",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "6cbfde1a5aa8690837e2e82fa57fd19f975d9530d4c038f6fae7180431c41d16"
     },
     {
       "path": "apps/api/src/session-logout.integration.test.ts",
@@ -2234,11 +2248,12 @@
         " ",
         "0",
         ".",
-        "Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md."
+        "Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+        "Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18."
       ],
       "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "bbc54032dd55196b5a1567e2ac25253813947d2fb822d80f09266cd6075e3f16",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "809f060879abafcf11bd879659d6645f850dbeca0c06b763bb6af5cbaab9273d",
       "history": [
         {
           "reviewer": "Codex (Stage 01 item 1.01)",
@@ -2257,7 +2272,8 @@
           "evidence": "Reviewed the combined PR #104 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
           "reviewer": "CareerScope PR #104 Windows refresh review",
           "sha256": "8a557e72ec48249bf10ddab8773ea7b29c4c209e65c71286137f742766b90018"
-        }
+        },
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -2270,11 +2286,12 @@
       "observations": [
         "The owner history shows elapsed time only when the latest observation has one, preserving measured zero and rendering the locale-specific unit.",
         "Batch 3 update reviewed 2026-12-19: apps/web/src/components/job-search-view.tsx",
-        "Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md."
+        "Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+        "Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18."
       ],
       "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "1dcd16adcdac532ec46ee536d12f12dcafb8a6ad0d40cf035a67b3b741b8e579",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "1b10028e7c6d9ca47c3566bc412d99b086a45272f4f63c40f94efeb45f154c42",
       "history": [
         {
           "observations": "The owned search card displays localized observation dates distinct from posting dates, with datetime markup only when data exists.",
@@ -2361,7 +2378,8 @@
           ],
           "reviewer": "Dot (CareerScope source outcome history self-review)",
           "sha256": "6d145cb0b7fed3e9d60e2cecd759df6fb572a1d69dad4ba9a1a40e55107d40bb"
-        }
+        },
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -3042,10 +3060,10 @@
           "remediation": "Expose the Applied transition from saved leads and permit tags when the record is saved or archived before the transition; retain the restriction on tag edits after entering application statuses."
         }
       ],
-      "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "The Applications empty state explains recording an application from a saved job and offers the matching navigation action. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "92ec183c096ac1ac8d6498068e247684f2e93a66e6daea5b04953c737c2782e1",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "5bfb7266195953bae0d50c33b10edd63e3124e743f519f12f3ffcf21e06100ca",
       "history": [
         {
           "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
@@ -3070,7 +3088,8 @@
           "evidence": "Focused Chromium component check with synthetic authenticated query-cache data covers multiple source links, stale history and the legacy single URL, and fails against the old UI. Full hosted E2E remains separate.",
           "reviewer": "Dot (CareerScope saved-source continuity self-review)",
           "sha256": "c8938c695e60e5701fe96d79e4336cf39fa048bdd993e320433fc34a14d68772"
-        }
+        },
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -3128,10 +3147,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
-      "reviewer": "Muse (Batch 17, CI #1188 audit)",
-      "sha256": "b4d3b8806041c33b680f19abfda32ed61748853e0e9ad7614ddfb2e14d7a9e4b",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "c26e4b97e627c74bb1f986b7f0dc4382e734bdd72ac14523790505668fb7b617",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3216,7 +3235,8 @@
         "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
         "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184.",
         "2026-12-20 Batch 16 review refresh",
-        "2026-12-20 Batch 17 review refresh"
+        "2026-12-20 Batch 17 review refresh",
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -3277,10 +3297,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 17, CI #1188 audit)",
-      "sha256": "9cfa3919c98aba259f66b8271cc0c8fc74ba28d54a6c3ab53e08784e83406b2c",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "4e00bedcda6e0645f9b65fdb3117608625c647839a08fcc5689fc8f6361792e2",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3307,7 +3327,8 @@
           "sha256": "ee87974fda1f906674c3d751fca23f9a4a15e50ab99faa2c58bc2a7e77a0f896"
         },
         "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
-        "2026-12-20 Batch 17 review refresh"
+        "2026-12-20 Batch 17 review refresh",
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -3439,10 +3460,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
-      "reviewer": "Muse (Batch 17, CI #1188 audit)",
-      "sha256": "92f22de810b6171372e50252d75d8a7f87d97de12ef317b766fa6e492219c56c",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "c081c1d29e71d41154c569c5947d184cb65c1c9c04f6b5d4ad6203092ccd8f2b",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3561,7 +3582,8 @@
         "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
         "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184.",
         "2026-12-20 Batch 16 review refresh",
-        "2026-12-20 Batch 17 review refresh"
+        "2026-12-20 Batch 17 review refresh",
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -4284,10 +4306,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
-      "reviewer": "Muse (Batch 17, CI #1188 audit)",
-      "sha256": "f88f2cfc737e4af867eef536813f2ccc14468fe59b3f4ee62ee491a7d39c1cd6",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "bf71f5e300656d13269d808b93d16c351b0fca94571775c4fe985ca4b1ed3008",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4310,7 +4332,8 @@
         "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
         "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184.",
         "2026-12-20 Batch 16 review refresh",
-        "2026-12-20 Batch 17 review refresh"
+        "2026-12-20 Batch 17 review refresh",
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -4328,10 +4351,10 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
-      "reviewer": "Muse (Batch 17, CI #1188 audit)",
-      "sha256": "b0da6746564eb7600616d8d03cd9f2230499af008730db211aa618d5774b9185",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "12fd58f02ddccf11ace246868b80d078ee6f1c7b1175f283d2e502a7a823c829",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4408,7 +4431,8 @@
         "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
         "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184.",
         "2026-12-20 Batch 16 review refresh",
-        "2026-12-20 Batch 17 review refresh"
+        "2026-12-20 Batch 17 review refresh",
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -4941,10 +4965,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
-      "reviewer": "Muse (Batch 17, CI #1188 audit)",
-      "sha256": "eacf66a1b0eca055aecefb64547d4d40ae0c681a0453c5497fbbf0da63f670ef",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "32e2767b156b5de843b332b7f0fb6d9c17fb338ec37a2999c11797b9887a04a0",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4973,7 +4997,8 @@
         "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
         "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184.",
         "2026-12-20 Batch 16 review refresh",
-        "2026-12-20 Batch 17 review refresh"
+        "2026-12-20 Batch 17 review refresh",
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -6474,10 +6499,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17.",
+      "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. Batch 17 (2026-12-20): technical/behavioral preparation + release status dashboard; 15.10/8.07 promoted on CI #1188. Exact-head CI pending for Batch 17. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
-      "reviewer": "Muse (Batch 17, CI #1188 audit)",
-      "sha256": "343d12d03e5e89071ba05ce6b6047f4e493ab435c10fd5822dd46cf2009e0d8b",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "060220dea300c41b47fb678b0bd4e6fbb8bcf3d9609b1afd4d0f7ab399170cdd",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change.",
@@ -6812,7 +6837,8 @@
         "Batch 14 (2026-12-19): answer UI, admin users/analytics, shortcut catalogue; promote 11.09/16.09 on CI #1183.",
         "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184.",
         "2026-12-20 Batch 16 review refresh",
-        "2026-12-20 Batch 17 review refresh"
+        "2026-12-20 Batch 17 review refresh",
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -8290,10 +8316,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. package.json. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19.",
+      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. package.json. Batch 12 (offer capture/comparison 11.14/15.08, calendar export 11.13; Batch 11 promoted on CI #1179: 6.11, 6.12, 16.16) change reviewed 2026-12-19. Batch 13 change reviewed 2026-12-19. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "Focused offers/privacy/locale tests, build:core, typecheck/lint/format/traceability/localization/file-audit local; exact-head CI pending for Batch 12.",
-      "reviewer": "Muse (Batch 13, CI #1181 audit)",
-      "sha256": "79c6b30ce7c36f4f1ba82c35b436ed97d14541ae013cabff1299e4eeeabb9e9a",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "ae8a2b33501d953e29ae1f6fe80022e95833f2981a65761544be91d5694475b3",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. package.json.",
@@ -8414,7 +8440,8 @@
           "evidence": "Batch 8 final audit on CI #1168 green; counts 99/328.",
           "reviewer": "Muse (Batch 8 Stage 20-22)",
           "sha256": "96dfa57dd0852b64e4d8bb05b8e7837c5abf8c3974cb8e4e9486817ad91bbfba"
-        }
+        },
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -8635,10 +8662,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviews owner-scoped snapshot, command fence and stale-resume guard, compensating command and lead refresh; transaction lock scaling remains unverified. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. CI #1187 fix (2026-12-20): first duplicate fingerprint in a batch wins; SearchSourceCompleted documented.",
+      "observations": "Reviews owner-scoped snapshot, command fence and stale-resume guard, compensating command and lead refresh; transaction lock scaling remains unverified. Batch 16 (2026-12-20): negotiation guidance, incremental per-source search results, pgvector evaluation; 16.04 promoted on CI #1186. CI #1187 fix (2026-12-20): first duplicate fingerprint in a batch wins; SearchSourceCompleted documented. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "Exact bytes refreshed after set-based settlement semantic review and disposable PostgreSQL concurrency, rollback, latest-run, and absent-job tests.",
-      "reviewer": "ChatGPT (independent #87 successor review)",
-      "sha256": "7df42945b593c95d686f3725f93913387917dc43b58e22096c43e30e9ea47995",
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "005f51b9c81039b28483ea8cf870f8f28735cf2933119b1309f8a95e1623d96a",
       "history": [
         {
           "observations": "Read in full (624 lines, in ranges 1 to 135 and 136 to 625). Checked: pool limits and timeouts; error listener; createSearch idempotency with a canonical request hash, a snapshot of profile and latest derived resume, and the command enqueued in the same transaction; cancelSearch fences the execution so a stale worker cannot settle; outbox selection with a two-minute republish rule that excludes finished or leased work; claim takes a lease with fence increment only on an expired lease; renew and release are fence-checked; settle checks fence, lease and the stored command in one transaction, derives run status from outcomes and refuses results for a different source set; job sightings are written with the job. Earlier finding S1-F002 fixed. No further finding.",
@@ -8658,7 +8685,8 @@
           "reviewer": "Dot (CareerScope last-seen review)",
           "sha256": "0f57a68de5fd37b27afc8e41b50c827bc6ebc67138b902f7caba3fe6aa6144dc"
         },
-        "2026-12-20 Batch 16 review refresh"
+        "2026-12-20 Batch 16 review refresh",
+        "2026-12-20 Batch 18 review refresh"
       ]
     },
     {
@@ -8973,10 +9001,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Verifies legacy match normalization, bounded/trimmed/case-unique tags, rejected control characters, and that client updates cannot set owner identity or bypass optimistic revision. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "Read in full. Verifies legacy match normalization, bounded/trimmed/case-unique tags, rejected control characters, and that client updates cannot set owner identity or bypass optimistic revision. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "cd0690a0a0cdae086f7b72c3e2ea24d8f5c88240a5595658af50c44286f959d8"
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "68d796633c71d1f4e208b884e91ee721fd96700bfa9e7cb8f23d78ea92dc2d9a"
     },
     {
       "path": "packages/core/src/leads.ts",
@@ -8985,10 +9013,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Scopes recompute serialization and latest-result selection to the owner; hydrated lead data excludes private input. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "Scopes recompute serialization and latest-result selection to the owner; hydrated lead data excludes private input. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 18 (2026-12-20): employer acknowledgement write path (9.09) + search-history delete/clear (8.05); 11.07/11.08/16.18 promoted on CI #1189. Exact-head CI pending for Batch 18.",
       "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "6fdd90b2b279c146d1604e03eb8fe9ef1c6c4b10bda0ec34441a52687b2515d9"
+      "reviewer": "Muse (Batch 18, CI #1189 audit)",
+      "sha256": "b78caf802ea6559918029dd745c527df5f383dabc7cc586590a7f326570d659f"
     },
     {
       "path": "packages/core/src/legal-acceptance.ts",

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  employerApplicationAcknowledgementSchema,
   findPossibleDuplicateApplications,
   leadTagsSchema,
+  recordEmployerAcknowledgementSchema,
   updateLeadSchema,
   type LeadRecord,
 } from './leads.js';
@@ -75,4 +77,59 @@ test('possible duplicate applications match canonical title/company only (9.12)'
     ['applied'],
   );
   assert.equal(duplicates[0]?.reason, 'same-canonical-title-company');
+});
+
+test('acknowledgement write schema trims source and refuses future receipt (9.09)', () => {
+  const past = new Date(Date.now() - 60_000).toISOString();
+  assert.deepEqual(
+    recordEmployerAcknowledgementSchema.parse({
+      receivedAt: past,
+      source: '  Employer confirmation email  ',
+      reference: null,
+    }),
+    { receivedAt: past, source: 'Employer confirmation email', reference: null },
+  );
+  const future = new Date(Date.now() + 3_600_000).toISOString();
+  assert.equal(
+    recordEmployerAcknowledgementSchema.safeParse({
+      receivedAt: future,
+      source: 'Employer confirmation email',
+      reference: null,
+    }).success,
+    false,
+  );
+  // The read schema stays permissive so a stored row can never make a lead unreadable.
+  assert.equal(
+    employerApplicationAcknowledgementSchema.safeParse({
+      receivedAt: future,
+      source: 'Employer confirmation email',
+      reference: null,
+    }).success,
+    true,
+  );
+  assert.equal(
+    recordEmployerAcknowledgementSchema.safeParse({
+      receivedAt: past,
+      source: '   ',
+      reference: null,
+    }).success,
+    false,
+  );
+  assert.equal(
+    recordEmployerAcknowledgementSchema.safeParse({
+      receivedAt: past,
+      source: 'Email',
+      reference: 'x'.repeat(241),
+    }).success,
+    false,
+  );
+  assert.equal(
+    recordEmployerAcknowledgementSchema.safeParse({
+      receivedAt: past,
+      source: 'Email',
+      reference: null,
+      ownerId: 'not-client-controlled',
+    }).success,
+    false,
+  );
 });

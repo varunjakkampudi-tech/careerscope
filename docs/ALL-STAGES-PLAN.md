@@ -480,3 +480,38 @@ Deployment-readiness estimate **~64% → ~65%** (estimate).
 - Legal placeholders/approval and deployment paused by owner until all
   projects complete; registration stays closed. Exact-head CI for Batch 17
   pending; 11.07/11.08/16.18 not promoted before it is green.
+
+## Batch 17 audit + Batch 18 (2026-12-20, CI #1189 green)
+
+Verified **121/328 (36.9%) → 124/328 (37.8%)**; partial 179 → 176, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~65% → ~66%** (estimate).
+
+- Batch 17 promotion audit on exact-head CI #1189 green (c73c391, Quality
+  1048/1048, Services PASS): promoted **11.07** technical preparation,
+  **11.08** behavioral preparation and **16.18** release status dashboard.
+  Honest limits stand: deterministic rules-based review only, no AI call,
+  score or hiring prediction; release status reports runtime facts with
+  checklist counts unknown-at-runtime and rollback proven-on-host unknown.
+- Batch 18 employer acknowledgements (9.09):
+  `LeadRepository.recordAcknowledgement` + `POST /api/leads/:id/acknowledgement`
+  (rate-limited, OpenAPI + API-SURFACE) and lead-editor display/record form
+  en/te/hi. The candidate records an acknowledgement they received;
+  CareerScope does not ingest employer/ATS acknowledgements or verify the
+  claim. Owner-scoped (foreign 404), application statuses only
+  (saved/archived 409 `ACKNOWLEDGEMENT_REQUIRES_APPLICATION`), future
+  `receivedAt` refused on write, append-only with newest exposed, status/
+  revision/application evidence untouched.
+- Batch 18 search-history delete/clear (8.05): `DELETE /api/searches/:id`
+  and `DELETE /api/searches` (rate-limited, OpenAPI + API-SURFACE) with
+  history UI delete/clear + confirm en/te/hi. Queued/running runs and runs
+  with an unpublished/running outbox command are refused 409
+  `SEARCH_STILL_ACTIVE`; clear removes only settled
+  (completed/partial/failed/cancelled) runs and returns the deleted count.
+  Deletion is child-first in one transaction (`search_jobs`/`run_events`
+  hold `ON DELETE no action` FKs; job feedback cascades); saved leads keep
+  their own snapshot. History search/filter and retention-policy evidence
+  remain open, so 8.05 stays partial beyond this batch's CI.
+- Legal placeholders/approval and deployment paused by owner until all
+  projects complete; registration stays closed. Exact-head CI for Batch 18
+  pending; 9.09/8.05 not promoted before it is green.
