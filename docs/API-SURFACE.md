@@ -441,7 +441,7 @@ included in the DSAR privacy export, and is erased with the round.
 | PUT | `/api/notifications/:id/read` | yes | yes | `204`; `404` for an unknown or foreign id |
 | PUT | `/api/search-jobs/:id/feedback` | yes | yes | `200 { reason }` |
 | GET | `/api/job-sources` | yes | no | `200 { items: [{ id, label, available, unavailableReason }] }` |
-| GET | `/api/applications/export` | yes | no | `200 text/csv`, privacy-scoped application records |
+| GET | `/api/applications/export` | yes | no | `200 text/csv`, privacy-scoped application records; `?scope=all` includes saved/archived owner leads (9.08) |
 
 The full field list of every body is in the OpenAPI document (`/api/docs/json`, built from
 `apps/api/src/openapi.ts`). `apps/api/src/error-handler.test.ts` fails when a registered route is

@@ -2652,10 +2652,21 @@ export async function createApp(
   app.get('/api/applications/export', async (request, reply) => {
     if (!(await consumeRateLimit(request, `applications-export:${request.ownerId!}`, 5, 60)))
       throw new HttpError(429, 'Too many exports');
-    const applications = await leads.listApplicationsForExport(request.ownerId!);
+    // 9.08: default scope is application statuses (unchanged); scope=all
+    // exports the whole owner pipeline including saved/archived leads.
+    const scope = (request.query as Record<string, unknown>).scope;
+    if (scope !== undefined && scope !== 'applications' && scope !== 'all')
+      throw new HttpError(400, 'Export scope must be applications or all');
+    const applications = await leads.listLeadsForExport(
+      request.ownerId!,
+      scope === 'all' ? 'all' : 'applications',
+    );
     return reply
       .header('Cache-Control', 'private, no-store')
-      .header('Content-Disposition', 'attachment; filename="careerscope-applications.csv"')
+      .header(
+        'Content-Disposition',
+        `attachment; filename="careerscope-${scope === 'all' ? 'leads' : 'applications'}.csv"`,
+      )
       .type('text/csv; charset=utf-8')
       .send(applicationsCsv(applications));
   });

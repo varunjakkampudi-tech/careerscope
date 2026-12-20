@@ -1047,3 +1047,26 @@ this plan.
   always excluded, fail-closed; not yet a hosted upload-artifact step).
   Both stay partial pending exact-head CI; legal/deployment paused by
   owner, registration closed.
+
+## Batch 32 promotion + Batch 33 (2026-12-21, CI #1216 green)
+
+Verified **152/328 (46.3%) → 154/328 (47.0%)**; partial 148 → 146, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~80% → ~81%** (estimate). Full detail in
+this plan.
+
+- Promoted on exact-head CI #1216 green (50ef818, Batch 32 tree, Quality +
+  Services): **18.05** structured contact/feedback composer (visitor's own
+  mail client, nothing collected/stored, no ticketing) and **19.19** test
+  artifact/report collection (SHA-256 manifest, privacy-gated screenshots,
+  secrets excluded; hosted upload step not yet wired). Owner acceptance
+  outstanding.
+- Batch 33: full-pipeline CSV export (9.08 — `scope=all` includes saved and
+  archived owner leads, default applications scope unchanged, Tags column,
+  localized en/te/hi links) and required/preferred extraction evaluation
+  (7.08 — 20-posting hand-labelled synthetic corpus with precision/recall
+  floors; About/Benefits mentions are no longer demands and an inline
+  softener demotes only its own sentence). Cross-project check: canonical
+  metadata present on every public page, neutral brand image filenames, no
+  demo/AI-disclosure production wording found. Both stay partial pending
+  exact-head CI; legal/deployment paused by owner, registration closed.

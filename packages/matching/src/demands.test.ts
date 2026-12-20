@@ -67,9 +67,9 @@ describe('extractDemandedSkills', () => {
     ].join('\n');
     const demands = extractDemandedSkills(jd, 'Data Engineer');
     expect(weightOf(demands, 'Python')).toBe(1);
-    // Mentioned under a neutral heading, so it still counts — but the point is
-    // that the "Requirements" block was closed rather than running to the end.
-    expect(weightOf(demands, 'Kubernetes')).toBe(1);
+    // 7.08: a skill named only under What we offer describes the employer,
+    // not a demand on the candidate, so it is not extracted at all.
+    expect(weightOf(demands, 'Kubernetes')).toBeUndefined();
   });
 });
 

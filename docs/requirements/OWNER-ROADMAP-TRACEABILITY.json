@@ -1974,10 +1974,11 @@
       ],
       "tests": [
         "packages/matching/src/demands.test.ts",
-        "packages/matching/src/dimensions.test.ts"
+        "packages/matching/src/dimensions.test.ts",
+        "packages/matching/src/demands-evaluation.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Required asks weigh 1 and preferred/nice-to-have asks 0.5, including inline softeners and title asks. Batch 19: breakdown carries matchedRequired/matchedPreferred/missingRequired/missingPreferred splits (schema defaults [] for older stored breakdowns) and match evidence labels Required vs Preferred. Missing: exact-head CI for Batch 19 and extraction quality on representative postings (unmeasured, not claimed).",
+      "gap": "Required asks weigh 1 and preferred/nice-to-have asks 0.5, including inline softeners and title asks; breakdown splits matched/missing required vs preferred. Batch 33: hand-labelled synthetic corpus (20 postings, no provider data) measures required/preferred precision and recall with regression floors; fixes found by it: skills named only under About/Benefits/What-we-offer headings are not demands, and an inline softener demotes only its own sentence. Stays partial pending exact-head CI; live representative-posting quality remains unmeasured while providers are gated (B-06).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2521,7 +2522,7 @@
         "scripts/tests/check-ui.ts"
       ],
       "externalEvidence": [],
-      "gap": "CSV export of application-status leads exists with candidate-reported fields labelled as such and an Export applications CSV UI link; application-export unit tests reran locally on 2026-12-17 (all passing). Missing: integration/browser export suites were not rerun in this bundle, saved/archived leads are excluded by design, and owner acceptance is open.",
+      "gap": "Batch 33: CSV export scope=all additionally includes saved and archived owner leads (default applications scope unchanged, invalid scope refused 400), Tags column added, localized Export applications/all leads CSV links en/te/hi, OpenAPI/API-SURFACE updated; candidate-reported fields stay labelled, formula-safe quoting unchanged. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4985,7 +4986,7 @@
       "stageTitle": "Public website, SEO, legal and trust",
       "title": "Contact/feedback",
       "sourceStatus": "Design available",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/app/contact/page.tsx",
         "apps/web/src/components/contact-feedback-form.tsx",
@@ -4998,7 +4999,7 @@
         "packages/core/src/support-cases.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Batch 32: public /contact structured feedback composer (question/feedback/problem/accessibility, en/te/hi) opens the visitor own mail client with a reviewable draft to admin@careerscope.tech; CareerScope collects/stores nothing, no account/ticketing/server form, passwords/codes warning in UI and draft. Stays partial pending exact-head CI and owner acceptance; formal grievance process remains 18.14/legal-gated.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5488,7 +5489,7 @@
       "stageTitle": "Complete engineering, testing and automation",
       "title": "Test artifact/report collection",
       "sourceStatus": "Automated",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         ".github/workflows/ci.yml",
         "docs/TESTING.md",
@@ -5496,7 +5497,7 @@
       ],
       "tests": ["scripts/ci/collect-test-artifacts.test.mjs"],
       "externalEvidence": [],
-      "gap": "Batch 32: npm run test:artifacts collects test reports/logs from explicitly named directories into a deterministic SHA-256 manifest; screenshots excluded unless --include-screenshots with --privacy-reviewed; secret-looking files always excluded; fail-closed on missing/empty. Honest limit: not yet wired as a CI upload-artifact step (workflow files need owner/browser route), so hosted retention is not proven. Stays partial pending exact-head CI.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {

@@ -28,15 +28,22 @@ const PREFERRED_HEADING =
   /^\s*(?:nice[- ]to[- ]haves?|preferred\s+(?:skills?|qualifications?|experience)?|bonus(?:\s+points?)?|good\s+to\s+have|desirable|plus(?:es)?|would\s+be\s+a\s+plus|additionally)\b/i;
 
 /** Headings that end a requirements block without starting a new one. */
-const NEUTRAL_HEADING =
-  /^\s*(?:about\s+(?:us|the\s+(?:company|team|role))|benefits?|perks?|what\s+we\s+offer|compensation|equal\s+opportunity|our\s+(?:mission|values)|why\s+join|how\s+to\s+apply|responsibilities|what\s+you'?ll\s+do|the\s+role|day\s+to\s+day)\b/i;
+const NEUTRAL_HEADING = /^\s*(?:responsibilities|what\s+you'?ll\s+do|the\s+role|day\s+to\s+day)\b/i;
+
+/**
+ * Headings whose block describes the employer, not the candidate: a skill
+ * named only under About/Benefits (training budgets, the existing stack)
+ * is not a demand on the applicant and must not be scored as one (7.08).
+ */
+const IGNORED_HEADING =
+  /^\s*(?:about\s+(?:us|the\s+(?:company|team|role))|benefits?|perks?|what\s+we\s+offer|compensation|equal\s+opportunity|our\s+(?:mission|values)|why\s+join|how\s+to\s+apply)\b/i;
 
 /** Weights stored on each demanded skill; preferred asks count half as much. */
 const REQUIRED_WEIGHT = 1;
 const PREFERRED_WEIGHT = 0.5;
 
 /** How firmly the surrounding section heading asks for the skills beneath it. */
-type Emphasis = 'required' | 'preferred' | 'neutral';
+type Emphasis = 'required' | 'preferred' | 'neutral' | 'ignored';
 
 /**
  * Split a description into blocks by their heading emphasis. Everything before
@@ -59,6 +66,10 @@ function blocksByEmphasis(text: string): { emphasis: Emphasis; body: string }[] 
       }
       if (REQUIRED_HEADING.test(line)) {
         blocks.push({ emphasis: 'required', body: [] });
+        continue;
+      }
+      if (IGNORED_HEADING.test(line)) {
+        blocks.push({ emphasis: 'ignored', body: [] });
         continue;
       }
       if (NEUTRAL_HEADING.test(line)) {
@@ -94,11 +105,16 @@ export function extractDemandedSkills(descriptionText: string, title: string): D
   for (const skill of extractSkills(title)) add(skill, REQUIRED_WEIGHT);
 
   for (const { emphasis, body } of blocksByEmphasis(descriptionText)) {
+    if (emphasis === 'ignored') continue;
     for (const line of body.split('\n')) {
       if (!line.trim()) continue;
-      const softened = INLINE_PREFERRED.test(line);
-      const weight = emphasis === 'preferred' || softened ? PREFERRED_WEIGHT : REQUIRED_WEIGHT;
-      for (const skill of extractSkills(line)) add(skill, weight);
+      // A softener demotes only its own sentence/clause: "Strong React.
+      // GraphQL is a plus." must not demote React with GraphQL (7.08).
+      for (const segment of line.split(/(?<=[.;])\s+/)) {
+        const softened = INLINE_PREFERRED.test(segment);
+        const weight = emphasis === 'preferred' || softened ? PREFERRED_WEIGHT : REQUIRED_WEIGHT;
+        for (const skill of extractSkills(segment)) add(skill, weight);
+      }
     }
   }
 

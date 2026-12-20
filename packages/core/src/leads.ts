@@ -292,13 +292,22 @@ export class LeadRepository {
     return { items, nextCursor: result.rows.length > limit ? items.at(-1)!.id : null };
   }
 
-  /** Every lead whose status is an application status, most recently updated first. */
-  async listApplicationsForExport(ownerId: string): Promise<LeadRecord[]> {
+  /**
+   * Owner leads for CSV export (9.08), most recently updated first.
+   * `applications` keeps the original application-status scope; `all`
+   * additionally includes saved and archived leads so the candidate can
+   * take their whole pipeline with them. Owner scope never changes.
+   */
+  async listLeadsForExport(
+    ownerId: string,
+    scope: 'applications' | 'all' = 'applications',
+  ): Promise<LeadRecord[]> {
+    const statuses = scope === 'all' ? [...leadStatusSchema.options] : applicationExportStatuses;
     const result = await this.database.pool.query<LeadRecord>(
       `SELECT ${columns} FROM saved_leads
        WHERE owner_id = $1 AND status = ANY($2::text[])
        ORDER BY updated_at DESC, id DESC`,
-      [ownerId, applicationExportStatuses],
+      [ownerId, statuses],
     );
     return result.rows.map(hydrate);
   }

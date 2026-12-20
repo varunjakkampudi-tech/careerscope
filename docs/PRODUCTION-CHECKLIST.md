@@ -11,19 +11,19 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-20 (develop, Batch 32 contact composer + test artifacts; 7.11/18.15 promoted on CI #1215)
+## Status at 2026-12-21 (develop, Batch 33 full-pipeline CSV + extraction evaluation; 18.05/19.19 promoted on CI #1216)
 
-- Verified: **152/328 (46.3%)** · Partial: 148 · Gated: 12 · Not started: 16
-- Batch 32: structured public contact/feedback composer (18.05 — en/te/hi
-  topic + message opens visitor's own mail client, nothing collected/stored,
-  no ticketing) and test artifact/report collection (19.19 —
-  `npm run test:artifacts` SHA-256 manifest, screenshots only after privacy
-  review, secrets always excluded; hosted upload step not yet wired).
-  Promoted on exact-head CI #1215 green (d293659, Batch 31 tree, Quality +
-  Services): **7.11** versioned matching weights and **18.15** instant
-  self-service data export. Legal/deployment paused by owner; registration
-  closed. Deployment-readiness estimate ~79% → ~80% (estimate). Batch 32
-  items stay partial pending exact-head CI.
+- Verified: **154/328 (47.0%)** · Partial: 146 · Gated: 12 · Not started: 16
+- Batch 33: full-pipeline CSV export (9.08 — `scope=all` includes saved and
+  archived owner leads, default unchanged, Tags column, en/te/hi links) and
+  required/preferred extraction evaluation (7.08 — labelled synthetic corpus
+  precision/recall floors; About/Benefits mentions not demands, softener
+  demotes only its sentence). Promoted on exact-head CI #1216 green
+  (50ef818, Batch 32 tree, Quality + Services): **18.05** contact/feedback
+  composer and **19.19** test artifact collection. Legal/deployment paused
+  by owner; registration closed. Deployment-readiness estimate ~80% → ~81%
+  (estimate). Batch 33 items stay partial pending exact-head CI.
+- Previous (Batch 32): verified 152/328 (46.3%) · Partial: 148
 - Previous (Batch 31): verified 150/328 (45.7%) · Partial: 150
 - Previous (Batch 30): verified 148/328 (45.1%) · Partial: 152
 - Batch 30: Unicode PDF export (10.11 — embedded subset Noto

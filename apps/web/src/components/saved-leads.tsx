@@ -1304,9 +1304,17 @@ export default function SavedLeads({
           <ArrowLeft size={18} />
         </button>
         <h1>{scope === 'applications' ? 'Applications' : 'Saved Leads'}</h1>
-        {scope === 'applications' && (
-          <a className={styles.btnSecondary} href="/api/applications/export">
-            Export applications CSV
+        {scope === 'applications' ? (
+          <a className={styles.btnSecondary} href="/api/applications/export" lang={locale}>
+            {localizedText(locale, 'exportApplicationsCsv')}
+          </a>
+        ) : (
+          <a
+            className={styles.btnSecondary}
+            href="/api/applications/export?scope=all"
+            lang={locale}
+          >
+            {localizedText(locale, 'exportAllLeadsCsv')}
           </a>
         )}
       </div>

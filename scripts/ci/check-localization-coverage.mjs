@@ -43,7 +43,7 @@ const baseline = {
   'apps/web/src/components/resume-field-corrections.tsx': 6,
   'apps/web/src/components/resume-panel.tsx': 27,
   'apps/web/src/components/resume-pdf-preview.tsx': 3,
-  'apps/web/src/components/saved-leads.tsx': 82,
+  'apps/web/src/components/saved-leads.tsx': 81,
 };
 
 /** User-facing string literals that bypass the catalogue in one source file. */

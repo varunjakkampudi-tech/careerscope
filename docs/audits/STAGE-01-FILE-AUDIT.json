@@ -495,10 +495,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 29 change reviewed 2026-12-20: apps/api/src/app.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "Batch 29 change reviewed 2026-12-20: apps/api/src/app.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
       "reviewer": "Muse (Batch 31)",
-      "sha256": "32d3b72eccf5fb818f3fb36e589fbe28eb3423dc4c9901c361bdd6a77cbbcd10",
+      "sha256": "9aff5e499562d5828e6ae1bdce1888642e09d9e9c980e4f01b191dac42930097",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -578,10 +578,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed complete unit tests. Covers formula injection escaping, CSV quoting/newlines, candidate-reported evidence labels, omission of private/internal fields, stable header, and CRLF termination. No source finding identified. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "Reviewed complete unit tests. Covers formula injection escaping, CSV quoting/newlines, candidate-reported evidence labels, omission of private/internal fields, stable header, and CRLF termination. No source finding identified. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "docs/ALL-STAGES-PLAN.md",
       "reviewer": "Muse (Batch 4)",
-      "sha256": "d91a9b24e97cc95a703baab4dad91c272938f14a709d3296bf4f4b35aff85741"
+      "sha256": "b08c8cce518ec985edec0a103fd7e97ca3e76206175c007f42b02c8222ab26b3"
     },
     {
       "path": "apps/api/src/application-export.ts",
@@ -590,10 +590,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (64 lines). Every cell is quoted and formula-safe: a leading =, +, - or @ after any whitespace or control characters receives an apostrophe prefix, and embedded quotes are doubled. The export takes only the signed-in user's records. No finding. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "Read in full (64 lines). Every cell is quoted and formula-safe: a leading =, +, - or @ after any whitespace or control characters receives an apostrophe prefix, and embedded quotes are doubled. The export takes only the signed-in user's records. No finding. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "docs/ALL-STAGES-PLAN.md",
       "reviewer": "Muse (Batch 4)",
-      "sha256": "e8424cc7768d954bcf0c81639c01c27df158a9e0f9e9f29d0b20f7e6619650b5"
+      "sha256": "5e6e3e4ee765134cab3521fa395c2ba91245b8a0c6379ee7745a20daa31357cf"
     },
     {
       "path": "apps/api/src/applications-export.integration.test.ts",
@@ -602,10 +602,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the complete application-export integration test. Requires a loopback PostgreSQL target, creates a fresh synthetic database from template0, migrates it, seeds two owners and synthetic applications, verifies auth/tenant scoping, CSV privacy and formula-safe behavior via unit coverage, headers/cache policy and API docs, then drops the isolated database in finally cleanup. No production export data is used.",
+      "observations": "Reviewed the complete application-export integration test. Requires a loopback PostgreSQL target, creates a fresh synthetic database from template0, migrates it, seeds two owners and synthetic applications, verifies auth/tenant scoping, CSV privacy and formula-safe behavior via unit coverage, headers/cache policy and API docs, then drops the isolated database in finally cleanup. No production export data is used. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "Complete tracked file read on codex/stage01-item-101-audit; SHA-256 records reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "932098e3115acdb1a639f1b51704ae268d5b39e590fee51f5400258129edb347"
+      "sha256": "b3e6c96a4b4a16c85bc336178d6388c822713200b2290b2f5f7c5e4e4fa20b5a"
     },
     {
       "path": "apps/api/src/email-otp.integration.test.ts",
@@ -799,10 +799,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. apps/api/src/openapi.ts. Batch 29 change reviewed 2026-12-20: apps/api/src/openapi.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. apps/api/src/openapi.ts. Batch 29 change reviewed 2026-12-20: apps/api/src/openapi.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "Current source content inspected for Batch 30; SHA-256 records the reviewed bytes.",
       "reviewer": "Muse (Batch 31)",
-      "sha256": "889646ad9b110b8360f49671e96efafd57ff9f430ded29f32184816c9e75be2f",
+      "sha256": "a44836a72e4015092a2797be34199366b330668e7448b937ba8d19486e3c9727",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -3169,10 +3169,10 @@
           "remediation": "Expose the Applied transition from saved leads and permit tags when the record is saved or archived before the transition; retain the restriction on tag edits after entering application statuses."
         }
       ],
-      "observations": "Batch 25 change reviewed 2026-12-20: apps/web/src/components/saved-leads.tsx (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+      "observations": "Batch 25 change reviewed 2026-12-20: apps/web/src/components/saved-leads.tsx (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
       "reviewer": "Muse (Batch 25, CI #1205 audit)",
-      "sha256": "08202c4d7f4ab1338e890c5987343fc9680c2416e26711db485f40f848148d17",
+      "sha256": "435fcf341c2f9d39e990f719801838bc94d7baade69f1e11e5da4cb58c28a9ce",
       "history": [
         {
           "observations": "Saved lead details present historical application-link evidence from the existing owner record only, keeping the original posting URL and pipeline status independent.",
@@ -3594,10 +3594,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. apps/web/src/lib/locale.ts. Batch 29 change reviewed 2026-12-20: apps/web/src/lib/locale.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 32 change reviewed (7.11/18.15 promoted on CI #1215; structured contact/feedback composer 18.05; test artifact collection 19.19); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. apps/web/src/lib/locale.ts. Batch 29 change reviewed 2026-12-20: apps/web/src/lib/locale.ts (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 32 change reviewed (7.11/18.15 promoted on CI #1215; structured contact/feedback composer 18.05; test artifact collection 19.19); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "Current source content inspected for Batch 30; SHA-256 records the reviewed bytes.",
       "reviewer": "Muse (Batch 32)",
-      "sha256": "dca2c048b2ecc65ebdcc192f3fd348a4d5add2caa8c1a5a5e50c4a787d95014d",
+      "sha256": "5e72a744bfaeff41bfbc78c60f482a2d6c61931236f1654d3e3cced81e121926",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4488,10 +4488,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. docs/ALL-STAGES-PLAN.md. Batch 29 change reviewed 2026-12-20: docs/ALL-STAGES-PLAN.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 32 change reviewed (7.11/18.15 promoted on CI #1215; structured contact/feedback composer 18.05; test artifact collection 19.19); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. docs/ALL-STAGES-PLAN.md. Batch 29 change reviewed 2026-12-20: docs/ALL-STAGES-PLAN.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 32 change reviewed (7.11/18.15 promoted on CI #1215; structured contact/feedback composer 18.05; test artifact collection 19.19); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "Current source content inspected for Batch 30; SHA-256 records the reviewed bytes.",
       "reviewer": "Muse (Batch 32)",
-      "sha256": "017a47e03341661c86afd3bdd08f9b05a6b1c16228b8bda71e802db603db1451",
+      "sha256": "9450e8057e021df422585408daa5bebeb34c1897f631a5cf5fdb7a1450764e19",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -4537,10 +4537,10 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Batch 29 change reviewed 2026-12-20: docs/API-SURFACE.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "Batch 29 change reviewed 2026-12-20: docs/API-SURFACE.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "Focused tests pass (13: core offers, API offers, event-streams), full unit suite 652/652 (umask 022), build incl. web, typecheck incl. test types (134 files), lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 29.",
       "reviewer": "Muse (Batch 31)",
-      "sha256": "c24dc3b09ba88d4edb13989e12e26a997bd5684fdace52fc44205c055af205a0",
+      "sha256": "540fe8093a26d0162e1a78e2e3117f44949d182eb335ed86db59e48b81c7cf15",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -5155,10 +5155,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. docs/PRODUCTION-CHECKLIST.md. Batch 29 change reviewed 2026-12-20: docs/PRODUCTION-CHECKLIST.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 32 change reviewed (7.11/18.15 promoted on CI #1215; structured contact/feedback composer 18.05; test artifact collection 19.19); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. docs/PRODUCTION-CHECKLIST.md. Batch 29 change reviewed 2026-12-20: docs/PRODUCTION-CHECKLIST.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 32 change reviewed (7.11/18.15 promoted on CI #1215; structured contact/feedback composer 18.05; test artifact collection 19.19); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "Current source content inspected for Batch 30; SHA-256 records the reviewed bytes.",
       "reviewer": "Muse (Batch 32)",
-      "sha256": "caae9b4fe57a4cfe36978cecd734db574560d090b271ddd73da0ea81b8b0a6ce",
+      "sha256": "e5555201ab17ab65fef3c77f565c14e1e072b47b942ec82c4b0169a6aa44a62a",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run.",
@@ -5210,10 +5210,10 @@
           "remediation": "Replaced the changing count with a link to the JSON record, the source of current coverage counts."
         }
       ],
-      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. docs/PROGRESS.md. Batch 29 change reviewed 2026-12-20: docs/PROGRESS.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 32 change reviewed (7.11/18.15 promoted on CI #1215; structured contact/feedback composer 18.05; test artifact collection 19.19); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. docs/PROGRESS.md. Batch 29 change reviewed 2026-12-20: docs/PROGRESS.md (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 32 change reviewed (7.11/18.15 promoted on CI #1215; structured contact/feedback composer 18.05; test artifact collection 19.19); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "Current source content inspected for Batch 30; SHA-256 records the reviewed bytes.",
       "reviewer": "Muse (Batch 32)",
-      "sha256": "2c16e56beb6f290df30411205da1c184a79fe2624dbdb730ea298b65a30d28b2",
+      "sha256": "435a6ef932362272006393d619d8b3fdcd910edd15dc873c1a91187662a11258",
       "history": [
         {
           "observations": "The separate operational-readiness checkpoint records exact isolated performance, soak and recovery outcomes without a production assertion.",
@@ -6708,10 +6708,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. docs/requirements/OWNER-ROADMAP-TRACEABILITY.json. Batch 29 change reviewed 2026-12-20: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. CI #1210 fix 2026-12-20: migration 0019 tag renamed hyphens to underscores (0019_offer_decision_tracking) to match journal tag pattern; SQL content and 0019_snapshot.json unchanged. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 32 change reviewed (7.11/18.15 promoted on CI #1215; structured contact/feedback composer 18.05; test artifact collection 19.19); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. docs/requirements/OWNER-ROADMAP-TRACEABILITY.json. Batch 29 change reviewed 2026-12-20: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. CI #1210 fix 2026-12-20: migration 0019 tag renamed hyphens to underscores (0019_offer_decision_tracking) to match journal tag pattern; SQL content and 0019_snapshot.json unchanged. Batch 31 change reviewed (10.11/5.15 promoted on CI #1214; versioned matching weights 7.11; instant self-service export 18.15); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 32 change reviewed (7.11/18.15 promoted on CI #1215; structured contact/feedback composer 18.05; test artifact collection 19.19); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "Current source content inspected for Batch 30; SHA-256 records the reviewed bytes.",
       "reviewer": "Muse (Batch 32)",
-      "sha256": "30ed0c3862b76a1cd45984310f1cb00d04e4eaf7ed62ec47e4109c4b074b61d7",
+      "sha256": "bc5a61558b2140a44cde5635e73cd010f638a96a726ff46fc9a0387c88679000",
       "history": [
         {
           "observations": "Batch 11: false-positive monitoring (6.12), audit registry (16.16), Batch 10 promotions on CI #1177; content read and tests run. Prettier formatting only (CI #1178 format gate), no content change.",
@@ -8612,10 +8612,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. package.json. Batch 29 change reviewed 2026-12-20: package.json (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 32 change reviewed (7.11/18.15 promoted on CI #1215; structured contact/feedback composer 18.05; test artifact collection 19.19); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+      "observations": "Batch 30 (Unicode PDF embedded fonts 10.11 + source health monitoring 5.15; 9.11/19.11 promoted on CI #1212) change reviewed 2026-12-20. package.json. Batch 29 change reviewed 2026-12-20: package.json (18.06 promoted on CI #1209; 10.11 held partial - non-Latin PDF corruption; 9.11 offer decision tracking; 19.11 SSE/concurrency suite); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 29. Batch 32 change reviewed (7.11/18.15 promoted on CI #1215; structured contact/feedback composer 18.05; test artifact collection 19.19); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "Current source content inspected for Batch 30; SHA-256 records the reviewed bytes.",
       "reviewer": "Muse (Batch 32)",
-      "sha256": "57e0a3144fec4f507019d7733d729b42c5b68d559e393f8c38ad5623051d0ae0",
+      "sha256": "830e9463f51562e3c5cd67253a88fe70b105ed652c2e26f8d3e5538b8616601e",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. package.json.",
@@ -9381,10 +9381,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 24 change reviewed 2026-12-20: packages/core/src/leads.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24.",
+      "observations": "Batch 24 change reviewed 2026-12-20: packages/core/src/leads.ts (15.13/6.05 promoted on CI #1204; 7.12 profile-change recompute; 9.02 notes search + bulk archive); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 24. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "Focused profile/leads/commands/dispatch/recompute/locale/api tests (80 pass), full unit suite 606 (3 local-umask failures pass under umask 022), build:core, typecheck, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks; exact-head CI pending for Batch 24.",
       "reviewer": "Muse (Batch 24, CI #1204 audit)",
-      "sha256": "6c16f4073b1efdb1b54e609484a42272abd5280c81f20c13ecf8754b355d5ad1"
+      "sha256": "66b4b1a2439f12c0a57536a8764547d1ad060c3736d2033282b2bea04bd46537"
     },
     {
       "path": "packages/core/src/legal-acceptance.ts",
@@ -10445,16 +10445,28 @@
       ]
     },
     {
+      "path": "packages/matching/src/demands-evaluation.test.ts",
+      "category": "shared-domain-package",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 33: hand-labelled synthetic corpus measuring required/preferred extraction precision/recall with regression floors; no provider data. No finding.",
+      "evidence": "",
+      "reviewer": "Muse (Batch 33)",
+      "sha256": "f47b8e4d1df679b3118611d326f71430d9d64fc243f8a67b3364ee63199c5380"
+    },
+    {
       "path": "packages/matching/src/demands.test.ts",
       "category": "shared-domain-package",
       "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Covers required/preferred skill weighting, years parsing/context and bounds, remote false positives and precedence, employment type including smart-contract disambiguation, and integrated demand extraction. No finding.",
+      "observations": "Read in full. Covers required/preferred skill weighting, years parsing/context and bounds, remote false positives and precedence, employment type including smart-contract disambiguation, and integrated demand extraction. No finding. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "",
       "reviewer": "Codex (Stage 01 implementation audit)",
-      "sha256": "97215fe4a0c00acafb69e787a3c69a0a058f01618f3777c9078972b4be7ce399"
+      "sha256": "a7f5cd83bb35efb0895d91305b0baea5dbb202706483e32461d785706db121e5"
     },
     {
       "path": "packages/matching/src/demands.ts",
@@ -10463,10 +10475,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (264 lines). Required, preferred and neutral headings weight skills; a skill named both ways keeps the higher weight; years patterns require nearby experience wording and are bounded to 0..40; remote wording needs an explicit phrase unless it is in the title or location; employment type is read in priority order. The regular expressions are anchored and linear in practice. No finding.",
+      "observations": "Read in full (264 lines). Required, preferred and neutral headings weight skills; a skill named both ways keeps the higher weight; years patterns require nearby experience wording and are bounded to 0..40; remote wording needs an explicit phrase unless it is in the title or location; employment type is read in priority order. The regular expressions are anchored and linear in practice. No finding. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "e335c92e2cd083124a6ba8c2903627aee91abc135fc140804c4d87201b238f12"
+      "sha256": "004ff6160a23b22f86df0df4d6db0e073dd37564735630d5fb6fd3b216c95a57"
     },
     {
       "path": "packages/matching/src/dimensions.test.ts",
@@ -12459,7 +12471,7 @@
       "findings": [],
       "observations": "Batch 2 addition reviewed by coordinator: notification spine / AI gateway / cross-check coverage; gates run before push.",
       "reviewer": "Muse (coordinator)",
-      "sha256": "ce5a5283167cd0e9a3ebb82d6373ddfe864b9c7398af9901dba3828d00e5ae72"
+      "sha256": "46749f421d2b6be6627a23190f04c775ee239fe606ddbd72ab14425282f0fb38"
     },
     {
       "path": "scripts/ci/check-localization-coverage.test.mjs",

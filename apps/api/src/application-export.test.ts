@@ -30,7 +30,7 @@ test('application CSV exports candidate claims and escapes spreadsheet formulas'
     livenessStatus: 'unknown',
     livenessCheckedAt: null,
     employerAcknowledgement: null,
-    tags: [],
+    tags: ['remote', 'priority'],
     revision: 2,
     createdAt: new Date('2026-10-19T00:00:00.000Z'),
     updatedAt: new Date('2026-10-20T12:30:00.000Z'),
@@ -44,6 +44,8 @@ test('application CSV exports candidate claims and escapes spreadsheet formulas'
   assert.match(csv, /"Bengaluru\nIndia"/);
   assert.match(csv, /"' \+SUM\(1,1\)\r\nCandidate note"/);
   assert.match(csv, /"Candidate-reported confirmation"/);
+  assert.match(csv, /"Tags","Notes"/);
+  assert.match(csv, /"remote; priority"/);
   assert.match(csv, /"unknown","medium","Candidate entry"/);
   assert.doesNotMatch(csv, /Private source description|application-id|job-fingerprint/);
   assert.equal(csv.endsWith('\r\n'), true);

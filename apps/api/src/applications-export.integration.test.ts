@@ -167,6 +167,25 @@ test(
         /Foreign-owner secret|Foreign Secret Role|Saved Only Role|Must never appear|applicationId|ownerId/,
       );
 
+      // 9.08 scope=all includes saved/archived owner leads, still owner-scoped.
+      const exportedAll = await app.inject({
+        url: '/api/applications/export?scope=all',
+        headers: { cookie },
+      });
+      assert.equal(exportedAll.statusCode, 200, exportedAll.body);
+      assert.match(
+        exportedAll.headers['content-disposition'] ?? '',
+        /^attachment; filename="careerscope-leads\.csv"$/,
+      );
+      assert.match(exportedAll.body, /"Saved Only Role"/);
+      assert.match(exportedAll.body, /"Candidate Role"/);
+      assert.doesNotMatch(exportedAll.body, /Foreign-owner secret|Foreign Secret Role/);
+      const badScope = await app.inject({
+        url: '/api/applications/export?scope=everything',
+        headers: { cookie },
+      });
+      assert.equal(badScope.statusCode, 400, badScope.body);
+
       const docs = await app.inject({ url: '/api/docs/json', headers: { cookie } });
       assert.equal(docs.statusCode, 200);
       assert.deepEqual(
