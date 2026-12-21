@@ -3603,7 +3603,7 @@ test('employer audit history is admin-only, employer-scoped and identifier-free 
     assert.deepEqual(writes, []);
     const auditQuery = queries.find((item) => item.sql.includes('FROM audit_logs'));
     assert.ok(auditQuery, 'audit query issued');
-    assert.deepEqual(auditQuery.params, [employerId, null]);
+    assert.deepEqual(auditQuery.params, [employerId, null, 101]);
     const paged = await app.inject({
       method: 'GET',
       url: `/api/recruiter/employers/${employerId}/audit?before=42`,
@@ -3611,7 +3611,7 @@ test('employer audit history is admin-only, employer-scoped and identifier-free 
     });
     assert.equal(paged.statusCode, 200);
     const pagedQuery = queries.filter((item) => item.sql.includes('FROM audit_logs')).at(-1);
-    assert.deepEqual(pagedQuery?.params, [employerId, '42']);
+    assert.deepEqual(pagedQuery?.params, [employerId, '42', 101]);
     assert.match(pagedQuery?.sql ?? '', /sequence < \$2::bigint/);
     const badCursor = await app.inject({
       method: 'GET',
@@ -3621,8 +3621,27 @@ test('employer audit history is admin-only, employer-scoped and identifier-free 
     assert.equal(badCursor.statusCode, 400);
     assert.match(auditQuery.sql, /metadata->>'employerId' = \$1/);
     assert.match(auditQuery.sql, /action <> 'recruiter\.consent\.update'/);
-    assert.match(auditQuery.sql, /ORDER BY sequence DESC LIMIT 101/);
+    assert.match(auditQuery.sql, /ORDER BY sequence DESC LIMIT \$3/);
     assert.doesNotMatch(auditQuery.sql, /actor_id|request_id/);
+    // CSV export carries the same allowlisted rows and no identifiers.
+    const exported = await app.inject({
+      method: 'GET',
+      url: `/api/recruiter/employers/${employerId}/audit/export`,
+      headers,
+    });
+    assert.equal(exported.statusCode, 200);
+    assert.match(exported.headers['content-type'] as string, /text\/csv/);
+    assert.match(
+      exported.headers['content-disposition'] as string,
+      /careerscope-employer-audit\.csv/,
+    );
+    assert.match(exported.body, /created_at,actor_role,action,target_type,target_id,state/);
+    assert.match(exported.body, /recruiter\.invitation\.pipeline/);
+    assert.match(exported.body, /fromStage: screening; toStage: interview/);
+    assert.equal(exported.body.includes(otherId), false);
+    assert.equal(exported.body.includes(thirdId), false);
+    const exportQuery = queries.filter((item) => item.sql.includes('FROM audit_logs')).at(-1);
+    assert.deepEqual(exportQuery?.params, [employerId, null, 1000]);
   } finally {
     await app.close();
   }
@@ -3646,6 +3665,12 @@ test('employer audit history is admin-only, employer-scoped and identifier-free 
         headers: refused.headers,
       });
       assert.equal(response.statusCode, 403);
+      const refusedExport = await refused.app.inject({
+        method: 'GET',
+        url: `/api/recruiter/employers/${employerId}/audit/export`,
+        headers: refused.headers,
+      });
+      assert.equal(refusedExport.statusCode, 403);
       assert.equal(
         refused.queries.some((item) => item.sql.includes('FROM audit_logs')),
         false,

@@ -3686,6 +3686,15 @@ function contracts(options: {
           'Refuses with 403 while the recruiter portal flag is off, before any database touch. Only a team member with audit:read (admin and above) may read audit entries scoped to that employer in pages of 100, newest first, following nextCursor with ?before=<cursor> for older entries, with employer/recruiter actions only; candidate consent and referral entries never appear. The actor identifier, request identifier and raw metadata are never returned — state fields are allowlisted, so candidate and member identifiers stored in metadata stay out of the response.',
       },
     ),
+    'GET /api/recruiter/employers/:id/audit/export': operation(
+      'Export employer audit history as CSV (recruiter portal, flagged off by default)',
+      { content: { 'text/csv': { schema: text() } } },
+      {
+        failures: [400, 403, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. Only a team member with audit:read (admin and above) may export the same allowlisted audit rows as the history list, newest first and capped at 1000 rows, as CSV with formula-prefix neutralisation. No actor, candidate or member identifier is exported.',
+      },
+    ),
     'GET /api/recruiter/employers/:id/members': operation(
       'List team members of your employer (recruiter portal, flagged off by default)',
       object({

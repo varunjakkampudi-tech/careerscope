@@ -3106,3 +3106,37 @@ to remote `develop` `befd2c3` with exact-head CI #1250 green.
   (native review outstanding). Registration stays closed, recruiter
   and referral surfaces stay flagged off, no auto-apply, photos stay
   owner-only.
+
+## Batch 99 (2026-12-21, local pending CI; promotes 8.08 on CI #1250)
+
+Verified **165/328 (50.3%) → 166/328 (50.6%)**; partial 150 → 149,
+gated 12, not-started 1. Stages 1-4 unchanged 50/57.
+Deployment-readiness estimate unchanged **~82%** (estimate).
+Batches through 97 are pushed to remote `develop` `befd2c3` with
+exact-head CI #1250 green (Quality gates + Services, integration,
+browser, axe and visual suites); Batch 98 is pushed to `2eee548`,
+exact-head CI pending.
+
+- Promotion on CI #1250: 8.08 reconnection/replay. Its only
+  remaining gaps were exact-head CI, the integration rerun and owner
+  acceptance; CI #1250 is green on the exact head containing the
+  Batch 96 snapshot replay, and owner acceptance remains outstanding
+  as a recorded limit, as with earlier promotions.
+- Batch 99 implementation (13.09/13.16, stay partial pending
+  exact-head CI and owner acceptance): candidate search results gain
+  an invite action through the existing consent-gated invitation
+  route (sent state per candidate, honest error when an invitation
+  already exists), and the employer audit history gains a CSV export
+  of the same allowlisted rows (newest first, capped at 1000,
+  formula-prefix neutralised, no actor/candidate/member identifiers),
+  both en/te/hi with Lucide icons. The portal stays flagged off and
+  registration stays closed (B-03); legal/consent launch approval
+  and native te/hi review remain missing.
+- Stale-gap corrections from the item-by-item sweep: 14.07
+  outcome/message UI exists in the referrals panel; 19.18 exact-head
+  CI is green but the hosted scheduled run #1252 on `main` failed,
+  so it stays partial; 22.14 counts now read 166/328 verified (50.6%),
+  partial 149, gated 12, not-started 1. No other partial item was
+  promotable on CI #1250: every other candidate still carries a
+  legal (B-03), provider (B-06), server (B-05), native/AT, live-data,
+  real-device, paid-activation, real-loop or release-candidate gap.
