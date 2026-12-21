@@ -643,6 +643,59 @@ try {
     await database.pool.query('DELETE FROM interview_rounds WHERE owner_id = $1', [ownerId]);
     await database.pool.query('DELETE FROM lead_history WHERE owner_id = $1', [ownerId]);
     await database.pool.query('DELETE FROM saved_leads WHERE owner_id = $1', [ownerId]);
+    // Settings panels added after this fixture was written read these two
+    // account endpoints on every Settings visit. The mocked network boundary
+    // answers them with the same shapes the real API returns for an account
+    // with nothing recorded, instead of the catch-all 404 below.
+    const installSettingsAccountFixtures = async (page: import('playwright').Page) => {
+      await page.route('**/api/account/consents', (route) =>
+        route.fulfill({
+          contentType: 'application/json',
+          json: {
+            consents: [
+              {
+                id: 'marketing',
+                state: 'not_recorded',
+                recordedAt: null,
+                version: null,
+                channels: null,
+                revoke: null,
+              },
+              {
+                id: 'mailbox_integration',
+                state: 'not_available',
+                recordedAt: null,
+                version: null,
+                channels: null,
+                revoke: null,
+              },
+            ],
+            deletion: {
+              method: 'POST',
+              path: '/api/account/privacy-requests',
+              body: { type: 'erasure' },
+              available: true,
+            },
+          },
+        }),
+      );
+      await page.route('**/api/account/verification', (route) =>
+        route.fulfill({
+          contentType: 'application/json',
+          json: {
+            verification: {
+              status: 'none',
+              statement: '',
+              confirmsOwnProfile: false,
+              confirmsAccurate: false,
+              submittedAt: null,
+              decidedAt: null,
+              updatedAt: null,
+            },
+          },
+        }),
+      );
+    };
     const browser = await browserType.launch();
     try {
       const rejectionGuardProbe = await browser.newPage();
@@ -730,6 +783,7 @@ try {
       await otpPage.route('**/api/moderation/reports', (route) =>
         route.fulfill({ contentType: 'application/json', json: { items: [] } }),
       );
+      await installSettingsAccountFixtures(otpPage);
       await otpPage.route('**/api/session/logout', (route) =>
         route.fulfill({ contentType: 'application/json', json: { authenticated: false } }),
       );
@@ -1053,6 +1107,7 @@ try {
       await signupPage.route('**/api/moderation/reports', (route) =>
         route.fulfill({ contentType: 'application/json', json: { items: [] } }),
       );
+      await installSettingsAccountFixtures(signupPage);
       await signupPage.route('**/api/session/logout', (route) =>
         route.fulfill({ contentType: 'application/json', json: { authenticated: false } }),
       );

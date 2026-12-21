@@ -17171,7 +17171,7 @@
       ],
       "observations": "Batch 84 change reviewed 2026-12-21: scripts/tests/check-ui.ts (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
       "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "93e0c543f312913fb70b1d23070ee6a5a6a1854d606bf10de1a043f8a144b273",
+      "sha256": "869c9ef33f55c119e4b99190e30f7a4d8ebdec2a47ac220878ab84702d5832ce",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/tests/check-ui.ts (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
