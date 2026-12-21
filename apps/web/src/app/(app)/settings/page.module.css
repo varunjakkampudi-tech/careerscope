@@ -1,14 +1,14 @@
 .page {
-  padding: 24px;
+  padding: var(--dash-space-6);
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--dash-space-4);
   max-width: 760px;
-  margin: 0 auto 20px;
+  margin: 0 auto var(--dash-space-5);
 }
 
 .header h1 {
@@ -21,7 +21,7 @@
 
 @media (max-width: 480px) {
   .page {
-    padding: 16px;
+    padding: var(--dash-space-4);
   }
 
   .header {

@@ -9,7 +9,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck } from 'lucide-react';
-import { apiJson, apiParsed } from '@/lib/api';
+import { apiBlob, apiJson, apiParsed } from '@/lib/api';
 import { parseConsentRegistry, type ConsentRegistryEntry } from '@/lib/api-schemas';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
@@ -47,6 +47,18 @@ export default function ConsentRegistry() {
     enabled: !!owner,
     queryFn: ({ signal }) => apiParsed('/account/consents', parseConsentRegistry, { signal }),
     retry: 1,
+  });
+  const downloadReceipt = useMutation({
+    mutationFn: async () => {
+      const blob = await apiBlob('/account/consents/receipt');
+      const url = URL.createObjectURL(blob);
+      const link = window.document.createElement('a');
+      link.href = url;
+      link.download = 'careerscope-consent-receipt.json';
+      link.click();
+      URL.revokeObjectURL(url);
+    },
+    onError: () => setNotice(t('consentError')),
   });
   const revoke = useMutation({
     mutationFn: async (entry: ConsentRegistryEntry) => {
@@ -129,6 +141,13 @@ export default function ConsentRegistry() {
         </ul>
       )}
       <p className={styles.muted}>{t('consentDeletionNote')}</p>
+      <button
+        type="button"
+        disabled={downloadReceipt.isPending}
+        onClick={() => downloadReceipt.mutate()}
+      >
+        {t('consentReceipt')}
+      </button>
     </section>
   );
 }

@@ -120,7 +120,7 @@
 .form textarea {
   width: 100%;
   min-height: 44px;
-  padding: 9px 12px;
+  padding: 9px var(--dash-space-3);
   border: 1px solid var(--dash-control-border);
   border-radius: 8px;
   background: var(--dash-surface);
@@ -209,7 +209,7 @@
 .iconButton {
   composes: btnSecondary from '../styles/button.module.css';
   width: 44px;
-  padding: 8px;
+  padding: var(--dash-space-2);
 }
 
 @media (max-width: 680px) {

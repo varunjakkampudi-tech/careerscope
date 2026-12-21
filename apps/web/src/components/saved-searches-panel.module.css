@@ -2,9 +2,9 @@
 .form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
-  gap: 12px;
+  gap: var(--dash-space-3);
   align-items: end;
-  margin-top: 16px;
+  margin-top: var(--dash-space-4);
 }
 
 .form label {
@@ -19,7 +19,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
-  padding: 9px 12px;
+  padding: 9px var(--dash-space-3);
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
@@ -35,6 +35,6 @@
 }
 
 .error {
-  margin: 12px 0 0;
+  margin: var(--dash-space-3) 0 0;
   color: var(--danger-text);
 }

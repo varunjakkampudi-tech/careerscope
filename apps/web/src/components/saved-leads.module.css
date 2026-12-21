@@ -88,7 +88,7 @@
 .metaRow span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--dash-space-1);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -218,7 +218,7 @@
 .cardSubtitle {
   font-size: 13px;
   color: var(--dash-muted);
-  margin: -8px 0 var(--dash-space-4);
+  margin: -var(--dash-space-2) 0 var(--dash-space-4);
 }
 
 /* Job details label/value list */
@@ -257,7 +257,7 @@
     grid-template-columns: 1fr;
   }
   .detailList dd {
-    margin-top: 4px;
+    margin-top: var(--dash-space-1);
   }
 }
 
@@ -308,13 +308,13 @@
   font-size: 13px;
   line-height: 20px;
   color: var(--dash-muted);
-  margin: 4px 0 0;
+  margin: var(--dash-space-1) 0 0;
 }
 .timelineMeta {
   font-size: 12px;
   line-height: 18px;
   color: var(--dash-muted);
-  margin: 4px 0 0;
+  margin: var(--dash-space-1) 0 0;
 }
 .timelineLatest {
   background: var(--dash-surface-subtle);
@@ -327,7 +327,7 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--dash-muted);
-  margin-bottom: 4px;
+  margin-bottom: var(--dash-space-1);
 }
 .tzNote {
   font-size: 12px;
@@ -372,7 +372,7 @@
 .evidenceForm select {
   width: 100%;
   min-height: 44px;
-  padding: 9px 12px;
+  padding: 9px var(--dash-space-3);
   border: 1px solid var(--dash-control-border);
   border-radius: 8px;
   background: var(--dash-surface);
@@ -439,7 +439,7 @@
   font-size: 11px;
   line-height: 16px;
   font-weight: 600;
-  padding: 4px 8px;
+  padding: var(--dash-space-1) var(--dash-space-2);
   border-radius: 999px;
   background: var(--dash-border);
   color: var(--dash-muted);
@@ -527,7 +527,7 @@
 .leadSearch input {
   min-height: 44px;
   width: min(320px, 70vw);
-  padding: 6px 12px;
+  padding: 6px var(--dash-space-3);
   border-radius: 999px;
   border: 1px solid var(--dash-control-border);
   background: var(--dash-surface);
@@ -635,7 +635,7 @@
 .tagField input {
   width: 100%;
   min-height: 44px;
-  padding: 9px 12px;
+  padding: 9px var(--dash-space-3);
   border: 1px solid var(--dash-control-border);
   border-radius: 8px;
   background: var(--dash-surface);
@@ -662,7 +662,7 @@
 }
 .statusSelect select {
   font: inherit;
-  padding: 10px 12px;
+  padding: 10px var(--dash-space-3);
   min-height: 44px;
   border-radius: 8px;
   border: 1px solid var(--dash-control-border);

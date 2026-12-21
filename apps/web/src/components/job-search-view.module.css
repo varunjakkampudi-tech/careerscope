@@ -1,11 +1,11 @@
 .sourceOptions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 16px;
+  gap: var(--dash-space-2) var(--dash-space-4);
   min-width: 0;
   border: 0;
   padding: 0;
-  margin: 0 0 16px;
+  margin: 0 0 var(--dash-space-4);
 }
 
 :global(.history h2).historyHeading {
@@ -14,12 +14,12 @@
 
 .sourceHealth {
   border-top: 1px solid var(--border);
-  margin-top: 20px;
-  padding-top: 16px;
+  margin-top: var(--dash-space-5);
+  padding-top: var(--dash-space-4);
 }
 
 .sourceHealth h3 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--dash-space-2);
   font-size: 1rem;
 }
 
@@ -41,7 +41,7 @@
   display: grid;
   gap: 3px;
   min-width: 0;
-  padding: 8px 0;
+  padding: var(--dash-space-2) 0;
   border-bottom: 1px solid var(--border);
   overflow-wrap: anywhere;
 }
@@ -63,7 +63,7 @@
   min-width: 0;
   min-height: 44px;
   /* Muse 5 card treatment for source choices, not raw checkboxes. */
-  padding: 12px 14px;
+  padding: var(--dash-space-3) 14px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -91,7 +91,7 @@
 .discoverySelect {
   width: min(100%, 320px);
   min-height: 44px;
-  padding: 8px 12px;
+  padding: var(--dash-space-2) var(--dash-space-3);
   border: 1px solid var(--dash-control-border, #7186a3);
   border-radius: 10px;
   font: inherit;
@@ -108,9 +108,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--dash-space-3);
   flex-wrap: wrap;
-  margin: 16px 0 24px;
+  margin: var(--dash-space-4) 0 var(--dash-space-6);
 }
 
 .resultPagination > span {
@@ -159,7 +159,7 @@
   min-width: 0;
   max-width: 100%;
   min-height: 44px;
-  padding: 8px 10px;
+  padding: var(--dash-space-2) 10px;
   border: 1px solid var(--dash-control-border, #7186a3);
   border-radius: 10px;
   font: inherit;
@@ -202,7 +202,7 @@
 }
 
 .historyClear {
-  margin-top: 12px;
+  margin-top: var(--dash-space-3);
   width: 100%;
 }
 
@@ -215,12 +215,12 @@
 /* 8.05 history search/filter + retention note. */
 .historyFilter {
   display: grid;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: var(--dash-space-2);
+  margin-bottom: var(--dash-space-2);
 }
 .historyFilter label {
   display: grid;
-  gap: 4px;
+  gap: var(--dash-space-1);
   font-size: 0.8125rem;
   color: var(--muted);
 }

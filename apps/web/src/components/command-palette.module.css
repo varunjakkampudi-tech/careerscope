@@ -5,7 +5,7 @@
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 12vh 16px 16px;
+  padding: 12vh var(--dash-space-4) var(--dash-space-4);
   background: rgb(6 26 61 / 45%);
 }
 .palette {
@@ -20,7 +20,7 @@
 .palette input {
   width: 100%;
   box-sizing: border-box;
-  padding: 12px 14px;
+  padding: var(--dash-space-3) 14px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
@@ -40,7 +40,7 @@
 .palette li button {
   width: 100%;
   text-align: left;
-  padding: 11px 12px;
+  padding: 11px var(--dash-space-3);
   border: 0;
   background: transparent;
   color: inherit;

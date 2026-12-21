@@ -1,7 +1,7 @@
 .panel {
   composes: panel from '../styles/surface.module.css';
-  margin-block: 24px;
-  padding: 24px;
+  margin-block: var(--dash-space-6);
+  padding: var(--dash-space-6);
 }
 
 .heading h2 {
@@ -16,13 +16,13 @@
 }
 
 .control {
-  margin-top: 20px;
+  margin-top: var(--dash-space-5);
 }
 
 .checkItem {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--dash-space-3);
   min-height: 44px;
   line-height: 1.5;
 }
@@ -41,7 +41,7 @@
 }
 
 .note {
-  margin: 8px 0 0 32px;
+  margin: var(--dash-space-2) 0 0 var(--dash-space-8);
   font-size: 0.9rem;
 }
 
@@ -52,8 +52,8 @@
 .kindGroup {
   border: 1px solid var(--dash-border, #d7dde8);
   border-radius: 12px;
-  margin: 16px 0 0;
-  padding: 12px 16px 4px;
+  margin: var(--dash-space-4) 0 0;
+  padding: var(--dash-space-3) var(--dash-space-4) var(--dash-space-1);
   min-width: 0;
 }
 
@@ -65,15 +65,15 @@
 .fieldRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 16px;
+  gap: var(--dash-space-4);
+  margin-top: var(--dash-space-4);
 }
 
 .field {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 16px;
+  margin-top: var(--dash-space-4);
   line-height: 1.5;
   min-width: 0;
 }
@@ -86,7 +86,7 @@
 .field select,
 .field input {
   min-height: 44px;
-  padding: 8px 10px;
+  padding: var(--dash-space-2) 10px;
   border: 1px solid var(--dash-border, #d7dde8);
   border-radius: 8px;
   background: var(--dash-surface, #fff);

@@ -109,7 +109,7 @@
 .sidebar {
   background: var(--dash-sidebar);
   color: var(--dash-sidebar-ink);
-  padding: 22px 16px;
+  padding: 22px var(--dash-space-4);
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -134,7 +134,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 4px 8px 14px;
+  padding: var(--dash-space-1) var(--dash-space-2) 14px;
   flex: none;
 }
 
@@ -153,7 +153,7 @@
 
 .brandRow > div {
   width: 100%;
-  padding: 0 8px;
+  padding: 0 var(--dash-space-2);
 }
 
 .brandName {
@@ -164,7 +164,7 @@
 
 .brandTagline {
   padding-left: 47px;
-  margin-top: -4px;
+  margin-top: -var(--dash-space-1);
   white-space: nowrap;
   font-size: 10.5px;
   color: var(--dash-sidebar-muted);
@@ -189,7 +189,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 10px var(--dash-space-3);
   min-height: 44px;
   border-radius: 10px;
   color: var(--dash-sidebar-ink);
@@ -238,14 +238,14 @@
 }
 
 .sidebarIllustration svg {
-  margin-bottom: 8px;
+  margin-bottom: var(--dash-space-2);
   color: var(--dash-sidebar-muted);
 }
 
 .sidebarIllustration strong {
   display: block;
   font-size: 13px;
-  margin-bottom: 4px;
+  margin-bottom: var(--dash-space-1);
 }
 
 .sidebarIllustration p {
@@ -258,7 +258,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 10px var(--dash-space-3);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   flex: none;
 }
@@ -326,7 +326,7 @@
 .skipLink:focus {
   width: auto;
   height: auto;
-  padding: 12px 16px;
+  padding: var(--dash-space-3) var(--dash-space-4);
   clip-path: none;
   outline: 2px solid var(--dash-focus);
   outline-offset: 2px;
@@ -336,8 +336,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 32px;
+  gap: var(--dash-space-3);
+  padding: 14px var(--dash-space-8);
   background: var(--dash-surface);
   border-bottom: 1px solid var(--dash-border);
 }
@@ -348,7 +348,7 @@
   max-width: 560px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dash-space-2);
   padding: 9px 14px;
   border-radius: 10px;
   border: 1px solid var(--dash-border);
@@ -372,7 +372,7 @@
 .topbarActions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dash-space-2);
 }
 
 .iconButton {
@@ -418,7 +418,7 @@
   right: -5px;
   min-width: 17px;
   height: 17px;
-  padding: 0 4px;
+  padding: 0 var(--dash-space-1);
   border-radius: 999px;
   background: var(--danger-solid);
   color: var(--on-solid);
@@ -436,7 +436,7 @@
   width: min(340px, calc(100vw - 24px));
   max-height: min(70vh, 520px);
   overflow: auto;
-  padding: 16px;
+  padding: var(--dash-space-4);
   border: 1px solid var(--dash-border);
   border-radius: 12px;
   background: var(--dash-surface);
@@ -450,7 +450,7 @@
 }
 
 .notificationPrivacy {
-  margin: 6px 0 12px;
+  margin: 6px 0 var(--dash-space-3);
   color: var(--dash-muted);
   font-size: 12px;
 }
@@ -484,7 +484,7 @@
 .notificationList li > div {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--dash-space-3);
 }
 
 .notificationList a,
@@ -502,7 +502,7 @@
 
 .content {
   width: 100%;
-  padding: 26px 30px 32px;
+  padding: 26px 30px var(--dash-space-8);
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -513,7 +513,7 @@
 .masterGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 16px;
+  gap: var(--dash-space-4);
   align-items: start;
 }
 
@@ -521,14 +521,14 @@
 .rightColumn {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--dash-space-4);
   min-width: 0;
 }
 
 .splitPanels {
   display: grid;
   grid-template-columns: 1.4fr 1fr;
-  gap: 16px;
+  gap: var(--dash-space-4);
 }
 
 @media (max-width: 1024px) {
@@ -546,7 +546,7 @@
   border: 1px solid var(--dash-border);
   border-radius: var(--dash-card-radius);
   box-shadow: var(--shadow-card);
-  padding: 32px 34px;
+  padding: var(--dash-space-8) 34px;
   min-height: 216px;
   justify-content: center;
   display: flex;
@@ -599,7 +599,7 @@
   font-size: 14px;
   line-height: 1.55;
   max-width: 52ch;
-  margin: 4px 0 2px;
+  margin: var(--dash-space-1) 0 2px;
 }
 
 .heroSubtextSecondary {
@@ -621,8 +621,8 @@
 .heroActions a {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
+  gap: var(--dash-space-2);
+  padding: 10px var(--dash-space-4);
   border-radius: 9px;
   text-decoration: none;
   font-size: 13px;
@@ -655,7 +655,7 @@
   border-radius: 999px;
   background: var(--dash-border);
   overflow: hidden;
-  margin: 8px 0 12px;
+  margin: var(--dash-space-2) 0 var(--dash-space-3);
 }
 
 .progressBarFill {
@@ -670,14 +670,14 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--dash-space-2);
   font-size: 13px;
 }
 
 .checklist li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dash-space-2);
 }
 
 .checklist [data-done='true'] {
@@ -693,7 +693,7 @@
   border: 1px solid var(--dash-border);
   border-radius: var(--dash-card-radius);
   box-shadow: var(--shadow-card);
-  padding: 18px 20px;
+  padding: 18px var(--dash-space-5);
 }
 
 .aiPanelHeader {
@@ -708,7 +708,7 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   border-radius: 999px;
-  padding: 2px 8px;
+  padding: 2px var(--dash-space-2);
   background: var(--dash-border);
   color: var(--dash-muted);
 }
@@ -724,7 +724,7 @@
   border: 1px solid var(--dash-border);
   border-radius: 14px;
   box-shadow: var(--shadow-card);
-  padding: 16px;
+  padding: var(--dash-space-4);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -769,7 +769,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--dash-space-2);
 }
 
 .jobCardTitle {
@@ -802,7 +802,7 @@
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--dash-space-1);
 }
 .jobCardFooter a:hover {
   border-color: var(--dash-accent-tint-border);
@@ -817,7 +817,7 @@
   background: color-mix(in srgb, var(--good) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--good) 45%, transparent);
   border-radius: 999px;
-  padding: 1px 8px;
+  padding: 1px var(--dash-space-2);
   white-space: nowrap;
 }
 
@@ -897,12 +897,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--dash-space-3);
   background: var(--dash-surface);
   border: 1px solid var(--dash-border);
   border-radius: var(--dash-card-radius);
   box-shadow: var(--shadow-card);
-  padding: 14px 20px;
+  padding: 14px var(--dash-space-5);
   font-size: 13px;
 }
 
@@ -916,13 +916,13 @@
   font-size: 12px;
   font-style: italic;
   color: var(--dash-muted);
-  padding: 8px 0 4px;
+  padding: var(--dash-space-2) 0 var(--dash-space-1);
 }
 
 .statRow {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
+  gap: var(--dash-space-3);
 }
 
 .statCard {
@@ -930,7 +930,7 @@
   border: 1px solid var(--dash-border);
   border-radius: var(--dash-card-radius);
   box-shadow: var(--shadow-card);
-  padding: 20px;
+  padding: var(--dash-space-5);
   /* Muse 5 stat card: tinted icon tile left, big number + label right. */
   display: grid;
   grid-template-columns: 50px minmax(0, 1fr);
@@ -989,7 +989,7 @@
   border: 1px solid var(--dash-border);
   border-radius: var(--dash-card-radius);
   box-shadow: var(--shadow-card);
-  padding: 22px 24px;
+  padding: 22px var(--dash-space-6);
 }
 
 .panel h2 {
@@ -1003,17 +1003,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--dash-space-3);
 }
 
 .panelHeaderRow h2 {
-  margin: 0 0 12px;
+  margin: 0 0 var(--dash-space-3);
 }
 
 .viewAllLink {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--dash-space-1);
   font-size: 13px;
   font-weight: 600;
   color: var(--dash-link);
@@ -1028,14 +1028,14 @@
 .quickActions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--dash-space-2);
 }
 
 .quickActions a {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
+  padding: 9px var(--dash-space-3);
   border-radius: 9px;
   border: 1px solid var(--dash-border);
   text-decoration: none;
@@ -1061,8 +1061,8 @@
 .ctaLink {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 12px;
+  gap: var(--dash-space-1);
+  margin-top: var(--dash-space-3);
   color: var(--dash-link);
   font-weight: 600;
   font-size: 13px;
@@ -1082,7 +1082,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 12px;
+  padding: 9px var(--dash-space-3);
   border-radius: 8px;
   text-decoration: none;
   color: var(--dash-ink);
@@ -1106,7 +1106,7 @@
 }
 
 .retryButton {
-  margin-left: 8px;
+  margin-left: var(--dash-space-2);
   border: 1px solid var(--dash-border);
   background: var(--dash-surface);
   border-radius: 6px;
@@ -1122,7 +1122,7 @@
   gap: 10px;
   font-size: 12px;
   color: var(--dash-muted);
-  margin-bottom: 4px;
+  margin-bottom: var(--dash-space-1);
 }
 
 .freshnessRefresh {
@@ -1163,7 +1163,7 @@
   display: none;
   min-width: 0;
   gap: 6px;
-  padding: 10px 16px;
+  padding: 10px var(--dash-space-4);
   overflow-x: auto;
   scrollbar-width: none;
   background: var(--dash-surface);
@@ -1179,7 +1179,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
+  padding: 7px var(--dash-space-3);
   min-height: 44px;
   border-radius: 999px;
   border: 1px solid var(--dash-border);
@@ -1205,14 +1205,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .topbar {
-    padding: 12px 16px;
+    padding: var(--dash-space-3) var(--dash-space-4);
   }
   .content {
-    padding: 20px 16px 28px;
+    padding: var(--dash-space-5) var(--dash-space-4) 28px;
     gap: 18px;
   }
   .hero {
-    padding: 22px 20px;
+    padding: 22px var(--dash-space-5);
   }
   .sidebar {
     display: none;
@@ -1229,7 +1229,7 @@
   .statCard {
     grid-template-columns: 42px minmax(0, 1fr);
     column-gap: 10px;
-    padding: 16px;
+    padding: var(--dash-space-4);
   }
   .statIcon {
     width: 42px;
@@ -1255,7 +1255,7 @@
     inset: auto;
     width: 100%;
     height: 96px;
-    margin: 0 0 4px;
+    margin: 0 0 var(--dash-space-1);
   }
 
   .heroIllustration svg {
@@ -1294,7 +1294,7 @@
 }
 .topbarSearch {
   border-radius: 999px;
-  padding: 11px 16px;
+  padding: 11px var(--dash-space-4);
   background: var(--dash-surface-subtle);
 }
 .iconButton {
@@ -1338,7 +1338,7 @@
   background: #e2f6e9;
   border-color: transparent;
   color: #0d6b38;
-  padding: 4px 10px;
+  padding: var(--dash-space-1) 10px;
 }
 .shell[data-theme='dark'] .matchBadge {
   background: #123a28;
@@ -1346,11 +1346,11 @@
 }
 .tagRow span {
   border-radius: 8px;
-  padding: 4px 9px;
+  padding: var(--dash-space-1) 9px;
 }
 .heroActions a {
   border-radius: 12px;
-  padding: 12px 18px;
+  padding: var(--dash-space-3) 18px;
 }
 .progressBarTrack {
   background: var(--dash-accent-tint);
@@ -1384,12 +1384,12 @@
     grid-template-columns: 76px minmax(0, 1fr);
   }
   .sidebar {
-    padding: 20px 10px;
+    padding: var(--dash-space-5) 10px;
     align-items: center;
   }
   .brandRow {
     align-items: center;
-    padding: 4px 0 10px;
+    padding: var(--dash-space-1) 0 10px;
   }
   .brandRow > div,
   .sidebarIllustration,
@@ -1400,7 +1400,7 @@
   }
   .navItem {
     justify-content: center;
-    padding: 12px 0;
+    padding: var(--dash-space-3) 0;
     font-size: 0;
     gap: 0;
   }
@@ -1412,7 +1412,7 @@
     display: inline-flex;
   }
   .content {
-    padding: 24px 22px 32px;
+    padding: var(--dash-space-6) 22px var(--dash-space-8);
   }
   .statRow {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1424,7 +1424,7 @@
 @media (max-width: 768px) {
   .topbar {
     padding: 10px 14px;
-    gap: 8px;
+    gap: var(--dash-space-2);
   }
   .topbarBrand {
     display: inline-flex;
@@ -1434,7 +1434,7 @@
     display: none;
   }
   .topbarSearch {
-    padding: 10px 12px;
+    padding: 10px var(--dash-space-3);
   }
   .iconButton {
     width: 42px;
@@ -1442,8 +1442,8 @@
     flex: none;
   }
   .content {
-    padding: 18px 16px 104px;
-    gap: 16px;
+    padding: 18px var(--dash-space-4) 104px;
+    gap: var(--dash-space-4);
   }
   .hero {
     background: transparent;
@@ -1476,7 +1476,7 @@
   }
   .statRow {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: var(--dash-space-3);
   }
   .panel {
     padding: 18px;
@@ -1499,7 +1499,7 @@
   }
   .mobileNav {
     gap: 2px;
-    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    padding: var(--dash-space-2) 10px calc(var(--dash-space-2) + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--dash-surface) 94%, transparent);
     backdrop-filter: blur(12px);
     border-top: 1px solid var(--dash-border);
@@ -1510,7 +1510,7 @@
     flex: 1 0 64px;
     flex-direction: column;
     gap: 3px;
-    padding: 7px 4px 5px;
+    padding: 7px var(--dash-space-1) 5px;
     min-height: 56px;
     border: 0;
     border-radius: 14px;
@@ -1541,8 +1541,8 @@
   }
   .statCard {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 8px;
-    padding: 16px;
+    row-gap: var(--dash-space-2);
+    padding: var(--dash-space-4);
   }
   .statIcon {
     grid-row: auto;

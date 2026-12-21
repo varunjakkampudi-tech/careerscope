@@ -114,8 +114,15 @@ function PublishedGuideArticle() {
   });
   return (
     <PublicPage titleKey="publicResources" bodyKey="publicResourcesBody">
-      {guide.isPending && <p className={styles.note}>{t('publicGuideLoading')}</p>}
-      {guide.error && <p className={styles.note}>{t('publicGuideNotFound')}</p>}
+      {/* No slug is not a loading state: the query stays disabled, so
+          isPending would show "Loading the guide…" forever. A missing or
+          unknown slug is the same honest not-available state. */}
+      {slug.length > 0 && guide.isPending && (
+        <p className={styles.note}>{t('publicGuideLoading')}</p>
+      )}
+      {(slug.length === 0 || guide.error) && (
+        <p className={styles.note}>{t('publicGuideNotFound')}</p>
+      )}
       {guide.data && (
         <>
           <p className={styles.note}>{t('publicGuideEnglishOnly')}</p>

@@ -1,18 +1,18 @@
 .report {
-  margin: 16px 0;
-  padding: 16px;
+  margin: var(--dash-space-4) 0;
+  padding: var(--dash-space-4);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
 }
 
 .report h3 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--dash-space-2);
   font-size: 1rem;
 }
 
 .report p {
-  margin: 8px 0;
+  margin: var(--dash-space-2) 0;
   color: var(--muted);
   font-size: 0.9rem;
 }
@@ -20,7 +20,7 @@
 .report ul {
   display: grid;
   gap: 6px;
-  margin: 12px 0;
+  margin: var(--dash-space-3) 0;
   padding: 0;
   list-style: none;
 }
@@ -29,7 +29,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: var(--dash-space-1) var(--dash-space-3);
   padding: 7px 0;
   border-bottom: 1px solid var(--border);
 }

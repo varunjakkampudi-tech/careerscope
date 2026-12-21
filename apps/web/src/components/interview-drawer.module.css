@@ -61,7 +61,7 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  padding: 8px;
+  padding: var(--dash-space-2);
   border: 1px solid var(--dash-control-border);
   border-radius: 8px;
   background: var(--dash-surface);

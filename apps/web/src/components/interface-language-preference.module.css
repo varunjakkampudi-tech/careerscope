@@ -2,8 +2,8 @@
   composes: panel from '../styles/surface.module.css';
   display: grid;
   gap: 10px;
-  margin: 0 0 20px;
-  padding: 20px;
+  margin: 0 0 var(--dash-space-5);
+  padding: var(--dash-space-5);
 }
 
 .panel h2 {
@@ -19,7 +19,7 @@
 .select {
   width: min(100%, 420px);
   min-height: 44px;
-  padding: 8px 12px;
+  padding: var(--dash-space-2) var(--dash-space-3);
   color: var(--ink);
   border: 1px solid var(--border);
   border-radius: 8px;

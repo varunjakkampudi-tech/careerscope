@@ -2,12 +2,15 @@ import '../lib/zod-config';
 import type { CollectedJob, MatchDimension } from '@careerscope/shared';
 import Link from 'next/link';
 import { localizedText, useInterfaceLocale, type InterfaceMessage } from '@/lib/locale';
+import { localizedMatchReason } from '@/lib/match-reason';
 import { NoticeState } from './ui-states';
 
 // Dimension labels are keyed by the stable dimension id the matching
-// engine returns, so they follow the interface language. The per-job
-// reason and exclusion text still arrive as English engine data and are
-// marked language-undetermined rather than presented as localized copy.
+// engine returns, so they follow the interface language. Per-job reasons
+// carry a stable template code and render in the interface language too;
+// a breakdown stored before codes existed falls back to its English audit
+// text, marked language-undetermined. The exclusion text still arrives as
+// English engine data and is marked the same way.
 const dimensionLabelKeys: Record<MatchDimension, InterfaceMessage> = {
   skills: 'matchDimension_skills',
   title: 'matchDimension_title',
@@ -65,7 +68,9 @@ export default function MatchEvidence({ match }: { match: NonNullable<CollectedJ
                     style={{ width: `${Math.min(100, Math.max(0, dimension.score * 100))}%` }}
                   />
                 </span>
-                <span lang="und">{dimension.reason}</span>
+                {localizedMatchReason(locale, dimension) ?? (
+                  <span lang="und">{dimension.reason}</span>
+                )}
               </dd>
             </div>
           );

@@ -41,6 +41,7 @@ import {
   type SearchDetail,
 } from '@/lib/api-schemas';
 import { summarizeRecentSourceHealth } from '@/lib/source-health';
+import { postingPossiblyClosed } from '@/lib/posting-freshness';
 import {
   parseProgressEventData,
   parseSnapshotEventData,
@@ -1469,6 +1470,9 @@ function JobSearchWorkspace() {
                       )}
                       {(observation?.claimedDateAdvances ?? 0) > 0 && (
                         <p lang={locale}>{t('jobClaimedDateChanged')}</p>
+                      )}
+                      {postingPossiblyClosed(observation?.lastSeenAt) && (
+                        <p lang={locale}>{t('postingPossiblyClosed')}</p>
                       )}
                       {data.salary && (
                         <p lang="en">

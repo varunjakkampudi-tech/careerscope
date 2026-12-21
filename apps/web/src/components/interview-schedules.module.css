@@ -40,7 +40,7 @@
 .form {
   display: grid;
   gap: 10px;
-  margin-top: 16px;
+  margin-top: var(--dash-space-4);
 }
 .field {
   display: grid;
@@ -67,7 +67,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--dash-space-2);
-  margin-top: 8px;
+  margin-top: var(--dash-space-2);
 }
 .actions button {
   min-height: 44px;

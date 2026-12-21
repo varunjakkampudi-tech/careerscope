@@ -1,12 +1,12 @@
 .page {
   display: grid;
-  gap: 20px;
+  gap: var(--dash-space-5);
   max-width: 960px;
 }
 
 .header {
   display: grid;
-  gap: 8px;
+  gap: var(--dash-space-2);
 }
 
 .header h1 {
@@ -38,7 +38,7 @@
   composes: panel from '../../../styles/surface.module.css';
   display: grid;
   gap: 14px;
-  padding: 20px;
+  padding: var(--dash-space-5);
 }
 
 .panel h2 {
@@ -49,7 +49,7 @@
 .dimensions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--dash-space-3);
   margin: 0;
 }
 
@@ -64,7 +64,7 @@
 .dimension dt {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--dash-space-3);
   font-weight: 700;
 }
 
@@ -74,7 +74,7 @@
 }
 
 .dimension dd {
-  margin: 8px 0 0;
+  margin: var(--dash-space-2) 0 0;
   color: var(--dash-muted);
   font-size: 0.9rem;
   line-height: 1.5;
@@ -104,6 +104,6 @@
   }
 
   .panel {
-    padding: 16px;
+    padding: var(--dash-space-4);
   }
 }

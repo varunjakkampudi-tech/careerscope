@@ -1,13 +1,13 @@
 .review {
-  margin: 18px 0 24px;
-  padding: 20px;
+  margin: 18px 0 var(--dash-space-6);
+  padding: var(--dash-space-5);
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
 }
 
 .review h2 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--dash-space-2);
   font-size: 1.2rem;
 }
 
@@ -24,7 +24,7 @@
 }
 
 .notice {
-  padding: 12px 14px;
+  padding: var(--dash-space-3) 14px;
   border-inline-start: 3px solid var(--accent);
   background: var(--canvas);
   color: var(--ink) !important;
@@ -98,7 +98,7 @@
 
 .field summary {
   min-height: 32px;
-  padding-top: 8px;
+  padding-top: var(--dash-space-2);
   cursor: pointer;
 }
 
