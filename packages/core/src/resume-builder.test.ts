@@ -10,6 +10,8 @@ import {
   extractJobKeywords,
   parseResumeDocument,
   renderResumeHtml,
+  renderPortfolioHtml,
+  linkedinProfileChecklist,
   renderResumePdf,
   renderResumeText,
   type ResumeDocument,
@@ -61,10 +63,10 @@ const jobText =
   'We need a React and TypeScript engineer with GraphQL and Kubernetes experience. ' +
   'React, TypeScript and testing are essential; React and GraphQL are a plus.';
 
-test('template catalogue has three single-column templates', () => {
+test('template catalogue has five single-column templates', () => {
   assert.deepEqual(
     RESUME_TEMPLATES.map((template) => template.id),
-    ['classic', 'modern', 'compact'],
+    ['classic', 'modern', 'compact', 'minimal', 'executive'],
   );
   for (const template of RESUME_TEMPLATES) {
     assert.ok(template.name.length > 0);
@@ -327,4 +329,63 @@ test('PDF export keeps unsupported characters in ToUnicode instead of corrupting
   const emoji = parseResumeDocument({ fullName: 'Candidate 🚀 Example' });
   const text = Buffer.from(renderResumePdf(emoji)).toString('latin1');
   assert.ok(pdfToUnicodeCodePoints(text).has(0x1f680));
+});
+
+test('deeper ATS checks flag duplicates, pronouns and mixed dates', () => {
+  const messy = parseResumeDocument({
+    fullName: 'Candidate Example',
+    email: 'candidate@example.test',
+    skills: ['React', 'react', 'CSS'],
+    summary: 'I built my own tools and we shipped them.',
+    experience: [
+      {
+        role: 'Engineer',
+        organization: 'Example',
+        startDate: 'Jan 2022',
+        endDate: '2023-05',
+        bullets: ['Responsible for dashboards', 'Helped with releases'],
+      },
+    ],
+  });
+  const byId = new Map(analyzeResumeAts(messy).checks.map((check) => [check.id, check.status]));
+  assert.equal(byId.get('duplicate-skills'), 'warn');
+  assert.equal(byId.get('first-person'), 'warn');
+  assert.equal(byId.get('date-format'), 'warn');
+  assert.equal(byId.get('action-verbs'), 'warn');
+  assert.equal(byId.get('headline'), 'warn');
+  const clean = new Map(analyzeResumeAts(document).checks.map((check) => [check.id, check.status]));
+  assert.equal(clean.get('duplicate-skills'), 'pass');
+  assert.equal(clean.get('profile-links'), 'pass');
+  assert.equal(clean.get('headline'), 'pass');
+});
+
+test('portfolio export is a standalone escaped page with no scripts', () => {
+  const html = renderPortfolioHtml(document);
+  assert.match(html, /<title>Candidate Example — Frontend Engineer<\/title>/);
+  assert.match(html, /property="og:title"/);
+  assert.match(html, /<h2>Projects<\/h2>/);
+  assert.match(html, /Budget Tracker/);
+  assert.ok(!html.includes('<script'));
+  const hostile = renderPortfolioHtml(
+    parseResumeDocument({
+      fullName: '<script>alert(1)</script>',
+      links: [{ label: 'Click', url: 'javascript:alert(1)' }],
+      projects: [{ name: '<b>X</b>', link: 'javascript:alert(2)' }],
+    }),
+  );
+  assert.ok(!hostile.includes('<script>alert(1)</script>'));
+  assert.ok(!hostile.includes('href="javascript:'));
+  assert.ok(hostile.includes('&lt;b&gt;X&lt;/b&gt;'));
+});
+
+test('LinkedIn checklist derives only from the document', () => {
+  const items = linkedinProfileChecklist(document);
+  assert.equal(items.length, 10);
+  const byId = new Map(items.map((item) => [item.id, item.status]));
+  assert.equal(byId.get('skills'), 'done');
+  assert.equal(byId.get('projects'), 'done');
+  assert.equal(byId.get('profile-link'), 'todo');
+  const empty = linkedinProfileChecklist(parseResumeDocument({ fullName: 'Candidate Example' }));
+  assert.ok(empty.every((item) => item.status === 'todo'));
+  assert.ok(empty.every((item) => item.detail.length > 0));
 });

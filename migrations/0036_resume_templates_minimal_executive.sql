@@ -1,0 +1,2 @@
+ALTER TABLE "resume_builder_documents" DROP CONSTRAINT "resume_builder_documents_template_valid";--> statement-breakpoint
+ALTER TABLE "resume_builder_documents" ADD CONSTRAINT "resume_builder_documents_template_valid" CHECK ("resume_builder_documents"."template_id" IN ('classic', 'modern', 'compact', 'minimal', 'executive'));

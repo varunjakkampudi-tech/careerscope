@@ -58,6 +58,16 @@ stored — the rows are the candidate's own record against the
 missing-skill summary. Rows cascade with the account, are deleted
 explicitly on DSAR erasure, and are included in the owner's data export.
 
+The candidate's networking contacts (Batch 129) live in
+`network_contacts`: one row per person the candidate recorded themselves
+(unique per owner on name+company, case-insensitive), with relationship,
+optional company/role/email/https profile link, last-contacted and
+next-follow-up dates and the candidate's own note, capped at 200 entries
+per owner in the insert itself. CareerScope never discovers, scrapes,
+messages or verifies these people and never shares contacts. Rows cascade
+with the account, are deleted explicitly on DSAR erasure, and are included
+in the owner's data export.
+
 OTP authentication uses `email_otp_challenges` with a unique HMAC-derived email
 key, HMAC code digest, expiry, attempt count and consumed timestamp. It does not
 store the OTP or raw email in the challenge row. New-account acceptance is

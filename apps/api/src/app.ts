@@ -155,6 +155,9 @@ import {
   SkillStudyPlanRepository,
   skillStudyPlanCreateSchema,
   skillStudyPlanPatchSchema,
+  NetworkContactRepository,
+  networkContactCreateSchema,
+  networkContactPatchSchema,
   InAppNotificationRepository,
   enqueueNotification,
   isValidTimeZone,
@@ -171,6 +174,8 @@ import {
   buildJobResumeVariant,
   compareResumeKeywords,
   renderResumeHtml,
+  renderPortfolioHtml,
+  linkedinProfileChecklist,
   renderResumePdf,
   renderResumeText,
   resumeDocumentSchema,
@@ -2815,6 +2820,29 @@ export async function createApp(
       .header('Content-Disposition', 'attachment; filename="resume-job-version.pdf"')
       .send(Buffer.from(renderResumePdf(variant.document, templateId)));
   });
+  // Batch 130: personal portfolio export + LinkedIn profile review
+  // checklist, both deterministic and stateless from the candidate's own
+  // document. The portfolio is a single HTML file the candidate hosts
+  // themselves; CareerScope does not publish it or access LinkedIn.
+  app.post('/api/resume-builder/portfolio', async (request, reply) => {
+    await resumeBuilderBudget(request);
+    const { document } = resumeBuilderAnalyzeSchema.parse(request.body);
+    return reply
+      .header('Content-Type', 'text/html; charset=utf-8')
+      .header('Content-Disposition', 'attachment; filename="portfolio.html"')
+      .send(renderPortfolioHtml(document));
+  });
+  app.post('/api/resume-builder/linkedin-checklist', async (request) => {
+    await resumeBuilderBudget(request);
+    const { document } = resumeBuilderAnalyzeSchema.parse(request.body);
+    const items = linkedinProfileChecklist(document);
+    return {
+      items,
+      doneCount: items.filter((item) => item.status === 'done').length,
+      total: items.length,
+      note: 'Derived only from your resume document. CareerScope does not access LinkedIn; compare your profile yourself and make any change there.',
+    };
+  });
   app.post('/api/resume-builder/export.pdf', async (request, reply) => {
     await resumeBuilderBudget(request);
     const { document, templateId } = resumeBuilderRenderSchema.parse(request.body);
@@ -4118,6 +4146,46 @@ export async function createApp(
     return reply.code(204).send();
   });
 
+  // Batch 129: candidate-owned networking contacts. Candidate-entered
+  // records only — CareerScope never discovers, scrapes, messages or
+  // verifies these people, and contacts are never shared.
+  const networkContacts = new NetworkContactRepository(database);
+  app.get('/api/network-contacts', async (request) => {
+    await readBudget(request, 'network-contacts-read', 120);
+    return { items: await networkContacts.list(request.ownerId!) };
+  });
+  app.post('/api/network-contacts', async (request, reply) => {
+    if (!(await consumeRateLimit(request, `network-contact-create:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many contact changes. Try again later.');
+    const input = networkContactCreateSchema.parse(request.body);
+    const created = await networkContacts.create(request.ownerId!, input);
+    if (created.outcome === 'conflict')
+      throw new HttpError(
+        409,
+        'Contact limit reached (200) or that person is already in your contacts',
+      );
+    return reply.code(201).send(created.contact);
+  });
+  app.patch('/api/network-contacts/:id', async (request) => {
+    if (!(await consumeRateLimit(request, `network-contact-update:${request.ownerId!}`, 120, 3600)))
+      throw new HttpError(429, 'Too many updates. Try again later.');
+    const { id } = identifier.parse(request.params);
+    const input = networkContactPatchSchema.parse(request.body);
+    const updated = await networkContacts.update(request.ownerId!, id, input);
+    if (updated === 'duplicate')
+      throw new HttpError(409, 'That person is already in your contacts');
+    if (!updated) throw new HttpError(404, 'Contact not found');
+    return updated;
+  });
+  app.delete('/api/network-contacts/:id', async (request, reply) => {
+    if (!(await consumeRateLimit(request, `network-contact-delete:${request.ownerId!}`, 120, 3600)))
+      throw new HttpError(429, 'Too many deletes. Try again later.');
+    const { id } = identifier.parse(request.params);
+    if (!(await networkContacts.delete(request.ownerId!, id)))
+      throw new HttpError(404, 'Contact not found');
+    return reply.code(204).send();
+  });
+
   // Stage 16: RBAC, moderation, audit log and privacy (DSAR) requests. Authorisation is
   // permission-based and the role is re-read from the database on every request, so a role
   // change or revocation takes effect immediately and no client-supplied role is trusted.
@@ -5126,6 +5194,7 @@ export async function createApp(
       interviewRoundsList,
       statusProposalsList,
       skillStudyPlansList,
+      networkContactsList,
       referralMessagesList,
       recruiterSchedulesList,
       recruiterMessagesList,
@@ -5230,6 +5299,17 @@ export async function createApp(
            ORDER BY created_at ASC, id ASC LIMIT 50`,
         [ownerId],
       ),
+      // Networking contacts (Batch 129): the candidate's own records only.
+      database.pool.query(
+        `SELECT id, name, company, role, relationship, email,
+                profile_url AS "profileUrl",
+                last_contacted_on::text AS "lastContactedOn",
+                next_follow_up_on::text AS "nextFollowUpOn", note,
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM network_contacts WHERE owner_id = $1
+           ORDER BY next_follow_up_on ASC NULLS LAST, lower(name) ASC, id ASC LIMIT 200`,
+        [ownerId],
+      ),
       // Referral messages (14.06) the owner sent; messages received from the
       // other participant are that person's data and are not exported here.
       database.pool.query(
@@ -5287,6 +5367,7 @@ export async function createApp(
       interviewRounds: interviewRoundsList.rows,
       statusProposals: statusProposalsList.rows,
       skillStudyPlans: skillStudyPlansList.rows,
+      networkContacts: networkContactsList.rows,
       referralMessagesSent: referralMessagesList.rows,
       recruiterInterviewSchedules: recruiterSchedulesList.rows,
       recruiterMessagesSent: recruiterMessagesList.rows,
@@ -5434,6 +5515,7 @@ export async function createApp(
           ['saved_searches', 'owner_id'],
           ['offers', 'owner_id'],
           ['skill_study_plans', 'owner_id'],
+          ['network_contacts', 'owner_id'],
           ['saved_leads', 'owner_id'],
           ['run_events', 'owner_id'],
           ['search_jobs', 'owner_id'],

@@ -34,6 +34,7 @@ import {
   recruiterScheduleStatuses,
   savedSearchSchedules,
   skillStudyPlanStatuses,
+  networkContactRelationships,
   sessionCookie,
 } from '@careerscope/core';
 import { jobFeedbackReasons, resumeImportFieldSchema } from '@careerscope/shared';
@@ -242,6 +243,27 @@ const skillStudyPlanPatch = object(
   },
   [],
 );
+/** Batch 129 candidate-owned networking contact; candidate-entered only. */
+const networkContactRelationship = text({ enum: [...networkContactRelationships] });
+const networkContactFields = {
+  name: text({ maxLength: 160 }),
+  company: nullable(text({ maxLength: 200 })),
+  role: nullable(text({ maxLength: 160 })),
+  relationship: networkContactRelationship,
+  email: nullable(text({ format: 'email', maxLength: 254 })),
+  profileUrl: nullable(text({ format: 'uri', maxLength: 2048 })),
+  lastContactedOn: nullable(text({ format: 'date' })),
+  nextFollowUpOn: nullable(text({ format: 'date' })),
+  note: nullable(text({ maxLength: 2000 })),
+};
+const networkContact = object({
+  id: uuid,
+  ...networkContactFields,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+const networkContactInput = object(networkContactFields, ['name']);
+const networkContactPatch = object(networkContactFields, []);
 /** Stage 16 moderation case, as returned by the admin queue. */
 const moderationCase = object({
   id: uuid,
@@ -2325,6 +2347,26 @@ function contracts(options: {
       object({}, []),
       { code: 204, failures: [400, 401, 403, 404, 429] },
     ),
+    'GET /api/network-contacts': operation(
+      'List the authenticated candidate’s own networking contacts, follow-ups first; contacts are candidate-entered only and never shared',
+      object({ items: array(networkContact, { maxItems: 200 }) }),
+      { failures: [401, 403, 429] },
+    ),
+    'POST /api/network-contacts': operation(
+      'Add a networking contact the candidate already knows (at most 200, one entry per name and company case-insensitive); CareerScope does not discover, scrape, message or verify this person',
+      networkContact,
+      { code: 201, body: networkContactInput, failures: [400, 401, 403, 409, 429] },
+    ),
+    'PATCH /api/network-contacts/:id': operation(
+      'Update an owned networking contact; explicit null clears an optional field',
+      networkContact,
+      { body: networkContactPatch, failures: [400, 401, 403, 404, 409, 429] },
+    ),
+    'DELETE /api/network-contacts/:id': operation(
+      'Delete an owned networking contact',
+      object({}, []),
+      { code: 204, failures: [400, 401, 403, 404, 429] },
+    ),
     'GET /api/job-sources': operation(
       'List launch discovery sources and whether each has a current approved permission profile',
       object({
@@ -4266,6 +4308,16 @@ function contracts(options: {
     'POST /api/resume-builder/variant/export.pdf': operation(
       'Export the job-specific variant directly as PDF (existing facts reordered only)',
       { type: 'string', format: 'binary' },
+      { body: { type: 'object', additionalProperties: true }, failures: [400, 429] },
+    ),
+    'POST /api/resume-builder/portfolio': operation(
+      'Export a standalone personal portfolio HTML file from the candidate document (deterministic, stateless, not published by CareerScope)',
+      { type: 'string', format: 'binary' },
+      { body: { type: 'object', additionalProperties: true }, failures: [400, 429] },
+    ),
+    'POST /api/resume-builder/linkedin-checklist': operation(
+      'LinkedIn profile review checklist derived only from the candidate resume document; CareerScope does not access LinkedIn',
+      { type: 'object', additionalProperties: true },
       { body: { type: 'object', additionalProperties: true }, failures: [400, 429] },
     ),
     'POST /api/resume-builder/export.pdf': operation(

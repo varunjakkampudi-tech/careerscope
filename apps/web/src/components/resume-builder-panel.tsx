@@ -28,8 +28,8 @@ import {
 import styles from './resume-builder-panel.module.css';
 import { NoticeState } from './ui-states';
 
-type TemplateId = 'classic' | 'modern' | 'compact';
-const templateIds: TemplateId[] = ['classic', 'modern', 'compact'];
+type TemplateId = 'classic' | 'modern' | 'compact' | 'minimal' | 'executive';
+const templateIds: TemplateId[] = ['classic', 'modern', 'compact', 'minimal', 'executive'];
 
 interface AtsCheck {
   id: string;
@@ -83,6 +83,11 @@ export default function ResumeBuilderPanel() {
     result: Variant;
   } | null>(null);
   const [letter, setLetter] = useState<CoverLetter | null>(null);
+  const [linkedin, setLinkedin] = useState<{
+    items: { id: string; label: string; status: 'done' | 'todo'; detail: string }[];
+    doneCount: number;
+    total: number;
+  } | null>(null);
   const [bulletText, setBulletText] = useState('');
   const [bulletResult, setBulletResult] = useState<BulletRewrite | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -392,7 +397,65 @@ export default function ResumeBuilderPanel() {
               )}
               {busy === 'pdf' ? t('builderWorking') : t('builderDownloadPdf')}
             </button>
+            <button
+              type="button"
+              disabled={!ready || busy !== null}
+              onClick={() =>
+                run('portfolio', async () => {
+                  const blob = await apiBlob('/resume-builder/portfolio', {
+                    method: 'POST',
+                    body: JSON.stringify({ document }),
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const link = window.document.createElement('a');
+                  link.href = url;
+                  link.download = 'portfolio.html';
+                  link.click();
+                  URL.revokeObjectURL(url);
+                })
+              }
+            >
+              <Download size={16} aria-hidden="true" />
+              {busy === 'portfolio' ? t('builderWorking') : t('builderDownloadPortfolio')}
+            </button>
+            <button
+              type="button"
+              disabled={!ready || busy !== null}
+              onClick={() =>
+                run('linkedin', async () => {
+                  const result = await post('/resume-builder/linkedin-checklist', { document });
+                  setLinkedin(result as typeof linkedin);
+                })
+              }
+            >
+              <Target size={16} aria-hidden="true" />
+              {busy === 'linkedin' ? t('builderWorking') : t('builderLinkedinChecklist')}
+            </button>
           </div>
+          <p className={styles.hint}>{t('builderLinkedinIntro')}</p>
+          {linkedin ? (
+            <div className={styles.results} aria-live="polite">
+              <h3>{t('builderLinkedinChecklist')}</h3>
+              <p className={styles.hint}>
+                {localizedValue(
+                  locale,
+                  'builderLinkedinProgress',
+                  `${linkedin.doneCount}/${linkedin.total}`,
+                )}
+              </p>
+              <ul>
+                {linkedin.items.map((item) => (
+                  <li key={item.id}>
+                    <strong>
+                      {item.status === 'done' ? t('builderCheckDone') : t('builderCheckTodo')}:{' '}
+                      {item.label}
+                    </strong>{' '}
+                    — {item.detail}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <div className={styles.results}>
             <h3>{t('builderBulletTitle')}</h3>
             <p className={styles.hint}>{t('builderBulletIntro')}</p>

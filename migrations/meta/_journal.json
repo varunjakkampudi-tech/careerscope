@@ -246,6 +246,20 @@
       "when": 1797852426953,
       "tag": "0034_resume_skill_corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797880339438,
+      "tag": "0035_network_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797880460822,
+      "tag": "0036_resume_templates_minimal_executive",
+      "breakpoints": true
     }
   ]
 }

@@ -58,6 +58,7 @@ export * from './admin-ai-usage.js';
 export * from './ai-usage-ledger.js';
 export * from './application-answers.js';
 export * from './skill-study-plans.js';
+export * from './network-contacts.js';
 export * from './consent-registry.js';
 export * from './email-classification.js';
 export * from './content-cms.js';

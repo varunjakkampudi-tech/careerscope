@@ -112,6 +112,7 @@ function fakeDatabase() {
       sql.includes('FROM interview_rounds') ||
       sql.includes('FROM lead_status_proposals') ||
       sql.includes('FROM skill_study_plans') ||
+      sql.includes('FROM network_contacts') ||
       sql.includes('FROM referral_messages') ||
       sql.includes('FROM recruiter_interview_schedules') ||
       sql.includes('FROM recruiter_messages') ||
@@ -832,6 +833,7 @@ test('DSAR execution: withdraw, instant export, rectification patch, erasure gua
     assert.deepEqual(exported.json().interviewRounds, []);
     assert.deepEqual(exported.json().statusProposals, []);
     assert.deepEqual(exported.json().skillStudyPlans, []);
+    assert.deepEqual(exported.json().networkContacts, []);
     assert.deepEqual(exported.json().referralMessagesSent, []);
     assert.deepEqual(exported.json().recruiterInterviewSchedules, []);
     assert.deepEqual(exported.json().recruiterMessagesSent, []);

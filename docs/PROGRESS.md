@@ -3858,3 +3858,57 @@ estimate unchanged **~82%** (estimate). No promotion is claimed.
   health is only proven on loopback as recorded in Batch 127 — DNS/
   HTTPS cutover remains open and no public backend health is claimed.
   No auto-apply, photos stay owner-only.
+
+## Batches 129-132 (2026-12-22, local pending CI; competitor gaps: contacts, LinkedIn checklist, portfolio, career map, ATS depth, templates, SEO/core flow)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). No promotion is claimed:
+these batches deepen already-verified areas (10.01/10.04/11.03/15.11/
+18.10) and competitor gaps, so the verified count does not move.
+
+- Gates snapshot: Batch 128 head `063017e` CI #1306 was still waiting
+  behind Batch 127 part 1 `15fcb09` CI #1304 (Quality gates failed
+  before its audit-manifest part landed, Services still running) when
+  these batches were written; Batch 127 exact head `ba92243` CI #1305
+  was cancelled by concurrency when #1306 queued. No exact-head
+  promotion is claimed for Batches 127-132 until the pushed head's CI
+  is green and owner acceptance is recorded.
+- Batch 129 implementation (contacts/networking tracker): candidate-
+  owned `network_contacts` (migration 0035), owner-scoped CRUD at
+  `/api/network-contacts`, cap 200 and one entry per name+company
+  enforced in the insert, relationship/follow-up dates/own note,
+  overdue/due badges and mark-contacted on Applications (en/te/hi),
+  included in DSAR export and erasure. CareerScope never discovers,
+  scrapes, messages or verifies these people and never shares them.
+- Batch 130 implementation (LinkedIn checklist + portfolio export):
+  `POST /api/resume-builder/linkedin-checklist` derives a 10-item
+  review checklist only from the candidate's resume document (no
+  LinkedIn access, candidate changes their profile themselves);
+  `POST /api/resume-builder/portfolio` downloads a standalone
+  portfolio HTML file (escaped, no scripts/tracking/external assets,
+  OG/meta included) the candidate hosts themselves — CareerScope
+  does not publish it. Both wired into the resume builder (en/te/hi).
+- Batch 131 implementation (career map/skill path): Skills now shows
+  a Now/Next/Later/Done career map built deterministically only from
+  saved-job skill gaps and the candidate's study-plan statuses
+  (learning = Now, planned = Next, unplanned gaps = Later, done stays
+  visible; top gap becomes Now when nothing is being learned). No
+  courses, resources or market claims are added (en/te/hi).
+- Batch 132 implementation (ATS depth, templates, SEO/core flow):
+  seven deeper ATS checks (headline, location, https profile links,
+  duplicate skills, consistent date format, action-verb bullets,
+  first-person pronouns); two new single-column templates (Minimal,
+  Executive; migration 0036 widens the saved-version template check);
+  public Features copy and metadata truthfully mention contacts,
+  career map, ATS checks, five templates, LinkedIn checklist and
+  portfolio page (en/te/hi, no ranking claimed); command-palette
+  keywords cover contacts/career map/portfolio/LinkedIn so the core
+  flow finds them. Remaining competitor gap queued: salary/equity
+  transparency where a source discloses it.
+- Oracle backend: registration stays closed and the public site is
+  still the preview (registration/sign-in disabled banner). Backend
+  health is only proven on loopback as recorded in Batch 127 — DNS/
+  HTTPS cutover remains open and no public backend health is claimed.
+  No auto-apply, photos stay owner-only. Telugu/Hindi copy in these
+  batches is AI-assisted, not native-speaker validated.

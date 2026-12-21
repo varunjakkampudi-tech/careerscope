@@ -22,6 +22,8 @@ import {
   LeadRepository,
   SkillStudyPlanRepository,
   skillStudyPlanCreateSchema,
+  NetworkContactRepository,
+  networkContactCreateSchema,
   ProfileRepository,
   MarketRepository,
   sessionCookie,
@@ -6158,4 +6160,84 @@ test('Batch 36: candidate-owned skill study plan (15.11)', () =>
     await database.pool.query('DELETE FROM users WHERE id = $1', [ownerId]);
     assert.deepEqual(await plans.list(ownerId), []);
     assert.equal((await plans.list(otherOwner)).length, 1);
+  }));
+
+test('Batch 129: candidate-owned networking contacts', () =>
+  withFreshDatabase(async (database) => {
+    const ownerId = randomUUID();
+    const otherOwner = randomUUID();
+    for (const owner of [ownerId, otherOwner])
+      await database.db.insert(users).values({
+        id: owner,
+        email: `${owner}@example.test`,
+        passwordHash: 'synthetic-not-a-login',
+      });
+    const contacts = new NetworkContactRepository(database);
+
+    const created = await contacts.create(
+      ownerId,
+      networkContactCreateSchema.parse({
+        name: 'Asha Rao',
+        company: 'Acme',
+        relationship: 'recruiter',
+        nextFollowUpOn: '2026-12-29',
+      }),
+    );
+    assert.equal(created.outcome, 'created');
+    if (created.outcome !== 'created') return;
+    assert.equal(created.contact.nextFollowUpOn, '2026-12-29');
+
+    // One entry per name+company per owner, case-insensitive; the same
+    // person at another company, and another owner's copy, are separate.
+    assert.deepEqual(
+      await contacts.create(
+        ownerId,
+        networkContactCreateSchema.parse({ name: 'asha rao', company: 'ACME' }),
+      ),
+      { outcome: 'conflict' },
+    );
+    assert.equal(
+      (
+        await contacts.create(
+          ownerId,
+          networkContactCreateSchema.parse({ name: 'Asha Rao', company: 'Globex' }),
+        )
+      ).outcome,
+      'created',
+    );
+    assert.equal(
+      (
+        await contacts.create(
+          otherOwner,
+          networkContactCreateSchema.parse({ name: 'Asha Rao', company: 'Acme' }),
+        )
+      ).outcome,
+      'created',
+    );
+
+    // Owner scope and clearable follow-up.
+    assert.equal((await contacts.list(ownerId)).length, 2);
+    assert.equal(await contacts.update(otherOwner, created.contact.id, { note: 'x' }), null);
+    assert.equal(await contacts.delete(otherOwner, created.contact.id), false);
+    const updated = await contacts.update(ownerId, created.contact.id, {
+      lastContactedOn: '2026-12-22',
+      nextFollowUpOn: null,
+    });
+    assert.equal(typeof updated === 'object' && updated?.lastContactedOn, '2026-12-22');
+    assert.equal(typeof updated === 'object' && updated?.nextFollowUpOn, null);
+
+    // Constraints bound raw writes.
+    await assert.rejects(
+      database.pool.query(
+        `INSERT INTO network_contacts (id, owner_id, name, relationship)
+         VALUES ($1, $2, 'Ben Lee', 'friend')`,
+        [randomUUID(), ownerId],
+      ),
+      /network_contacts_relationship_valid/,
+    );
+
+    // Erasure cascade: deleting the account removes its contacts only.
+    await database.pool.query('DELETE FROM users WHERE id = $1', [ownerId]);
+    assert.deepEqual(await contacts.list(ownerId), []);
+    assert.equal((await contacts.list(otherOwner)).length, 1);
   }));

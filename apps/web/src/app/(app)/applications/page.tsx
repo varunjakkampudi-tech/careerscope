@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import SavedLeads from '@/components/saved-leads';
 import ApplicationAnalytics from '@/components/application-analytics';
 import EmailClassifier from '@/components/email-classifier';
+import NetworkContacts from '@/components/network-contacts';
 import { useSession } from '@/lib/session';
 import { setHasUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -21,6 +22,7 @@ function ApplicationsWorkspace() {
     <>
       <ApplicationAnalytics />
       <EmailClassifier />
+      <NetworkContacts />
       <SavedLeads
         scope="applications"
         csrf={session.data?.csrf ?? ''}

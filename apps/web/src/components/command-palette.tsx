@@ -22,10 +22,22 @@ export default function CommandPalette() {
     () => [
       { href: '/dashboard', label: t('dashboard'), keywords: 'home overview' },
       { href: '/jobs', label: t('jobs'), keywords: 'search roles' },
-      { href: '/applications', label: t('applications'), keywords: 'pipeline track' },
+      {
+        href: '/applications',
+        label: t('applications'),
+        keywords: 'pipeline track contacts networking follow-up people',
+      },
       { href: '/saved', label: t('saved'), keywords: 'bookmark' },
-      { href: '/resume', label: t('resume'), keywords: 'cv builder' },
-      { href: '/skills', label: t('skills'), keywords: 'skill gaps study plan learning' },
+      {
+        href: '/resume',
+        label: t('resume'),
+        keywords: 'cv builder ats templates portfolio linkedin checklist',
+      },
+      {
+        href: '/skills',
+        label: t('skills'),
+        keywords: 'skill gaps study plan learning career map path',
+      },
       { href: '/ai-assistant', label: t('aiAssistant'), keywords: 'ai status tools help' },
       { href: '/matching', label: t('publicHow'), keywords: 'match score' },
       { href: '/preparation', label: t('preparation'), keywords: 'interview' },

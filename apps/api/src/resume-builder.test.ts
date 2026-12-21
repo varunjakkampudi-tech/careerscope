@@ -98,7 +98,7 @@ test('render, analyze, variant and cover-letter return deterministic results', a
       payload: { document, templateId: 'modern' },
     });
     assert.equal(render.statusCode, 200);
-    assert.equal(render.json().templates.length, 3);
+    assert.equal(render.json().templates.length, 5);
     assert.match(render.json().html, /Candidate Example/);
     assert.match(render.json().text, /EXPERIENCE/);
 
@@ -112,6 +112,28 @@ test('render, analyze, variant and cover-letter return deterministic results', a
     assert.ok(analyze.json().ats.score > 0);
     assert.ok(analyze.json().keywords.matched.includes('react'));
     assert.ok(analyze.json().keywords.missing.includes('graphql'));
+
+    const portfolio = await app.inject({
+      method: 'POST',
+      url: '/api/resume-builder/portfolio',
+      headers,
+      payload: { document },
+    });
+    assert.equal(portfolio.statusCode, 200);
+    assert.match(portfolio.headers['content-type'] as string, /text\/html/);
+    assert.match(portfolio.body, /Candidate Example/);
+    assert.ok(!portfolio.body.includes('<script'));
+
+    const checklist = await app.inject({
+      method: 'POST',
+      url: '/api/resume-builder/linkedin-checklist',
+      headers,
+      payload: { document },
+    });
+    assert.equal(checklist.statusCode, 200);
+    assert.equal(checklist.json().total, 10);
+    assert.ok(checklist.json().doneCount > 0);
+    assert.match(checklist.json().note, /does not access LinkedIn/);
 
     const variant = await app.inject({
       method: 'POST',

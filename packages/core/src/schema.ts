@@ -1792,7 +1792,7 @@ export const resumeBuilderDocuments = pgTable(
     ),
     check(
       'resume_builder_documents_template_valid',
-      sql`${table.templateId} IN ('classic', 'modern', 'compact')`,
+      sql`${table.templateId} IN ('classic', 'modern', 'compact', 'minimal', 'executive')`,
     ),
     check('resume_builder_documents_version_positive', sql`${table.version} BETWEEN 1 AND 1000`),
     check(
@@ -2111,6 +2111,60 @@ export const skillStudyPlans = pgTable(
       sql`lower(${table.skill})`,
     ),
     index('skill_study_plans_owner_created_idx').on(table.ownerId, table.createdAt),
+  ],
+);
+
+/**
+ * Candidate-owned networking contacts (Batch 129): people the candidate
+ * already knows, recorded by the candidate with their own notes and
+ * follow-up dates. CareerScope never discovers, scrapes, messages or
+ * verifies these people and never shares contacts with recruiters or
+ * employers. Private to the owner; cascade with the account (DSAR erasure
+ * also deletes explicitly, and rows are included in the owner's export).
+ * One entry per name+company, case-insensitive, enforced below.
+ */
+export const networkContacts = pgTable(
+  'network_contacts',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    company: text('company'),
+    role: text('role'),
+    relationship: text('relationship')
+      .$type<'recruiter' | 'hiring_manager' | 'mentor' | 'peer' | 'referrer' | 'other'>()
+      .notNull()
+      .default('other'),
+    email: text('email'),
+    profileUrl: text('profile_url'),
+    lastContactedOn: date('last_contacted_on'),
+    nextFollowUpOn: date('next_follow_up_on'),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('network_contacts_name_bounded', sql`length(btrim(${table.name})) BETWEEN 1 AND 160`),
+    check(
+      'network_contacts_relationship_valid',
+      sql`${table.relationship} IN ('recruiter', 'hiring_manager', 'mentor', 'peer', 'referrer', 'other')`,
+    ),
+    check(
+      'network_contacts_fields_bounded',
+      sql`(${table.company} IS NULL OR length(${table.company}) <= 200)
+        AND (${table.role} IS NULL OR length(${table.role}) <= 160)
+        AND (${table.email} IS NULL OR length(${table.email}) <= 254)
+        AND (${table.profileUrl} IS NULL OR length(${table.profileUrl}) <= 2048)
+        AND (${table.note} IS NULL OR length(${table.note}) <= 2000)`,
+    ),
+    uniqueIndex('network_contacts_owner_name_company_unique').on(
+      table.ownerId,
+      sql`lower(${table.name})`,
+      sql`lower(coalesce(${table.company}, ''))`,
+    ),
+    index('network_contacts_owner_follow_up_idx').on(table.ownerId, table.nextFollowUpOn),
   ],
 );
 

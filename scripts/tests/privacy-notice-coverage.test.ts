@@ -69,6 +69,7 @@ const tableDisclosures: Record<string, string> = {
   fraud_investigation_evidence: 'evidence notes and decision outcome recorded by moderators',
   lead_status_proposals: 'status suggestions you approve or reject',
   skill_study_plans: 'your own skill study plan entries you create',
+  network_contacts: 'networking contacts you record yourself',
   recruiter_interview_schedules: 'interview schedules proposed to you',
   referral_messages: 'messages between the two participants',
   recruiter_messages: 'messages between you and the employer team',

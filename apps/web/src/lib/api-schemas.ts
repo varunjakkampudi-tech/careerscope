@@ -1656,6 +1656,25 @@ export type SkillStudyPlan = z.infer<typeof skillStudyPlanSchema>;
 export const parseSkillStudyPlans = parser(z.object({ items: z.array(skillStudyPlanSchema) }));
 export const parseSkillStudyPlan = parser(skillStudyPlanSchema);
 
+/** Candidate-owned networking contact (Batch 129); candidate-entered only. */
+const networkContactSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  company: z.string().nullable(),
+  role: z.string().nullable(),
+  relationship: z.enum(['recruiter', 'hiring_manager', 'mentor', 'peer', 'referrer', 'other']),
+  email: z.string().nullable(),
+  profileUrl: z.string().nullable(),
+  lastContactedOn: z.string().nullable(),
+  nextFollowUpOn: z.string().nullable(),
+  note: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type NetworkContact = z.infer<typeof networkContactSchema>;
+export const parseNetworkContacts = parser(z.object({ items: z.array(networkContactSchema) }));
+export const parseNetworkContact = parser(networkContactSchema);
+
 /** Workspace-only weekly trends from the candidate's own sightings (15.13). */
 export const parseMarketTrends = parser(
   z.object({

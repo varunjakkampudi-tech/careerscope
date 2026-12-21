@@ -13,6 +13,7 @@ import { parseInsights } from '@/lib/api-schemas';
 import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
 import { SkillGapList, SkillStudyPlanSection, useSkillStudyPlan } from './skill-study-plan';
+import { buildCareerMap } from '@/lib/career-map';
 import { ErrorState, LoadingState } from './ui-states';
 import styles from './insights-admin.module.css';
 
@@ -71,7 +72,68 @@ export default function SkillsPanel() {
           </div>
         </section>
       )}
+      <CareerMapSection gaps={data?.skillGaps ?? []} plan={studyPlan.plan.data?.items ?? []} />
       <SkillStudyPlanSection headingId="skills-study-plan" studyPlan={studyPlan} />
     </div>
+  );
+}
+
+/**
+ * Career map (Batch 131): Now / Next / Later / Done from the candidate's
+ * own gaps and study plan only — no courses or market claims are added.
+ */
+function CareerMapSection({
+  gaps,
+  plan,
+}: {
+  gaps: { skill: string; postings: number; share: number }[];
+  plan: { skill: string; status: 'planned' | 'learning' | 'done'; targetDate: string | null }[];
+}) {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
+  const map = buildCareerMap(gaps, plan);
+  const stages = [
+    ['careerMapNow', map.now],
+    ['careerMapNext', map.next],
+    ['careerMapLater', map.later],
+    ['careerMapDone', map.done],
+  ] as const;
+  return (
+    <section className={styles.card} aria-labelledby="skills-career-map">
+      <h2 id="skills-career-map">{t('careerMapTitle')}</h2>
+      <p className={styles.muted}>{t('careerMapIntro')}</p>
+      {map.empty ? (
+        <p className={styles.muted}>{t('careerMapEmpty')}</p>
+      ) : (
+        <div className={styles.grid}>
+          {stages.map(([labelKey, items]) => (
+            <div key={labelKey}>
+              <h3>{t(labelKey)}</h3>
+              {items.length === 0 ? (
+                <p className={styles.muted}>{t('careerMapStageEmpty')}</p>
+              ) : (
+                <ul className={styles.list}>
+                  {items.map((item) => (
+                    <li key={item.skill} className={styles.row}>
+                      <strong>{item.skill}</strong>
+                      <span className={styles.muted}>
+                        {item.share !== null
+                          ? localizedValue(
+                              locale,
+                              'insightsSkillShare',
+                              `${Math.round(item.share * 100)}%`,
+                            )
+                          : ''}
+                        {item.targetDate ? ` · ${item.targetDate}` : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

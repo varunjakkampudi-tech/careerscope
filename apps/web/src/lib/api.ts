@@ -470,6 +470,7 @@ export function previewResponse(path: string, method: string, body?: unknown): u
     case '/saved-searches':
     case '/offers':
     case '/skill-study-plans':
+    case '/network-contacts':
       return { items: [] };
     case '/moderation/reports':
     case '/admin/investigations':

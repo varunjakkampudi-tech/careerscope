@@ -19,7 +19,13 @@ import { RESUME_PDF_FONTS } from './resume-pdf-fonts.js';
 // Templates
 // ---------------------------------------------------------------------------
 
-export const resumeTemplateIdSchema = z.enum(['classic', 'modern', 'compact']);
+export const resumeTemplateIdSchema = z.enum([
+  'classic',
+  'modern',
+  'compact',
+  'minimal',
+  'executive',
+]);
 export type ResumeTemplateId = z.infer<typeof resumeTemplateIdSchema>;
 
 export interface ResumeTemplate {
@@ -31,7 +37,7 @@ export interface ResumeTemplate {
 }
 
 /**
- * The three builder templates. All are single-column with standard section
+ * The builder templates. All are single-column with standard section
  * headings so applicant-tracking systems can parse them; they differ only in
  * typography, alignment and density.
  */
@@ -53,6 +59,18 @@ export const RESUME_TEMPLATES: readonly ResumeTemplate[] = [
     name: 'Compact',
     description: 'Dense sans-serif for longer histories on fewer pages.',
     accent: '#334155',
+  },
+  {
+    id: 'minimal',
+    name: 'Minimal',
+    description: 'Quiet sans-serif, generous spacing, no rules or colour blocks.',
+    accent: '#111827',
+  },
+  {
+    id: 'executive',
+    name: 'Executive',
+    description: 'Serif headings with a deep-green accent for senior roles.',
+    accent: '#14532d',
   },
 ];
 
@@ -236,6 +254,18 @@ const TEMPLATE_CSS: Record<ResumeTemplateId, string> = {
     '.contact{font-size:12px;color:#475569}h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;' +
     'border-bottom:1px solid #cbd5e1;padding-bottom:2px;margin:14px 0 6px}ul{margin:2px 0 6px;padding-left:18px}' +
     'p{margin:2px 0}.entry{font-weight:700;margin-top:8px}a{color:#334155}',
+  minimal:
+    "body{font-family:Inter,'Segoe UI',Helvetica,Arial,sans-serif;color:#111827;max-width:720px;margin:48px auto;padding:0 24px;line-height:1.65}" +
+    'h1{margin:0;font-size:26px;font-weight:650}.headline{color:#4b5563;margin:4px 0}' +
+    '.contact{font-size:13px;color:#6b7280}h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;' +
+    'color:#111827;margin:28px 0 8px}ul{margin:4px 0 10px;padding-left:20px}' +
+    'p{margin:4px 0}.entry{font-weight:650;margin-top:12px}a{color:#111827}',
+  executive:
+    "body{font-family:Georgia,'Times New Roman',serif;color:#1c2420;max-width:760px;margin:36px auto;padding:0 24px;line-height:1.55}" +
+    'header{border-bottom:3px solid #14532d;padding-bottom:12px}h1{margin:0;font-size:30px}' +
+    '.headline{color:#14532d;font-weight:600;margin:4px 0}.contact{font-size:13px;color:#44554c}' +
+    'h2{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:#14532d;margin:24px 0 8px}' +
+    'ul{margin:4px 0 10px;padding-left:20px}p{margin:4px 0}.entry{font-weight:bold;margin-top:10px}a{color:#14532d}',
 };
 
 /**
@@ -452,6 +482,99 @@ export function analyzeResumeAts(document: ResumeDocument): AtsAnalysis {
         document.experience.length === 0
           ? 'No experience entries to date yet.'
           : `${datedJobs} of ${document.experience.length} role(s) have a start date.`,
+    },
+    {
+      id: 'headline',
+      label: 'Headline present',
+      status: document.headline ? 'pass' : 'warn',
+      detail: document.headline
+        ? 'A headline names the role you want.'
+        : 'Add a headline naming the role you are applying for.',
+    },
+    {
+      id: 'location',
+      label: 'Location present',
+      status: document.location ? 'pass' : 'warn',
+      detail: document.location
+        ? 'A location is listed.'
+        : 'Add your city and country; many ATS filters use location.',
+    },
+    {
+      id: 'profile-links',
+      label: 'Profile links are https',
+      status:
+        document.links.length === 0
+          ? 'warn'
+          : document.links.every((link) => /^https:\/\//i.test(link.url.trim()))
+            ? 'pass'
+            : 'warn',
+      detail:
+        document.links.length === 0
+          ? 'No profile or portfolio link is listed.'
+          : document.links.every((link) => /^https:\/\//i.test(link.url.trim()))
+            ? 'Every listed link is an https link.'
+            : 'Use full https links so parsers and recruiters can open them.',
+    },
+    {
+      id: 'duplicate-skills',
+      label: 'No duplicate skills',
+      status:
+        new Set(document.skills.map((skill) => skill.trim().toLowerCase())).size ===
+        document.skills.length
+          ? 'pass'
+          : 'warn',
+      detail:
+        new Set(document.skills.map((skill) => skill.trim().toLowerCase())).size ===
+        document.skills.length
+          ? 'Each skill is listed once.'
+          : 'The same skill is listed more than once; keep one entry each.',
+    },
+    {
+      id: 'date-format',
+      label: 'Consistent date format',
+      status: (() => {
+        const dates = document.experience
+          .flatMap((job) => [job.startDate, job.endDate])
+          .filter((value): value is string => Boolean(value));
+        if (dates.length === 0) return 'warn';
+        const kinds = new Set(
+          dates.map((value) =>
+            /^\d{4}-\d{2}$/.test(value)
+              ? 'iso'
+              : /^\d{4}$/.test(value)
+                ? 'year'
+                : /^[A-Za-z]{3,9} \d{4}$/.test(value)
+                  ? 'month-year'
+                  : 'other',
+          ),
+        );
+        return kinds.size === 1 && !kinds.has('other') ? 'pass' : 'warn';
+      })(),
+      detail:
+        'Use one date style everywhere (for example Jan 2022 or 2022-01) so parsers read the timeline correctly.',
+    },
+    {
+      id: 'action-verbs',
+      label: 'Bullets start with action verbs',
+      status: (() => {
+        if (bullets.length === 0) return 'warn';
+        const verbs =
+          /^(built|led|designed|developed|delivered|improved|reduced|increased|automated|launched|migrated|implemented|created|managed|owned|shipped|cut|maintained|wrote|tested|deployed|mentored|analysed|analyzed|resolved|introduced|scaled|optimised|optimized)\b/i;
+        const strong = bullets.filter((bullet) => verbs.test(bullet.trim())).length;
+        return strong * 2 >= bullets.length ? 'pass' : 'warn';
+      })(),
+      detail:
+        'Start most bullets with a strong verb (Built, Led, Reduced) instead of duties or responsibilities.',
+    },
+    {
+      id: 'first-person',
+      label: 'No first-person pronouns',
+      status: /\b(I|me|my|we|our)\b/.test(`${document.summary} ${bullets.join(' ')}`)
+        ? 'warn'
+        : 'pass',
+      detail: /\b(I|me|my|we|our)\b/.test(`${document.summary} ${bullets.join(' ')}`)
+        ? 'Remove I/my/we wording; resumes read in implied first person.'
+        : 'No first-person pronouns in the summary or bullets.',
     },
   ];
 
@@ -1152,4 +1275,214 @@ export function renderResumePdf(
     position += chunk.length;
   }
   return pdf;
+}
+
+// ---------------------------------------------------------------------------
+// Personal portfolio export + LinkedIn profile review checklist (Batch 130)
+// ---------------------------------------------------------------------------
+
+export interface LinkedInChecklistItem {
+  id: string;
+  label: string;
+  status: 'done' | 'todo';
+  detail: string;
+}
+
+/**
+ * A LinkedIn profile review checklist derived only from the candidate's own
+ * resume document. CareerScope does not access, scrape or connect to
+ * LinkedIn; the candidate compares their profile against this list and
+ * makes any change themselves. Nothing is inferred beyond the document.
+ */
+export function linkedinProfileChecklist(document: ResumeDocument): LinkedInChecklistItem[] {
+  const bullets = allBullets(document);
+  const hasLinkedInLink = document.links.some((link) => /linkedin\.com/i.test(link.url));
+  const item = (
+    id: string,
+    label: string,
+    done: boolean,
+    doneDetail: string,
+    todoDetail: string,
+  ): LinkedInChecklistItem => ({
+    id,
+    label,
+    status: done ? 'done' : 'todo',
+    detail: done ? doneDetail : todoDetail,
+  });
+  return [
+    item(
+      'headline',
+      'Headline names your role and strongest skills',
+      Boolean(document.headline && document.headline.length >= 20),
+      'Your resume headline is specific enough to reuse as a profile headline.',
+      'Write a headline with your role and two or three strongest skills, not only a job title.',
+    ),
+    item(
+      'about',
+      'About section tells your story in your own words',
+      document.summary.length >= 200,
+      'Your summary is long enough to adapt into an About section.',
+      'Expand your summary to a short paragraph: what you do, proof, and what you want next.',
+    ),
+    item(
+      'experience',
+      'Experience entries match your resume',
+      document.experience.length > 0 && bullets.length >= 3,
+      'Your resume has experience entries with achievement bullets to mirror.',
+      'Add experience entries with achievement bullets before mirroring them on your profile.',
+    ),
+    item(
+      'quantified',
+      'Achievements include real numbers',
+      bullets.some((bullet) => /\d/.test(bullet)),
+      'At least one bullet includes a number you can also show on your profile.',
+      'Add real figures only where you have them; never invent metrics.',
+    ),
+    item(
+      'skills',
+      'At least five specific skills listed',
+      document.skills.length >= 5,
+      `${document.skills.length} skills are listed; pin the most relevant ones on your profile.`,
+      'List at least five specific skills so recruiters can find you by skill.',
+    ),
+    item(
+      'projects',
+      'Projects or featured work shown',
+      document.projects.length > 0,
+      'Your projects can go in the Featured or Projects section.',
+      'Add a project or featured link as proof of work.',
+    ),
+    item(
+      'education',
+      'Education listed',
+      document.education.length > 0,
+      'Your education entry is ready to mirror.',
+      'Add your education so alumni and recruiters can find you.',
+    ),
+    item(
+      'location',
+      'Location set',
+      Boolean(document.location),
+      'Your location is set in the resume document.',
+      'Set your city and country; location is a common recruiter filter.',
+    ),
+    item(
+      'profile-link',
+      'LinkedIn link recorded on your resume',
+      hasLinkedInLink,
+      'Your LinkedIn link is recorded with your resume links.',
+      'Add your LinkedIn profile link to your resume links once it is updated.',
+    ),
+    item(
+      'contact',
+      'Contact email present',
+      Boolean(document.email),
+      'A contact email is present.',
+      'Add a contact email you check regularly.',
+    ),
+  ];
+}
+
+/**
+ * Standalone personal portfolio page (single HTML file, no external assets,
+ * no scripts, no tracking) rendered only from the candidate's own document.
+ * The candidate downloads it and hosts or shares it themselves; CareerScope
+ * does not publish it anywhere. Every value is escaped and only http(s) or
+ * mailto links become anchors, exactly like the resume HTML rendering.
+ */
+export function renderPortfolioHtml(document: ResumeDocument): string {
+  const title = document.headline
+    ? `${document.fullName} — ${document.headline}`
+    : document.fullName;
+  const description = (document.summary || document.headline || title).slice(0, 200);
+  const contact = contactLine(document)
+    .map((value) => {
+      const href = safeHref(
+        value.includes('@') && !value.includes('://') ? `mailto:${value}` : value,
+      );
+      return href ? `<a href="${escapeHtml(href)}">${escapeHtml(value)}</a>` : escapeHtml(value);
+    })
+    .join(' · ');
+  const linkList = document.links
+    .map((link) => {
+      const href = safeHref(link.url);
+      return href
+        ? `<li><a href="${escapeHtml(href)}" rel="noopener noreferrer">${escapeHtml(link.label)}</a></li>`
+        : `<li>${escapeHtml(link.label)}</li>`;
+    })
+    .join('');
+  const skillChips = document.skills.map((skill) => `<li>${escapeHtml(skill)}</li>`).join('');
+  const projectCards = document.projects
+    .map((project) => {
+      const href = project.link ? safeHref(project.link) : null;
+      const heading = href
+        ? `<a href="${escapeHtml(href)}" rel="noopener noreferrer">${escapeHtml(project.name)}</a>`
+        : escapeHtml(project.name);
+      const bullets = project.bullets.map((bullet) => `<li>${escapeHtml(bullet)}</li>`).join('');
+      return (
+        `<article><h3>${heading}</h3>` +
+        (project.description ? `<p>${escapeHtml(project.description)}</p>` : '') +
+        (bullets ? `<ul>${bullets}</ul>` : '') +
+        '</article>'
+      );
+    })
+    .join('');
+  const experience = document.experience
+    .map((job) => {
+      const meta = [job.location, dateRange(job)].filter(Boolean).join(' | ');
+      const bullets = job.bullets.map((bullet) => `<li>${escapeHtml(bullet)}</li>`).join('');
+      return (
+        `<article><h3>${escapeHtml(job.role)}, ${escapeHtml(job.organization)}</h3>` +
+        (meta ? `<p class="meta">${escapeHtml(meta)}</p>` : '') +
+        (bullets ? `<ul>${bullets}</ul>` : '') +
+        '</article>'
+      );
+    })
+    .join('');
+  const education = document.education
+    .map((entry) => {
+      const meta = [entry.location, dateRange(entry)].filter(Boolean).join(' | ');
+      return (
+        `<article><h3>${escapeHtml(entry.qualification)}, ${escapeHtml(entry.institution)}</h3>` +
+        (meta ? `<p class="meta">${escapeHtml(meta)}</p>` : '') +
+        (entry.details ? `<p>${escapeHtml(entry.details)}</p>` : '') +
+        '</article>'
+      );
+    })
+    .join('');
+  const section = (heading: string, body: string) =>
+    body ? `<section><h2>${heading}</h2>${body}</section>` : '';
+  return (
+    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    `<title>${escapeHtml(title)}</title>` +
+    `<meta name="description" content="${escapeHtml(description)}">` +
+    `<meta property="og:title" content="${escapeHtml(title)}">` +
+    `<meta property="og:description" content="${escapeHtml(description)}">` +
+    '<meta property="og:type" content="profile">' +
+    '<style>' +
+    "body{font-family:Inter,'Segoe UI',Helvetica,Arial,sans-serif;color:#0a1f44;max-width:820px;margin:0 auto;padding:40px 24px;line-height:1.6}" +
+    'h1{margin:0;font-size:34px}.headline{color:#0b5ce6;font-weight:600;font-size:18px;margin:6px 0}' +
+    '.contact{font-size:14px;color:#4d607c}a{color:#0b5ce6}' +
+    'h2{font-size:15px;letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid #e3eaf4;padding-bottom:4px;margin:32px 0 12px}' +
+    'h3{margin:16px 0 4px;font-size:17px}.meta{color:#4d607c;font-size:13px;margin:2px 0}' +
+    'ul{margin:6px 0 12px;padding-left:20px}p{margin:6px 0}' +
+    '.skills{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}' +
+    '.skills li{border:1px solid #c9d8ee;border-radius:999px;padding:4px 12px;font-size:13px}' +
+    '.links{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:16px}' +
+    '@media (prefers-color-scheme:dark){body{background:#0b1220;color:#e6edf7}.headline{color:#7db3ff}' +
+    '.contact,.meta{color:#9db2cc}a{color:#7db3ff}h2{border-color:#24344d}.skills li{border-color:#334a6b}}' +
+    '</style></head><body>' +
+    `<header><h1>${escapeHtml(document.fullName)}</h1>` +
+    (document.headline ? `<p class="headline">${escapeHtml(document.headline)}</p>` : '') +
+    (contact ? `<p class="contact">${contact}</p>` : '') +
+    (linkList ? `<ul class="links">${linkList}</ul>` : '') +
+    '</header>' +
+    section('About', document.summary ? `<p>${escapeHtml(document.summary)}</p>` : '') +
+    section('Skills', skillChips ? `<ul class="skills">${skillChips}</ul>` : '') +
+    section('Projects', projectCards) +
+    section('Experience', experience) +
+    section('Education', education) +
+    '</body></html>\n'
+  );
 }
