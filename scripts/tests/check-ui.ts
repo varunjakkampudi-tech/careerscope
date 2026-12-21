@@ -1710,6 +1710,131 @@ try {
         await failurePage.close();
       }
 
+      // Signed-in mutation-failure journey (20.12): marking a notification
+      // as read against a failing API must name the failure, keep the item
+      // unread (never a false success), and recover on retry once the API
+      // accepts the mutation.
+      {
+        const mutationPage = await browser.newPage();
+        await installUnhandledRejectionGuard(mutationPage);
+        let mutationFails = true;
+        let notificationRead = false;
+        const emptyReads: Record<string, unknown> = {
+          '/api/profile': { revision: 0, profile: null, updatedAt: null },
+          '/api/resumes': { enabled: true, items: [] },
+          '/api/searches': { items: [] },
+          '/api/leads': { items: [], nextCursor: null },
+          '/api/profile/accessibility': { reducedMotion: false },
+        };
+        await mutationPage.route('**/api/**', (route) => {
+          const { pathname } = new URL(route.request().url());
+          if (pathname === '/api/session') {
+            return route.fulfill({
+              contentType: 'application/json',
+              json: {
+                authenticated: true,
+                csrf: 'synthetic-csrf-token',
+                email: `mutation-${engine}@example.test`,
+                emailVerifiedAt: '2026-10-20T12:00:00.000Z',
+                owner: 'd'.repeat(64),
+                aiEnabled: false,
+                emailOtpEnabled: true,
+              },
+            });
+          }
+          if (pathname === '/api/profile/photo') return route.fulfill({ status: 204 });
+          if (pathname === '/api/notifications') {
+            return route.fulfill({
+              contentType: 'application/json',
+              json: {
+                items: [
+                  {
+                    id: 'mutation-notification',
+                    kind: 'security',
+                    template: 'security',
+                    locale: 'en',
+                    payload: {},
+                    roundId: null,
+                    leadId: null,
+                    createdAt: '2026-10-20T12:00:00.000Z',
+                    readAt: notificationRead ? '2026-10-20T12:05:00.000Z' : null,
+                  },
+                ],
+                unreadCount: notificationRead ? 0 : 1,
+              },
+            });
+          }
+          if (pathname === '/api/notifications/mutation-notification/read') {
+            if (mutationFails) {
+              return route.fulfill({
+                status: 503,
+                contentType: 'application/json',
+                json: { error: 'Service unavailable', requestId: randomUUID() },
+              });
+            }
+            notificationRead = true;
+            return route.fulfill({
+              contentType: 'application/json',
+              json: { ok: true },
+            });
+          }
+          const fixture = emptyReads[pathname];
+          return route.fulfill({
+            status: fixture ? 200 : 404,
+            contentType: 'application/json',
+            body: JSON.stringify(
+              fixture ?? {
+                code: 'NOT_FOUND',
+                message: 'Not found',
+                requestId: '00000000-0000-4000-8000-000000000000',
+              },
+            ),
+          });
+        });
+        await mutationPage.goto(`${origin}/dashboard`);
+        await mutationPage.locator('summary[aria-label="Notifications, 1 unread"]').waitFor();
+        await clickReResolving(
+          mutationPage.locator('summary[aria-label="Notifications, 1 unread"]'),
+          `${engine} notifications panel open`,
+        );
+        await mutationPage.getByText('There is an update to your account security.').waitFor();
+        await clickReResolving(
+          mutationPage.getByRole('button', { name: 'Mark as read', exact: true }),
+          `${engine} mark notification as read against failing API`,
+        );
+        // The failure is named and the item stays unread: no false success.
+        await mutationPage.getByText('Please try again.').waitFor();
+        assert.equal(
+          await mutationPage.getByRole('button', { name: 'Mark as read', exact: true }).count(),
+          1,
+          `${engine} failed mark-as-read must keep the notification unread`,
+        );
+        mutationFails = false;
+        await clickReResolving(
+          mutationPage.getByRole('button', { name: 'Mark as read', exact: true }),
+          `${engine} mark notification as read retry`,
+        );
+        await mutationPage.waitForFunction(
+          () =>
+            !Array.from(document.querySelectorAll('button')).some(
+              (button) => button.textContent?.trim() === 'Mark as read',
+            ),
+          undefined,
+          { timeout: 30_000 },
+        );
+        assert.equal(
+          await mutationPage.getByText('Please try again.').count(),
+          0,
+          `${engine} recovered mark-as-read must clear the failure notice`,
+        );
+        assert.deepEqual(
+          await unhandledRejections(mutationPage),
+          [],
+          `${engine} signed-in mutation journey produced an unhandled promise rejection`,
+        );
+        await mutationPage.close();
+      }
+
       const page = await browser.newPage();
       if (notificationLifecycleOnly) await observeNotificationPage(page, origin);
       await installUnhandledRejectionGuard(page);

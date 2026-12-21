@@ -3636,3 +3636,55 @@ estimate unchanged **~82%** (estimate). No promotion is claimed.
   against develop. Fastify is bumped to `^5.12.10` with the lockfile
   regenerated (`--package-lock-only`), matching that update.
   Registration stays closed, no auto-apply, photos stay owner-only.
+
+## Batch 121 (2026-12-21, local pending CI; fastify lockfile hoist + mutation journey, 19.07/20.12)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Promotion audit on exact-head
+CI #1293 (`093df47`): no item promotes; the run failed, and every
+candidate (20.12, 17.19, 19.07) keeps a substantive gap beyond
+exact-head CI and owner acceptance.
+
+- Batch 121 fix (19.07 stays partial): exact-head CI #1293 on
+  `093df47` failed Quality gates (exit 1) and the Services build with
+  `cookies`/`setCookie`/`clearCookie` missing on Fastify types. Root
+  cause is the Batch 120 lockfile regeneration: fastify 5.12.10 was
+  nested at `apps/api/node_modules/fastify` with no root copy, so the
+  root-hoisted `@fastify/cookie` type augmentation could not resolve
+  the `fastify` module the API imports. The lockfile entry is hoisted
+  back to `node_modules/fastify` (same version, integrity and
+  dependencies; npm accepts the hoisted layout as up to date).
+  Reproduced and verified locally: with fastify 5.12.10 installed at
+  the root, the full typecheck passes. The hosted `npm audit` step
+  itself cannot run locally (registry audit endpoint policy-denied),
+  so its result is only proven by exact-head CI.
+- Batch 121 implementation (20.12 stays partial): the browser suite
+  gains a signed-in mutation-failure journey. Marking a notification
+  as read against a 503 API names the failure, keeps the item unread
+  (never a false success), and recovers on retry once the API accepts
+  the mutation. Verified standalone against the local production web
+  build in Chromium and Firefox. Stale-gap sweep: traceability gaps
+  for 20.14/22.13 corrected from the stale 156/328 and batches 34-72
+  unpushed figures to the current 167/328 pushed state. Still
+  partial: exact-head CI and owner acceptance. Registration stays
+  closed, no auto-apply, photos stay owner-only.
+
+## Batch 122 (2026-12-21, local pending CI; saved/jobs visual baselines, 17.19)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). No promotion is claimed.
+
+- Batch 122 implementation (17.19 stays partial): the visual suite
+  now baselines the signed-in saved-leads and jobs empty states at
+  390px and 1280px in light theme beside the sign-in and dashboard
+  baselines, tracked as base64 twins with the decoded PNGs
+  git-ignored. The jobs capture mocks saved searches empty and every
+  launch source unavailable, so no provider is presented as
+  searchable. Local run: all ten baselines compare at 0 changed
+  pixels and the existing baselines are byte-unchanged. Still
+  partial: remaining signed-in routes, populated states and dark
+  variants for saved/jobs have no baselines, exact-head CI and owner
+  acceptance. Clean Light Navy and Mobile 1 preserved; registration
+  stays closed, no auto-apply, photos stay owner-only.

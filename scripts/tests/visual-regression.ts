@@ -1,6 +1,7 @@
 /**
- * Visual regression for the public sign-in screen and the signed-in dashboard
- * empty state. The baselines are PNG files in scripts/tests/visual-baselines,
+ * Visual regression for the public sign-in screen and the signed-in dashboard,
+ * saved-leads and jobs empty states. The baselines are PNG files in
+ * scripts/tests/visual-baselines,
  * each also stored as a base64 text twin (`<name>.png.b64`) so the exact
  * pixels can travel through text-only snapshot pushes; when the PNG itself
  * is absent the twin is decoded and compared instead. They must be generated
@@ -62,6 +63,38 @@ const screens = [
     signedIn: true,
     theme: 'dark',
   },
+  {
+    name: 'saved-mobile',
+    width: 390,
+    height: 844,
+    path: '/saved',
+    signedIn: true,
+    theme: 'light',
+  },
+  {
+    name: 'saved-desktop',
+    width: 1280,
+    height: 800,
+    path: '/saved',
+    signedIn: true,
+    theme: 'light',
+  },
+  {
+    name: 'jobs-mobile',
+    width: 390,
+    height: 844,
+    path: '/jobs',
+    signedIn: true,
+    theme: 'light',
+  },
+  {
+    name: 'jobs-desktop',
+    width: 1280,
+    height: 800,
+    path: '/jobs',
+    signedIn: true,
+    theme: 'light',
+  },
 ] as const;
 
 // Deterministic empty owner data for the signed-in capture: no profile, resume,
@@ -83,6 +116,17 @@ const signedInFixtures: Record<string, unknown> = {
   '/api/leads': { items: [], nextCursor: null },
   '/api/notifications': { items: [], unreadCount: 0 },
   '/api/profile/accessibility': { reducedMotion: false },
+  '/api/saved-searches': { items: [] },
+  // No provider is activated, so every launch candidate honestly renders
+  // unavailable in the jobs baseline; nothing is presented as searchable.
+  '/api/job-sources': {
+    items: [
+      { id: 'greenhouse', label: 'Greenhouse', available: false, unavailableReason: null },
+      { id: 'lever', label: 'Lever', available: false, unavailableReason: null },
+      { id: 'ashby', label: 'Ashby', available: false, unavailableReason: null },
+      { id: 'workable', label: 'Workable', available: false, unavailableReason: null },
+    ],
+  },
 };
 
 const stableCss = `
