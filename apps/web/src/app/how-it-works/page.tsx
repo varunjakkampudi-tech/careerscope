@@ -1,19 +1,17 @@
 import type { Metadata } from 'next';
 import PublicPage from '@/components/public-page';
-import { publicUrl } from '@/lib/public-routes';
+import { publicSocialMetadata, publicUrl } from '@/lib/public-routes';
 
 export const metadata: Metadata = {
   title: 'How it works | CareerScope',
   description:
     'Create a private profile, review roles with evidence, then apply and track yourself. CareerScope never applies on your behalf.',
   alternates: { canonical: publicUrl('/how-it-works') },
-  openGraph: {
-    title: 'How it works | CareerScope',
-    description:
-      'Create a private profile, review roles with evidence, then apply and track yourself. CareerScope never applies on your behalf.',
-    url: publicUrl('/how-it-works'),
-    type: 'website',
-  },
+  ...publicSocialMetadata(
+    'How it works | CareerScope',
+    'Create a private profile, review roles with evidence, then apply and track yourself. CareerScope never applies on your behalf.',
+    '/how-it-works',
+  ),
   robots: { index: true, follow: true },
 };
 

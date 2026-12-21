@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ResourceGuideView } from '@/components/resource-guides';
-import { publicUrl, type PublicRoute } from '@/lib/public-routes';
+import { publicSocialMetadata, publicUrl, type PublicRoute } from '@/lib/public-routes';
 import { publishedGuides } from '@/lib/content-registry';
 import { resourceGuideBySlug, resourceGuideRoute } from '@/lib/resource-guides';
 
@@ -25,12 +25,12 @@ export async function generateMetadata({
     title: `${guide.metaTitle} | CareerScope`,
     description: guide.metaDescription,
     alternates: { canonical: publicUrl(route) },
-    openGraph: {
-      title: `${guide.metaTitle} | CareerScope`,
-      description: guide.metaDescription,
-      url: publicUrl(route),
-      type: 'article',
-    },
+    ...publicSocialMetadata(
+      `${guide.metaTitle} | CareerScope`,
+      guide.metaDescription,
+      route,
+      'article',
+    ),
     robots: { index: true, follow: true },
   };
 }

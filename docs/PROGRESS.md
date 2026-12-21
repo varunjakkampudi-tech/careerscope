@@ -3688,3 +3688,40 @@ estimate unchanged **~82%** (estimate). No promotion is claimed.
   variants for saved/jobs have no baselines, exact-head CI and owner
   acceptance. Clean Light Navy and Mobile 1 preserved; registration
   stays closed, no auto-apply, photos stay owner-only.
+
+## Batch 123 (2026-12-21, local pending CI; SEO social/structured-data sync, 18.10)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). No promotion is claimed;
+18.10/18.11 were already verified and stay verified on stronger
+evidence, 18.01 landing stays partial.
+
+- Batch 123 implementation (18.10 evidence strengthened): every
+  public page now shares one synced Open Graph + Twitter card helper
+  (same title, description, canonical URL and brand image,
+  `summary_large_image`), the root layout card matches, and public
+  pages carry truthful JSON-LD (`WebSite`/`Organization`, guide
+  `Article` with no author or date claimed; no ratings, job postings
+  or statistics). Canonical, sitemap and robots already listed only
+  the ten public routes with the workspace disallowed. Verified in
+  the prerendered production HTML for `/features` and a guide
+  article, with focused public-routes tests passing. Honest limits:
+  the OG image is the existing 480px brand logo (a 1200x630 card
+  asset still needs a binary-safe route into the repo), root `/`
+  stays the private sign-in so there is no indexable landing page
+  until legal launch (18.01), keyword landing pages by role and
+  Search Console verification/indexing need owner access and legal
+  launch, and no ranking is guaranteed. Registration stays closed,
+  no auto-apply, photos stay owner-only.
+- Core-flow / 9.5 queue (audit, synthetic data only): profile ->
+  resume -> job match -> applications -> interview prep -> insights
+  routes all render honest empty states; the highest-impact gaps are
+  (1) no indexable landing at `/` and no role keyword pages,
+  (2) provider permitted-use still blocks real job supply (B-06),
+  (3) registration/legal gate blocks public use (B-03), (4) no
+  production server (B-05), (5) populated-state visual baselines and
+  remaining signed-in routes, (6) B2B college/training and premium
+  resume/interview paths are design-only until legal, payments and
+  owner approval exist. No pricing is shown to clients and no
+  placement or ranking claim is made.

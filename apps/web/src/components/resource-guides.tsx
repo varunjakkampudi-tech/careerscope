@@ -67,6 +67,25 @@ export function ResourceGuideView({ guide }: { guide: ResourceGuide }) {
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   return (
     <PublicPage titleKey={guide.titleKey} bodyKey={guide.summaryKey}>
+      {/* Article structured data with no author or date claimed. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            headline: guide.metaTitle,
+            description: guide.metaDescription,
+            url: `https://careerscope.tech${resourceGuideRoute(guide)}`,
+            inLanguage: 'en',
+            publisher: {
+              '@type': 'Organization',
+              name: 'CareerScope',
+              logo: 'https://careerscope.tech/brand/logo-full.png',
+            },
+          }),
+        }}
+      />
       <p className={styles.note}>{t('publicGuideEnglishOnly')}</p>
       <article lang="en" className={styles.article}>
         {guide.sections.map((section) => (

@@ -31,8 +31,27 @@ export default function PublicPage({
 }) {
   const locale = useInterfaceLocale();
   const t = (key: InterfaceMessage) => localizedText(locale, key);
+  // Truthful structured data only: the site and its publisher, with no
+  // ratings, job postings, statistics or claims registration is open.
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'CareerScope',
+    url: 'https://careerscope.tech',
+    publisher: {
+      '@type': 'Organization',
+      name: 'CareerScope',
+      url: 'https://careerscope.tech',
+      logo: 'https://careerscope.tech/brand/logo-full.png',
+      email: 'admin@careerscope.tech',
+    },
+  };
   return (
     <div className={styles.page} lang={locale}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <header className={styles.header}>
         <BrandLogo />
         <nav aria-label={t('publicFeatures')}>

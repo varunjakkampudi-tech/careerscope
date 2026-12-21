@@ -21,8 +21,21 @@ export const metadata: Metadata = {
     description: 'Your private workspace for a calmer job search',
     siteName: 'CareerScope',
     type: 'website',
+    images: [
+      {
+        url: 'https://careerscope.tech/brand/logo-full.png',
+        width: 480,
+        height: 480,
+        alt: 'CareerScope',
+      },
+    ],
   },
-  twitter: { card: 'summary', title: 'CareerScope' },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'CareerScope',
+    description: 'Your private workspace for a calmer job search',
+    images: ['https://careerscope.tech/brand/logo-full.png'],
+  },
   robots: { index: false, follow: false },
 };
 

@@ -1,18 +1,17 @@
 import type { Metadata } from 'next';
 import PublicPage from '@/components/public-page';
 import ContactFeedbackForm from '@/components/contact-feedback-form';
-import { publicUrl } from '@/lib/public-routes';
+import { publicSocialMetadata, publicUrl } from '@/lib/public-routes';
 
 export const metadata: Metadata = {
   title: 'Contact | CareerScope',
   description: 'Contact CareerScope by email. Never send passwords or one-time codes.',
   alternates: { canonical: publicUrl('/contact') },
-  openGraph: {
-    title: 'Contact | CareerScope',
-    description: 'Contact CareerScope by email. Never send passwords or one-time codes.',
-    url: publicUrl('/contact'),
-    type: 'website',
-  },
+  ...publicSocialMetadata(
+    'Contact | CareerScope',
+    'Contact CareerScope by email. Never send passwords or one-time codes.',
+    '/contact',
+  ),
   robots: { index: true, follow: true },
 };
 

@@ -1,19 +1,17 @@
 import type { Metadata } from 'next';
 import PublicPage from '@/components/public-page';
-import { publicUrl } from '@/lib/public-routes';
+import { publicSocialMetadata, publicUrl } from '@/lib/public-routes';
 
 export const metadata: Metadata = {
   title: 'Features | CareerScope',
   description:
     'What CareerScope does for candidates — inspectable matching, candidate-controlled applications and resume tools without invention.',
   alternates: { canonical: publicUrl('/features') },
-  openGraph: {
-    title: 'Features | CareerScope',
-    description:
-      'What CareerScope does for candidates — inspectable matching, candidate-controlled applications and resume tools without invention.',
-    url: publicUrl('/features'),
-    type: 'website',
-  },
+  ...publicSocialMetadata(
+    'Features | CareerScope',
+    'What CareerScope does for candidates — inspectable matching, candidate-controlled applications and resume tools without invention.',
+    '/features',
+  ),
   robots: { index: true, follow: true },
 };
 
