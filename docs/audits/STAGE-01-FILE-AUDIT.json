@@ -550,14 +550,22 @@
     {
       "path": "apps/api/package.json",
       "category": "backend-api",
-      "reviewMethod": "prior complete source review plus current exact-dev-diff review",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed the current manifest delta: Sharp is declared as an API runtime dependency for bounded image normalization; workspace identity, build script and dependency declarations remain aligned with the lockfile. The exact-dev CI dependency audit passed.",
-      "evidence": "Reviewed against origin/dev 2d468d7c23b1784fe42ca3d04b1488a9a69389d2; required dev CI run 42396419372 passed Quality gates and Services/integration/browser suites (production image build is skipped on dev push). SHA-256 pins this reviewed source.",
-      "reviewer": "Codex (Stage 01 item 1.01 audit refresh)",
-      "sha256": "0380af40e2162a03aced226b1ee587dedd27444d7736892c68ce8b1e88d4c648"
+      "observations": "Batch 120 change reviewed 2026-12-21: apps/api/package.json (fastify 5.12.10 security bump); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 120.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 120 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 120, local review)",
+      "sha256": "5b7ead52c206d368100ceb2b9c1fd40c94ee66e6019291f2817b2969f0391e79",
+      "history": [
+        {
+          "observations": "Reviewed the current manifest delta: Sharp is declared as an API runtime dependency for bounded image normalization; workspace identity, build script and dependency declarations remain aligned with the lockfile. The exact-dev CI dependency audit passed.",
+          "evidence": "Reviewed against origin/dev 2d468d7c23b1784fe42ca3d04b1488a9a69389d2; required dev CI run 42396419372 passed Quality gates and Services/integration/browser suites (production image build is skipped on dev push). SHA-256 pins this reviewed source.",
+          "reviewer": "Codex (Stage 01 item 1.01 audit refresh)",
+          "sha256": "0380af40e2162a03aced226b1ee587dedd27444d7736892c68ce8b1e88d4c648"
+        }
+      ]
     },
     {
       "path": "apps/api/src/account-consents.test.ts",
@@ -6907,10 +6915,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 119 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (b64 eol attribute for baseline twins); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 119.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 119 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 119, local review)",
-      "sha256": "1173b73efd6b2d8bf4d2f72d51e463ef8a56e28a0a2fe6674c76e97873e1130c",
+      "observations": "Batch 120 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (fastify 5.12.10 security bump); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 120.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 120 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 120, local review)",
+      "sha256": "840f8e48e6461dd45314624799ddb50bb4cfdf5fefb5a90bea308cbe9b371b6e",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -7301,6 +7309,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 118 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 118, local review)",
           "sha256": "da4ffd7879c1e40c87792cf4f7728c5a6927fa0c6c7f25ded5361a83a6886fd3"
+        },
+        {
+          "observations": "Batch 119 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (b64 eol attribute for baseline twins); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 119.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 119 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 119, local review)",
+          "sha256": "1173b73efd6b2d8bf4d2f72d51e463ef8a56e28a0a2fe6674c76e97873e1130c"
         }
       ]
     },
@@ -8113,10 +8127,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 119 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (b64 eol attribute for baseline twins); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 119.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 119 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 119, local review)",
-      "sha256": "3657a0153375c6a55cf2d6fda862046b4c6842626fc56a74b49b3570798d997d",
+      "observations": "Batch 120 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (fastify 5.12.10 security bump); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 120.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 120 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 120, local review)",
+      "sha256": "8513e7376a470ab7a548fdcba3bcf67a8fd0458f059363929317329cd8afaa6b",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -8513,6 +8527,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 118 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 118, local review)",
           "sha256": "123fad68d74e89272eb3269457bbb544dd0e6a2df7545302cc30bf5da23a62c7"
+        },
+        {
+          "observations": "Batch 119 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (b64 eol attribute for baseline twins); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 119.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 119 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 119, local review)",
+          "sha256": "3657a0153375c6a55cf2d6fda862046b4c6842626fc56a74b49b3570798d997d"
         }
       ]
     },
@@ -8523,10 +8543,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 119 change reviewed 2026-12-21: docs/PROGRESS.md (b64 eol attribute for baseline twins); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 119.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 119 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 119, local review)",
-      "sha256": "b20fa0ed0b9f2cd6c2924f744d2156e2f9788e35a67635aeac1b2fe5e9ba1f3f",
+      "observations": "Batch 120 change reviewed 2026-12-21: docs/PROGRESS.md (fastify 5.12.10 security bump); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 120.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 120 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 120, local review)",
+      "sha256": "fe75b52c4d687caaebfd835daa4acf52d90983f436ddcd692284fc4425f00e16",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PROGRESS.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -9203,6 +9223,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 118 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 118, local review)",
           "sha256": "d6dab760a9849fbe1fba1e817753f2b0c04c888a1e876c1d63adf6c78eb7bfd4"
+        },
+        {
+          "observations": "Batch 119 change reviewed 2026-12-21: docs/PROGRESS.md (b64 eol attribute for baseline twins); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 119.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 119 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 119, local review)",
+          "sha256": "b20fa0ed0b9f2cd6c2924f744d2156e2f9788e35a67635aeac1b2fe5e9ba1f3f"
         }
       ]
     },
@@ -13417,7 +13443,7 @@
       "observations": "Generated file: its integrity is covered by the package manager or migration tooling and it is not hand-written source.",
       "evidence": "",
       "reviewer": "",
-      "sha256": ""
+      "sha256": "5afac4e5b1ddf3818ea74501d95b0986212ecb9ba7543125e4a25b15c1bbcb47"
     },
     {
       "path": "package.json",
