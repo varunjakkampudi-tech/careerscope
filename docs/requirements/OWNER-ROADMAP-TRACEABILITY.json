@@ -5330,14 +5330,18 @@
         "scripts/tests/visual-regression.ts",
         "scripts/tests/visual-baselines/sign-in-mobile.png",
         "scripts/tests/visual-baselines/sign-in-desktop.png",
-        "scripts/tests/visual-baselines/dashboard-mobile.png",
-        "scripts/tests/visual-baselines/dashboard-desktop.png",
-        "scripts/tests/visual-baselines/dashboard-dark-mobile.png",
-        "scripts/tests/visual-baselines/dashboard-dark-desktop.png"
+        "scripts/tests/visual-baselines/dashboard-mobile.png.b64",
+        "scripts/tests/visual-baselines/dashboard-desktop.png.b64",
+        "scripts/tests/visual-baselines/dashboard-dark-mobile.png.b64",
+        "scripts/tests/visual-baselines/dashboard-dark-desktop.png.b64",
+        "scripts/tests/visual-baselines/saved-mobile.png.b64",
+        "scripts/tests/visual-baselines/saved-desktop.png.b64",
+        "scripts/tests/visual-baselines/jobs-mobile.png.b64",
+        "scripts/tests/visual-baselines/jobs-desktop.png.b64"
       ],
       "tests": ["scripts/tests/visual-regression.ts"],
       "externalEvidence": [],
-      "gap": "Pixel-diff tool with tracked sign-in baselines at 390px and 1280px exists. Batch 114 (local only, exact-head CI pending) adds signed-in dashboard empty-state baselines at 390px and 1280px in light and dark themes (first dark capture exposed hero text washed out over the bright illustration; artwork dimmed and fade moved later in dark theme): mocked authenticated session with empty profile/resume/search/lead/notification reads, frozen clock, viewport capture so the fixed mobile bottom navigation does not stitch across the baseline, local compare 0 changed pixels on all six baselines. Remaining signed-in routes and populated states have no baselines; exact-head CI and owner acceptance pending. Batch 122 adds signed-in saved-leads and jobs empty-state baselines at 390px and 1280px in light theme (jobs sources honestly render unavailable, no provider activated), tracked as base64 twins like the dashboard baselines; local compare 0 changed pixels on all ten baselines and existing baselines byte-unchanged. Remaining signed-in routes, populated states and dark variants for saved/jobs have no baselines; exact-head CI and owner acceptance remain open, so 17.19 stays partial.",
+      "gap": "Pixel-diff tool with tracked sign-in baselines at 390px and 1280px exists. Batch 114 (local only, exact-head CI pending) adds signed-in dashboard empty-state baselines at 390px and 1280px in light and dark themes (first dark capture exposed hero text washed out over the bright illustration; artwork dimmed and fade moved later in dark theme): mocked authenticated session with empty profile/resume/search/lead/notification reads, frozen clock, viewport capture so the fixed mobile bottom navigation does not stitch across the baseline, local compare 0 changed pixels on all six baselines. Remaining signed-in routes and populated states have no baselines; exact-head CI and owner acceptance pending. Batch 122 adds signed-in saved-leads and jobs empty-state baselines at 390px and 1280px in light theme (jobs sources honestly render unavailable, no provider activated), tracked as base64 twins like the dashboard baselines; local compare 0 changed pixels on all ten baselines and existing baselines byte-unchanged. Remaining signed-in routes, populated states and dark variants for saved/jobs have no baselines; Batch 125 corrects the dashboard evidence references to the tracked base64 twins (the PNGs are git-ignored, which failed hosted traceability on a fresh checkout) and lists the saved/jobs twins. Exact-head CI and owner acceptance remain open, so 17.19 stays partial.",
       "scopeDisposition": "in-scope"
     },
     {

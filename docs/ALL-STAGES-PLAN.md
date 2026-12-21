@@ -4395,3 +4395,20 @@ estimate unchanged **~82%** (estimate). No promotion is claimed.
   template variety, and salary/equity transparency where a source
   actually discloses it. Registration stays closed, no auto-apply,
   photos stay owner-only.
+
+## Batch 125 (2026-12-21, local pending CI; hosted Quality root-cause fix)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). No promotion is claimed.
+
+- Hosted Quality on the Batch 123 exact head failed in 31 seconds.
+  Reproduced on a fresh archive checkout: roadmap traceability
+  referenced the git-ignored dashboard baseline PNGs, which exist
+  locally but not in a hosted checkout, so 17.19 evidence failed
+  with four referenced-file-not-found errors. Batch 125 points the
+  evidence at the tracked base64 twins and lists the Batch 122
+  saved/jobs twins. The same fresh-checkout run exposed the new
+  Batch 124 email-template test as an orphan; it is now wired into
+  the unit script. Registration stays closed, no auto-apply,
+  photos stay owner-only.
