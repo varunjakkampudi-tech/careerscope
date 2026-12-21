@@ -2,7 +2,9 @@
 
 import {
   applyConfidenceCeiling,
+  applyHybridRanking,
   buildCandidateContext,
+  candidateRankingText,
   combine,
   scoreJob,
 } from '@careerscope/matching';
@@ -32,6 +34,26 @@ function scoreInput(data: CollectedJob, createdAt: Date) {
   };
 }
 
+/**
+ * Hybrid ordering (7.15) for recomputed matches, same rule as collection:
+ * headline scores unchanged, ranking evidence stamped, excluded last.
+ * Without a candidate profile the stored order is kept as-is.
+ */
+function rankRecomputed(
+  candidate: ReturnType<typeof buildCandidateContext> | null,
+  jobs: Array<{
+    fingerprint: string;
+    text: string;
+    match: ReturnType<typeof scoreJob> | null;
+  }>,
+) {
+  if (!candidate) return jobs.map(({ fingerprint, match }) => ({ fingerprint, match }));
+  return applyHybridRanking(
+    candidateRankingText(candidate),
+    jobs.map((job) => ({ id: job.fingerprint, text: job.text, match: job.match, job })),
+  ).map((entry) => ({ fingerprint: entry.job.fingerprint, match: entry.match }));
+}
+
 export function resumeRecomputeHandler(database: Database): Handler {
   return async (command, fence, signal) => {
     if (command.type !== 'search.recompute') throw new Error('Unsupported recompute command');
@@ -46,47 +68,51 @@ export function resumeRecomputeHandler(database: Database): Handler {
           id: search.id,
           profileRevision: search.profileRevision,
           matchingProfile: search.matchingProfile,
-          jobs: search.jobs.map((job) => ({
-            fingerprint: job.fingerprint,
-            match: candidate
-              ? (() => {
-                  const input = scoreInput(job.data, search.createdAt);
-                  const rescored = scoreJob(input.job, candidate, {
-                    now: search.createdAt.getTime(),
-                    windowDays: 30,
-                  });
-                  const previous = job.data.match;
-                  if (!previous) return rescored;
-                  // Legacy display rows do not retain remote/employment details, so keep a
-                  // previous hard exclusion when its original input cannot be reconstructed.
-                  if (previous.excludedReason && !input.exact)
-                    return { ...previous, resumeConsidered: candidate.resumeConsidered };
-                  if (rescored.excludedReason) return rescored;
-                  // Preserved legacy dimensions keep their score/reason but
-                  // take current weights, so combine() stays on v3 weights.
-                  const dimensions = {
-                    ...rescored.dimensions,
-                    location: {
-                      ...previous.dimensions.location,
-                      weight: MATCH_WEIGHTS.location,
-                    },
-                    compensation: {
-                      ...previous.dimensions.compensation,
-                      weight: MATCH_WEIGHTS.compensation,
-                    },
-                    recency: { ...previous.dimensions.recency, weight: MATCH_WEIGHTS.recency },
-                  };
-                  const heuristicScore = combine(dimensions);
-                  return {
-                    ...rescored,
-                    dimensions,
-                    heuristicScore,
-                    score: applyConfidenceCeiling(heuristicScore, previous.confidence),
-                    confidence: previous.confidence,
-                  };
-                })()
-              : null,
-          })),
+          jobs: rankRecomputed(
+            candidate,
+            search.jobs.map((job) => ({
+              fingerprint: job.fingerprint,
+              text: `${job.data.title} ${job.data.description}`,
+              match: candidate
+                ? (() => {
+                    const input = scoreInput(job.data, search.createdAt);
+                    const rescored = scoreJob(input.job, candidate, {
+                      now: search.createdAt.getTime(),
+                      windowDays: 30,
+                    });
+                    const previous = job.data.match;
+                    if (!previous) return rescored;
+                    // Legacy display rows do not retain remote/employment details, so keep a
+                    // previous hard exclusion when its original input cannot be reconstructed.
+                    if (previous.excludedReason && !input.exact)
+                      return { ...previous, resumeConsidered: candidate.resumeConsidered };
+                    if (rescored.excludedReason) return rescored;
+                    // Preserved legacy dimensions keep their score/reason but
+                    // take current weights, so combine() stays on v3 weights.
+                    const dimensions = {
+                      ...rescored.dimensions,
+                      location: {
+                        ...previous.dimensions.location,
+                        weight: MATCH_WEIGHTS.location,
+                      },
+                      compensation: {
+                        ...previous.dimensions.compensation,
+                        weight: MATCH_WEIGHTS.compensation,
+                      },
+                      recency: { ...previous.dimensions.recency, weight: MATCH_WEIGHTS.recency },
+                    };
+                    const heuristicScore = combine(dimensions);
+                    return {
+                      ...rescored,
+                      dimensions,
+                      heuristicScore,
+                      score: applyConfidenceCeiling(heuristicScore, previous.confidence),
+                      confidence: previous.confidence,
+                    };
+                  })()
+                : null,
+            })),
+          ),
         },
       ];
     });

@@ -25,6 +25,8 @@ export interface SearchResultJob {
   employmentType?: EmploymentType | null | undefined;
   salary?: Salary | undefined;
   matchScore: number | null;
+  /** Hybrid ordering score (7.15) when stored; null/absent for older runs. */
+  rankingScore?: number | null;
   applyUrl: string;
   sourceUrl: string;
   description: string;
@@ -178,7 +180,11 @@ export function filterSearchResults<T extends { data: SearchResultJob }>(
     return true;
   });
 
-  const byMatch = (a: T, b: T) => (b.data.matchScore ?? -1) - (a.data.matchScore ?? -1);
+  // Default order is the stored hybrid ordering (7.15) when present; the
+  // headline match score remains the filter/display value. Older runs
+  // without ranking evidence fall back to the headline score.
+  const orderScore = (data: SearchResultJob) => data.rankingScore ?? data.matchScore ?? -1;
+  const byMatch = (a: T, b: T) => orderScore(b.data) - orderScore(a.data);
   const sorted = [...items].sort((a, b) => {
     switch (sort) {
       case 'newest': {

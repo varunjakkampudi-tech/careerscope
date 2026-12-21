@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { localizedText, useInterfaceLocale } from '../lib/locale';
 import { readResumePreviewPdf } from '../lib/resume-preview-bytes';
+import { NoticeState } from './ui-states';
 
 type PdfTask = ReturnType<(typeof import('pdfjs-dist'))['getDocument']>;
 type State = 'closed' | 'loading' | 'ready' | 'failed';
@@ -9,6 +11,8 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_EDGE = 1600;
 
 export default function ResumePdfPreview({ filePath }: { filePath: string }) {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   const canvas = useRef<HTMLCanvasElement>(null);
   const controller = useRef<AbortController>(null);
   const documentTask = useRef<PdfTask | null>(null);
@@ -117,19 +121,21 @@ export default function ResumePdfPreview({ filePath }: { filePath: string }) {
           } else void showPage(1);
         }}
       >
-        {expanded ? 'Close PDF preview' : 'Preview PDF'}
+        {expanded ? t('resumePdfPreviewClose') : t('resumePdfPreviewOpen')}
       </button>
       {expanded && (
-        <p role="status">
+        <NoticeState tone="status">
           {state === 'loading'
-            ? 'Loading PDF preview…'
+            ? t('resumePdfPreviewLoading')
             : state === 'failed'
-              ? 'PDF preview unavailable. Use the extracted text or download the original.'
-              : `Page ${pageNumber} of ${pageCount} ready. Use the extracted text below for an accessible version.`}
-        </p>
+              ? t('resumePdfPreviewUnavailable')
+              : t('resumePdfPreviewPageReady')
+                  .replace('{count}', String(pageCount))
+                  .replace('{value}', String(pageNumber))}
+        </NoticeState>
       )}
       {expanded && pageCount > 1 && (
-        <div role="group" aria-label="PDF pages">
+        <div role="group" aria-label={t('resumePdfPreviewPagesLabel')}>
           <button
             type="button"
             aria-disabled={state !== 'ready' || pageNumber === 1}
@@ -137,7 +143,7 @@ export default function ResumePdfPreview({ filePath }: { filePath: string }) {
               if (state === 'ready' && pageNumber > 1) void showPage(pageNumber - 1);
             }}
           >
-            Previous PDF page
+            {t('resumePdfPreviewPrevious')}
           </button>
           <button
             type="button"
@@ -146,7 +152,7 @@ export default function ResumePdfPreview({ filePath }: { filePath: string }) {
               if (state === 'ready' && pageNumber < pageCount) void showPage(pageNumber + 1);
             }}
           >
-            Next PDF page
+            {t('resumePdfPreviewNext')}
           </button>
         </div>
       )}

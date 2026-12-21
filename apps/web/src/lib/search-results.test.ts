@@ -153,3 +153,27 @@ test('similar listings group across and within sources, singles omitted (6.05)',
   assert.equal(groups.has('d'), false);
   assert.equal(similarListingGroups([]).size, 0);
 });
+
+test('default order uses stored hybrid ranking when present (7.15)', () => {
+  const jobs = [
+    entry({ title: 'Headline higher', matchScore: 0.62, rankingScore: 0.47 }),
+    entry({ title: 'Hybrid higher', matchScore: 0.6, rankingScore: 0.69 }),
+    entry({ title: 'Legacy run', matchScore: 0.5, rankingScore: null }),
+  ];
+  const result = filterSearchResults(jobs, emptySearchResultFilters, 'match', NOW);
+  assert.deepEqual(
+    result.items.map((item) => item.data.title),
+    ['Hybrid higher', 'Legacy run', 'Headline higher'],
+  );
+  // The minimum-match filter still reads the headline score, not ordering.
+  const filtered = filterSearchResults(
+    jobs,
+    { ...emptySearchResultFilters, minMatchPercent: 61 },
+    'match',
+    NOW,
+  );
+  assert.deepEqual(
+    filtered.items.map((item) => item.data.title),
+    ['Headline higher'],
+  );
+});

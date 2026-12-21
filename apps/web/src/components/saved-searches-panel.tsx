@@ -12,7 +12,7 @@ import { PREVIEW_MODE, apiJson, apiParsed } from '@/lib/api';
 import { parseSavedSearch, parseSavedSearches, type SavedSearch } from '@/lib/api-schemas';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
-import { ErrorState, LoadingState } from './ui-states';
+import { ErrorState, LoadingState, NoticeState } from './ui-states';
 import cardStyles from './insights-admin.module.css';
 import styles from './saved-searches-panel.module.css';
 
@@ -170,9 +170,9 @@ export default function SavedSearchesPanel() {
         </button>
       </form>
       {error && (
-        <p role="alert" className={styles.error}>
+        <NoticeState tone="alert" className={styles.error}>
           {error}
-        </p>
+        </NoticeState>
       )}
     </section>
   );

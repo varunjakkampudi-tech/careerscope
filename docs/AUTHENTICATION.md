@@ -236,9 +236,9 @@ English, Telugu and Hindi; error text is localized by HTTP status through
 - expired-session notice, sign-in-unavailable state, and the private
   test-account selector in its configured boundary only;
 - lost-email recovery request (generic response), recovery code entry,
-  invalid-code handling and back-to-sign-in; recovery has no in-place
-  resend or change-address control — going back and re-entering the address
-  is the supported path;
+  invalid-code handling, in-place resend after the same 60-second
+  cooldown the API applies, use-a-different-email without leaving the
+  form, and back-to-sign-in;
 - blocking terms/privacy re-acceptance dialog for a signed-in account that
   owes acceptance (accept the terms, acknowledge the privacy notice).
 

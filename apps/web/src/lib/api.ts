@@ -217,8 +217,124 @@ export async function apiBlob(path: string, options: RequestInit = {}): Promise<
  */
 export const PREVIEW_MODE = process.env.NEXT_PUBLIC_PREVIEW_MODE === '1';
 
-function previewResponse(path: string, method: string): unknown {
+/**
+ * Preview bullet rewrite (10.07): deterministic wording rules only, mirroring
+ * the core library's normalisation, with AI reported off. Preview has no
+ * backend and no provider, so it must never present a suggestion as AI-made.
+ * Exported for tests; the panel reaches it through previewResponse.
+ */
+export function previewBulletRewriteResponse(body: unknown): unknown {
+  const bullet =
+    typeof body === 'object' && body !== null && 'bullet' in body
+      ? (body as { bullet?: unknown }).bullet
+      : undefined;
+  const verbs: Record<string, string> = {
+    building: 'Built',
+    creating: 'Created',
+    designing: 'Designed',
+    developing: 'Developed',
+    handling: 'Handled',
+    implementing: 'Implemented',
+    leading: 'Led',
+    maintaining: 'Maintained',
+    managing: 'Managed',
+    supporting: 'Supported',
+    testing: 'Tested',
+    writing: 'Wrote',
+  };
+  const changes: string[] = [];
+  let suggestion: string | null = null;
+  if (typeof bullet === 'string') {
+    let text = bullet.replace(/\s+/g, ' ').trim();
+    if (text !== bullet.trim()) changes.push('normalised-whitespace');
+    const withoutMarker = text.replace(/^[-\u2022*\u00b7]\s*/, '');
+    if (withoutMarker !== text) changes.push('removed-bullet-marker');
+    text = withoutMarker;
+    if (text !== '' && text.length <= 600) {
+      const responsible = /^responsible for ([a-z]+)\b(.*)$/i.exec(text);
+      const mapped = responsible ? verbs[responsible[1]!.toLowerCase()] : undefined;
+      if (responsible && mapped) {
+        text = mapped + responsible[2]!;
+        changes.push('strengthened-opener');
+      } else {
+        const firstPerson = /^I\s+(?=[a-z])/i.exec(text);
+        if (firstPerson) {
+          text = text.slice(firstPerson[0].length);
+          changes.push('removed-first-person');
+        }
+      }
+      const capitalised = text.replace(/^[a-z]/, (letter) => letter.toUpperCase());
+      if (capitalised !== text) changes.push('capitalised-opener');
+      text = capitalised;
+      if (/\w{3,}\.$/.test(text) && !/\b(?:etc|e\.g|i\.e)\.$/i.test(text)) {
+        text = text.slice(0, -1);
+        changes.push('removed-trailing-full-stop');
+      }
+      suggestion = text;
+    }
+  }
+  return {
+    suggestion,
+    source: 'deterministic',
+    fallbackReason: 'disabled',
+    changes,
+    requiresCandidateConfirmation: true,
+    textStored: false,
+    ai: {
+      enabled: false,
+      state: 'disabled',
+      requestCostMicroUsd: 0,
+      quota: {
+        hardCapMicroUsd: 1_000_000,
+        configuredCapMicroUsd: null,
+        spentMicroUsd: null,
+        remainingMicroUsd: null,
+        scope: 'in-process',
+        zeroDataRetentionRequired: true,
+      },
+    },
+  };
+}
+
+// Exported for tests, like previewBulletRewriteResponse above: the preview
+// stub must refuse writes and invent no data for the Skills and AI
+// Assistant routes, exactly as it does for insights and study plans.
+export function previewResponse(path: string, method: string, body?: unknown): unknown {
   const route = path.split('?')[0] ?? path;
+  // Referrals and the admin verification queues are flagged off; preview
+  // refuses every method with 403 and invents no profile, employer or
+  // referrer, exactly as the flagged-off API does.
+  if (route.startsWith('/referrals/')) throw new ApiError(403, 'Referrals are not available');
+  if (route === '/admin/employers' || route.startsWith('/admin/employers/'))
+    throw new ApiError(403, 'Employer verification is not available');
+  if (route === '/admin/referrers' || route.startsWith('/admin/referrers/'))
+    throw new ApiError(403, 'Referrer verification is not available');
+  // The candidate claim review queue is an administrator surface; preview
+  // refuses it and invents no candidate claim.
+  if (route === '/admin/candidates' || route.startsWith('/admin/candidates/'))
+    throw new ApiError(403, 'Candidate claim review is not available');
+  // Applicant review, company profile, employer registration,
+  // verification requests, candidate invitations and their decisions,
+  // invitation messages, interview schedules, team members and audit history are flagged
+  // off; preview refuses every method with 403 and invents no applicant,
+  // profile, employer, invitation, message, schedule, team member or
+  // audit entry.
+  if (
+    route === '/recruiter/employers' ||
+    route === '/recruiter/invitations' ||
+    /^\/recruiter\/employers\/[^/]+\/(applicants|profile|verification-request|audit)$/.test(
+      route,
+    ) ||
+    /^\/recruiter\/employers\/[^/]+\/members(\/[^/]+)?$/.test(route) ||
+    /^\/recruiter\/invitations\/[^/]+\/(messages|decision|schedule|schedules)$/.test(route) ||
+    /^\/recruiter\/schedules\/[^/]+\/decision$/.test(route)
+  )
+    throw new ApiError(403, 'Recruiter portal is not available');
+  // Bullet rewrite is the one preview write that is honest locally: the
+  // deterministic rules run in the browser, AI is reported off, and nothing
+  // is saved or sent anywhere.
+  if (route === '/resume-builder/bullet-rewrite' && method === 'POST')
+    return previewBulletRewriteResponse(body);
   if (method !== 'GET') throw new ApiError(503, 'Preview only: changes are not saved.');
   switch (route) {
     case '/session':
@@ -270,6 +386,22 @@ function previewResponse(path: string, method: string): unknown {
           excludedInvalid: 0,
         },
       };
+    case '/market/benchmarks':
+      // Workspace-only salary summary: preview has no workspace, so it
+      // returns the honest empty summary and invents no figures.
+      return {
+        scope: 'workspace-only',
+        minimumSample: 5,
+        valueMethod: 'annual-range-midpoint-or-single-bound',
+        groups: [],
+        coverage: {
+          totalPostings: 0,
+          disclosedPostings: 0,
+          undisclosedPostings: 0,
+          fraction: null,
+        },
+        note: 'Workspace summary only.',
+      };
     case '/insights':
       return {
         insights: {
@@ -285,8 +417,31 @@ function previewResponse(path: string, method: string): unknown {
         skillGaps: [],
         sampledLeads: 0,
       };
+    case '/referrals/requests':
+      // Referrals are flagged off; preview must not invent requests.
+      throw new ApiError(403, 'Referrals are not available');
+    case '/recruiter/dashboard':
+    case '/recruiter/analytics':
+      // The recruiter portal is flagged off; preview must not invent employers.
+      throw new ApiError(403, 'Recruiter portal is not available');
     case '/admin/me':
-      return { role: 'candidate', permissions: ['moderation:report', 'privacy:request'] };
+      return {
+        role: 'candidate',
+        permissions: ['moderation:report', 'privacy:request', 'verification:request'],
+      };
+    case '/account/verification':
+      // No backend in preview, so no claim exists; writes are refused above.
+      return {
+        verification: {
+          status: 'none',
+          statement: '',
+          confirmsOwnProfile: false,
+          confirmsAccurate: false,
+          submittedAt: null,
+          decidedAt: null,
+          updatedAt: null,
+        },
+      };
     case '/admin/moderation/quality':
       return {
         total: 0,
@@ -300,8 +455,10 @@ function previewResponse(path: string, method: string): unknown {
     case '/resume-builder/documents':
     case '/saved-searches':
     case '/offers':
+    case '/skill-study-plans':
       return { items: [] };
     case '/moderation/reports':
+    case '/admin/investigations':
     case '/account/privacy-requests':
       return { items: [] };
     case '/searches':
@@ -319,6 +476,7 @@ function previewResponse(path: string, method: string): unknown {
           interview: { inApp: true, email: false },
           jobMatch: { inApp: true, email: false },
           application: { inApp: true, email: false },
+          recruiter: { inApp: true, email: false },
         },
         locale: 'en',
         timeZone: 'Asia/Kolkata',
@@ -333,6 +491,37 @@ function previewResponse(path: string, method: string): unknown {
       return { exercises: [] };
     case '/preparation/behavioral':
       return { questions: [] };
+    case '/preparation/mock-interview':
+      return {
+        method: 'rules-v1',
+        source: 'generic-catalogue',
+        leadId: null,
+        title: null,
+        company: null,
+        questions: [],
+        totalSuggestedMinutes: 0,
+        limitations: ['Preview only: backend is not connected yet.'],
+      };
+    case '/admin/ai-usage':
+      return {
+        gateway: { enabled: false, state: 'disabled', configIssues: [], mutable: false },
+        provider: null,
+        model: null,
+        credential: { name: 'OPENROUTER_API_KEY', configured: false },
+        limits: {
+          hardCapMicroUsd: 1_000_000,
+          configuredCapMicroUsd: null,
+          zeroDataRetentionRequired: true,
+          dataCollection: 'deny',
+        },
+        ledger: null,
+        billing: {
+          configured: false,
+          charges: 'none',
+          note: 'Preview only: backend is not connected yet.',
+        },
+        unknowns: ['Preview only: backend is not connected yet.'],
+      };
     case '/admin/release-status':
       return {
         version: 'preview',
@@ -464,6 +653,7 @@ function previewResponse(path: string, method: string): unknown {
       };
     default:
       if (route.endsWith('/possible-duplicates')) return { entries: [] };
+      if (route.endsWith('/status-proposals')) return { items: [] };
       if (route.endsWith('/interview-questions'))
         return {
           method: 'rules-v1',
@@ -476,6 +666,9 @@ function previewResponse(path: string, method: string): unknown {
           limitations: ['Preview only: backend is not connected yet.'],
           questions: [],
         };
+      // Employer postings list: flagged off; preview must not invent postings.
+      if (/^\/recruiter\/employers\/[^/]+\/postings$/.test(route))
+        throw new ApiError(403, 'Recruiter portal is not available');
       if (route.startsWith('/leads/')) return { items: [], nextCursor: null };
       if (route.startsWith('/interviews')) return { items: [] };
       throw new ApiError(503, 'Preview only: backend is not connected yet.');
@@ -488,7 +681,17 @@ async function request(
   mayRefresh: boolean,
   asBlob = false,
 ): Promise<unknown> {
-  if (PREVIEW_MODE) return previewResponse(path, (options.method ?? 'GET').toUpperCase());
+  if (PREVIEW_MODE) {
+    let body: unknown;
+    if (typeof options.body === 'string') {
+      try {
+        body = JSON.parse(options.body) as unknown;
+      } catch {
+        body = undefined;
+      }
+    }
+    return previewResponse(path, (options.method ?? 'GET').toUpperCase(), body);
+  }
   const headers = new Headers(options.headers);
   if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   const method = (options.method ?? 'GET').toUpperCase();

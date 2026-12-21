@@ -31,7 +31,12 @@ import {
   normalizeJob,
   type JobProvider,
 } from '@careerscope/providers';
-import { buildCandidateContext, scoreJob } from '@careerscope/matching';
+import {
+  applyHybridRanking,
+  buildCandidateContext,
+  candidateRankingText,
+  scoreJob,
+} from '@careerscope/matching';
 import { isJobSourcePermittedForCandidateDiscovery, type SourceId } from '@careerscope/shared';
 
 /** Provider constructors for the sources a search may request. Must stay in step with `searchSourceSchema` in `@careerscope/core`. */
@@ -151,36 +156,54 @@ export async function collect(
           .map(([, link]) => link),
       );
     });
-    return deduped
-      .map((normalized) => {
-        const match = candidate ? scoreJob(normalized, candidate, { now, windowDays: 30 }) : null;
-        return collectedJobSchema.parse({
-          fingerprint: normalized.fingerprint,
-          sourceJobId: normalized.sourceJobId,
-          title: normalized.title,
-          company: normalized.company.name,
-          location: normalized.location,
-          description: normalized.descriptionText,
-          source: normalized.source,
-          sourceUrl: normalized.sourceUrl,
-          sourceLinks: sourceLinks.get(normalized) ?? [],
-          applyUrl: normalized.applyUrl,
-          postedAt: normalized.postedAt,
-          isRemote: normalized.isRemote,
-          employmentType: normalized.employmentType,
-          salary: normalized.salary,
-          companyWebsite: normalized.company.website?.startsWith('https://')
-            ? normalized.company.website
-            : null,
-          match,
-          matchingInput: normalized,
-        });
-      })
-      .sort(
-        (left, right) =>
-          (right.match?.score ?? 0) - (left.match?.score ?? 0) ||
-          left.fingerprint.localeCompare(right.fingerprint),
-      )
+    const scored = deduped.map((normalized) => {
+      const match = candidate ? scoreJob(normalized, candidate, { now, windowDays: 30 }) : null;
+      return collectedJobSchema.parse({
+        fingerprint: normalized.fingerprint,
+        sourceJobId: normalized.sourceJobId,
+        title: normalized.title,
+        company: normalized.company.name,
+        location: normalized.location,
+        description: normalized.descriptionText,
+        source: normalized.source,
+        sourceUrl: normalized.sourceUrl,
+        sourceLinks: sourceLinks.get(normalized) ?? [],
+        applyUrl: normalized.applyUrl,
+        postedAt: normalized.postedAt,
+        isRemote: normalized.isRemote,
+        employmentType: normalized.employmentType,
+        salary: normalized.salary,
+        companyWebsite: normalized.company.website?.startsWith('https://')
+          ? normalized.company.website
+          : null,
+        match,
+        matchingInput: normalized,
+      });
+    });
+    if (!candidate) {
+      return scored
+        .sort(
+          (left, right) =>
+            (right.match?.score ?? 0) - (left.match?.score ?? 0) ||
+            left.fingerprint.localeCompare(right.fingerprint),
+        )
+        .slice(0, 100);
+    }
+    // Hybrid ordering (7.15): the nine-dimension score stays the headline
+    // score; a bounded text-overlap signal (candidate skills/titles only,
+    // never identity or raw resume text) decides list position, and
+    // hard-excluded listings stay last. Ranking evidence is stored on
+    // each match so the order can be explained in the UI.
+    return applyHybridRanking(
+      candidateRankingText(candidate),
+      scored.map((job) => ({
+        id: job.fingerprint,
+        text: `${job.title} ${job.description}`,
+        match: job.match,
+        job,
+      })),
+    )
+      .map((entry) => ({ ...entry.job, match: entry.match }))
       .slice(0, 100);
   };
   const outcomes: SourceOutcome[] = [];

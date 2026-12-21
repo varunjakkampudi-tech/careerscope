@@ -1517,3 +1517,63 @@ test('a malformed listing source does not discard a following valid row from the
   assert.equal(result.outcomes[0]?.accepted, 1);
   assert.equal(result.outcomes[0]?.errorCode, 'invalid_response');
 });
+
+test('collection stores hybrid ranking evidence and orders by it (7.15)', async () => {
+  const profile = matchingProfile(
+    writableProfileSchema.parse({
+      candidate: {
+        fullName: 'Synthetic Candidate',
+        email: 'synthetic@example.test',
+        location: 'Remote',
+      },
+      preferences: {
+        titles: ['React Engineer'],
+        techStack: ['React', 'TypeScript', 'GraphQL'],
+      },
+      application: {},
+    }),
+  );
+  const base = {
+    source: 'remoteok' as const,
+    title: 'React Engineer',
+    companyName: 'Example',
+    location: 'Remote',
+    isRemote: true,
+    hasFullDescription: true,
+    applyUrl: 'https://example.test/apply',
+  };
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search() {
+      yield {
+        ...base,
+        sourceJobId: 'backend-leaning',
+        companyName: 'Backend Example',
+        description:
+          'Node PostgreSQL Kafka Redis Docker services, database migrations and queues. '.repeat(8),
+        sourceUrl: 'https://remoteok.com/remote-jobs/backend-leaning',
+      };
+      yield {
+        ...base,
+        sourceJobId: 'frontend-leaning',
+        companyName: 'Frontend Example',
+        description:
+          'React TypeScript GraphQL interfaces with accessible CSS and Jest tests. '.repeat(8),
+        sourceUrl: 'https://remoteok.com/remote-jobs/frontend-leaning',
+      };
+    },
+  };
+  const { jobs } = await collect(request, signal, provider, undefined, {
+    profile,
+    now: Date.parse('2026-12-21T00:00:00Z'),
+  });
+  assert.equal(jobs.length, 2);
+  assert.ok(jobs.every((job) => job.match?.ranking?.version === 'hybrid-v1'));
+  const hybridScores = jobs.map((job) => job.match!.ranking!.hybridScore);
+  assert.ok(hybridScores[0]! >= hybridScores[1]!);
+  const frontend = jobs.find((job) => job.company === 'Frontend Example');
+  assert.ok(frontend?.match?.ranking?.sharedTerms.includes('react'));
+  // Ranking evidence never carries candidate identity.
+  assert.equal(JSON.stringify(jobs).includes('Synthetic Candidate'), false);
+  assert.equal(JSON.stringify(jobs).includes('synthetic@example.test'), false);
+});

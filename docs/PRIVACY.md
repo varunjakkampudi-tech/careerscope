@@ -57,6 +57,13 @@ periods the service does not implement. Account deletion,
 retention periods and processor wording still require an approved legal policy;
 the repository legal documents are drafts, not published notices.
 
+Candidate job feedback stores only a reason code. A suspicious-posting
+report also creates a moderation case holding the reporter reference,
+the posting fingerprint and the reason code, with no free-text details;
+moderators see it in the existing moderation queue, and on account
+erasure the reporter link is nulled while the case record survives, as
+with other moderation cases. Other feedback reasons create no case.
+
 ## Engineering and agent boundary
 
 The shared [agent security contract](governance/AGENT-SECURITY.md) applies to

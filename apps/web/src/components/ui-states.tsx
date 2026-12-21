@@ -254,6 +254,51 @@ export function EmptyState(props: EmptyStateProps) {
   );
 }
 
+/**
+ * One-line notice (saved / saving / a form-level error that already names
+ * what failed in its own copy). Batch 37: bare `<p role="alert|status">`
+ * sites migrate here so the element/role decision lives in this module,
+ * exactly as LoadingState/ErrorState/EmptyState already do. Markup is
+ * unchanged: a single <p> with the caller's class and the same role, so
+ * copy, layout and live-region behaviour do not move. This does NOT
+ * replace ErrorState where a what-failed + detail pair is required.
+ *
+ * Batch 74 (17.12): `children` is accepted as an alternative to the
+ * `message` string, so multiline notices whose copy is built from
+ * expressions, icons or adjacent text migrate without flattening their
+ * copy into a string first. The union keeps the two spellings exclusive;
+ * the rendered <p>, role, class and id are exactly as before either way.
+ *
+ * Batch 75 (17.12): `ariaLive`, `ariaAtomic` and `lang` pass through to
+ * the same <p>, so notices that already declared an explicit live-region
+ * politeness/atomicity or a language migrate without changing how
+ * assistive technology announces them. All three are optional and are
+ * omitted from the markup when not supplied, exactly as before.
+ */
+type NoticeStateProps = {
+  tone: 'status' | 'alert';
+  className?: string;
+  id?: string;
+  ariaLive?: 'polite' | 'assertive' | 'off';
+  ariaAtomic?: boolean;
+  lang?: string;
+} & ({ message: string; children?: never } | { children: ReactNode; message?: never });
+
+export function NoticeState(props: NoticeStateProps) {
+  return (
+    <p
+      className={props.className}
+      id={props.id}
+      role={props.tone}
+      aria-live={props.ariaLive}
+      aria-atomic={props.ariaAtomic}
+      lang={props.lang}
+    >
+      {props.message ?? props.children}
+    </p>
+  );
+}
+
 function isActionDescriptor(
   value: unknown,
 ): value is { label: string; href?: string; onClick?: () => void } {

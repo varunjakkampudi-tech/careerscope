@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { localizedText, useInterfaceLocale } from '../lib/locale';
 import { previewPageScrollTop } from '../lib/resume-text-preview';
 import styles from './resume-panel.module.css';
 
@@ -15,6 +16,8 @@ import styles from './resume-panel.module.css';
  * as plain text, matching the extracted-text view used for PDFs.
  */
 export default function ResumeDocxPreview({ text }: { text: string }) {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   const [expanded, setExpanded] = useState(false);
   const regionId = useId();
   return (
@@ -25,17 +28,14 @@ export default function ResumeDocxPreview({ text }: { text: string }) {
         aria-controls={regionId}
         onClick={() => setExpanded((current) => !current)}
       >
-        {expanded ? 'Close DOCX text preview' : 'Preview DOCX text'}
+        {expanded ? t('resumeDocxPreviewClose') : t('resumeDocxPreviewOpen')}
       </button>
       {expanded && (
-        <div id={regionId} role="region" aria-label="DOCX extracted text preview">
-          <p>
-            Extracted text preview. Layout, fonts, tables and images from the DOCX are not shown;
-            download the original to see the document as written.
-          </p>
+        <div id={regionId} role="region" aria-label={t('resumeDocxPreviewRegionLabel')}>
+          <p>{t('resumeDocxPreviewNote')}</p>
           <textarea
             className={styles.extractedText}
-            aria-label="Extracted DOCX résumé text"
+            aria-label={t('resumeDocxPreviewTextLabel')}
             value={text}
             rows={14}
             readOnly

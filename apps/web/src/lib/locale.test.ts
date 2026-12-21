@@ -11,6 +11,7 @@ import {
   localizedAuthErrorMessage,
   localizedText,
   localizedValue,
+  localizedValues,
   syncDocumentLanguage,
 } from './locale.js';
 
@@ -207,6 +208,7 @@ test('job-search controls, empty states, and feedback labels have locale-specifi
     'reportPostingIssue',
     'feedbackSuspicious',
     'feedbackRecorded',
+    'feedbackReportedForReview',
   ] as const;
   for (const key of keys) {
     const values = interfaceLocales.map((locale) => localizedText(locale, key));
@@ -414,10 +416,10 @@ test('the whole catalogue is present, translated and placeholder-consistent in t
     const section = next < 0 ? rest : rest.slice(0, next);
     const entries = new Map<string, string>();
     for (const match of section.matchAll(
-      /^ {4}([A-Za-z0-9_]+):\s*(?:'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`)/gm,
+      /^ {4}([A-Za-z0-9_]+):\s*(?:'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`|"((?:[^"\\]|\\.)*)")/gm,
     )) {
       assert.equal(entries.has(match[1]!), false, `${locale}.${match[1]} is duplicated`);
-      entries.set(match[1]!, match[2] ?? match[3] ?? '');
+      entries.set(match[1]!, match[2] ?? match[3] ?? match[4] ?? '');
     }
     // Function-valued (plural) entries have no string literal; record the key.
     for (const match of section.matchAll(
@@ -430,6 +432,8 @@ test('the whole catalogue is present, translated and placeholder-consistent in t
   const english = byLocale.get('en')!;
   assert.ok(english.size >= 300, `catalogue should be complete, found ${english.size} keys`);
   const latinOnly = new Set([
+    // Proper nouns that stay in Latin form in every interface language.
+    'brandName',
     'resumeReviewField_linkedin',
     'resumeReviewField_github',
     'english',
@@ -498,4 +502,987 @@ test('document language syncs to the stored interface language for assistive tec
     }).format(instant);
     assert.ok(formatted.includes('2026'), `${locale}: ${formatted}`);
   }
+});
+
+test('career links and resume preview copy is localized with English unchanged', () => {
+  const keys = [
+    'careerLinksEyebrow',
+    'careerLinksTitle',
+    'careerLinksIntro',
+    'careerLinksFindLabel',
+    'careerLinksFilterPlaceholder',
+    'careerLinksCategoryJobSources',
+    'careerLinksCategoryCompanyCareers',
+    'careerLinksCategoryPreparation',
+    'careerLinksCategoryLearning',
+    'careerLinksNoMatches',
+    'resumeDocxPreviewOpen',
+    'resumeDocxPreviewClose',
+    'resumeDocxPreviewRegionLabel',
+    'resumeDocxPreviewNote',
+    'resumeDocxPreviewTextLabel',
+    'resumePdfPreviewOpen',
+    'resumePdfPreviewClose',
+    'resumePdfPreviewLoading',
+    'resumePdfPreviewUnavailable',
+    'resumePdfPreviewPageReady',
+    'resumePdfPreviewPagesLabel',
+    'resumePdfPreviewPrevious',
+    'resumePdfPreviewNext',
+  ] as const;
+  for (const key of keys) {
+    const translations = interfaceLocales.map((locale) => localizedText(locale, key));
+    assert.ok(
+      translations.every((value) => value.trim().length > 0),
+      key,
+    );
+    assert.equal(new Set(translations).size, interfaceLocales.length, key);
+  }
+  // English stays byte-identical to the copy these screens shipped with.
+  assert.equal(localizedText('en', 'careerLinksTitle'), 'Career Links');
+  assert.equal(localizedText('en', 'careerLinksFindLabel'), 'Find resources');
+  assert.equal(localizedText('en', 'resumeDocxPreviewOpen'), 'Preview DOCX text');
+  assert.equal(localizedText('en', 'resumePdfPreviewOpen'), 'Preview PDF');
+  assert.equal(localizedText('en', 'resumePdfPreviewPrevious'), 'Previous PDF page');
+  // Two-slot templates fill the count first, so a filter typed by the user
+  // can never be mistaken for the count slot.
+  const noMatches = (locale: (typeof interfaceLocales)[number], filter: string) =>
+    localizedText(locale, 'careerLinksNoMatches')
+      .replace('{count}', '8')
+      .replace('{value}', () => filter);
+  assert.equal(
+    noMatches('en', 'no-such-resource'),
+    'No resources match “no-such-resource”. Clear the search box above to see all 8 resources.',
+  );
+  assert.ok(noMatches('en', '{count}').includes('“{count}”'));
+  assert.ok(noMatches('te', 'x').includes('8'));
+  assert.ok(noMatches('hi', 'x').includes('8'));
+  const pageReady = localizedText('en', 'resumePdfPreviewPageReady')
+    .replace('{count}', '3')
+    .replace('{value}', '2');
+  assert.equal(
+    pageReady,
+    'Page 2 of 3 ready. Use the extracted text below for an accessible version.',
+  );
+});
+
+test('dashboard copy is localized with English unchanged', () => {
+  const keys = [
+    'dashboardGreetingMorning',
+    'dashboardGreetingAfternoon',
+    'dashboardGreetingEvening',
+    'dashboardUpdatedJustNow',
+    'dashboardUpdatedMinutesAgo',
+    'dashboardUpdatedHoursAgo',
+    'dashboardRefreshing',
+    'dashboardRefresh',
+    'dashboardHeroEyebrow',
+    'dashboardHeroSubtext',
+    'dashboardHeroSubtextSecondary',
+    'dashboardUpdateResume',
+    'dashboardSavedJobs',
+    'dashboardApplied',
+    'dashboardJobsInLastSearch',
+    'dashboardRunSearchHint',
+    'dashboardBestMatch',
+    'dashboardStatCouldNotLoad',
+    'dashboardRecommendedTitle',
+    'dashboardViewAllJobs',
+    'dashboardRecommendedEmpty',
+    'dashboardRecommendedError',
+    'dashboardRecommendedNoScored',
+    'dashboardMatchPercent',
+    'dashboardViewDetails',
+    'dashboardRecentActivity',
+    'dashboardActivityError',
+    'dashboardActivityEmpty',
+    'dashboardActivitySearched',
+    'dashboardActivitySaved',
+    'dashboardActivityUpdatedResume',
+    'dashboardTopSkillsTitle',
+    'dashboardTopSkillsEmptyRun',
+    'dashboardTopSkillsError',
+    'dashboardTopSkillsNone',
+    'dashboardRecentSearches',
+    'dashboardRecentSearchesError',
+    'dashboardRecentSearchesErrorDetail',
+    'dashboardRecentSearchesEmpty',
+    'dashboardCareerProgress',
+    'dashboardCheckResumeUploaded',
+    'dashboardCheckSkillsAdded',
+    'dashboardCheckPreferencesSet',
+    'dashboardCheckAppliedRole',
+    'dashboardImproveProfile',
+    'dashboardProfileCompleteness',
+    'dashboardCompletenessBasis',
+    'dashboardCompletenessError',
+    'dashboardCompletenessNote',
+    'dashboardCompleteProfile',
+    'dashboardCompletenessContact',
+    'dashboardCompletenessLocation',
+    'dashboardCompletenessBackground',
+    'dashboardCompletenessTargetRole',
+    'dashboardCompletenessSkills',
+    'dashboardAssistantLabel',
+    'dashboardAssistantTitle',
+    'dashboardAssistantNotAvailable',
+    'dashboardAssistantBody',
+    'dashboardQuickActions',
+    'dashboardSearchJobs',
+    'dashboardViewSavedJobs',
+    'dashboardTrackApplications',
+    'dashboardExploreResources',
+    'dashboardProTipLabel',
+    'dashboardProTipBody',
+    'dashboardCompleteProfileShort',
+    'dashboardFooterQuote',
+    'dashboardRunStatusCompleted',
+    'dashboardRunStatusPartial',
+    'dashboardRunStatusFailed',
+    'dashboardRunStatusCancelled',
+    'dashboardRunStatusRunning',
+    'dashboardRunStatusQueued',
+  ] as const;
+  for (const key of keys) {
+    const translations = interfaceLocales.map((locale) => localizedText(locale, key));
+    assert.ok(
+      translations.every((value) => value.trim().length > 0),
+      key,
+    );
+    assert.equal(new Set(translations).size, interfaceLocales.length, key);
+  }
+  // English stays byte-identical to the copy the dashboard shipped with.
+  assert.equal(localizedText('en', 'dashboardGreetingMorning'), 'Good morning!');
+  assert.equal(localizedText('en', 'dashboardHeroEyebrow'), 'Your private workspace');
+  assert.equal(localizedText('en', 'dashboardRecommendedTitle'), 'Recommended jobs for you');
+  assert.equal(localizedText('en', 'dashboardCareerProgress'), 'Your career progress');
+  assert.equal(localizedText('en', 'dashboardAssistantLabel'), 'AI career assistant');
+  assert.equal(localizedText('en', 'dashboardAssistantTitle'), 'AI Career Assistant');
+  assert.equal(
+    localizedText('en', 'dashboardFooterQuote'),
+    '"A smarter way to a brighter future."',
+  );
+  assert.equal(localizedText('en', 'dashboardRunStatusCompleted'), 'completed');
+  // Slots fill through functions/count-first so user-entered titles,
+  // companies and queries can never be mistaken for a slot.
+  const searched = localizedText('en', 'dashboardActivitySearched').replace(
+    '{value}',
+    () => '{value}',
+  );
+  assert.equal(searched, 'Searched for "{value}"');
+  const saved = localizedText('en', 'dashboardActivitySaved')
+    .replace('{count}', () => 'Acme')
+    .replace('{value}', () => '{count} role');
+  assert.equal(saved, 'Saved {count} role at Acme');
+  assert.equal(
+    localizedText('en', 'dashboardUpdatedMinutesAgo').replace('{value}', '5'),
+    'Updated 5m ago',
+  );
+  assert.equal(localizedText('en', 'dashboardMatchPercent').replace('{value}', '87'), '87% match');
+  for (const locale of ['te', 'hi'] as const) {
+    assert.ok(localizedText(locale, 'dashboardActivitySaved').includes('{count}'));
+    assert.ok(localizedText(locale, 'dashboardActivitySaved').includes('{value}'));
+  }
+});
+
+test('interview organizer and preparation copy is localized with English unchanged', () => {
+  const keys = [
+    'interviewOrganizerLabel',
+    'interviewOrganizerIntro',
+    'interviewAddRound',
+    'interviewRoundsRefreshError',
+    'interviewRoundsLoadError',
+    'interviewRetryRounds',
+    'interviewLoadingRounds',
+    'interviewFormatVideoValue',
+    'interviewFormatPhoneValue',
+    'interviewFormatOnsiteValue',
+    'interviewFormatOtherValue',
+    'interviewFormatVideo',
+    'interviewFormatPhone',
+    'interviewFormatOnsite',
+    'interviewFormatOther',
+    'interviewStatusScheduledValue',
+    'interviewStatusCompletedValue',
+    'interviewStatusCancelledValue',
+    'interviewStatusScheduled',
+    'interviewStatusCompleted',
+    'interviewStatusCancelled',
+    'interviewInterviewer',
+    'interviewChecklistLabel',
+    'interviewChecklistDone',
+    'interviewChecklistToDo',
+    'interviewReminderSaved',
+    'interviewResumeAttached',
+    'interviewEditRound',
+    'interviewRoundsEmpty',
+    'interviewAddRoundTitle',
+    'interviewEditRoundTitle',
+    'interviewRoundName',
+    'interviewDateTime',
+    'interviewTimeZone',
+    'interviewFormat',
+    'interviewStatus',
+    'interviewContacts',
+    'interviewContactName',
+    'interviewContactRole',
+    'interviewContactEmail',
+    'interviewRemoveContact',
+    'interviewAddContact',
+    'interviewChecklist',
+    'interviewCompletedItem',
+    'interviewRemoveItem',
+    'interviewNewItem',
+    'interviewAddItem',
+    'interviewReminderOptional',
+    'interviewReminderNote',
+    'interviewAttachResumes',
+    'interviewPdfResume',
+    'interviewDocxResume',
+    'interviewNotes',
+    'interviewRoundChanged',
+    'interviewSaveError',
+    'interviewSaving',
+    'interviewSaveRound',
+    'interviewCancel',
+    'interviewInvalidDateTime',
+    'interviewInvalidCalendarDateTime',
+    'interviewLocalTimeMissing',
+    'interviewLocalTimeTwice',
+    'interviewReminderBefore',
+    'interviewFollowUpActionNeeded',
+    'interviewCheckDetails',
+    'preparationEyebrow',
+    'preparationHeading',
+    'preparationEditProfile',
+    'preparationPreparing',
+    'preparationPrepareError',
+    'preparationPrepareErrorDetail',
+    'preparationRetainDetail',
+    'preparationRulesNoProfile',
+    'preparationRulesRevision',
+    'preparationSaveProfileEmpty',
+    'preparationReviewChecklist',
+    'preparationNotAssessed',
+    'preparationNeedsReview',
+    'preparationClarifyProfile',
+    'preparationInterviewPractice',
+    'preparationAssessmentLimits',
+    'preparationEvidenceLabel',
+    'preparationAnswerKindWhyThisRole',
+    'preparationAnswerKindRelevantExperience',
+    'preparationAnswerKindNoticePeriod',
+    'preparationAnswerKindSalaryExpectation',
+    'preparationAnswerKindStrengths',
+  ] as const;
+  for (const key of keys) {
+    const translations = interfaceLocales.map((locale) => localizedText(locale, key));
+    assert.ok(
+      translations.every((value) => value.trim().length > 0),
+      key,
+    );
+    assert.equal(new Set(translations).size, interfaceLocales.length, key);
+  }
+  // English stays byte-identical to the copy these screens shipped with,
+  // including the lowercase format/status values shown on a saved round.
+  assert.equal(localizedText('en', 'interviewOrganizerLabel'), 'Interview organizer');
+  assert.equal(localizedText('en', 'interviewAddRound'), 'Add round');
+  assert.equal(localizedText('en', 'interviewFormatVideoValue'), 'video');
+  assert.equal(localizedText('en', 'interviewStatusScheduledValue'), 'scheduled');
+  assert.equal(localizedText('en', 'interviewSaveRound'), 'Save round');
+  assert.equal(localizedText('en', 'preparationHeading'), 'Resume & Interview Prep');
+  assert.equal(localizedText('en', 'preparationAnswerKindWhyThisRole'), 'why-this-role');
+  // The interviewer label follows the contact count in every language.
+  assert.equal(localizedText('en', 'interviewInterviewer', 1), 'Interviewer');
+  assert.equal(localizedText('en', 'interviewInterviewer', 2), 'Interviewers');
+  // User-entered titles fill the slot through a function, so typed text
+  // can never be mistaken for the slot itself.
+  assert.equal(
+    localizedText('en', 'interviewChecklistLabel').replace('{value}', () => '{value}'),
+    '{value} preparation checklist',
+  );
+  assert.equal(
+    localizedText('en', 'preparationRulesRevision').replace('{value}', '3'),
+    'Rules-based review | Saved profile revision 3',
+  );
+  for (const locale of ['te', 'hi'] as const) {
+    assert.ok(localizedText(locale, 'interviewReminderSaved').includes('{value}'));
+    assert.ok(localizedText(locale, 'preparationPrepareErrorDetail').includes('{value}'));
+  }
+});
+
+test('saved-leads and applications copy is localized with English unchanged', () => {
+  const keys = [
+    'leadStatusSaved',
+    'leadStatusApplied',
+    'leadStatusInterviewing',
+    'leadStatusOffer',
+    'leadStatusRejected',
+    'leadStatusWithdrawn',
+    'leadStatusArchived',
+    'savedLeadResume',
+    'savedLeadResumePdf',
+    'savedLeadResumeDocx',
+    'saveJobSaving',
+    'saveJobLabel',
+    'saveJobRemovedOpen',
+    'saveJobSavedRemove',
+    'saveJobOpenArchived',
+    'saveJobOpenSaved',
+    'saveJobButton',
+    'saveJobSavedUndo',
+    'saveJobUndone',
+    'saveJobError',
+    'saveJobUndoError',
+    'savedLeadDetailsLabel',
+    'savedLeadLocationNotProvided',
+    'savedLeadPostedOn',
+    'savedLeadLatestStatusChange',
+    'savedLeadOpenPosting',
+    'savedLeadPostingUnavailable',
+    'savedLeadEditNotes',
+    'savedLeadAddNote',
+    'savedLeadJobDetailsLabel',
+    'savedLeadJobDetailsHeading',
+    'savedLeadJobTitle',
+    'savedLeadCompany',
+    'savedLeadLocation',
+    'savedLeadNotProvided',
+    'savedLeadPosted',
+    'savedLeadSource',
+    'savedLeadRecordedSources',
+    'savedLeadTimelineLabel',
+    'savedLeadTimelineHeading',
+    'savedLeadTimelineSubtitle',
+    'savedLeadLoadingHistory',
+    'savedLeadTimelineError',
+    'savedLeadNoStatusChanges',
+    'savedLeadLatestRecorded',
+    'savedLeadStatusRecorded',
+    'savedLeadStatusChangedFromTo',
+    'savedLeadStatusChangedTo',
+    'savedLeadRevision',
+    'savedLeadNotesAlsoChanged',
+    'savedLeadEvidenceAlsoUpdated',
+    'savedLeadTagsAlsoUpdated',
+    'savedLeadShowOlder',
+    'savedLeadOlderHistory',
+    'savedLeadTimezoneNote',
+    'savedLeadEvidenceLabel',
+    'savedLeadEvidenceHeading',
+    'savedLeadEvidenceNote',
+    'savedLeadMethod',
+    'savedLeadReportedTime',
+    'savedLeadConfirmationReported',
+    'savedLeadNotRecorded',
+    'savedLeadConfirmationReceived',
+    'savedLeadConfirmationNone',
+    'savedLeadEvidenceSource',
+    'savedLeadCandidateConfidence',
+    'savedLeadConfidenceLowValue',
+    'savedLeadConfidenceMediumValue',
+    'savedLeadConfidenceHighValue',
+    'savedLeadNoEvidence',
+    'savedLeadActionsLabel',
+    'savedLeadActionsHeading',
+    'savedLeadStatus',
+    'savedLeadChangeStatusConfirm',
+    'savedLeadRecordApplication',
+    'savedLeadAddEvidence',
+    'savedLeadArchiveConfirm',
+    'savedLeadArchive',
+    'savedLeadRestoreConfirm',
+    'savedLeadRestore',
+    'savedLeadSaveError',
+    'savedLeadDiscardReloadConfirm',
+    'savedLeadDiscardReload',
+    'savedLeadRecordHeading',
+    'savedLeadRecordNote',
+    'savedLeadApplicationMethod',
+    'savedLeadMethodDefault',
+    'savedLeadAppliedAt',
+    'savedLeadConfirmationQuestion',
+    'savedLeadConfirmationReceivedOption',
+    'savedLeadConfirmationNoneOption',
+    'savedLeadEvidenceSourceOptional',
+    'savedLeadConfidenceQuestion',
+    'savedLeadConfidenceLow',
+    'savedLeadConfidenceMedium',
+    'savedLeadConfidenceHigh',
+    'savedLeadRecording',
+    'savedLeadRecordApplied',
+    'savedLeadCancel',
+    'savedLeadMatchEvidenceLabel',
+    'savedLeadDescriptionLabel',
+    'savedLeadDescriptionHeading',
+    'savedLeadDescriptionUnavailable',
+    'savedLeadDocuments',
+    'savedLeadResumesError',
+    'savedLeadResumesRetain',
+    'savedLeadRetryResumes',
+    'savedLeadResumeUploaded',
+    'savedLeadResumeClarification',
+    'savedLeadNoResume',
+    'savedLeadTagsLabel',
+    'savedLeadYourTags',
+    'savedLeadCurrentTagsLabel',
+    'savedLeadTagsField',
+    'savedLeadTagsHelp',
+    'savedLeadSaveTags',
+    'savedLeadNotesLabel',
+    'savedLeadNotesHeading',
+    'savedLeadNotesField',
+    'savedLeadNotesPlaceholder',
+    'savedLeadSaveNotes',
+    'savedLeadInsightsLabel',
+    'savedLeadInsightsHeading',
+    'savedLeadNotAvailableYet',
+    'savedLeadInsightsUnavailable',
+    'savedLeadDiscardConfirm',
+    'savedLeadBackToSearch',
+    'savedLeadsHeading',
+    'savedLeadStatusGroupLabel',
+    'savedLeadLoadingLeads',
+    'savedLeadLoadApplicationsError',
+    'savedLeadLoadSavedError',
+    'savedLeadRetryLeads',
+    'savedLeadEmptyJobsSibling',
+    'savedLeadEmptyJobs',
+    'savedLeadEmptyLeadsSibling',
+    'savedLeadEmptyLeads',
+    'savedLeadOpenSavedJobs',
+    'savedLeadListLabel',
+    'savedLeadMatchPercent',
+    'savedLeadRetryMore',
+    'savedLeadMore',
+    'savedLeadLoadMoreError',
+    'savedLeadSelect',
+    'savedLeadLoadingLead',
+    'savedLeadOpenError',
+    'savedLeadRetryLead',
+  ] as const;
+  for (const key of keys) {
+    const translations = interfaceLocales.map((locale) => localizedText(locale, key));
+    assert.ok(
+      translations.every((value) => value.trim().length > 0),
+      key,
+    );
+    assert.equal(new Set(translations).size, interfaceLocales.length, key);
+  }
+  // English stays byte-identical to the copy these screens shipped with,
+  // including the lowercase confidence values and the status labels the
+  // browser journeys select by name.
+  assert.equal(localizedText('en', 'savedLeadsHeading'), 'Saved Leads');
+  assert.equal(localizedText('en', 'saveJobButton'), 'Save Job');
+  assert.equal(localizedText('en', 'saveJobOpenSaved'), 'Open Saved Lead');
+  assert.equal(localizedText('en', 'leadStatusSaved'), 'Saved');
+  assert.equal(localizedText('en', 'leadStatusInterviewing'), 'Interviewing');
+  assert.equal(localizedText('en', 'savedLeadConfidenceMediumValue'), 'medium');
+  assert.equal(localizedText('en', 'savedLeadMethodDefault'), 'Employer website');
+  assert.equal(localizedText('en', 'savedLeadSelect'), 'Select a lead.');
+  assert.equal(
+    localizedValues('en', 'savedLeadStatusChangedFromTo', ['Saved', 'Applied']),
+    'Changed from Saved to Applied',
+  );
+  assert.equal(
+    localizedValues('en', 'savedLeadEmptyJobsSibling', ['Saved', 'Archived']),
+    'No jobs with status \u201cSaved\u201d. That is this status filter only \u2014 \u201cArchived\u201d has jobs; choose it above to see them.',
+  );
+  // Two-slot filling is one pass: a substituted value that itself looks
+  // like the second slot is never refilled by the second value.
+  assert.equal(
+    localizedValues('en', 'savedLeadResumeUploaded', ['{value2}', '1 Jan 2027']),
+    '{value2} \u2014 uploaded 1 Jan 2027',
+  );
+  for (const locale of ['te', 'hi'] as const) {
+    assert.ok(localizedText(locale, 'savedLeadStatusChangedFromTo').includes('{value}'));
+    assert.ok(localizedText(locale, 'savedLeadStatusChangedFromTo').includes('{value2}'));
+    assert.ok(localizedText(locale, 'savedLeadEmptyLeads').includes('{value}'));
+  }
+});
+
+test('profile editor copy is localized with English unchanged', () => {
+  const keys = [
+    'profileSegmentStudent',
+    'profileSegmentFresher',
+    'profileSegmentExperienced',
+    'profileStepContact',
+    'profileStepContactDescription',
+    'profileStepBackground',
+    'profileStepBackgroundDescription',
+    'profileStepPreferences',
+    'profileStepPreferencesDescription',
+    'profileStepApplication',
+    'profileStepApplicationDescription',
+    'profileStepAccessibility',
+    'profileStepAccessibilityDescription',
+    'profilePictureSaved',
+    'profilePictureRemoved',
+    'profileSelectEmploymentType',
+    'profileMaxValues',
+    'profileMaxEntries',
+    'profileEntryTooLong',
+    'profileCurrencyCodeInvalid',
+    'profilePhotoTypeError',
+    'profilePhotoSizeError',
+    'profilePhotoUpdateError',
+    'profileSaveError',
+    'profileDiscardConfirm',
+    'profileReplaceDraftConfirm',
+    'profileLoadError',
+    'profileLoading',
+    'profileSaved',
+    'profileSetupProgress',
+    'profileStepStatus',
+    'profileSaveTogetherNotice',
+    'profilePicture',
+    'profilePictureHelp',
+    'profileUploading',
+    'profileUploadPicture',
+    'profileRemoving',
+    'profileRemovePicture',
+    'profileCareerStage',
+    'profileChooseStage',
+    'profileGraduationYear',
+    'profileEducationHelp',
+    'profileWorkExperience',
+    'profileExperienceHelp',
+    'profileProjectsHelp',
+    'profileSegmentStudentHint',
+    'profileSegmentFresherHint',
+    'profileSegmentExperiencedHint',
+    'profileSegmentHint',
+    'profileJobPreferences',
+    'profileTargetRoles',
+    'profilePreferredLocations',
+    'profileMinimumSalary',
+    'profileCurrencyCode',
+    'profileCurrencyPlaceholder',
+    'profileSalaryHelp',
+    'profileExcludedKeywords',
+    'profileExcludedCompanies',
+    'profileRemoteOnly',
+    'profileEmploymentTypes',
+    'profileApplicationDetails',
+    'profileApplicationNote',
+    'profileCurrentCompensation',
+    'profileExpectedCompensation',
+    'profileAvailability',
+    'profileAvailabilityImmediate',
+    'profileAvailabilityNotice',
+    'profilePreferNotToSay',
+    'profileNoticePeriod',
+    'profileNoticePeriodHelp',
+    'profilePreferredContact',
+    'profileNoPreference',
+    'profileYearsExperience',
+    'profileYearsExperienceHelp',
+    'profileWillingToRelocate',
+    'profileReduceMotion',
+    'profileReduceMotionHelp',
+    'profileBack',
+    'profileContinue',
+    'profileSaving',
+    'profileSaveFinish',
+    'profileSave',
+    'profileDiscardReload',
+    'profileHeading',
+    'profileBackToSearch',
+  ] as const;
+  for (const key of keys) {
+    const translations = interfaceLocales.map((locale) => localizedText(locale, key));
+    assert.ok(
+      translations.every((value) => value.trim().length > 0),
+      key,
+    );
+    assert.equal(new Set(translations).size, interfaceLocales.length, key);
+  }
+  // English stays byte-identical to the copy this screen shipped with,
+  // including the heading and save button the browser journeys select
+  // by name and the lowercase step titles in the guided setup.
+  assert.equal(localizedText('en', 'profileHeading'), 'Candidate Profile');
+  assert.equal(localizedText('en', 'profileSave'), 'Save Profile');
+  assert.equal(localizedText('en', 'profileStepPreferences'), 'Job preferences');
+  assert.equal(localizedText('en', 'profileJobPreferences'), 'Job Preferences');
+  assert.equal(localizedText('en', 'profileLoading'), 'Loading profile...');
+  assert.equal(localizedText('en', 'profileCurrencyPlaceholder'), 'INR');
+  assert.equal(localizedValue('en', 'profileMaxValues', 25), 'Enter no more than 25 values.');
+  assert.equal(
+    localizedValues('en', 'profileStepStatus', [2, 5, 'Your background']),
+    'Step 2 of 5: Your background',
+  );
+  // Three-slot filling is one pass: a substituted value that itself
+  // looks like a later slot is never refilled by a later value.
+  assert.equal(
+    localizedValues('en', 'profileStepStatus', ['{value2}', 5, 'Contact']),
+    'Step {value2} of 5: Contact',
+  );
+  for (const locale of ['te', 'hi'] as const) {
+    assert.ok(localizedText(locale, 'profileStepStatus').includes('{value}'));
+    assert.ok(localizedText(locale, 'profileStepStatus').includes('{value2}'));
+    assert.ok(localizedText(locale, 'profileStepStatus').includes('{value3}'));
+    assert.ok(localizedText(locale, 'profileMaxValues').includes('{value}'));
+  }
+});
+
+test('resume panel and profile privacy claims copy is localized with English unchanged', () => {
+  const keys = [
+    'resumePanelFieldFullName',
+    'resumePanelFieldEmail',
+    'resumePanelFieldPhone',
+    'resumePanelFieldLocation',
+    'resumePanelFieldLinkedin',
+    'resumePanelFieldGithub',
+    'resumePanelFieldPortfolio',
+    'resumePanelFieldSkills',
+    'resumePanelFieldTitles',
+    'resumePanelFieldYears',
+    'resumePanelDraftNone',
+    'resumePanelDraftLegend',
+    'resumePanelDraftHelp',
+    'resumePanelDraftReview',
+    'resumePanelSelectToReview',
+    'resumePanelFileSizeError',
+    'resumePanelUploadFailed',
+    'resumePanelGeneral',
+    'resumePanelLabel',
+    'resumePanelUnknownTime',
+    'resumePanelLabelRef',
+    'resumePanelHeading',
+    'resumePanelRefreshError',
+    'resumePanelLoadError',
+    'resumePanelLoading',
+    'resumePanelUploadsUnavailable',
+    'resumePanelFileLabel',
+    'resumePanelTargetRole',
+    'resumePanelTargetRoleHint',
+    'resumePanelNewVersionOf',
+    'resumePanelNewSeries',
+    'resumePanelContinueFrom',
+    'resumePanelUpload',
+    'resumePanelChooseFileFirst',
+    'resumePanelNoneUploaded',
+    'resumePanelFilterLabel',
+    'resumePanelAll',
+    'resumePanelStatusQueued',
+    'resumePanelStatusUploading',
+    'resumePanelStatusCancelling',
+    'resumePanelStatusParsed',
+    'resumePanelStatusRejected',
+    'resumePanelRecover',
+    'resumePanelRetryCleanup',
+    'resumePanelCancelUpload',
+    'resumePanelCancelConfirm',
+    'resumePanelDelete',
+    'resumePanelDeleteLabel',
+    'resumePanelDeleteConfirm',
+    'resumePanelDeleteError',
+    'resumePanelRecovering',
+    'resumePanelRecoverError',
+    'resumePanelCancelling',
+    'resumePanelCancelError',
+    'resumePanelNoCompleteFile',
+    'resumePanelLoadingOne',
+    'resumePanelLoadOneError',
+    'resumePanelRetrying',
+    'resumePanelRetryDetails',
+    'resumePanelProcessing',
+    'resumePanelInvalidDocument',
+    'resumePanelProcessingFailed',
+    'resumePanelReady',
+    'resumePanelDownloadOriginal',
+    'resumePanelVersionName',
+    'resumePanelCorrectFields',
+    'resumePanelExtractedText',
+    'resumePanelExtractedTextLabel',
+    'privacyClaimTypeEducation',
+    'privacyClaimTypeEmployment',
+    'privacyClaimTypeCertification',
+    'privacyClaimTypeIdentityDocument',
+    'privacyClaimTypeProfileLink',
+    'privacyClaimTypeOther',
+    'privacyClaimUpdated',
+    'privacyClaimAdded',
+    'privacyClaimRemoved',
+    'privacyVisibilitySaved',
+    'privacyVisibilityHeading',
+    'privacyVisibilityIntro',
+    'privacyVisibilityPrivate',
+    'privacyVisibilityRecruiters',
+    'privacyVisibilityPublic',
+    'privacyClaimsHeading',
+    'privacyClaimsIntro',
+    'privacyClaimsLoading',
+    'privacyClaimsLoadError',
+    'privacyClaimsNone',
+    'privacyClaimNotVerified',
+    'privacyClaimEdit',
+    'privacyClaimDelete',
+    'privacyClaimTypeLabel',
+    'privacyClaimIssuer',
+    'privacyClaimIssuerPlaceholder',
+    'privacyClaimReference',
+    'privacyClaimReferencePlaceholder',
+    'privacyClaimDate',
+    'privacyClaimSave',
+    'privacyClaimAdd',
+    'privacyClaimCancelEdit',
+  ] as const;
+  for (const key of keys) {
+    const translations = interfaceLocales.map((locale) => localizedText(locale, key));
+    assert.ok(
+      translations.every((value) => value.trim().length > 0),
+      key,
+    );
+    assert.equal(new Set(translations).size, interfaceLocales.length, key);
+  }
+  // English stays byte-identical to the copy these sections shipped
+  // with, including the heading, upload and claim controls the browser
+  // journeys select by name and the lowercase resume status values.
+  assert.equal(localizedText('en', 'resumePanelHeading'), 'Resume');
+  assert.equal(localizedText('en', 'resumePanelUpload'), 'Upload resume');
+  assert.equal(localizedText('en', 'resumePanelStatusParsed'), 'parsed');
+  assert.equal(localizedText('en', 'privacyVisibilityHeading'), 'Profile visibility');
+  assert.equal(localizedText('en', 'privacyClaimsHeading'), 'Verification claims');
+  assert.equal(localizedText('en', 'privacyClaimNotVerified'), 'Claimed — not verified');
+  assert.equal(
+    localizedValues('en', 'resumePanelLabel', ['General resume', 2, '2026-12-21 09:00:00 UTC']),
+    'General resume · Version 2 · Uploaded 2026-12-21 09:00:00 UTC',
+  );
+  assert.equal(
+    localizedValues('en', 'resumePanelContinueFrom', ['Frontend Engineer', 3]),
+    'Frontend Engineer · continue from version 3',
+  );
+  assert.equal(
+    localizedValue('en', 'resumePanelDeleteConfirm', 'General resume'),
+    'Delete General resume and its extracted text? Saved profile fields will remain.',
+  );
+  // Slot filling is one pass: a substituted value that itself looks
+  // like a later slot is never refilled by a later value.
+  assert.equal(
+    localizedValues('en', 'resumePanelLabel', ['{value2}', 2, 'today']),
+    '{value2} · Version 2 · Uploaded today',
+  );
+  for (const locale of ['te', 'hi'] as const) {
+    assert.ok(localizedText(locale, 'resumePanelLabel').includes('{value}'));
+    assert.ok(localizedText(locale, 'resumePanelLabel').includes('{value2}'));
+    assert.ok(localizedText(locale, 'resumePanelLabel').includes('{value3}'));
+    assert.ok(localizedText(locale, 'resumePanelDeleteLabel').includes('{value}'));
+    assert.ok(localizedText(locale, 'resumePanelProcessing').includes('{value}'));
+  }
+});
+
+test('job search, resume corrections, matching, shell and brand copy is localized with English unchanged', () => {
+  const keys = [
+    'brandNavCompactLabel',
+    'matchingEyebrow',
+    'matchingHeading',
+    'matchingIntro',
+    'matchingScoreHeading',
+    'matchingScoreIntro',
+    'matchingLimitsHeading',
+    'matchingLimitMissing',
+    'matchingLimitExcluded',
+    'matchingLimitSnippet',
+    'matchingLimitRules',
+    'matchingLimitChanges',
+    'matchingBackLink',
+    'matchDimension_skills',
+    'matchDimension_title',
+    'matchDimension_seniority',
+    'matchDimension_experience',
+    'matchDimension_education',
+    'matchDimension_location',
+    'matchDimension_industry',
+    'matchDimension_compensation',
+    'matchDimension_recency',
+    'matchingDimension_skills',
+    'matchingDimension_title',
+    'matchingDimension_seniority',
+    'matchingDimension_experience',
+    'matchingDimension_education',
+    'matchingDimension_location',
+    'matchingDimension_industry',
+    'matchingDimension_compensation',
+    'matchingDimension_recency',
+    'resumeCorrectionField_fullName',
+    'resumeCorrectionField_email',
+    'resumeCorrectionField_phone',
+    'resumeCorrectionField_location',
+    'resumeCorrectionField_linkedin',
+    'resumeCorrectionField_github',
+    'resumeCorrectionField_portfolio',
+    'resumeCorrectionField_techStack',
+    'resumeCorrectionField_titles',
+    'resumeCorrectionField_yearsOfExperience',
+    'resumeCorrectionField_education',
+    'resumeCorrectionField_experience',
+    'resumeCorrectionNone',
+    'resumeCorrectionLegend',
+    'resumeCorrectionIntro',
+    'resumeCorrectionUndecided',
+    'resumeCorrectionAccepted',
+    'resumeCorrectionEdited',
+    'resumeCorrectionRejected',
+    'resumeCorrectionCorrectedLabel',
+    'resumeCorrectionCorrectedLabelPerLine',
+    'resumeCorrectionInvalid',
+    'resumeCorrectionSave',
+    'resumeCorrectionSaved',
+    'resumeCorrectionSaveError',
+    'searchSourcesLabel',
+    'searchDownloadJson',
+    'searchCancel',
+    'searchCancelConfirm',
+    'searchExportError',
+    'searchDownloadStarted',
+    'searchInProgress',
+    'searchFailed',
+    'searchFailedDetail',
+    'searchPartialResults',
+    'searchSourceOutcomesLabel',
+    'searchOutcomeAccepted',
+    'searchOutcomeComplete',
+    'searchOutcomeEmpty',
+    'searchOutcomeTimeout',
+    'searchOutcomeInvalidResponse',
+    'searchOutcomePermissionPending',
+    'searchOutcomeSuspended',
+    'searchOutcomeFailed',
+    'searchOutcomeLimited',
+    'searchRetryFailedSources',
+    'searchFilterResults',
+    'searchMatchPercent',
+    'searchNotScored',
+    'searchOpenPosting',
+    'searchRunStatus_queued',
+    'searchRunStatus_running',
+    'searchRunStatus_completed',
+    'searchRunStatus_partial',
+    'searchRunStatus_failed',
+    'searchRunStatus_cancelled',
+  ] as const;
+  for (const key of keys) {
+    const translations = interfaceLocales.map((locale) => localizedText(locale, key));
+    assert.ok(
+      translations.every((value) => value.trim().length > 0),
+      key,
+    );
+    assert.equal(new Set(translations).size, interfaceLocales.length, key);
+  }
+  // The brand name is a proper noun: identical in every interface
+  // language, but still catalogue copy rather than a literal in the UI.
+  for (const locale of interfaceLocales)
+    assert.equal(localizedText(locale, 'brandName'), 'CareerScope');
+  // English stays byte-identical to the shipped copy, including the
+  // headings and controls the browser journeys select by name, the
+  // lowercase run-status and source-outcome values, and the match
+  // dimension labels the shared definitions carry.
+  assert.equal(localizedText('en', 'brandNavCompactLabel'), 'CareerScope, compact');
+  assert.equal(localizedText('en', 'matchingHeading'), 'How job matching works');
+  assert.equal(localizedText('en', 'matchingBackLink'), 'Return to job discovery');
+  assert.equal(localizedText('en', 'matchDimension_skills'), 'Skills');
+  assert.equal(localizedText('en', 'matchDimension_title'), 'Role title');
+  assert.equal(localizedText('en', 'matchDimension_industry'), 'Industry fit');
+  assert.equal(localizedText('en', 'matchDimension_recency'), 'Freshness');
+  assert.equal(localizedText('en', 'resumeCorrectionField_fullName'), 'Full name');
+  assert.equal(localizedText('en', 'resumeCorrectionField_titles'), 'Role titles');
+  assert.equal(localizedText('en', 'resumeCorrectionLegend'), 'Correct parsed fields');
+  assert.equal(localizedText('en', 'resumeCorrectionSave'), 'Save corrections');
+  assert.equal(localizedText('en', 'searchSourcesLabel'), 'Search sources');
+  assert.equal(localizedText('en', 'searchDownloadJson'), 'Download all results as JSON');
+  assert.equal(localizedText('en', 'searchCancelConfirm'), 'Cancel this search?');
+  assert.equal(localizedText('en', 'searchInProgress'), 'Search in progress');
+  assert.equal(localizedText('en', 'searchRetryFailedSources'), 'Retry failed sources');
+  assert.equal(localizedText('en', 'searchFilterResults'), 'Filter results');
+  assert.equal(localizedText('en', 'searchNotScored'), 'Not scored');
+  assert.equal(localizedText('en', 'searchOpenPosting'), 'Open Posting');
+  assert.equal(localizedText('en', 'searchRunStatus_completed'), 'completed');
+  assert.equal(localizedText('en', 'searchOutcomeComplete'), 'complete');
+  assert.equal(localizedText('en', 'searchOutcomeLimited'), 'collection limit reached');
+  assert.equal(localizedValue('en', 'searchMatchPercent', 87), '87% match');
+  assert.equal(localizedValue('en', 'searchOutcomeAccepted', 12), '12 accepted');
+  assert.equal(
+    localizedValue('en', 'resumeCorrectionCorrectedLabel', 'full name'),
+    'Corrected full name',
+  );
+  assert.equal(
+    localizedValue('en', 'resumeCorrectionCorrectedLabelPerLine', 'skills'),
+    'Corrected skills, one entry per line',
+  );
+  assert.equal(
+    localizedValue('en', 'resumeCorrectionInvalid', 'email'),
+    'Enter a valid email value, or choose another decision.',
+  );
+  // Slot filling never rescans a substituted value: text that itself
+  // looks like a slot marker stays literal.
+  assert.equal(localizedValue('en', 'searchOutcomeAccepted', '{value}'), '{value} accepted');
+  for (const locale of ['te', 'hi'] as const) {
+    assert.ok(localizedText(locale, 'searchMatchPercent').includes('{value}'));
+    assert.ok(localizedText(locale, 'searchOutcomeAccepted').includes('{value}'));
+    assert.ok(localizedText(locale, 'resumeCorrectionCorrectedLabel').includes('{value}'));
+    assert.ok(localizedText(locale, 'resumeCorrectionInvalid').includes('{value}'));
+  }
+});
+
+test('skills and AI assistant copy is localized and honest about AI being off', () => {
+  const keys = [
+    'skillsTitle',
+    'skillsIntro',
+    'skillsLoading',
+    'skillsLoadError',
+    'skillsEmpty',
+    'skillsInsightsLink',
+    'assistantTitle',
+    'assistantIntro',
+    'assistantLoading',
+    'assistantStatusTitle',
+    'assistantStatusOff',
+    'assistantStatusOn',
+    'assistantStatusUnknown',
+    'assistantStatusLoading',
+    'assistantToolsTitle',
+    'assistantBulletBody',
+    'assistantBulletLink',
+    'assistantPrepBody',
+    'assistantPrepLink',
+    'assistantEmailBody',
+    'assistantEmailLink',
+    'assistantMatchingBody',
+    'assistantNoAutoApply',
+  ] as const;
+  for (const key of keys) {
+    const translations = interfaceLocales.map((locale) => localizedText(locale, key));
+    assert.ok(
+      translations.every((value) => value.trim().length > 0),
+      key,
+    );
+    assert.equal(new Set(translations).size, interfaceLocales.length, key);
+  }
+  assert.match(localizedText('en', 'assistantIntro'), /no chat assistant/);
+  assert.match(localizedText('en', 'assistantStatusOff'), /AI help is off/);
+  assert.match(localizedText('en', 'assistantNoAutoApply'), /never applies/);
+  assert.match(localizedText('en', 'skillsIntro'), /no courses/);
+});
+
+test('compensation breakdown copy is localized in all three languages', () => {
+  const keys = [
+    'compensationBase',
+    'compensationBonus',
+    'compensationEquity',
+    'compensationOther',
+    'compensationNotQuantified',
+    'compensationPerYear',
+    'compensationTotal',
+  ] as const;
+  for (const key of keys) {
+    const translations = interfaceLocales.map((locale) => localizedText(locale, key));
+    assert.ok(
+      translations.every((value) => value.trim().length > 0),
+      key,
+    );
+    assert.equal(new Set(translations).size, interfaceLocales.length, key);
+  }
+  assert.equal(localizedText('en', 'compensationBase'), 'Base');
+  assert.equal(localizedText('en', 'compensationNotQuantified'), 'not quantified');
 });

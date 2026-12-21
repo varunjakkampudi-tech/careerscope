@@ -10,6 +10,7 @@ import {
 import type { ProfileResponse, ResumeProposal } from '../lib/api-schemas';
 import { isValidResumeCorrection } from './resume-proposal-validation';
 import styles from './resume-proposal-review.module.css';
+import { NoticeState } from './ui-states';
 
 export type AcceptedResumeProposal = Partial<Omit<ResumeProposal, 'experienceClaims'>> & {
   experience?: string[];
@@ -218,9 +219,11 @@ export default function ResumeProposalReview({
         )}
       </p>
       <p className={styles.notice}>{localizedText(locale, 'resumeReviewNotice')}</p>
-      {currentProfile && <p role="status">{localizedText(locale, 'resumeSyncConflictPolicy')}</p>}
+      {currentProfile && (
+        <NoticeState tone="status" message={localizedText(locale, 'resumeSyncConflictPolicy')} />
+      )}
       {fields.length === 0 ? (
-        <p role="status">{localizedText(locale, 'resumeReviewEmpty')}</p>
+        <NoticeState tone="status" message={localizedText(locale, 'resumeReviewEmpty')} />
       ) : (
         <div className={styles.fields}>
           {fields.map((field) => {
@@ -307,9 +310,9 @@ export default function ResumeProposalReview({
                   />
                 )}
                 {invalidFieldIds.has(field.id) && (
-                  <p id={`${inputId}-error`} role="alert">
+                  <NoticeState tone="alert" id={`${inputId}-error`}>
                     {localizedValue(locale, 'resumeReviewInvalidField', label)}
-                  </p>
+                  </NoticeState>
                 )}
                 {evidence.length > 0 && (
                   <details>

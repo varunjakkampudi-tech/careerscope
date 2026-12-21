@@ -12,21 +12,28 @@ import {
 } from '@careerscope/shared';
 import { apiParsed } from '../lib/api';
 import { parseResumeCorrections, type ResumeProposal } from '../lib/api-schemas';
+import {
+  localizedText,
+  localizedValue,
+  useInterfaceLocale,
+  type InterfaceMessage,
+} from '../lib/locale';
 import styles from './resume-panel.module.css';
+import { ErrorState, NoticeState } from './ui-states';
 
-const fieldLabels: Record<ResumeImportField, string> = {
-  fullName: 'Full name',
-  email: 'Email',
-  phone: 'Phone',
-  location: 'Location',
-  linkedin: 'LinkedIn',
-  github: 'GitHub',
-  portfolio: 'Portfolio',
-  techStack: 'Skills',
-  titles: 'Role titles',
-  yearsOfExperience: 'Years of experience',
-  education: 'Education',
-  experience: 'Experience',
+const fieldLabelKeys: Record<ResumeImportField, InterfaceMessage> = {
+  fullName: 'resumeCorrectionField_fullName',
+  email: 'resumeCorrectionField_email',
+  phone: 'resumeCorrectionField_phone',
+  location: 'resumeCorrectionField_location',
+  linkedin: 'resumeCorrectionField_linkedin',
+  github: 'resumeCorrectionField_github',
+  portfolio: 'resumeCorrectionField_portfolio',
+  techStack: 'resumeCorrectionField_techStack',
+  titles: 'resumeCorrectionField_titles',
+  yearsOfExperience: 'resumeCorrectionField_yearsOfExperience',
+  education: 'resumeCorrectionField_education',
+  experience: 'resumeCorrectionField_experience',
 };
 const listFields = new Set<ResumeImportField>(['techStack', 'titles', 'education', 'experience']);
 
@@ -78,7 +85,10 @@ export default function ResumeFieldCorrections({
   csrf: string;
   onSaved: () => void;
 }) {
-  const fields = (Object.keys(fieldLabels) as ResumeImportField[]).filter(
+  const locale = useInterfaceLocale();
+  const t = (key: InterfaceMessage) => localizedText(locale, key);
+  const fieldLabel = (field: ResumeImportField) => t(fieldLabelKeys[field]);
+  const fields = (Object.keys(fieldLabelKeys) as ResumeImportField[]).filter(
     (field) => parsedFieldText(derived, field).trim() !== '',
   );
   const [decisions, setDecisions] = useState<Partial<Record<ResumeImportField, Decision>>>(() =>
@@ -105,7 +115,7 @@ export default function ResumeFieldCorrections({
     },
   });
 
-  if (!fields.length) return <p>No parsed fields are available to correct for this resume.</p>;
+  if (!fields.length) return <p lang={locale}>{t('resumeCorrectionNone')}</p>;
 
   const invalid = fields.filter(
     (field) =>
@@ -132,13 +142,10 @@ export default function ResumeFieldCorrections({
   }
 
   return (
-    <form className={styles.draftSelection} onSubmit={submit}>
+    <form className={styles.draftSelection} onSubmit={submit} lang={locale}>
       <fieldset>
-        <legend>Correct parsed fields</legend>
-        <p>
-          Accept, edit, or reject each field the parser found. Decisions are saved with this resume
-          and used when you build your profile draft. The original parsed result is kept.
-        </p>
+        <legend>{t('resumeCorrectionLegend')}</legend>
+        <p>{t('resumeCorrectionIntro')}</p>
         {fields.map((field) => {
           const parsed = parsedFieldText(derived, field);
           const decision = decisions[field] ?? 'undecided';
@@ -148,16 +155,16 @@ export default function ResumeFieldCorrections({
           return (
             <fieldset key={field}>
               <legend>
-                {fieldLabels[field]}: <bdi lang="und">{parsed.replaceAll('\n', ', ')}</bdi>
+                {fieldLabel(field)}: <bdi lang="und">{parsed.replaceAll('\n', ', ')}</bdi>
               </legend>
               {(
                 [
-                  ['undecided', 'No decision'],
-                  ['accepted', 'Accept as parsed'],
-                  ['edited', 'Edit'],
-                  ['rejected', 'Reject'],
-                ] as const
-              ).map(([option, label]) => (
+                  ['undecided', 'resumeCorrectionUndecided'],
+                  ['accepted', 'resumeCorrectionAccepted'],
+                  ['edited', 'resumeCorrectionEdited'],
+                  ['rejected', 'resumeCorrectionRejected'],
+                ] as const satisfies readonly (readonly [Decision, InterfaceMessage])[]
+              ).map(([option, labelKey]) => (
                 <label key={option}>
                   <input
                     type="radio"
@@ -169,14 +176,18 @@ export default function ResumeFieldCorrections({
                       setDecisions((current) => ({ ...current, [field]: option }));
                     }}
                   />
-                  <span>{label}</span>
+                  <span>{t(labelKey)}</span>
                 </label>
               ))}
               {decision === 'edited' &&
                 (listFields.has(field) ? (
                   <textarea
                     id={`${inputId}-value`}
-                    aria-label={`Corrected ${fieldLabels[field].toLowerCase()}, one entry per line`}
+                    aria-label={localizedValue(
+                      locale,
+                      'resumeCorrectionCorrectedLabelPerLine',
+                      fieldLabel(field).toLowerCase(),
+                    )}
                     aria-invalid={isInvalid}
                     aria-describedby={isInvalid ? `${inputId}-error` : undefined}
                     rows={Math.min(Math.max(value.split('\n').length, 2), 6)}
@@ -189,7 +200,11 @@ export default function ResumeFieldCorrections({
                 ) : (
                   <input
                     id={`${inputId}-value`}
-                    aria-label={`Corrected ${fieldLabels[field].toLowerCase()}`}
+                    aria-label={localizedValue(
+                      locale,
+                      'resumeCorrectionCorrectedLabel',
+                      fieldLabel(field).toLowerCase(),
+                    )}
                     aria-invalid={isInvalid}
                     aria-describedby={isInvalid ? `${inputId}-error` : undefined}
                     type={field === 'yearsOfExperience' ? 'number' : 'text'}
@@ -204,20 +219,31 @@ export default function ResumeFieldCorrections({
                   />
                 ))}
               {isInvalid && (
-                <p id={`${inputId}-error`} role="alert">
-                  Enter a valid {fieldLabels[field].toLowerCase()} value, or choose another
-                  decision.
-                </p>
+                <NoticeState tone="alert" id={`${inputId}-error`}>
+                  {localizedValue(
+                    locale,
+                    'resumeCorrectionInvalid',
+                    fieldLabel(field).toLowerCase(),
+                  )}
+                </NoticeState>
               )}
             </fieldset>
           );
         })}
       </fieldset>
       <button type="submit" disabled={save.isPending || invalid.length > 0}>
-        Save corrections
+        {t('resumeCorrectionSave')}
       </button>
-      {saved && !save.isPending && <p role="status">Corrections saved for this resume.</p>}
-      {save.error && <p role="alert">Could not save corrections. {save.error.message}</p>}
+      {saved && !save.isPending && (
+        <NoticeState tone="status">{t('resumeCorrectionSaved')}</NoticeState>
+      )}
+      {save.error && (
+        <ErrorState
+          variant="inline"
+          what={t('resumeCorrectionSaveError')}
+          detail={save.error.message}
+        />
+      )}
     </form>
   );
 }

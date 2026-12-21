@@ -3,15 +3,20 @@
 /**
  * Deterministic resume builder panel (Stage 10): structured editor on the
  * left, live preview on the right, plus ATS/keyword analysis, a job-specific
- * variant, a cover letter and PDF export. All computation happens in the
- * builder API; a draft is saved only when the candidate chooses Save version,
+ * variant, a cover letter, a bullet wording suggestion and PDF export.
+ * All computation happens in the builder API; a draft is saved only when the candidate chooses Save version,
  * which appends an immutable owner-scoped version they can reload or delete.
  */
 
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Download, FileText, LoaderCircle, Sparkles, Target } from 'lucide-react';
+import { Download, FileText, LoaderCircle, PenLine, Sparkles, Target } from 'lucide-react';
 import { PREVIEW_MODE, apiBlob, apiJson, apiParsed } from '../lib/api';
-import { parseSavedBuilderDocument, parseSavedBuilderDocuments } from '../lib/api-schemas';
+import {
+  parseBulletRewrite,
+  parseSavedBuilderDocument,
+  parseSavedBuilderDocuments,
+  type BulletRewrite,
+} from '../lib/api-schemas';
 import { localizedText, localizedValue, useInterfaceLocale } from '../lib/locale';
 import {
   documentToEditorState,
@@ -21,6 +26,7 @@ import {
   type BuilderEditorState,
 } from '../lib/resume-builder-document';
 import styles from './resume-builder-panel.module.css';
+import { NoticeState } from './ui-states';
 
 type TemplateId = 'classic' | 'modern' | 'compact';
 const templateIds: TemplateId[] = ['classic', 'modern', 'compact'];
@@ -77,6 +83,8 @@ export default function ResumeBuilderPanel() {
     result: Variant;
   } | null>(null);
   const [letter, setLetter] = useState<CoverLetter | null>(null);
+  const [bulletText, setBulletText] = useState('');
+  const [bulletResult, setBulletResult] = useState<BulletRewrite | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [saved, setSaved] = useState<
     { id: string; groupId: string; version: number; title: string; templateId: string }[]
@@ -242,9 +250,9 @@ export default function ResumeBuilderPanel() {
       <h2 id={`${idPrefix}-title`}>{t('builderTitle')}</h2>
       <p className={styles.intro}>{t('builderIntro')}</p>
       {error ? (
-        <p role="alert" className={styles.error}>
+        <NoticeState tone="alert" className={styles.error}>
           {error}
-        </p>
+        </NoticeState>
       ) : null}
       <div className={styles.split}>
         <div className={styles.editor}>
@@ -386,8 +394,80 @@ export default function ResumeBuilderPanel() {
             </button>
           </div>
           <div className={styles.results}>
+            <h3>{t('builderBulletTitle')}</h3>
+            <p className={styles.hint}>{t('builderBulletIntro')}</p>
+            <div className={styles.field}>
+              <label htmlFor={`${idPrefix}-bullet`}>{t('builderBulletLabel')}</label>
+              <textarea
+                id={`${idPrefix}-bullet`}
+                rows={3}
+                maxLength={600}
+                value={bulletText}
+                onChange={(event) => {
+                  setBulletText(event.target.value);
+                  setBulletResult(null);
+                }}
+              />
+            </div>
+            <div className={styles.actions}>
+              <button
+                type="button"
+                disabled={!bulletText.trim() || busy !== null}
+                onClick={() =>
+                  run('bullet-rewrite', async () => {
+                    const result = await apiParsed(
+                      '/resume-builder/bullet-rewrite',
+                      parseBulletRewrite,
+                      {
+                        method: 'POST',
+                        body: JSON.stringify({ bullet: bulletText.trim() }),
+                      },
+                    );
+                    setBulletResult(result);
+                  })
+                }
+              >
+                {busy === 'bullet-rewrite' ? (
+                  <LoaderCircle size={16} aria-hidden="true" />
+                ) : (
+                  <PenLine size={16} aria-hidden="true" />
+                )}
+                {busy === 'bullet-rewrite' ? t('builderWorking') : t('builderBulletButton')}
+              </button>
+            </div>
+            {bulletResult ? (
+              <div aria-live="polite">
+                {bulletResult.suggestion ? (
+                  <>
+                    <div className={styles.field}>
+                      <label htmlFor={`${idPrefix}-bullet-suggestion`}>
+                        {t('builderBulletSuggestion')}
+                      </label>
+                      <textarea
+                        id={`${idPrefix}-bullet-suggestion`}
+                        className={styles.letter}
+                        readOnly
+                        rows={3}
+                        value={bulletResult.suggestion}
+                      />
+                    </div>
+                    <p className={styles.hint}>
+                      {bulletResult.source === 'ai'
+                        ? t('builderBulletSourceAi')
+                        : t('builderBulletSourceDeterministic')}
+                      {!bulletResult.ai.enabled ? ` ${t('builderBulletAiOff')}` : ''}
+                    </p>
+                    <p className={styles.hint}>{t('builderBulletManual')}</p>
+                  </>
+                ) : (
+                  <p className={styles.hint}>{t('builderBulletNone')}</p>
+                )}
+              </div>
+            ) : null}
+          </div>
+          <div className={styles.results}>
             <h3>{t('builderSavedVersions')}</h3>
-            {notice ? <p role="status">{notice}</p> : null}
+            {notice ? <NoticeState tone="status" message={notice} /> : null}
             <div className={styles.actions}>
               <button
                 type="button"

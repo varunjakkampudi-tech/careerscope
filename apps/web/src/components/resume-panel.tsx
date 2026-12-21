@@ -17,7 +17,11 @@ import {
   interfaceLocaleTag,
   localizedApiErrorMessage,
   localizedText,
+  localizedValue,
+  localizedValues,
   useInterfaceLocale,
+  type InterfaceLocale,
+  type InterfaceMessage,
 } from '../lib/locale';
 import { refreshResumeCache } from '../lib/query-cache';
 import { useOwner, ownerKey } from '../lib/session';
@@ -27,25 +31,39 @@ import ResumeDocxPreview from './resume-docx-preview';
 import ResumeFieldCorrections from './resume-field-corrections';
 import ResumePdfPreview from './resume-pdf-preview';
 import ResumeQualityDiagnostics from './resume-quality-diagnostics';
-import { EmptyState, ErrorState, LoadingState } from './ui-states';
+import { EmptyState, ErrorState, LoadingState, NoticeState } from './ui-states';
 import styles from './resume-panel.module.css';
 
 export type { ResumeProposal };
 
-const draftFieldLabels = {
-  fullName: 'Full name',
-  email: 'Email',
-  phone: 'Phone',
-  location: 'Location',
-  linkedin: 'LinkedIn',
-  github: 'GitHub',
-  portfolio: 'Portfolio',
-  techStack: 'Skills',
-  titles: 'Role titles',
-  yearsOfExperience: 'Years of experience',
-} as const satisfies Partial<Record<keyof ResumeProposal, string>>;
-type DraftField = keyof typeof draftFieldLabels;
-const draftFields = Object.keys(draftFieldLabels) as DraftField[];
+const draftFieldLabelKeys = {
+  fullName: 'resumePanelFieldFullName',
+  email: 'resumePanelFieldEmail',
+  phone: 'resumePanelFieldPhone',
+  location: 'resumePanelFieldLocation',
+  linkedin: 'resumePanelFieldLinkedin',
+  github: 'resumePanelFieldGithub',
+  portfolio: 'resumePanelFieldPortfolio',
+  techStack: 'resumePanelFieldSkills',
+  titles: 'resumePanelFieldTitles',
+  yearsOfExperience: 'resumePanelFieldYears',
+} as const satisfies Partial<Record<keyof ResumeProposal, InterfaceMessage>>;
+type DraftField = keyof typeof draftFieldLabelKeys;
+const draftFields = Object.keys(draftFieldLabelKeys) as DraftField[];
+
+/** Known resume statuses read in the interface language; anything else renders as received. */
+const resumeStatusMessageKeys = {
+  queued: 'resumePanelStatusQueued',
+  uploading: 'resumePanelStatusUploading',
+  cancelling: 'resumePanelStatusCancelling',
+  parsed: 'resumePanelStatusParsed',
+  rejected: 'resumePanelStatusRejected',
+} as const satisfies Record<string, InterfaceMessage>;
+
+function resumeStatusLabel(locale: InterfaceLocale, status: string): string {
+  const key = (resumeStatusMessageKeys as Record<string, InterfaceMessage | undefined>)[status];
+  return key ? localizedText(locale, key) : status;
+}
 
 function ResumeDraftSelection({
   derived,
@@ -54,6 +72,7 @@ function ResumeDraftSelection({
   derived: ResumeProposal;
   onReview: (proposal: ResumeProposal) => void;
 }) {
+  const locale = useInterfaceLocale();
   const extracted = draftFields.flatMap((field) => {
     const value = derived[field];
     const text = Array.isArray(value) ? value.join(', ') : (value?.toString() ?? '');
@@ -61,7 +80,7 @@ function ResumeDraftSelection({
   });
   const [skipped, setSkipped] = useState<ReadonlySet<DraftField>>(new Set());
   const hasSelection = extracted.some(({ field }) => !skipped.has(field));
-  if (!extracted.length) return <p>No profile fields were found to add to the draft.</p>;
+  if (!extracted.length) return <p>{localizedText(locale, 'resumePanelDraftNone')}</p>;
 
   function openDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,10 +97,8 @@ function ResumeDraftSelection({
   return (
     <form className={styles.draftSelection} onSubmit={openDraft}>
       <fieldset>
-        <legend>Choose extracted fields for your profile draft</legend>
-        <p>
-          Only selected fields are copied from the résumé. You can edit the draft before saving.
-        </p>
+        <legend>{localizedText(locale, 'resumePanelDraftLegend')}</legend>
+        <p>{localizedText(locale, 'resumePanelDraftHelp')}</p>
         {extracted.map(({ field, text }) => (
           <label key={field}>
             <input
@@ -98,14 +115,14 @@ function ResumeDraftSelection({
               }}
             />
             <span>
-              {draftFieldLabels[field]}: <bdi lang="und">{text}</bdi>
+              {localizedText(locale, draftFieldLabelKeys[field])}: <bdi lang="und">{text}</bdi>
             </span>
           </label>
         ))}
       </fieldset>
       <button type="submit" disabled={!hasSelection}>
         <FileText size={17} aria-hidden="true" />
-        Review profile draft
+        {localizedText(locale, 'resumePanelDraftReview')}
       </button>
     </form>
   );
@@ -175,7 +192,7 @@ export default function ResumePanel({
     queryKey: ownerKey(owner, 'resume', selected),
     enabled: !!owner && !!selected,
     queryFn: ({ signal }) => {
-      if (!selected) throw new Error('Select a résumé to review.');
+      if (!selected) throw new Error(localizedText(locale, 'resumePanelSelectToReview'));
       return apiParsed(`/resumes/${encodeURIComponent(selected)}`, parseResumeDetail(selected), {
         signal,
       });
@@ -261,7 +278,7 @@ export default function ResumePanel({
     event.preventDefault();
     if (!file || pending) return;
     if (file.size < 1 || file.size > 5 * 1024 * 1024) {
-      setError('Choose a PDF or DOCX file up to 5 MiB.');
+      setError(localizedText(locale, 'resumePanelFileSizeError'));
       return;
     }
     setPending(true);
@@ -283,19 +300,23 @@ export default function ResumePanel({
       if (input.current) input.current.value = '';
       await refreshResumeCache(cache, owner);
     } catch (failure) {
-      setError(failureText(locale, failure, 'upload', 'Upload failed.'));
+      setError(
+        failureText(locale, failure, 'upload', localizedText(locale, 'resumePanelUploadFailed')),
+      );
       await refreshResumeCache(cache, owner);
     } finally {
       setPending(false);
     }
   }
   const resumeLabel = (item: NonNullable<typeof resumes.data>['items'][number]) => {
-    const role = (item.targetRole ?? 'General resume').replace(/\s+/g, ' ').trim();
+    const role = (item.targetRole ?? localizedText(locale, 'resumePanelGeneral'))
+      .replace(/\s+/g, ' ')
+      .trim();
     const uploadedAt = Date.parse(item.createdAt);
     const timestamp = Number.isFinite(uploadedAt)
       ? new Date(uploadedAt).toISOString().replace('T', ' ').replace('Z', ' UTC')
-      : 'unknown';
-    return `${role} · Version ${item.versionNumber} · Uploaded ${timestamp}`;
+      : localizedText(locale, 'resumePanelUnknownTime');
+    return localizedValues(locale, 'resumePanelLabel', [role, item.versionNumber, timestamp]);
   };
   const labelCounts = new Map<string, number>();
   for (const item of resumes.data?.items ?? []) {
@@ -310,14 +331,15 @@ export default function ResumePanel({
       ? resumes.data
       : undefined;
   return (
-    <section className="resume-section" aria-labelledby="resume-heading">
+    <section className="resume-section" aria-labelledby="resume-heading" lang={locale}>
       <h2 id="resume-heading">
-        <FileText size={19} aria-hidden="true" /> Resume
+        <FileText size={19} aria-hidden="true" /> {localizedText(locale, 'resumePanelHeading')}
       </h2>
       {resumes.isError && (
         <div role="alert">
           <p>
-            Could not {resumeList ? 'refresh' : 'load'} your resumes. {resumes.error.message}
+            {localizedText(locale, resumeList ? 'resumePanelRefreshError' : 'resumePanelLoadError')}{' '}
+            <span lang="und">{resumes.error.message}</span>
           </p>
           <button
             type="button"
@@ -326,19 +348,19 @@ export default function ResumePanel({
             onClick={() => void resumes.refetch()}
           >
             <RefreshCw size={16} aria-hidden="true" />
-            Retry
+            {localizedText(locale, 'retry')}
           </button>
         </div>
       )}
       {resumes.isPending ? (
-        <LoadingState variant="inline" message="Loading resumes..." />
+        <LoadingState variant="inline" message={localizedText(locale, 'resumePanelLoading')} />
       ) : !resumeList ? null : !resumeList.enabled ? (
-        <p>Resume uploads unavailable.</p>
+        <p>{localizedText(locale, 'resumePanelUploadsUnavailable')}</p>
       ) : (
         <>
           <form onSubmit={upload} className="resume-upload">
             <label>
-              Resume file (PDF or DOCX, up to 5 MiB)
+              {localizedText(locale, 'resumePanelFileLabel')}
               <input
                 ref={bindUploadInput}
                 className={styles.fileInput}
@@ -354,7 +376,7 @@ export default function ResumePanel({
               />
             </label>
             <label>
-              Target role (optional)
+              {localizedText(locale, 'resumePanelTargetRole')}
               <input
                 type="text"
                 maxLength={80}
@@ -365,10 +387,10 @@ export default function ResumePanel({
               />
             </label>
             <span id="resume-target-role-hint" className={styles.uploadHint}>
-              Add a role to organize this resume series, or leave blank for a general resume.
+              {localizedText(locale, 'resumePanelTargetRoleHint')}
             </span>
             <label>
-              Add as a new version of
+              {localizedText(locale, 'resumePanelNewVersionOf')}
               <select
                 value={versionGroupId}
                 onChange={(event) => {
@@ -378,10 +400,13 @@ export default function ResumePanel({
                   if (group?.targetRole) setTargetRole(group.targetRole);
                 }}
               >
-                <option value="">Start a new series</option>
+                <option value="">{localizedText(locale, 'resumePanelNewSeries')}</option>
                 {latestRoleVersions.map((item) => (
                   <option key={item.versionGroupId} value={item.versionGroupId}>
-                    {item.targetRole} · continue from version {item.versionNumber}
+                    {localizedValues(locale, 'resumePanelContinueFrom', [
+                      item.targetRole ?? '',
+                      item.versionNumber,
+                    ])}
                   </option>
                 ))}
               </select>
@@ -391,23 +416,27 @@ export default function ResumePanel({
               disabled={!file || pending}
               aria-describedby={!file && !pending ? 'resume-upload-hint' : undefined}
             >
-              {pending ? <LoaderCircle className="spin" size={17} /> : <Upload size={17} />}Upload
-              resume
+              {pending ? <LoaderCircle className="spin" size={17} /> : <Upload size={17} />}
+              {localizedText(locale, 'resumePanelUpload')}
             </button>
             {!file && !pending && (
               <span id="resume-upload-hint" className={styles.uploadHint}>
-                Choose a PDF or DOCX file first.
+                {localizedText(locale, 'resumePanelChooseFileFirst')}
               </span>
             )}
           </form>
-          {error && <p role="alert">{error}</p>}
+          {error && <NoticeState tone="alert" message={error} />}
           {!resumes.isError && resumeList.items.length === 0 && (
             // This list has no filter — its only empty is "nothing yet".
-            <EmptyState variant="inline" reason="nothing-yet" message="No resumes uploaded." />
+            <EmptyState
+              variant="inline"
+              reason="nothing-yet"
+              message={localizedText(locale, 'resumePanelNoneUploaded')}
+            />
           )}
           {roleLabels.length > 0 && (
             <label>
-              Filter resumes by target role
+              {localizedText(locale, 'resumePanelFilterLabel')}
               <select
                 value={roleFilter}
                 onChange={(event) => {
@@ -425,7 +454,7 @@ export default function ResumePanel({
                   }
                 }}
               >
-                <option value="">All resumes</option>
+                <option value="">{localizedText(locale, 'resumePanelAll')}</option>
                 {roleLabels.map((role) => (
                   <option key={role} value={role}>
                     {role}
@@ -440,7 +469,9 @@ export default function ResumePanel({
               .map((item) => {
                 const label = resumeLabel(item);
                 const identifyingLabel =
-                  labelCounts.get(label) === 1 ? label : `${label} · Ref ${item.id}`;
+                  labelCounts.get(label) === 1
+                    ? label
+                    : localizedValues(locale, 'resumePanelLabelRef', [label, item.id]);
                 return { item, identifyingLabel };
               })
               .map(({ item, identifyingLabel }) => (
@@ -457,13 +488,13 @@ export default function ResumePanel({
                   >
                     <FileText size={17} aria-hidden="true" />
                     {identifyingLabel}
-                    <span>{item.status}</span>
+                    <span>{resumeStatusLabel(locale, item.status)}</span>
                   </button>
                   {item.status === 'uploading' && (
                     <button
                       type="button"
-                      title="Recover upload"
-                      aria-label="Recover upload"
+                      title={localizedText(locale, 'resumePanelRecover')}
+                      aria-label={localizedText(locale, 'resumePanelRecover')}
                       disabled={recover.isPending || cancel.isPending || pending}
                       onClick={() => recover.mutate(item.id)}
                     >
@@ -473,19 +504,21 @@ export default function ResumePanel({
                   {item.cancellable === true && (
                     <button
                       type="button"
-                      title={
-                        item.status === 'cancelling' ? 'Retry upload cleanup' : 'Cancel upload'
-                      }
-                      aria-label={
-                        item.status === 'cancelling' ? 'Retry upload cleanup' : 'Cancel upload'
-                      }
+                      title={localizedText(
+                        locale,
+                        item.status === 'cancelling'
+                          ? 'resumePanelRetryCleanup'
+                          : 'resumePanelCancelUpload',
+                      )}
+                      aria-label={localizedText(
+                        locale,
+                        item.status === 'cancelling'
+                          ? 'resumePanelRetryCleanup'
+                          : 'resumePanelCancelUpload',
+                      )}
                       disabled={cancel.isPending || recover.isPending || pending}
                       onClick={() => {
-                        if (
-                          window.confirm(
-                            'Cancel this unfinished upload and remove its file? This upload cannot be recovered afterward.',
-                          )
-                        )
+                        if (window.confirm(localizedText(locale, 'resumePanelCancelConfirm')))
                           cancel.mutate(item.id);
                       }}
                     >
@@ -494,13 +527,13 @@ export default function ResumePanel({
                   )}
                   <button
                     type="button"
-                    title="Delete resume"
-                    aria-label={`Delete resume: ${identifyingLabel}`}
+                    title={localizedText(locale, 'resumePanelDelete')}
+                    aria-label={localizedValue(locale, 'resumePanelDeleteLabel', identifyingLabel)}
                     disabled={remove.isPending || !['parsed', 'rejected'].includes(item.status)}
                     onClick={() => {
                       if (
                         window.confirm(
-                          `Delete ${identifyingLabel} and its extracted text? Saved profile fields will remain.`,
+                          localizedValue(locale, 'resumePanelDeleteConfirm', identifyingLabel),
                         )
                       )
                         remove.mutate(item.id);
@@ -514,36 +547,49 @@ export default function ResumePanel({
           {remove.error && (
             <ErrorState
               variant="inline"
-              what="Could not delete that resume."
+              what={localizedText(locale, 'resumePanelDeleteError')}
               detail={remove.error.message}
             />
           )}
-          {recover.isPending && <p role="status">Recovering upload...</p>}
+          {recover.isPending && (
+            <NoticeState tone="status">
+              {localizedText(locale, 'resumePanelRecovering')}
+            </NoticeState>
+          )}
           {recover.error && (
             <ErrorState
               variant="inline"
-              what="Could not recover that upload."
+              what={localizedText(locale, 'resumePanelRecoverError')}
               detail={failureText(locale, recover.error, 'upload', recover.error.message)}
             />
           )}
-          {cancel.isPending && <p role="status">Cancelling upload...</p>}
+          {cancel.isPending && (
+            <NoticeState tone="status">
+              {localizedText(locale, 'resumePanelCancelling')}
+            </NoticeState>
+          )}
           {cancel.error && (
             <ErrorState
               variant="inline"
-              what="Could not cancel that upload."
+              what={localizedText(locale, 'resumePanelCancelError')}
               detail={failureText(locale, cancel.error, 'cancel', cancel.error.message)}
             />
           )}
           {recover.data?.status === 'uploading' && (
-            <p role="status">No complete file was found. Upload the document again.</p>
+            <NoticeState tone="status">
+              {localizedText(locale, 'resumePanelNoCompleteFile')}
+            </NoticeState>
           )}
           {selected &&
             (detail.isPending ? (
-              <LoadingState variant="inline" message="Loading resume..." />
+              <LoadingState
+                variant="inline"
+                message={localizedText(locale, 'resumePanelLoadingOne')}
+              />
             ) : detail.error ? (
               <ErrorState
                 variant="inline"
-                what="Could not load that resume."
+                what={localizedText(locale, 'resumePanelLoadOneError')}
                 detail={detail.error.message}
                 action={
                   <>
@@ -554,24 +600,40 @@ export default function ResumePanel({
                       disabled={detail.isFetching}
                       onClick={() => void detail.refetch()}
                     >
-                      {detail.isFetching ? 'Retrying resume…' : 'Retry resume details'}
+                      {localizedText(
+                        locale,
+                        detail.isFetching ? 'resumePanelRetrying' : 'resumePanelRetryDetails',
+                      )}
                     </button>
                   </>
                 }
               />
             ) : (
               <div className="resume-review">
-                {!result && <p role="status">Resume processing: {detail.data?.status}</p>}
+                {!result && (
+                  <NoticeState tone="status">
+                    {localizedValue(
+                      locale,
+                      'resumePanelProcessing',
+                      resumeStatusLabel(locale, detail.data?.status ?? ''),
+                    )}
+                  </NoticeState>
+                )}
                 {result?.status === 'rejected' && (
-                  <p role="alert">
-                    {result.errorCode === 'invalid_document'
-                      ? 'This document could not be read safely. Choose another PDF or DOCX.'
-                      : 'Resume processing failed. Please retry with a new upload.'}
-                  </p>
+                  <NoticeState tone="alert">
+                    {localizedText(
+                      locale,
+                      result.errorCode === 'invalid_document'
+                        ? 'resumePanelInvalidDocument'
+                        : 'resumePanelProcessingFailed',
+                    )}
+                  </NoticeState>
                 )}
                 {result?.status === 'parsed' && (
                   <>
-                    <p role="status">Resume ready for review.</p>
+                    <NoticeState tone="status">
+                      {localizedText(locale, 'resumePanelReady')}
+                    </NoticeState>
                     {detail.data?.id === selected && (
                       <>
                         {result.parsed.format === 'docx' ||
@@ -589,7 +651,7 @@ export default function ResumePanel({
                         )}
                         <p>
                           <a href={`/api/resumes/${encodeURIComponent(selected)}/file`} download>
-                            Download original résumé
+                            {localizedText(locale, 'resumePanelDownloadOriginal')}
                           </a>
                         </p>
                       </>
@@ -628,8 +690,12 @@ export default function ResumePanel({
                             )
                           : detail.data!.id;
                         const versionName = selectedResume
-                          ? `${selectedResume.targetRole ?? 'Resume'} · Version ${selectedResume.versionNumber}`
-                          : 'Resume';
+                          ? localizedValues(locale, 'resumePanelVersionName', [
+                              selectedResume.targetRole ??
+                                localizedText(locale, 'resumePanelHeading'),
+                              selectedResume.versionNumber,
+                            ])
+                          : localizedText(locale, 'resumePanelHeading');
                         const resumeName = `${versionName} · ${uploadedAt} · ${detail.data!.id.slice(0, 8)}`;
                         onReview(
                           applyResumeCorrections(
@@ -642,13 +708,13 @@ export default function ResumePanel({
                       }}
                     >
                       <FileText size={17} />
-                      Correct extracted fields
+                      {localizedText(locale, 'resumePanelCorrectFields')}
                     </button>
                     <details>
-                      <summary>Extracted text</summary>
+                      <summary>{localizedText(locale, 'resumePanelExtractedText')}</summary>
                       <textarea
                         className={styles.extractedText}
-                        aria-label="Extracted résumé text"
+                        aria-label={localizedText(locale, 'resumePanelExtractedTextLabel')}
                         value={result.parsed.text}
                         rows={10}
                         readOnly

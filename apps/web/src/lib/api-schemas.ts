@@ -99,6 +99,128 @@ export const parseAccountSessions = parser(z.object({ sessions: z.array(accountS
 const marketingConsentSchema = z.object({ optedIn: z.boolean(), version: z.string().nullable() });
 export const parseMarketingConsent = parser(marketingConsentSchema);
 
+const consentRevokeActionSchema = z.object({
+  method: z.enum(['POST', 'PUT']),
+  path: z.string(),
+  body: z.record(z.string(), z.unknown()),
+  available: z.boolean(),
+});
+const consentChannelSchema = z.object({ inApp: z.boolean(), email: z.boolean() });
+const consentRegistryEntrySchema = z.object({
+  id: z.enum([
+    'marketing',
+    'recruiter_discoverability',
+    'scheduled_discovery',
+    'notification_channels',
+    'mailbox_integration',
+  ]),
+  state: z.enum(['granted', 'not_granted', 'not_recorded', 'not_available']),
+  recordedAt: z.string().nullable(),
+  version: z.string().nullable(),
+  channels: z
+    .object({
+      interview: consentChannelSchema,
+      jobMatch: consentChannelSchema,
+      application: consentChannelSchema,
+      recruiter: consentChannelSchema,
+    })
+    .nullable(),
+  revoke: consentRevokeActionSchema.nullable(),
+});
+export type ConsentRegistryEntry = z.infer<typeof consentRegistryEntrySchema>;
+export const parseConsentRegistry = parser(
+  z.object({
+    consents: z.array(consentRegistryEntrySchema),
+    deletion: consentRevokeActionSchema,
+  }),
+);
+
+/** Application email classification (12.14/12.15): pasted text only, never stored. */
+const emailClassificationSchema = z.object({
+  category: z.enum([
+    'application_received',
+    'assessment',
+    'interview_invitation',
+    'offer',
+    'rejection',
+    'recruiter_outreach',
+    'job_alert',
+    'other',
+  ]),
+  confidence: z.enum(['high', 'medium', 'low']),
+  signals: z.array(z.string()),
+  scores: z.object({
+    application_received: z.number(),
+    assessment: z.number(),
+    interview_invitation: z.number(),
+    offer: z.number(),
+    rejection: z.number(),
+    recruiter_outreach: z.number(),
+    job_alert: z.number(),
+  }),
+  detectedEvents: z.array(
+    z.object({
+      type: z.enum(['interview', 'offer', 'rejection', 'assessment', 'deadline']),
+      confidence: z.enum(['high', 'medium', 'low']),
+      signals: z.array(z.string()),
+    }),
+  ),
+  dates: z.array(z.string()),
+  times: z.array(z.string()),
+  linkHosts: z.array(z.string()),
+  actionRequired: z.boolean(),
+  deadlineMentioned: z.boolean(),
+  suggestedLeadStatus: z.enum(['applied', 'interviewing', 'offer', 'rejected']).nullable(),
+  requiresCandidateConfirmation: z.boolean(),
+  needsReview: z.boolean(),
+  textStored: z.literal(false),
+});
+export type EmailClassification = z.infer<typeof emailClassificationSchema>;
+export const parseEmailClassification = parser(emailClassificationSchema);
+
+/**
+ * Bullet rewrite suggestion (10.07) with AI quota/cost status (10.14).
+ * Unknown fields are dropped at this boundary, so a credential, model or
+ * owner field could never reach the resume-builder panel even if a server
+ * sent one.
+ */
+const bulletRewriteSchema = z.object({
+  suggestion: z.string().nullable(),
+  source: z.enum(['ai', 'deterministic']),
+  fallbackReason: z
+    .enum([
+      'disabled',
+      'invalid-config',
+      'invalid-request',
+      'input-too-large',
+      'budget-exhausted',
+      'unavailable',
+      'timeout',
+      'provider-error',
+      'invalid-response',
+      'ai-output-rejected',
+    ])
+    .nullable(),
+  changes: z.array(z.string()),
+  requiresCandidateConfirmation: z.literal(true),
+  textStored: z.literal(false),
+  ai: z.object({
+    enabled: z.boolean(),
+    state: z.enum(['enabled', 'disabled', 'invalid-config']),
+    requestCostMicroUsd: z.number(),
+    quota: z.object({
+      hardCapMicroUsd: z.number(),
+      configuredCapMicroUsd: z.number().nullable(),
+      spentMicroUsd: z.number().nullable(),
+      remainingMicroUsd: z.number().nullable(),
+      scope: z.literal('in-process'),
+      zeroDataRetentionRequired: z.literal(true),
+    }),
+  }),
+});
+export type BulletRewrite = z.infer<typeof bulletRewriteSchema>;
+export const parseBulletRewrite = parser(bulletRewriteSchema);
+
 export const parseEmailChangeVerification = parser(
   z.object({ verified: z.enum(['current', 'new']), emailChanged: z.boolean() }),
 );
@@ -130,7 +252,15 @@ export const parseLegalStatus = parser(
 
 const notificationItemSchema = z.object({
   id: z.string(),
-  kind: z.enum(['security', 'application', 'interview', 'job_match', 'digest', 'marketing']),
+  kind: z.enum([
+    'security',
+    'application',
+    'interview',
+    'job_match',
+    'recruiter',
+    'digest',
+    'marketing',
+  ]),
   template: z.string(),
   locale: z.enum(['en', 'te', 'hi']),
   payload: z.record(z.string(), z.string()),
@@ -151,6 +281,7 @@ const notificationPreferencesSchema = z.object({
     interview: notificationKindPreferencesSchema,
     jobMatch: notificationKindPreferencesSchema,
     application: notificationKindPreferencesSchema,
+    recruiter: notificationKindPreferencesSchema,
   }),
   locale: z.enum(['en', 'te', 'hi']),
   timeZone: z.string(),
@@ -557,7 +688,9 @@ export type DashboardSearchDetail = z.infer<typeof dashboardSearchDetailSchema>;
 export const parseDashboardSearchDetail = parser(dashboardSearchDetailSchema);
 
 export const parseSearchCreated = parser(z.object({ runId: z.string() }));
-export const parseJobFeedback = parser(z.object({ reason: jobFeedbackReasonSchema }));
+export const parseJobFeedback = parser(
+  z.object({ reason: jobFeedbackReasonSchema, reportedForReview: z.boolean() }),
+);
 
 /* ----------------------------------- Leads ---------------------------------- */
 
@@ -577,12 +710,24 @@ const applicationEvidenceSchema = z.object({
   source: z.string(),
   confidence: z.enum(['unknown', 'low', 'medium', 'high']),
 });
+export const withdrawalReasonSchema = z.enum([
+  'accepted_other_offer',
+  'role_not_fit',
+  'compensation',
+  'location_or_remote',
+  'process_too_slow',
+  'no_longer_interested',
+  'other',
+]);
+export type WithdrawalReason = z.infer<typeof withdrawalReasonSchema>;
+const withdrawalSchema = z.object({ reason: withdrawalReasonSchema, note: z.string() });
 const leadSchema = z.object({
   id: z.string(),
   data: collectedJobSchema,
   notes: z.string(),
   status: leadStatusSchema,
   applicationEvidence: applicationEvidenceSchema.nullable(),
+  withdrawal: withdrawalSchema.nullable(),
   employerAcknowledgement: z
     .object({ receivedAt: z.string(), source: z.string(), reference: z.string().nullable() })
     .nullable(),
@@ -614,6 +759,9 @@ const leadHistorySchema = z.object({
   notesChanged: z.boolean(),
   applicationEvidenceChanged: z.boolean(),
   applicationEvidence: applicationEvidenceSchema.nullable(),
+  withdrawalChanged: z.boolean(),
+  withdrawal: withdrawalSchema.nullable(),
+  statusSource: z.literal('candidate-approved-from-pasted-text').nullable().optional(),
   tagsChanged: z.boolean(),
   tags: z.array(z.string()),
   createdAt: z.string(),
@@ -621,6 +769,30 @@ const leadHistorySchema = z.object({
 /** One revision of a lead. */
 export const parseLeadHistoryPage = parser(
   z.object({ items: z.array(leadHistorySchema), nextCursor: z.number().nullable() }),
+);
+
+/** Status proposal from pasted text (12.16): classification only, never the pasted text. */
+const leadStatusProposalSchema = z.object({
+  id: z.string(),
+  leadId: z.string(),
+  proposedStatus: z.enum(['applied', 'interviewing', 'offer', 'rejected']),
+  confidence: z.enum(['high', 'medium', 'low']),
+  signals: z.array(z.string()),
+  snippetHash: z.string(),
+  snippetLength: z.number(),
+  baseStatus: leadStatusSchema,
+  baseRevision: z.number(),
+  state: z.enum(['pending', 'approved', 'rejected', 'superseded']),
+  createdAt: z.string(),
+  decidedAt: z.string().nullable(),
+});
+export type LeadStatusProposal = z.infer<typeof leadStatusProposalSchema>;
+export const parseLeadStatusProposal = parser(leadStatusProposalSchema);
+export const parseLeadStatusProposals = parser(
+  z.object({ items: z.array(leadStatusProposalSchema) }),
+);
+export const parseLeadStatusProposalDecision = parser(
+  z.object({ lead: leadSchema, proposal: leadStatusProposalSchema }),
 );
 
 /** Possible duplicate applications for a lead (9.12); warning data only. */
@@ -762,6 +934,554 @@ export const parseInsights = parser(
 );
 export type Insights = ReturnType<typeof parseInsights>;
 
+/** Membership-scoped employer dashboard (13.04); counts only, no candidate data. */
+const recruiterDashboardSchema = z.object({
+  employers: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      domain: z.string(),
+      verificationStatus: z.enum(['unverified', 'pending', 'verified', 'rejected', 'suspended']),
+      teamRole: z.enum(['viewer', 'recruiter', 'admin', 'owner']),
+      totalPostings: z.number(),
+      postingsByStatus: z.object({
+        draft: z.number(),
+        pendingApproval: z.number(),
+        published: z.number(),
+        paused: z.number(),
+        expired: z.number(),
+        rejected: z.number(),
+      }),
+    }),
+  ),
+});
+export type RecruiterDashboard = z.infer<typeof recruiterDashboardSchema>;
+export const parseRecruiterDashboard = parser(recruiterDashboardSchema);
+
+/**
+ * Recruiting analytics (13.14) for one employer: aggregate pipeline-stage
+ * counts only, no candidate identity, contact or photo data. hireRate is
+ * null (unknown) when the pipeline is empty, never 0.
+ */
+const recruiterAnalyticsSchema = z.object({
+  employerId: z.string(),
+  total: z.number(),
+  byStage: z.object({
+    sourced: z.number(),
+    invited: z.number(),
+    screening: z.number(),
+    interview: z.number(),
+    offer: z.number(),
+    hired: z.number(),
+    rejected: z.number(),
+    withdrawn: z.number(),
+  }),
+  hireRate: z.number().nullable(),
+});
+export type RecruiterAnalytics = z.infer<typeof recruiterAnalyticsSchema>;
+export const parseRecruiterAnalytics = parser(recruiterAnalyticsSchema);
+
+/**
+ * Employer postings (13.05/13.06) for the job creation and approval
+ * screens: this employer's postings only, no candidate data. The
+ * submitter is only whether it was the caller (four-eyes rule).
+ */
+const recruiterPostingStatusSchema = z.enum([
+  'draft',
+  'pending_approval',
+  'published',
+  'paused',
+  'expired',
+  'rejected',
+]);
+const recruiterPostingsSchema = z.object({
+  employerId: z.string(),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      description: z.string(),
+      status: recruiterPostingStatusSchema,
+      submittedBySelf: z.boolean(),
+      expiresAt: z.string().nullable(),
+      createdAt: z.string(),
+      updatedAt: z.string(),
+    }),
+  ),
+});
+export type RecruiterPostings = z.infer<typeof recruiterPostingsSchema>;
+export const parseRecruiterPostings = parser(recruiterPostingsSchema);
+export const parseRecruiterPostingCreated = parser(
+  z.object({ id: z.string(), status: z.literal('draft') }),
+);
+export const parseRecruiterPostingAction = parser(
+  z.object({ id: z.string(), status: recruiterPostingStatusSchema }),
+);
+export const parseRecruiterPostingEdited = parser(
+  z.object({
+    id: z.string(),
+    employerId: z.string(),
+    title: z.string(),
+    description: z.string(),
+    status: z.literal('draft'),
+    expiresAt: z.string().nullable(),
+  }),
+);
+
+/**
+ * Consenting candidate search results (13.09): ranked candidate
+ * identifiers with matched/missing skills and score only. There is no
+ * name, photo or contact field to read, by design.
+ */
+const recruiterCandidateMatchesSchema = z.object({
+  items: z.array(
+    z.object({
+      candidateId: z.string(),
+      scorePercent: z.number(),
+      matchedRequired: z.array(z.string()),
+      missingRequired: z.array(z.string()),
+      matchedPreferred: z.array(z.string()),
+    }),
+  ),
+});
+export type RecruiterCandidateMatches = z.infer<typeof recruiterCandidateMatchesSchema>;
+export const parseRecruiterCandidateMatches = parser(recruiterCandidateMatchesSchema);
+
+/**
+ * Applicant review (13.08) for one employer: invitation id, candidate
+ * reference id only, status, pipeline stage, timestamps, the recorded
+ * consent state and skills (present only while consent is discoverable).
+ * There is no name, photo or contact field to read, and unknown keys —
+ * including any identity field a server ever sent — are dropped here.
+ */
+const recruiterApplicantsSchema = z.object({
+  employerId: z.string(),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      candidateId: z.string(),
+      status: z.enum(['sent', 'accepted', 'declined', 'withdrawn', 'expired']),
+      pipelineStage: z.enum([
+        'sourced',
+        'invited',
+        'screening',
+        'interview',
+        'offer',
+        'hired',
+        'rejected',
+        'withdrawn',
+      ]),
+      createdAt: z.string(),
+      updatedAt: z.string(),
+      consentState: z.enum(['discoverable', 'withdrawn', 'not_recorded']),
+      skills: z.array(z.string()),
+    }),
+  ),
+});
+export type RecruiterApplicants = z.infer<typeof recruiterApplicantsSchema>;
+export const parseRecruiterApplicants = parser(recruiterApplicantsSchema);
+
+/** Pipeline move result for one accepted invitation (13.08/13.12). */
+export const parseRecruiterPipelineMove = parser(
+  z.object({
+    id: z.string(),
+    status: z.literal('accepted'),
+    pipelineStage: z.enum(['screening', 'interview', 'offer', 'hired', 'rejected']),
+  }),
+);
+
+/**
+ * Employer audit history (13.16) for one employer, admin-and-above:
+ * action, target, actor role, allowlisted state fields and time only.
+ * There is no actor, candidate or member identifier, contact or photo
+ * field to read, and unknown keys are dropped here.
+ */
+const recruiterAuditHistorySchema = z.object({
+  employerId: z.string(),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      actorRole: z.string(),
+      action: z.string(),
+      targetType: z.string(),
+      targetId: z.string().nullable(),
+      state: z.record(z.string(), z.union([z.string(), z.array(z.string())])),
+      createdAt: z.string(),
+    }),
+  ),
+});
+export type RecruiterAuditHistory = z.infer<typeof recruiterAuditHistorySchema>;
+export const parseRecruiterAuditHistory = parser(recruiterAuditHistorySchema);
+
+/**
+ * Company profile (13.03) for one employer the caller belongs to:
+ * member-visible only, never a public page. Unknown keys are dropped.
+ */
+const recruiterEmployerProfileSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  domain: z.string(),
+  description: z.string(),
+  industry: z.string().nullable(),
+  headquarters: z.string().nullable(),
+  website: z.string().nullable(),
+  verificationStatus: z.enum(['unverified', 'pending', 'verified', 'rejected', 'suspended']),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  teamRole: z.enum(['viewer', 'recruiter', 'admin', 'owner']),
+});
+export type RecruiterEmployerProfile = z.infer<typeof recruiterEmployerProfileSchema>;
+export const parseRecruiterEmployerProfile = parser(recruiterEmployerProfileSchema);
+
+/**
+ * Recruiter message thread (13.11): `mine` is the only sender signal, so
+ * the other participant is never identified. Unknown keys — including any
+ * sender, name, contact or photo field a server ever sent — are dropped.
+ */
+export const parseRecruiterMessages = parser(
+  z.object({
+    items: z.array(
+      z.object({
+        id: z.string(),
+        invitationId: z.string(),
+        mine: z.boolean(),
+        body: z.string(),
+        createdAt: z.string(),
+      }),
+    ),
+  }),
+);
+export const parseRecruiterMessageSent = parser(
+  z.object({ id: z.string(), invitationId: z.string(), mine: z.literal(true), body: z.string() }),
+);
+
+/**
+ * Employer registration (13.01) and verification request (13.02) results:
+ * identifiers and verification state only. A created employer is always
+ * unverified and a verification request always lands in pending review;
+ * unknown keys are dropped at the boundary.
+ */
+export const parseRecruiterEmployerCreated = parser(
+  z.object({ id: z.string(), verificationStatus: z.literal('unverified') }),
+);
+export const parseRecruiterVerificationRequested = parser(
+  z.object({ id: z.string(), verificationStatus: z.literal('pending') }),
+);
+
+/**
+ * Candidate-side invitations (13.11): only invitations addressed to the
+ * signed-in candidate, with the employer claimed name/domain and its
+ * verification status, invitation status, pipeline stage and
+ * timestamps. There is no other-candidate or recruiter identity,
+ * contact or photo field to read; unknown keys are dropped here.
+ */
+const recruiterInvitationStatusSchema = z.enum([
+  'sent',
+  'accepted',
+  'declined',
+  'withdrawn',
+  'expired',
+]);
+const recruiterPipelineStageSchema = z.enum([
+  'sourced',
+  'invited',
+  'screening',
+  'interview',
+  'offer',
+  'hired',
+  'rejected',
+  'withdrawn',
+]);
+const candidateInvitationsSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      employerId: z.string(),
+      employerName: z.string(),
+      employerDomain: z.string(),
+      employerVerificationStatus: z.enum([
+        'unverified',
+        'pending',
+        'verified',
+        'rejected',
+        'suspended',
+      ]),
+      status: recruiterInvitationStatusSchema,
+      pipelineStage: recruiterPipelineStageSchema,
+      createdAt: z.string(),
+      updatedAt: z.string(),
+    }),
+  ),
+});
+export type CandidateInvitations = z.infer<typeof candidateInvitationsSchema>;
+export const parseCandidateInvitations = parser(candidateInvitationsSchema);
+
+/** Candidate decision result for one of their own invitations (13.11). */
+export const parseCandidateInvitationDecision = parser(
+  z.object({
+    id: z.string(),
+    status: z.enum(['accepted', 'declined']),
+    pipelineStage: z.enum(['screening', 'withdrawn']),
+  }),
+);
+
+/**
+ * Interview schedules (13.13) for one invitation, participant-only.
+ * Candidate and employer account references in the response are not
+ * read here, so they cannot reach the UI; unknown keys are dropped.
+ */
+const recruiterScheduleStatusSchema = z.enum(['proposed', 'confirmed', 'declined', 'cancelled']);
+const recruiterScheduleSchema = z.object({
+  id: z.string(),
+  invitationId: z.string(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  timeZone: z.string(),
+  format: z.enum(['video', 'phone', 'in_person']),
+  details: z.string(),
+  status: recruiterScheduleStatusSchema,
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+});
+const recruiterSchedulesSchema = z.object({ items: z.array(recruiterScheduleSchema) });
+export type RecruiterSchedules = z.infer<typeof recruiterSchedulesSchema>;
+export const parseRecruiterSchedules = parser(recruiterSchedulesSchema);
+export const parseRecruiterScheduleProposed = parser(recruiterScheduleSchema);
+export const parseRecruiterScheduleDecision = parser(
+  z.object({
+    id: z.string(),
+    status: z.enum(['confirmed', 'declined', 'cancelled']),
+  }),
+);
+
+/**
+ * Team permissions (13.15) for one employer: member user references,
+ * team roles and join timestamps only. No member name, contact or
+ * photo field exists to read; unknown identity keys are dropped here.
+ */
+const employerTeamRoleSchema = z.enum(['viewer', 'recruiter', 'admin', 'owner']);
+const recruiterTeamMembersSchema = z.object({
+  employerId: z.string(),
+  items: z.array(
+    z.object({
+      userId: z.string(),
+      teamRole: employerTeamRoleSchema,
+      createdAt: z.string(),
+    }),
+  ),
+});
+export type RecruiterTeamMembers = z.infer<typeof recruiterTeamMembersSchema>;
+export const parseRecruiterTeamMembers = parser(recruiterTeamMembersSchema);
+export const parseRecruiterTeamMemberSaved = parser(
+  z.object({
+    employerId: z.string(),
+    userId: z.string(),
+    teamRole: employerTeamRoleSchema,
+  }),
+);
+export const parseRecruiterTeamMemberRemoved = parser(
+  z.object({ employerId: z.string(), userId: z.string(), removed: z.literal(true) }),
+);
+
+/**
+ * Referral requests the signed-in account is part of (14.04/14.07). The
+ * other participant is never identified: a candidate sees the referrer
+ * claimed company name only, a referrer sees no candidate name, photo or
+ * contact field. Unknown keys are dropped at the boundary.
+ */
+const referralRequestStatusSchema = z.enum([
+  'pending',
+  'accepted',
+  'declined',
+  'introduced',
+  'completed',
+  'withdrawn',
+  'revoked',
+  'expired',
+]);
+const referralRequestsSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      role: z.enum(['candidate', 'referrer']),
+      status: referralRequestStatusSchema,
+      outcome: z.enum(['unknown', 'applied', 'interviewing', 'offer', 'hired', 'not_progressed']),
+      message: z.string(),
+      companyName: z.string().nullable(),
+      candidateConsented: z.boolean(),
+      referrerConsented: z.boolean(),
+      createdAt: z.string(),
+      updatedAt: z.string(),
+    }),
+  ),
+});
+export type ReferralRequests = z.infer<typeof referralRequestsSchema>;
+export const parseReferralRequests = parser(referralRequestsSchema);
+export const parseReferralRequestCreated = parser(
+  z.object({ id: z.string(), status: z.literal('pending') }),
+);
+export const parseReferralDecision = parser(
+  z.object({ id: z.string(), status: referralRequestStatusSchema }),
+);
+export const parseReferralOutcome = parser(
+  z.object({
+    id: z.string(),
+    status: referralRequestStatusSchema,
+    outcome: z.enum(['applied', 'interviewing', 'offer', 'hired', 'not_progressed']),
+  }),
+);
+/**
+ * Referral message thread (14.06): `mine` is the only sender signal, so
+ * the other participant is never identified. Unknown keys are dropped.
+ */
+export const parseReferralMessages = parser(
+  z.object({
+    items: z.array(
+      z.object({
+        id: z.string(),
+        requestId: z.string(),
+        mine: z.boolean(),
+        body: z.string(),
+        createdAt: z.string(),
+      }),
+    ),
+  }),
+);
+export const parseReferralMessageSent = parser(
+  z.object({ id: z.string(), requestId: z.string(), mine: z.literal(true), body: z.string() }),
+);
+
+/**
+ * Own referrer profile (14.01/14.03): claimed company and domains only.
+ * The server stores only the work-email domain, never the full address,
+ * and the owner reference is dropped here because the screen never
+ * needs to render or send it back. Unknown identity fields are dropped.
+ */
+const verificationStatusSchema = z.enum([
+  'unverified',
+  'pending',
+  'verified',
+  'rejected',
+  'suspended',
+]);
+const referrerProfileSchema = z.object({
+  companyName: z.string(),
+  companyDomain: z.string(),
+  workEmailDomain: z.string().nullable(),
+  verificationStatus: verificationStatusSchema,
+  associationVerified: z.boolean(),
+  available: z.boolean(),
+  openRequests: z.number(),
+  canSignal: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type ReferrerProfile = z.infer<typeof referrerProfileSchema>;
+export const parseReferrerProfile = parser(z.object({ profile: referrerProfileSchema.nullable() }));
+export const parseReferrerProfileSaved = parser(z.object({ profile: referrerProfileSchema }));
+
+/**
+ * Admin verification queues (16.06 employers, 14.02 referrers): claimed
+ * name/company and domains only. No identity documents exist, and any
+ * name, contact or photo field a server ever sent is dropped here. The
+ * referrer owner reference is kept only as the decision path identifier
+ * and is never rendered.
+ */
+const adminEmployersSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      domain: z.string(),
+      verificationStatus: verificationStatusSchema,
+      createdAt: z.string(),
+      updatedAt: z.string(),
+    }),
+  ),
+});
+export type AdminEmployers = z.infer<typeof adminEmployersSchema>;
+export const parseAdminEmployers = parser(adminEmployersSchema);
+const verificationDecisionStatusSchema = z.enum(['verified', 'rejected', 'suspended']);
+export const parseAdminEmployerDecision = parser(
+  z.object({ id: z.string(), verificationStatus: verificationDecisionStatusSchema }),
+);
+const adminReferrersSchema = z.object({
+  referrers: z.array(
+    z.object({
+      ownerId: z.string(),
+      companyName: z.string(),
+      companyDomain: z.string(),
+      workEmailDomain: z.string().nullable(),
+      verificationStatus: verificationStatusSchema,
+      associationVerified: z.boolean(),
+      available: z.boolean(),
+      createdAt: z.string(),
+      updatedAt: z.string(),
+    }),
+  ),
+});
+export type AdminReferrers = z.infer<typeof adminReferrersSchema>;
+export const parseAdminReferrers = parser(adminReferrersSchema);
+export const parseAdminReferrerDecision = parser(
+  z.object({
+    ownerId: z.string(),
+    verificationStatus: verificationDecisionStatusSchema,
+    associationVerified: z.boolean(),
+  }),
+);
+
+/**
+ * Candidate attestation (16.05), claims-only. The own-claim view and the
+ * admin queue carry the attestation and its state only; any name, contact,
+ * photo or identity-document field a server ever sent is dropped here.
+ * `verified_claim` means the claim was reviewed, never identity verified.
+ */
+const candidateClaimStatusSchema = z.enum([
+  'none',
+  'pending',
+  'verified_claim',
+  'rejected',
+  'suspended',
+  'withdrawn',
+]);
+export type CandidateClaimStatus = z.infer<typeof candidateClaimStatusSchema>;
+const candidateClaimSchema = z.object({
+  status: candidateClaimStatusSchema,
+  statement: z.string(),
+  confirmsOwnProfile: z.boolean(),
+  confirmsAccurate: z.boolean(),
+  submittedAt: z.string().nullable(),
+  decidedAt: z.string().nullable(),
+  updatedAt: z.string().nullable(),
+});
+export type CandidateClaim = z.infer<typeof candidateClaimSchema>;
+export const parseCandidateClaim = parser(z.object({ verification: candidateClaimSchema }));
+const adminCandidatesSchema = z.object({
+  candidates: z.array(candidateClaimSchema.extend({ ownerId: z.string(), updatedAt: z.string() })),
+});
+export type AdminCandidates = z.infer<typeof adminCandidatesSchema>;
+export const parseAdminCandidates = parser(adminCandidatesSchema);
+export const parseAdminCandidateDecision = parser(
+  z.object({
+    ownerId: z.string(),
+    status: z.enum(['verified_claim', 'rejected', 'suspended']),
+  }),
+);
+
+/** Candidate-owned skill study plan entry (15.11); no generated content. */
+const skillStudyPlanSchema = z.object({
+  id: z.string(),
+  skill: z.string(),
+  status: z.enum(['planned', 'learning', 'done']),
+  targetDate: z.string().nullable(),
+  note: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type SkillStudyPlan = z.infer<typeof skillStudyPlanSchema>;
+export const parseSkillStudyPlans = parser(z.object({ items: z.array(skillStudyPlanSchema) }));
+export const parseSkillStudyPlan = parser(skillStudyPlanSchema);
+
 /** Workspace-only weekly trends from the candidate's own sightings (15.13). */
 export const parseMarketTrends = parser(
   z.object({
@@ -788,6 +1508,33 @@ export const parseMarketTrends = parser(
   }),
 );
 export type MarketTrends = ReturnType<typeof parseMarketTrends>;
+
+/** Workspace-only disclosed-salary summary (15.09); unknown fields drop. */
+export const parseSalaryBenchmarks = parser(
+  z.object({
+    scope: z.literal('workspace-only'),
+    minimumSample: z.number(),
+    valueMethod: z.literal('annual-range-midpoint-or-single-bound'),
+    groups: z.array(
+      z.object({
+        currency: z.string(),
+        count: z.number(),
+        suppressed: z.boolean(),
+        medianAnnual: z.number().nullable(),
+        p25Annual: z.number().nullable(),
+        p75Annual: z.number().nullable(),
+      }),
+    ),
+    coverage: z.object({
+      totalPostings: z.number(),
+      disclosedPostings: z.number(),
+      undisclosedPostings: z.number(),
+      fraction: z.number().nullable(),
+    }),
+    note: z.string(),
+  }),
+);
+export type SalaryBenchmarks = ReturnType<typeof parseSalaryBenchmarks>;
 
 export const parseAnswerDraft = parser(
   z.object({
@@ -972,6 +1719,83 @@ export const parseAdminProviders = parser(
   }),
 );
 export type AdminProviders = ReturnType<typeof parseAdminProviders>;
+/** Mock interview practice session (11.10): ordered questions, not stored. */
+export const parseMockInterviewSession = parser(
+  z.object({
+    method: z.literal('rules-v1'),
+    source: z.enum(['saved-posting', 'generic-catalogue']),
+    leadId: z.string().nullable(),
+    title: z.string().nullable(),
+    company: z.string().nullable(),
+    questions: z.array(
+      z.object({
+        id: z.string(),
+        kind: z.string(),
+        question: z.string(),
+        guidance: z.array(z.string()),
+        suggestedMinutes: z.number(),
+      }),
+    ),
+    totalSuggestedMinutes: z.number(),
+    limitations: z.array(z.string()),
+  }),
+);
+export const parseMockInterviewReview = parser(
+  z.object({
+    method: z.literal('rules-v1'),
+    source: z.enum(['saved-posting', 'generic-catalogue']),
+    leadId: z.string().nullable(),
+    answeredQuestions: z.number(),
+    totalQuestions: z.number(),
+    practiceCoverage: z.object({
+      covered: z.number(),
+      total: z.number(),
+      percent: z.number(),
+    }),
+    perQuestion: z.array(
+      z.object({
+        questionId: z.string(),
+        wordCount: z.number(),
+        covered: z.array(z.object({ id: z.string(), label: z.string() })),
+        missing: z.array(z.object({ id: z.string(), label: z.string(), hint: z.string() })),
+      }),
+    ),
+    limitations: z.array(z.string()),
+  }),
+);
+/** Admin AI usage registry (16.17): read-only, no secret fields. */
+export const parseAdminAiUsage = parser(
+  z.object({
+    gateway: z.object({
+      enabled: z.boolean(),
+      state: z.enum(['enabled', 'disabled', 'invalid-config', 'not-wired']),
+      configIssues: z.array(z.string()),
+      mutable: z.boolean(),
+    }),
+    provider: z.string().nullable(),
+    model: z.string().nullable(),
+    credential: z.object({ name: z.string(), configured: z.boolean().nullable() }),
+    limits: z.object({
+      hardCapMicroUsd: z.number(),
+      configuredCapMicroUsd: z.number().nullable(),
+      zeroDataRetentionRequired: z.boolean(),
+      dataCollection: z.literal('deny'),
+    }),
+    ledger: z
+      .object({
+        scope: z.literal('in-process'),
+        spentMicroUsd: z.number(),
+        remainingMicroUsd: z.number(),
+      })
+      .nullable(),
+    billing: z.object({
+      configured: z.boolean(),
+      charges: z.literal('none'),
+      note: z.string(),
+    }),
+    unknowns: z.array(z.string()),
+  }),
+);
 export const parseAdminMe = parser(
   z.object({
     role: z.enum(['candidate', 'moderator', 'admin', 'super_admin']),
@@ -991,6 +1815,35 @@ const moderationCaseSchema = z.object({
   createdAt: z.string(),
 });
 export const parseModerationCases = parser(z.object({ items: z.array(moderationCaseSchema) }));
+
+/** Fraud investigation (16.08): internal case tooling tied to a moderation case. */
+const fraudInvestigationSchema = z.object({
+  id: z.string(),
+  moderationCaseId: z.string(),
+  status: z.enum(['open', 'in_progress', 'decided', 'closed']),
+  summary: z.string(),
+  openedBy: z.string().nullable(),
+  outcome: z.enum(['confirmed_fraud', 'not_fraud', 'inconclusive', 'referred']).nullable(),
+  decisionNote: z.string().nullable(),
+  decidedBy: z.string().nullable(),
+  decidedAt: z.string().nullable(),
+  closedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  evidence: z.array(
+    z.object({
+      id: z.string(),
+      note: z.string(),
+      authorId: z.string().nullable(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+export type FraudInvestigation = z.infer<typeof fraudInvestigationSchema>;
+export const parseFraudInvestigations = parser(
+  z.object({ items: z.array(fraudInvestigationSchema) }),
+);
+export const parseFraudInvestigation = parser(fraudInvestigationSchema);
 
 export const parseModerationQuality = parser(
   z.object({
@@ -1112,5 +1965,18 @@ export const parseOfferComparison = parser(
       higherCtc: z.enum(['a', 'b', 'equal']),
       higherMonthlyInHand: z.enum(['a', 'b', 'equal']),
     }),
+    // Candidate-supplied dated FX actually used (15.02), or null when no
+    // conversion happened. Unknown fields are dropped by the parser.
+    conversion: z
+      .object({
+        fromCurrency: z.string(),
+        toCurrency: z.string(),
+        rate: z.number(),
+        date: z.string(),
+        source: z.string(),
+        suppliedBy: z.literal('candidate'),
+      })
+      .nullable()
+      .optional(),
   }),
 );

@@ -17,6 +17,10 @@ export interface ResourceGuideSection {
 
 export interface ResourceGuide {
   slug: string;
+  /** Editorial status (16.11): only published guides are served. */
+  status: 'draft' | 'in_review' | 'published' | 'archived';
+  /** Content version, bumped on every reviewed edit. */
+  version: number;
   titleKey: InterfaceMessage;
   summaryKey: InterfaceMessage;
   /** English metadata title/description for search/social cards. */
@@ -28,6 +32,8 @@ export interface ResourceGuide {
 export const resourceGuides: ResourceGuide[] = [
   {
     slug: 'how-matching-works',
+    status: 'published',
+    version: 1,
     metaTitle: 'How CareerScope matching works',
     titleKey: 'publicGuideMatchingTitle',
     summaryKey: 'publicGuideMatchingSummary',
@@ -69,6 +75,8 @@ export const resourceGuides: ResourceGuide[] = [
   },
   {
     slug: 'tailoring-a-resume-honestly',
+    status: 'published',
+    version: 1,
     metaTitle: 'Tailoring a resume without inventing facts',
     titleKey: 'publicGuideResumeTitle',
     summaryKey: 'publicGuideResumeSummary',
@@ -111,6 +119,8 @@ export const resourceGuides: ResourceGuide[] = [
   },
   {
     slug: 'interview-preparation',
+    status: 'published',
+    version: 1,
     metaTitle: 'Preparing for an interview, step by step',
     titleKey: 'publicGuideInterviewTitle',
     summaryKey: 'publicGuideInterviewSummary',
@@ -153,6 +163,8 @@ export const resourceGuides: ResourceGuide[] = [
   },
   {
     slug: 'spotting-suspicious-job-listings',
+    status: 'published',
+    version: 1,
     metaTitle: 'Spotting a suspicious job listing',
     titleKey: 'publicGuideSuspiciousTitle',
     summaryKey: 'publicGuideSuspiciousSummary',
@@ -197,7 +209,7 @@ export const resourceGuides: ResourceGuide[] = [
 ];
 
 export function resourceGuideBySlug(slug: string): ResourceGuide | undefined {
-  return resourceGuides.find((guide) => guide.slug === slug);
+  return resourceGuides.find((guide) => guide.slug === slug && guide.status === 'published');
 }
 
 export function resourceGuideRoute(guide: ResourceGuide): string {

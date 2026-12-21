@@ -25,7 +25,38 @@ receipt. Status and evidence changes are recorded in `lead_history` under the
 same owner and revision. Evidence is append-preserved across archive/restore
 actions rather than treated as proof or deleted by those organizational
 changes. New application lifecycle changes require a candidate-entered report;
-legacy status records without evidence remain readable.
+legacy status records without evidence remain readable. The optional `withdrawal` JSON value on
+`saved_leads` (and its snapshot in `lead_history`) records the
+candidate-reported reason category and note for a withdrawn application; a
+check constraint keeps it null for every other status, and recording it
+never contacts the employer.
+
+Fraud investigations (16.08) live in `fraud_investigations`, tied to a
+`moderation_cases` row (cascade with the case; opener/decider references
+null out on account erasure so the record survives anonymised), with
+append-only bounded notes in `fraud_investigation_evidence`. A partial
+unique index allows one active (open/in-progress) investigation per case,
+and check constraints keep outcome/decided/closed timestamps consistent
+with status. Evidence text is internal work product: it is not part of a
+reporter's data export, and secret-shaped text is refused before insert.
+Candidate-approved status proposals (12.16) live in
+`lead_status_proposals`, owner-scoped through the composite lead foreign
+key and cascading with the lead (erasure deletes leads explicitly, and the
+proposal classification is included in the owner's export). Only the
+classification is stored — proposed status, confidence, matched signal
+ids, a SHA-256 of the normalised pasted text and its length — never the
+pasted text. `base_revision` pins the lead revision the proposal was made
+against; approval writes a `lead_history` row whose `status_source` is
+`candidate-approved-from-pasted-text` (null for manual edits).
+
+The candidate's own skill study plan (15.11) lives in `skill_study_plans`:
+one row per skill the candidate chose (unique per owner, case-insensitive),
+with their reported status (`planned`/`learning`/`done`), optional target
+date and optional note, capped at 50 entries per owner in the insert
+itself. No learning-path content, course or resource is generated or
+stored — the rows are the candidate's own record against the
+missing-skill summary. Rows cascade with the account, are deleted
+explicitly on DSAR erasure, and are included in the owner's data export.
 
 OTP authentication uses `email_otp_challenges` with a unique HMAC-derived email
 key, HMAC code digest, expiry, attempt count and consumed timestamp. It does not

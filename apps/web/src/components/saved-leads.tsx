@@ -26,9 +26,14 @@ import {
   parseLeadByJob,
   parseLeadHistoryPage,
   parseLeadPage,
+  parseLeadStatusProposal,
+  parseLeadStatusProposalDecision,
+  parseLeadStatusProposals,
   parsePossibleDuplicates,
   parseResumeList,
   type Lead,
+  type LeadStatusProposal,
+  type WithdrawalReason,
 } from '../lib/api-schemas';
 import { shouldSyncSelection } from '../lib/dashboard-state';
 import { useOwner, ownerKey } from '../lib/session';
@@ -36,30 +41,62 @@ import {
   interfaceLocaleTag,
   localizedText,
   localizedValue,
+  localizedValues,
   useInterfaceLocale,
+  type InterfaceLocale,
 } from '../lib/locale';
 import MatchEvidence from './match-evidence';
 import InterviewOrganizer from './interview-organizer';
 import InterviewDrawer from './interview-drawer';
-import { EmptyState, ErrorState, LoadingState } from './ui-states';
+import { EmptyState, ErrorState, LoadingState, NoticeState } from './ui-states';
 import styles from './saved-leads.module.css';
 
 // The real, complete backend status pipeline (packages/core/src/leads.ts:
 // leadStatusSchema) — every one of these six must stay reachable in the UI.
 // Collapsing them down to just "Saved"/"Archived" (as an earlier version of
 // this page did) hides four real states a lead can genuinely be in.
-function statusLabel(status: Lead['status']): string {
-  return (
-    {
-      saved: 'Saved',
-      applied: 'Applied',
-      interviewing: 'Interviewing',
-      offer: 'Offer',
-      rejected: 'Rejected',
-      withdrawn: 'Withdrawn',
-      archived: 'Archived',
-    } satisfies Record<Lead['status'], string>
-  )[status];
+function statusLabel(locale: InterfaceLocale, status: Lead['status']): string {
+  return localizedText(
+    locale,
+    (
+      {
+        saved: 'leadStatusSaved',
+        applied: 'leadStatusApplied',
+        interviewing: 'leadStatusInterviewing',
+        offer: 'leadStatusOffer',
+        rejected: 'leadStatusRejected',
+        withdrawn: 'leadStatusWithdrawn',
+        archived: 'leadStatusArchived',
+      } as const
+    )[status],
+  );
+}
+
+const WITHDRAWAL_REASONS: readonly WithdrawalReason[] = [
+  'accepted_other_offer',
+  'role_not_fit',
+  'compensation',
+  'location_or_remote',
+  'process_too_slow',
+  'no_longer_interested',
+  'other',
+];
+
+function withdrawalReasonLabel(locale: InterfaceLocale, reason: WithdrawalReason): string {
+  return localizedText(
+    locale,
+    (
+      {
+        accepted_other_offer: 'withdrawalReasonAcceptedOtherOffer',
+        role_not_fit: 'withdrawalReasonRoleNotFit',
+        compensation: 'withdrawalReasonCompensation',
+        location_or_remote: 'withdrawalReasonLocationOrRemote',
+        process_too_slow: 'withdrawalReasonProcessTooSlow',
+        no_longer_interested: 'withdrawalReasonNoLongerInterested',
+        other: 'withdrawalReasonOther',
+      } as const
+    )[reason],
+  );
 }
 
 const SOURCE_NAMES: Record<string, string> = {
@@ -72,12 +109,12 @@ const SOURCE_NAMES: Record<string, string> = {
 
 // Real-file-type label only — CareerScope has no stored filename, so a
 // fabricated one is never shown (Visual Designer spec, 2026-09-23).
-function resumeKind(contentType: string | undefined): string {
-  if (!contentType) return 'Resume';
-  if (contentType.includes('pdf')) return 'Resume (PDF)';
+function resumeKind(locale: InterfaceLocale, contentType: string | undefined): string {
+  if (!contentType) return localizedText(locale, 'savedLeadResume');
+  if (contentType.includes('pdf')) return localizedText(locale, 'savedLeadResumePdf');
   if (contentType.includes('word') || contentType.includes('officedocument'))
-    return 'Resume (DOCX)';
-  return 'Resume';
+    return localizedText(locale, 'savedLeadResumeDocx');
+  return localizedText(locale, 'savedLeadResume');
 }
 
 function absoluteDate(iso: string, localeTag: string): string {
@@ -90,15 +127,18 @@ function absoluteDate(iso: string, localeTag: string): string {
   });
 }
 
-function applicationLinkCheckLabel(record: Lead): string {
-  if (!record.livenessCheckedAt) return 'Not checked';
+// Honest liveness wording (6.06): live means only that the link responded,
+// never that applications are open; stale means not found; unknown means
+// the check could not confirm either way.
+function applicationLinkCheckLabel(locale: InterfaceLocale, record: Lead): string {
+  if (!record.livenessCheckedAt) return localizedText(locale, 'linkCheckNotChecked');
   switch (record.livenessStatus) {
     case 'live':
-      return 'Link responded; applications may still be closed.';
+      return localizedText(locale, 'linkCheckLive');
     case 'stale':
-      return 'Application URL returned not found at the last check.';
+      return localizedText(locale, 'linkCheckStale');
     case 'unknown':
-      return 'The last check could not confirm whether the link works.';
+      return localizedText(locale, 'linkCheckUnknown');
   }
 }
 
@@ -134,6 +174,7 @@ export function SaveJob({
   // detail panel) — this is a presentation change, not new domain behavior.
   iconOnly?: boolean;
 }) {
+  const locale = useInterfaceLocale();
   const cache = useQueryClient();
   const owner = useOwner();
   const existing = useQuery({
@@ -179,18 +220,21 @@ export function SaveJob({
     // real action (not omitted) - once saved, the same control becomes an
     // "unsave" (archive) button rather than opening a separate confirmation,
     // since a small card corner has no room for a second control.
-    const label =
+    const label = localizedText(
+      locale,
       save.isPending || existing.isPending
-        ? 'Saving…'
+        ? 'saveJobSaving'
         : !hydratedLead
-          ? 'Save job'
+          ? 'saveJobLabel'
           : currentStatus === 'archived'
-            ? 'Removed from saved — open archived lead'
-            : 'Saved — remove from saved';
+            ? 'saveJobRemovedOpen'
+            : 'saveJobSavedRemove',
+    );
     return (
       <button
         type="button"
         className="save-job-icon"
+        lang={locale}
         aria-label={label}
         title={label}
         aria-pressed={currentStatus === 'saved'}
@@ -210,7 +254,7 @@ export function SaveJob({
     );
   }
   return (
-    <div className="save-job">
+    <div className="save-job" lang={locale}>
       <button
         type="button"
         onClick={() => (hydratedLead ? onOpen(hydratedLead.id) : save.mutate())}
@@ -221,11 +265,14 @@ export function SaveJob({
         ) : (
           <Bookmark size={16} />
         )}
-        {hydratedLead
-          ? (undo.data ?? hydratedLead).status === 'archived'
-            ? 'Open Archived Lead'
-            : 'Open Saved Lead'
-          : 'Save Job'}
+        {localizedText(
+          locale,
+          hydratedLead
+            ? (undo.data ?? hydratedLead).status === 'archived'
+              ? 'saveJobOpenArchived'
+              : 'saveJobOpenSaved'
+            : 'saveJobButton',
+        )}
       </button>
       {justSaved && (
         <button
@@ -234,15 +281,25 @@ export function SaveJob({
           disabled={undo.isPending}
           onClick={() => undo.mutate(hydratedLead!)}
         >
-          Saved. Undo?
+          {localizedText(locale, 'saveJobSavedUndo')}
         </button>
       )}
-      {undo.data?.status === 'archived' && <span role="status">Undone — moved to Archived.</span>}
+      {undo.data?.status === 'archived' && (
+        <span role="status">{localizedText(locale, 'saveJobUndone')}</span>
+      )}
       {save.error && (
-        <ErrorState variant="inline" what="Could not save this job." detail={save.error.message} />
+        <ErrorState
+          variant="inline"
+          what={localizedText(locale, 'saveJobError')}
+          detail={save.error.message}
+        />
       )}
       {undo.error && (
-        <ErrorState variant="inline" what="Could not undo that save." detail={undo.error.message} />
+        <ErrorState
+          variant="inline"
+          what={localizedText(locale, 'saveJobUndoError')}
+          detail={undo.error.message}
+        />
       )}
     </div>
   );
@@ -275,7 +332,9 @@ function LeadEditor({
   const [notes, setNotes] = useState(record.notes);
   const [tagsText, setTagsText] = useState(record.tags.join(', '));
   const [applicationEvidenceOpen, setApplicationEvidenceOpen] = useState(false);
-  const [applicationMethod, setApplicationMethod] = useState('Employer website');
+  const [applicationMethod, setApplicationMethod] = useState(() =>
+    localizedText(locale, 'savedLeadMethodDefault'),
+  );
   const [appliedAtLocal, setAppliedAtLocal] = useState(() => {
     const now = new Date();
     return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -286,6 +345,11 @@ function LeadEditor({
   const [evidenceSource, setEvidenceSource] = useState('');
   const [confidence, setConfidence] = useState<'unknown' | 'low' | 'medium' | 'high'>('unknown');
   const [acknowledgementOpen, setAcknowledgementOpen] = useState(false);
+  const [withdrawalOpen, setWithdrawalOpen] = useState(false);
+  const [withdrawalReason, setWithdrawalReason] = useState<WithdrawalReason>(
+    record.withdrawal?.reason ?? 'no_longer_interested',
+  );
+  const [withdrawalNoteText, setWithdrawalNoteText] = useState(record.withdrawal?.note ?? '');
   const [interviewDrawerOpen, setInterviewDrawerOpen] = useState(false);
   const [acknowledgementReceivedAtLocal, setAcknowledgementReceivedAtLocal] = useState(() => {
     const now = new Date();
@@ -297,6 +361,7 @@ function LeadEditor({
     mutationFn: (input: {
       status: Lead['status'];
       applicationEvidence?: NonNullable<Lead['applicationEvidence']>;
+      withdrawal?: NonNullable<Lead['withdrawal']>;
       tags?: string[];
     }) =>
       apiParsed(`/leads/${record.id}`, parseLead, {
@@ -308,6 +373,7 @@ function LeadEditor({
       onDirty(false);
       onStatus(lead.status);
       setApplicationEvidenceOpen(false);
+      setWithdrawalOpen(false);
       cache.setQueryData(ownerKey(owner, 'lead', record.id), lead);
       void cache.invalidateQueries({ queryKey: ['leads'] });
       void cache.invalidateQueries({ queryKey: ownerKey(owner, 'lead-history', record.id) });
@@ -329,6 +395,65 @@ function LeadEditor({
       setAcknowledgementReference('');
       cache.setQueryData(ownerKey(owner, 'lead', record.id), lead);
       void cache.invalidateQueries({ queryKey: ['leads'] });
+    },
+  });
+  // 12.16: paste application email text, review the suggested status, and
+  // explicitly approve or reject it. The pasted text is sent once for
+  // classification and cleared from the form; it is never stored.
+  const [pastedText, setPastedText] = useState('');
+  const [proposalNotice, setProposalNotice] = useState<string | null>(null);
+  const statusProposals = useQuery({
+    queryKey: ownerKey(owner, 'lead-status-proposals', record.id),
+    enabled: !!owner,
+    queryFn: ({ signal }) =>
+      apiParsed(`/leads/${record.id}/status-proposals`, parseLeadStatusProposals, { signal }),
+    retry: 1,
+  });
+  const pendingProposal: LeadStatusProposal | undefined = statusProposals.data?.items.find(
+    (item) => item.state === 'pending',
+  );
+  const createProposal = useMutation({
+    mutationFn: (text: string) =>
+      apiParsed(`/leads/${record.id}/status-proposals`, parseLeadStatusProposal, {
+        method: 'POST',
+        headers: { 'x-csrf-token': csrf },
+        body: JSON.stringify({ text }),
+      }),
+    onSuccess: () => {
+      setPastedText('');
+      setProposalNotice(null);
+      void cache.invalidateQueries({
+        queryKey: ownerKey(owner, 'lead-status-proposals', record.id),
+      });
+    },
+  });
+  const decideProposal = useMutation({
+    mutationFn: (input: { proposalId: string; decision: 'approve' | 'reject' }) =>
+      apiParsed(
+        `/leads/${record.id}/status-proposals/${input.proposalId}/decision`,
+        parseLeadStatusProposalDecision,
+        {
+          method: 'POST',
+          headers: { 'x-csrf-token': csrf },
+          body: JSON.stringify({ decision: input.decision }),
+        },
+      ),
+    onSuccess: (result) => {
+      setProposalNotice(
+        localizedText(
+          locale,
+          result.proposal.state === 'approved'
+            ? 'statusProposalApproved'
+            : 'statusProposalRejected',
+        ),
+      );
+      if (result.proposal.state === 'approved') onStatus(result.lead.status);
+      cache.setQueryData(ownerKey(owner, 'lead', record.id), result.lead);
+      void cache.invalidateQueries({ queryKey: ['leads'] });
+      void cache.invalidateQueries({
+        queryKey: ownerKey(owner, 'lead-status-proposals', record.id),
+      });
+      void cache.invalidateQueries({ queryKey: ownerKey(owner, 'lead-history', record.id) });
     },
   });
   const reload = useMutation({
@@ -386,7 +511,7 @@ function LeadEditor({
     : [{ source: record.data.source, url: record.data.sourceUrl }];
   const postingHref = links[0]?.url ?? record.data.applyUrl;
   return (
-    <article aria-label="Lead details">
+    <article aria-label={localizedText(locale, 'savedLeadDetailsLabel')} lang={locale}>
       <header className={styles.header}>
         <div className={styles.headerMain}>
           <span className={styles.companyTile} aria-hidden="true">
@@ -396,16 +521,27 @@ function LeadEditor({
             <h1>{record.data.title}</h1>
             <p className={styles.company}>{record.data.company}</p>
             <div className={styles.metaRow}>
-              <span>{record.data.location || 'Location not provided'}</span>
+              <span>
+                {record.data.location || localizedText(locale, 'savedLeadLocationNotProvided')}
+              </span>
               <span>{SOURCE_NAMES[record.data.source] ?? record.data.source}</span>
               {record.data.postedAt && (
-                <span>Posted {absoluteDate(record.data.postedAt, localeTag)}</span>
+                <span>
+                  {localizedValue(
+                    locale,
+                    'savedLeadPostedOn',
+                    absoluteDate(record.data.postedAt, localeTag),
+                  )}
+                </span>
               )}
             </div>
             {historyEntries[0] && (
               <p className={styles.latestChange}>
-                Latest recorded status change:{' '}
-                {absoluteDate(historyEntries[0].createdAt, localeTag)}
+                {localizedValue(
+                  locale,
+                  'savedLeadLatestStatusChange',
+                  absoluteDate(historyEntries[0].createdAt, localeTag),
+                )}
               </p>
             )}
             {record.statusChangedAt && (
@@ -438,7 +574,11 @@ function LeadEditor({
                       <span lang="und">
                         {entry.title} — {entry.company}
                       </span>{' '}
-                      {localizedValue(locale, 'duplicateWarningStatus', statusLabel(entry.status))}
+                      {localizedValue(
+                        locale,
+                        'duplicateWarningStatus',
+                        statusLabel(locale, entry.status),
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -449,7 +589,7 @@ function LeadEditor({
         <div className={styles.headerActions}>
           <span className={styles.statusBadge} data-status={record.status}>
             <span className={styles.statusDot} aria-hidden="true" />
-            {statusLabel(record.status)}
+            {statusLabel(locale, record.status)}
           </span>
           <div className={styles.headerButtons}>
             {postingHref ? (
@@ -459,43 +599,50 @@ function LeadEditor({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Open job posting <ExternalLink size={16} aria-hidden="true" />
+                {localizedText(locale, 'savedLeadOpenPosting')}{' '}
+                <ExternalLink size={16} aria-hidden="true" />
               </a>
             ) : (
               <span className={styles.btnSecondary} aria-disabled="true">
-                Posting link not available
+                {localizedText(locale, 'savedLeadPostingUnavailable')}
               </span>
             )}
             <a href="#lead-notes" className={styles.btnSecondary}>
-              {record.notes ? 'Edit notes' : 'Add note'}
+              {localizedText(locale, record.notes ? 'savedLeadEditNotes' : 'savedLeadAddNote')}
             </a>
           </div>
         </div>
       </header>
 
       <div className={styles.grid}>
-        <section className={styles.card} aria-label="Job details">
-          <h2>Job Details</h2>
+        <section
+          className={styles.card}
+          aria-label={localizedText(locale, 'savedLeadJobDetailsLabel')}
+        >
+          <h2>{localizedText(locale, 'savedLeadJobDetailsHeading')}</h2>
           <dl className={styles.detailList}>
-            <dt>Job title</dt>
+            <dt>{localizedText(locale, 'savedLeadJobTitle')}</dt>
             <dd>{record.data.title}</dd>
-            <dt>Company</dt>
+            <dt>{localizedText(locale, 'savedLeadCompany')}</dt>
             <dd>{record.data.company}</dd>
-            <dt>Location</dt>
-            <dd>{record.data.location || 'Not provided'}</dd>
-            <dt>Posted</dt>
+            <dt>{localizedText(locale, 'savedLeadLocation')}</dt>
+            <dd>{record.data.location || localizedText(locale, 'savedLeadNotProvided')}</dd>
+            <dt>{localizedText(locale, 'savedLeadPosted')}</dt>
             <dd>
               {record.data.postedAt
                 ? absoluteDate(record.data.postedAt, localeTag)
-                : 'Not provided'}
+                : localizedText(locale, 'savedLeadNotProvided')}
             </dd>
-            <dt>Source</dt>
+            <dt>{localizedText(locale, 'savedLeadSource')}</dt>
             <dd>{SOURCE_NAMES[record.data.source] ?? record.data.source}</dd>
             {links.length > 1 && (
               <>
-                <dt>Recorded posting sources</dt>
+                <dt>{localizedText(locale, 'savedLeadRecordedSources')}</dt>
                 <dd>
-                  <ul aria-label="Recorded posting sources" className={styles.postingSources}>
+                  <ul
+                    aria-label={localizedText(locale, 'savedLeadRecordedSources')}
+                    className={styles.postingSources}
+                  >
                     {links.map((link) => (
                       <li key={`${link.source}:${link.url}`}>
                         <a href={link.url} target="_blank" rel="noopener noreferrer">
@@ -507,12 +654,12 @@ function LeadEditor({
                 </dd>
               </>
             )}
-            <dt>Application link check</dt>
+            <dt>{localizedText(locale, 'linkCheckTitle')}</dt>
             <dd>
-              {applicationLinkCheckLabel(record)}
+              {applicationLinkCheckLabel(locale, record)}
               {record.livenessCheckedAt && (
                 <>
-                  {' Checked '}
+                  {` ${localizedText(locale, 'linkCheckChecked')} `}
                   <time dateTime={record.livenessCheckedAt}>
                     {absoluteDate(record.livenessCheckedAt, localeTag)}
                   </time>
@@ -522,19 +669,29 @@ function LeadEditor({
           </dl>
         </section>
 
-        <section className={styles.card} aria-label="Application timeline">
-          <h2>Application Timeline</h2>
-          <p className={styles.cardSubtitle}>Recorded changes only.</p>
-          {history.isPending && <LoadingState variant="inline" message="Loading history…" />}
+        <section
+          className={styles.card}
+          aria-label={localizedText(locale, 'savedLeadTimelineLabel')}
+        >
+          <h2>{localizedText(locale, 'savedLeadTimelineHeading')}</h2>
+          <p className={styles.cardSubtitle}>
+            {localizedText(locale, 'savedLeadTimelineSubtitle')}
+          </p>
+          {history.isPending && (
+            <LoadingState
+              variant="inline"
+              message={localizedText(locale, 'savedLeadLoadingHistory')}
+            />
+          )}
           {history.error && (
             <ErrorState
               variant="inline"
-              what="Could not load this lead's timeline."
+              what={localizedText(locale, 'savedLeadTimelineError')}
               detail={history.error.message}
               action={
                 <button onClick={() => history.refetch()}>
                   <RefreshCw size={16} aria-hidden="true" />
-                  Retry
+                  {localizedText(locale, 'retry')}
                 </button>
               }
             />
@@ -545,7 +702,7 @@ function LeadEditor({
             <EmptyState
               variant="inline"
               reason="nothing-yet"
-              message="No status changes recorded yet."
+              message={localizedText(locale, 'savedLeadNoStatusChanges')}
             />
           )}
           <ol className={styles.timelineList}>
@@ -569,69 +726,115 @@ function LeadEditor({
                   }
                 >
                   {index === 0 && (
-                    <span className={styles.timelineLatestLabel}>Latest recorded</span>
+                    <span className={styles.timelineLatestLabel}>
+                      {localizedText(locale, 'savedLeadLatestRecorded')}
+                    </span>
                   )}
                   <p className={styles.timelineTitle}>
                     {entry.revision === 1
-                      ? `Status recorded: ${statusLabel(entry.status)}`
+                      ? localizedValue(
+                          locale,
+                          'savedLeadStatusRecorded',
+                          statusLabel(locale, entry.status),
+                        )
                       : entry.previousStatus
-                        ? `Changed from ${statusLabel(entry.previousStatus)} to ${statusLabel(entry.status)}`
-                        : `Changed to ${statusLabel(entry.status)}`}
+                        ? localizedValues(locale, 'savedLeadStatusChangedFromTo', [
+                            statusLabel(locale, entry.previousStatus),
+                            statusLabel(locale, entry.status),
+                          ])
+                        : localizedValue(
+                            locale,
+                            'savedLeadStatusChangedTo',
+                            statusLabel(locale, entry.status),
+                          )}
                   </p>
                   <p className={styles.timelineTime}>{absoluteDate(entry.createdAt, localeTag)}</p>
                   <p className={styles.timelineMeta}>
-                    Revision {entry.revision}
-                    {entry.notesChanged ? ' — Notes also changed' : ''}
+                    {localizedValue(locale, 'savedLeadRevision', entry.revision)}
+                    {entry.notesChanged ? localizedText(locale, 'savedLeadNotesAlsoChanged') : ''}
                     {entry.applicationEvidenceChanged
-                      ? ' — Candidate-reported application evidence updated'
+                      ? localizedText(locale, 'savedLeadEvidenceAlsoUpdated')
                       : ''}
-                    {entry.tagsChanged ? ' — Saved-job tags updated' : ''}
+                    {entry.tagsChanged ? localizedText(locale, 'savedLeadTagsAlsoUpdated') : ''}
                   </p>
+                  {entry.statusSource === 'candidate-approved-from-pasted-text' && (
+                    <p className={styles.timelineMeta} lang={locale}>
+                      {localizedText(locale, 'statusProposalHistory')}
+                    </p>
+                  )}
+                  {entry.withdrawal && (
+                    <p className={styles.timelineMeta} lang={locale}>
+                      {localizedValue(
+                        locale,
+                        'withdrawalHistory',
+                        withdrawalReasonLabel(locale, entry.withdrawal.reason),
+                      )}
+                      {entry.withdrawal.note ? (
+                        <>
+                          {' — '}
+                          <span lang="und">{entry.withdrawal.note}</span>
+                        </>
+                      ) : null}
+                    </p>
+                  )}
                 </div>
               </li>
             ))}
           </ol>
           {historyEntries.length > 6 && !showAllHistory && (
             <button type="button" onClick={() => setShowAllHistory(true)}>
-              Show older changes
+              {localizedText(locale, 'savedLeadShowOlder')}
             </button>
           )}
           {history.hasNextPage && showAllHistory && (
             <button disabled={history.isFetchingNextPage} onClick={() => history.fetchNextPage()}>
-              Older History
+              {localizedText(locale, 'savedLeadOlderHistory')}
             </button>
           )}
-          <p className={styles.tzNote}>Times shown in your local timezone.</p>
+          <p className={styles.tzNote}>{localizedText(locale, 'savedLeadTimezoneNote')}</p>
         </section>
 
-        <section className={styles.card} aria-label="Candidate-reported application evidence">
-          <h2>Application Evidence</h2>
+        <section
+          className={styles.card}
+          aria-label={localizedText(locale, 'savedLeadEvidenceLabel')}
+        >
+          <h2>{localizedText(locale, 'savedLeadEvidenceHeading')}</h2>
           {record.applicationEvidence ? (
             <>
-              <p>
-                Candidate-reported only. This record does not confirm that an employer or ATS
-                received or acknowledged the application.
-              </p>
+              <p>{localizedText(locale, 'savedLeadEvidenceNote')}</p>
               <dl className={styles.detailList}>
-                <dt>Method</dt>
+                <dt>{localizedText(locale, 'savedLeadMethod')}</dt>
                 <dd>{record.applicationEvidence.method}</dd>
-                <dt>Reported application time</dt>
+                <dt>{localizedText(locale, 'savedLeadReportedTime')}</dt>
                 <dd>{absoluteDate(record.applicationEvidence.appliedAt, localeTag)}</dd>
-                <dt>Confirmation reported</dt>
+                <dt>{localizedText(locale, 'savedLeadConfirmationReported')}</dt>
                 <dd>
-                  {record.applicationEvidence.confirmation === 'unknown'
-                    ? 'Not recorded'
-                    : record.applicationEvidence.confirmation === 'received'
-                      ? 'Candidate reports receiving confirmation'
-                      : 'Candidate reports no confirmation'}
+                  {localizedText(
+                    locale,
+                    record.applicationEvidence.confirmation === 'unknown'
+                      ? 'savedLeadNotRecorded'
+                      : record.applicationEvidence.confirmation === 'received'
+                        ? 'savedLeadConfirmationReceived'
+                        : 'savedLeadConfirmationNone',
+                  )}
                 </dd>
-                <dt>Evidence source</dt>
-                <dd>{record.applicationEvidence.source || 'Not provided'}</dd>
-                <dt>Candidate confidence</dt>
+                <dt>{localizedText(locale, 'savedLeadEvidenceSource')}</dt>
                 <dd>
-                  {record.applicationEvidence.confidence === 'unknown'
-                    ? 'Not recorded'
-                    : record.applicationEvidence.confidence}
+                  {record.applicationEvidence.source ||
+                    localizedText(locale, 'savedLeadNotProvided')}
+                </dd>
+                <dt>{localizedText(locale, 'savedLeadCandidateConfidence')}</dt>
+                <dd>
+                  {localizedText(
+                    locale,
+                    record.applicationEvidence.confidence === 'unknown'
+                      ? 'savedLeadNotRecorded'
+                      : record.applicationEvidence.confidence === 'low'
+                        ? 'savedLeadConfidenceLowValue'
+                        : record.applicationEvidence.confidence === 'medium'
+                          ? 'savedLeadConfidenceMediumValue'
+                          : 'savedLeadConfidenceHighValue',
+                  )}
                 </dd>
               </dl>
             </>
@@ -639,10 +842,37 @@ function LeadEditor({
             <EmptyState
               variant="inline"
               reason="awaiting-input"
-              message="No candidate-reported application evidence has been recorded."
+              message={localizedText(locale, 'savedLeadNoEvidence')}
             />
           )}
         </section>
+
+        {record.status === 'withdrawn' && (
+          <section
+            className={styles.card}
+            lang={locale}
+            aria-label={localizedText(locale, 'withdrawalRecorded')}
+          >
+            <h2>{localizedText(locale, 'withdrawalRecorded')}</h2>
+            {record.withdrawal && <p>{withdrawalReasonLabel(locale, record.withdrawal.reason)}</p>}
+            {record.withdrawal?.note && <p lang="und">{record.withdrawal.note}</p>}
+            <p>{localizedText(locale, 'withdrawalNote')}</p>
+            {!withdrawalOpen && (
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                disabled={pending}
+                onClick={() => {
+                  setWithdrawalReason(record.withdrawal?.reason ?? 'no_longer_interested');
+                  setWithdrawalNoteText(record.withdrawal?.note ?? '');
+                  setWithdrawalOpen(true);
+                }}
+              >
+                {localizedText(locale, 'withdrawalEdit')}
+              </button>
+            )}
+          </section>
+        )}
 
         {(!['saved', 'archived'].includes(record.status) || record.employerAcknowledgement) && (
           <section
@@ -676,7 +906,7 @@ function LeadEditor({
               />
             )}
             {recordAcknowledgement.isSuccess && !acknowledgementOpen && (
-              <p role="status">{localizedText(locale, 'acknowledgementSaved')}</p>
+              <NoticeState tone="status" message={localizedText(locale, 'acknowledgementSaved')} />
             )}
             {!['saved', 'archived'].includes(record.status) && !acknowledgementOpen && (
               <button
@@ -759,10 +989,102 @@ function LeadEditor({
         )}
 
         <section
-          className={`${styles.card} ${styles.actionsCard}`}
-          aria-label="Application actions"
+          className={styles.card}
+          lang={locale}
+          aria-label={localizedText(locale, 'statusProposalHeading')}
         >
-          <h2>Application Actions</h2>
+          <h2>
+            <MailCheck size={16} aria-hidden="true" />{' '}
+            {localizedText(locale, 'statusProposalHeading')}
+          </h2>
+          <p>{localizedText(locale, 'statusProposalNote')}</p>
+          {proposalNotice && <NoticeState tone="status" message={proposalNotice} />}
+          {pendingProposal ? (
+            <div>
+              <p>
+                {localizedValue(
+                  locale,
+                  'statusProposalSuggested',
+                  statusLabel(locale, pendingProposal.proposedStatus),
+                )}
+              </p>
+              <p>
+                {localizedText(
+                  locale,
+                  pendingProposal.confidence === 'high'
+                    ? 'statusProposalConfidenceHigh'
+                    : pendingProposal.confidence === 'medium'
+                      ? 'statusProposalConfidenceMedium'
+                      : 'statusProposalConfidenceLow',
+                )}
+              </p>
+              <div>
+                <button
+                  type="button"
+                  className={styles.btnPrimary}
+                  disabled={decideProposal.isPending}
+                  onClick={() =>
+                    decideProposal.mutate({ proposalId: pendingProposal.id, decision: 'approve' })
+                  }
+                >
+                  {localizedText(locale, 'statusProposalApprove')}
+                </button>{' '}
+                <button
+                  type="button"
+                  className={styles.btnSecondary}
+                  disabled={decideProposal.isPending}
+                  onClick={() =>
+                    decideProposal.mutate({ proposalId: pendingProposal.id, decision: 'reject' })
+                  }
+                >
+                  {localizedText(locale, 'statusProposalReject')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form
+              className={styles.evidenceForm}
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (pastedText.trim().length >= 10) createProposal.mutate(pastedText.trim());
+              }}
+            >
+              <label>
+                {localizedText(locale, 'statusProposalLabel')}
+                <textarea
+                  required
+                  minLength={10}
+                  maxLength={8000}
+                  rows={5}
+                  value={pastedText}
+                  onChange={(event) => setPastedText(event.target.value)}
+                />
+              </label>
+              <button
+                type="submit"
+                className={styles.btnPrimary}
+                disabled={createProposal.isPending || pastedText.trim().length < 10}
+              >
+                {createProposal.isPending
+                  ? localizedText(locale, 'statusProposalChecking')
+                  : localizedText(locale, 'statusProposalCheck')}
+              </button>
+            </form>
+          )}
+          {(createProposal.error || decideProposal.error) && (
+            <ErrorState
+              variant="inline"
+              what={localizedText(locale, 'statusProposalError')}
+              detail={localizedText(locale, 'statusProposalError')}
+            />
+          )}
+        </section>
+
+        <section
+          className={`${styles.card} ${styles.actionsCard}`}
+          aria-label={localizedText(locale, 'savedLeadActionsLabel')}
+        >
+          <h2>{localizedText(locale, 'savedLeadActionsHeading')}</h2>
           <div className={styles.actionsList}>
             {postingHref && (
               <a
@@ -771,20 +1093,33 @@ function LeadEditor({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Open job posting <ExternalLink size={16} aria-hidden="true" />
+                {localizedText(locale, 'savedLeadOpenPosting')}{' '}
+                <ExternalLink size={16} aria-hidden="true" />
               </a>
             )}
             <label className={styles.statusSelect}>
-              Status
+              {localizedText(locale, 'savedLeadStatus')}
               <select
                 value={record.status}
                 disabled={pending}
                 onChange={(event) => {
                   const next = event.target.value as Lead['status'];
                   if (next === record.status) return;
+                  if (next === 'withdrawn') {
+                    // 9.07: dedicated confirmation/reason flow instead of a
+                    // bare status flip; nothing is sent to the employer.
+                    setWithdrawalReason(record.withdrawal?.reason ?? 'no_longer_interested');
+                    setWithdrawalNoteText(record.withdrawal?.note ?? '');
+                    setWithdrawalOpen(true);
+                    return;
+                  }
                   if (
                     window.confirm(
-                      `Change status to "${statusLabel(next)}" and save current notes and tags?`,
+                      localizedValue(
+                        locale,
+                        'savedLeadChangeStatusConfirm',
+                        statusLabel(locale, next),
+                      ),
                     )
                   )
                     if (next === 'applied' && !record.applicationEvidence)
@@ -804,7 +1139,7 @@ function LeadEditor({
                   ]),
                 ].map((value) => (
                   <option key={value} value={value}>
-                    {statusLabel(value)}
+                    {statusLabel(locale, value)}
                   </option>
                 ))}
               </select>
@@ -816,9 +1151,12 @@ function LeadEditor({
                 disabled={pending}
                 onClick={() => setApplicationEvidenceOpen(true)}
               >
-                {['saved', 'archived'].includes(record.status)
-                  ? 'Record application'
-                  : 'Add application evidence'}
+                {localizedText(
+                  locale,
+                  ['saved', 'archived'].includes(record.status)
+                    ? 'savedLeadRecordApplication'
+                    : 'savedLeadAddEvidence',
+                )}
               </button>
             )}
             <button
@@ -826,16 +1164,12 @@ function LeadEditor({
               className={styles.btnSecondary}
               disabled={pending || record.status === 'archived'}
               onClick={() => {
-                if (
-                  window.confirm(
-                    'Archive this lead in CareerScope and save current notes and tags?',
-                  )
-                )
+                if (window.confirm(localizedText(locale, 'savedLeadArchiveConfirm')))
                   save.mutate({ status: 'archived', ...changedTags });
               }}
             >
               <Archive size={16} aria-hidden="true" />
-              Archive in CareerScope
+              {localizedText(locale, 'savedLeadArchive')}
             </button>
             {record.status === 'archived' && (
               <button
@@ -843,19 +1177,21 @@ function LeadEditor({
                 className={styles.btnSecondary}
                 disabled={pending}
                 onClick={() => {
-                  if (window.confirm('Restore this lead to Saved and save current notes and tags?'))
+                  if (window.confirm(localizedText(locale, 'savedLeadRestoreConfirm')))
                     save.mutate({ status: 'saved', ...changedTags });
                 }}
               >
                 <Undo2 size={16} aria-hidden="true" />
-                Restore Lead
+                {localizedText(locale, 'savedLeadRestore')}
               </button>
             )}
-            {pending && <p role="status">Saving…</p>}
+            {pending && (
+              <NoticeState tone="status">{localizedText(locale, 'saveJobSaving')}</NoticeState>
+            )}
             {(save.error || reload.error) && (
               <ErrorState
                 variant="inline"
-                what="Could not save this lead."
+                what={localizedText(locale, 'savedLeadSaveError')}
                 detail={save.error?.message ?? reload.error?.message ?? ''}
               />
             )}
@@ -867,15 +1203,64 @@ function LeadEditor({
                 type="button"
                 disabled={pending}
                 onClick={() => {
-                  if (window.confirm('Discard unsaved notes and reload this lead?'))
+                  if (window.confirm(localizedText(locale, 'savedLeadDiscardReloadConfirm')))
                     reload.mutate();
                 }}
               >
                 <RefreshCw size={16} aria-hidden="true" />
-                Discard Edits and Reload
+                {localizedText(locale, 'savedLeadDiscardReload')}
               </button>
             )}
           </div>
+          {withdrawalOpen && (
+            <form
+              className={styles.evidenceForm}
+              lang={locale}
+              onSubmit={(event) => {
+                event.preventDefault();
+                save.mutate({
+                  status: 'withdrawn',
+                  ...changedTags,
+                  withdrawal: { reason: withdrawalReason, note: withdrawalNoteText.trim() },
+                });
+              }}
+            >
+              <h3>{localizedText(locale, 'withdrawalHeading')}</h3>
+              <p>{localizedText(locale, 'withdrawalNote')}</p>
+              <label>
+                {localizedText(locale, 'withdrawalReasonLabel')}
+                <select
+                  value={withdrawalReason}
+                  onChange={(event) => setWithdrawalReason(event.target.value as WithdrawalReason)}
+                >
+                  {WITHDRAWAL_REASONS.map((reason) => (
+                    <option key={reason} value={reason}>
+                      {withdrawalReasonLabel(locale, reason)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {localizedText(locale, 'withdrawalNoteLabel')}
+                <textarea
+                  maxLength={500}
+                  value={withdrawalNoteText}
+                  onChange={(event) => setWithdrawalNoteText(event.target.value)}
+                />
+              </label>
+              <button type="submit" className={styles.btnPrimary} disabled={pending}>
+                {localizedText(locale, 'withdrawalConfirm')}
+              </button>
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                disabled={pending}
+                onClick={() => setWithdrawalOpen(false)}
+              >
+                {localizedText(locale, 'withdrawalCancel')}
+              </button>
+            </form>
+          )}
           {applicationEvidenceOpen && (
             <form
               className={styles.evidenceForm}
@@ -896,13 +1281,10 @@ function LeadEditor({
                 });
               }}
             >
-              <h3>Record your application</h3>
-              <p>
-                This records your report only. CareerScope does not submit the application or verify
-                an employer response.
-              </p>
+              <h3>{localizedText(locale, 'savedLeadRecordHeading')}</h3>
+              <p>{localizedText(locale, 'savedLeadRecordNote')}</p>
               <label>
-                Application method
+                {localizedText(locale, 'savedLeadApplicationMethod')}
                 <input
                   required
                   maxLength={120}
@@ -911,7 +1293,7 @@ function LeadEditor({
                 />
               </label>
               <label>
-                Date and time you applied
+                {localizedText(locale, 'savedLeadAppliedAt')}
                 <input
                   required
                   type="datetime-local"
@@ -920,18 +1302,22 @@ function LeadEditor({
                 />
               </label>
               <label>
-                Did you receive a confirmation?
+                {localizedText(locale, 'savedLeadConfirmationQuestion')}
                 <select
                   value={confirmation}
                   onChange={(event) => setConfirmation(event.target.value as typeof confirmation)}
                 >
-                  <option value="unknown">Not recorded</option>
-                  <option value="received">I received one</option>
-                  <option value="not_received">I did not receive one</option>
+                  <option value="unknown">{localizedText(locale, 'savedLeadNotRecorded')}</option>
+                  <option value="received">
+                    {localizedText(locale, 'savedLeadConfirmationReceivedOption')}
+                  </option>
+                  <option value="not_received">
+                    {localizedText(locale, 'savedLeadConfirmationNoneOption')}
+                  </option>
                 </select>
               </label>
               <label>
-                Evidence source (optional)
+                {localizedText(locale, 'savedLeadEvidenceSourceOptional')}
                 <input
                   maxLength={160}
                   value={evidenceSource}
@@ -939,19 +1325,21 @@ function LeadEditor({
                 />
               </label>
               <label>
-                Your confidence in this record
+                {localizedText(locale, 'savedLeadConfidenceQuestion')}
                 <select
                   value={confidence}
                   onChange={(event) => setConfidence(event.target.value as typeof confidence)}
                 >
-                  <option value="unknown">Not recorded</option>
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
+                  <option value="unknown">{localizedText(locale, 'savedLeadNotRecorded')}</option>
+                  <option value="low">{localizedText(locale, 'savedLeadConfidenceLow')}</option>
+                  <option value="medium">
+                    {localizedText(locale, 'savedLeadConfidenceMedium')}
+                  </option>
+                  <option value="high">{localizedText(locale, 'savedLeadConfidenceHigh')}</option>
                 </select>
               </label>
               <button type="submit" className={styles.btnPrimary} disabled={pending}>
-                {pending ? 'Recording…' : 'Record I applied'}
+                {localizedText(locale, pending ? 'savedLeadRecording' : 'savedLeadRecordApplied')}
               </button>
               <button
                 type="button"
@@ -959,7 +1347,7 @@ function LeadEditor({
                 disabled={pending}
                 onClick={() => setApplicationEvidenceOpen(false)}
               >
-                Cancel
+                {localizedText(locale, 'savedLeadCancel')}
               </button>
             </form>
           )}
@@ -967,26 +1355,33 @@ function LeadEditor({
       </div>
 
       {record.data.match && (
-        <section className={styles.card} aria-label="Match evidence" style={{ marginBottom: 24 }}>
+        <section
+          className={styles.card}
+          aria-label={localizedText(locale, 'savedLeadMatchEvidenceLabel')}
+          style={{ marginBottom: 24 }}
+        >
           <MatchEvidence match={record.data.match} />
         </section>
       )}
 
-      <section className={styles.descriptionCard} aria-label="Job description">
-        <h2>Job Description</h2>
-        <p className={styles.descriptionBody}>
-          {record.data.description || 'Description not available.'}
+      <section
+        className={styles.descriptionCard}
+        aria-label={localizedText(locale, 'savedLeadDescriptionLabel')}
+      >
+        <h2>{localizedText(locale, 'savedLeadDescriptionHeading')}</h2>
+        <p className={styles.descriptionBody} lang={record.data.description ? 'und' : locale}>
+          {record.data.description || localizedText(locale, 'savedLeadDescriptionUnavailable')}
         </p>
       </section>
 
       <div className={styles.lowerGrid}>
-        <section className={styles.card} aria-label="Documents">
-          <h2>Documents</h2>
+        <section className={styles.card} aria-label={localizedText(locale, 'savedLeadDocuments')}>
+          <h2>{localizedText(locale, 'savedLeadDocuments')}</h2>
           {resumes.isError && (
             <ErrorState
               variant="inline"
-              what="Could not load account resumes."
-              detail={latestResume ? 'Showing the last loaded resume.' : ''}
+              what={localizedText(locale, 'savedLeadResumesError')}
+              detail={latestResume ? localizedText(locale, 'savedLeadResumesRetain') : ''}
               action={
                 <button
                   type="button"
@@ -994,36 +1389,49 @@ function LeadEditor({
                   disabled={resumes.isFetching}
                   onClick={() => void resumes.refetch()}
                 >
-                  Retry account resumes
+                  {localizedText(locale, 'savedLeadRetryResumes')}
                 </button>
               }
             />
           )}
           {resumes.isPending ? (
-            <LoadingState variant="inline" message="Loading…" />
+            <LoadingState variant="inline" message={localizedText(locale, 'loading')} />
           ) : latestResume ? (
             <>
               <div className={styles.documentRow}>
                 <FileText size={18} aria-hidden="true" />
                 <span>
-                  {resumeKind(undefined)} — uploaded{' '}
-                  {absoluteDate(latestResume.createdAt, localeTag)}
+                  {localizedValues(locale, 'savedLeadResumeUploaded', [
+                    resumeKind(locale, undefined),
+                    absoluteDate(latestResume.createdAt, localeTag),
+                  ])}
                 </span>
               </div>
               <p className={styles.documentClarification}>
-                Account resume; not a record of what was submitted for this specific application.
+                {localizedText(locale, 'savedLeadResumeClarification')}
               </p>
             </>
           ) : resumes.isError ? null : (
-            <EmptyState variant="inline" reason="nothing-yet" message="No resume uploaded." />
+            <EmptyState
+              variant="inline"
+              reason="nothing-yet"
+              message={localizedText(locale, 'savedLeadNoResume')}
+            />
           )}
         </section>
 
         {allowedStatuses.includes('saved') && (
-          <section className={styles.card} aria-label="Saved-job tags" id="lead-tags">
-            <h2>Your tags</h2>
+          <section
+            className={styles.card}
+            aria-label={localizedText(locale, 'savedLeadTagsLabel')}
+            id="lead-tags"
+          >
+            <h2>{localizedText(locale, 'savedLeadYourTags')}</h2>
             {record.tags.length > 0 && (
-              <ul className={styles.tagList} aria-label="Current saved-job tags">
+              <ul
+                className={styles.tagList}
+                aria-label={localizedText(locale, 'savedLeadCurrentTagsLabel')}
+              >
                 {record.tags.map((tag) => (
                   <li className={styles.tag} key={tag}>
                     {tag}
@@ -1038,7 +1446,7 @@ function LeadEditor({
               }}
             >
               <label className={styles.tagField}>
-                <span>Comma-separated tags</span>
+                <span>{localizedText(locale, 'savedLeadTagsField')}</span>
                 <input
                   name="lead-tags"
                   // 12 tags of at most 32 Unicode code points (64 UTF-16 units)
@@ -1055,20 +1463,24 @@ function LeadEditor({
                 />
               </label>
               <p className={styles.tagHelp} id="lead-tags-help">
-                Up to 12 tags, 32 characters each. Separate tags with commas.
+                {localizedText(locale, 'savedLeadTagsHelp')}
               </p>
               <button
                 type="submit"
                 className={styles.btnSecondary}
                 disabled={pending || tagsText === record.tags.join(', ')}
               >
-                {pending ? 'Saving…' : 'Save Tags'}
+                {localizedText(locale, pending ? 'saveJobSaving' : 'savedLeadSaveTags')}
               </button>
             </form>
           </section>
         )}
-        <section className={styles.card} aria-label="Your notes" id="lead-notes">
-          <h2>Your Notes</h2>
+        <section
+          className={styles.card}
+          aria-label={localizedText(locale, 'savedLeadNotesLabel')}
+          id="lead-notes"
+        >
+          <h2>{localizedText(locale, 'savedLeadNotesHeading')}</h2>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -1079,13 +1491,13 @@ function LeadEditor({
             }}
           >
             <label className={styles.notesField}>
-              <span className="sr-only">Notes</span>
+              <span className="sr-only">{localizedText(locale, 'savedLeadNotesField')}</span>
               <textarea
                 name="notes"
                 maxLength={10000}
                 value={notes}
                 disabled={pending}
-                placeholder="No notes added."
+                placeholder={localizedText(locale, 'savedLeadNotesPlaceholder')}
                 onChange={(event) => {
                   setNotes(event.target.value);
                   onDirty(
@@ -1100,7 +1512,7 @@ function LeadEditor({
               disabled={pending || (notes === record.notes && tagsText === record.tags.join(', '))}
             >
               <Save size={16} aria-hidden="true" />
-              Save Notes
+              {localizedText(locale, 'savedLeadSaveNotes')}
             </button>
           </form>
         </section>
@@ -1126,16 +1538,20 @@ function LeadEditor({
         </section>
       )}
 
-      <section className={styles.aiPanel} aria-label="AI insights">
+      <section
+        className={styles.aiPanel}
+        aria-label={localizedText(locale, 'savedLeadInsightsLabel')}
+      >
         <div className={styles.aiPanelHeader}>
           <h2>
-            <Sparkles size={16} aria-hidden="true" /> AI Insights &amp; Suggestions
+            <Sparkles size={16} aria-hidden="true" />{' '}
+            {localizedText(locale, 'savedLeadInsightsHeading')}
           </h2>
-          <span className={styles.aiBadge}>Not available yet</span>
+          <span className={styles.aiBadge}>
+            {localizedText(locale, 'savedLeadNotAvailableYet')}
+          </span>
         </div>
-        <p className={styles.aiBody}>
-          CareerScope&apos;s AI features are not enabled in this build.
-        </p>
+        <p className={styles.aiBody}>{localizedText(locale, 'savedLeadInsightsUnavailable')}</p>
       </section>
     </article>
   );
@@ -1199,7 +1615,7 @@ export default function SavedLeads({
     onDirty(value);
   }
   function discard() {
-    if (dirty && !window.confirm('Discard unsaved changes to this saved job?')) return false;
+    if (dirty && !window.confirm(localizedText(locale, 'savedLeadDiscardConfirm'))) return false;
     markDirty(false);
     return true;
   }
@@ -1291,19 +1707,21 @@ export default function SavedLeads({
     },
   });
   return (
-    <section className="results saved-workspace">
+    <section className="results saved-workspace" lang={locale}>
       <div className={styles.workspaceActions}>
         <button
           className="icon-button"
-          title="Back to search"
-          aria-label="Back to search"
+          title={localizedText(locale, 'savedLeadBackToSearch')}
+          aria-label={localizedText(locale, 'savedLeadBackToSearch')}
           onClick={() => {
             if (discard()) onBack();
           }}
         >
           <ArrowLeft size={18} />
         </button>
-        <h1>{scope === 'applications' ? 'Applications' : 'Saved Leads'}</h1>
+        <h1>
+          {localizedText(locale, scope === 'applications' ? 'applications' : 'savedLeadsHeading')}
+        </h1>
         {scope === 'applications' ? (
           <a className={styles.btnSecondary} href="/api/applications/export" lang={locale}>
             {localizedText(locale, 'exportApplicationsCsv')}
@@ -1318,7 +1736,11 @@ export default function SavedLeads({
           </a>
         )}
       </div>
-      <div className={styles.tabsRow} role="group" aria-label="Lead status">
+      <div
+        className={styles.tabsRow}
+        role="group"
+        aria-label={localizedText(locale, 'savedLeadStatusGroupLabel')}
+      >
         {statuses.map((value) => (
           <button
             key={value}
@@ -1331,7 +1753,7 @@ export default function SavedLeads({
               }
             }}
           >
-            {statusLabel(value)}
+            {statusLabel(locale, value)}
           </button>
         ))}
       </div>
@@ -1370,11 +1792,11 @@ export default function SavedLeads({
           </button>
         )}
         {bulkArchive.data && (
-          <p role="status">
+          <NoticeState tone="status">
             {localizedValue(locale, 'bulkArchiveDone', String(bulkArchive.data.archived.length))}
             {bulkArchive.data.skipped.length > 0 &&
               ` ${localizedValue(locale, 'bulkArchiveSkipped', String(bulkArchive.data.skipped.length))}`}
-          </p>
+          </NoticeState>
         )}
         {bulkArchive.error && (
           <ErrorState
@@ -1386,16 +1808,26 @@ export default function SavedLeads({
       </div>
       <div className={styles.layout}>
         <div>
-          {leads.isPending && <LoadingState variant="inline" message="Loading leads..." />}
+          {leads.isPending && (
+            <LoadingState
+              variant="inline"
+              message={localizedText(locale, 'savedLeadLoadingLeads')}
+            />
+          )}
           {leads.error && !leads.isFetchNextPageError && (
             <ErrorState
               variant="inline"
-              what={`Could not load your ${scope === 'applications' ? 'applications' : 'saved leads'}.`}
+              what={localizedText(
+                locale,
+                scope === 'applications'
+                  ? 'savedLeadLoadApplicationsError'
+                  : 'savedLeadLoadSavedError',
+              )}
               detail={leads.error.message}
               action={
                 <button onClick={() => leads.refetch()}>
                   <RefreshCw size={16} />
-                  Retry Leads
+                  {localizedText(locale, 'savedLeadRetryLeads')}
                 </button>
               }
             />
@@ -1421,11 +1853,17 @@ export default function SavedLeads({
                   ? localizedText(locale, 'leadSearchEmpty')
                   : scope === 'saved'
                     ? populatedSibling
-                      ? `No jobs with status “${statusLabel(status)}”. That is this status filter only — “${statusLabel(populatedSibling)}” has jobs; choose it above to see them.`
-                      : `No jobs with status “${statusLabel(status)}” yet.`
+                      ? localizedValues(locale, 'savedLeadEmptyJobsSibling', [
+                          statusLabel(locale, status),
+                          statusLabel(locale, populatedSibling),
+                        ])
+                      : localizedValue(locale, 'savedLeadEmptyJobs', statusLabel(locale, status))
                     : populatedSibling
-                      ? `No leads with status “${statusLabel(status)}”. That is this status filter only — “${statusLabel(populatedSibling)}” has leads; choose it above to see them.`
-                      : `No leads with status “${statusLabel(status)}” yet. Open a saved job and record its application to start tracking it here.`
+                      ? localizedValues(locale, 'savedLeadEmptyLeadsSibling', [
+                          statusLabel(locale, status),
+                          statusLabel(locale, populatedSibling),
+                        ])
+                      : localizedValue(locale, 'savedLeadEmptyLeads', statusLabel(locale, status))
               }
             />
           )}
@@ -1434,7 +1872,7 @@ export default function SavedLeads({
             leads.data?.pages[0]?.items.length === 0 &&
             !populatedSibling && (
               <Link className={styles.btnSecondary} href="/jobs" prefetch={false}>
-                Find jobs
+                {localizedText(locale, 'findJobs')}
               </Link>
             )}
           {scope === 'applications' &&
@@ -1443,10 +1881,10 @@ export default function SavedLeads({
             leads.data?.pages[0]?.items.length === 0 &&
             !populatedSibling && (
               <Link className={styles.btnSecondary} href="/saved" prefetch={false}>
-                Open saved jobs
+                {localizedText(locale, 'savedLeadOpenSavedJobs')}
               </Link>
             )}
-          <nav className={styles.list} aria-label="Saved lead list">
+          <nav className={styles.list} aria-label={localizedText(locale, 'savedLeadListLabel')}>
             {leads.data?.pages
               .flatMap((page) => page.items)
               .map((lead) => (
@@ -1463,7 +1901,10 @@ export default function SavedLeads({
                     <span>{lead.data.company}</span>
                     {lead.data.location && <small>{lead.data.location}</small>}
                     {scope === 'saved' && lead.tags.length > 0 && (
-                      <span className={styles.tagList} aria-label="Saved-job tags">
+                      <span
+                        className={styles.tagList}
+                        aria-label={localizedText(locale, 'savedLeadTagsLabel')}
+                      >
                         {lead.tags.map((tag) => (
                           <span className={styles.tag} key={tag}>
                             {tag}
@@ -1475,11 +1916,15 @@ export default function SavedLeads({
                   <span className={styles.leadCardMeta}>
                     <span className={styles.statusBadge} data-status={lead.status}>
                       <span className={styles.statusDot} aria-hidden="true" />
-                      {statusLabel(lead.status)}
+                      {statusLabel(locale, lead.status)}
                     </span>
                     {lead.data.match && (
                       <span className={styles.leadCardMatch}>
-                        {Math.round(lead.data.match.score * 100)}% match
+                        {localizedValue(
+                          locale,
+                          'savedLeadMatchPercent',
+                          Math.round(lead.data.match.score * 100),
+                        )}
                       </span>
                     )}
                   </span>
@@ -1489,29 +1934,36 @@ export default function SavedLeads({
           {leads.hasNextPage && (
             <>
               <button disabled={leads.isFetchingNextPage} onClick={() => leads.fetchNextPage()}>
-                {leads.isFetchNextPageError ? 'Retry more leads' : 'More Leads'}
+                {localizedText(
+                  locale,
+                  leads.isFetchNextPageError ? 'savedLeadRetryMore' : 'savedLeadMore',
+                )}
               </button>
               {leads.isFetchNextPageError && (
-                <p role="status">
-                  Could not load more leads. The leads already shown are unchanged.
-                </p>
+                <NoticeState tone="status">
+                  {localizedText(locale, 'savedLeadLoadMoreError')}
+                </NoticeState>
               )}
             </>
           )}
         </div>
         {!selected && leads.data?.pages[0]?.items.length !== 0 ? (
-          <EmptyState variant="inline" reason="awaiting-input" message="Select a lead." />
+          <EmptyState
+            variant="inline"
+            reason="awaiting-input"
+            message={localizedText(locale, 'savedLeadSelect')}
+          />
         ) : !selected ? null : detail.isPending ? (
-          <LoadingState variant="inline" message="Loading lead..." />
+          <LoadingState variant="inline" message={localizedText(locale, 'savedLeadLoadingLead')} />
         ) : detail.error ? (
           <ErrorState
             variant="inline"
-            what="Could not open this lead."
+            what={localizedText(locale, 'savedLeadOpenError')}
             detail={detail.error.message}
             action={
               <button onClick={() => detail.refetch()}>
                 <RefreshCw size={16} />
-                Retry Lead
+                {localizedText(locale, 'savedLeadRetryLead')}
               </button>
             }
           />
