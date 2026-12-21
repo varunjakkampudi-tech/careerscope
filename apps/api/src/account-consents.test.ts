@@ -25,6 +25,8 @@ function fakeDatabase(rows: {
     queries.push({ sql, params });
     if (sql.includes('access_expires_at > now()'))
       return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
+    if (sql.includes('SELECT role FROM users'))
+      return { rows: [{ role: 'candidate' }], rowCount: 1 };
     if (sql.includes('SELECT email, email_verified_at FROM users'))
       return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };
     if (sql.includes('FROM account_acceptances'))
@@ -33,6 +35,24 @@ function fakeDatabase(rows: {
       return { rows: rows.recruiter ?? [], rowCount: (rows.recruiter ?? []).length };
     if (sql.includes('FROM candidate_profiles'))
       return { rows: rows.profile ?? [], rowCount: (rows.profile ?? []).length };
+    if (sql.includes('FROM privacy_requests'))
+      return params[1] === ownerId
+        ? {
+            rows: [
+              {
+                id: params[0],
+                type: 'erasure',
+                status: 'completed',
+                details: 'private detail',
+                dueAt: new Date('2027-01-20T00:00:00Z'),
+                resolvedAt: new Date('2026-12-21T00:00:00Z'),
+                createdAt: new Date('2026-12-20T00:00:00Z'),
+                updatedAt: new Date('2026-12-21T00:00:00Z'),
+              },
+            ],
+            rowCount: 1,
+          }
+        : { rows: [], rowCount: 0 };
     if (sql.includes('FROM notification_preferences'))
       return { rows: rows.preferences ?? [], rowCount: (rows.preferences ?? []).length };
     return { rows: [], rowCount: 0 };
@@ -173,6 +193,32 @@ test('unauthenticated consent registry read is refused before any consent query'
       ),
       false,
     );
+  } finally {
+    await app.close();
+  }
+});
+
+test('privacy request receipt carries evidence facts only, owner-scoped (12.17)', async () => {
+  const { app } = await harness({});
+  try {
+    const id = '33333333-3333-4333-8333-333333333333';
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/account/privacy-requests/${id}/receipt`,
+      headers: { cookie },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.match(
+      response.headers['content-disposition'] as string,
+      /careerscope-privacy-receipt-.*\.json/,
+    );
+    const body = response.json();
+    assert.equal(body.requestId, id);
+    assert.equal(body.type, 'erasure');
+    assert.equal(body.status, 'completed');
+    assert.equal(body.overdue, false);
+    assert.match(body.note, /retention wording/);
+    assert.equal('details' in body, false);
   } finally {
     await app.close();
   }

@@ -47,12 +47,14 @@ export default function PrivacyPanel() {
     onError: () => setNotice(t('privacyError')),
   });
   const download = useMutation({
-    mutationFn: async () => {
-      const blob = await apiBlob('/account/privacy-export');
+    mutationFn: async (receiptId?: string) => {
+      const blob = await apiBlob(
+        receiptId ? `/account/privacy-requests/${receiptId}/receipt` : '/account/privacy-export',
+      );
       const url = URL.createObjectURL(blob);
       const link = window.document.createElement('a');
       link.href = url;
-      link.download = 'careerscope-export.json';
+      link.download = receiptId ? 'careerscope-privacy-receipt.json' : 'careerscope-export.json';
       link.click();
       URL.revokeObjectURL(url);
     },
@@ -94,7 +96,11 @@ export default function PrivacyPanel() {
         >
           {t('privacySubmit')}
         </button>
-        <button type="button" disabled={download.isPending} onClick={() => download.mutate()}>
+        <button
+          type="button"
+          disabled={download.isPending}
+          onClick={() => download.mutate(undefined)}
+        >
           {t('privacyExport')}
         </button>
       </div>
@@ -107,6 +113,13 @@ export default function PrivacyPanel() {
               <span>
                 <strong>{item.type}</strong> · {item.status}
               </span>
+              <button
+                type="button"
+                disabled={download.isPending}
+                onClick={() => download.mutate(item.id)}
+              >
+                {t('privacyReceipt')}
+              </button>
               {(item.status === 'received' || item.status === 'in_progress') && (
                 <button
                   type="button"

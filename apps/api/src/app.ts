@@ -4916,6 +4916,38 @@ export async function createApp(
     if (!updated.rows[0]) throw new HttpError(404, 'Open privacy request not found');
     return withOverdue(updated.rows[0] as never);
   });
+  app.get('/api/account/privacy-requests/:id/receipt', async (request, reply) => {
+    await requirePermission(request, 'privacy:request');
+    const { id } = identifier.parse(request.params);
+    // Deletion/consent evidence (12.17): the owner can download a receipt
+    // for their own request at any status. It carries request facts only —
+    // no administrator notes, no other account data — and states plainly
+    // that backups and third-party copies follow the retention wording.
+    const found = await database.pool.query(
+      `SELECT ${privacyRequestColumns} FROM privacy_requests
+       WHERE id = $1 AND owner_id = $2`,
+      [id, request.ownerId!],
+    );
+    if (!found.rows[0]) throw new HttpError(404, 'Privacy request not found');
+    const row = withOverdue(found.rows[0] as never) as unknown as Record<string, unknown>;
+    return reply
+      .header(
+        'Content-Disposition',
+        `attachment; filename="careerscope-privacy-receipt-${id}.json"`,
+      )
+      .type('application/json; charset=utf-8')
+      .send({
+        schemaVersion: 1,
+        requestId: row.id,
+        type: row.type,
+        status: row.status,
+        createdAt: row.createdAt,
+        dueAt: row.dueAt,
+        resolvedAt: row.resolvedAt,
+        overdue: row.overdue,
+        note: 'Backups and third-party copies are governed by the published retention wording.',
+      });
+  });
   app.get('/api/account/privacy-export', async (request, reply) => {
     await requirePermission(request, 'privacy:request');
     if (!(await consumeRateLimit(request, `privacy-export:${request.ownerId!}`, 5, 86400)))

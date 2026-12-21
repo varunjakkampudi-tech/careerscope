@@ -2950,6 +2950,15 @@ function contracts(options: {
       privacyRequest,
       { failures: [404, 429] },
     ),
+    'GET /api/account/privacy-requests/:id/receipt': operation(
+      'Download a receipt for your own privacy request',
+      { type: 'string', format: 'binary' },
+      {
+        failures: [404, 429],
+        description:
+          'JSON receipt with the request type, status and timestamps for evidence; no administrator notes or other account data. Backups and third-party copies follow the published retention wording.',
+      },
+    ),
     'GET /api/account/privacy-export': operation(
       'Download your data export immediately (self-service)',
       { type: 'string', format: 'binary' },
