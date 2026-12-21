@@ -1,7 +1,13 @@
 /**
- * Visual regression for the public sign-in screen. The baselines are PNG files in
- * scripts/tests/visual-baselines, and they must be generated on the same Linux image CI uses,
- * because font rasterisation differs between operating systems.
+ * Visual regression for the public sign-in screen and the signed-in dashboard
+ * empty state. The baselines are PNG files in scripts/tests/visual-baselines,
+ * each also stored as a base64 text twin (`<name>.png.b64`) so the exact
+ * pixels can travel through text-only snapshot pushes; when the PNG itself
+ * is absent the twin is decoded and compared instead. They must be generated
+ * on the same Linux image CI uses, because font
+ * rasterisation differs between operating systems. The dashboard capture mocks
+ * the network boundary with an authenticated session and empty owner data and
+ * freezes the clock, so the greeting and relative times never move the pixels.
  *
  * Usage:
  *   CAREERSCOPE_VISUAL_BASE=http://127.0.0.1:5280 node --import tsx scripts/tests/visual-regression.ts
@@ -22,9 +28,62 @@ const channelTolerance = 8;
 const maxChangedRatio = 0.0005;
 
 const screens = [
-  { name: 'sign-in-mobile', width: 390, height: 844 },
-  { name: 'sign-in-desktop', width: 1280, height: 800 },
+  { name: 'sign-in-mobile', width: 390, height: 844, path: '/', signedIn: false, theme: 'light' },
+  { name: 'sign-in-desktop', width: 1280, height: 800, path: '/', signedIn: false, theme: 'light' },
+  {
+    name: 'dashboard-mobile',
+    width: 390,
+    height: 844,
+    path: '/dashboard',
+    signedIn: true,
+    theme: 'light',
+  },
+  {
+    name: 'dashboard-desktop',
+    width: 1280,
+    height: 800,
+    path: '/dashboard',
+    signedIn: true,
+    theme: 'light',
+  },
+  {
+    name: 'dashboard-dark-mobile',
+    width: 390,
+    height: 844,
+    path: '/dashboard',
+    signedIn: true,
+    theme: 'dark',
+  },
+  {
+    name: 'dashboard-dark-desktop',
+    width: 1280,
+    height: 800,
+    path: '/dashboard',
+    signedIn: true,
+    theme: 'dark',
+  },
 ] as const;
+
+// Deterministic empty owner data for the signed-in capture: no profile, resume,
+// search, lead or notification exists, so the dashboard renders its empty
+// state. Anything unlisted is an explicit 404, never a live read.
+const signedInFixtures: Record<string, unknown> = {
+  '/api/session': {
+    authenticated: true,
+    csrf: 'synthetic-csrf-token',
+    email: 'visual@example.test',
+    emailVerifiedAt: '2026-10-20T12:00:00.000Z',
+    owner: 'b'.repeat(64),
+    aiEnabled: false,
+    emailOtpEnabled: true,
+  },
+  '/api/profile': { revision: 0, profile: null, updatedAt: null },
+  '/api/resumes': { enabled: true, items: [] },
+  '/api/searches': { items: [] },
+  '/api/leads': { items: [], nextCursor: null },
+  '/api/notifications': { items: [], unreadCount: 0 },
+  '/api/profile/accessibility': { reducedMotion: false },
+};
 
 const stableCss = `
   *, *::before, *::after {
@@ -48,20 +107,69 @@ async function captureScreen(
   });
   try {
     const page = await context.newPage();
-    // The screen must not depend on live data: every API call is answered as signed out.
-    await page.route('**/api/**', (route) =>
-      route.fulfill({
-        status: route.request().url().endsWith('/api/session') ? 200 : 401,
-        contentType: 'application/json',
-        body: route.request().url().endsWith('/api/session')
-          ? JSON.stringify({ authenticated: false })
-          : JSON.stringify({ error: 'unauthenticated' }),
-      }),
-    );
-    await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    if (screen.signedIn) {
+      // Freeze the clock so the time-of-day greeting is identical on every run.
+      await page.clock.setFixedTime(new Date('2026-10-20T12:00:00.000Z'));
+      // Seed the persisted dashboard theme before any app script reads it.
+      await page.addInitScript((theme) => {
+        window.localStorage.setItem('careerscope:dashboard-theme', theme);
+      }, screen.theme);
+      await page.route('**/api/**', (route) => {
+        const { pathname } = new URL(route.request().url());
+        if (pathname === '/api/profile/photo') return route.fulfill({ status: 204 });
+        const fixture = signedInFixtures[pathname];
+        return route.fulfill({
+          status: fixture ? 200 : 404,
+          contentType: 'application/json',
+          body: JSON.stringify(
+            fixture ?? {
+              code: 'NOT_FOUND',
+              message: 'Not found',
+              requestId: '00000000-0000-4000-8000-000000000000',
+            },
+          ),
+        });
+      });
+    } else {
+      // The screen must not depend on live data: every API call is answered as signed out.
+      await page.route('**/api/**', (route) =>
+        route.fulfill({
+          status: route.request().url().endsWith('/api/session') ? 200 : 401,
+          contentType: 'application/json',
+          body: route.request().url().endsWith('/api/session')
+            ? JSON.stringify({ authenticated: false })
+            : JSON.stringify({ error: 'unauthenticated' }),
+        }),
+      );
+    }
+    await page.goto(`${baseUrl}${screen.path}`, { waitUntil: 'networkidle' });
+    if (screen.signedIn) {
+      // The capture is only a baseline if the authenticated shell and the
+      // dashboard heading actually rendered; an error or sign-in screen
+      // must fail here instead of being baselined.
+      await page.waitForFunction(
+        () => (document.querySelector('h1')?.textContent?.trim().length ?? 0) > 0,
+        undefined,
+        { timeout: 30_000 },
+      );
+      assert.equal(new URL(page.url()).pathname, screen.path, `${screen.name} left its route`);
+      assert.equal(
+        await page.getByRole('heading', { level: 1, name: 'Workspace unavailable' }).count(),
+        0,
+        `${screen.name} rendered the workspace-unavailable state`,
+      );
+      assert.equal(
+        await page.locator('[data-theme]').first().getAttribute('data-theme'),
+        screen.theme,
+        `${screen.name} did not render the ${screen.theme} theme`,
+      );
+    }
     await page.addStyleTag({ content: stableCss });
     await page.evaluate(() => document.fonts.ready);
-    return await page.screenshot({ fullPage: true, animations: 'disabled' });
+    // Signed-in screens capture the viewport, not the full page: the fixed
+    // mobile bottom navigation would otherwise stitch across the middle of a
+    // full-page image and hide content in the baseline itself.
+    return await page.screenshot({ fullPage: !screen.signedIn, animations: 'disabled' });
   } finally {
     await context.close();
   }
@@ -126,6 +234,20 @@ async function changedRatio(
   }
 }
 
+async function readBaseline(name: string): Promise<Buffer> {
+  const path = `${baselineDir}${name}.png`;
+  try {
+    return await readFile(path);
+  } catch {
+    // Text-only snapshot pushes cannot carry the binary PNG; its base64
+    // twin carries the identical bytes.
+    const encoded = await readFile(`${path}.b64`, 'utf8').catch(() => {
+      throw new Error(`missing baseline ${name}; run with VISUAL_UPDATE=1 on the CI image`);
+    });
+    return Buffer.from(encoded.replace(/\s+/g, ''), 'base64');
+  }
+}
+
 async function main() {
   await mkdir(baselineDir, { recursive: true });
   const browser = await chromium.launch({
@@ -137,15 +259,13 @@ async function main() {
       const path = `${baselineDir}${screen.name}.png`;
       if (updating) {
         await writeFile(path, actual);
+        const encoded = actual.toString('base64').replace(/(.{76})/g, '$1\n');
+        await writeFile(`${path}.b64`, encoded.endsWith('\n') ? encoded : `${encoded}\n`);
         process.stdout.write(`PASS wrote baseline ${screen.name}
 `);
         continue;
       }
-      const expected = await readFile(path).catch(() => {
-        throw new Error(
-          `missing baseline ${screen.name}; run with VISUAL_UPDATE=1 on the CI image`,
-        );
-      });
+      const expected = await readBaseline(screen.name);
       const result = await changedRatio(browser, expected, actual);
       assert.equal(result.sizeMatches, true, `${screen.name} changed size`);
       const ratio = result.changed / result.total;

@@ -565,9 +565,18 @@
   height: 100%;
   margin-left: auto;
   pointer-events: none;
-  /* Muse 5: mountain photo strip melts into the white card, no hard edge. */
+  /* The mountain strip melts into the card, with no hard edge. */
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 34%);
   mask-image: linear-gradient(90deg, transparent 0, #000 34%);
+}
+
+/* Dark theme: the illustration is bright daylight artwork, so dim it and
+   start its fade later — hero text must stay on the dark ground, never
+   washed out over the pale sky. */
+.shell[data-theme='dark'] .heroIllustration {
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 58%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 58%);
 }
 
 .heroIllustration svg {

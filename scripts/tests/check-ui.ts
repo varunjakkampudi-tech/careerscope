@@ -1551,6 +1551,130 @@ try {
         await routePage.close();
       }
 
+      // Signed-in error journey (20.12): with the network boundary mocked,
+      // a dashboard whose owner-data reads fail keeps its shell and heading
+      // and names what could not load with a working Retry; once reads
+      // succeed the error clears into the honest empty state. A session
+      // that expires mid-journey (401 on refresh) leaves the private shell
+      // for the sign-in screen instead of stranding the owner on a retry
+      // that can only fail again.
+      {
+        const failurePage = await browser.newPage();
+        await installUnhandledRejectionGuard(failurePage);
+        let dataMode: 'fail' | 'empty' | 'expired' = 'fail';
+        const emptyReads: Record<string, unknown> = {
+          '/api/profile': { revision: 0, profile: null, updatedAt: null },
+          '/api/resumes': { enabled: true, items: [] },
+          '/api/searches': { items: [] },
+          '/api/leads': { items: [], nextCursor: null },
+          '/api/notifications': { items: [], unreadCount: 0 },
+          '/api/profile/accessibility': { reducedMotion: false },
+        };
+        await failurePage.route('**/api/**', (route) => {
+          const { pathname } = new URL(route.request().url());
+          if (pathname === '/api/session') {
+            return route.fulfill({
+              contentType: 'application/json',
+              json:
+                dataMode === 'expired'
+                  ? {
+                      authenticated: false,
+                      registrationEnabled: false,
+                      emailOtpEnabled: true,
+                      testUsersEnabled: false,
+                      testAccounts: [],
+                    }
+                  : {
+                      authenticated: true,
+                      csrf: 'synthetic-csrf-token',
+                      email: `failure-${engine}@example.test`,
+                      emailVerifiedAt: '2026-10-20T12:00:00.000Z',
+                      owner: 'c'.repeat(64),
+                      aiEnabled: false,
+                      emailOtpEnabled: true,
+                    },
+            });
+          }
+          if (pathname === '/api/profile/photo') return route.fulfill({ status: 204 });
+          if (dataMode === 'expired') {
+            return route.fulfill({
+              status: 401,
+              contentType: 'application/json',
+              json: { error: 'unauthenticated', requestId: randomUUID() },
+            });
+          }
+          if (dataMode === 'fail' && pathname in emptyReads && pathname !== '/api/notifications') {
+            return route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              json: { error: 'Service unavailable', requestId: randomUUID() },
+            });
+          }
+          const fixture = emptyReads[pathname];
+          return route.fulfill({
+            status: fixture ? 200 : 404,
+            contentType: 'application/json',
+            body: JSON.stringify(
+              fixture ?? {
+                code: 'NOT_FOUND',
+                message: 'Not found',
+                requestId: '00000000-0000-4000-8000-000000000000',
+              },
+            ),
+          });
+        });
+        await failurePage.goto(`${origin}/dashboard`);
+        await failurePage.waitForFunction(
+          () => (document.querySelector('h1')?.textContent?.trim().length ?? 0) > 0,
+          undefined,
+          { timeout: 30_000 },
+        );
+        // The shell survives the outage and the activity panel names the
+        // failure instead of rendering a blank or a false empty state.
+        await failurePage.getByText('Could not load your recent activity.').waitFor();
+        assert.equal(
+          await failurePage.getByText('No activity yet.').count(),
+          0,
+          `${engine} failed dashboard reads must not render as an empty state`,
+        );
+        dataMode = 'empty';
+        await clickReResolving(
+          failurePage.getByRole('button', { name: 'Retry', exact: true }).first(),
+          `${engine} dashboard activity retry`,
+        );
+        await failurePage.getByText('No activity yet.').waitFor();
+        assert.equal(
+          await failurePage.getByText('Could not load your recent activity.').count(),
+          0,
+          `${engine} recovered dashboard reads must clear the error state`,
+        );
+        // Session expiry mid-journey: reload once with reads succeeding so
+        // every panel has loaded and Refresh exists, then expire the
+        // session — the next refresh reads 401 and the owner lands on
+        // sign-in, never stranded in the private shell.
+        await failurePage.goto(`${origin}/dashboard`);
+        await failurePage.getByText('No activity yet.').waitFor();
+        dataMode = 'expired';
+        await clickReResolving(
+          failurePage.getByRole('button', { name: 'Refresh', exact: true }),
+          `${engine} dashboard refresh after session expiry`,
+        );
+        await failurePage
+          .getByRole('heading', { level: 1, name: 'Sign in to CareerScope' })
+          .waitFor();
+        assert.equal(
+          await failurePage.getByText('No activity yet.').count(),
+          0,
+          `${engine} expired session must not keep private dashboard content mounted`,
+        );
+        assert.deepEqual(
+          await unhandledRejections(failurePage),
+          [],
+          `${engine} signed-in error journey produced an unhandled promise rejection`,
+        );
+        await failurePage.close();
+      }
+
       const page = await browser.newPage();
       if (notificationLifecycleOnly) await observeNotificationPage(page, origin);
       await installUnhandledRejectionGuard(page);
