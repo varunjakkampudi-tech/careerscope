@@ -137,3 +137,79 @@ export async function readAiUsageLedgerSummary(query: Query): Promise<AiUsageLed
       last instanceof Date ? last.toISOString() : typeof last === 'string' ? last : null,
   };
 }
+
+/**
+ * Per-user daily AI quota (10.14): one account may spend at most this much
+ * of the US$1 total hard cap per UTC day, so a single account can never
+ * exhaust the shared budget. The durable ledger above stays
+ * account-free; the per-user counter lives in its own owner-scoped table
+ * (cascade-deleted with the account) and stores cost and attempt counts
+ * only — never prompt or response text.
+ */
+export const AI_USER_DAILY_QUOTA_MICRO_USD = 50_000;
+
+export interface AiUserDailyQuota {
+  capMicroUsd: number;
+  spentMicroUsd: number;
+  remainingMicroUsd: number;
+  exhausted: boolean;
+}
+
+/** Quota state for a day's recorded spend; malformed spend fails closed. */
+export function aiUserDailyQuota(spentMicroUsd: number): AiUserDailyQuota {
+  const spent =
+    Number.isInteger(spentMicroUsd) && spentMicroUsd >= 0
+      ? Math.min(spentMicroUsd, AI_USER_DAILY_QUOTA_MICRO_USD)
+      : AI_USER_DAILY_QUOTA_MICRO_USD;
+  return {
+    capMicroUsd: AI_USER_DAILY_QUOTA_MICRO_USD,
+    spentMicroUsd: spent,
+    remainingMicroUsd: AI_USER_DAILY_QUOTA_MICRO_USD - spent,
+    exhausted: spent >= AI_USER_DAILY_QUOTA_MICRO_USD,
+  };
+}
+
+/** UTC day key (`YYYY-MM-DD`) for the per-user quota window. */
+export function aiUsageDay(at: Date): string {
+  return at.toISOString().slice(0, 10);
+}
+
+/** Recorded spend for one account on one day; 0 when no row exists. */
+export async function readAiUserDailySpend(
+  query: Query,
+  ownerId: string,
+  day: string,
+): Promise<number> {
+  const result = await query(
+    `SELECT spent_micro_usd AS "spentMicroUsd" FROM ai_user_usage
+     WHERE owner_id = $1 AND usage_day = $2::date`,
+    [ownerId, day],
+  );
+  const spent = Number(result.rows[0]?.spentMicroUsd ?? 0);
+  return Number.isInteger(spent) && spent >= 0 ? spent : AI_USER_DAILY_QUOTA_MICRO_USD;
+}
+
+/**
+ * Adds one settled request's cost to the account's day counter and
+ * returns the new total. Zero-cost and malformed costs record nothing.
+ */
+export async function recordAiUserDailySpend(
+  query: Query,
+  ownerId: string,
+  day: string,
+  costMicroUsd: number,
+): Promise<number | null> {
+  if (!Number.isInteger(costMicroUsd) || costMicroUsd <= 0 || costMicroUsd > 1_000_000) return null;
+  const result = await query(
+    `INSERT INTO ai_user_usage (owner_id, usage_day, spent_micro_usd, settled_attempts)
+     VALUES ($1, $2::date, $3, 1)
+     ON CONFLICT (owner_id, usage_day) DO UPDATE SET
+       spent_micro_usd = ai_user_usage.spent_micro_usd + EXCLUDED.spent_micro_usd,
+       settled_attempts = ai_user_usage.settled_attempts + 1,
+       updated_at = now()
+     RETURNING spent_micro_usd AS "spentMicroUsd"`,
+    [ownerId, day, costMicroUsd],
+  );
+  const spent = Number(result.rows[0]?.spentMicroUsd ?? Number.NaN);
+  return Number.isInteger(spent) && spent >= 0 ? spent : null;
+}

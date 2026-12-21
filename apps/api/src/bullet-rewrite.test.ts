@@ -23,29 +23,43 @@ const ownerId = '11111111-1111-4111-8111-111111111111';
 const sessionId = '22222222-2222-4222-8222-222222222222';
 const url = '/api/resume-builder/bullet-rewrite';
 
-function fakeDatabase() {
+function fakeDatabase(userSpentMicroUsd = 0) {
   const queries: string[] = [];
-  const query = async (sql: string) => {
+  const userUsageInserts: unknown[][] = [];
+  const query = async (sql: string, params?: unknown[]) => {
     queries.push(sql);
     if (sql.includes('access_expires_at > now()'))
       return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
     if (sql.includes('FROM users'))
       return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };
+    if (sql.includes('FROM ai_user_usage'))
+      return {
+        rows: userSpentMicroUsd > 0 ? [{ spentMicroUsd: userSpentMicroUsd }] : [],
+        rowCount: userSpentMicroUsd > 0 ? 1 : 0,
+      };
+    if (sql.includes('INSERT INTO ai_user_usage')) {
+      userUsageInserts.push(params ?? []);
+      return {
+        rows: [{ spentMicroUsd: userSpentMicroUsd + Number(params?.[2] ?? 0) }],
+        rowCount: 1,
+      };
+    }
     return { rows: [], rowCount: 0 };
   };
   const database = {
     pool: { query, connect: async () => ({ query, release: () => undefined }) },
   } as unknown as Database;
-  return { database, queries };
+  return { database, queries, userUsageInserts };
 }
 
 async function authedApp(
   options: {
     aiGateway?: AiGatewayType;
     rateLimit?: (key: string, limit: number, seconds: number) => Promise<boolean>;
+    userSpentMicroUsd?: number;
   } = {},
 ) {
-  const { database, queries } = fakeDatabase();
+  const { database, queries, userUsageInserts } = fakeDatabase(options.userSpentMicroUsd);
   const app = await createApp(database, origin, options.rateLimit ?? (async () => true), {
     aiGateway: options.aiGateway,
   });
@@ -55,7 +69,7 @@ async function authedApp(
     headers: { cookie: sessionCookie },
   });
   const headers = { cookie: sessionCookie, origin, 'x-csrf-token': session.json().csrf as string };
-  return { app, headers, queries, session: session.json() };
+  return { app, headers, queries, userUsageInserts, session: session.json() };
 }
 
 test('disabled gateway returns deterministic suggestion, quota status and no provider call', async () => {
@@ -102,6 +116,12 @@ test('disabled gateway returns deterministic suggestion, quota status and no pro
         remainingMicroUsd: null,
         scope: 'in-process',
         zeroDataRetentionRequired: true,
+        userDaily: {
+          capMicroUsd: 50_000,
+          spentMicroUsd: 0,
+          remainingMicroUsd: 50_000,
+          scope: 'per-user-daily',
+        },
       },
     });
     assert.equal(calls, 0);
@@ -109,6 +129,7 @@ test('disabled gateway returns deterministic suggestion, quota status and no pro
     assert.doesNotMatch(response.body, /apiKey|OPENROUTER|model|ownerId/i);
     // The route writes nothing: only the session lookup ran.
     assert.ok(queries.slice(before).every((sql) => !/INSERT|UPDATE|DELETE/i.test(sql)));
+    assert.ok(queries.slice(before).every((sql) => !sql.includes('ai_user_usage')));
   } finally {
     await app.close();
   }
@@ -219,7 +240,7 @@ test('enabled gateway output that invents facts is rejected with cost and quota 
     },
     sleep: async () => undefined,
   });
-  const { app, headers, session } = await authedApp({ aiGateway: gateway });
+  const { app, headers, session, userUsageInserts } = await authedApp({ aiGateway: gateway });
   try {
     assert.equal(session.aiEnabled, true);
     const response = await app.inject({
@@ -240,9 +261,68 @@ test('enabled gateway output that invents facts is rejected with cost and quota 
     assert.equal(body.ai.quota.configuredCapMicroUsd, 1_000_000);
     assert.equal(body.ai.quota.spentMicroUsd, 100);
     assert.equal(body.ai.quota.remainingMicroUsd, 999_900);
+    assert.deepEqual(body.ai.quota.userDaily, {
+      capMicroUsd: 50_000,
+      spentMicroUsd: 100,
+      remainingMicroUsd: 49_900,
+      scope: 'per-user-daily',
+    });
+    assert.equal(userUsageInserts.length, 1);
+    assert.equal(userUsageInserts[0]?.[0], ownerId);
+    assert.equal(userUsageInserts[0]?.[2], 100);
     // Zero-data-retention routing is pinned on the provider request.
     assert.deepEqual(sentBody.provider, { zdr: true, data_collection: 'deny' });
     assert.doesNotMatch(response.body, /test-only-key|example\/cheap-model/);
+  } finally {
+    await app.close();
+  }
+});
+
+test('exhausted per-user daily quota makes no provider call and falls back deterministically', async () => {
+  const config: AiEnabledConfig = {
+    enabled: true,
+    apiKey: 'test-only-key',
+    model: 'example/cheap-model',
+    budgetMicroUsd: 1_000_000,
+    spentSeedMicroUsd: 0,
+    inputPriceMicroUsdPerMillionTokens: 100_000,
+    outputPriceMicroUsdPerMillionTokens: 400_000,
+    timeoutMs: 1_000,
+    maxRetries: 0,
+    maxOutputTokens: 256,
+  };
+  let calls = 0;
+  const gateway = new AiGateway(config, {
+    fetchFn: async () => {
+      calls += 1;
+      return new Response(null, { status: 200 });
+    },
+    sleep: async () => undefined,
+  });
+  const { app, headers, userUsageInserts } = await authedApp({
+    aiGateway: gateway,
+    userSpentMicroUsd: 50_000,
+  });
+  try {
+    const response = await app.inject({
+      method: 'POST',
+      url,
+      headers,
+      payload: { bullet: 'responsible for maintaining billing API' },
+    });
+    assert.equal(response.statusCode, 200);
+    const body = response.json();
+    assert.equal(calls, 0);
+    assert.equal(body.source, 'deterministic');
+    assert.equal(body.fallbackReason, 'budget-exhausted');
+    assert.equal(body.ai.requestCostMicroUsd, 0);
+    assert.deepEqual(body.ai.quota.userDaily, {
+      capMicroUsd: 50_000,
+      spentMicroUsd: 50_000,
+      remainingMicroUsd: 0,
+      scope: 'per-user-daily',
+    });
+    assert.equal(userUsageInserts.length, 0);
   } finally {
     await app.close();
   }

@@ -11,7 +11,7 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-21 (develop, Batch 99 local pending CI; Batch 98 pushed, CI pending; CI #1250 green)
+## Status at 2026-12-21 (develop, Batch 100 local pending CI; Batch 99 pushed `12f86a4`, Batch 98 CI #1257 pending; CI #1250 green)
 
 - Verified: **166/328 (50.6%)** · Partial: 149 · Gated: 12 · Not started: 1
 - Batches 34-85 are pushed to remote `develop`; exact-head CI #1226
@@ -24,8 +24,9 @@ separate from the percentage.
   Every other candidate stays partial or gated for the recorded
   external reasons (B-03/B-05/B-06/B-08, native/AT sign-off, live
   or paid activation, real moderator loop, release candidate).
-- Batch 99 (local, pending exact-head CI): invite action from candidate search results and employer audit CSV export, en/te/hi (13.09/13.16 stay partial); promotes 8.08 on CI #1250 green, owner acceptance outstanding as recorded limit.
-- Batch 98 (pushed, exact-head CI pending): database-backed content editor, draft/review/publish with published-snapshot-only public reads, audited, admin editor en/te/hi (16.11 stays partial).
+- Batch 100 (local, pending exact-head CI): per-user daily AI quota (50,000 micro-USD/UTC day, migration 0033, owner-scoped counter, deterministic `budget-exhausted` fallback, gateway stays disabled; 10.07/10.14 stay partial).
+- Batch 99 (pushed `12f86a4`, pending exact-head CI): invite action from candidate search results and employer audit CSV export, en/te/hi (13.09/13.16 stay partial); promotes 8.08 on CI #1250 green, owner acceptance outstanding as recorded limit.
+- Batch 98 (pushed `2eee548`, exact-head CI #1257 pending): database-backed content editor, draft/review/publish with published-snapshot-only public reads, audited, admin editor en/te/hi (16.11 stays partial).
 - Batch 97 (pushed, CI #1250 green): owner-downloadable privacy-request evidence receipts (12.17 stays partial).
 - Batch 96 (local, pending exact-head CI): snapshot replay beyond the retained SSE window with validated client parsing (8.08 stays partial).
 - Batch 95 (local, pending exact-head CI): custom application stages over built-in statuses (migration 0031), assign/delete, editor en/te/hi (9.05 stays partial).

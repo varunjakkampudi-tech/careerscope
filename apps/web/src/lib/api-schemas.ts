@@ -215,6 +215,12 @@ const bulletRewriteSchema = z.object({
       remainingMicroUsd: z.number().nullable(),
       scope: z.literal('in-process'),
       zeroDataRetentionRequired: z.literal(true),
+      userDaily: z.object({
+        capMicroUsd: z.number(),
+        spentMicroUsd: z.number(),
+        remainingMicroUsd: z.number(),
+        scope: z.literal('per-user-daily'),
+      }),
     }),
   }),
 });

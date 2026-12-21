@@ -2198,3 +2198,29 @@ export const contentEntries = pgTable(
     index('content_entries_status_updated_idx').on(table.status, table.updatedAt),
   ],
 );
+
+/**
+ * Per-user daily AI spend counter (10.14): cost and settled-attempt counts
+ * per account per UTC day, so one account cannot exhaust the shared US$1
+ * hard cap. No prompt or response text is stored. Rows cascade with the
+ * account, which is what DSAR erasure relies on.
+ */
+export const aiUserUsage = pgTable(
+  'ai_user_usage',
+  {
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    usageDay: date('usage_day').notNull(),
+    spentMicroUsd: integer('spent_micro_usd').notNull().default(0),
+    settledAttempts: integer('settled_attempts').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ name: 'ai_user_usage_pkey', columns: [table.ownerId, table.usageDay] }),
+    check(
+      'ai_user_usage_spent_bounded',
+      sql`${table.spentMicroUsd} BETWEEN 0 AND 1000000 AND ${table.settledAttempts} >= 0`,
+    ),
+  ],
+);

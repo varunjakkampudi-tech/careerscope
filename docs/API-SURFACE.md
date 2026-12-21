@@ -792,12 +792,16 @@ strict body), is authenticated, CSRF-checked and rate-limited per candidate
 (30/minute), and returns the suggestion with `source`
 (`ai`/`deterministic`), `fallbackReason`, deterministic `changes`,
 `requiresCandidateConfirmation: true`, `textStored: false` and an `ai`
-object (enabled/state, this request's settled cost and in-process quota
-status in micro-USD under the US$1 hard cap, zero-data-retention required;
+object (enabled/state, this request's settled cost, in-process quota
+status in micro-USD under the US$1 hard cap and the caller's per-user
+daily quota `userDaily` — 50,000 micro-USD per UTC day, cap/spent/
+remaining, scope `per-user-daily` — zero-data-retention required;
 no credential or model details). The gateway singleton is built from the
 environment once in the API process and is disabled unless explicitly
-enabled — with AI off, unavailable or out of budget the deterministic rules
-answer and no provider call is made; AI wording that invents facts is
+enabled — with AI off, unavailable, out of shared budget or out of the
+caller's daily quota the deterministic rules answer and no provider call
+is made; settled cost is recorded against the caller's daily counter
+(day, cost and attempt count only, never bullet text); AI wording that invents facts is
 rejected to the deterministic suggestion. The bullet is never stored or
 logged and nothing changes until the candidate copies a suggestion into
 their resume themselves. Preview runs the deterministic rules locally and

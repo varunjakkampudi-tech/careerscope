@@ -74,6 +74,7 @@ const tableDisclosures: Record<string, string> = {
   ai_usage_ledger: 'ai usage ledger records',
   candidate_verifications: 'optional candidate attestation that your profile details are your own',
   content_entries: 'content guides written by administrators',
+  ai_user_usage: 'daily ai spend counter for your account',
 };
 
 test('every database table is disclosed in the privacy notice draft', () => {

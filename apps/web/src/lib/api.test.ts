@@ -1320,6 +1320,12 @@ test('bullet rewrite parser drops secret and identity fields (10.07/10.14)', () 
         remainingMicroUsd: null,
         scope: 'in-process',
         zeroDataRetentionRequired: true,
+        userDaily: {
+          capMicroUsd: 50_000,
+          spentMicroUsd: 0,
+          remainingMicroUsd: 50_000,
+          scope: 'per-user-daily',
+        },
         apiKey: 'must-not-survive',
       },
       model: 'example/cheap-model',

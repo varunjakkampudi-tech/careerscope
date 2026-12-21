@@ -96,10 +96,9 @@ matters before the first new attempt.
 
 ## Known gaps
 
-- No per-user cost quota yet; the durable ledger records settled spend
-  across processes, the in-process ledger plus the US$1 key limit bound
-  total spend, and the bullet-rewrite route is rate-limited per
-  candidate, but per-user cost fairness controls are still to build.
+- Per-user fairness is the daily quota below plus per-candidate rate
+  limiting; the in-process ledger and provider-side US$1 key limit
+  still bound total spend across processes.
 - The evaluation golden set is synthetic; live model output quality is
   unmeasured while the gateway stays disabled. Enable only behind the
   deterministic fallback and fact-preservation checks, with candidate
@@ -120,3 +119,19 @@ zero-attempt calls are not persisted. The admin AI usage registry
 reports durable entries and total cost across processes and restarts.
 The gateway remains disabled by default; billing is not configured and
 the provider-side US$1 key limit remains the backstop.
+
+## Per-user daily quota (Batch 100)
+
+One account may spend at most 50,000 micro-USD (US$0.05) of the shared
+US$1 hard cap per UTC day. The owner-scoped `ai_user_usage` counter
+(migration 0033) stores the day, settled cost and attempt count only —
+never prompt or response text — and cascade-deletes with the account;
+it is disclosed in the privacy notice draft. The bullet-rewrite route
+checks the counter only when the gateway is enabled, so a disabled
+gateway reads and writes nothing. An exhausted account receives the
+deterministic suggestion with `budget-exhausted` and no provider call;
+settled cost from an enabled call is added to the counter, malformed
+recorded spend fails closed, and the response reports
+`ai.quota.userDaily` (cap/spent/remaining, scope `per-user-daily`).
+The gateway remains disabled by default and no paid activation is
+implied.
