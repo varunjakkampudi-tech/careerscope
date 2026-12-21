@@ -129,6 +129,10 @@ import {
   buildAdminProviders,
   buildAdminAiUsage,
   readAiUsageLedgerSummary,
+  aiUsageDay,
+  aiUserDailyQuota,
+  readAiUserDailySpend,
+  recordAiUserDailySpend,
   buildMockInterviewSession,
   buildConsentRegistry,
   classifyApplicationEmail,
@@ -2694,7 +2698,38 @@ export async function createApp(
     const input = bulletRewriteSchema.parse(request.body);
     if (!(await consumeRateLimit(request, `bullet-rewrite:${request.ownerId!}`, 30, 60)))
       throw new HttpError(429, 'Too many bullet rewrite requests');
-    const result = await suggestBulletRewrite(input.bullet, aiGateway);
+    // Per-user daily quota (10.14): one account may spend at most its
+    // daily share of the shared hard cap. The check runs only when the
+    // gateway is enabled, so a disabled gateway still writes and reads
+    // nothing; an exhausted account gets the deterministic suggestion
+    // with fallbackReason budget-exhausted and no provider call.
+    const usageDay = aiUsageDay(new Date());
+    let userSpentMicroUsd = 0;
+    let quotaExhausted = false;
+    if (aiGateway.status().enabled) {
+      userSpentMicroUsd = await readAiUserDailySpend(
+        (sql, params) => database.pool.query(sql, params),
+        request.ownerId!,
+        usageDay,
+      );
+      quotaExhausted = aiUserDailyQuota(userSpentMicroUsd).exhausted;
+    }
+    const result = quotaExhausted
+      ? {
+          ...(await suggestBulletRewrite(input.bullet, createAiGatewayFromEnv({}))),
+          fallbackReason: 'budget-exhausted' as const,
+        }
+      : await suggestBulletRewrite(input.bullet, aiGateway);
+    if (!quotaExhausted && result.costMicroUsd > 0) {
+      const recorded = await recordAiUserDailySpend(
+        (sql, params) => database.pool.query(sql, params),
+        request.ownerId!,
+        usageDay,
+        result.costMicroUsd,
+      );
+      if (recorded !== null) userSpentMicroUsd = recorded;
+    }
+    const userQuota = aiUserDailyQuota(userSpentMicroUsd);
     const status = aiGateway.status();
     return {
       suggestion: result.suggestion,
@@ -2714,6 +2749,12 @@ export async function createApp(
           remainingMicroUsd: status.budget?.remainingMicroUsd ?? null,
           scope: 'in-process',
           zeroDataRetentionRequired: true,
+          userDaily: {
+            capMicroUsd: userQuota.capMicroUsd,
+            spentMicroUsd: userQuota.spentMicroUsd,
+            remainingMicroUsd: userQuota.remainingMicroUsd,
+            scope: 'per-user-daily',
+          },
         },
       },
     };
