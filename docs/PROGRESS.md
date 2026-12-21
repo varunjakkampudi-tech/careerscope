@@ -3793,3 +3793,30 @@ estimate unchanged **~82%** (estimate). No promotion is claimed.
   spaces the card like the surrounding sections and uses the shared
   secondary button style. Registration stays closed, no auto-apply,
   photos stay owner-only.
+
+## Batch 127 — Oracle shared-VM deployment evidence; anchor entrypoint fix (2026-12-22)
+
+- Deployed revision 6524e20 (Batch 126) to the approved Oracle Hyderabad
+  trial VM under /srv/apps/careerscope, isolated compose project with its own
+  containers, network, volumes and host-generated secrets. Registration stays
+  closed (REGISTRATION_ENABLED=false). Trial VM must be deleted by 2027-01-18;
+  no PAYG upgrade.
+- Shared-VM topology: CareerScope publishes only 127.0.0.1:18100 (web, which
+  proxies /api); Postgres, Redis and the API publish no host port. A shared
+  Caddy owns 80/443 and routes careerscope.tech to that loopback upstream;
+  HTTPS activates once DNS points at the VM (ACME cannot pass while DNS serves
+  the preview host). Health verified on loopback and through the shared proxy:
+  /api/health returns {"status":"ok"}, home page 200, api/web/postgres/redis
+  containers healthy.
+- Fixed a real production-compose defect found by the deployment: the
+  network-anchor used the proxy (Caddy) image with a shell command, but the
+  image entrypoint is the Caddy binary, so the anchor crash-looped with
+  unknown command "sh". The anchor now overrides the entrypoint to /bin/sh.
+- Daily backup: VM timer careerscope-backup.timer (02:30 IST) writes a
+  checksummed archive (PostgreSQL custom dump, private volume, config/secrets)
+  with 14-day retention; a daily 03:00 IST off-VM pull copies it to private
+  storage. First archive verified: SHA256SUMS pass and pg_restore --list reads
+  the dump (368 TOC entries).
+- No traceability item promoted: exact-head CI for the deployed snapshot,
+  owner acceptance, DNS/HTTPS cutover, volume-encryption proof and pen
+  test/DAST remain open. Verified count stays 167/328 (50.9%).

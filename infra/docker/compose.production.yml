@@ -81,7 +81,7 @@ services:
     <<: *hardening
     image: ${CAREERSCOPE_PROXY_IMAGE:?Proxy image required (immutable digest or revision tag)}
     user: '1000:1000'
-    command: ['sh', '-c', 'exec tail -f /dev/null']
+    entrypoint: ['/bin/sh', '-c', 'exec tail -f /dev/null']
     environment:
       DEPLOYMENT_ENVIRONMENT: production
     ports:

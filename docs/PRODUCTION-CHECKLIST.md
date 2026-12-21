@@ -1,4 +1,5 @@
 # Production checklist
+- Batch 127: Oracle shared-VM deployment live on loopback upstream 18100 behind shared Caddy (80/443), registration closed, health ok, daily backup timer + off-VM pull verified; DNS/HTTPS cutover, exact-head CI, owner acceptance, volume encryption and pen test/DAST still open; 167/328 unchanged.
 
 Source of truth: [OWNER-ROADMAP-TRACEABILITY.json](requirements/OWNER-ROADMAP-TRACEABILITY.json)
 (328 items, 22 stages). An item is **verified** only with real evidence:
