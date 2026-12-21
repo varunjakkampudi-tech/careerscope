@@ -124,6 +124,7 @@ Notification kinds. Sign-in codes are not a kind and are refused by `enqueue` an
 | `application` | Per-kind in-app/email switches; email may be held for the daily digest           |
 | `interview`   | Per-kind in-app/email switches; time-sensitive, bypasses quiet hours and digests |
 | `job_match`   | Per-kind in-app/email switches; email may be held for the daily digest           |
+| `recruiter`   | Per-kind in-app/email switches; email may be held for the daily digest           |
 | `digest`      | Email only; the daily summary itself, respects quiet hours                       |
 | `marketing`   | Needs the recorded marketing opt-in; in-app only                                 |
 
@@ -136,6 +137,7 @@ Templates (fixed copy in en, te and hi):
 | `application_update`   | Fixed copy per locale; payload is never rendered |
 | `application_reminder` | Fixed copy per locale; payload is never rendered |
 | `job_match_alert`      | Fixed copy per locale; payload is never rendered |
+| `recruiter_update`     | Fixed copy per locale; payload is never rendered |
 | `digest`               | Fixed copy per locale; payload is never rendered |
 
 Channels:
@@ -157,8 +159,10 @@ Producers today: the publisher worker materializes due interview reminders every
 job-match alerts (scheduled-discovery postings at or above the owner's threshold, deduped by
 fingerprint), application reminders (saved 7 days, applied/interviewing 14 days without a status
 change, deduped per status period) and digest release every minute. Held digest email is marked
-`digested` and summarized by one `digest` event. There is no marketing or security producer yet;
-those kinds are selection-complete but unproduced.
+`digested` and summarized by one `digest` event. The API produces `recruiter` events for employer
+owners and admins when an administrator decides employer verification, but only while the recruiter
+portal flag is enabled; it is off by default, so that producer is unreachable in production. There
+is no marketing or security producer yet; those kinds are selection-complete but unproduced.
 
 ## 4. In-app feed validity
 

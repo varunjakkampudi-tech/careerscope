@@ -427,3 +427,2301 @@ Deployment-readiness estimate **~80% → ~81%** (estimate). Full detail in
   metadata present on every public page, neutral brand image filenames, no
   demo/AI-disclosure production wording found. Both stay partial pending
   exact-head CI; legal/deployment paused by owner, registration closed.
+
+## Batch 33 promotion + Batch 34 (2026-12-21, CI #1217 green)
+
+Verified **154/328 (47.0%) → 156/328 (47.6%)**; partial 146 → 144, gated 12,
+not-started 16. Stages 1–4 unchanged 50/57 (87.7%).
+Deployment-readiness estimate **~81% → ~82%** (estimate). Full detail in
+[ALL-STAGES-PLAN](ALL-STAGES-PLAN.md).
+
+- Promoted on exact-head CI #1217 green (remote develop b0daab2, Batch 33
+  tree, Quality + Services): **9.08** full-pipeline CSV export (`scope=all`
+  includes saved and archived owner leads; candidate-reported fields stay
+  labelled as candidate-reported in the export) and **7.08**
+  required/preferred extraction evaluation (hand-labelled synthetic corpus
+  only; live representative-posting quality remains unmeasured while
+  providers are gated, B-06). Owner acceptance outstanding for both.
+- Batch 34: dedicated withdrawal confirmation/reason flow (9.07 — selecting
+  Withdrawn opens a localized en/te/hi confirmation stating CareerScope
+  records the withdrawal only and does not notify the employer;
+  candidate-reported reason category plus optional note is required on
+  entering withdrawn, stored on the lead and in history under migration
+  0020, shown in the editor/history and exported in CSV labelled
+  candidate-reported; leaving withdrawn clears it) and relevance/fairness
+  evaluation (7.16 — hand-labelled synthetic corpus across three candidate
+  crafts with ranking AUC, precision@5 and score-separation regression
+  floors, plus identity-invariance checks: name/pronoun/age resume text and
+  employer name cannot move a score, and candidate context carries
+  education level only; synthetic floors are not live relevance or
+  subgroup-fairness proof while providers are gated, B-06). Both stay
+  partial pending exact-head CI; legal/deployment paused by owner,
+  registration closed.
+
+## Batch 35 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 144, gated 12,
+not-started 16. No promotion this batch: Batch 34 items (9.07/7.16) and
+Batch 35 items (16.08/12.16) all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 35: fraud-investigation case tooling tied to moderation (16.08 —
+  a moderator opens one active investigation per moderation case, adds
+  bounded evidence notes with secret-shaped text refused and never copied
+  into audit metadata or shown to reporter/subject, records a decision
+  outcome requiring evidence, closes or reopens; every write audited in
+  the same transaction reusing moderation RBAC; an investigation alone
+  never hides a subject; staff references null out on erasure and
+  evidence stays out of a reporter's export; admin API + /admin UI
+  en/te/hi, migration 0021) and candidate-approved status updates via
+  paste (12.16 — candidate pastes application email text on the lead
+  detail, a deterministic classifier proposes
+  applied/interviewing/offer/rejected with confidence and matched
+  signals, only explicit approval moves the lead with history labelled
+  candidate-approved-from-pasted-text, rejection/stale/unclear never
+  move it; pasted text never stored, only classification, signals, hash
+  and length, exported with the owner's data and deleted with the lead;
+  no mailbox read, no auto-apply; en/te/hi). Cross-project check:
+  canonical/SEO untouched, neutral filenames, no demo/AI-disclosure
+  production wording, SVG icons only. Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 36 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 144, gated 12,
+not-started 16. No promotion this batch: Batch 35 items (16.08/12.16)
+and Batch 36 items (15.11/6.06) all stay partial pending exact-head CI
+and owner acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 36: candidate-owned skill study plan (15.11 — from the existing
+  missing-skill summary on /insights the candidate adds a skill to their
+  own plan, or types their own, and tracks planned/learning/done status,
+  an optional target date and their own note; owner-scoped CRUD API,
+  one entry per skill case-insensitive, cap 50 enforced in the insert,
+  migration 0022, included in the DSAR export and erased with the
+  account, en/te/hi; no learning-path content, course or resource is
+  generated, recommended or stored — that content remains unbuilt and
+  is never fabricated) and localized application-link liveness labels
+  (6.06 — the saved-lead link-check title, live/stale/unknown/not-checked
+  wording and checked-at label move from hard-coded English into the
+  en/te/hi catalogue with the honest limits preserved: live means only
+  that the link responded and applications may still be closed, stale
+  means not found, unknown means the check could not confirm;
+  localization baseline for saved-leads lowered 81 → 80). Cross-project
+  check: canonical/SEO untouched, neutral filenames, no demo/AI-disclosure
+  production wording, SVG icons only. Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 37 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 144, gated 12,
+not-started 16. No promotion this batch: Batch 34 (9.07/7.16), Batch 35
+(16.08/12.16), Batch 36 (15.11/6.06) and Batch 37 (17.12/21.10) items
+all stay partial pending exact-head CI and owner acceptance.
+Deployment-readiness estimate unchanged **~82%** (estimate).
+
+- Batch 37: shared one-line notice state (17.12 — `NoticeState` in
+  ui-states.tsx owns the element/role decision for saved/saving and
+  form-level notices; 36 bare `<p role="alert|status">` sites migrated
+  with markup, copy, class and live-region behaviour unchanged, bare
+  count 83 → 47 pinned shrink-only by design-system-doc test; remaining
+  sites are multiline, contain controls/children, or are route states)
+  and failed-release blocking gate (21.10 — `npm run release:gate`
+  evaluates a release-evidence manifest plus explicit exact-head CI and
+  audit conclusions and blocks, exit 1, on NOT READY evidence,
+  gated/unverified items, no artifacts, non-success CI/audit, or
+  version/commit mismatch; missing/malformed input also blocks; creates
+  no tag, Release or deployment, and hosted workflow wiring remains a
+  separate owner-authorized step). Cross-project check: canonical/SEO
+  untouched, neutral filenames, no demo/AI-disclosure production
+  wording, SVG icons only. Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 38 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 144, gated 12,
+not-started 16. No promotion this batch: Batch 34 (9.07/7.16), Batch 35
+(16.08/12.16), Batch 36 (15.11/6.06), Batch 37 (17.12/21.10) and
+Batch 38 (10.15/17.13) items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 38: AI hallucination evaluation harness (10.15 — deterministic
+  evaluator rejects rewrites inventing numbers, dates, contact details,
+  links, named entities/technologies or unsupported claims; 20-case
+  hand-labelled synthetic golden set, rejection recall and acceptance
+  precision 1.0 locally; wired into bullet-rewrite acceptance with
+  deterministic fallback; no live AI output evaluated, gateway stays
+  disabled, candidate review still required) and localized
+  match-evidence chrome (17.13 — label, breakdown, flags, matched/missing
+  skills, resume states and how-matching-works link en/te/hi, 12 keys;
+  hard-coded-string baseline 307 → 299; dimension labels/reasons still
+  English engine data, te/hi not native-reviewed). Cross-project check:
+  canonical/SEO untouched, neutral filenames, no demo/AI-disclosure
+  production wording, SVG icons only. Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 39 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 145, gated 12,
+not-started 15 (13.04 moved not-started → partial; no promotion).
+Batch 34 (9.07/7.16), Batch 35 (16.08/12.16), Batch 36 (15.11/6.06),
+Batch 37 (17.12/21.10), Batch 38 (10.15/17.13) and Batch 39
+(13.04/19.20) items all stay partial pending exact-head CI and owner
+acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 39: recruiter dashboard (13.04 — `GET /api/recruiter/dashboard`
+  refuses 403 before any dashboard query while the portal flag is off;
+  when enabled, membership-scoped employers only, at most 100, with
+  verification status, team role and posting counts by the schema
+  statuses draft/pending_approval/published/paused/expired/rejected;
+  no candidate/contact/photo data; direct-only `/recruiter` route with
+  no navigation entry while gated, honest unavailable state on 403,
+  employer cards/counts when available, en/te/hi, te/hi not
+  native-reviewed) and test-isolation leaked-state detector (19.20 —
+  `npm run isolation:check`, run at the end of `test:unit`; scans test
+  files for the production host, real-looking emails, fixed shared
+  `/tmp` paths and non-disposable database names, fail-closed on a
+  missing path or empty scan, narrow reasoned allowlist for
+  parser/canonical/config fixtures; static detector only, not a full
+  runtime isolation proof). Cross-project check: canonical/SEO
+  untouched, neutral filenames, no production wording disclosures,
+  SVG icons only. Legal/deployment paused by owner, registration
+  closed, recruiter portal flagged off.
+
+## Batch 40 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 147, gated 12,
+not-started 13 (7.14/7.15 moved not-started → partial; no promotion).
+Batches 34-40 items all stay partial pending exact-head CI and owner
+acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 40: deterministic text similarity (7.14 — TF-IDF cosine
+  `tfidf-v1` over normalized candidate/job text, explicit engineering
+  synonyms, corpus-IDF boilerplate down-weighting, shared-term
+  explanation, synthetic same-craft evaluation; lexical overlap only,
+  not embeddings or AI, no provider activated, no vectors stored,
+  live quality unmeasured under B-06) and hybrid ranking (7.15 —
+  `hybridRank` blends the nine-dimension heuristic 75% with similarity
+  25%, deterministic ties, clamped inputs, excluded listings never
+  revived; exported and evaluated but not yet wired into stored search
+  ordering or UI). Cross-project check: canonical/SEO untouched,
+  neutral filenames, no production wording disclosures, SVG icons
+  only. Legal/deployment paused by owner, registration closed.
+
+## Batch 41 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 149, gated 12,
+not-started 11 (11.10/16.17 moved not-started → partial; no promotion).
+Batches 34-41 items all stay partial pending exact-head CI and owner
+acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 41: mock interview practice (11.10 — deterministic ordered
+  session of at most 6 questions from the candidate's own saved posting
+  or the generic catalogue, guidance and suggested minutes, written
+  answers reviewed for structure/example/result signals as bounded
+  practice coverage, never an employer prediction; owner-scoped API,
+  foreign lead 404, unknown/duplicate answers 400, answers reviewed in
+  memory and never stored, preparation-panel UI en/te/hi) and admin AI
+  usage/billing registry (16.17 — read-only gateway posture from
+  configuration, provider/model identifiers only when configured,
+  credential boolean only, recorded US$1 hard cap and
+  zero-data-retention routing, in-process ledger or explicit null,
+  billing not configured with no charges; admin RBAC via
+  analytics:read, /admin UI en/te/hi). Explicitly no model call: the
+  gateway stays disabled, no provider activated, no paid call, and an
+  AI-generated mock interview remains gated. Cross-project check:
+  canonical/SEO untouched, neutral filenames, production wording in UI,
+  SVG/Lucide icons only. Legal/deployment paused by owner, registration
+  closed.
+
+## Batch 42 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 149, gated 12,
+not-started 11 (12.17/13.16 were already partial; no promotion).
+Batches 34-42 items all stay partial pending exact-head CI and owner
+acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 42: consent registry (12.17 — `GET /api/account/consents`
+  aggregates the owner's stored states only: latest marketing-consent
+  event with version, recruiter discoverability, scheduled-discovery
+  opt-in, saved notification channel switches; each entry names the
+  existing endpoint that revokes it and whether revocation is available
+  now, absent records are `not_recorded` never inferred from defaults,
+  mailbox integration is `not_available` because no such consent exists,
+  deletion points to the existing erasure-request route; Settings panel
+  en/te/hi with withdraw controls wired to those endpoints) and employer
+  audit history (13.16 — `audit_logs` writes on employer create, posting
+  create, posting action and candidate consent update, each in the same
+  transaction as the change, metadata identifiers/state only with no
+  candidate contact/photo, posting text or employer name/domain, actor
+  role re-read from the database; flag-off still 403 before any database
+  or audit touch). Honest limits: no mailbox consent flow, recruiter
+  withdrawal unavailable while the portal flag is off, deletion stays an
+  admin-reviewed erasure request, no employer-facing audit-history UI,
+  referral routes not audited. Cross-project check: canonical/SEO
+  untouched, neutral filenames, production wording in UI, SVG/Lucide
+  icons only. Legal/deployment paused by owner, registration closed.
+
+## Batch 43 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 151, gated 12,
+not-started 9 (12.14/12.15 moved not-started → partial; no promotion).
+Batches 34-43 items all stay partial pending exact-head CI and owner
+acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 43: application email classification (12.14 —
+  `POST /api/account/email-classification` classifies application email
+  text the candidate pastes (10-8000 chars) with a deterministic phrase
+  table building on the 12.16 pasted-status classifier: application
+  received, assessment, interview invitation, offer, rejection,
+  recruiter outreach, job alert or other, with confidence and matched
+  signal ids; unclear or tied wording is `other` with `needsReview`,
+  never a guess) and interview/rejection/offer detection (12.15 —
+  detected interview/offer/rejection/assessment/deadline events with
+  per-event confidence (a single weak phrase raises no event), explicit
+  dates (ISO, day/month/year, month-name; impossible dates dropped,
+  never reinterpreted), times, link host names only (paths/tokens
+  dropped), action-required and deadline flags, and a suggested lead
+  status that changes nothing until the candidate approves it on the
+  lead through the 12.16 proposal flow). Applications-screen panel
+  en/te/hi (te/hi not native-reviewed). Honest limits: no mailbox is
+  read (Gmail/Outlook integration and any review queue over a real
+  mailbox remain unbuilt, 12.12/12.13 gated), the pasted text and the
+  result are never stored so there is nothing to export or erase,
+  English phrase table only, and detection quality on real employer
+  email is unmeasured. Cross-project check: canonical/SEO untouched,
+  neutral filenames, production wording in UI, SVG/Lucide icons only.
+  Legal/deployment paused by owner, registration closed.
+
+## Batch 44 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 152, gated 12,
+not-started 8 (16.11 moved not-started → partial; 13.10 stays partial;
+no promotion). Batches 34-44 items all stay partial pending exact-head
+CI and owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 44: recruiter candidate matching (13.10 — deterministic
+  consent-gated ranking in `packages/core/src/recruiter.ts`:
+  required-skill coverage 80% + preferred 20% with matched/missing
+  explanation; only discoverable, non-withdrawn consent is ranked; the
+  input type carries no name, photo, contact or age, so identity cannot
+  affect the order; no required skills stated returns an empty result,
+  never an invented ranking. `POST /api/recruiter/candidates/match`
+  refuses 403 while the portal flag is off, before any database touch;
+  when on, a verified employer team member with `candidates:search` is
+  required and skills are read from the candidate's own profile
+  preferences only) and content registry (16.11 — slug/version/status
+  per public guide, draft → in_review → published → archived editorial
+  transitions, only published entries served, validation refuses
+  placeholder copy, duplicate slugs and missing metadata). Honest
+  limits: recruiter portal flagged off, registration closed (B-03), no
+  live candidate pool or launch bias/privacy review; no
+  database-backed editor, scheduling, per-entry author or admin UI —
+  publishing still means a reviewed code change. Cross-project check:
+  canonical/SEO untouched, neutral filenames, production wording, no
+  name in UI. Legal/deployment paused by owner, registration closed.
+
+## Batch 45 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (16.06 and 12.06 moved not-started → partial; no
+promotion). Batches 34-45 items all stay partial pending exact-head
+CI and owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 45: employer verification (16.06 —
+  `POST /api/recruiter/employers/:id/verification-request` for the
+  employer owner (`employer:manage`) moves unverified/rejected/
+  suspended → pending, illegal states 409, audited
+  `employer.verification.request` in the same transaction;
+  `GET /api/admin/employers?status=` queue and
+  `POST /api/admin/employers/:id/verification` decision
+  (verified/rejected/suspended) behind the new admin permissions
+  `employers:read`/`employers:decide`, transition-validated
+  (pending → verified/rejected, verified → suspended), row locked
+  `FOR UPDATE`, audited `employer.verification.decision` in the same
+  transaction. Every route refuses 403 while the portal flag is off,
+  before any database touch) and recruiter notifications (12.06 —
+  new `recruiter` notification kind with fixed `recruiter_update`
+  copy in en/te/hi, toggleable in-app (default on) / email (default
+  off) preference columns via migration
+  `0023_recruiter_notifications`, kind check constraint updated,
+  preferences API, settings toggle and consent-registry switches in
+  en/te/hi, feed label in en/te/hi. The admin verification decision
+  notifies the employer's owners and admins through
+  `enqueueNotification` after the decision commits, so preferences,
+  quiet hours and digest holding resolve in the spine; payload is
+  the employer identifier only and the dedupe key is per employer
+  and decision). Honest limits: no identity documents are collected
+  or stored and the admin decision is on the claimed name/domain
+  only — no document or domain-control proof; recruiter portal
+  flagged off and registration closed (B-03), so no producer is
+  reachable in production; a notification enqueue failure after
+  commit is logged and does not roll back the audited decision, with
+  no producer retry; a repeated same decision in a later cycle does
+  not notify again (dedupe key); posting approve/reject does not
+  notify yet; te/hi copy is not native-reviewed. Cross-project
+  check: canonical/SEO untouched, neutral filenames, production
+  wording, no name in UI, SVG/Lucide icons only. Legal/deployment
+  paused by owner, registration closed.
+
+## Batch 46 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (13.14 and 14.09 stay partial; no promotion).
+Batches 34-46 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 46: recruiting analytics (13.14 —
+  `GET /api/recruiter/analytics?employerId=` refuses 403 while the
+  recruiter portal flag is off, before any database query; when
+  enabled only an employer member with `candidates:search`
+  (recruiter and above; viewer/non-member 403 before the pipeline
+  query) reads aggregate pipeline-stage counts over that
+  employer's own `recruiter_invitations` rows through core
+  `recruitingAnalytics`, only `pipeline_stage` selected — no
+  candidate identity, contact or photo data — and `hireRate` is
+  `null` for an empty pipeline, never 0%. The `/recruiter`
+  dashboard shows the same summary per employer in en/te/hi for
+  recruiter-and-above roles, with a typed client parser and
+  preview refusing it like the dashboard) and referral outcome
+  tracking (14.09 — `POST /api/referrals/requests/:id/outcome`
+  refuses 403 while the referrals flag is off, before any
+  database touch; only the candidate who owns the request may
+  confirm an outcome, explicitly with `confirmed: true`
+  (`unknown` is not writable, nothing inferred from silence), the
+  referrer and everyone else get a plain 404; outcomes move
+  forward only through applied/interviewing/offer/hired/
+  not_progressed, hired and not_progressed terminal, only while
+  the request is accepted, introduced or completed, illegal
+  moves 409, row locked `FOR UPDATE`, and a
+  `referral.outcome.update` audit entry with state only commits
+  in the same transaction). OpenAPI and API-SURFACE document both
+  routes. Honest limits: recruiter portal and referrals flagged
+  off and registration closed (B-03), so neither route is
+  reachable in production; no invitation-creation route exists
+  yet, so pipeline rows cannot be produced through the API and
+  analytics would read an empty pipeline; there is no referral
+  outcome UI yet; te/hi copy is not native-reviewed.
+  Cross-project check: canonical/SEO untouched (no public route
+  or metadata change), neutral filenames, production wording, no
+  name in UI, SVG/Lucide icons only. Legal/deployment paused by
+  owner, registration closed.
+
+## Batch 47 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (13.11 and 13.12 stay partial; no promotion).
+Batches 34-47 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 47: invitation lifecycle (13.11 —
+  `POST /api/recruiter/invitations` refuses 403 while the recruiter
+  portal flag is off, before any database touch; when enabled only
+  a verified employer's team member with `candidates:search` may
+  invite a candidate whose recorded consent is discoverable and
+  not withdrawn, a non-consenting or unknown candidate is one plain
+  404, self-invite is 400, an existing employer/candidate pair is
+  409 including the unique-index race, and the new invitation
+  starts `sent` at stage `invited`, rate-limited and audited
+  `recruiter.invitation.create` in the same transaction.
+  `POST /api/recruiter/invitations/:id/decision` is candidate-owner
+  only, the employer and everyone else get a plain 404; accept
+  moves the pipeline `invited → screening`, decline moves it to
+  `withdrawn`, transition-validated and audited
+  `recruiter.invitation.decision`.
+  `POST /api/recruiter/invitations/:id/withdraw` lets an employer
+  member with `candidates:search` withdraw a `sent` or `accepted`
+  invitation with the stage moving to `withdrawn`, audited
+  `recruiter.invitation.withdraw`) and talent pipeline (13.12 —
+  `POST /api/recruiter/invitations/:id/pipeline` moves an
+  `accepted` invitation through screening/interview/offer/hired/
+  rejected with no skipped stages, `sourced`/`invited`/`withdrawn`
+  not settable there, illegal moves 409, row locked `FOR UPDATE`,
+  audited `recruiter.invitation.pipeline` in the same transaction;
+  audit metadata is identifiers and state only throughout). This
+  supersedes the Batch 46 note that no invitation-creation route
+  existed, so pipeline rows can now be produced through the API
+  when the portal is enabled and recruiting analytics (13.14) can
+  read them. OpenAPI and API-SURFACE document all four routes.
+  Honest limits: recruiter portal flagged off and registration
+  closed (B-03), so none of these routes is reachable in
+  production; there is no messaging transport (13.11 messaging
+  still missing), no invitation or pipeline UI yet, and no
+  candidate contact or photo data is selected or returned.
+  Cross-project check: canonical/SEO untouched (no public route
+  or metadata change), neutral filenames, production wording, no
+  name in UI, SVG/Lucide icons only. Legal/deployment paused by
+  owner, registration closed.
+
+## Batch 48 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (13.13 and 14.06 stay partial; no promotion).
+Batches 34-48 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 48: recruiter interview scheduling (13.13 —
+  migration `0024_recruiter_scheduling_referral_messages` adds
+  `recruiter_interview_schedules`; `POST
+/api/recruiter/invitations/:id/schedule` refuses 403 while the
+  portal flag is off before any database touch, and when enabled a
+  verified employer's team member with `candidates:search` proposes
+  a future window of up to 8 hours with a valid time zone only for
+  an accepted invitation in screening/interview, at most 10 open
+  proposals, participant-only details never in audit metadata,
+  audited `recruiter.schedule.propose` in the same transaction;
+  participant-only list, others plain 404; only the candidate
+  confirms or declines, candidate or employer member cancels,
+  terminal/already-started 409, audited
+  `recruiter.schedule.decision`) and referral messaging (14.06 —
+  `referral_messages`; participant-only write after acceptance with
+  consent from both sides, paid-referral wording refused, thread
+  capped at 200, body never in audit metadata; participant-only
+  read while accepted/introduced/completed; revocation deletes the
+  whole thread in the same transaction; privacy export includes
+  messages the owner sent and schedules proposed to the owner as
+  candidate). OpenAPI and API-SURFACE document all five routes.
+  Honest limits: recruiter portal/referrals flagged off and
+  registration closed (B-03), so no route is production-reachable;
+  no calendar invite is sent, no scheduling or messaging UI yet,
+  and recruiter messaging (13.11) still has no transport.
+  Cross-project check: canonical/SEO untouched (no public route
+  or metadata change), neutral filenames, production wording, no
+  name in UI, SVG/Lucide icons only. Legal/deployment paused by
+  owner, registration closed.
+
+## Batch 49 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (13.15 and 14.03 stay partial; no promotion).
+Batches 34-49 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 49: team permissions management (13.15 —
+  `GET/POST /api/recruiter/employers/:id/members` and
+  `PATCH/DELETE /api/recruiter/employers/:id/members/:userId`
+  refuse 403 while the portal flag is off before any database
+  touch; when enabled a team member with `team:manage` (admin
+  and above) lists, adds, re-roles and removes members of their
+  own employer, identifiers and team roles only with no name,
+  contact or photo data and no invitation sent; only an owner
+  can grant, remove or demote the owner role, the last owner
+  cannot be removed or demoted (409), duplicate members are
+  409, unknown users and members are plain 404s, teams are
+  capped at 100 members, writes lock the employer row and audit
+  `employer.member.add` / `.role` / `.remove` in the same
+  transaction) and referral availability self-service (14.03 —
+  `GET /api/referrals/profile` returns the owner's own referrer
+  profile or null with open-request count and `canSignal`;
+  `PUT /api/referrals/profile/availability` turns availability
+  on only for a verified identity with a verified company
+  association and open requests below the cap (otherwise 409),
+  turning off is always allowed, no profile is 404, audited
+  `referral.availability.update` in the same transaction;
+  company and identity fields are not editable here because no
+  verification flow exists yet). OpenAPI and API-SURFACE
+  document all six routes. Honest limits: recruiter
+  portal/referrals flagged off and registration closed (B-03),
+  so no route is production-reachable; no team management or
+  referral profile UI yet, adding a member sends no invitation,
+  and referrer identity/company verification (14.01/14.02)
+  still has no flow. Cross-project check: canonical/SEO
+  untouched (no public route or metadata change), neutral
+  filenames, production wording, no name in UI, SVG/Lucide
+  icons only. Legal/deployment paused by owner, registration
+  closed.
+
+## Batch 50 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (14.01 and 14.02 stay partial; no promotion).
+Batches 34-50 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 50: referrer verification claim (14.01 —
+  `POST /api/referrals/profile` refuses 403 while the referrals
+  flag is off before any database touch; when enabled the owner
+  claims a company name/domain plus a work email, only the email
+  domain is stored (migration `0025_referrer_verification_claim`),
+  the claim starts or returns to pending with association and
+  availability cleared, a verified profile cannot be re-claimed
+  (409), and `referral.verification.request` is audited in the
+  same transaction with state only) and company association
+  decision (14.02 — admin queue `GET /api/admin/referrers`
+  (`referrers:read`) and decision
+  `POST /api/admin/referrers/:id/verification`
+  (`referrers:decide`, admin and above, also flag-gated pre-DB)
+  are transition-validated (pending to verified/rejected,
+  verified to suspended), row locked and audited
+  `referral.verification.decision` in the same transaction;
+  association is verified only when the claimed work email
+  domain matches the company domain, and rejection/suspension
+  clears association and availability). OpenAPI and API-SURFACE
+  document all three routes. Honest limits: no identity
+  documents are collected and no mailbox or domain-control
+  proof exists — the admin decision is on the claimed
+  company/domains only, mirroring employer verification;
+  referrals flagged off and registration closed (B-03), so no
+  route is production-reachable; no referrer profile or admin
+  verification UI yet. Cross-project check: canonical/SEO
+  untouched (no public route or metadata change), neutral
+  filenames, production wording, no name in UI, SVG/Lucide
+  icons only. Legal/deployment paused by owner, registration
+  closed.
+
+## Batch 51 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (13.05 and 13.06 stay partial; no promotion).
+Batches 34-51 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 51: job creation/drafts UI (13.05 — new
+  `GET /api/recruiter/employers/:id/postings` refuses 403 while
+  the recruiter portal flag is off before any database query;
+  when enabled only an employer member with `postings:read`
+  reads that employer's postings, at most 100, most recently
+  updated first, with `submittedBySelf` as the only submitter
+  signal and no candidate, contact or photo data; OpenAPI and
+  API-SURFACE document it. The `/recruiter` dashboard lists the
+  postings per employer in en/te/hi and, for recruiter-and-above
+  roles, a title/description form creates a draft through the
+  existing create route; a viewer is read-only) and job
+  approval/publishing UI (13.06 — the dashboard offers exactly
+  the lifecycle actions the server allows per status through
+  the existing action route: submit, approve/reject, pause,
+  resume, expire, return to draft. Approve is disabled with an
+  explanation when the caller submitted the posting
+  (four-eyes), lacks the publish role, or the employer is not
+  verified; the API enforces all of it server-side. While the
+  flag is off the dashboard shows only the honest unavailable
+  state and no form is reachable; preview refuses the postings
+  list with 403 and refuses writes, so nothing is invented or
+  pretend-saved). Tests cover flag-off 403 with no query, the
+  scoped list including viewer read and non-member refusal
+  before the postings query, draft creation, submit,
+  self-approval refusal, reject and return to draft, second-
+  approver publishing, pause/resume/expire, expired never
+  reopening, and unverified/recruiter-role approval refusal.
+  Honest limits: no posting field editing (return to draft
+  only), no expiry date setting, recruiter portal flagged off
+  and registration closed (B-03), so no route or screen is
+  production-reachable. Cross-project check: canonical/SEO
+  untouched (direct-only gated route, no public metadata
+  change), neutral filenames, production wording, no name in
+  UI, SVG/Lucide icons only. Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 52 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (13.07 and 13.09 stay partial; no promotion).
+Batches 34-52 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 52: posting field editing (13.07 — new
+  `PATCH /api/recruiter/postings/:id` refuses 403 while the
+  recruiter portal flag is off before any database query, and is
+  rate-limited; when enabled an employer member with
+  `postings:write` edits title/description/expiry of a draft,
+  rejected or paused posting only, at least one field, same
+  bounds as creation, null expiry clears it and a set expiry
+  must be in the future. Editing a rejected or paused posting
+  returns it to draft and clears submitter/approver so approval
+  starts fresh; published, pending-approval and expired are 409. The `employer.posting.edit` audit entry commits in the
+  same transaction with identifiers, state and edited field
+  names only, never posting text; OpenAPI and API-SURFACE
+  document it. The `/recruiter` dashboard edit form covers
+  editable postings in en/te/hi with the return-to-draft
+  consequence stated, viewer read-only) and consenting
+  candidate search UI (13.09 — dashboard panel per employer for
+  recruiter-and-above roles through the existing
+  `POST /api/recruiter/candidates/match`, required/preferred
+  skill inputs, ranked candidate reference, score and
+  matched/missing skills only, no name/photo/contact, honest
+  empty/error states, verified-employer note instead of a form
+  when unverified, en/te/hi; new match and edited-posting
+  response parsers drop any identity fields at the boundary).
+  Tests cover flag-off 403 with no query, edit happy path for
+  draft/rejected/paused with audit and list read-back, partial
+  edit and expiry clear, 409 for published/pending/expired,
+  viewer and non-member 403, bad input 400, and both parsers.
+  Honest limits: no candidate invitation action from search
+  results, expiry is a date in the form (end of day local),
+  recruiter portal flagged off and registration closed (B-03),
+  so no route or screen is production-reachable. Cross-project
+  check: canonical/SEO untouched (direct-only gated route, no
+  public metadata change), neutral filenames, production
+  wording, no name in UI, SVG/Lucide icons only.
+  Legal/deployment paused by owner, registration closed.
+
+## Batch 53 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (14.04 and 14.07 stay partial; no promotion).
+Batches 34-53 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 53: candidate referral requests (14.04 — new
+  `GET /api/referrals/requests` refuses 403 while the referrals
+  flag is off, before any database touch; when enabled it returns
+  only requests the signed-in account is part of, newest first,
+  capped at 100, with role, status, outcome, the candidate's own
+  request message, consent flags and timestamps. The other
+  participant is never identified: a candidate sees the referrer's
+  claimed company name only, a referrer sees no candidate name,
+  photo or contact data, and no account identifier is selected.
+  The direct-only `/referrals` screen (no navigation entry while
+  flagged off, preview refuses the list with 403 and invents
+  nothing) shows sent and received requests in en/te/hi and a
+  request form using the reference a referrer shared — there is
+  no directory to search — through the existing create route,
+  which still requires a verified, available referrer, refuses
+  paid-referral wording and self-requests, and caps daily volume)
+  and approval/rejection (14.07 — the same screen offers only the
+  actions the server transition table allows for the caller's
+  role and the request status: the referrer accepts or declines a
+  pending request and introduces an accepted one, the candidate
+  withdraws a pending or accepted request, and either side may
+  revoke a live request after a confirmation stating the message
+  and shared details are erased. Decisions go through the
+  existing decision route; non-participants still get a plain
+  404 and only the referrer can accept or decline. New response
+  parsers drop any identity fields at the boundary. OpenAPI and
+  API-SURFACE document the list route. The privacy draft already
+  covers referral requests, outcomes and participant messages;
+  this batch collects no new data). Tests cover flag-off 403
+  with no query, participant-scoped list shape and SQL scoping,
+  create to a verified available referrer plus self-request 400
+  and unavailable-referrer 403 with no write, referrer
+  accept/decline, candidate self-accept 403 and withdraw,
+  outsider 404, and the parsers. Honest limits: there is no
+  referrer directory or discovery, so a candidate needs the
+  reference a referrer shared outside this screen; no outcome or
+  message UI yet; referrals flagged off and registration closed
+  (B-03), so no route or screen is production-reachable; te/hi
+  copy is not native-reviewed. Cross-project check:
+  canonical/SEO untouched (direct-only gated route, no public
+  metadata change), neutral filenames, production wording, no
+  name in UI, SVG/Lucide icons only. Legal/deployment paused by
+  owner, registration closed.
+
+## Batch 54 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (14.06 and 14.09 stay partial; no promotion).
+Batches 34-54 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 54: referral messaging UI (14.06 — the `/referrals`
+  screen now opens the participant message thread for accepted,
+  introduced or completed requests, en/te/hi, with send only
+  after consent from both sides; paid-referral wording is still
+  refused by the server and the error says so. Message responses
+  no longer carry `senderId`: the API returns `mine` only, so
+  the other participant is never identified, and the web parser
+  drops unknown identity fields. Preview refuses referral
+  sub-routes with 403 and invents no thread) and referral
+  outcome UI (14.09 — only the candidate sees the outcome form,
+  only while accepted, introduced or completed, offering only
+  forward outcomes plus not-progressed, with an explicit
+  confirmation checkbox before the existing candidate-confirmed
+  route is called; terminal outcomes offer nothing and nothing
+  is inferred from silence). Honest limits: referrals flagged
+  off and registration closed (B-03), so no route or screen is
+  production-reachable; no referrer directory, profile or
+  admin-verification UI yet; te/hi copy is not native-reviewed;
+  no browser/integration run locally. Cross-project check:
+  canonical/SEO untouched (direct-only gated route), neutral
+  filenames, production wording, no name in UI, SVG/Lucide
+  icons only. Legal/deployment paused by owner, registration
+  closed.
+
+## Batch 55 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (14.01, 14.03, 16.06 and 14.02 stay partial; no
+promotion). Batches 34-55 items all stay partial pending
+exact-head CI and owner acceptance. Deployment-readiness
+estimate unchanged **~82%** (estimate).
+
+- Batch 55: referrer profile UI (14.01/14.03 — the `/referrals`
+  screen now shows the owner's own profile status, company
+  association, availability, open-request count and whether
+  availability can be signalled, en/te/hi, through the existing
+  profile routes; the claim form sends company name, company
+  domain and work email with plain wording that only the email
+  domain is stored, no identity documents are collected and no
+  confirmation email is sent, a verified claim is locked, and
+  the availability toggle is offered only when the server says
+  signalling is allowed or to turn it off. The profile loads
+  only after the requests query succeeds, so the flagged-off
+  unavailable state is unchanged, and preview refuses every
+  referral route with 403 and invents no profile) and admin
+  verification UI (16.06/14.02 — the admin screen now shows
+  employer and referrer verification queues only to accounts
+  holding `employers:read` / `referrers:read`, with a status
+  filter, claimed name/company and domains only, association
+  and availability for referrers, and decision buttons only
+  for legal transitions (pending to verified/rejected,
+  verified to suspended) and only with the matching decide
+  permission; a flagged-off 403 shows an honest unavailable
+  note and preview refuses both queues with 403). Web parsers
+  drop identity, contact and photo fields at the boundary.
+  Honest limits: referrals and the recruiter portal flagged
+  off and registration closed (B-03), so no route or screen is
+  production-reachable; no identity documents, mailbox or
+  domain-control proof exists, so verification rests on the
+  admin-reviewed claim; te/hi copy is not native-reviewed; no
+  browser/integration run locally. Cross-project check:
+  canonical/SEO untouched (direct-only gated routes), neutral
+  filenames, production wording, no name in UI, SVG/Lucide
+  icons only. Legal/deployment paused by owner, registration
+  closed.
+
+## Batch 56 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (13.08 and 13.03 stay partial; no promotion).
+Batches 34-56 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 56: applicant review (13.08 —
+  `GET /api/recruiter/employers/:id/applicants` refuses 403 while
+  the recruiter portal flag is off, before any database touch;
+  when enabled it is rate-limited like analytics and only a member
+  with `candidates:search` (recruiter and above; viewer/non-member
+  refused before any pipeline query) lists that employer's
+  invitations, at most 100 most-recently-updated: invitation id,
+  candidate reference id only, status, pipeline stage, timestamps,
+  `consentState` derived from the recorded candidate consent
+  (discoverable / withdrawn / not_recorded, never inferred), and
+  profile-preference skills only while consent is discoverable and
+  not withdrawn, else an empty list. Name, photo and contact
+  details are never selected. The `/recruiter` dashboard shows the
+  panel per employer for recruiter-and-above roles in en/te/hi:
+  status/stage labels, skills or an honest consent note,
+  empty/error states, and stage-advance buttons for accepted
+  invitations offering only legal next stages (screening →
+  interview → offer → hired, plus rejected from
+  screening/interview/offer, mirroring the server transition
+  table) through the existing pipeline route. The web parser drops
+  identity fields at the boundary and preview refuses the route
+  with 403, inventing nothing) and company profiles (13.03 —
+  migration `0026_employer_company_profile` adds bounded
+  description (≤2000, default empty), industry (≤120), headquarters
+  (≤200) and website (≤500, https-only check) to employers;
+  `GET /api/recruiter/employers/:id/profile` is membership-scoped
+  for any member including viewer, and `PATCH` on the same path
+  requires `team:manage` (admin and above, owner included — chosen
+  over `employer:manage` alone so an admin who runs the team can
+  keep the profile current), strict body with at least one field,
+  null clears a field, and a non-https website is refused with 400. Each edit records an `employer.profile.update` audit entry
+  in the same transaction with edited field names only, never the
+  profile text. The dashboard shows the profile per employer
+  (website as a `rel="noreferrer"` link) with an edit form for
+  admin/owner and a read-only note for viewer/recruiter, en/te/hi;
+  parsers drop unknown fields and preview refuses both profile
+  routes with 403). OpenAPI entries and API-SURFACE rows/prose
+  added for all three routes. Honest limits: the recruiter portal
+  is flagged off and registration closed (B-03), so no route or
+  screen is production-reachable; there are no public company
+  pages and the profile is member-visible only; applicant review
+  shows no resume or contact details; te/hi copy is not
+  native-reviewed; no browser/integration run locally.
+  Cross-project check: canonical/SEO untouched (direct-only gated
+  routes), neutral filenames, production wording, no name in UI,
+  SVG/Lucide icons only. Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 57 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (13.11, 13.01 and 13.02 stay partial; no promotion).
+Batches 34-57 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 57: recruiter messaging transport (13.11 — migration
+  `0027_recruiter_messages` adds `recruiter_messages` with
+  invitation/sender foreign keys cascading on delete, a trimmed
+  body check of 1-2000 and invitation/sender time indexes;
+  `POST`/`GET /api/recruiter/invitations/:id/messages` refuse 403
+  while the recruiter portal flag is off, before any database
+  touch. Only the invited candidate or an employer team member
+  with `candidates:search` is a participant — everyone else,
+  viewer members included, gets a plain 404. Writing is strict
+  `{body}` 1-2000, rate-limited, capped at 200 messages per
+  thread, and open only while the invitation is `accepted`
+  (otherwise 409); reading is chronological, at most 200, while
+  `accepted` (hired/rejected pipeline stages keep that status),
+  otherwise a plain 404. Responses carry `mine` as the only
+  sender signal — never a sender identifier, name, contact or
+  photo — and each write records a `recruiter.message.create`
+  audit entry in the same transaction with identifiers and sender
+  side only, never the body. The privacy export includes
+  recruiter messages the owner sent (`recruiterMessagesSent`);
+  erasure relies on the sender/invitation cascades, and the
+  privacy notice draft plus its coverage test disclose the new
+  table. The `/recruiter` dashboard shows a message-thread toggle
+  per accepted applicant in en/te/hi (Lucide `MessageSquare`,
+  honest empty/error states, parser drops identity fields,
+  preview refuses both routes 403)) and recruiter registration
+  UI with the employer-side verification request (13.01/13.02 —
+  a create-employer form, name and domain, shown once the
+  dashboard loads and wired to the existing
+  `POST /api/recruiter/employers`; on success it refetches and
+  states verification is pending review and nothing has been
+  published, and while the flag is off the unavailable state
+  stands alone with the form unreachable. Per employer, only the
+  owner sees a verification-request button while `unverified`,
+  `rejected` or `suspended` — the route requires
+  `employer:manage`, so admin alone is not enough — wired to the
+  existing verification-request route with a
+  pending-until-an-administrator-decides note and no identity
+  documents collected. Parsers accept only the honest
+  `unverified`/`pending` results and drop unknown fields;
+  preview refuses employer creation and verification requests
+  with 403). OpenAPI entries and API-SURFACE rows/prose added for
+  both message routes. Honest limits: the recruiter portal is
+  flagged off and registration closed (B-03), so no route or
+  screen is production-reachable; there is no candidate-side
+  invitations or messaging screen yet (the candidate API exists,
+  the screen does not); verification is a claimed name/domain
+  review with no document or domain-control proof; te/hi copy is
+  not native-reviewed; no browser/integration run locally.
+  Cross-project check: canonical/SEO untouched (direct-only gated
+  routes), neutral filenames, production wording, no name in UI,
+  SVG/Lucide icons only. Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 58 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 154, gated 12,
+not-started 6 (13.11 and 13.15 stay partial; no promotion).
+Batches 34-58 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 58: candidate-side invitations (13.11 — new
+  `GET /api/recruiter/invitations` refuses 403 while the recruiter
+  portal flag is off, before any database query; when enabled it
+  returns only invitations addressed to the signed-in candidate,
+  newest first, capped at 100, each with the employer claimed name
+  and domain, its verification status, invitation status, pipeline
+  stage and timestamps — no other candidate, recruiter identity,
+  contact or photo data is selected or returned, and the response
+  mapping drops any such field. The new direct-only `/invitations`
+  screen (no navigation entry while gated) lists the candidate's
+  own invitations in en/te/hi, offers accept/decline only while
+  `sent` through the existing decision route, and a message-thread
+  toggle only while `accepted` through the existing messages routes
+  (`mine` only, honest empty/error states); a 403 shows the honest
+  unavailable state and preview refuses the list, decision and
+  message routes with 403, inventing nothing. Parsers drop identity
+  fields; OpenAPI and API-SURFACE document the route) and team
+  permissions UI (13.15 — per employer on the `/recruiter`
+  dashboard, shown only to admin-and-above roles mirroring the
+  server `team:manage` permission: members list by user reference
+  and role with join date, add by user reference plus role, role
+  change and removal through the existing
+  `GET`/`POST`/`PATCH`/`DELETE`
+  `/api/recruiter/employers/:id/members` routes. The owner role is
+  offered only when the actor is an owner, and an admin gets no
+  controls on an owner member, mirroring the server; refusals are
+  shown honestly by status — duplicate/full team and last-owner
+  guard 409, unknown user/member 404, owner-role change by a
+  non-owner 403. Adding a member sends no invitation or message.
+  Parsers drop identity fields, copy is en/te/hi, and preview
+  refuses every members route with 403). Honest limits: the
+  recruiter portal is flagged off and registration closed (B-03),
+  so no route or screen is production-reachable; employer name and
+  domain remain claims shown with their verification status, not
+  verified fact; there is no member invitation flow (adding needs
+  a user reference the person shared); te/hi copy is not
+  native-reviewed; no browser/integration run locally.
+  Cross-project check: canonical/SEO untouched (direct-only gated
+  routes), neutral filenames, production wording, no name in UI,
+  SVG/Lucide icons only. Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 59 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 157, gated 12,
+not-started 3 (11.11, 15.09 and 7.16 moved not-started → partial;
+no promotion). Batches 34-59 items all stay partial pending
+exact-head CI and owner acceptance. Deployment-readiness estimate
+unchanged **~82%** (estimate).
+
+- Batch 59: voice interview practice (11.11 — optional per-question
+  controls in the mock-interview practice section: read the question
+  aloud through the browser's `speechSynthesis` when available, and
+  dictate into the answer box through `SpeechRecognition` /
+  `webkitSpeechRecognition` when available, in the interface
+  language (en-IN/te-IN/hi-IN). One activity at a time with
+  stop/cancel controls; speaking and listening stop on unmount and
+  on question/practice-set change. CareerScope receives, uploads
+  and stores no audio or transcript and makes no provider or model
+  call — dictated final segments land in the same local answer
+  state typing uses, capped at the answer limit, for the candidate
+  to edit; the copy states the browser's own speech service and
+  its privacy terms apply to recognition. Browsers without either
+  capability show an honest unavailable note and typing always
+  works. Pure capability/state/dictation helpers are unit-tested
+  without a browser; copy is en/te/hi; privacy draft updated, no
+  new stored data) and workspace salary summary (15.09 — new
+  authenticated owner-scoped `GET /api/market/benchmarks` over the
+  caller's own saved leads and search-collected postings
+  (`job_sightings` stores no salary), deduplicated by fingerprint,
+  moderated postings excluded. Only employer-disclosed annual
+  figures with a stated currency count (range midpoint or single
+  bound, stated as `valueMethod`); currencies are grouped
+  separately and never converted or merged, undisclosed postings
+  are excluded from every figure and reported only in coverage,
+  and a currency group under the minimum sample of 5 is suppressed
+  to its count with null median/p25/p75. Response and the Insights
+  UI label it workspace-only and not a market benchmark in
+  en/te/hi; parser drops unknown fields; preview returns the
+  honest empty summary and invents no figures; OpenAPI and
+  API-SURFACE document the route). Traceability fix: 7.16 was
+  implemented in Batch 34 with its gap already stating it stays
+  partial, but `currentStatus` still said not-started; it now
+  reads partial, which with 11.11 and 15.09 moves the counts to
+  partial 157, not-started 3. Honest limits: no coaching,
+  scoring or model feedback is claimed for voice practice —
+  recognition quality and availability are the browser's, and no
+  browser run was made locally; the salary summary describes only
+  the candidate's own workspace and is not market data; te/hi copy
+  is not native-reviewed; registration stays closed (B-03).
+  Cross-project check: canonical/SEO untouched, neutral
+  filenames, production wording, no name in UI, SVG/Lucide icons
+  only. Legal/deployment paused by owner, registration closed.
+
+## Batch 60 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 158, gated 12,
+not-started 2 (16.05 moved not-started → partial; 19.18 stays
+partial; no promotion). Batches 34-60 items all stay partial pending
+exact-head CI and owner acceptance. Deployment-readiness estimate
+unchanged **~82%** (estimate).
+
+- Batch 60: candidate verification, claims-only (16.05 — candidate
+  attests in Settings that the profile details are their own and
+  accurate, with an optional statement of at most 500 characters;
+  `POST /api/account/verification` (`verification:request`) moves
+  the claim to pending from none/rejected/withdrawn only, strict
+  body rejects any identity-document field, and
+  `POST /api/account/verification/withdraw` withdraws a pending or
+  reviewed claim and clears the statement and confirmations.
+  Admin queue `GET /api/admin/candidates` (`candidates:read`,
+  admin and above) and decision
+  `POST /api/admin/candidates/:id/verification`
+  (`candidates:decide`) move pending → `verified_claim`/`rejected`
+  and `verified_claim` → `suspended`, row locked; submission,
+  withdrawal and decision are audited in the same transaction with
+  state only. Migration `0028_candidate_verification_claim`
+  (underscore tag, journal and snapshot) adds
+  `candidate_verifications`, cascading with the account for DSAR
+  erasure; the attestation is in the DSAR export without the
+  decider reference and the privacy draft is updated. Settings UI
+  shows the claim status and attestation form, admin UI shows the
+  queue, copy is en/te/hi and states plainly that identity is not
+  verified, parsers drop identity fields, preview returns the
+  honest `none` claim and refuses the admin queue with 403) and
+  scheduled regression/security checks (19.18 — deterministic
+  read-only checker `scripts/ci/check-scheduled-checks.mjs`,
+  `npm run scheduled-checks:check` and part of the aggregate check
+  gate, parses `ci.yml`/`dependabot.yml` and fails closed with
+  named findings unless a nightly cron is scheduled, a secret-scan
+  step running `privacy:check` is present and reachable on
+  scheduled runs, and Dependabot npm/github-actions/docker are
+  each weekly targeting `develop`; fixture tests cover the
+  regressions; workflow files were not edited). Honest limits:
+  `verified_claim` means only that the claim was reviewed —
+  identity is not verified, no identity documents or KYC are
+  collected, no badge exists, and a suspended claim has no
+  candidate recovery path yet; the scheduled-checks checker
+  proves configuration only, hosted scheduled-run evidence is
+  still pending exact-head CI, and te/hi copy is not
+  native-reviewed; registration stays closed (B-03), recruiter
+  and referrals stay flagged off. Cross-project check:
+  canonical/SEO untouched, neutral filenames, production wording,
+  no name in UI, SVG/Lucide icons only. Legal/deployment paused
+  by owner, registration closed.
+
+## Batch 61 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 158, gated 12,
+not-started 2 (10.07 and 10.14 stay partial; no promotion).
+Batches 34-61 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 61: AI bullet rewrite API+UI, disabled by default
+  (10.07 — `POST /api/resume-builder/bullet-rewrite`,
+  authenticated + CSRF + 30/minute per candidate, strict
+  `{bullet}` ≤600 chars; the gateway is the env-built singleton
+  in the API process shared with the admin AI usage registry,
+  embedders/tests without injection get a disabled gateway and
+  never read the environment; US$1 hard cap, zero-data-retention
+  routing, deterministic fallback and anti-invention rejection
+  unchanged in core, settled per-request cost now returned by
+  the library; resume-builder panel section en/te/hi with
+  honest AI-off copy, source line, read-only suggestion the
+  candidate copies into Experience/Projects manually only —
+  nothing auto-applies; preview runs deterministic rules locally
+  and reports AI off, never fake AI) and AI quotas/cost controls
+  (10.14 — secret-free `ai` status on the response: enabled/state,
+  request settled cost, hard/configured cap and in-process
+  spent/remaining in micro-USD, ZDR required, no credential or
+  model details; parser drops secret/identity fields; session
+  `aiEnabled` now reflects the gateway). Tests: API disabled
+  fallback with zero provider calls, no-gateway default,
+  auth/CSRF/validation, per-candidate rate limit, enabled mock
+  gateway invented-fact rejection with cost/quota and ZDR pin,
+  parser field-dropping and preview deterministic-only. Honest
+  limits: AI is not activated and needs owner approval plus
+  permitted-use/privacy review before enabling; the budget
+  ledger is in-process only (no durable/multi-instance or
+  per-user cost quota; provider-side US$1 key limit remains the
+  backstop); te/hi copy is not native-reviewed; registration
+  stays closed (B-03), no auto-apply. Cross-project check:
+  canonical/SEO untouched, neutral filenames, production
+  wording, no name in UI, SVG/Lucide icons only. Legal/deployment
+  paused by owner, registration closed.
+
+## Batch 62 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 158, gated 12,
+not-started 2 (15.02 and 19.16 stay partial; no promotion).
+Batches 34-62 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 62: currency normalization with explicit dated FX (15.02 —
+  `GET /api/offers/compare` accepts optional `fxRate` + `fxDate` +
+  `fxSource`, all three together or none, invalid/partial/future-date/
+  non-positive refused 400; semantics documented as 1 unit of the
+  second offer's currency = `fxRate` units of the first, the second
+  offer's components convert into the first currency with
+  `conversion {fromCurrency,toCurrency,rate,date,source,
+suppliedBy:'candidate'}` in the response and original amounts
+  preserved; without FX cross-currency stays 422 and no rate is
+  fetched or invented; same-currency offers with FX parameters are
+  refused 400 as a needless conversion rather than silently ignored;
+  offers panel shows en/te/hi rate/date/source inputs for differing
+  currencies and a conversion note with date and source, never
+  claiming a live or market rate; parser drops unknown fields;
+  OpenAPI/API-SURFACE updated) and dedicated secret-scanning gate
+  (19.16 — `scripts/ci/check-secret-scan.mjs`, `npm run secrets:check`
+  wired into the aggregate check and `test:unit`; scans tracked text
+  files via `git ls-files` or an explicit `--dir` for fixtures, for
+  private-key blocks, AWS access key ids, GitHub tokens, provider
+  `sk-` keys, Slack tokens and generic assigned secrets with long
+  high-entropy-looking values; env-var names, placeholders and
+  obviously fake fixture values are not flagged, the allowlist is
+  narrow/reasoned/fingerprint-pinned with existence tests, missing or
+  empty scans fail closed, and findings report file + line + pattern
+  name only, never the matched value). Tests: valid conversion math,
+  missing-one-param 400, future date 400, non-positive rate 400,
+  same-currency + FX 400, no-FX cross-currency 422 unchanged, parser
+  field-dropping; scanner clean pass, each pattern class detected,
+  placeholder allowed, value absent from output, CLI exit codes.
+  Honest limits: the FX rate is candidate-supplied only — not fetched,
+  stored, refreshed or validated against any market source, and
+  salary/search currency handling elsewhere is unchanged; the secret
+  scan is a local pattern scan of the current tracked tree, not
+  hosted gitleaks/CodeQL, and cannot see git history or entropy-only
+  secrets; te/hi copy is not native-reviewed; registration stays
+  closed (B-03), no provider/AI activation, no workflow edits.
+  Cross-project check: canonical/SEO untouched, neutral filenames,
+  production wording, no name in UI, SVG/Lucide icons only.
+  Legal/deployment paused by owner, registration closed.
+
+## Batch 63 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 158, gated 12,
+not-started 2 (7.15 and 13.13 stay partial; no promotion).
+Batches 34-63 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 63: hybrid ranking wired into stored search ordering
+  (7.15 — `applyHybridRanking` orders collected and resume-recomputed
+  results with the bounded 75% nine-dimension / 25% text-overlap
+  blend, stamps `match.ranking {version, hybridScore,
+similarityScore, sharedTerms}` on each stored match, keeps the
+  headline match score unchanged and hard-excluded listings last;
+  candidate similarity text is saved skills, recent skills and target
+  titles only — never name, contact details, location or raw resume
+  text; the search screen's default order reads the stored hybrid
+  score with fallback to the headline score for older runs, the
+  minimum-match filter still reads the headline score, and match
+  evidence explains the order with shared terms in en/te/hi) and
+  interview scheduling UI (13.13 — shared participant-only schedule
+  panel on the candidate invitations screen and the employer
+  applicant review: verified employers propose a future window of up
+  to 8 hours with time zone, video/phone/in-person format and
+  optional details only for accepted invitations in
+  screening/interview, the candidate alone confirms or declines,
+  either side cancels a proposed/confirmed time that has not
+  started, no calendar invitation is created or sent and nothing is
+  booked on the candidate's behalf; parsers drop candidate/employer
+  account references, preview refuses schedule routes with 403,
+  en/te/hi copy, Lucide icon). Tests: hybrid ordering stamps
+  evidence, keeps headline scores, excluded last, unscored kept,
+  candidate text identity-free; collection stores ranking evidence
+  in hybrid order without candidate identity; default search order
+  uses hybrid score while the minimum-match filter stays headline;
+  schedule parsers drop account references and refuse unknown
+  format/status/decision values. Honest limits: hybrid ordering is
+  deterministic text overlap, not a learned model, and live
+  relevance stays unmeasured while providers are gated (B-06);
+  scheduling stays flagged off with registration closed (B-03), no
+  calendar invite delivery, and te/hi copy is not native-reviewed.
+  Cross-project check: canonical/SEO untouched, neutral filenames,
+  production wording, no name in UI, SVG/Lucide icons only.
+  Legal/deployment paused by owner, registration closed.
+
+## Batch 64 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 158, gated 12,
+not-started 2 (13.12 and 13.16 stay partial; no promotion).
+Batches 34-64 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 64: talent pipeline board (13.12 — applicant review grouped
+  by pipeline stage in lifecycle order with a count per stage,
+  grouping helper preserves applicant order and drops/duplicates
+  nobody, stage moves still use the existing pipeline route with no
+  skipped stages, message thread and interview scheduling per
+  accepted applicant unchanged, en/te/hi) and employer audit history
+  read surface (13.16 — new `audit:read` team permission, admin and
+  above; `GET /api/recruiter/employers/:id/audit` refuses 403 while
+  the portal flag is off before any database touch, recruiter/viewer/
+  non-member are 403 before the audit query, newest 100 entries
+  scoped to that employer with employer/recruiter actions only so
+  candidate consent and referral entries never appear, actor/request
+  identifiers and raw metadata never returned and state fields
+  allowlisted so candidate/member identifiers in metadata stay out;
+  dashboard history section for admin-and-above roles en/te/hi with
+  Lucide icon, parser drops identifier fields, preview refuses 403,
+  OpenAPI/API-SURFACE updated). Tests: board grouping order/count/
+  empty, audit admin read with metadata stripping and query scoping,
+  recruiter/viewer/non-member refusal without audit query, flag-off
+  refusal, permission hierarchy, parser field-dropping. Honest
+  limits: recruiter portal stays flagged off and registration closed
+  (B-03), audit history is the newest 100 entries with no paging or
+  export, referral audit entries are not employer-visible, and te/hi
+  copy is not native-reviewed. Cross-project check: canonical/SEO
+  untouched, neutral filenames, production wording, no name in UI,
+  SVG/Lucide icons only. Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 65 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 158, gated 12,
+not-started 2 (22.01, 22.02, 22.03 and 21.03 stay partial; no
+promotion). Batches 34-65 items all stay partial pending exact-head
+CI and owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 65: feature-matrix report generator (22.01/22.02/22.03 —
+  `npm run release:matrix`, deterministic JSON by default or
+  `--format markdown`, built only from the traceability inventory:
+  counts by status and by stage, per-item id/title/status,
+  requirements-to-code and requirements-to-test evidence paths, and
+  mapping completeness with the items lacking each kind of evidence
+  listed explicitly; on the current inventory code evidence is
+  mapped 328/328 and test evidence 307/328, with 21 items lacking
+  test evidence; NOT READY with sorted blockers while gated or
+  unverified items remain or the mapping is incomplete,
+  registration closed, fail-closed on a malformed or empty
+  inventory, duplicate ids and unknown statuses) and
+  release-candidate plan generator (21.03 — `npm run release:rc-plan`
+  from explicit `--version`, `--commit` and `--date` only,
+  deterministic ordered checklist: freeze, exact-head CI, full
+  regression, evidence, changelog/release notes, release gate, then
+  owner approval for tag, GitHub Release and main sync; blockers
+  from traceability with NOT READY while gated/unverified items
+  remain, registration closed; creates no tag, release, main sync
+  or deployment and touches no network; fail-closed on invalid
+  version, commit, date or inventory). Tests: counts by
+  status/stage, per-item evidence, mapping completeness, NOT READY
+  and READY cases, determinism regardless of inventory order,
+  Markdown rendering with pipe escaping, malformed/empty/duplicate/
+  unknown-status refusal, ordered checklist and owner-approval step,
+  invalid-input refusal, CLI JSON/Markdown and no file written on
+  failure, package-script wiring. Honest limits: both are local
+  report/plan generators only — the matrix does not complete the
+  final audit or the evidence mapping (21 items still lack test
+  evidence), no release-candidate workflow automation exists,
+  workflow triggers still miss `develop`, and cutting an RC, tag,
+  release or `main` sync remains manual and owner-approved;
+  registration closed (B-03). Cross-project check: canonical/SEO
+  untouched, neutral filenames, production wording, no name in UI,
+  SVG/Lucide icons only. Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 66 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 158, gated 12,
+not-started 2 (12.06 and 2.12 stay partial; no promotion).
+Batches 34-66 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 66: posting-decision recruiter notifications (12.06 — an
+  approve or reject on `POST /api/recruiter/postings/:id/action`
+  now notifies the employer's other owners and admins through the
+  existing `recruiter` kind and fixed `recruiter_update` copy in
+  en/te/hi, recipients read inside the decision transaction, the
+  actor and recruiter/viewer members never notified, identifier-only
+  payload `{employerId, postingId}`, preferences/quiet hours/digest
+  honoured by the shared enqueue path, enqueue after commit so a
+  notification failure is logged and cannot roll back the audited
+  decision, dedupe key carries the decision time so a repeated
+  approve/reject in a later cycle notifies again, other posting
+  actions notify nobody, flag-off still refuses 403 before any
+  write; the recruiter-referrals test fake now simulates the
+  declared owner/admin recipient filter instead of returning fixed
+  recipients, which corrected the verification-decision expectation
+  to admin-only) and in-place recovery resend/change-address
+  (2.12 — after a recovery request the code form offers resend
+  with a 60-second countdown matching the cooldown the API already
+  applies, and use-a-different-email returns to the address form
+  without leaving recovery, clearing code/message/error; existing
+  en/te/hi `resendCode`/`resendCodeIn`/`useDifferentEmail` copy,
+  generic response unchanged so nothing reveals whether an account
+  or recovery address exists, countdown helper unit-tested,
+  browser suite covers the disabled countdown, change-address and
+  re-request). Tests: approve notifies only the other owner,
+  pause/resume notify nobody, reject twice across cycles notifies
+  twice with distinct dedupe keys, flag-off decision writes
+  nothing, recovery countdown window/boundary/fail-open values.
+  Honest limits: recruiter portal stays flagged off and
+  registration closed (B-03), so no notification producer is
+  reachable in production; an enqueue failure after commit is
+  still logged without producer retry; recovery resend still
+  depends on the generic rate limits and te/hi copy is not
+  native-reviewed. Cross-project check: canonical/SEO untouched,
+  neutral filenames, production wording, no name in UI,
+  SVG/Lucide icons only (no new icons), and a stale API-SURFACE
+  sentence claiming no employer audit-history read surface was
+  corrected to the Batch 64 surface. Legal/deployment paused by
+  owner, registration closed.
+
+## Batch 67 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 158, gated 12,
+not-started 2 (22.12 and 21.14 stay partial; no promotion).
+Batches 34-67 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 67: blocker and gated-feature report generator (22.12 —
+  `npm run release:blockers`, deterministic JSON by default or
+  `--format markdown`, built from the traceability inventory plus
+  the active-blocker table in `docs/BLOCKERS.md`: counts by
+  status, verified percentage, every gated and not-started item
+  with id/title/stage, and every active blocker with
+  id/blocker/affects/owner action; on the current inventory it
+  reports NOT READY with 12 gated items, 2 not-started items and
+  5 active blockers B-03/B-05/B-06/B-07/B-08, registration
+  closed; READY only when nothing is gated or unverified and no
+  active blockers remain; fail-closed on a malformed inventory, a
+  missing/malformed/duplicated active-blocker table or empty
+  blocker cells, with pipe escaping in Markdown and nothing
+  written on CLI failure) and rollback/version-compatibility
+  checker (21.14 — `npm run release:rollback-check` from explicit
+  `--from-version`, `--to-version`, `--from-migration` and
+  `--to-migration`, with repeatable
+  `--migration-class <tag>=additive|destructive|constraint|unknown`
+  for the migrations crossed; same migration compatible, additive
+  only compatible with a schema-ahead warning, destructive/
+  constraint/unknown or unclassified crossed BLOCKED with exit 1
+  and stop-and-assess steps, a target version or migration ahead
+  of the running one refused as a roll-forward, invalid semver,
+  migration numbers or classes fail-closed and write nothing;
+  deterministic JSON/Markdown with ordered steps — record running
+  SHA, maintenance, snapshot before any schema surgery with the
+  personal-data dump warning, redeploy the older SHA,
+  provenance/health verification — and honest limits). Tests:
+  blocker-table parsing with pipe unescaping and resolved-list
+  exclusion, counts/gated/not-started/blockers, NOT READY for
+  each single cause, READY case, determinism, Markdown escaping,
+  malformed/duplicate/missing-table refusal, CLI JSON/Markdown
+  and no file on failure; rollback same-migration, additive
+  schema-ahead, destructive/constraint/unknown/unclassified
+  BLOCKED, roll-forward refusal, class input forms, invalid-input
+  refusal, CLI exit codes and package-script wiring. Honest
+  limits: both are local report/check tools only — the blocker
+  report is a living report, not the final handoff, and does not
+  resolve any blocker; migration classes are operator-supplied
+  and not verified against the migration SQL, no live rollback
+  has been exercised and there is no running server, so rollback
+  stays a documented, locally checked procedure; registration
+  closed (B-03). Cross-project check: canonical/SEO untouched,
+  neutral filenames, production wording, no name in UI,
+  SVG/Lucide icons only (no new icons). Legal/deployment paused
+  by owner, registration closed.
+
+## Batch 68 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 158, gated 12,
+not-started 2 (22.04 and 22.06 stay partial; no promotion).
+Batches 34-68 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 68: candidate and admin journey report generator
+  (22.04/22.06 — `npm run release:journeys`, deterministic JSON by
+  default or `--format markdown`, `--journey candidate|admin|all`,
+  built from the traceability inventory only, reusing the
+  feature-matrix `normalizeItems`/`STATUSES` validation. Each
+  journey is an explicit ordered step list mapping every step to
+  one traceability item id: candidate 16 steps — registration
+  (2.05), registration to onboarding (20.01), guided onboarding
+  (3.01), basic profile (3.03), profile visibility/privacy
+  (3.15), resume upload (4.01), resume parsing (4.04), resume to
+  parsing to matching (20.02), discovery/trust (20.03), match
+  review/tailoring (20.04), application/interview/outcome
+  (20.05), notifications/automation (20.06), terms/privacy
+  acceptance (2.06), privacy policy (18.07), terms (18.08), data
+  export/deletion (18.15) — currently 6/16 verified (37.5%), 6
+  partial, 4 gated, NOT READY; admin 13 steps — authentication/
+  MFA (16.01), RBAC (16.02), dashboard (16.03), candidate
+  verification (16.05), employer verification (16.06), company
+  associations (14.02), job moderation (16.07), admin
+  verification/moderation (20.09), complaints/appeals (16.09),
+  privacy requests (16.10), authorization/privacy (20.10), audit
+  logs (16.16), release status (16.18) — currently 7/13 verified
+  (53.8%), 6 partial, NOT READY. Per journey: ordered steps with
+  item id/title/stage/status, counts by status, verified
+  percentage, unverified steps listed as blockers and sorted
+  reasons; READY only when every selected step is verified;
+  registration closed; no timestamp, network, tag or deployment.
+  Fail-closed: malformed inventory, duplicate item ids, unknown
+  status, malformed journey definitions or a step referencing a
+  missing traceability item exit non-zero and write nothing;
+  unknown, duplicate or positional CLI arguments are refused.
+  Tests: declared steps verified against the real inventory with
+  pinned counts, counts/blockers/NOT READY for gated and partial
+  steps, READY only on an all-verified fixture, journey
+  selection, determinism with no timestamp, Markdown rendering
+  with pipe escaping, missing-id and malformed-input refusal, CLI
+  exit codes with no file written on failure, package-script
+  wiring. Honest limits: a living report derived from the
+  inventory only, not final release-candidate journey evidence —
+  no browser run or exact-head CI result is claimed; the
+  recruiter journey (22.05) stays gated and uncovered while
+  recruiter surfaces stay flagged off; registration closed
+  (B-03). Cross-project check: canonical/SEO untouched, neutral
+  filenames, production wording, no name in UI, SVG/Lucide icons
+  only (no new icons). Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 69 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 158, gated 12,
+not-started 2 (22.07 and 22.08 stay partial; no promotion).
+Batches 34-69 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 69: security audit and accessibility report generator
+  (22.07/22.08 — `npm run release:assurance`, deterministic JSON by
+  default or `--format markdown`,
+  `--report security|accessibility|all`, built from the
+  traceability inventory only, reusing the feature-matrix
+  `normalizeItems`/`STATUSES` validation. Each report is an
+  explicit ordered control list mapping every control to one
+  traceability item id, with the control's mapped code and test
+  evidence paths carried into the report: security 14 controls —
+  OTP expiry/single use (2.03), rate limiting/abuse protection
+  (2.04), session rotation (2.07), device/session management
+  (2.08), unauthorized access protection (2.11), profile
+  visibility/privacy (3.15), encrypted storage (4.02), admin
+  authentication/MFA (16.01), admin/super-admin RBAC (16.02),
+  audit logs (16.16), security/privacy tests (19.07), dependency
+  and secret scanning (19.16), scheduled regression/security
+  checks (19.18), authorization/privacy (20.10) — currently 9/14
+  verified (64.3%), 5 partial, NOT READY; accessibility 12
+  controls — keyboard-first search (8.12), localization (12.10),
+  responsive dashboards (17.04), keyboard shortcuts (17.08),
+  smooth/reduced motion (17.11), loading/error/empty states
+  (17.12), mobile/tablet layouts (17.16), WCAG 2.2 AA (17.17),
+  screen-reader testing (17.18), accessibility testing (19.09),
+  responsive/device checks (19.10), browser/device accessibility
+  (20.11) — currently 5/12 verified (41.7%), 7 partial, NOT
+  READY. Per report: ordered controls with item
+  id/title/stage/status and evidence paths, counts by status,
+  verified percentage, unverified controls listed as blockers,
+  declared manual gaps and sorted reasons; READY only when every
+  selected control is verified and no manual gap remains, so
+  manual gaps alone keep a report NOT READY; registration closed;
+  no timestamp, network, tag or deployment. Fail-closed:
+  malformed inventory, duplicate item ids, unknown status,
+  malformed report definitions (duplicate controls, malformed
+  ids, duplicate or empty manual gaps) or a control referencing a
+  missing traceability item exit non-zero and write nothing;
+  unknown, duplicate or positional CLI arguments are refused.
+  Tests: declared controls verified against the real inventory
+  with pinned counts, counts/blockers/NOT READY for gated and
+  partial controls, manual-gaps-alone NOT READY, READY only on an
+  all-verified no-gap fixture, report selection, determinism with
+  no timestamp, Markdown rendering with pipe escaping, missing-id
+  and malformed-input refusal, CLI exit codes with no file
+  written on failure, package-script wiring. Honest limits: a
+  living report derived from the inventory only, not a final
+  security audit or accessibility conformance report — no
+  penetration test, DAST, axe/browser run, screen-reader session
+  or exact-head CI result is claimed; declared manual gaps (no
+  penetration test/DAST or release-candidate security audit,
+  secret scan cannot see git history, no screen-reader session
+  evidence, automated axe is not full WCAG 2.2 AA conformance,
+  no real-device acceptance) stay in the report until the manual
+  evidence exists; recruiter and referral surfaces stay flagged
+  off and uncovered; registration closed (B-03). Cross-project
+  check: canonical/SEO untouched, neutral filenames, production
+  wording, no name in UI, SVG/Lucide icons only (no new icons).
+  Legal/deployment paused by owner, registration closed.
+
+## Batch 70 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 158, gated 12,
+not-started 2 (22.09 and 22.10 stay partial; no promotion).
+Batches 34-70 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 70: performance and CI validation evidence reports added
+  to the assurance report generator (22.09/22.10 —
+  `npm run release:assurance`, deterministic JSON by default or
+  `--format markdown`,
+  `--report security|accessibility|performance|ci|all`, built from
+  the traceability inventory only, reusing the feature-matrix
+  `normalizeItems`/`STATUSES` validation; the Batch 69 security
+  and accessibility reports are unchanged in controls and counts).
+  Each new report is an explicit ordered control list mapping
+  every control to one traceability item id, with the control's
+  mapped code and test evidence paths carried into the report:
+  performance 7 controls — performance/load testing (19.15),
+  SSE/concurrency tests (19.11), SSE progress streaming (8.06),
+  scheduled workflow processing (12.11), cross-browser
+  compatibility (17.20), failure injection (19.12),
+  error/failure journeys (20.12) — currently 4/7 verified
+  (57.1%), 3 partial (19.15, 19.12, 20.12), NOT READY; CI
+  validation evidence 12 controls — GitHub Actions CI (19.17),
+  TypeScript/ESLint/Prettier (19.01), unit and domain tests
+  (19.02), API/integration tests (19.03), database/migration
+  tests (19.04), Redis/worker/outbox tests (19.05), API contract
+  tests (19.06), cross-browser E2E tests (19.08), scheduled
+  regression/security checks (19.18), test artifact/report
+  collection (19.19), test environment isolation/cleanup
+  (19.20), failed-release blocking (21.10) — currently 9/12
+  verified (75%), 3 partial (19.18, 19.20, 21.10), NOT READY.
+  Per report: ordered controls with item id/title/stage/status
+  and evidence paths, counts by status, verified percentage,
+  unverified controls listed as blockers, declared manual gaps
+  and sorted reasons; READY only when every selected control is
+  verified and no manual gap remains, so manual gaps alone keep
+  a report NOT READY; registration closed; no timestamp,
+  network, tag or deployment. Fail-closed: malformed inventory,
+  duplicate item ids, unknown status, malformed report
+  definitions (duplicate controls, malformed ids, duplicate or
+  empty manual gaps) or a control referencing a missing
+  traceability item exit non-zero and write nothing; unknown,
+  duplicate or positional CLI arguments are refused, and the
+  `--report` validation is derived from the declared report ids.
+  Tests: declared controls for all four reports verified against
+  the real inventory with pinned counts, counts/blockers/NOT
+  READY for gated, partial and not-started controls,
+  manual-gaps-alone NOT READY, READY only on an all-verified
+  no-gap fixture, per-report selection including performance and
+  ci, determinism with no timestamp, Markdown rendering with
+  pipe escaping, missing-id and malformed-input refusal, CLI
+  exit codes with no file written on failure, package-script
+  wiring (already present from Batch 69, unchanged). Honest
+  limits: living reports derived from the inventory only, not a
+  final performance report or CI validation evidence — declared
+  manual gaps stay in the reports until the evidence exists: no
+  production-like load test, no release-candidate performance
+  report and no server running, isolated performance/soak
+  scripts are workflow_dispatch only and assert regression
+  limits rather than production load targets, no exact-candidate
+  final CI evidence for a release, local batches 34-70 are
+  unpushed so no exact-head CI exists on the current head,
+  hosted scheduled-run execution evidence is pending, and
+  workflow files were not edited; no exact-head CI result is
+  claimed for either report; recruiter and referral surfaces
+  stay flagged off and uncovered; registration closed (B-03).
+  Cross-project check: canonical/SEO untouched, neutral
+  filenames, production wording, no name in UI, SVG/Lucide icons
+  only (no new icons). Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 71 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 158, gated 12,
+not-started 2 (22.11, 22.14 and 22.15 stay partial; no promotion).
+Batches 34-71 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 71: final release-readiness report generator (22.11/22.14/22.15
+  — `npm run release:final-report`, deterministic JSON by default or
+  `--format markdown`, built from explicit inputs only: `--version`,
+  `--commit` and `--date` validated exactly as the release evidence
+  manifest validates them, repeatable `--artifact <path>` hashed with
+  SHA-256 and size, optional `--ci-run-id`/`--ci-run-url`, the
+  traceability inventory and the active-blocker table in
+  `docs/BLOCKERS.md`, reusing the feature-matrix
+  `normalizeItems`/`STATUSES`, the blocker-report
+  `parseActiveBlockers`/`normalizeBlockers` and the evidence-manifest
+  validators/`collectArtifacts`/`normalizeArtifacts` rather than
+  duplicating them; those helpers are now exported from their modules).
+  The report carries the release candidate artifact report
+  (version/commit/date/CI reference and every retained artifact with
+  SHA-256 and size; with zero artifacts it honestly states no release
+  candidate artifacts are retained, `artifacts: []`, and invents none),
+  the completion percentage recomputed from the traceability inventory
+  only (total, counts by status, verified percentage as verified/total
+  with no partial credit, and per-stage verified/total/percentage —
+  currently 156/328 verified (47.6%), partial 158, gated 12, not-started
+  2, Stages 1-4 50/57), and the final release-readiness conclusion:
+  READY only when every item is verified, zero active blockers remain,
+  at least one artifact is retained and a CI run reference is supplied;
+  otherwise NOT READY with every reason listed and sorted (unverified
+  count by status, the 12 gated item ids, active blocker ids
+  B-03/B-05/B-06/B-07/B-08, no retained artifacts and no CI evidence on
+  the current inputs), registration closed stated either way. Declared
+  manual gaps stay in the report: no release candidate has been cut (no
+  RC tag, no GitHub Release), no exact-head CI exists on the current
+  local head because local batches 34-71 are unpushed, legal gate B-03,
+  provider gate B-06 and server gate B-05 remain open, and owner
+  approval is required before any tag, GitHub Release or main sync. No
+  generated timestamp (the date is an explicit input only), no network,
+  tag or deployment. Fail-closed: malformed inventory, duplicate item
+  ids, unknown status, malformed blockers document, invalid
+  version/commit/date/CI inputs, duplicate/malformed artifact records
+  and missing/empty artifact files exit non-zero and write nothing;
+  unknown, duplicate or positional CLI arguments are refused
+  (`--artifact` is the only repeatable flag). Tests: real-inventory
+  shape pinned (156/328, 47.6%, NOT READY, reasons include gated ids,
+  active blockers, no artifacts and no CI), READY only on an
+  all-verified fixture with zero blockers, a retained artifact and a CI
+  reference, each NOT READY reason independently, completion percentage
+  with no partial credit and per-stage percentages, zero-artifact
+  honesty, artifact hashing/sorting, determinism with no timestamp,
+  Markdown rendering with pipe escaping, malformed-input refusal, CLI
+  exit codes with no file written on failure, package-script wiring.
+  Honest limits: a living report from explicit inputs and the inventory
+  only — it cuts no release candidate, retains no artifact by itself,
+  claims no exact-head CI result for batches 34-71, and does not open
+  registration (B-03), activate any provider (B-06), start a server
+  (B-05) or unflag the recruiter/referral surfaces. Cross-project check:
+  canonical/SEO untouched, neutral filenames, production wording, no
+  name in UI, SVG/Lucide icons only (no new icons, no UI change).
+  Legal/deployment paused by owner, registration closed.
+
+## Batch 72 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 158, gated 12,
+not-started 2 (22.13 and 20.14 stay partial; no promotion).
+Batches 34-72 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 72: final engineering review and independent quality review
+  report generator (22.13/20.14 —
+  `npm run release:engineering-review`, deterministic JSON by default
+  or `--format markdown`, `--report final-engineering`,
+  `--report independent-quality` or `--report all`, built from the
+  traceability inventory only, reusing the feature-matrix
+  `normalizeItems`/`STATUSES` rather than duplicating them). Each
+  report is an explicit ordered list of review areas mapping to
+  exactly one traceability item (final engineering: 14 areas from the
+  branch/file audit and technical debt through static checks,
+  unit/API/database/contract/browser tests, CI, final regression,
+  release-candidate workflow, failed-release blocking, feature matrix
+  and blocker report — currently 9/14 verified, 64.3%; independent
+  quality: 12 areas across candidate/admin journeys, authorization
+  and privacy, browser/device accessibility, error journeys, final
+  regression and the journey/security/accessibility/CI reports —
+  currently 0/12 verified), with each area's item id/title/stage/
+  status and mapped code/test evidence paths. Both reports carry the
+  whole-inventory summary: 156/328 verified (47.6%, verified/total
+  with no partial credit), partial 158, gated 12, not-started 2,
+  per-stage verified/total/percentage, complete stages 1 and 3,
+  incomplete stages 2 and 4-22, Stages 1-4 50/57, the 12 gated and
+  2 not-started item ids, and evidence coverage (code evidence
+  328/328, test evidence 311/328, the 17 items without test evidence
+  listed explicitly, mapping incomplete). READY only when every
+  review area and every inventory item is verified, the evidence
+  mapping is complete and no manual gap is declared; otherwise NOT
+  READY with every reason listed and sorted, registration closed
+  either way. Declared manual gaps stay in the reports: no final
+  engineering review or independent quality review of the complete
+  application at a release candidate has happened, no release
+  candidate has been cut, no exact-head CI exists on the current
+  local head because local batches 34-72 are unpushed, and recruiter
+  and referral surfaces stay flagged off. The stale unpushed-batch
+  range in the assurance and final-readiness generators was corrected
+  to batches 34-72 in the same batch. No generated timestamp, no
+  network, tag or deployment. Fail-closed: malformed inventory,
+  duplicate item ids, unknown status, malformed report definition, a
+  review area referencing a missing traceability item, or unknown,
+  duplicate or positional CLI arguments exit non-zero and write
+  nothing. Tests: real-inventory shape pinned (156/328, 47.6%, NOT
+  READY, complete/incomplete stages, gated/not-started ids, evidence
+  coverage, 9/14 and 0/12 areas), READY only on an all-verified
+  fixture with complete evidence mapping and no manual gaps, manual
+  gaps alone and incomplete evidence mapping alone each keep NOT
+  READY, determinism with no timestamp, Markdown rendering with pipe
+  escaping, malformed-input refusal, CLI exit codes with no file
+  written on failure, package-script wiring. Honest limits: a living
+  report from the inventory only — it reads no source code, runs no
+  test, browser or audit session, is not a final engineering review
+  or an independent quality review of a release candidate, claims no
+  exact-head CI result for batches 34-72, and does not open
+  registration (B-03), activate any provider (B-06), start a server
+  (B-05) or unflag the recruiter/referral surfaces. Cross-project
+  check: canonical/SEO untouched, neutral filenames, production
+  wording, no name in UI, SVG/Lucide icons only (no new icons, no UI
+  change). Legal/deployment paused by owner, registration closed.
+
+## Batch 73 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 159, gated 12,
+not-started 1 (12.13 moved not-started to partial on offline parser
+evidence only; 19.13 stays partial; no promotion). Batches 34-73
+items all stay partial pending exact-head CI and owner acceptance.
+Deployment-readiness estimate unchanged **~82%** (estimate).
+
+- Batch 73: offline Outlook job-alert parser and provider mock
+  coverage (12.13/19.13). Card extraction shared by the Gmail and
+  Outlook parsers moved to `packages/providers/src/email/alerts.ts`
+  (sender-domain allowlist, canonical board-link rebuilding, digest
+  card extraction, low-confidence snippets); the Gmail provider keeps
+  its message shape and API walk and its fixture suite passes
+  unchanged. New `packages/providers/src/email/outlook.ts` parses the
+  Microsoft Graph message shape only: allowlisted alert sender
+  domains, the actual sender wins over any on-behalf identity,
+  display-name spoofing and look-alike domains yield nothing, only
+  HTML bodies within a 1,000,000-character cap are parsed,
+  attachments are never read, and cards are attributed to the new
+  `outlook` source id (labelled, snippet-only, never a launch
+  candidate, denied by the permission policy like every non-candidate
+  source). The registered Outlook provider is always unavailable with
+  an explicit reason, accepts no credentials and makes no network
+  request, so the registry lists it honestly instead of hiding it and
+  `missingProviders` still reports only `foundit`/`cutshort`. Tests:
+  synthetic Graph fixtures for extraction, spoofing, on-behalf
+  precedence, body type/size bounds, unsafe links and the
+  always-unavailable provider with zero network calls, plus a
+  registry assertion; the suite runs in `test:domain`. Release
+  report generators and their pinned inventory counts updated to
+  partial 159 / not-started 1, test evidence 312/328, unpushed range
+  batches 34-73. Honest limits: no mailbox is connected, no OAuth
+  consent, token lifecycle or read-only sync exists, and activation
+  still needs Microsoft publisher verification, approved legal pages
+  (B-03) and recorded permitted-use evidence (B-06); mock coverage
+  does not establish live behaviour, and no exact-head CI is claimed
+  for batches 34-73. Registration stays closed (B-03), no provider
+  is activated (B-06), recruiter and referral surfaces stay flagged
+  off. Cross-project check: canonical/SEO untouched, neutral
+  filenames, production wording, no name in UI, SVG/Lucide icons
+  only (no new icons, no UI change). Legal/deployment paused by
+  owner, registration closed.
+
+## Batch 74 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 159, gated 12,
+not-started 1 (16.11 and 17.12 stay partial; no promotion).
+Batches 34-74 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 74: CMS admin registry view and NoticeState children
+  migration (16.11/17.12). The admin panel gains a read-only
+  content registry section, shown only with `analytics:read` like
+  the other read-only admin sections (release status, system
+  health, providers, AI usage), listing every registry entry from
+  the new pure `contentAdminSummary` helper in
+  `apps/web/src/lib/content-registry.ts`: slug, route, editorial
+  status, version, allowed next transitions and validation
+  problems (count and text, or an explicit no-problems state).
+  Copy in English, Telugu and Hindi states honestly that
+  publishing still means a reviewed code change; there is no
+  database editor, scheduling or per-entry author, and no author
+  or date is claimed. The static registry is the real data, so
+  nothing is invented for preview; candidates and roles without
+  the permission never see the section. Telugu/Hindi copy is not
+  native-reviewed. Unit tests cover the summary against the real
+  registry, transitions and problems for an unpublished entry,
+  and the duplicate-slug / invalid-published refusals. Separately,
+  `NoticeState` in `ui-states.tsx` now accepts `children` as an
+  exclusive alternative to the `message` string, rendering the
+  exact same `<p>`, role, class and id, and 32 remaining bare
+  multiline/children `role="alert|status"` notices migrated to it
+  across 16 components with copy, layout and live-region
+  behaviour unchanged; the shrink-only baseline in
+  `scripts/tests/design-system-doc.test.ts` drops from 47 to 15
+  and `docs/architecture/DESIGN-SYSTEM.md` records the remainder:
+  route-level states, sites with controls, extra live-region
+  attributes `NoticeState` does not pass through, inline span
+  badges, and what-failed + detail errors that belong to
+  `ErrorState` after a copy-reviewed pass. Release report
+  generators and their pinned unpushed range updated to batches
+  34-74. Honest limits: no CMS editor exists, content still
+  publishes by reviewed code change, 15 bare role sites remain
+  for the reasons above, and no exact-head CI is claimed for
+  batches 34-74. Registration stays closed (B-03), no provider
+  or AI surface is activated, recruiter and referral surfaces
+  stay flagged off, no auto-apply, photos stay owner-only.
+  Cross-project check: canonical/SEO untouched, neutral
+  filenames, production wording, no name in UI, SVG/Lucide icons
+  only (no new icons). Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 75 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 159, gated 12,
+not-started 1 (17.11, 17.12 and 17.02 stay partial; no promotion).
+Batches 34-75 items all stay partial pending exact-head CI and
+owner acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 75: operating-system reduced-motion guard and NoticeState
+  live-region passthrough (17.11/17.12/17.02). The in-app
+  reduced-motion setting already collapsed every animation and
+  transition through `:root[data-reduced-motion='true']` in
+  `globals.css`, but the operating-system
+  `prefers-reduced-motion: reduce` preference only stopped the
+  animations individual stylesheets remembered to name (spinners,
+  route loader/skeleton, drawer, progress bar), so plain transitions
+  — navigation and job-card hovers, button and input border colours —
+  kept running for people who had already asked their system for
+  reduced motion. `globals.css` now applies the same universal guard
+  (scroll behaviour, animation/transition delay, duration and
+  iteration count) under the OS media query; durations collapse
+  instead of `animation: none` so end states still land where the
+  unanimated layout puts them, and entrance animations remain
+  declared under `no-preference`. Separately, `NoticeState` in
+  `ui-states.tsx` now passes optional `ariaLive`, `ariaAtomic` and
+  `lang` through to the same `<p>` (omitted when not supplied), and
+  the four notices that declared those attributes migrated to it —
+  feedback-recorded and source-availability in the search view, the
+  check-inbox notice in the account form, and the onboarding step
+  status in the profile editor — plus two what-failed + detail
+  errors (verification claims, resume corrections) moved to
+  `ErrorState` inline with identical rendered text. Copy, layout
+  and live-region behaviour are unchanged; the shrink-only baseline
+  in `scripts/tests/design-system-doc.test.ts` drops from 15 to 9
+  and gains a reduced-motion guard test asserting both guards carry
+  the same declarations, and `docs/architecture/DESIGN-SYSTEM.md`
+  records the remainder (route-level states, live regions
+  containing retry/refresh controls, inline span badges) and the
+  motion rule. No new copy, so no new English/Telugu/Hindi strings.
+  Release report generators and their pinned unpushed range updated
+  to batches 34-75, and test-evidence coverage moves to 313/328 as
+  17.11 gains a named test. Honest limits: motion is guarded, not visually
+  re-accepted — no browser or visual-baseline run was done locally,
+  and the sign-in visual baselines (captured with reduced motion)
+  may need regeneration on the CI image if a settled end state
+  differs; 9 bare role sites remain for the reasons above; and no
+  exact-head CI is claimed for batches 34-75. Registration stays
+  closed (B-03), no provider or AI surface is activated, recruiter
+  and referral surfaces stay flagged off, no auto-apply, photos
+  stay owner-only. Cross-project check: canonical/SEO untouched,
+  neutral filenames, production wording, no name in UI, SVG/Lucide
+  icons only (no new icons). Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 76 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 159, gated 12,
+not-started 1 (17.13, 17.14, 17.15 and 4.06 stay partial; no
+promotion). Batches 34-76 items all stay partial pending exact-head
+CI and owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 76: career-links and resume-preview localization
+  (17.13/17.14/17.15/4.06). The career-resources screen and both
+  resume previews were still hard-coded English, so a Telugu or
+  Hindi user read them untranslated. All of their copy — career
+  links heading, intro, filter label/placeholder, the four resource
+  categories and the no-matches message; DOCX preview open/close,
+  region label, text-only note and text label; PDF preview
+  open/close, loading, unavailable, page-ready status, page group
+  label and previous/next — now comes from the en/te/hi catalogue
+  (23 new keys), with English byte-identical to the shipped copy so
+  existing browser journeys are unchanged. The resource filter
+  matches the category in the interface language and in English, and
+  the two-slot messages fill the count before the user-typed filter
+  so typed text can never be mistaken for the count slot. The
+  shrink-only hard-coded-string baseline in
+  `scripts/ci/check-localization-coverage.mjs` drops from 299 to 290
+  and the three files leave the debt list entirely; a catalogue
+  regression test pins the new keys, the unchanged English and the
+  interpolation behaviour. Release report generators and their pinned
+  unpushed range updated to batches 34-76. Honest limits: 290
+  hard-coded strings remain on other screens (profile editor, saved
+  leads, dashboard, interview organizer and others), match dimension
+  labels/reasons still arrive as English data from the matching
+  engine, Telugu/Hindi copy is not native-reviewed, and no
+  exact-head CI is claimed for batches 34-76. Registration stays
+  closed (B-03), no provider or AI surface is activated, recruiter
+  and referral surfaces stay flagged off, no auto-apply, photos stay
+  owner-only. Cross-project check: canonical/SEO untouched, neutral
+  filenames, production wording, no name in UI, SVG/Lucide icons only
+  (no new icons). Legal/deployment paused by owner, registration
+  closed.
+
+## Batch 77 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 159, gated 12,
+not-started 1 (17.13, 17.14 and 17.15 stay partial; no promotion).
+Batches 34-77 items all stay partial pending exact-head CI and owner
+acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 77: dashboard localization (17.13/17.14/17.15). The
+  dashboard was the largest remaining counted hard-coded screen, so
+  all of its copy — greeting and freshness/refresh, hero, stat
+  labels and hints, recommended jobs and match badge, recent
+  activity (searched/saved/resume entries), top skills, recent
+  searches and known run statuses, career-progress checklist,
+  profile-completeness basis/note/checklist labels, the unavailable
+  assistant panel, quick actions, pro tip and footer quote — now
+  comes from the en/te/hi catalogue (74 new keys, plus the existing
+  find-jobs and loading keys), with English byte-identical to the
+  shipped copy so existing browser journeys are unchanged. Activity
+  entries fill user-entered query/title/company through functions
+  and count-first ordering so typed text can never be mistaken for
+  a slot, completeness labels map by check id, and unknown run
+  statuses still render as received. The shrink-only
+  hard-coded-string baseline in
+  `scripts/ci/check-localization-coverage.mjs` drops from 290 to 254
+  and the dashboard leaves the debt list entirely; a catalogue
+  regression test pins the new keys, the unchanged English and the
+  interpolation behaviour. Release report generators and their
+  pinned unpushed range updated to batches 34-77. Honest limits:
+  254 hard-coded strings remain on other screens (saved leads,
+  profile editor, interview organizer and others), match dimension
+  labels/reasons still arrive as English data from the matching
+  engine, Telugu/Hindi copy is not native-reviewed, and no
+  exact-head CI is claimed for batches 34-77. Registration stays
+  closed (B-03), no provider or AI surface is activated, recruiter
+  and referral surfaces stay flagged off, no auto-apply, photos stay
+  owner-only. Cross-project check: canonical/SEO untouched, neutral
+  filenames, production wording, no name in UI, SVG/Lucide icons only
+  (no new icons). Legal/deployment paused by owner, registration
+  closed.
+
+## Batch 78 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 159, gated 12,
+not-started 1 (17.13, 17.14 and 17.15 stay partial; no promotion).
+Batches 34-78 items all stay partial pending exact-head CI and owner
+acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 78: interview-organizer and preparation localization
+  (17.13/17.14/17.15). The interview organizer and the preparation
+  screen header/review were still hard-coded English, so a Telugu or
+  Hindi user read them untranslated. All of their copy — organizer
+  heading/intro, add/edit round, load/refresh errors and retry,
+  format and status values and options, interviewer label (following
+  the contact count), preparation checklist states, reminder saved
+  note and form note, resume attachment count, contacts, checklist
+  items, attach-resume options, notes, round-changed notice, save
+  states and the date/time-zone validation errors; preparation
+  eyebrow/heading, edit profile, preparing/error/retain states,
+  rules-based review line, empty state, review checklist and check
+  states, clarify/practice headings, assessment limits, saved-profile
+  evidence label and the answer-draft kind labels — now comes from
+  the en/te/hi catalogue (87 new keys, plus the existing interview
+  rounds, retrying and refresh keys), with English byte-identical to
+  the shipped copy, including the lowercase format/status values on
+  a saved round and the answer-kind slugs, so existing browser
+  journeys are unchanged. User-entered round titles, checklist
+  labels and contact counts fill slots through functions so typed
+  text can never be mistaken for a slot. The shrink-only
+  hard-coded-string baseline in
+  `scripts/ci/check-localization-coverage.mjs` drops from 254 to 210
+  and both files leave the debt list entirely; a catalogue
+  regression test pins the new keys, the unchanged English, the
+  interviewer count forms and the interpolation behaviour. Release
+  report generators and their pinned unpushed range updated to
+  batches 34-78. Honest limits: 210 hard-coded strings remain on
+  other screens (saved leads, profile editor, resume panel and
+  others), preparation check titles/details, questions, limitations
+  and practice content still arrive as English data from the
+  preparation engine, Telugu/Hindi copy is not native-reviewed, and
+  no exact-head CI is claimed for batches 34-78. Registration stays
+  closed (B-03), no provider or AI surface is activated, recruiter
+  and referral surfaces stay flagged off, no auto-apply, photos stay
+  owner-only. Cross-project check: canonical/SEO untouched, neutral
+  filenames, production wording, no name in UI, SVG/Lucide icons only
+  (no new icons). Legal/deployment paused by owner, registration
+  closed.
+
+## Batch 79 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 159, gated 12,
+not-started 1 (17.13, 17.14 and 17.15 stay partial; no promotion).
+Batches 34-79 items all stay partial pending exact-head CI and owner
+acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 79: saved-leads and applications localization
+  (17.13/17.14/17.15). The saved-leads screen — the largest remaining
+  hard-coded debt — was still English only, so a Telugu or Hindi user
+  read the shortlist, the applications list and the lead detail
+  untranslated. All of its copy — save/undo controls, status labels
+  for the full pipeline, lead header, job details, application
+  timeline (recorded/changed-from-to/revision lines), candidate-
+  reported application evidence and its record form (including the
+  lowercase confidence values and the default application method),
+  application actions and their confirmations, match-evidence and
+  job-description headings, documents, saved-job tags, notes, the
+  not-yet-available insights panel, list tabs, loading/error/empty
+  states for both scopes, match percentage and pagination — now comes
+  from the en/te/hi catalogue (147 new keys, plus the existing
+  applications, find-jobs, retry and loading keys), with English
+  byte-identical to the shipped copy so existing browser journeys are
+  unchanged. A new `localizedValues` helper fills two-slot messages
+  (changed-from-to, empty-status naming the populated sibling, resume
+  uploaded line) in one pass, so a substituted value that itself
+  looks like a slot marker is never refilled. The shrink-only
+  hard-coded-string baseline in
+  `scripts/ci/check-localization-coverage.mjs` drops from 210 to 130
+  and saved-leads leaves the debt list entirely; a catalogue
+  regression test pins the new keys, the unchanged English and the
+  two-slot interpolation behaviour. Release report generators and
+  their pinned unpushed range updated to batches 34-79. Honest
+  limits: 130 hard-coded strings remain on other screens (profile
+  editor, resume panel and others), job titles, companies,
+  descriptions, notes, tags and recorded evidence stay as entered or
+  received (source board names are proper nouns), match dimension
+  labels/reasons still arrive as English data from the matching
+  engine, Telugu/Hindi copy is not native-reviewed, and no exact-head
+  CI is claimed for batches 34-79. Registration stays closed (B-03),
+  no provider or AI surface is activated, recruiter and referral
+  surfaces stay flagged off, no auto-apply, photos stay owner-only.
+  Cross-project check: canonical/SEO untouched, neutral filenames,
+  production wording, no name in UI, SVG/Lucide icons only (no new
+  icons). Legal/deployment paused by owner, registration closed.
+
+## Batch 80 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 159, gated 12,
+not-started 1 (17.13, 17.14 and 17.15 stay partial; no promotion).
+Batches 34-80 items all stay partial pending exact-head CI and owner
+acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 80: profile editor localization (17.13/17.14/17.15). The
+  candidate profile screen — the largest remaining hard-coded debt —
+  was still English only, so a Telugu or Hindi user set up and edited
+  their profile untranslated. All of its copy — the guided setup
+  steps, titles, descriptions and progress line, contact fields,
+  profile picture upload/remove controls and their validation and
+  result messages, career stage and segment hints, education,
+  experience and project help text, job preferences, salary and
+  currency fields, employment types, application details,
+  availability and contact options, accessibility preference,
+  save/discard controls, confirmations, loading and error states —
+  now comes from the en/te/hi catalogue (85 new keys, plus the
+  existing employment-type, field-label, skills, education, projects
+  and retry keys), with English byte-identical to the shipped copy
+  so existing browser journeys are unchanged. The step progress line
+  fills its three slots in one pass through `localizedValues`, so a
+  substituted value that itself looks like a slot marker is never
+  refilled, and the form and heading carry the interface language
+  for assistive technology while server error detail stays marked
+  as language-undetermined. The shrink-only hard-coded-string
+  baseline in `scripts/ci/check-localization-coverage.mjs` drops
+  from 130 to 71 and the profile editor leaves the debt list
+  entirely; a catalogue regression test pins the new keys, the
+  unchanged English and the three-slot interpolation behaviour.
+  Release report generators and their pinned unpushed range updated
+  to batches 34-80. Honest limits: 71 hard-coded strings remain on
+  other screens (resume panel, profile privacy claims and others),
+  the resume panel and privacy-claims sections embedded in this
+  screen are still English only, profile values stay as entered,
+  server error detail still arrives as English text, match
+  dimension labels/reasons still arrive as English data from the
+  matching engine, Telugu/Hindi copy is not native-reviewed, and no
+  exact-head CI is claimed for batches 34-80. Registration stays
+  closed (B-03), no provider or AI surface is activated, recruiter
+  and referral surfaces stay flagged off, no auto-apply, photos
+  stay owner-only. Cross-project check: canonical/SEO untouched,
+  neutral filenames, production wording, no name in UI, SVG/Lucide
+  icons only (no new icons). Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 81 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 159, gated 12,
+not-started 1 (17.13, 17.14 and 17.15 stay partial; no promotion).
+Batches 34-81 items all stay partial pending exact-head CI and owner
+acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 81: resume panel and profile privacy claims localization
+  (17.13/17.14/17.15). The two largest remaining hard-coded debts —
+  the resume panel and the profile visibility / verification claims
+  sections embedded in the profile screen — were still English only,
+  so a Telugu or Hindi user uploaded and reviewed resumes and
+  managed their claims untranslated. All of their copy — draft field
+  labels and selection, upload form, series and filter controls,
+  resume labels, known status values (unknown statuses render as
+  received), recover/cancel/delete controls and confirmations,
+  processing and error states, download and extracted-text controls,
+  visibility options, claim types, claim form, placeholders and
+  result messages — now comes from the en/te/hi catalogue (100 new
+  keys, plus the existing retry key), with English byte-identical
+  to the shipped copy so existing browser journeys are unchanged.
+  Multi-slot labels fill in one pass through `localizedValues`, so a
+  substituted value that itself looks like a slot marker is never
+  refilled; the sections carry the interface language for assistive
+  technology while server error detail and extracted values stay
+  marked as language-undetermined. Claim result messages are stored
+  as catalogue keys, so they follow a language switch. The claim
+  delete request also now sends the CSRF token header every other
+  mutation sends; without it the API rejected the delete. The
+  shrink-only hard-coded-string baseline in
+  `scripts/ci/check-localization-coverage.mjs` drops from 71 to 27
+  and both components leave the debt list entirely; a catalogue
+  regression test pins the new keys, the unchanged English and the
+  slot interpolation behaviour. Release report generators and their
+  pinned unpushed range updated to batches 34-81. Honest limits: 27
+  hard-coded strings remain on other screens (job search, resume
+  field corrections, matching, dashboard shell and brand logo),
+  resume and claim values stay as entered, server error detail
+  still arrives as English text, match dimension labels/reasons
+  still arrive as English data from the matching engine,
+  Telugu/Hindi copy is not native-reviewed, and no exact-head CI is
+  claimed for batches 34-81. Registration stays closed (B-03), no
+  provider or AI surface is activated, recruiter and referral
+  surfaces stay flagged off, no auto-apply, photos stay owner-only.
+  Cross-project check: canonical/SEO untouched, neutral filenames,
+  production wording, no name in UI, SVG/Lucide icons only (no new
+  icons). Legal/deployment paused by owner, registration closed.
+
+## Batch 82 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 159, gated 12,
+not-started 1 (17.13, 17.14 and 17.15 stay partial; no promotion).
+Batches 34-82 items all stay partial pending exact-head CI and owner
+acceptance. Deployment-readiness estimate unchanged **~82%**
+(estimate).
+
+- Batch 82: remaining localization debt cleared (17.13/17.14/17.15).
+  The last five hard-coded files — job search, resume field
+  corrections, the matching transparency page, the dashboard shell
+  and the brand logo — moved all of their user-visible copy into the
+  en/te/hi catalogue (88 new keys), so the shrink-only
+  hard-coded-string baseline in
+  `scripts/ci/check-localization-coverage.mjs` drops from 27 to 0
+  and the debt list is empty; the checker and its test now pin zero,
+  so any new hard-coded string fails instead of re-opening the debt.
+  English is byte-identical to the shipped copy (including lowercase
+  run-status and source-outcome values and the match dimension
+  labels) so existing browser journeys are unchanged, with one
+  deliberate exception: the interface-language help text no longer
+  claims many screens remain in English, because that stopped being
+  true; it now says job postings and some source details remain in
+  their published language. Match dimension labels are localized by
+  the stable dimension id in both the transparency page and the
+  per-job match breakdown (unknown dimensions render as received);
+  dimension explanations on the transparency page are catalogue copy
+  keyed the same way. Known search run statuses and source outcomes
+  are localized by stable id, unknown statuses render as received.
+  Slot messages fill through `localizedValue`, so substituted text
+  that itself looks like a slot marker is never refilled. Sections
+  carry the interface language for assistive technology; per-job
+  match reasons, exclusion text, salary and trust detail still
+  arrive as English engine/source data and stay marked as such
+  (`lang="und"`/`lang="en"`), source names and the brand name stay
+  proper nouns (the brand name is catalogue copy, identical in every
+  language, and recorded in the catalogue test's Latin-only set),
+  and the stored "Saved target roles" run label stays English API
+  data so source queries never change with the interface language.
+  A catalogue regression test pins the new keys, distinct te/hi
+  copy, the unchanged English and slot behaviour. Release report
+  generators and their pinned unpushed range updated to batches
+  34-82. Honest limits: hard-coded interface copy is zero by the
+  checker, but engine/source detail (match reasons, salary, trust
+  observations, job postings, resource-guide content) still arrives
+  in English, Telugu/Hindi copy is not native-reviewed, and no
+  exact-head CI is claimed for batches 34-82. Registration stays
+  closed (B-03), no provider or AI surface is activated, recruiter
+  and referral surfaces stay flagged off, no auto-apply, photos
+  stay owner-only. Cross-project check: canonical/SEO untouched,
+  neutral filenames, production wording, no name in UI, SVG/Lucide
+  icons only (no new icons). Legal/deployment paused by owner,
+  registration closed.
+
+## Batch 83 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 159, gated 12,
+not-started 1 (15.11, 17.02 and 17.12 stay partial, 19.14 stays
+gated; no promotion). Batches 34-83 items all stay partial or gated
+pending exact-head CI and owner acceptance.
+Deployment-readiness estimate unchanged **~82%** (estimate).
+
+- Batch 83: Skills and AI Assistant routes replace the last two
+  disabled "Soon" navigation items (15.11, 17.02, 17.12; 19.14 stays
+  gated). `/skills` shows the candidate's own missing skills from the
+  existing insights data and the existing skill study plan with its
+  full create/update/delete behaviour; the gap list and study plan
+  were extracted into one shared component so Career insights and
+  Skills read and write the same records through the same code, with
+  no duplicated logic and no fabricated courses or learning content.
+  `/ai-assistant` is an honest status page, not a chat: it reports
+  the real AI state from the session (off unless the deployment
+  enables it, unknown treated as off), states that CareerScope never
+  applies on the candidate's behalf, and links the tools that already
+  exist — resume bullet wording in the resume builder, deterministic
+  preparation and mock interview practice, the application email
+  check, and matching transparency. No new provider call, model
+  claim or auto-apply path is added. Both routes use the Clean Light
+  Navy and Mobile 1 tokens with Lucide SVG icons only, loader, error
+  and empty states from the shared ui-states, and 23 new en/te/hi
+  catalogue keys (the hard-coded-string baseline stays 0; the dead
+  "Soon"/"Not yet available" keys and disabled-nav styles are
+  removed). The sidebar, compact mobile navigation and command
+  palette now link all twelve items to real routes; the browser
+  navigation assertions pin twelve destinations, zero disabled items
+  and full keyboard reachability. Preview invents nothing for the
+  new routes: insights and study-plan reads stay honestly empty,
+  study-plan writes are refused, and the preview session reports AI
+  off and registration closed, pinned by a preview regression test.
+  Release report generators and their pinned unpushed range updated
+  to batches 34-83. Honest limits: learning-path content itself
+  (courses, resources, recommendations) still does not exist and is
+  never fabricated, there is no chat assistant or enabled AI feature
+  (19.14 AI output evaluations stay gated until an AI feature is
+  enabled under separate approval), Telugu/Hindi copy is not
+  native-reviewed, and no exact-head CI is claimed for batches
+  34-83. Registration stays closed (B-03), no provider or AI surface
+  is activated, recruiter and referral surfaces stay flagged off, no
+  auto-apply, photos stay owner-only. Cross-project check:
+  canonical/SEO untouched (authenticated routes), neutral filenames,
+  production wording, no name in UI, SVG/Lucide icons only. Legal
+  and deployment paused by owner, registration closed.
+
+## Batch 84 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 159, gated 12,
+not-started 1 (5.08 and 6.10 stay partial; no promotion).
+Batches 34-84 items all stay partial or gated pending exact-head CI
+and owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 84: candidate reporting reaches moderators, and per-source
+  normalization acceptance is pinned (6.10, 5.08). A
+  suspicious-posting feedback reason now opens a moderation case in
+  the same transaction as the feedback write, so a report can never
+  be recorded without reaching the moderator queue or the reverse;
+  the case subject is the posting fingerprint moderator
+  hide/restore already filters on, one open case per reporter and
+  posting (repeat reports idempotent, a report after a moderator
+  decision opens a fresh case), and no free-text details are
+  stored. The other four reasons stay personal relevance/quality
+  signals and open no case. A report alone never hides the posting
+  or changes application status; only a moderator decision can
+  hide it, and changing the personal reason afterwards neither
+  duplicates nor withdraws a case already with moderators. The
+  response gains `reportedForReview`, the job card confirmation
+  for a suspicious report says in en/te/hi that the report was
+  sent for review and the posting stays visible unless a moderator
+  decides otherwise (one new catalogue key; hard-coded baseline
+  stays 0), and OpenAPI/API-SURFACE/PRIVACY describe the new
+  behaviour. Separately, a normalization acceptance matrix now
+  exercises a minimal listing from every registered provider
+  source through the canonical Job shape — schema-valid,
+  provenance preserved, salary/posting date/full-description never
+  invented, apply link falling back to the source link — with the
+  two vocabulary-only sources (`foundit`, `cutshort`) asserted
+  explicit, plus same-posting cross-source fingerprint equality
+  for deduplication. Release report generators and their pinned
+  unpushed range updated to batches 34-84. Honest limits: no
+  moderator has reviewed a real report and no live provider data
+  exists, so false-positive behaviour on real postings is
+  unproven; the normalization matrix uses synthetic minimal
+  listings offline and activates no provider (permitted use stays
+  B-06); Telugu/Hindi copy is not native-reviewed; and no
+  exact-head CI is claimed for batches 34-84. Registration stays
+  closed (B-03), no provider or AI surface is activated, recruiter
+  and referral surfaces stay flagged off, no auto-apply, photos
+  stay owner-only. Cross-project check: canonical/SEO untouched
+  (authenticated surface), neutral filenames, production wording,
+  no name in UI, SVG/Lucide icons only (no new icons). Legal and
+  deployment paused by owner, registration closed.
+
+## Batch 85 (2026-12-21, local only — exact-head CI pending, not pushed)
+
+Verified **156/328 (47.6%)** unchanged; partial 159, gated 12,
+not-started 1 (15.03, 5.04 and 5.05 stay partial; no promotion).
+Batches 34-85 items all stay partial or gated pending exact-head CI
+and owner acceptance. Deployment-readiness estimate unchanged
+**~82%** (estimate).
+
+- Batch 85: compensation breakdown states what boards actually
+  stated (15.03, 5.04, 5.05). Ashby equity stated as a percentage
+  component (`EquityPercentage`) was previously recorded as an
+  unquantified "other" component and shown as not quantified; it is
+  now an equity component with a preserved percent unit, no currency
+  and no period, quantified as a percentage only and never
+  annualised or summed into a cash total. Lever and Recruitee stated
+  salary ranges are now also recorded as the base compensation
+  component (an explicit zero Lever bound is preserved, as on
+  Ashby), with no bonus or equity inferred where the board states
+  none. Components are normalised at the provider boundary like the
+  salary itself: non-finite or negative bounds drop to unquantified,
+  currency codes normalise, reversed bounds order, percentage
+  components carry no currency/period, and the list is capped at
+  the schema maximum of 20. The job-card breakdown now shows full
+  ranges instead of one bound, a stated percentage as a percentage,
+  an unquantified component as not quantified with its source
+  wording, and a total only when every component sums in one
+  currency; its labels are en/te/hi catalogue copy (7 new keys,
+  hard-coded baseline stays 0). Release report generators and
+  their pinned unpushed range updated to batches 34-85. Honest
+  limits: this is offline fixture evidence only, no provider is
+  activated and no live salary observation exists (permitted use
+  stays B-06), other boards still state no bonus/equity components,
+  Telugu/Hindi copy is not native-reviewed, and no exact-head CI is
+  claimed for batches 34-85. Registration stays closed (B-03), no
+  provider or AI surface is activated, recruiter and referral
+  surfaces stay flagged off, no auto-apply, photos stay owner-only.
+  Cross-project check: canonical/SEO untouched (authenticated
+  surface), neutral filenames, production wording, no name in UI,
+  SVG/Lucide icons only (no new icons). Legal and deployment paused
+  by owner, registration closed.

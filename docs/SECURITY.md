@@ -49,6 +49,15 @@ staging assertion header. Cookie, Authorization, assertion, password and token
 fields are redacted. Never log provider bodies, resumes or environment values.
 Do not weaken the secret scanner when removing an integration: credential
 detectors remain useful even when the corresponding cloud SDK is absent.
+The dedicated secret-scanning gate (`npm run secrets:check`,
+`scripts/ci/check-secret-scan.mjs`, part of the aggregate check) scans
+tracked text files for high-confidence patterns — private-key blocks, AWS
+access key ids, GitHub and Slack tokens, provider `sk-` keys and generic
+assigned secrets — and reports file, line and pattern name only, never the
+matched value. Honest limit: it is a local pattern scan of the current
+tracked tree, not a hosted scanner such as gitleaks or CodeQL secret
+scanning; it cannot see git history or entropy-only secrets with no
+recognisable shape or assignment name.
 
 Historical SQL migrations remain because existing databases depend on their
 ordered journal. Their identity-related columns do not reactivate a provider.

@@ -94,3 +94,27 @@ collects test reports/logs into a deterministic SHA-256 manifest (19.19);
 screenshots are excluded unless `--include-screenshots --privacy-reviewed`
 is passed after review, and secret-looking files are always excluded. It is
 not yet wired as a hosted upload-artifact step.
+
+## Test isolation detector (19.20)
+
+`scripts/ci/check-test-isolation.mjs` (`npm run isolation:check`, also run at
+the end of `npm run test:unit`) statically scans test files under `apps/`,
+`packages/`, `scripts/` and `tests/` — or paths supplied on the command
+line — for leaked-state references: the production host
+(`careerscope.tech` and subdomains), real-looking email addresses outside
+example/test/invalid domains, fixed shared temp paths (`/tmp/<fixed-name>`
+with no uniqueness source), and identifiable non-disposable database names
+in postgres URLs, `CREATE`/`DROP DATABASE` literals and `databaseName`
+assignments (disposable means `test`, `test_<uuid-or-hex>` or the `unused`
+placeholder). A missing path or a scan finding no test files fails closed.
+Narrow allowlist entries (one file, one rule, one exact value, with a
+reason) cover parser, canonical-URL and configuration fixtures that never
+contact a real system or share state; anything else in those files is still
+flagged. Its unit test (`scripts/ci/check-test-isolation.test.mjs`) covers
+clean fixtures, every leak class and the fail-closed cases.
+
+Honest limit: this is a static detector, not a full runtime isolation
+proof. It cannot see values built at runtime, environment-provided
+endpoints, or state shared through services. Suites still create and drop
+their own `test_<uuid>` databases and synthetic accounts, and a local run
+still needs a sanitized `.env`.
