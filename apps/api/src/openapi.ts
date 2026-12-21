@@ -1748,6 +1748,13 @@ function contracts(options: {
             value: nullable(text({ maxLength: 4200 })),
           }),
         ),
+        skillCorrections: array(
+          object({
+            skill: text({ maxLength: 120 }),
+            decision: text({ enum: ['excluded', 'renamed'] }),
+            replacement: nullable(text({ maxLength: 120 })),
+          }),
+        ),
         result: {
           oneOf: [
             { type: 'object', nullable: true, enum: [null] },
@@ -1843,6 +1850,33 @@ function contracts(options: {
         failures: [400, 404, 413, 429, 503],
         description:
           'Accept, edit, or reject individual parsed fields. The full correction set is replaced atomically and stored against this parsed result, owner-scoped; the parsed result itself is never rewritten. Only an edited decision carries a value, validated against the profile field schemas. A resume that is not the owner’s, or has no parsed result, is 404.',
+      },
+    ),
+    'PUT /api/resumes/:id/skill-corrections': operation(
+      'Replace the owner’s per-skill corrections for a parsed resume',
+      object({
+        id: uuid,
+        skillCorrections: array(
+          object({
+            skill: text({ maxLength: 120 }),
+            decision: text({ enum: ['excluded', 'renamed'] }),
+            replacement: nullable(text({ maxLength: 120 })),
+          }),
+        ),
+      }),
+      {
+        body: object({
+          skillCorrections: array(
+            object({
+              skill: text({ maxLength: 120 }),
+              decision: text({ enum: ['excluded', 'renamed'] }),
+              replacement: nullable(text({ maxLength: 120 })),
+            }),
+          ),
+        }),
+        failures: [400, 404, 409, 413, 429, 503],
+        description:
+          'Exclude or rename individual skills the parser found in this resume. The full set is replaced atomically and stored against this parsed result, owner-scoped; the parsed result itself is never rewritten. A corrected skill must be one this resume parsed (409 otherwise), only a renamed skill carries a replacement, and matching reads the corrected view. A resume that is not the owner’s, or has no parsed result, is 404.',
       },
     ),
     'GET /api/application-stages': operation(

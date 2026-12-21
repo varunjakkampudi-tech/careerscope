@@ -510,6 +510,31 @@ test('resume reservations are owner-scoped and queue exactly one durable parse c
           { field: 'email', decision: 'edited', value: 'not-an-email' },
         ]),
       );
+      // Per-skill corrections persist owner-only and must name a parsed skill.
+      const parsedSkills =
+        parsedResult?.status === 'parsed' ? parsedResult.parsed.derived.techStack : [];
+      assert.ok(parsedSkills.length > 0);
+      const skillCorrections = [
+        { skill: parsedSkills[0]!, decision: 'excluded', replacement: null },
+      ] as const;
+      assert.deepEqual(
+        await uploads.saveSkillCorrections(ownerId, documentUpload!.id, skillCorrections),
+        skillCorrections,
+      );
+      assert.deepEqual(await uploads.skillCorrections(ownerId, documentUpload!.id), [
+        ...skillCorrections,
+      ]);
+      assert.equal(
+        await uploads.saveSkillCorrections(otherOwner, documentUpload!.id, skillCorrections),
+        null,
+      );
+      assert.deepEqual(await uploads.skillCorrections(otherOwner, documentUpload!.id), []);
+      await assert.rejects(
+        uploads.saveSkillCorrections(ownerId, documentUpload!.id, [
+          { skill: 'Skill The Parser Never Found', decision: 'excluded', replacement: null },
+        ]),
+        /must name a skill parsed/,
+      );
 
       const failedCommand = commandSchema.parse(await database.command(resumed!.commandId!));
       const failedFence = await database.claim(failedCommand.id);

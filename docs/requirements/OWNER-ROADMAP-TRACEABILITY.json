@@ -1861,17 +1861,22 @@
         "packages/matching/src/demands.ts",
         "packages/matching/src/dimensions.ts",
         "packages/matching/src/context.ts",
-        "apps/web/src/components/match-evidence.tsx"
+        "apps/web/src/components/match-evidence.tsx",
+        "packages/shared/src/resume-corrections.ts",
+        "packages/core/src/resumes.ts",
+        "apps/web/src/components/resume-skill-corrections.tsx"
       ],
       "tests": [
         "packages/matching/src/demands.test.ts",
         "packages/matching/src/dimensions.test.ts",
         "packages/matching/src/context.test.ts",
         "packages/shared/src/skills.test.ts",
-        "scripts/tests/check-ui.ts"
+        "scripts/tests/check-ui.ts",
+        "packages/shared/src/resume-corrections.test.ts",
+        "packages/core/src/resumes.integration.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Synthetic local checks (bundle A rerun 2026-12-17: demands/dimensions/context/skills suites passing) and PR #151 browser tests support skill extraction/scoring and visible result evidence only. Representative extraction quality, parsed-skill correction/exclusion and owner acceptance remain open.",
+      "gap": "Synthetic local checks and PR #151 browser tests support skill extraction/scoring and visible result evidence. Batch 102 (local only, exact-head CI pending) adds parsed-skill correction/exclusion: owner exclude/rename per parsed skill (resume_skill_corrections, migration 0034, corrected skill must be one this resume parsed), matching snapshots/recompute/settle comparison read the field+skill corrected view, correction saves on the latest parsed resume enqueue a durable recompute, and the resume panel editor is en/te/hi (native review outstanding). Representative extraction-quality measurement, browser verification of the editor, exact-head CI and owner acceptance remain open.",
       "scopeDisposition": "in-scope"
     },
     {

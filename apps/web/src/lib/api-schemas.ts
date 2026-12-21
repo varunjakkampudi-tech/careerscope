@@ -20,6 +20,7 @@ import {
   jobFeedbackReasonSchema,
   matchBreakdownSchema,
   resumeFieldCorrectionsSchema,
+  resumeSkillCorrectionsSchema,
   resumeImportFieldsSchema,
   salarySchema,
 } from '@careerscope/shared';
@@ -512,11 +513,18 @@ const resumeDetailSchema = z.object({
   result: resumeParseOutcomeSchema.nullable(),
   /** Owner's saved per-field corrections for this parsed result. */
   corrections: resumeFieldCorrectionsSchema.default([]),
+  /** Owner's saved per-skill corrections for this parsed result. */
+  skillCorrections: resumeSkillCorrectionsSchema.default([]),
 });
 export type ResumeFieldCorrection = z.infer<typeof resumeFieldCorrectionsSchema>[number];
 /** Body of PUT /api/resumes/:id/corrections. */
 export const parseResumeCorrections = parser(
   z.object({ id: z.string(), corrections: resumeFieldCorrectionsSchema }),
+);
+export type ResumeSkillCorrection = z.infer<typeof resumeSkillCorrectionsSchema>[number];
+/** Body of PUT /api/resumes/:id/skill-corrections. */
+export const parseResumeSkillCorrections = parser(
+  z.object({ id: z.string(), skillCorrections: resumeSkillCorrectionsSchema }),
 );
 /** Facts a parsed resume proposes for the profile form. */
 export type ResumeProposal = Extract<

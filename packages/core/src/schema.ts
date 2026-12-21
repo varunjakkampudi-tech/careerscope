@@ -975,6 +975,40 @@ export const resumeFieldCorrections = pgTable(
   ],
 );
 
+/**
+ * The owner's per-skill decisions about one parsed resume (exclude/rename, Stage 7.02).
+ * Same ownership shape as field corrections: composite foreign key to the owner's upload,
+ * deleted with it. Only a `renamed` decision carries a replacement; the parsed result
+ * itself is never rewritten, and matching reads the corrected effective view.
+ */
+export const resumeSkillCorrections = pgTable(
+  'resume_skill_corrections',
+  {
+    ownerId: uuid('owner_id').notNull(),
+    uploadId: uuid('upload_id').notNull(),
+    skill: text('skill').notNull(),
+    decision: text('decision').$type<'excluded' | 'renamed'>().notNull(),
+    replacement: text('replacement'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.ownerId, table.uploadId, table.skill] }),
+    foreignKey({
+      columns: [table.ownerId, table.uploadId],
+      foreignColumns: [resumeUploads.ownerId, resumeUploads.id],
+    }).onDelete('cascade'),
+    check(
+      'resume_skill_correction_state_valid',
+      sql`
+      length(${table.skill}) BETWEEN 1 AND 120
+      AND ((${table.decision} = 'renamed' AND ${table.replacement} IS NOT NULL
+            AND length(${table.replacement}) BETWEEN 1 AND 120)
+        OR (${table.decision} = 'excluded' AND ${table.replacement} IS NULL))`,
+    ),
+  ],
+);
+
 // What a job board will not tell you, because it is paid by the employer.
 //
 // Every run records that it saw a posting. Over time that turns into evidence:

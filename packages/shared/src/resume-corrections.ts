@@ -23,6 +23,7 @@ import {
   type DerivedResume,
   type ResumeImportField,
 } from './schemas.js';
+import { normalizeSkill, normalizeSkillList } from './skills.js';
 
 export const resumeCorrectionDecisionSchema = z.enum(['accepted', 'edited', 'rejected']);
 export type ResumeCorrectionDecision = z.infer<typeof resumeCorrectionDecisionSchema>;
@@ -158,4 +159,111 @@ export function applyResumeCorrections(
     }
   }
   return effective;
+}
+
+/**
+ * Per-skill correction of the parsed skill list (Stage 7.02).
+ *
+ * Field corrections decide about the whole `techStack` list; a skill
+ * correction decides about one parsed skill: `excluded` removes that skill
+ * from the effective view (the parser found a skill the owner does not claim),
+ * and `renamed` replaces it with the owner's spelling/name for it. Matching
+ * consumes the effective view, so an excluded parsed skill never scores and
+ * never appears as resume-contributed evidence, while a skill the owner typed
+ * into their profile is untouched — exclusion only withdraws the resume's
+ * contribution. The parsed result is never rewritten.
+ */
+/** Canonical comparison key for a skill spelling (taxonomy name when known). */
+export function resumeSkillKey(skill: string): string {
+  return (normalizeSkill(skill) ?? skill.trim()).toLowerCase();
+}
+
+export const resumeSkillCorrectionDecisionSchema = z.enum(['excluded', 'renamed']);
+export type ResumeSkillCorrectionDecision = z.infer<typeof resumeSkillCorrectionDecisionSchema>;
+
+/**
+ * One owner's decision about one parsed skill. Only `renamed` carries a
+ * replacement, and the replacement must be a different skill, so a stored
+ * correction always changes the effective view.
+ */
+export const resumeSkillCorrectionSchema = z
+  .object({
+    skill: z.string().trim().min(1).max(120),
+    decision: resumeSkillCorrectionDecisionSchema,
+    replacement: z.string().trim().min(1).max(120).nullable().default(null),
+  })
+  .strict()
+  .superRefine((correction, context) => {
+    if (correction.decision === 'renamed') {
+      if (correction.replacement === null) {
+        context.addIssue({ code: 'custom', message: 'A renamed skill needs a replacement' });
+      } else if (resumeSkillKey(correction.replacement) === resumeSkillKey(correction.skill)) {
+        context.addIssue({
+          code: 'custom',
+          message: 'A renamed skill must differ from the parsed skill',
+        });
+      }
+    } else if (correction.replacement !== null) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Only a renamed skill carries a replacement',
+      });
+    }
+  });
+export type ResumeSkillCorrection = z.infer<typeof resumeSkillCorrectionSchema>;
+
+/** The full skill-correction set for one parsed resume: one decision per skill. */
+export const resumeSkillCorrectionsSchema = z
+  .array(resumeSkillCorrectionSchema)
+  .max(120)
+  .refine(
+    (corrections) =>
+      new Set(corrections.map(({ skill }) => resumeSkillKey(skill))).size === corrections.length,
+    'Each parsed skill may be corrected at most once',
+  );
+
+/**
+ * The effective derived resume after the owner's per-skill corrections.
+ * Excluded skills leave both `techStack` and `recentSkills`; renamed skills
+ * are replaced in place (canonicalised like every other skill list) and the
+ * result is de-duplicated, so renaming onto an existing skill merges instead
+ * of duplicating. The input is not mutated.
+ */
+export function applyResumeSkillCorrections(
+  derived: DerivedResume,
+  corrections: readonly ResumeSkillCorrection[],
+): DerivedResume {
+  if (corrections.length === 0) return derived;
+  const byKey = new Map(
+    corrections.map((correction) => [resumeSkillKey(correction.skill), correction]),
+  );
+  const applyTo = (skills: readonly string[]): string[] =>
+    normalizeSkillList(
+      skills.flatMap((skill) => {
+        const correction = byKey.get(resumeSkillKey(skill));
+        if (!correction) return [skill];
+        return correction.decision === 'excluded' ? [] : [correction.replacement ?? skill];
+      }),
+    );
+  return {
+    ...derived,
+    techStack: applyTo(derived.techStack),
+    recentSkills: applyTo(derived.recentSkills),
+  };
+}
+
+/**
+ * The effective derived resume after both correction layers. Per-skill
+ * decisions apply first; a whole-field decision about `techStack` (edited or
+ * rejected) then wins over them, because it replaces the list the owner saw.
+ */
+export function applyAllResumeCorrections(
+  derived: DerivedResume,
+  fieldCorrections: readonly ResumeFieldCorrection[],
+  skillCorrections: readonly ResumeSkillCorrection[],
+): DerivedResume {
+  return applyResumeCorrections(
+    applyResumeSkillCorrections(derived, skillCorrections),
+    fieldCorrections,
+  );
 }

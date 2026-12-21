@@ -18,7 +18,14 @@ import {
   type ResumeObjectStore,
 } from './storage.js';
 import { detectFormat } from '@careerscope/resume';
-import { resumeFieldCorrectionsSchema, type ResumeFieldCorrection } from '@careerscope/shared';
+import {
+  resumeFieldCorrectionsSchema,
+  resumeSkillCorrectionsSchema,
+  resumeSkillKey,
+  type DerivedResume,
+  type ResumeFieldCorrection,
+  type ResumeSkillCorrection,
+} from '@careerscope/shared';
 import { commandSchema } from './commands.js';
 import { ParsedContentCipher } from './parsed-content-crypto.js';
 import { parsedResumeSchema, parseResumeIsolated, ResumeDocumentError } from './resume-parser.js';
@@ -148,6 +155,10 @@ export class ResumeUploadRepository {
     const client = await this.database.pool.connect();
     try {
       await client.query('BEGIN');
+      // Serialize correction saves with search creation and recomputation, so a
+      // run either snapshots the corrected view or is rescored by the recompute
+      // enqueued below (Stage 7.02).
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [ownerId]);
       const parsed = await client.query(
         `SELECT 1 FROM resume_results
          WHERE owner_id = $1 AND upload_id = $2 AND status = 'parsed' FOR UPDATE`,
@@ -168,6 +179,7 @@ export class ResumeUploadRepository {
           [ownerId, uploadId, correction.field, correction.decision, correction.value],
         );
       }
+      await this.enqueueRecomputeIfLatest(client, ownerId, uploadId);
       await client.query('COMMIT');
       return corrections;
     } catch (error) {
@@ -176,6 +188,119 @@ export class ResumeUploadRepository {
     } finally {
       client.release();
     }
+  }
+
+  /** The owner's per-skill corrections for one parsed resume, in skill order. */
+  async skillCorrections(ownerId: string, uploadId: string): Promise<ResumeSkillCorrection[]> {
+    const result = await this.database.pool.query<{
+      skill: string;
+      decision: string;
+      replacement: string | null;
+    }>(
+      `SELECT skill, decision, replacement FROM resume_skill_corrections
+       WHERE owner_id = $1 AND upload_id = $2 ORDER BY skill`,
+      [identifier.parse(ownerId), identifier.parse(uploadId)],
+    );
+    return resumeSkillCorrectionsSchema.parse(result.rows);
+  }
+
+  /**
+   * Replaces the owner's full per-skill correction set for one parsed resume
+   * (Stage 7.02). Every corrected skill must be one the parser actually found
+   * in this resume, so a correction can never invent or withdraw a skill the
+   * resume did not contribute. Returns null when the upload is not the
+   * owner's or has no parsed result, like field corrections.
+   */
+  async saveSkillCorrections(
+    ownerId: string,
+    uploadId: string,
+    input: unknown,
+  ): Promise<ResumeSkillCorrection[] | null> {
+    identifier.parse(ownerId);
+    identifier.parse(uploadId);
+    const corrections = resumeSkillCorrectionsSchema.parse(input);
+    const client = await this.database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [ownerId]);
+      const parsed = await client.query<{ derived: DerivedResume | null }>(
+        `SELECT parsed->'derived' AS derived FROM resume_results
+         WHERE owner_id = $1 AND upload_id = $2 AND status = 'parsed' FOR UPDATE`,
+        [ownerId, uploadId],
+      );
+      if (!parsed.rowCount) {
+        await rollback(client);
+        return null;
+      }
+      const derived = parsed.rows[0]?.derived;
+      const parsedSkills = new Set(
+        [...(derived?.techStack ?? []), ...(derived?.recentSkills ?? [])].map(resumeSkillKey),
+      );
+      if (corrections.some((correction) => !parsedSkills.has(resumeSkillKey(correction.skill))))
+        throw new Conflict(
+          'A skill correction must name a skill parsed from this resume',
+          'SKILL_NOT_PARSED',
+        );
+      await client.query(
+        'DELETE FROM resume_skill_corrections WHERE owner_id = $1 AND upload_id = $2',
+        [ownerId, uploadId],
+      );
+      for (const correction of corrections) {
+        await client.query(
+          `INSERT INTO resume_skill_corrections (owner_id, upload_id, skill, decision, replacement)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [ownerId, uploadId, correction.skill, correction.decision, correction.replacement],
+        );
+      }
+      await this.enqueueRecomputeIfLatest(client, ownerId, uploadId);
+      await client.query('COMMIT');
+      return corrections;
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * When the corrected resume is the latest parsed one matching reads, enqueue
+   * a durable recompute in the caller's transaction so stored matches rescore
+   * against the corrected view. Older resumes shape no snapshot, so they
+   * enqueue nothing; with no recomputable searches there is nothing to rescore.
+   */
+  private async enqueueRecomputeIfLatest(
+    client: { query: (text: string, values?: unknown[]) => Promise<{ rowCount: number | null }> },
+    ownerId: string,
+    uploadId: string,
+  ): Promise<void> {
+    const isLatest = await client.query(
+      `SELECT 1 FROM (SELECT upload_id FROM resume_results
+       WHERE owner_id = $1 AND status = 'parsed'
+       ORDER BY created_at DESC, upload_id DESC LIMIT 1) AS newest
+       WHERE newest.upload_id = $2`,
+      [ownerId, uploadId],
+    );
+    if (!isLatest.rowCount) return;
+    const searches = await client.query(
+      `SELECT 1 FROM search_runs WHERE owner_id = $1
+       AND status IN ('queued', 'running', 'completed', 'partial') LIMIT 1`,
+      [ownerId],
+    );
+    if (!searches.rowCount) return;
+    const recompute: Command = {
+      id: randomUUID(),
+      type: 'search.recompute',
+      version: 1,
+      aggregateId: uploadId,
+      ownerId,
+      occurredAt: new Date().toISOString(),
+      correlationId: uploadId,
+    };
+    await client.query('INSERT INTO outbox_events (id, command) VALUES ($1, $2::jsonb)', [
+      recompute.id,
+      JSON.stringify(recompute),
+    ]);
   }
 
   /** Whether the owning upload has a successful parse settlement, without reading extracted data. */

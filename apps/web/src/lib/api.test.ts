@@ -655,7 +655,13 @@ test('history and detail reject a timed permission-pending outcome but keep abse
 });
 
 test('resume review accepts only the requested document version', async (context) => {
-  const payload = { id: 'version-two', status: 'processing', result: null, corrections: [] };
+  const payload = {
+    id: 'version-two',
+    status: 'processing',
+    result: null,
+    corrections: [],
+    skillCorrections: [],
+  };
   context.mock.method(globalThis, 'fetch', async () => Response.json(payload));
   assert.deepEqual(
     await apiParsed('/resumes/version-two', parseResumeDetail('version-two')),

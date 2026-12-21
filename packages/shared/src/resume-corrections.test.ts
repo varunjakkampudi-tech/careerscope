@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { derivedResumeSchema } from './schemas.js';
 import {
   applyResumeCorrections,
+  applyResumeSkillCorrections,
   isValidResumeCorrectionValue,
   resumeFieldCorrectionsSchema,
+  resumeSkillCorrectionsSchema,
 } from './resume-corrections.js';
 
 const derived = derivedResumeSchema.parse({
@@ -116,5 +118,48 @@ describe('resume field corrections', () => {
     expect(isValidResumeCorrectionValue('linkedin', 'not a url')).toBe(false);
     expect(isValidResumeCorrectionValue('titles', 'Engineer\nSenior Engineer')).toBe(true);
     expect(isValidResumeCorrectionValue('education', '')).toBe(false);
+  });
+});
+
+describe('resume skill corrections', () => {
+  it('excludes and renames individual parsed skills without mutating the parse', () => {
+    const corrections = resumeSkillCorrectionsSchema.parse([
+      { skill: 'reactjs', decision: 'excluded' },
+      { skill: 'Node.js', decision: 'renamed', replacement: 'TypeScript' },
+    ]);
+    const effective = applyResumeSkillCorrections(derived, corrections);
+    expect(effective.techStack).toEqual(['TypeScript']);
+    expect(effective.recentSkills).toEqual([]);
+    expect(derived.techStack).toEqual(['React', 'Node.js']);
+    expect(applyResumeSkillCorrections(derived, [])).toBe(derived);
+  });
+
+  it('renaming onto an existing skill merges instead of duplicating', () => {
+    const effective = applyResumeSkillCorrections(derived, [
+      { skill: 'Node.js', decision: 'renamed', replacement: 'react' },
+    ]);
+    expect(effective.techStack).toEqual(['React']);
+  });
+
+  it('refuses duplicates by canonical skill, same-skill renames and stray replacements', () => {
+    expect(
+      resumeSkillCorrectionsSchema.safeParse([
+        { skill: 'React', decision: 'excluded' },
+        { skill: 'reactjs', decision: 'excluded' },
+      ]).success,
+    ).toBe(false);
+    expect(
+      resumeSkillCorrectionsSchema.safeParse([
+        { skill: 'React', decision: 'renamed', replacement: 'reactjs' },
+      ]).success,
+    ).toBe(false);
+    expect(
+      resumeSkillCorrectionsSchema.safeParse([
+        { skill: 'React', decision: 'excluded', replacement: 'Vue' },
+      ]).success,
+    ).toBe(false);
+    expect(
+      resumeSkillCorrectionsSchema.safeParse([{ skill: 'React', decision: 'renamed' }]).success,
+    ).toBe(false);
   });
 });

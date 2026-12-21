@@ -25,10 +25,11 @@ import {
 } from '../lib/locale';
 import { refreshResumeCache } from '../lib/query-cache';
 import { useOwner, ownerKey } from '../lib/session';
-import { applyResumeCorrections } from '@careerscope/shared';
+import { applyAllResumeCorrections } from '@careerscope/shared';
 import { previewPageScrollTop } from '../lib/resume-text-preview';
 import ResumeDocxPreview from './resume-docx-preview';
 import ResumeFieldCorrections from './resume-field-corrections';
+import ResumeSkillCorrections from './resume-skill-corrections';
 import ResumePdfPreview from './resume-pdf-preview';
 import ResumeQualityDiagnostics from './resume-quality-diagnostics';
 import { EmptyState, ErrorState, LoadingState, NoticeState } from './ui-states';
@@ -670,11 +671,22 @@ export default function ResumePanel({
                         void refreshResumeCache(cache, owner, { id: selected });
                       }}
                     />
+                    <ResumeSkillCorrections
+                      key={`${selected}:skills:${JSON.stringify(detail.data?.skillCorrections ?? [])}`}
+                      resumeId={selected}
+                      derived={result.parsed.derived}
+                      skillCorrections={detail.data?.skillCorrections ?? []}
+                      csrf={csrf}
+                      onSaved={() => {
+                        void refreshResumeCache(cache, owner, { id: selected });
+                      }}
+                    />
                     <ResumeDraftSelection
                       key={selected}
-                      derived={applyResumeCorrections(
+                      derived={applyAllResumeCorrections(
                         result.parsed.derived,
                         detail.data?.corrections ?? [],
+                        detail.data?.skillCorrections ?? [],
                       )}
                       onReview={onReviewDraft}
                     />
@@ -698,9 +710,10 @@ export default function ResumePanel({
                           : localizedText(locale, 'resumePanelHeading');
                         const resumeName = `${versionName} · ${uploadedAt} · ${detail.data!.id.slice(0, 8)}`;
                         onReview(
-                          applyResumeCorrections(
+                          applyAllResumeCorrections(
                             result.parsed.derived,
                             detail.data?.corrections ?? [],
+                            detail.data?.skillCorrections ?? [],
                           ),
                           detail.data!.id,
                           resumeName,

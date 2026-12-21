@@ -324,16 +324,17 @@ Preparation is deterministic. External AI elaboration has been removed.
 
 ### Resumes
 
-| Method | Path                           | Auth | CSRF | Rate limit  |
-| ------ | ------------------------------ | ---- | ---- | ----------- |
-| GET    | `/api/resumes`                 | yes  | no   | —           |
-| POST   | `/api/resumes`                 | yes  | yes  | 5 / hour    |
-| GET    | `/api/resumes/:id`             | yes  | no   | —           |
-| GET    | `/api/resumes/:id/file`        | yes  | no   | 30 / minute |
-| POST   | `/api/resumes/:id/recover`     | yes  | yes  | 10 / hour   |
-| POST   | `/api/resumes/:id/cancel`      | yes  | yes  | 20 / minute |
-| DELETE | `/api/resumes/:id`             | yes  | yes  | 20 / minute |
-| PUT    | `/api/resumes/:id/corrections` | yes  | yes  | 30 / minute |
+| Method | Path                                 | Auth | CSRF | Rate limit  |
+| ------ | ------------------------------------ | ---- | ---- | ----------- |
+| GET    | `/api/resumes`                       | yes  | no   | —           |
+| POST   | `/api/resumes`                       | yes  | yes  | 5 / hour    |
+| GET    | `/api/resumes/:id`                   | yes  | no   | —           |
+| GET    | `/api/resumes/:id/file`              | yes  | no   | 30 / minute |
+| POST   | `/api/resumes/:id/recover`           | yes  | yes  | 10 / hour   |
+| POST   | `/api/resumes/:id/cancel`            | yes  | yes  | 20 / minute |
+| DELETE | `/api/resumes/:id`                   | yes  | yes  | 20 / minute |
+| PUT    | `/api/resumes/:id/corrections`       | yes  | yes  | 30 / minute |
+| PUT    | `/api/resumes/:id/skill-corrections` | yes  | yes  | 30 / minute |
 
 `POST /api/resumes` takes `application/octet-stream`, requires an
 `Idempotency-Key` header, and returns `202` with the upload id and status. An

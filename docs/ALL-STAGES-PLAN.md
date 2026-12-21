@@ -3828,3 +3828,32 @@ claimed here.
   fence), and queue/lease aborts still propagate as before.
   Still partial: database/browser cancellation suites and
   exact-head CI plus owner acceptance pending.
+
+## Batch 102 (2026-12-21, local pending CI; parsed-skill correction/exclusion)
+
+Verified unchanged **166/328 (50.6%)**; partial 149, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Exact-head CI #1263 is green
+on Batch 99 head `12f86a4`; Batch 100 CI #1268 is in progress and
+Batch 101 head `e3c1c01` CI #1271 is pending, so no promotion is
+claimed here (16.11/13.09/13.16 keep native/AT, legal/consent and
+owner-acceptance gaps).
+
+- Batch 102 implementation (7.02, stays partial): per-skill correction
+  of the parsed skill list. The owner can exclude a parsed skill they
+  do not claim or rename it to their own name for it
+  (`resume_skill_corrections`, migration 0034, owner-scoped composite
+  FK, deleted with the upload; a corrected skill must be one this
+  resume actually parsed). Matching now reads the corrected view
+  everywhere: search creation, recompute snapshots and the settle-time
+  stale-resume comparison all apply field + per-skill corrections, and
+  saving either correction set on the latest parsed resume enqueues a
+  durable recompute in the same transaction under the owner lock.
+  Previously corrections shaped only the profile draft, so a rejected
+  or edited skill list still scored from the raw parse. Exclusion
+  withdraws only the resume's contribution; a skill typed into the
+  profile stays. Resume panel gains the exclude/restore/rename editor
+  in en/te/hi with Lucide icons (native review outstanding), and the
+  profile draft/review use the same corrected view. Still partial:
+  representative extraction-quality measurement, browser verification
+  of the new editor, exact-head CI and owner acceptance.

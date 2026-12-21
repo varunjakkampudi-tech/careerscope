@@ -10,7 +10,13 @@ import { createHash, randomUUID } from 'node:crypto';
 import { and, desc, eq, inArray, isNull, or, lt, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
-import { matchBreakdownSchema, type DerivedResume } from '@careerscope/shared';
+import {
+  applyAllResumeCorrections,
+  matchBreakdownSchema,
+  resumeFieldCorrectionsSchema,
+  resumeSkillCorrectionsSchema,
+  type DerivedResume,
+} from '@careerscope/shared';
 import { createSearchSchema, type Command, type CreateSearchInput } from './commands.js';
 import * as tables from './schema.js';
 import {
@@ -160,15 +166,51 @@ export class Database {
       // leaves Postgres for this query, let alone this process.
       const [latestResume] = await transaction
         .select({
+          uploadId: tables.resumeResults.uploadId,
           derived: sql<DerivedResume | null>`${tables.resumeResults.parsed}->'derived'`,
         })
         .from(tables.resumeResults)
         .where(
           and(eq(tables.resumeResults.ownerId, ownerId), eq(tables.resumeResults.status, 'parsed')),
         )
-        .orderBy(desc(tables.resumeResults.createdAt))
+        .orderBy(desc(tables.resumeResults.createdAt), desc(tables.resumeResults.uploadId))
         .limit(1);
-      const derivedResume = latestResume?.derived ?? null;
+      // Matching reads the owner's corrected view (Stage 7.02): field and
+      // per-skill corrections shape the snapshot, never the raw parse alone.
+      let derivedResume = latestResume?.derived ?? null;
+      if (derivedResume && latestResume) {
+        const fieldRows = await transaction
+          .select({
+            field: tables.resumeFieldCorrections.field,
+            decision: tables.resumeFieldCorrections.decision,
+            value: tables.resumeFieldCorrections.value,
+          })
+          .from(tables.resumeFieldCorrections)
+          .where(
+            and(
+              eq(tables.resumeFieldCorrections.ownerId, ownerId),
+              eq(tables.resumeFieldCorrections.uploadId, latestResume.uploadId),
+            ),
+          );
+        const skillRows = await transaction
+          .select({
+            skill: tables.resumeSkillCorrections.skill,
+            decision: tables.resumeSkillCorrections.decision,
+            replacement: tables.resumeSkillCorrections.replacement,
+          })
+          .from(tables.resumeSkillCorrections)
+          .where(
+            and(
+              eq(tables.resumeSkillCorrections.ownerId, ownerId),
+              eq(tables.resumeSkillCorrections.uploadId, latestResume.uploadId),
+            ),
+          );
+        derivedResume = applyAllResumeCorrections(
+          derivedResume,
+          resumeFieldCorrectionsSchema.parse(fieldRows),
+          resumeSkillCorrectionsSchema.parse(skillRows),
+        );
+      }
       const inserted = await transaction
         .insert(tables.searches)
         .values({
@@ -241,8 +283,29 @@ export class Database {
          WHERE owner_id = $1 AND status = 'parsed' ORDER BY created_at DESC, upload_id DESC LIMIT 1`,
       [ownerId],
     );
-    const derived = resumeResult.rows[0]?.derived ?? null;
     const sourceUploadId = resumeResult.rows[0]?.uploadId ?? null;
+    // Rescore against the corrected view, exactly as search creation snapshots
+    // it (Stage 7.02); the raw parse alone never drives matching.
+    let derived = resumeResult.rows[0]?.derived ?? null;
+    if (derived && sourceUploadId) {
+      const [fieldRows, skillRows] = await Promise.all([
+        this.pool.query(
+          `SELECT field, decision, value FROM resume_field_corrections
+           WHERE owner_id = $1 AND upload_id = $2`,
+          [ownerId, sourceUploadId],
+        ),
+        this.pool.query(
+          `SELECT skill, decision, replacement FROM resume_skill_corrections
+           WHERE owner_id = $1 AND upload_id = $2`,
+          [ownerId, sourceUploadId],
+        ),
+      ]);
+      derived = applyAllResumeCorrections(
+        derived,
+        resumeFieldCorrectionsSchema.parse(fieldRows.rows),
+        resumeSkillCorrectionsSchema.parse(skillRows.rows),
+      );
+    }
     const profileResult = await this.pool.query<{
       revision: number;
       profile: Parameters<typeof matchingProfile>[0];
@@ -1098,7 +1161,28 @@ export class Database {
             [command.ownerId],
           );
           const latest = latestResume.rows[0];
-          if (JSON.stringify(latest?.derived ?? null) !== JSON.stringify(expectedResumeDerived)) {
+          // Compare corrected views on both sides (Stage 7.02): the worker
+          // collected against the corrected snapshot, so the latest resume is
+          // corrected the same way before deciding a recompute is owed.
+          let latestDerived = latest?.derived ?? null;
+          if (latestDerived && latest) {
+            const fieldRows = await client.query(
+              `SELECT field, decision, value FROM resume_field_corrections
+               WHERE owner_id = $1 AND upload_id = $2`,
+              [command.ownerId, latest.uploadId],
+            );
+            const skillRows = await client.query(
+              `SELECT skill, decision, replacement FROM resume_skill_corrections
+               WHERE owner_id = $1 AND upload_id = $2`,
+              [command.ownerId, latest.uploadId],
+            );
+            latestDerived = applyAllResumeCorrections(
+              latestDerived,
+              resumeFieldCorrectionsSchema.parse(fieldRows.rows),
+              resumeSkillCorrectionsSchema.parse(skillRows.rows),
+            );
+          }
+          if (JSON.stringify(latestDerived) !== JSON.stringify(expectedResumeDerived)) {
             const recompute: Command = {
               id: randomUUID(),
               type: 'search.recompute',

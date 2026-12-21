@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { DerivedResume, MatchableProfile } from '@careerscope/shared';
+import {
+  applyAllResumeCorrections,
+  type DerivedResume,
+  type MatchableProfile,
+} from '@careerscope/shared';
 import { buildCandidateContext } from './context.js';
 
 function derived(overrides: Partial<DerivedResume> = {}): DerivedResume {
@@ -121,6 +125,22 @@ describe('buildCandidateContext — skills and titles', () => {
     );
     expect(ctx.skills).toEqual(expect.arrayContaining(['React', 'jQuery']));
     expect(ctx.recentSkills).toEqual(['React']);
+  });
+
+  it('never scores a parsed skill the owner excluded, and keeps typed skills', () => {
+    const corrected = applyAllResumeCorrections(
+      derived({ techStack: ['Node.js', 'jQuery'], recentSkills: ['jQuery'] }),
+      [],
+      [{ skill: 'jQuery', decision: 'excluded', replacement: null }],
+    );
+    const ctx = buildCandidateContext(
+      profile({ preferences: { techStack: ['React', 'jQuery'] }, derived: corrected }),
+    );
+    // The resume no longer contributes jQuery or marks it recent; the typed
+    // profile skill remains, because exclusion withdraws only the resume.
+    expect(ctx.resumeSkills).toEqual(['Node.js']);
+    expect(ctx.recentSkills).toEqual([]);
+    expect(ctx.skills).toEqual(expect.arrayContaining(['React', 'jQuery', 'Node.js']));
   });
 
   it('dedupes titles case-insensitively and drops blanks', () => {

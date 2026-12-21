@@ -23,12 +23,12 @@ import {
  * including zero, wins over the resume's estimate. Only unknown experience may
  * be filled from resume evidence (see resolveYears).
  * Skills and titles are not a conflict to resolve: the resume's contribution
- * is unioned into the typed list, additive and permanent for as long as the
- * resume is on file. There is no per-skill exclusion - the only way to remove
- * a resume-derived skill or title from every future match is to delete the
- * resume itself (see resumeSkills/resumeConsidered on CandidateContext, which
- * exist specifically so this always-on contribution is visible in match
- * evidence, not silently folded into "skills" as if the user had typed it).
+ * is unioned into the typed list. The snapshot's derived resume is already the
+ * owner's corrected view (Stage 7.02): a parsed skill the owner excluded or
+ * renamed never reaches this union, while a skill they typed stays theirs.
+ * resumeSkills/resumeConsidered on CandidateContext exist so the resume's
+ * contribution is visible in match evidence, not silently folded into
+ * "skills" as if the user had typed it.
  */
 export function buildCandidateContext(
   profile: MatchableProfile,

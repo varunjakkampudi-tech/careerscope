@@ -44,6 +44,7 @@ const tableDisclosures: Record<string, string> = {
   notification_preferences: 'your notification preference',
   resume_results: 'parsed fields, extracted text',
   resume_field_corrections: 'your corrections to parsed fields',
+  resume_skill_corrections: 'your corrections to parsed skills',
   job_sightings: 'first and last seen in your searches',
   notification_events: 'in-app notifications',
   notification_deliveries: 'in-app notifications',

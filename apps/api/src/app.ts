@@ -28,6 +28,7 @@ import {
   jobFeedbackReasonSchema,
   skillGapSummary,
   resumeFieldCorrectionsSchema,
+  resumeSkillCorrectionsSchema,
   resumeImportFieldsSchema,
   type Salary,
   type SourceId,
@@ -2326,7 +2327,9 @@ export async function createApp(
       const result = await uploads.result(request.ownerId!, id);
       const corrections =
         result?.status === 'parsed' ? await uploads.corrections(request.ownerId!, id) : [];
-      return { id, status: result?.status ?? upload.status, result, corrections };
+      const skillCorrections =
+        result?.status === 'parsed' ? await uploads.skillCorrections(request.ownerId!, id) : [];
+      return { id, status: result?.status ?? upload.status, result, corrections, skillCorrections };
     });
     // Per-field manual correction of the parsed result (accept/edit/reject).
     // Owner-scoped like every resume route; a resume that is not the owner's,
@@ -2344,6 +2347,25 @@ export async function createApp(
       const saved = await uploads.saveCorrections(request.ownerId!, id, corrections);
       if (!saved) throw new HttpError(404, 'Resume not found');
       return { id, corrections: saved };
+    });
+    // Per-skill correction of the parsed skill list (exclude/rename, Stage
+    // 7.02). Same owner scoping and atomic replace as field corrections; a
+    // corrected skill must be one this resume actually parsed (409 otherwise),
+    // and matching reads the corrected view from the next snapshot/recompute.
+    resumes.put('/api/resumes/:id/skill-corrections', { bodyLimit: 65_536 }, async (request) => {
+      if (!coordinator) throw new HttpError(503, 'Resume uploads unavailable');
+      if (
+        !(await consumeRateLimit(request, `resume-skill-corrections:${request.ownerId!}`, 30, 60))
+      )
+        throw new HttpError(429, 'Too many requests');
+      const { id } = identifier.parse(request.params);
+      const { skillCorrections } = z
+        .object({ skillCorrections: resumeSkillCorrectionsSchema })
+        .strict()
+        .parse(request.body);
+      const saved = await uploads.saveSkillCorrections(request.ownerId!, id, skillCorrections);
+      if (!saved) throw new HttpError(404, 'Resume not found');
+      return { id, skillCorrections: saved };
     });
     resumes.get('/api/resumes/:id/file', async (request, reply) => {
       const storage = options.resumeStorage;

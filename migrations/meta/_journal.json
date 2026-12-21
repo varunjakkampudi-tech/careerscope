@@ -239,6 +239,13 @@
       "when": 1797850998214,
       "tag": "0033_ai_user_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797852426953,
+      "tag": "0034_resume_skill_corrections",
+      "breakpoints": true
     }
   ]
 }
