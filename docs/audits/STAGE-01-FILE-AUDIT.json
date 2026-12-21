@@ -7065,10 +7065,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 126 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (browser-suite email-template wrap fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 126.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 126 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 126, local review)",
-      "sha256": "61bb0516fceff9ca8e8c93bc95895b3e1a97e56df47d7e9a1220a790ca27f415",
+      "observations": "Batch Batch 127 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (Oracle deployment evidence and anchor entrypoint fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch Batch 127.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch Batch 127 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch Batch 127, local review)",
+      "sha256": "96a33328f4e7c56d6b920cfb557fd155be4436df0600a65de36abeacfe9b932b",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -7495,6 +7495,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 125 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 125, local review)",
           "sha256": "2b4d513837fc765b4ff27ba5bc89f756a47934a56a0a9a9a436064d02d596c6e"
+        },
+        {
+          "observations": "Batch 126 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (browser-suite email-template wrap fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 126.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 126 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 126, local review)",
+          "sha256": "61bb0516fceff9ca8e8c93bc95895b3e1a97e56df47d7e9a1220a790ca27f415"
         }
       ]
     },
@@ -8307,10 +8313,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 126 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (browser-suite email-template wrap fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 126.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 126 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 126, local review)",
-      "sha256": "81acc2c54987144fa0e9cd8a26abb3bbb7f3f7a94d218464c8c362aa4de75aa4",
+      "observations": "Batch Batch 127 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (Oracle deployment evidence and anchor entrypoint fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch Batch 127.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch Batch 127 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch Batch 127, local review)",
+      "sha256": "3c8d3d99fd855d9fd740c3dda8b2731cf72435b02f65e1b9559bee043fd462eb",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -8743,6 +8749,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 125 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 125, local review)",
           "sha256": "f19219783191bc428c92321789d2a2fdfc3fa125351c8dd38c2a1b71d64e50ec"
+        },
+        {
+          "observations": "Batch 126 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (browser-suite email-template wrap fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 126.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 126 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 126, local review)",
+          "sha256": "81acc2c54987144fa0e9cd8a26abb3bbb7f3f7a94d218464c8c362aa4de75aa4"
         }
       ]
     },
@@ -8753,10 +8765,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 126 change reviewed 2026-12-21: docs/PROGRESS.md (browser-suite email-template wrap fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 126.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 126 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 126, local review)",
-      "sha256": "5966ae9732f2bd8ea15cef7f3fad877ce181ab618dce60f71fe324710a369b6f",
+      "observations": "Batch Batch 127 change reviewed 2026-12-21: docs/PROGRESS.md (Oracle deployment evidence and anchor entrypoint fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch Batch 127.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch Batch 127 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch Batch 127, local review)",
+      "sha256": "8808465a144e0aa068b3d359e86fa76266d37b892c37aff5db9fd733104e59e9",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PROGRESS.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -9469,6 +9481,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 125 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 125, local review)",
           "sha256": "eb7bc7cf5550f54c1995d93a703536ef02660db5755ab11c36834f92949938df"
+        },
+        {
+          "observations": "Batch 126 change reviewed 2026-12-21: docs/PROGRESS.md (browser-suite email-template wrap fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 126.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 126 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 126, local review)",
+          "sha256": "5966ae9732f2bd8ea15cef7f3fad877ce181ab618dce60f71fe324710a369b6f"
         }
       ]
     },
@@ -12185,10 +12203,17 @@
           "remediation": "File secret database-password, written by infra/host/render-database-password.sh; infra/checks/check-production-config.mjs asserts the new topology."
         }
       ],
-      "observations": "Read in full (323 lines). Checked: every application service runs read-only with dropped capabilities, no-new-privileges, pids and memory limits, and a non-root user; all services share a network namespace that only the anchor publishes, with loopback binding; images must be explicit required values; the web service receives no database, key or Redis secret; Redis passwords are file secrets. Defect S1-F016 (medium): DATABASE_URL and POSTGRES_PASSWORD carried the database password as container environment values. Fixed: DATABASE_PASSWORD_FILE and POSTGRES_PASSWORD_FILE from the database-password file secret, mounted only by the six services that need it. | 2026-12-18: Web command points at /app/apps/web/node_modules/next.",
-      "evidence": "",
-      "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
-      "sha256": "aacf2cdeab7d0972374a83c244e0bdfe146d819593551f10686285650d662775"
+      "observations": "Batch Batch 127 change reviewed 2026-12-21: infra/docker/compose.production.yml (Oracle deployment evidence and anchor entrypoint fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch Batch 127.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch Batch 127 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch Batch 127, local review)",
+      "sha256": "ac5f47107a500387623d7a09e6f19a159853ec6f060341e925fe8a4b8bec9c70",
+      "history": [
+        {
+          "observations": "Read in full (323 lines). Checked: every application service runs read-only with dropped capabilities, no-new-privileges, pids and memory limits, and a non-root user; all services share a network namespace that only the anchor publishes, with loopback binding; images must be explicit required values; the web service receives no database, key or Redis secret; Redis passwords are file secrets. Defect S1-F016 (medium): DATABASE_URL and POSTGRES_PASSWORD carried the database password as container environment values. Fixed: DATABASE_PASSWORD_FILE and POSTGRES_PASSWORD_FILE from the database-password file secret, mounted only by the six services that need it. | 2026-12-18: Web command points at /app/apps/web/node_modules/next.",
+          "reviewer": "Muse (Stage 1-4 CI fix and backfill, 2026-12-18)",
+          "sha256": "aacf2cdeab7d0972374a83c244e0bdfe146d819593551f10686285650d662775"
+        }
+      ]
     },
     {
       "path": "infra/host/apply-migrations.sh",
