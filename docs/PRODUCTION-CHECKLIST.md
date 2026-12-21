@@ -11,7 +11,7 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-21 (develop, Batch 103 local pending CI; Batch 102 pushed `27d395f`, Batch 101 CI #1271 pending, Batch 100 CI #1268 in progress, Batch 99 CI #1263 green)
+## Status at 2026-12-21 (develop, Batch 104 local pending CI; Batch 103 pushed `a1998bb`, Batch 102 CI #1272 in progress, Batch 101 CI #1271 cancelled by newer heads, Batch 100 CI #1268 green)
 
 - Verified: **166/328 (50.6%)** · Partial: 149 · Gated: 12 · Not started: 1
 - Batches 34-85 are pushed to remote `develop`; exact-head CI #1226
@@ -24,10 +24,11 @@ separate from the percentage.
   Every other candidate stays partial or gated for the recorded
   external reasons (B-03/B-05/B-06/B-08, native/AT sign-off, live
   or paid activation, real moderator loop, release candidate).
-- Batch 103 (local, pending exact-head CI): distance/commute location grading from a deterministic city-coordinate table, approximate distance in match reasons, no geocoding (7.05 stays partial).
+- Batch 104 (local, pending exact-head CI): registration flip-readiness configuration matrix, exact legal flip pack, browser error/failure journey; registration stays closed (2.05 gated, 20.12 stays partial).
+- Batch 103 (pushed `a1998bb`, pending exact-head CI): distance/commute location grading from a deterministic city-coordinate table, approximate distance in match reasons, no geocoding (7.05 stays partial).
 - Batch 102 (pushed `27d395f`, pending exact-head CI): per-skill exclude/rename corrections for parsed skills (migration 0034); matching snapshots, recompute and settle comparison read the corrected view; correction saves enqueue recompute (7.02 stays partial).
 - Batch 101 (pushed `e3c1c01`, CI #1271 pending): candidate cancellation polls run status and aborts in-flight provider requests, settles nothing, no retry (8.09 stays partial).
-- Batch 100 (pushed `307fb59`, CI #1268 in progress): per-user daily AI quota (50,000 micro-USD/UTC day, migration 0033, owner-scoped counter, deterministic `budget-exhausted` fallback, gateway stays disabled; 10.07/10.14 stay partial).
+- Batch 100 (pushed `307fb59`, CI #1268 green): per-user daily AI quota (50,000 micro-USD/UTC day, migration 0033, owner-scoped counter, deterministic `budget-exhausted` fallback, gateway stays disabled; 10.07/10.14 stay partial).
 - Batch 99 (pushed `12f86a4`, CI #1263 green): invite action from candidate search results and employer audit CSV export, en/te/hi (13.09/13.16 stay partial); promotes 8.08 on CI #1250 green, owner acceptance outstanding as recorded limit.
 - Batch 98 (pushed `2eee548`, CI #1257 cancelled by newer heads; included in CI #1263 green tree): database-backed content editor, draft/review/publish with published-snapshot-only public reads, audited, admin editor en/te/hi (16.11 stays partial).
 - Batch 97 (pushed, CI #1250 green): owner-downloadable privacy-request evidence receipts (12.17 stays partial).

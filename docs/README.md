@@ -40,6 +40,9 @@ This is the single index of CareerScope documentation. Every document under
 - [AGENT-SECURITY](governance/AGENT-SECURITY.md) - private-data and untrusted-input boundaries
 - [Privacy policy draft](legal/PRIVACY-POLICY-DRAFT.md) and
   [terms of service draft](legal/TERMS-OF-SERVICE-DRAFT.md)
+- [Registration flip pack](legal/REGISTRATION-FLIP-PACK.md) - exact owner
+  inputs, publication, configuration, verification and rollback steps that
+  open registration; registration stays closed until the owner approves
 
 ## Decisions
 

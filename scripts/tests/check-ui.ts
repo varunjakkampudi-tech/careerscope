@@ -1324,6 +1324,90 @@ try {
       await signupPage.close();
       }
 
+      // Error/failure journey (20.12): a failed session read offers a working
+      // retry, a failed code request keeps the typed email and recovers on
+      // retry, and an unknown route lands on the not-found page — never a
+      // blank screen or a dead end.
+      {
+        const errorPage = await browser.newPage();
+        await installUnhandledRejectionGuard(errorPage);
+        let sessionFailuresLeft = 1;
+        await errorPage.route('**/api/session', (route) => {
+          if (sessionFailuresLeft > 0) {
+            sessionFailuresLeft -= 1;
+            return route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              json: { error: 'Service unavailable', requestId: randomUUID() },
+            });
+          }
+          return route.fulfill({
+            contentType: 'application/json',
+            json: {
+              authenticated: false,
+              registrationEnabled: false,
+              emailOtpEnabled: true,
+              testUsersEnabled: false,
+              testAccounts: [],
+            },
+          });
+        });
+        let otpFailuresLeft = 1;
+        await errorPage.route('**/api/otp/request', (route) => {
+          if (otpFailuresLeft > 0) {
+            otpFailuresLeft -= 1;
+            return route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              json: { error: 'Service unavailable', requestId: randomUUID() },
+            });
+          }
+          return route.fulfill({
+            status: 202,
+            contentType: 'application/json',
+            json: {
+              message: 'If the request can be completed, check your inbox for a verification code.',
+              expiresInSeconds: 300,
+              resendAfterSeconds: 60,
+            },
+          });
+        });
+        await errorPage.goto(origin);
+        await errorPage.getByRole('heading', { level: 1, name: 'Workspace unavailable' }).waitFor();
+        await errorPage.getByRole('alert').filter({ hasText: 'local service' }).waitFor();
+        await errorPage.getByRole('button', { name: 'Retry', exact: true }).click();
+        await errorPage
+          .getByRole('heading', { level: 1, name: 'Sign in to CareerScope' })
+          .waitFor();
+        await errorPage.getByLabel('Email address').fill('error-journey@example.test');
+        await errorPage.getByRole('button', { name: 'Send verification code' }).click();
+        await errorPage.getByRole('alert').waitFor();
+        assert.equal(
+          await errorPage.getByLabel('Email address').inputValue(),
+          'error-journey@example.test',
+          'a failed code request keeps the typed email for retry',
+        );
+        await errorPage.getByRole('button', { name: 'Send verification code' }).click();
+        await errorPage.getByLabel('Six-digit verification code').waitFor();
+        await errorPage.goto(`${origin}/no-such-route-error-journey`);
+        await errorPage.getByRole('heading', { level: 1, name: 'Page not found' }).waitFor();
+        await errorPage.getByRole('link', { name: 'Go to dashboard' }).waitFor();
+        for (const width of responsiveWidthsEndingAt(1440)) {
+          await errorPage.setViewportSize({ width, height: 900 });
+          assert.equal(
+            await errorPage.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+            false,
+            `${engine} error journey overflows horizontally at ${width}px`,
+          );
+        }
+        assert.deepEqual(
+          await unhandledRejections(errorPage),
+          [],
+          `${engine} error journey produced an unhandled promise rejection`,
+        );
+        await errorPage.close();
+      }
+
       const page = await browser.newPage();
       if (notificationLifecycleOnly) await observeNotificationPage(page, origin);
       await installUnhandledRejectionGuard(page);

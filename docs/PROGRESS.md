@@ -3246,3 +3246,30 @@ estimate unchanged **~82%** (estimate). Batch 102 pushed to remote
   travel times. Unknown places keep the previous behaviour. Still
   partial: representative posting-location quality measurement,
   exact-head CI and owner acceptance.
+
+## Batch 104 (2026-12-21, local pending CI; registration flip pack + error journey)
+
+Verified unchanged **166/328 (50.6%)**; partial 149, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Exact-head CI #1268 is green
+on Batch 100 head `307fb59`; CI #1271 (Batch 101) was cancelled when
+newer heads were pushed, and Batch 102 CI #1272 is in progress, so
+no promotion is claimed here. Registration stays closed.
+
+- Batch 104 implementation (2.05 gated, 20.12 stays partial):
+  registration flip-readiness is now proven as an environment-only
+  change — a configuration matrix test accepts the complete approved
+  input set (flag, email OTP with strong HMAC secret, Resend key and
+  approved sender, versioned HTTPS legal documents) and refuses
+  startup for every missing or weakened input, with registration
+  closed by default and recruiter/referral surfaces unable to precede
+  it. `docs/legal/REGISTRATION-FLIP-PACK.md` is the exact owner pack:
+  every placeholder in both drafts, the decisions approval confirms,
+  publication URLs, host-secret configuration, post-flip verification
+  steps and rollback. The browser suite gains an error/failure
+  journey: failed session read offers a working retry, a failed code
+  request keeps the typed email and recovers, and an unknown route
+  lands on the not-found page, checked across responsive widths with
+  no unhandled rejections. Still gated/partial: owner legal
+  self-approval, placeholders, HTTPS publication and the flip
+  decision (B-03); exact-head CI and owner acceptance.

@@ -6160,7 +6160,7 @@
       ],
       "tests": ["apps/api/src/error-handler.test.ts", "packages/core/src/failure.test.ts"],
       "externalEvidence": [],
-      "gap": "Error states, error-handler/failure tests and recovery scripts exist. Error/failure journeys are not covered as a complete browser E2E set on the exact candidate.",
+      "gap": "Error states, error-handler/failure tests and recovery scripts exist. Batch 104 (local only, exact-head CI pending) adds a browser error/failure journey to the UI suite: failed session read with working retry, failed code request keeping the typed email and recovering on retry, unknown route to the not-found page, responsive widths, no unhandled rejections. A complete error-journey set on the exact candidate and owner acceptance remain open.",
       "scopeDisposition": "in-scope"
     },
     {
