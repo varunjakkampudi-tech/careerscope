@@ -890,6 +890,12 @@ const bulletRewrite = object({
       remainingMicroUsd: nullable(integer({ minimum: 0 })),
       scope: text({ enum: ['in-process'] }),
       zeroDataRetentionRequired: { type: 'boolean', enum: [true] },
+      userDaily: object({
+        capMicroUsd: integer({ minimum: 0 }),
+        spentMicroUsd: integer({ minimum: 0 }),
+        remainingMicroUsd: integer({ minimum: 0 }),
+        scope: text({ enum: ['per-user-daily'] }),
+      }),
     }),
   }),
 });

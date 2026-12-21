@@ -3776,3 +3776,31 @@ exact-head CI pending.
   promotable on CI #1250: every other candidate still carries a
   legal (B-03), provider (B-06), server (B-05), native/AT, live-data,
   real-device, paid-activation, real-loop or release-candidate gap.
+
+## Batch 100 (2026-12-21, local pending CI; per-user AI quota)
+
+Verified unchanged **166/328 (50.6%)**; partial 149, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 98 exact-head CI
+#1257 was pending and Batch 99 was pushed to remote `develop`
+`12f86a4` when this batch started; no promotion is claimed here.
+
+- Batch 100 implementation (10.07/10.14, stay partial): a per-user
+  daily AI quota of 50,000 micro-USD (US$0.05) per UTC day, one
+  twentieth of the shared US$1 hard cap, so one account cannot
+  exhaust the shared budget. The owner-scoped `ai_user_usage`
+  counter (migration 0033, cascade-deleted with the account) stores
+  day, settled cost and attempt count only — no prompt or response
+  text — and is disclosed in the privacy notice draft. The
+  bullet-rewrite route checks the counter only when the gateway is
+  enabled (a disabled gateway still reads and writes nothing),
+  returns the deterministic suggestion with `budget-exhausted` and
+  makes no provider call once the daily quota is spent, records
+  settled cost after an enabled call, and reports
+  `ai.quota.userDaily` (cap/spent/remaining, scope
+  `per-user-daily`) through the API, OpenAPI, web parser and
+  preview. Malformed recorded spend fails closed. The gateway
+  stays disabled by default; no paid call was made. Still partial:
+  no live/paid activation or owner approval to enable, provider-
+  side US$1 key limit remains the cross-process backstop, te/hi
+  native review, exact-head CI and owner acceptance pending.
