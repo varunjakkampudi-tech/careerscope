@@ -189,6 +189,13 @@ import {
   candidateClaimStatementMaxLength,
   candidateClaimStatuses,
   normalizeCandidateClaimStatement,
+  canEditContentEntry,
+  contentEntryNextStatuses,
+  contentEntryStatuses,
+  contentEntryTransition,
+  validateContentEntryDraft,
+  type ContentEntryDraft,
+  type ContentEntryStatus,
   type CandidateClaimStatus,
   type CandidateClaimViewStatus,
   type ReferrerVerificationStatus,
@@ -473,6 +480,55 @@ const candidateClaimListQuerySchema = z
 const candidateClaimDecisionSchema = z
   .object({ decision: z.enum(candidateClaimDecisions) })
   .strict();
+// Content management (16.11): bounded plain-text sections only. Strict
+// bodies, so no HTML, script, author or status field can be smuggled in;
+// status moves only through the transition route.
+const contentSectionSchema = z
+  .object({
+    heading: z.string().trim().min(1).max(160),
+    paragraphs: z.array(z.string().trim().min(1).max(4000)).min(1).max(20),
+    bullets: z.array(z.string().trim().min(1).max(500)).max(20).optional(),
+  })
+  .strict();
+const contentEntryFieldsSchema = {
+  title: z.string().trim().min(1).max(160),
+  summary: z.string().trim().min(1).max(400),
+  metaTitle: z.string().trim().min(1).max(70),
+  metaDescription: z.string().trim().min(1).max(200),
+  sections: z.array(contentSectionSchema).min(1).max(20),
+};
+const contentEntryCreateSchema = z
+  .object({
+    slug: z
+      .string()
+      .trim()
+      .max(80)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    ...contentEntryFieldsSchema,
+  })
+  .strict();
+const contentEntryPatchSchema = z
+  .object({
+    title: contentEntryFieldsSchema.title.optional(),
+    summary: contentEntryFieldsSchema.summary.optional(),
+    metaTitle: contentEntryFieldsSchema.metaTitle.optional(),
+    metaDescription: contentEntryFieldsSchema.metaDescription.optional(),
+    sections: contentEntryFieldsSchema.sections.optional(),
+  })
+  .strict()
+  .refine((input) => Object.keys(input).length > 0, {
+    message: 'At least one field is required',
+  });
+const contentEntryListQuerySchema = z
+  .object({ status: z.enum(contentEntryStatuses).optional(), limit: listLimitSchema })
+  .strict();
+const contentEntryTransitionSchema = z.object({ to: z.enum(contentEntryStatuses) }).strict();
+const contentGuideSlugSchema = z.object({
+  slug: z
+    .string()
+    .max(80)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+});
 const roleAssignSchema = z
   .object({ role: z.enum(['candidate', 'moderator', 'admin', 'super_admin']) })
   .strict();
@@ -873,6 +929,14 @@ export async function createApp(
     const session = await auth.session(request.cookies[sessionCookie]);
     request.session = session;
     if (path === '/api/session') return;
+    // Published content guides are public reading (16.11): GET only, and
+    // the routes below serve the published snapshot exclusively, so a
+    // draft or in-review revision is never reachable without signing in.
+    if (
+      request.method === 'GET' &&
+      (path === '/api/content/guides' || path === '/api/content/guides/:slug')
+    )
+      return;
     // Logging out is the one mutation that must succeed without a session.
     // Origin was already enforced above, and a caller with no session has
     // nothing to CSRF away, so the route answers the same whether or not the
@@ -5521,6 +5585,273 @@ export async function createApp(
       await client.query('COMMIT');
       committed = true;
       return { ownerId: id, status: input.decision };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+
+  // Content management (16.11): administrator-only editor over
+  // database-backed guides. The working copy moves draft -> in_review ->
+  // published -> archived; publishing copies it into the published
+  // snapshot in the same transaction as the audit row, and the public
+  // routes below serve that snapshot only. A draft or in-review revision
+  // of a published guide therefore changes nothing a reader sees, and
+  // archiving withdraws the snapshot. Audit metadata carries slug, state
+  // and version only, never article text. Registration stays closed;
+  // reading a published guide needs no account.
+  type ContentEntryRow = {
+    id: string;
+    slug: string;
+    status: ContentEntryStatus;
+    title: string;
+    summary: string;
+    metaTitle: string;
+    metaDescription: string;
+    sections: ContentEntryDraft['sections'];
+    publishedVersion: number;
+    publishedAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+  };
+  const contentEntryColumns = `id, slug, status, title, summary,
+    meta_title AS "metaTitle", meta_description AS "metaDescription", sections,
+    published_version AS "publishedVersion", published_at AS "publishedAt",
+    created_at AS "createdAt", updated_at AS "updatedAt"`;
+  const contentEntryView = (row: ContentEntryRow) => ({
+    ...row,
+    problems: validateContentEntryDraft(row),
+    nextStatuses: contentEntryNextStatuses(row.status),
+    hasPublishedSnapshot: row.publishedVersion >= 1,
+  });
+  app.get('/api/content/guides', async (request) => {
+    const addressHash = createHash('sha256').update(request.ip).digest('hex');
+    if (!(await consumeRateLimit(request, `content-guides:ip:${addressHash}`, 120, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const result = await database.pool.query(
+      `SELECT slug, published_title AS title, published_summary AS summary,
+         published_version AS "publishedVersion", published_at AS "publishedAt"
+       FROM content_entries
+       WHERE published_version >= 1 AND status <> 'archived'
+       ORDER BY published_at DESC, slug ASC LIMIT 100`,
+    );
+    return { guides: result.rows };
+  });
+  app.get('/api/content/guides/:slug', async (request) => {
+    const addressHash = createHash('sha256').update(request.ip).digest('hex');
+    if (!(await consumeRateLimit(request, `content-guide:ip:${addressHash}`, 120, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const { slug } = contentGuideSlugSchema.parse(request.params);
+    const result = await database.pool.query(
+      `SELECT slug, published_title AS title, published_summary AS summary,
+         published_meta_title AS "metaTitle",
+         published_meta_description AS "metaDescription",
+         published_sections AS sections,
+         published_version AS "publishedVersion", published_at AS "publishedAt"
+       FROM content_entries
+       WHERE slug = $1 AND published_version >= 1 AND status <> 'archived'`,
+      [slug],
+    );
+    const guide = result.rows[0];
+    if (!guide) throw new HttpError(404, 'Guide not found');
+    return { guide };
+  });
+  app.get('/api/admin/content', async (request) => {
+    await requirePermission(request, 'content:read');
+    const query = contentEntryListQuerySchema.parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-content-read:${request.ownerId!}`, 120, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const result = await database.pool.query<ContentEntryRow>(
+      `SELECT ${contentEntryColumns} FROM content_entries
+       WHERE ($1::text IS NULL OR status = $1)
+       ORDER BY updated_at DESC, slug ASC LIMIT $2`,
+      [query.status ?? null, query.limit],
+    );
+    return { entries: result.rows.map(contentEntryView) };
+  });
+  app.post('/api/admin/content', async (request, reply) => {
+    const role = await requirePermission(request, 'content:write');
+    const input = contentEntryCreateSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `admin-content-write:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many content changes');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const existing = await client.query('SELECT id FROM content_entries WHERE slug = $1', [
+        input.slug,
+      ]);
+      if (existing.rows[0]) throw new HttpError(409, 'A guide with this slug already exists');
+      const created = await client.query<ContentEntryRow>(
+        `INSERT INTO content_entries
+           (id, slug, status, title, summary, meta_title, meta_description,
+            sections, author_id, updated_by)
+         VALUES ($1, $2, 'draft', $3, $4, $5, $6, $7::jsonb, $8, $8)
+         RETURNING ${contentEntryColumns}`,
+        [
+          randomUUID(),
+          input.slug,
+          input.title,
+          input.summary,
+          input.metaTitle,
+          input.metaDescription,
+          JSON.stringify(input.sections),
+          request.ownerId!,
+        ],
+      );
+      const entry = created.rows[0]!;
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole: role,
+          action: 'content.entry.create',
+          targetType: 'content_entry',
+          targetId: entry.id,
+          metadata: { slug: entry.slug, to: 'draft' },
+          requestId: request.id,
+        }),
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(201).send({ entry: contentEntryView(entry) });
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.patch('/api/admin/content/:id', async (request) => {
+    const role = await requirePermission(request, 'content:write');
+    const { id } = identifier.parse(request.params);
+    const input = contentEntryPatchSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `admin-content-write:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many content changes');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<ContentEntryRow>(
+        `SELECT ${contentEntryColumns} FROM content_entries WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const current = found.rows[0];
+      if (!current) throw new HttpError(404, 'Content entry not found');
+      if (!canEditContentEntry(current.status))
+        throw new HttpError(409, 'Only a draft can be edited; return it to draft first');
+      const saved = await client.query<ContentEntryRow>(
+        `UPDATE content_entries
+         SET title = $2, summary = $3, meta_title = $4, meta_description = $5,
+             sections = $6::jsonb, updated_by = $7, updated_at = now()
+         WHERE id = $1
+         RETURNING ${contentEntryColumns}`,
+        [
+          id,
+          input.title ?? current.title,
+          input.summary ?? current.summary,
+          input.metaTitle ?? current.metaTitle,
+          input.metaDescription ?? current.metaDescription,
+          JSON.stringify(input.sections ?? current.sections),
+          request.ownerId!,
+        ],
+      );
+      const entry = saved.rows[0]!;
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole: role,
+          action: 'content.entry.update',
+          targetType: 'content_entry',
+          targetId: id,
+          metadata: { slug: entry.slug, fields: Object.keys(input).sort() },
+          requestId: request.id,
+        }),
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return { entry: contentEntryView(entry) };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.post('/api/admin/content/:id/transition', async (request) => {
+    const role = await requirePermission(request, 'content:write');
+    const { id } = identifier.parse(request.params);
+    const input = contentEntryTransitionSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `admin-content-write:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many content changes');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<ContentEntryRow>(
+        `SELECT ${contentEntryColumns} FROM content_entries WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const current = found.rows[0];
+      if (!current) throw new HttpError(404, 'Content entry not found');
+      if (!contentEntryTransition(current.status, input.to))
+        throw new HttpError(409, 'This entry cannot move to that state');
+      // Review and publish both require a complete, placeholder-free
+      // working copy, so unfinished copy can never reach readers.
+      if (input.to === 'in_review' || input.to === 'published') {
+        const problems = validateContentEntryDraft(current);
+        if (problems.length > 0)
+          throw new HttpError(
+            409,
+            'Fix the entry first; validation problems are listed on the entry',
+          );
+      }
+      const saved =
+        input.to === 'published'
+          ? await client.query<ContentEntryRow>(
+              `UPDATE content_entries
+               SET status = 'published',
+                   published_title = title, published_summary = summary,
+                   published_meta_title = meta_title,
+                   published_meta_description = meta_description,
+                   published_sections = sections,
+                   published_version = published_version + 1,
+                   published_at = now(), updated_by = $2, updated_at = now()
+               WHERE id = $1
+               RETURNING ${contentEntryColumns}`,
+              [id, request.ownerId!],
+            )
+          : await client.query<ContentEntryRow>(
+              `UPDATE content_entries
+               SET status = $2, updated_by = $3, updated_at = now()
+               WHERE id = $1
+               RETURNING ${contentEntryColumns}`,
+              [id, input.to, request.ownerId!],
+            );
+      const entry = saved.rows[0]!;
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole: role,
+          action: 'content.entry.transition',
+          targetType: 'content_entry',
+          targetId: id,
+          metadata: {
+            slug: entry.slug,
+            from: current.status,
+            to: input.to,
+            publishedVersion: entry.publishedVersion,
+          },
+          requestId: request.id,
+        }),
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return { entry: contentEntryView(entry) };
     } catch (error) {
       if (!committed) await client.query('ROLLBACK').catch(() => undefined);
       throw error;
