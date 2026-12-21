@@ -269,6 +269,34 @@ describe('scoreLocation', () => {
     expect(scoreLocation(job({ location: 'Pune, India' }), rooted).score).toBe(0.2);
   });
 
+  it('grades by distance/commute from the nearest wanted city (7.05)', () => {
+    const rooted = candidate({
+      homeLocation: 'Hyderabad, India',
+      locations: [],
+      willingToRelocate: false,
+    });
+    // Warangal is roughly 140 km from Hyderabad: beyond a daily commute.
+    const warangal = scoreLocation(job({ location: 'Warangal, Telangana' }), rooted);
+    expect(warangal.score).toBe(0.4);
+    expect(warangal.reason).toContain('km from Hyderabad');
+    const relocating = scoreLocation(
+      job({ location: 'Warangal, Telangana' }),
+      candidate({ homeLocation: 'Hyderabad, India', locations: [], willingToRelocate: true }),
+    );
+    expect(relocating.score).toBe(0.65);
+    // Visakhapatnam is roughly 500 km away: relocation fallback with distance.
+    const visakhapatnam = scoreLocation(job({ location: 'Visakhapatnam' }), rooted);
+    expect(visakhapatnam.score).toBe(0.2);
+    expect(visakhapatnam.reason).toContain('km from Hyderabad');
+    // A nearby town inside the daily-commute band beats the metro score.
+    const nearby = scoreLocation(
+      job({ location: 'Bhimavaram' }),
+      candidate({ homeLocation: 'Tanuku', locations: [], willingToRelocate: false }),
+    );
+    expect(nearby.score).toBe(0.95);
+    expect(nearby.reason).toContain('short commute');
+  });
+
   it('zeroes a non-remote role for a remote-only candidate', () => {
     const remoteOnly = candidate({ remoteOnly: true });
     expect(scoreLocation(job({ location: 'Hyderabad, India' }), remoteOnly).score).toBe(0);

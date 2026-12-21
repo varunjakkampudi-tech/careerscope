@@ -12,7 +12,9 @@ import {
   INDUSTRY_LABELS,
   MATCH_WEIGHTS,
   METROS,
+  cityOf,
   constrainEvidenceText,
+  distanceKm,
   daysSince,
   skillFamily,
   skillRarity,
@@ -541,9 +543,45 @@ export function scoreLocation(job: Job, candidate: CandidateContext): MatchDimen
     }
   }
 
+  // Distance/commute grading (7.05): when both places resolve to known
+  // cities, grade by straight-line distance from the nearest wanted place
+  // instead of treating every outside city alike. Unknown places keep the
+  // metro and relocation fallbacks; no geocoding call is ever made. A metro
+  // match still wins inside commute range, but a state-level metro alias
+  // (for example Telangana) must not make a city 140 km away read as local.
+  const jobCity = cityOf(job.location);
+  let nearest: { name: string; km: number } | null = null;
+  if (jobCity) {
+    for (const place of wanted) {
+      const city = cityOf(place);
+      if (!city) continue;
+      const km = distanceKm(city, jobCity);
+      if (!nearest || km < nearest.km) nearest = { name: city.name, km };
+    }
+  }
   const jobMetro = metroOf(job.location);
-  if (jobMetro && wanted.some((place) => metroOf(place) === jobMetro)) {
+  if (
+    jobMetro &&
+    wanted.some((place) => metroOf(place) === jobMetro) &&
+    (!nearest || nearest.km <= 120)
+  ) {
     return dim('location', 0.85, `${job.location} is in a metro you selected`);
+  }
+  if (nearest) {
+    const about = `about ${Math.round(nearest.km)} km from ${nearest.name}`;
+    if (nearest.km <= 30)
+      return dim('location', 0.95, `${job.location} is ${about} — a short commute`);
+    if (nearest.km <= 60)
+      return dim('location', 0.88, `${job.location} is ${about} — a daily commute`);
+    if (nearest.km <= 120)
+      return dim('location', 0.78, `${job.location} is ${about} — a long commute`);
+    if (nearest.km <= 250)
+      return candidate.willingToRelocate
+        ? dim('location', 0.65, `${job.location} is ${about}, and you can relocate`)
+        : dim('location', 0.4, `${job.location} is ${about} — beyond a daily commute`);
+    if (candidate.willingToRelocate)
+      return dim('location', 0.6, `${job.location} is ${about}, but you can relocate`);
+    return dim('location', 0.2, `${job.location} is ${about}, outside your preferred locations`);
   }
 
   if (candidate.willingToRelocate) {

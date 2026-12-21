@@ -1939,15 +1939,17 @@
       "evidence": [
         "packages/matching/src/dimensions.ts",
         "packages/matching/src/context.ts",
-        "packages/matching/src/demands.ts"
+        "packages/matching/src/demands.ts",
+        "packages/shared/src/locations.ts"
       ],
       "tests": [
+        "packages/shared/src/locations.test.ts",
         "packages/matching/src/dimensions.test.ts",
         "packages/matching/src/context.test.ts",
         "packages/matching/src/demands.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Location dimension scores remote, listed city, same-metro, relocation and remote-only cases; dimensions/context/demands suites reran locally on 2026-12-17 (all passing). Missing: representative posting-location quality measurement, distance/commute handling beyond metro aliases, and owner acceptance.",
+      "gap": "Location dimension scores remote, listed city, same-metro, relocation and remote-only cases. Batch 103 (local only, exact-head CI pending) adds distance/commute grading beyond metro aliases: deterministic city-coordinate table with whole-token alias matching, straight-line distance bands from the nearest wanted place (short/daily/long commute, beyond-commute, relocation fallback) with approximate distance in the reason, no geocoding call, unknown places keep prior behaviour. Missing: representative posting-location quality measurement, exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {

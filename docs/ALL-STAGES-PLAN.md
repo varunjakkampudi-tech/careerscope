@@ -3857,3 +3857,28 @@ owner-acceptance gaps).
   profile draft/review use the same corrected view. Still partial:
   representative extraction-quality measurement, browser verification
   of the new editor, exact-head CI and owner acceptance.
+
+## Batch 103 (2026-12-21, local pending CI; distance/commute location grading)
+
+Verified unchanged **166/328 (50.6%)**; partial 149, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 102 pushed to remote
+`27d395f`; exact-head CI #1271 (Batch 101) still pending behind
+#1268, so no promotion is claimed here.
+
+- Batch 103 implementation (7.05, stays partial): location fit now
+  grades by distance/commute beyond metro aliases. A deterministic
+  city-coordinate table (major Indian job markets plus the existing
+  global metros, whole-token alias matching so an unrelated place
+  never resolves to a city) gives straight-line distance from the
+  nearest wanted place: short commute (≤30 km, 0.95), daily commute
+  (≤60 km, 0.88), long commute (≤120 km, 0.78), beyond daily commute
+  (≤250 km, 0.65 relocating / 0.4 rooted), then the existing
+  relocation fallback with the approximate distance in the reason.
+  A metro match still wins inside commute range, but a state-level
+  metro alias no longer makes a city 140 km away read as local. No
+  geocoding call is made and no candidate location leaves the
+  process; distances are city-level approximations, never routes or
+  travel times. Unknown places keep the previous behaviour. Still
+  partial: representative posting-location quality measurement,
+  exact-head CI and owner acceptance.
