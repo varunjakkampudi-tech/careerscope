@@ -27,19 +27,22 @@ import {
   BarChart3,
   Briefcase,
   Building2,
+  Download,
   History,
+  MailPlus,
   MessageSquare,
   Search,
   ShieldCheck,
   SquareKanban,
   Users,
 } from 'lucide-react';
-import { ApiError, apiParsed } from '@/lib/api';
+import { ApiError, apiBlob, apiParsed } from '@/lib/api';
 import {
   parseRecruiterAnalytics,
   parseRecruiterAuditHistory,
   parseRecruiterApplicants,
   parseRecruiterCandidateMatches,
+  parseRecruiterInvitationCreated,
   parseRecruiterDashboard,
   parseRecruiterEmployerCreated,
   parseRecruiterEmployerProfile,
@@ -226,6 +229,15 @@ function EmployerCandidateSearch({ employer }: { employer: Employer }) {
   const t = (key: LocaleKey) => localizedText(locale, key);
   const [requiredSkills, setRequiredSkills] = useState('');
   const [preferredSkills, setPreferredSkills] = useState('');
+  const [invited, setInvited] = useState<ReadonlySet<string>>(new Set());
+  const invite = useMutation({
+    mutationFn: (candidateId: string) =>
+      apiParsed('/recruiter/invitations', parseRecruiterInvitationCreated, {
+        method: 'POST',
+        body: JSON.stringify({ employerId: employer.id, candidateId }),
+      }),
+    onSuccess: (_data, candidateId) => setInvited((current) => new Set(current).add(candidateId)),
+  });
   const search = useMutation({
     mutationFn: (input: { requiredSkills: string[]; preferredSkills: string[] }) =>
       apiParsed('/recruiter/candidates/match', parseRecruiterCandidateMatches, {
@@ -294,6 +306,7 @@ function EmployerCandidateSearch({ employer }: { employer: Employer }) {
         <LoadingState variant="inline" message={t('recruiterCandidateSearchTitle')} />
       )}
       {search.error && <NoticeState tone="alert" message={t('recruiterCandidateSearchError')} />}
+      {invite.error && <NoticeState tone="alert" message={t('recruiterCandidateInviteError')} />}
       {search.data && search.data.items.length === 0 && (
         <p className={styles.muted}>{t('recruiterCandidateSearchEmpty')}</p>
       )}
@@ -318,6 +331,18 @@ function EmployerCandidateSearch({ employer }: { employer: Employer }) {
               <p className={styles.muted}>
                 {t('recruiterCandidateMatchedPreferred')}: {skillsOrNone(match.matchedPreferred)}
               </p>
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  disabled={invite.isPending || invited.has(match.candidateId)}
+                  onClick={() => invite.mutate(match.candidateId)}
+                >
+                  <MailPlus size={16} aria-hidden="true" />{' '}
+                  {invited.has(match.candidateId)
+                    ? t('recruiterCandidateInvited')
+                    : t('recruiterCandidateInvite')}
+                </button>
+              </div>
             </li>
           ))}
         </ul>
@@ -952,6 +977,22 @@ function EmployerAuditHistory({ employer }: { employer: Employer }) {
       !(error instanceof ApiError && error.status === 403) && failureCount < 1,
   });
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const [exportFailed, setExportFailed] = useState(false);
+  const exportAudit = useMutation({
+    mutationFn: async () => {
+      const blob = await apiBlob(
+        `/recruiter/employers/${encodeURIComponent(employer.id)}/audit/export`,
+      );
+      const url = URL.createObjectURL(blob);
+      const link = window.document.createElement('a');
+      link.href = url;
+      link.download = 'careerscope-employer-audit.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    },
+    onSuccess: () => setExportFailed(false),
+    onError: () => setExportFailed(true),
+  });
   const formatDate = (value: string) =>
     new Intl.DateTimeFormat(locale === 'en' ? 'en-IN' : locale, {
       dateStyle: 'medium',
@@ -986,6 +1027,12 @@ function EmployerAuditHistory({ employer }: { employer: Employer }) {
           ))}
         </ul>
       )}
+      <div className={styles.actions}>
+        <button type="button" disabled={exportAudit.isPending} onClick={() => exportAudit.mutate()}>
+          <Download size={16} aria-hidden="true" /> {t('recruiterAuditExport')}
+        </button>
+      </div>
+      {exportFailed && <NoticeState tone="alert" message={t('recruiterAuditExportError')} />}
       {query.hasNextPage && (
         <button
           type="button"

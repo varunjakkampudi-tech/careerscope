@@ -1073,6 +1073,16 @@ const recruiterCandidateMatchesSchema = z.object({
 });
 export type RecruiterCandidateMatches = z.infer<typeof recruiterCandidateMatchesSchema>;
 export const parseRecruiterCandidateMatches = parser(recruiterCandidateMatchesSchema);
+/** Invitation sent from candidate search results (13.09/13.11): state only. */
+export const parseRecruiterInvitationCreated = parser(
+  z.object({
+    id: z.string(),
+    employerId: z.string(),
+    candidateId: z.string(),
+    status: z.literal('sent'),
+    pipelineStage: z.literal('invited'),
+  }),
+);
 
 /**
  * Applicant review (13.08) for one employer: invitation id, candidate

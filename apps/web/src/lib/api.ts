@@ -330,7 +330,7 @@ export function previewResponse(path: string, method: string, body?: unknown): u
   if (
     route === '/recruiter/employers' ||
     route === '/recruiter/invitations' ||
-    /^\/recruiter\/employers\/[^/]+\/(applicants|profile|verification-request|audit)$/.test(
+    /^\/recruiter\/employers\/[^/]+\/(applicants|profile|verification-request|audit|audit\/export)$/.test(
       route,
     ) ||
     /^\/recruiter\/employers\/[^/]+\/members(\/[^/]+)?$/.test(route) ||
