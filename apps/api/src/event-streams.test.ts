@@ -64,7 +64,13 @@ function streamDatabase(options: {
           return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };
         if (sql.includes('AS retained'))
           return {
-            rows: [{ retained: options.retained ?? null, present: options.present ?? false }],
+            rows: [
+              {
+                retained: options.retained ?? null,
+                latest: options.retained ?? null,
+                present: options.present ?? false,
+              },
+            ],
             rowCount: 1,
           };
         if (sql.includes('FROM run_events') && sql.includes('LIMIT 50')) {
@@ -158,6 +164,10 @@ test('expired cursor resynchronises with a reset event; invalid and future curso
     });
     assert.equal(response.statusCode, 200);
     assert.match(response.body, /event: reset\ndata: \{"reason":"cursor-expired"\}/);
+    assert.match(
+      response.body,
+      /event: snapshot\ndata: \{"reason":"cursor-expired","status":"completed","retainedFrom":"10","latestCursor":"10"\}/,
+    );
     assert.match(response.body, /id: 10\n/);
   } finally {
     await expired.close();

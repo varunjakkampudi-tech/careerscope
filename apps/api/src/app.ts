@@ -3451,27 +3451,38 @@ export async function createApp(
       throw new HttpError(429, 'Too many event streams');
     // Checked before the search lookup and the cursor queries, so a caller at the cap costs no queries.
     if (streamCapReached(ownerId)) throw new HttpError(429, 'Too many event streams');
-    if (!(await database.getSearch(ownerId, id))) throw new HttpError(404, 'Search not found');
+    const initialSearch = await database.getSearch(ownerId, id);
+    if (!initialSearch) throw new HttpError(404, 'Search not found');
     // A cursor that predates the retained window means the client missed events,
     // which is recoverable by resynchronising rather than a client error.
     let resynchronise = false;
+    let retainedFrom: string | null = null;
+    let latestCursor: string | null = null;
     if (cursor !== '0') {
       const known = await database.pool.query<{ retained: string | null }>(
         `SELECT
            (SELECT min(sequence)::text FROM run_events WHERE owner_id = $1 AND run_id = $2)
              AS retained,
+           (SELECT max(sequence)::text FROM run_events WHERE owner_id = $1 AND run_id = $2)
+             AS latest,
            EXISTS (
              SELECT 1 FROM run_events
              WHERE owner_id = $1 AND run_id = $2 AND sequence = $3::bigint
            ) AS present`,
         [ownerId, id, cursor],
       );
-      const row = known.rows[0] as unknown as { retained: string | null; present: boolean };
+      const row = known.rows[0] as unknown as {
+        retained: string | null;
+        latest: string | null;
+        present: boolean;
+      };
       if (!row?.present) {
         // No retained events at all also means the cursor expired: refusing it
         // would strand a client whose history was pruned entirely.
         if (!row?.retained || BigInt(cursor) < BigInt(row.retained)) {
           resynchronise = true;
+          retainedFrom = row?.retained ?? null;
+          latestCursor = row?.latest ?? null;
           cursor = '0';
         } else {
           throw new HttpError(400, 'Invalid event cursor');
@@ -3496,7 +3507,19 @@ export async function createApp(
       (async function* () {
         try {
           yield 'retry: 2000\n\n';
-          if (resynchronise) yield 'event: reset\ndata: {"reason":"cursor-expired"}\n\n';
+          if (resynchronise) {
+            yield 'event: reset\ndata: {"reason":"cursor-expired"}\n\n';
+            // Replay beyond the retained window (8.08): a snapshot of the
+            // run state plus the retained window bounds, then the retained
+            // events replay from the start below, so the client can
+            // resynchronise honestly instead of guessing what it missed.
+            yield `event: snapshot\ndata: ${JSON.stringify({
+              reason: 'cursor-expired',
+              status: initialSearch.status,
+              retainedFrom,
+              latestCursor,
+            })}\n\n`;
+          }
           while (!controller.signal.aborted) {
             const session = await auth.session(request.cookies[sessionCookie]);
             if (!session || session.ownerId !== ownerId) {

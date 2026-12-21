@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseProgressEventData, sourceProgressRows } from './search-progress.js';
+import {
+  parseProgressEventData,
+  parseSnapshotEventData,
+  sourceProgressRows,
+} from './search-progress.js';
 
 test('a requested source with no event or outcome stays waiting (unknown)', () => {
   assert.deepEqual(sourceProgressRows(['remoteok', 'lever'], [], null), [
@@ -88,6 +92,34 @@ test('SSE progress payloads parse strictly and malformed data reads as unknown',
   assert.equal(parseProgressEventData('not json'), null);
   assert.equal(
     parseProgressEventData('{"sourceProgress":{"source":"lever","state":"exploded"}}'),
+    null,
+  );
+});
+
+test('snapshot payload parses retained-window bounds; malformed reads as null (8.08)', () => {
+  assert.deepEqual(
+    parseSnapshotEventData(
+      '{"reason":"cursor-expired","status":"completed","retainedFrom":"10","latestCursor":"42"}',
+    ),
+    { reason: 'cursor-expired', status: 'completed', retainedFrom: '10', latestCursor: '42' },
+  );
+  assert.deepEqual(
+    parseSnapshotEventData(
+      '{"reason":"cursor-expired","status":"running","retainedFrom":null,"latestCursor":null}',
+    ),
+    { reason: 'cursor-expired', status: 'running', retainedFrom: null, latestCursor: null },
+  );
+  assert.equal(parseSnapshotEventData('not json'), null);
+  assert.equal(
+    parseSnapshotEventData(
+      '{"reason":"other","status":"completed","retainedFrom":null,"latestCursor":null}',
+    ),
+    null,
+  );
+  assert.equal(
+    parseSnapshotEventData(
+      '{"reason":"cursor-expired","status":"completed","retainedFrom":"x","latestCursor":null}',
+    ),
     null,
   );
 });

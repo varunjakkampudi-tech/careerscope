@@ -41,7 +41,11 @@ import {
   type SearchDetail,
 } from '@/lib/api-schemas';
 import { summarizeRecentSourceHealth } from '@/lib/source-health';
-import { parseProgressEventData, sourceProgressRows } from '@/lib/search-progress';
+import {
+  parseProgressEventData,
+  parseSnapshotEventData,
+  sourceProgressRows,
+} from '@/lib/search-progress';
 import type { SearchSourceProgress } from '@/lib/api-schemas';
 import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
 import { paginateSearchResults } from '@/lib/search-pagination';
@@ -416,6 +420,12 @@ function JobSearchWorkspace() {
       refresh();
     });
     source.addEventListener('reset', () => {
+      void resyncSearchRun(cache, owner, selectedId);
+    });
+    source.addEventListener('snapshot', (event) => {
+      // Cursor predated the retained window (8.08): the snapshot names the
+      // run state and retained bounds; resync from run detail regardless.
+      parseSnapshotEventData((event as MessageEvent<string>).data);
       void resyncSearchRun(cache, owner, selectedId);
     });
     source.addEventListener('settled', () => {

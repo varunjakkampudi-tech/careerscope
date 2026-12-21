@@ -616,6 +616,12 @@ errorCode}` — on `SearchSourceStarted`/`SearchSourceCompleted` events and
   is `null` on run-level and legacy events (unknown, never inferred). The
   run detail timeline (`GET /api/searches/:id`) carries the same
   `sourceProgress` per event. Stored detail is re-validated on read.
+- A reconnect cursor predating the retained window (8.08) receives a
+  `reset` event, then a `snapshot` event
+  (`{reason, status, retainedFrom, latestCursor}`) naming the run state
+  and retained bounds, then the retained events replay from the start;
+  the client resynchronises from run detail. Invalid and future cursors
+  are 400.
 - Open streams are tracked in a `Map` and aborted on `preClose`, so a shutdown
   does not leak connections.
 

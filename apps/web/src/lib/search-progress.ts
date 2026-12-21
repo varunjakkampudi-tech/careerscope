@@ -85,3 +85,32 @@ export function parseProgressEventData(data: string): SearchSourceProgress | nul
     return null;
   }
 }
+
+/**
+ * Parses one SSE `snapshot` payload sent when a reconnect cursor predates
+ * the retained event window (8.08). Malformed payloads read as null; the
+ * caller still resynchronises from the run detail either way.
+ */
+export interface SearchSnapshotEvent {
+  reason: 'cursor-expired';
+  status: string;
+  retainedFrom: string | null;
+  latestCursor: string | null;
+}
+
+export function parseSnapshotEventData(data: string): SearchSnapshotEvent | null {
+  try {
+    const parsed: unknown = JSON.parse(data);
+    if (!parsed || typeof parsed !== 'object') return null;
+    const { reason, status, retainedFrom, latestCursor } = parsed as Record<string, unknown>;
+    if (reason !== 'cursor-expired' || typeof status !== 'string') return null;
+    const cursorOrNull = (value: unknown): string | null | undefined =>
+      value === null ? null : typeof value === 'string' && /^\d+$/.test(value) ? value : undefined;
+    const retained = cursorOrNull(retainedFrom);
+    const latest = cursorOrNull(latestCursor);
+    if (retained === undefined || latest === undefined) return null;
+    return { reason, status, retainedFrom: retained, latestCursor: latest };
+  } catch {
+    return null;
+  }
+}
