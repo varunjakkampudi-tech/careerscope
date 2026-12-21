@@ -3776,3 +3776,20 @@ estimate unchanged **~82%** (estimate). No promotion is claimed.
   Batch 124 email-template test as an orphan; it is now wired into
   the unit script. Registration stays closed, no auto-apply,
   photos stay owner-only.
+
+## Batch 126 (2026-12-21, local pending CI; browser-suite root-cause fix)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). No promotion is claimed.
+
+- Exact-head CI #1301 on Batch 125: Quality gates passed with only
+  the eight known lint warnings (hosted npm audit included), but
+  Services failed in the browser step, as it had on Batch 124
+  (#1299, same step), pointing at the Batch 124 email-template
+  section. Its template text rendered in an unstyled `pre`, whose
+  long lines can widen the saved-lead detail on narrow screens.
+  Batch 126 wraps the template text (`pre-wrap`, break anywhere),
+  spaces the card like the surrounding sections and uses the shared
+  secondary button style. Registration stays closed, no auto-apply,
+  photos stay owner-only.

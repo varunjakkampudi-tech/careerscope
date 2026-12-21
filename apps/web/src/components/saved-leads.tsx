@@ -438,15 +438,16 @@ function EmailTemplateSection({ record }: { record: Lead }) {
   const text = `Subject: ${template.subject}\n\n${template.body}`;
   return (
     <section
-      className={styles.card}
+      className={`${styles.card} ${styles.emailTemplate}`}
       lang={locale}
       aria-label={localizedText(locale, 'emailTemplateHeading')}
     >
       <h2>{localizedText(locale, 'emailTemplateHeading')}</h2>
       <p>{localizedText(locale, 'emailTemplateNote')}</p>
-      <pre>{text}</pre>
+      <pre className={styles.emailTemplateText}>{text}</pre>
       <button
         type="button"
+        className={styles.btnSecondary}
         onClick={() => {
           void navigator.clipboard
             .writeText(text)

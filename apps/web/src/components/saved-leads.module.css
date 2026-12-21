@@ -221,6 +221,17 @@
   margin: -var(--dash-space-2) 0 var(--dash-space-4);
 }
 
+.emailTemplate {
+  margin-bottom: var(--dash-space-6);
+  overflow-wrap: anywhere;
+}
+.emailTemplateText {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0 0 var(--dash-space-4);
+}
+
 /* Job details label/value list */
 .detailList {
   display: grid;
