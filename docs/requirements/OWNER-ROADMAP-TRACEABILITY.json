@@ -4803,14 +4803,19 @@
       "evidence": [
         "apps/web/src/lib/content-registry.ts",
         "apps/web/src/lib/resource-guides.ts",
-        "apps/web/src/components/admin-panel.tsx"
+        "apps/web/src/components/admin-panel.tsx",
+        "packages/core/src/content-cms.ts",
+        "apps/api/src/app.ts",
+        "migrations/0032_content_cms.sql"
       ],
       "tests": [
         "apps/web/src/lib/content-registry.test.ts",
-        "apps/web/src/lib/resource-guides.test.ts"
+        "apps/web/src/lib/resource-guides.test.ts",
+        "packages/core/src/content-cms.test.ts",
+        "apps/api/src/content-cms.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Batch 44: content registry + editorial workflow model over the public resource guides (slug/version/status per entry, draft -> in_review -> published -> archived transitions, only published entries served on index/static params/by-slug, validation refuses placeholder copy, duplicate slugs and missing metadata). Batch 74: read-only admin registry view in the admin panel, gated on analytics:read like the other read-only admin sections, listing slug, route, status, version, allowed next transitions and validation problems from the pure contentAdminSummary helper, with en/te/hi copy (te/hi not native-reviewed). Stays partial pending exact-head CI and owner acceptance; no database-backed editor, scheduling or per-entry author exists - publishing still means a reviewed code change, and localized copy remains in the interface catalogue.",
+      "gap": "Batch 44: content registry + editorial workflow model over the public resource guides (slug/version/status per entry, draft -> in_review -> published -> archived transitions, only published entries served on index/static params/by-slug, validation refuses placeholder copy, duplicate slugs and missing metadata). Batch 74: read-only admin registry view in the admin panel, gated on analytics:read like the other read-only admin sections, listing slug, route, status, version, allowed next transitions and validation problems from the pure contentAdminSummary helper, with en/te/hi copy (te/hi not native-reviewed). Stays partial pending exact-head CI and owner acceptance; no database-backed editor, scheduling or per-entry author exists - publishing still means a reviewed code change, and localized copy remains in the interface catalogue. Batch 98 (local only, exact-head CI and owner acceptance pending) adds the database-backed editor: content_entries (migration 0032) with a draft working copy and a separate published snapshot, admin-only content:read/content:write, draft-only editing, review/publish refusing incomplete or placeholder copy, publishing copying the working copy into the snapshot in the same transaction as the audit row (slug/state/version only), public GET /api/content/guides serving the snapshot only so a draft revision changes nothing publicly, archiving withdrawing the guide, reserved built-in slugs, and the admin editor plus resources index/guide shell in en/te/hi (native review outstanding). Still partial: exact-head CI, owner acceptance, native te/hi review; no scheduling.",
       "scopeDisposition": "in-scope"
     },
     {
