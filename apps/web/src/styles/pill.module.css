@@ -1,0 +1,24 @@
+/*
+ * Shared status pill system for the authenticated shell (17.02). CSS
+ * modules pull these in with `composes: pill from '../styles/pill.module.css'`
+ * (path adjusted per module) and add only their own colours or layout.
+ * Spacing comes from the --dash-space-* scale, colours from the --dash-*
+ * tokens, so light and dark themes stay consistent.
+ */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: calc(var(--dash-space-1) / 2) var(--dash-space-2);
+  border-radius: 999px;
+  background: var(--dash-surface-subtle);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Denser status variant: lead status badges and interview status. */
+.pillStatus {
+  composes: pill;
+  padding: var(--dash-space-1) calc(var(--dash-space-2) + 2px);
+  font-size: 12px;
+}

@@ -732,6 +732,8 @@ const leadSchema = z.object({
     .object({ receivedAt: z.string(), source: z.string(), reference: z.string().nullable() })
     .nullable(),
   tags: z.array(z.string()),
+  customStageId: z.string().nullable().optional(),
+  customStageName: z.string().nullable().optional(),
   livenessStatus: z.enum(['unknown', 'live', 'stale']),
   livenessCheckedAt: z.string().nullable(),
   revision: z.number(),
@@ -741,6 +743,31 @@ const leadSchema = z.object({
 });
 /** A saved lead as the API returns it (dates as ISO strings). */
 export type Lead = z.infer<typeof leadSchema>;
+const applicationStagesSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      position: z.number(),
+      leadCount: z.number(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+export type ApplicationStages = z.infer<typeof applicationStagesSchema>;
+export const parseApplicationStages = parser(applicationStagesSchema);
+export const parseApplicationStageCreated = parser(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    position: z.number(),
+    leadCount: z.number(),
+    createdAt: z.string(),
+  }),
+);
+export const parseApplicationStageRemoved = parser(
+  z.object({ id: z.string(), removed: z.literal(true) }),
+);
 export const parseLead = parser(leadSchema);
 export const parseLeadByJob = parser(z.object({ lead: leadSchema.nullable() }));
 export const parseLeadPage = parser(
@@ -1285,6 +1312,59 @@ export const parseRecruiterTeamMemberRemoved = parser(
 );
 
 /**
+ * Team member invitations (13.15): identifiers, roles, status and expiry
+ * only. The invitee view adds the inviting employer name so the invited
+ * account knows who is asking; no member identity fields exist to read.
+ */
+const teamInvitationStatusSchema = z.enum([
+  'pending',
+  'accepted',
+  'declined',
+  'revoked',
+  'expired',
+]);
+const recruiterTeamInvitationsSchema = z.object({
+  employerId: z.string(),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      userId: z.string(),
+      teamRole: employerTeamRoleSchema,
+      status: teamInvitationStatusSchema,
+      expiresAt: z.string(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+export type RecruiterTeamInvitations = z.infer<typeof recruiterTeamInvitationsSchema>;
+export const parseRecruiterTeamInvitations = parser(recruiterTeamInvitationsSchema);
+export const parseRecruiterTeamInvitationSaved = parser(
+  z.object({
+    id: z.string(),
+    employerId: z.string(),
+    userId: z.string().optional(),
+    teamRole: employerTeamRoleSchema.optional(),
+    status: teamInvitationStatusSchema,
+    expiresAt: z.string().optional(),
+  }),
+);
+const recruiterMyInvitationsSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      employerId: z.string(),
+      employerName: z.string(),
+      teamRole: employerTeamRoleSchema,
+      status: teamInvitationStatusSchema,
+      expiresAt: z.string(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+export type RecruiterMyInvitations = z.infer<typeof recruiterMyInvitationsSchema>;
+export const parseRecruiterMyInvitations = parser(recruiterMyInvitationsSchema);
+
+/**
  * Referral requests the signed-in account is part of (14.04/14.07). The
  * other participant is never identified: a candidate sees the referrer
  * claimed company name only, a referrer sees no candidate name, photo or
@@ -1318,6 +1398,17 @@ const referralRequestsSchema = z.object({
 });
 export type ReferralRequests = z.infer<typeof referralRequestsSchema>;
 export const parseReferralRequests = parser(referralRequestsSchema);
+const referralDirectorySchema = z.object({
+  items: z.array(
+    z.object({
+      reference: z.string(),
+      companyName: z.string(),
+      companyDomain: z.string(),
+    }),
+  ),
+});
+export type ReferralDirectory = z.infer<typeof referralDirectorySchema>;
+export const parseReferralDirectory = parser(referralDirectorySchema);
 export const parseReferralRequestCreated = parser(
   z.object({ id: z.string(), status: z.literal('pending') }),
 );
@@ -1789,6 +1880,15 @@ export const parseAdminAiUsage = parser(
         remainingMicroUsd: z.number(),
       })
       .nullable(),
+    durableLedger: z
+      .object({
+        scope: z.literal('durable'),
+        entries: z.number(),
+        totalCostMicroUsd: z.number(),
+        lastRecordedAt: z.string().nullable(),
+      })
+      .nullable()
+      .optional(),
     billing: z.object({
       configured: z.boolean(),
       charges: z.literal('none'),

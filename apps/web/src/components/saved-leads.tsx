@@ -22,6 +22,9 @@ import {
 import { apiParsed, offersDiscardAndReload } from '../lib/api';
 import {
   parseBulkArchiveLeads,
+  parseApplicationStageCreated,
+  parseApplicationStageRemoved,
+  parseApplicationStages,
   parseLead,
   parseLeadByJob,
   parseLeadHistoryPage,
@@ -304,6 +307,126 @@ export function SaveJob({
         />
       )}
     </div>
+  );
+}
+
+/**
+ * Custom application stages (9.05): owner-defined labels over the built-in
+ * status. Creating/deleting stages and assigning this lead never changes
+ * the built-in status or application evidence.
+ */
+function CustomStageControl({ record, csrf }: { record: Lead; csrf: string }) {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
+  const owner = useOwner();
+  const cache = useQueryClient();
+  const [name, setName] = useState('');
+  const stages = useQuery({
+    queryKey: ownerKey(owner, 'application-stages'),
+    enabled: !!owner,
+    queryFn: ({ signal }) => apiParsed('/application-stages', parseApplicationStages, { signal }),
+    retry: 1,
+  });
+  const refresh = async () => {
+    await cache.invalidateQueries({ queryKey: ownerKey(owner, 'application-stages') });
+    await cache.invalidateQueries({ queryKey: ownerKey(owner, 'lead', record.id) });
+    await cache.invalidateQueries({ queryKey: ['leads'] });
+  };
+  const create = useMutation({
+    mutationFn: (stageName: string) =>
+      apiParsed('/application-stages', parseApplicationStageCreated, {
+        method: 'POST',
+        headers: { 'x-csrf-token': csrf },
+        body: JSON.stringify({ name: stageName }),
+      }),
+    onSuccess: async () => {
+      setName('');
+      await refresh();
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (stageId: string) =>
+      apiParsed(`/application-stages/${stageId}`, parseApplicationStageRemoved, {
+        method: 'DELETE',
+        headers: { 'x-csrf-token': csrf },
+      }),
+    onSuccess: refresh,
+  });
+  const assign = useMutation({
+    mutationFn: (customStageId: string | null) =>
+      apiParsed(`/leads/${record.id}/custom-stage`, parseLead, {
+        method: 'PUT',
+        headers: { 'x-csrf-token': csrf },
+        body: JSON.stringify({ customStageId }),
+      }),
+    onSuccess: async (lead) => {
+      cache.setQueryData(ownerKey(owner, 'lead', record.id), lead);
+      await refresh();
+    },
+  });
+  const pending = create.isPending || remove.isPending || assign.isPending;
+  const failed = create.isError || remove.isError || assign.isError;
+  return (
+    <section className={styles.card} aria-label={t('customStagesTitle')}>
+      <h2>{t('customStagesTitle')}</h2>
+      <p className={styles.muted}>{t('customStagesIntro')}</p>
+      <div className={styles.field}>
+        <label htmlFor={`custom-stage-${record.id}`}>{t('customStageAssignLabel')}</label>
+        <select
+          id={`custom-stage-${record.id}`}
+          value={record.customStageId ?? ''}
+          disabled={pending || !stages.data}
+          onChange={(event) => assign.mutate(event.target.value || null)}
+        >
+          <option value="">{t('customStageNone')}</option>
+          {(stages.data?.items ?? []).map((stage) => (
+            <option key={stage.id} value={stage.id}>
+              {stage.name} ({stage.leadCount})
+            </option>
+          ))}
+        </select>
+      </div>
+      <form
+        className={styles.form}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (name.trim()) create.mutate(name.trim());
+        }}
+      >
+        <div className={styles.field}>
+          <label htmlFor={`custom-stage-name-${record.id}`}>{t('customStageNameLabel')}</label>
+          <input
+            id={`custom-stage-name-${record.id}`}
+            maxLength={40}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+        <div className={styles.actions}>
+          <button type="submit" className={styles.btnSecondary} disabled={pending || !name.trim()}>
+            {t('customStageCreate')}
+          </button>
+        </div>
+      </form>
+      {(stages.data?.items ?? []).length > 0 && (
+        <ul className={styles.list}>
+          {(stages.data?.items ?? []).map((stage) => (
+            <li key={stage.id} className={styles.row}>
+              <span className={styles.badge}>{stage.name}</span>
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                disabled={pending}
+                onClick={() => remove.mutate(stage.id)}
+              >
+                {t('customStageDelete')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {failed && <NoticeState tone="alert" message={t('customStageError')} />}
+    </section>
   );
 }
 
@@ -616,6 +739,7 @@ function LeadEditor({
         </div>
       </header>
 
+      <CustomStageControl record={record} csrf={csrf} />
       <div className={styles.grid}>
         <section
           className={styles.card}
