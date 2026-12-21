@@ -3062,3 +3062,23 @@ CI #1233 green.
   instead of guessing what it missed. The web client parses and
   validates the snapshot payload (malformed reads as unknown) and
   resyncs from run detail either way. Invalid and future cursors remain 400. Registration stays closed, no auto-apply, photos stay owner-only.
+
+## Batch 97 (2026-12-21, local pending CI; no promotion)
+
+Verified **165/328 (50.3%)** unchanged; partial 150, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 90 is pushed to remote
+`develop` `55ba50e` (tree identical to local `c554499`) with exact-head
+CI #1233 green.
+
+- Batch 97 implementation (12.17, stays partial pending exact-head
+  CI and owner acceptance): privacy-request evidence receipts: the owner can download a JSON
+  receipt for any of their own access/rectification/erasure requests at
+  any status (`GET /api/account/privacy-requests/:id/receipt`),
+  carrying request type, status, timestamps and overdue state only —
+  no administrator notes, no request details, no other account data —
+  with the retention-wording note for backups and third-party copies.
+  The privacy panel gains a per-request receipt download in en/te/hi
+  (native review outstanding). Another owner's request is a plain 404.
+  Deletion itself remains the admin-reviewed erasure flow; no
+  self-service deletion is claimed. Registration stays closed.

@@ -179,13 +179,14 @@ identifiers and times only: no interview title, job title, contact or note text 
 view of section 2, not a separate source. Each stream lives at most 25 seconds and the client
 reconnects with `Last-Event-ID`.
 
-| SSE event         | Payload                                       | Sent when                                                               |
-| ----------------- | --------------------------------------------- | ----------------------------------------------------------------------- |
-| `progress`        | `{ cursor, type, createdAt, sourceProgress }` | A new run event exists after the cursor; the SSE `id` is the cursor     |
-| `reset`           | `{ "reason": "cursor-expired" }`              | The cursor predates the retained events; the client resynchronises      |
-| `settled`         | `{}`                                          | The run reached a terminal status and no events remain; the stream ends |
-| `session-expired` | `{}`                                          | The session ended while the stream was open                             |
-| `unavailable`     | `{}`                                          | The stream failed on the server; the client reconnects with its cursor  |
+| SSE event         | Payload                                          | Sent when                                                               |
+| ----------------- | ------------------------------------------------ | ----------------------------------------------------------------------- |
+| `progress`        | `{ cursor, type, createdAt, sourceProgress }`    | A new run event exists after the cursor; the SSE `id` is the cursor     |
+| `reset`           | `{ "reason": "cursor-expired" }`                 | The cursor predates the retained events; the client resynchronises      |
+| `snapshot`        | `{ reason, status, retainedFrom, latestCursor }` | After `reset`: run state and retained bounds before replay (8.08)       |
+| `settled`         | `{}`                                             | The run reached a terminal status and no events remain; the stream ends |
+| `session-expired` | `{}`                                             | The session ended while the stream was open                             |
+| `unavailable`     | `{}`                                             | The stream failed on the server; the client reconnects with its cursor  |
 
 Delivery guarantee: at least once and in order per run; a reconnect with the last cursor replays
 anything missed. At most two streams per user and 32 overall.
@@ -249,6 +250,10 @@ No payload carries free text from the user (see the common rules).
 | `progress`               | `createdAt`      | ISO datetime                                                                                  | Linked        |                                                              |
 | `progress`               | `sourceProgress` | object or null                                                                                | None          | Per-source state/count only; null is unknown                 |
 | `reset`                  | `reason`         | `"cursor-expired"`                                                                            | None          |                                                              |
+| `snapshot`               | `reason`         | `"cursor-expired"`                                                                            | None          |                                                              |
+| `snapshot`               | `status`         | run status                                                                                    | None          |                                                              |
+| `snapshot`               | `retainedFrom`   | string (bigint) or null                                                                       | None          | Oldest retained sequence                                     |
+| `snapshot`               | `latestCursor`   | string (bigint) or null                                                                       | None          | Newest retained sequence                                     |
 | `settled`                | (none)           | `{}`                                                                                          | None          |                                                              |
 | `session-expired`        | (none)           | `{}`                                                                                          | None          |                                                              |
 | `unavailable`            | (none)           | `{}`                                                                                          | None          |                                                              |

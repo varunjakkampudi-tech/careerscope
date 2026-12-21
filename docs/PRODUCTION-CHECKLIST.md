@@ -11,7 +11,7 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-21 (develop, Batch 96 local pending CI; Batch 90 pushed, CI #1233 green)
+## Status at 2026-12-21 (develop, Batch 97 local pending CI; Batch 90 pushed, CI #1233 green)
 
 - Verified: **165/328 (50.3%)** · Partial: 150 · Gated: 12 · Not started: 1
 - Batches 34-85 are pushed to remote `develop`; exact-head CI #1226
@@ -24,6 +24,7 @@ separate from the percentage.
   Every other candidate stays partial or gated for the recorded
   external reasons (B-03/B-05/B-06/B-08, native/AT sign-off, live
   or paid activation, real moderator loop, release candidate).
+- Batch 97 (local, pending exact-head CI): owner-downloadable privacy-request evidence receipts (12.17 stays partial).
 - Batch 96 (local, pending exact-head CI): snapshot replay beyond the retained SSE window with validated client parsing (8.08 stays partial).
 - Batch 95 (local, pending exact-head CI): custom application stages over built-in statuses (migration 0031), assign/delete, editor en/te/hi (9.05 stays partial).
 - Batch 94 (local, pending exact-head CI): consenting-referrer directory behind the referrals flag, company-only entries, screen en/te/hi (14.04 stays partial).
