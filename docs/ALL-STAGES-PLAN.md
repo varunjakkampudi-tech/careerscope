@@ -4104,3 +4104,26 @@ approval, so no promotion is claimed.
   admin-reviewed, no public job pages for a 410/redirect, provider
   closure verification, exact-head CI and owner acceptance.
   Registration stays closed, no auto-apply, photos stay owner-only.
+
+## Batch 113 (2026-12-21, local pending CI; error-journey Firefox alert scope, 20.12)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batches 107-112 are pushed
+to remote `develop` at `0294345` (tree identical to local
+`f90bb59`); exact-head CI #1280 failed only in the browser step
+(Quality gates green), as did CI #1276 on Batch 106.
+
+- Batch 113 fix (20.12 stays partial): the Batch 104 error journey
+  waited on an unscoped `getByRole('alert')` after a failed code
+  request. Next's route announcer is also `role="alert"`, so in
+  Firefox the locator resolved to two elements and failed strict
+  mode; Chromium masked it, which is why CI #1274/#1275 failed
+  earlier in the same journey and CI #1276/#1280 failed minutes
+  in, after Chromium passed. Reproduced locally with embedded
+  PostgreSQL/Redis: Firefox failed at that assertion before the
+  fix and the full Firefox browser suite passes after scoping the
+  alert by its sign-in-unavailable text. No product code changed.
+  Still partial: complete error-journey set on the exact
+  candidate, exact-head CI and owner acceptance. Registration
+  stays closed, no auto-apply, photos stay owner-only.

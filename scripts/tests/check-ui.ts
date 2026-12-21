@@ -1383,7 +1383,12 @@ try {
           .waitFor();
         await errorPage.getByLabel('Email address').fill('error-journey@example.test');
         await errorPage.getByRole('button', { name: 'Send verification code' }).click();
-        await errorPage.getByRole('alert').waitFor();
+        // Scope by text: Next's route announcer is also role="alert" in
+        // Firefox, so an unscoped locator is a strict-mode violation there.
+        await errorPage
+          .getByRole('alert')
+          .filter({ hasText: 'Sign-in is temporarily unavailable' })
+          .waitFor();
         assert.equal(
           await errorPage.getByLabel('Email address').inputValue(),
           'error-journey@example.test',
