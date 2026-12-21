@@ -24,6 +24,7 @@ separate from the percentage.
   Every other candidate stays partial or gated for the recorded
   external reasons (B-03/B-05/B-06/B-08, native/AT sign-off, live
   or paid activation, real moderator loop, release candidate).
+- Batch 124 (local, pending exact-head CI): stage email templates on saved-lead detail (saved/applied/interviewing/offer), copy-only, candidate sends themselves, en/te/hi chrome; competitor gaps queued (manual clipper, contacts, LinkedIn checklist, portfolio export, career map, ATS depth, templates, salary/equity transparency). No auto-apply or employer email.
 - Batch 123 (local, pending exact-head CI): synced Open Graph/Twitter cards with brand image on every public page, truthful WebSite/Article JSON-LD, canonical/sitemap/robots unchanged public-only; 1200x630 OG asset, landing at `/`, role keyword pages and Search Console remain owner/legal-gated, no ranking guarantee (18.10 evidence strengthened, 18.01 stays partial).
 - Batch 122 (local, pending exact-head CI): signed-in saved-leads and jobs empty-state visual baselines at 390px/1280px light theme as base64 twins, jobs sources honestly unavailable; local compare 0 changed pixels on all ten baselines (17.19 stays partial).
 - Batch 121 (local, pending exact-head CI): fastify lockfile entry hoisted to root so `@fastify/cookie` types resolve (fixes CI #1293 Quality/Services type failure on `093df47`); signed-in mutation-failure journey (mark-as-read 503 names failure, stays unread, retry recovers); stale 20.14/22.13 gap figures corrected to 167/328 (19.07/20.12 stay partial).

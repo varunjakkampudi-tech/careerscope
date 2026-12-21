@@ -39,6 +39,7 @@ import {
   type WithdrawalReason,
 } from '../lib/api-schemas';
 import { shouldSyncSelection } from '../lib/dashboard-state';
+import { stageEmailTemplate } from '../lib/email-templates';
 import { useOwner, ownerKey } from '../lib/session';
 import {
   interfaceLocaleTag,
@@ -430,6 +431,35 @@ function CustomStageControl({ record, csrf }: { record: Lead; csrf: string }) {
   );
 }
 
+function EmailTemplateSection({ record }: { record: Lead }) {
+  const locale = useInterfaceLocale();
+  const [copied, setCopied] = useState(false);
+  const template = stageEmailTemplate(record.status, record.data.title, record.data.company);
+  const text = `Subject: ${template.subject}\n\n${template.body}`;
+  return (
+    <section
+      className={styles.card}
+      lang={locale}
+      aria-label={localizedText(locale, 'emailTemplateHeading')}
+    >
+      <h2>{localizedText(locale, 'emailTemplateHeading')}</h2>
+      <p>{localizedText(locale, 'emailTemplateNote')}</p>
+      <pre>{text}</pre>
+      <button
+        type="button"
+        onClick={() => {
+          void navigator.clipboard
+            .writeText(text)
+            .then(() => setCopied(true))
+            .catch(() => setCopied(false));
+        }}
+      >
+        {localizedText(locale, copied ? 'emailTemplateCopied' : 'emailTemplateCopy')}
+      </button>
+    </section>
+  );
+}
+
 function LeadEditor({
   record,
   csrf,
@@ -740,6 +770,7 @@ function LeadEditor({
       </header>
 
       <CustomStageControl record={record} csrf={csrf} />
+      <EmailTemplateSection record={record} />
       <div className={styles.grid}>
         <section
           className={styles.card}

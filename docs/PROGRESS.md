@@ -3725,3 +3725,37 @@ evidence, 18.01 landing stays partial.
   resume/interview paths are design-only until legal, payments and
   owner approval exist. No pricing is shown to clients and no
   placement or ranking claim is made.
+
+## Batch 124 (2026-12-21, local pending CI; stage email templates, competitor gap)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). No promotion is claimed.
+
+- Competitor check (December 2026 public pricing/feature pages):
+  Teal free unlimited resumes/tracking with top keywords, Teal+
+  $29/30 days including email templates per stage and a LinkedIn
+  profile review; Huntr free 100 tracked jobs, 2 tailored resumes
+  and autofill, Pro $40/month with kanban, clipper and contacts;
+  Jobscan 5 free scans, $49.95/month deep ATS keyword/formatting
+  checks and auto-apply (rejected here); Kickresume free 4 templates
+  with unlimited downloads, Premium about $96/year with 40+
+  templates, AI writer, ATS checker, personal website and student
+  access; Resume.io free TXT only with a trial that renews every
+  4 weeks. Naukri brings India volume and the Resdex recruiter
+  database, LinkedIn network/recruiter reach, Indeed breadth, and
+  Wellfound startup salary/equity shown upfront.
+- Batch 124 implementation: the saved-lead detail now shows a stage
+  email template (saved interest, applied follow-up, interview
+  thank-you, offer clarification) filled only with the tracked role
+  and company, copyable in one click, with en/te/hi chrome stating
+  the candidate personalises and sends it themselves. CareerScope
+  never emails employers and never auto-applies. Focused template
+  and locale tests pass; localization coverage stays at zero
+  hard-coded strings. Remaining competitor gaps queued: manual
+  save-from-URL clipper without scraping, contacts/networking
+  tracker, LinkedIn profile review checklist, personal portfolio
+  export, career map/skill path, deeper ATS formatting checks,
+  template variety, and salary/equity transparency where a source
+  actually discloses it. Registration stays closed, no auto-apply,
+  photos stay owner-only.

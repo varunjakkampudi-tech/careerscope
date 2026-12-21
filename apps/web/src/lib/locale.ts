@@ -1741,6 +1741,11 @@ const messages = {
     followUpNoteGeneric: 'Status last changed on {value}.',
     followUpCandidateAction:
       'Any follow-up is your decision; CareerScope does not contact the employer.',
+    emailTemplateHeading: 'Email template for this stage',
+    emailTemplateNote:
+      'Copy, personalise and send it yourself. CareerScope never sends email to employers for you.',
+    emailTemplateCopy: 'Copy template',
+    emailTemplateCopied: 'Copied',
     acknowledgementHeading: 'Employer acknowledgement',
     acknowledgementNote:
       'Recorded by you from an acknowledgement you received. CareerScope does not receive acknowledgements from employers or ATS systems and does not verify this record.',
@@ -4090,6 +4095,11 @@ const messages = {
       '{value} నుండి స్థితి మారలేదు. దరఖాస్తు/ఇంటర్వ్యూ ఉద్యోగాలు 14 రోజుల తర్వాత మీ ఫాలో-అప్ కోసం గుర్తించబడతాయి.',
     followUpNoteGeneric: 'స్థితి చివరిగా {value}న మారింది.',
     followUpCandidateAction: 'ఫాలో-అప్ మీ నిర్ణయం; CareerScope యజమానిని సంప్రదించదు.',
+    emailTemplateHeading: 'ఈ దశ కోసం ఇమెయిల్ టెంప్లేట్',
+    emailTemplateNote:
+      'కాపీ చేసి, మీకు తగ్గట్టు మార్చి, మీరే పంపండి. CareerScope మీ తరఫున యజమానులకు ఇమెయిల్ పంపదు.',
+    emailTemplateCopy: 'టెంప్లేట్ కాపీ చేయండి',
+    emailTemplateCopied: 'కాపీ అయింది',
     acknowledgementHeading: 'యజమాని గుర్తింపు',
     acknowledgementNote:
       'మీకు అందిన గుర్తింపు నుండి మీరే నమోదు చేసినది. CareerScope యజమానుల నుండి లేదా ATS వ్యవస్థల నుండి గుర్తింపులను అందుకోదు, ఈ నమోదును ధృవీకరించదు.',
@@ -6446,6 +6456,11 @@ const messages = {
       '{value} से स्थिति नहीं बदली। आवेदन/इंटरव्यू नौकरियाँ 14 दिन बाद आपके फ़ॉलो-अप के लिए चिह्नित होती हैं।',
     followUpNoteGeneric: 'स्थिति अंतिम बार {value} को बदली।',
     followUpCandidateAction: 'फ़ॉलो-अप आपका निर्णय है; CareerScope नियोक्ता से संपर्क नहीं करता।',
+    emailTemplateHeading: 'इस चरण के लिए ईमेल टेम्पलेट',
+    emailTemplateNote:
+      'कॉपी करें, अपने अनुसार बदलें और खुद भेजें। CareerScope आपकी ओर से नियोक्ताओं को ईमेल नहीं भेजता।',
+    emailTemplateCopy: 'टेम्पलेट कॉपी करें',
+    emailTemplateCopied: 'कॉपी हो गया',
     acknowledgementHeading: 'नियोक्ता की प्राप्ति-सूचना',
     acknowledgementNote:
       'आपको मिली प्राप्ति-सूचना से आपने ही दर्ज किया है। CareerScope नियोक्ताओं या ATS प्रणालियों से प्राप्ति-सूचनाएँ नहीं लेता और इस रिकॉर्ड की पुष्टि नहीं करता।',
