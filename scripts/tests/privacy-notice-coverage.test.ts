@@ -62,6 +62,14 @@ const tableDisclosures: Record<string, string> = {
   saved_searches: 'saved searches you create',
   offers: 'offer details you capture for comparison',
   moderated_subjects: 'subjects hidden by a moderation decision',
+  fraud_investigations: 'internal fraud-investigation records',
+  fraud_investigation_evidence: 'evidence notes and decision outcome recorded by moderators',
+  lead_status_proposals: 'status suggestions you approve or reject',
+  skill_study_plans: 'your own skill study plan entries you create',
+  recruiter_interview_schedules: 'interview schedules proposed to you',
+  referral_messages: 'messages between the two participants',
+  recruiter_messages: 'messages between you and the employer team',
+  candidate_verifications: 'optional candidate attestation that your profile details are your own',
 };
 
 test('every database table is disclosed in the privacy notice draft', () => {

@@ -96,3 +96,39 @@ test('the CI job display names match the required status checks of the branch ru
   assert.equal(jobs.checks.name, 'Quality gates');
   assert.equal(jobs.services.name, 'Services, integration, and browser suites');
 });
+
+test('release matrix and RC plan generators are wired into scripts and test:unit', () => {
+  assert.equal(scripts['release:matrix'], 'node scripts/release/generate-feature-matrix.mjs');
+  assert.equal(scripts['release:rc-plan'], 'node scripts/release/plan-release-candidate.mjs');
+  assert.equal(scripts['release:blockers'], 'node scripts/release/generate-blocker-report.mjs');
+  assert.equal(
+    scripts['release:rollback-check'],
+    'node scripts/release/check-rollback-compatibility.mjs',
+  );
+  assert.equal(scripts['release:journeys'], 'node scripts/release/generate-journey-reports.mjs');
+  assert.equal(scripts['release:assurance'], 'node scripts/release/generate-assurance-reports.mjs');
+  assert.equal(
+    scripts['release:final-report'],
+    'node scripts/release/generate-final-readiness-report.mjs',
+  );
+  assert.equal(
+    scripts['release:engineering-review'],
+    'node scripts/release/generate-engineering-review-reports.mjs',
+  );
+  for (const file of [
+    'scripts/release/generate-feature-matrix.test.mjs',
+    'scripts/release/plan-release-candidate.test.mjs',
+    'scripts/release/generate-blocker-report.test.mjs',
+    'scripts/release/check-rollback-compatibility.test.mjs',
+    'scripts/release/generate-journey-reports.test.mjs',
+    'scripts/release/generate-assurance-reports.test.mjs',
+    'scripts/release/generate-final-readiness-report.test.mjs',
+    'scripts/release/generate-engineering-review-reports.test.mjs',
+  ]) {
+    assert.equal(
+      scripts['test:unit'].split(file).length - 1,
+      1,
+      `test:unit must run ${file} exactly once`,
+    );
+  }
+});

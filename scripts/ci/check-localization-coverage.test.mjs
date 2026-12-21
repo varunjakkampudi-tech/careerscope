@@ -14,5 +14,8 @@ test('localization coverage holds at the recorded baseline', () => {
   const { problems, total, baselineTotal } = checkLocalization();
   assert.deepEqual(problems, []);
   assert.equal(total, baselineTotal);
-  assert.ok(total > 0, 'the baseline records real remaining debt, not a clean bill');
+  // Batch 82 cleared the last recorded debt (job search, resume field
+  // corrections, matching, dashboard shell, brand logo): the baseline is
+  // zero and any new hard-coded string must fail, not re-open the debt.
+  assert.equal(total, 0, 'hard-coded-string debt stays at zero');
 });

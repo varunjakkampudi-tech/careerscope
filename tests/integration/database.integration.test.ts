@@ -20,6 +20,8 @@ import {
   ResumeUploadCancelled as PublishedResumeUploadCancelled,
   users,
   LeadRepository,
+  SkillStudyPlanRepository,
+  skillStudyPlanCreateSchema,
   ProfileRepository,
   MarketRepository,
   sessionCookie,
@@ -5905,4 +5907,255 @@ test('Batch 24: profile edits trigger recompute (7.12); notes search and bulk ar
       skipped: [reactLead],
     });
     assert.equal((await leads.get(ownerId, reactLead))?.revision, 2);
+  }));
+
+test('Batch 35: candidate-approved pasted status (12.16); fraud investigation constraints (16.08)', () =>
+  withFreshDatabase(async (database) => {
+    const ownerId = randomUUID();
+    const otherOwner = randomUUID();
+    for (const owner of [ownerId, otherOwner])
+      await database.db.insert(users).values({
+        id: owner,
+        email: `${owner}@example.test`,
+        passwordHash: 'synthetic-not-a-login',
+      });
+    const leads = new LeadRepository(database);
+    const leadId = randomUUID();
+    const fingerprint = `batch35-${leadId}`;
+    await database.pool.query(
+      `INSERT INTO saved_leads (id, owner_id, fingerprint, data, status)
+       VALUES ($1, $2, $3, $4::jsonb, 'saved')`,
+      [
+        leadId,
+        ownerId,
+        fingerprint,
+        JSON.stringify({
+          fingerprint,
+          title: 'Frontend Engineer',
+          company: 'Acme',
+          location: 'Remote',
+          description: 'Synthetic posting',
+          source: 'remoteok',
+          sourceUrl: 'https://example.test/jobs/batch35',
+          applyUrl: 'https://example.test/apply/batch35',
+          postedAt: null,
+          match: null,
+        }),
+      ],
+    );
+    await database.pool.query(
+      `INSERT INTO lead_history (id, owner_id, lead_id, revision, status, notes_changed)
+       VALUES ($1, $2, $3, 1, 'saved', 0)`,
+      [randomUUID(), ownerId, leadId],
+    );
+
+    // Unclear text proposes nothing and stores nothing.
+    await assert.rejects(
+      leads.createStatusProposal(ownerId, leadId, {
+        text: 'Hello, thanks for your time yesterday. Regards, Team',
+      }),
+      (error: unknown) => error instanceof Conflict && error.code === 'STATUS_PROPOSAL_UNCLEAR',
+    );
+    assert.deepEqual(await leads.listStatusProposals(ownerId, leadId), []);
+    // A foreign lead is indistinguishable from a missing one.
+    assert.equal(
+      await leads.createStatusProposal(otherOwner, leadId, {
+        text: 'Thank you for applying. We received your application.',
+      }),
+      null,
+    );
+
+    // Creating a proposal never moves the lead by itself.
+    const proposal = await leads.createStatusProposal(ownerId, leadId, {
+      text: 'Thank you for applying. We received your application and will review it.',
+    });
+    assert.ok(proposal);
+    assert.equal(proposal.proposedStatus, 'applied');
+    assert.equal(proposal.state, 'pending');
+    assert.match(proposal.snippetHash, /^[0-9a-f]{64}$/);
+    assert.equal((await leads.get(ownerId, leadId))?.status, 'saved');
+    // The pasted text itself is nowhere in the stored row.
+    const stored = await database.pool.query('SELECT * FROM lead_status_proposals WHERE id = $1', [
+      proposal.id,
+    ]);
+    assert.ok(!JSON.stringify(stored.rows[0]).includes('Thank you for applying'));
+
+    // Rejection touches only the proposal.
+    const rejected = await leads.decideStatusProposal(ownerId, leadId, proposal.id, {
+      decision: 'reject',
+    });
+    assert.equal(rejected?.proposal.state, 'rejected');
+    assert.equal(rejected?.lead.status, 'saved');
+    assert.equal(rejected?.lead.revision, 1);
+
+    // Approval moves the lead once, labels history, and records
+    // candidate-reported evidence naming the pasted-text approval.
+    const interview = await leads.createStatusProposal(ownerId, leadId, {
+      text: 'We would like to schedule an interview for the next round.',
+    });
+    assert.ok(interview);
+    const approved = await leads.decideStatusProposal(ownerId, leadId, interview.id, {
+      decision: 'approve',
+    });
+    assert.equal(approved?.proposal.state, 'approved');
+    assert.equal(approved?.lead.status, 'interviewing');
+    assert.equal(approved?.lead.revision, 2);
+    assert.equal(
+      approved?.lead.applicationEvidence?.method,
+      'Candidate-approved from pasted application text',
+    );
+    const history = await leads.history(ownerId, leadId, {});
+    assert.equal(history?.items[0]?.status, 'interviewing');
+    assert.equal(history?.items[0]?.previousStatus, 'saved');
+    assert.equal(history?.items[0]?.statusSource, 'candidate-approved-from-pasted-text');
+    // A decided proposal cannot be decided again.
+    await assert.rejects(
+      leads.decideStatusProposal(ownerId, leadId, interview.id, { decision: 'approve' }),
+      (error: unknown) => error instanceof Conflict && error.code === 'STATUS_PROPOSAL_DECIDED',
+    );
+
+    // A proposal made against a superseded revision is refused, not applied.
+    const offer = await leads.createStatusProposal(ownerId, leadId, {
+      text: 'We are pleased to offer you the role. Your offer letter follows.',
+    });
+    assert.ok(offer);
+    await leads.update(ownerId, leadId, {
+      revision: 2,
+      notes: 'Edited after the proposal',
+      status: 'interviewing',
+    });
+    await assert.rejects(
+      leads.decideStatusProposal(ownerId, leadId, offer.id, { decision: 'approve' }),
+      (error: unknown) => error instanceof Conflict && error.code === 'STATUS_PROPOSAL_STALE',
+    );
+    assert.equal((await leads.get(ownerId, leadId))?.status, 'interviewing');
+
+    // 16.08 constraints: one active investigation per moderation case, a
+    // decided row must carry outcome + decided_at, evidence notes bounded.
+    const caseId = randomUUID();
+    await database.pool.query(
+      `INSERT INTO moderation_cases (id, reporter_id, subject_type, subject_id, reason, details)
+       VALUES ($1, $2, 'job', 'batch35-subject', 'scam', 'Asks for a deposit')`,
+      [caseId, ownerId],
+    );
+    const investigationId = randomUUID();
+    await database.pool.query(
+      `INSERT INTO fraud_investigations (id, moderation_case_id, summary, opened_by)
+       VALUES ($1, $2, 'Deposit requests reported by two candidates', $3)`,
+      [investigationId, caseId, otherOwner],
+    );
+    await assert.rejects(
+      database.pool.query(
+        `INSERT INTO fraud_investigations (id, moderation_case_id, summary)
+         VALUES ($1, $2, 'Second active investigation')`,
+        [randomUUID(), caseId],
+      ),
+      /fraud_investigations_one_active_per_case/,
+    );
+    await assert.rejects(
+      database.pool.query(`UPDATE fraud_investigations SET status = 'decided' WHERE id = $1`, [
+        investigationId,
+      ]),
+      /fraud_investigations_decision_valid/,
+    );
+    await assert.rejects(
+      database.pool.query(
+        `INSERT INTO fraud_investigation_evidence (id, investigation_id, note)
+         VALUES ($1, $2, $3)`,
+        [randomUUID(), investigationId, 'x'.repeat(2001)],
+      ),
+      /fraud_investigation_evidence_note_bounded/,
+    );
+    await database.pool.query(
+      `INSERT INTO fraud_investigation_evidence (id, investigation_id, author_id, note)
+       VALUES ($1, $2, $3, 'Posting text asks for a refundable deposit before interview')`,
+      [randomUUID(), investigationId, otherOwner],
+    );
+    await database.pool.query(
+      `UPDATE fraud_investigations
+       SET status = 'decided', outcome = 'confirmed_fraud', decided_by = $2, decided_at = now()
+       WHERE id = $1`,
+      [investigationId, otherOwner],
+    );
+    // After a decision a fresh investigation may open on the same case.
+    await database.pool.query(
+      `INSERT INTO fraud_investigations (id, moderation_case_id, summary)
+       VALUES ($1, $2, 'Follow-up report on the same subject')`,
+      [randomUUID(), caseId],
+    );
+  }));
+
+test('Batch 36: candidate-owned skill study plan (15.11)', () =>
+  withFreshDatabase(async (database) => {
+    const ownerId = randomUUID();
+    const otherOwner = randomUUID();
+    for (const owner of [ownerId, otherOwner])
+      await database.db.insert(users).values({
+        id: owner,
+        email: `${owner}@example.test`,
+        passwordHash: 'synthetic-not-a-login',
+      });
+    const plans = new SkillStudyPlanRepository(database);
+
+    const created = await plans.create(
+      ownerId,
+      skillStudyPlanCreateSchema.parse({
+        skill: 'TypeScript',
+        targetDate: '2027-02-01',
+        note: 'Weekends',
+      }),
+    );
+    assert.equal(created.outcome, 'created');
+    if (created.outcome !== 'created') return;
+    assert.equal(created.plan.status, 'planned');
+    assert.equal(created.plan.targetDate, '2027-02-01');
+
+    // One entry per skill per owner, case-insensitive; another owner may
+    // plan the same skill independently.
+    assert.deepEqual(
+      await plans.create(ownerId, skillStudyPlanCreateSchema.parse({ skill: 'typescript' })),
+      { outcome: 'conflict' },
+    );
+    assert.equal(
+      (await plans.create(otherOwner, skillStudyPlanCreateSchema.parse({ skill: 'TypeScript' })))
+        .outcome,
+      'created',
+    );
+
+    // Owner scope: a foreign entry is indistinguishable from a missing one.
+    assert.equal((await plans.list(ownerId)).length, 1);
+    assert.equal(await plans.update(otherOwner, created.plan.id, { status: 'done' }), null);
+    assert.equal(await plans.delete(otherOwner, created.plan.id), false);
+
+    const updated = await plans.update(ownerId, created.plan.id, {
+      status: 'learning',
+      targetDate: null,
+      note: null,
+    });
+    assert.equal(typeof updated === 'object' && updated?.status, 'learning');
+    assert.equal(typeof updated === 'object' && updated?.targetDate, null);
+
+    // Renaming onto an own skill is refused; constraints bound raw writes.
+    await plans.create(ownerId, skillStudyPlanCreateSchema.parse({ skill: 'SQL' }));
+    assert.equal(await plans.update(ownerId, created.plan.id, { skill: 'sql' }), 'duplicate');
+    await assert.rejects(
+      database.pool.query(
+        `INSERT INTO skill_study_plans (id, owner_id, skill, status)
+         VALUES ($1, $2, 'Go', 'mastered')`,
+        [randomUUID(), ownerId],
+      ),
+      /skill_study_plans_status_valid/,
+    );
+    await assert.rejects(
+      database.pool.query(
+        `INSERT INTO skill_study_plans (id, owner_id, skill) VALUES ($1, $2, 'TYPESCRIPT')`,
+        [randomUUID(), ownerId],
+      ),
+      /skill_study_plans_owner_skill_unique/,
+    );
+
+    // Erasure cascade: deleting the account removes its plan rows only.
+    await database.pool.query('DELETE FROM users WHERE id = $1', [ownerId]);
+    assert.deepEqual(await plans.list(ownerId), []);
+    assert.equal((await plans.list(otherOwner)).length, 1);
   }));

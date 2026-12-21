@@ -14,7 +14,7 @@ import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { completionCounts, sha256 } from './release-candidate.mjs';
 
-function normalizeVersion(version) {
+export function normalizeVersion(version) {
   const text = String(version ?? '')
     .trim()
     .replace(/^v/, '');
@@ -23,7 +23,7 @@ function normalizeVersion(version) {
   return text;
 }
 
-function normalizeCommit(commit) {
+export function normalizeCommit(commit) {
   const text = String(commit ?? '')
     .trim()
     .toLowerCase();
@@ -32,7 +32,7 @@ function normalizeCommit(commit) {
   return text;
 }
 
-function normalizeDate(date) {
+export function normalizeDate(date) {
   const text = String(date ?? '').trim();
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   if (!match) throw new Error(`date must be YYYY-MM-DD: ${date}`);
@@ -47,7 +47,7 @@ function normalizeDate(date) {
   return text;
 }
 
-function normalizeCi(ci) {
+export function normalizeCi(ci) {
   if (ci === null || ci === undefined) return null;
   const runId = ci.runId === null || ci.runId === undefined ? null : String(ci.runId).trim();
   const runUrl = ci.runUrl === null || ci.runUrl === undefined ? null : String(ci.runUrl).trim();
@@ -65,7 +65,7 @@ function normalizeCi(ci) {
   return { runId, runUrl };
 }
 
-function normalizeArtifacts(artifacts) {
+export function normalizeArtifacts(artifacts) {
   if (!Array.isArray(artifacts) || artifacts.length === 0)
     throw new Error('at least one artifact is required; refusing an evidence manifest with none');
   const seen = new Set();

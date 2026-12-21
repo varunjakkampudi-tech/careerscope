@@ -1,0 +1,322 @@
+// Rollback / version-compatibility checker (Stage 21, item 21.14).
+// Pure, deterministic check of one proposed code rollback against the rules
+// in docs/operations/ROLLBACK.md: migrations are forward-only and there are
+// no down migrations, so rolling code back leaves the schema ahead of the
+// code. Crossing only additive migrations is compatible with that warning;
+// crossing a destructive, constraint-changing or unclassified migration is
+// BLOCKED (stop and assess, exit 1); the same migration on both sides is
+// compatible; a target migration or version ahead of the running one is a
+// roll-forward, not a rollback, and is refused as BLOCKED. The checker
+// creates nothing and runs no network, Docker or SSH command: it only
+// reports the verdict, the ordered rollback steps and the honest limits.
+// No live rollback has been exercised and there is no running server.
+// Usage: node scripts/release/check-rollback-compatibility.mjs
+//          --from-version <x.y.z> --to-version <x.y.z>
+//          --from-migration <n> --to-migration <n>
+//          [--migration-class <tag>=additive|destructive|constraint|unknown]...
+//          [--format json|markdown] [--out <file>]
+// Exit 0 when compatible, 1 when BLOCKED or the input is invalid. Invalid
+// input writes nothing; a BLOCKED verdict still prints/writes its report.
+import { writeFileSync } from 'node:fs';
+
+export const MIGRATION_CLASSES = ['additive', 'destructive', 'constraint', 'unknown'];
+
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?$/;
+
+function parseVersion(value, field) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  const match = SEMVER.exec(text);
+  if (!match) throw new Error(`${field} must be a semantic version (x.y.z): ${value}`);
+  return {
+    text,
+    parts: [Number(match[1]), Number(match[2]), Number(match[3])],
+    prerelease: match[4] ?? null,
+  };
+}
+
+function compareVersions(a, b) {
+  for (let index = 0; index < 3; index += 1) {
+    if (a.parts[index] !== b.parts[index]) return a.parts[index] - b.parts[index];
+  }
+  if (a.prerelease === b.prerelease) return 0;
+  if (a.prerelease === null) return 1;
+  if (b.prerelease === null) return -1;
+  return a.prerelease < b.prerelease ? -1 : 1;
+}
+
+function parseMigration(value, field) {
+  const text =
+    typeof value === 'number' ? String(value) : typeof value === 'string' ? value.trim() : '';
+  if (!/^\d+$/.test(text))
+    throw new Error(`${field} must be a non-negative migration number: ${value}`);
+  return Number(text);
+}
+
+// Accepts "0025=additive", "0025_recruiter_messages=additive" or
+// { migration, class } entries, as an array, a Map or a plain object.
+function normalizeMigrationClasses(input, crossed) {
+  const entries = [];
+  if (input === undefined || input === null) {
+    // No classes supplied: every crossed migration is unclassified.
+  } else if (Array.isArray(input)) {
+    for (const entry of input) {
+      if (typeof entry === 'string') {
+        const separator = entry.lastIndexOf('=');
+        if (separator <= 0)
+          throw new Error(`migration class must look like <tag>=<class>: ${entry}`);
+        entries.push({
+          tag: entry.slice(0, separator).trim(),
+          class: entry.slice(separator + 1).trim(),
+        });
+      } else if (entry && typeof entry === 'object') {
+        entries.push({ tag: entry.migration ?? entry.tag, class: entry.class });
+      } else {
+        throw new Error(`migration class entry is malformed: ${entry}`);
+      }
+    }
+  } else if (input instanceof Map) {
+    for (const [tag, klass] of input) entries.push({ tag, class: klass });
+  } else if (typeof input === 'object') {
+    for (const [tag, klass] of Object.entries(input)) entries.push({ tag, class: klass });
+  } else {
+    throw new Error('migration classes must be an array, Map or object');
+  }
+
+  const byMigration = new Map();
+  for (const entry of entries) {
+    const tag =
+      typeof entry.tag === 'number'
+        ? String(entry.tag)
+        : typeof entry.tag === 'string'
+          ? entry.tag.trim()
+          : '';
+    const match = /^(\d+)(?:_[0-9A-Za-z_]+)?$/.exec(tag);
+    if (!match) throw new Error(`migration class tag is malformed: ${entry.tag}`);
+    const migration = Number(match[1]);
+    if (!MIGRATION_CLASSES.includes(entry.class))
+      throw new Error(
+        `migration ${tag}: class must be one of ${MIGRATION_CLASSES.join('|')}: ${entry.class}`,
+      );
+    if (byMigration.has(migration))
+      throw new Error(`duplicate migration class for migration ${migration}`);
+    if (!crossed.includes(migration))
+      throw new Error(
+        `migration class supplied for migration ${migration}, which this rollback does not cross`,
+      );
+    byMigration.set(migration, { migration, tag, class: entry.class });
+  }
+  return crossed.map(
+    (migration) => byMigration.get(migration) ?? { migration, tag: null, class: 'unknown' },
+  );
+}
+
+const LIMITS = [
+  'No live rollback has been exercised; there is no running server, so this is a ' +
+    'documented, locally checked procedure only.',
+  'Migration classes are supplied by the operator and are not verified against the ' +
+    'migration SQL; a misclassified destructive migration defeats this check.',
+  'Migrations are forward-only and there are no down migrations: this checker never ' +
+    'reverses a schema change.',
+  'The checker creates nothing and runs no network, Docker or SSH command; carrying ' +
+    'out the steps remains a manual, owner-approved operation.',
+];
+
+function stepsFor(verdict) {
+  const snapshot =
+    'Before any schema surgery, take a snapshot (pg_dump with umask 077 so the dump is ' +
+    'mode 0600); it contains personal data in plaintext, so encrypt it or delete it ' +
+    'when no longer needed and never copy it off the host unencrypted.';
+  if (verdict === 'blocked') {
+    return [
+      'Stop and assess: do not redeploy the older code across this schema change.',
+      'Record the running SHA with the provenance check; it is what a later roll-forward returns to.',
+      snapshot,
+      'Decide a fix-forward or a manually assessed schema plan with owner approval; there is no automated path.',
+      'Re-run this checker only if the target version or migration changes.',
+    ];
+  }
+  return [
+    'Record the running SHA with the provenance check; it is what you roll forward to if the rollback makes things worse.',
+    'Enable maintenance mode for the rollback window.',
+    snapshot,
+    'Redeploy the older SHA exactly as in the deployment procedure (rebuild from the older commit if its image is gone; never prune older images).',
+    'Verify provenance and health: provenance agreement for the target SHA, firewall check, /api/health, and live-origin cookie/CSRF/proxy headers.',
+    'Disable maintenance mode only after verification passes.',
+  ];
+}
+
+/**
+ * Checks one proposed rollback. `from` is the running release, `to` is the
+ * older target. Throws on invalid versions, migration numbers or classes;
+ * returns a BLOCKED verdict (rather than throwing) for a well-formed but
+ * unsafe or roll-forward request.
+ */
+export function checkRollbackCompatibility(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input))
+    throw new Error('rollback check input must be an object');
+  const fromVersion = parseVersion(input.fromVersion, 'from-version');
+  const toVersion = parseVersion(input.toVersion, 'to-version');
+  const fromMigration = parseMigration(input.fromMigration, 'from-migration');
+  const toMigration = parseMigration(input.toMigration, 'to-migration');
+
+  const crossedNumbers = [];
+  for (let migration = toMigration + 1; migration <= fromMigration; migration += 1)
+    crossedNumbers.push(migration);
+  const crossedMigrations = normalizeMigrationClasses(input.migrationClasses, crossedNumbers);
+
+  const reasons = [];
+  const warnings = [];
+  let verdict;
+  if (toMigration > fromMigration) {
+    verdict = 'blocked';
+    reasons.push(
+      `target migration ${toMigration} is ahead of running migration ${fromMigration}: ` +
+        'that is a roll-forward, not a rollback, and is refused',
+    );
+  } else if (compareVersions(toVersion, fromVersion) > 0) {
+    verdict = 'blocked';
+    reasons.push(
+      `target version ${toVersion.text} is ahead of running version ${fromVersion.text}: ` +
+        'that is a roll-forward, not a rollback, and is refused',
+    );
+  } else {
+    const blocking = crossedMigrations.filter((entry) => entry.class !== 'additive');
+    if (blocking.length > 0) {
+      verdict = 'blocked';
+      for (const entry of blocking) {
+        reasons.push(
+          entry.class === 'unknown'
+            ? `migration ${entry.migration} is unclassified (unknown): stop and assess before rolling back across it`
+            : `migration ${entry.migration} is ${entry.class}: rolling code back across it has no automated path; stop and assess`,
+        );
+      }
+    } else if (crossedMigrations.length > 0) {
+      verdict = 'compatible-with-schema-ahead';
+      warnings.push(
+        `schema stays ahead of the rolled-back code at migration ${fromMigration} ` +
+          `(code expects ${toMigration}); crossed migrations are additive only, so the ` +
+          'older code ignores them and the schema is left alone',
+      );
+    } else {
+      verdict = 'compatible';
+    }
+  }
+  if (verdict !== 'blocked' && fromVersion.text === toVersion.text && fromMigration === toMigration)
+    warnings.push('target equals the running release: this redeploys the same version and schema');
+
+  const status =
+    verdict === 'blocked'
+      ? 'BLOCKED'
+      : verdict === 'compatible-with-schema-ahead'
+        ? 'COMPATIBLE WITH SCHEMA AHEAD'
+        : 'COMPATIBLE';
+  return {
+    schemaVersion: 1,
+    kind: 'rollback-compatibility',
+    status,
+    verdict,
+    compatible: verdict !== 'blocked',
+    from: { version: fromVersion.text, migration: fromMigration },
+    to: { version: toVersion.text, migration: toMigration },
+    crossedMigrations,
+    reasons,
+    warnings,
+    steps: stepsFor(verdict),
+    limits: [...LIMITS],
+    conclusion:
+      verdict === 'blocked'
+        ? 'BLOCKED: do not roll back as proposed. Migrations are forward-only with no ' +
+          'down migrations; stop and assess, and prefer a fix-forward.'
+        : verdict === 'compatible-with-schema-ahead'
+          ? 'COMPATIBLE WITH SCHEMA AHEAD: only additive migrations are crossed, so the ' +
+            'older code can run against the newer schema; leave the schema alone and ' +
+            'follow the ordered steps.'
+          : 'COMPATIBLE: no migration is crossed, so the older code matches the schema; ' +
+            'follow the ordered steps.',
+  };
+}
+
+function escapeCell(text) {
+  return String(text).replaceAll('|', '\\|').replaceAll('\n', ' ');
+}
+
+/** Renders the check as deterministic Markdown. */
+export function renderRollbackCompatibilityMarkdown(report) {
+  const lines = [
+    '# CareerScope rollback compatibility check',
+    '',
+    `Status: **${report.status}**`,
+    '',
+    `- From (running): version ${report.from.version}, migration ${report.from.migration}`,
+    `- To (target): version ${report.to.version}, migration ${report.to.migration}`,
+    `- Migrations crossed: ${
+      report.crossedMigrations.length
+        ? report.crossedMigrations.map((entry) => `${entry.migration} (${entry.class})`).join(', ')
+        : 'none'
+    }`,
+  ];
+  if (report.reasons.length > 0) {
+    lines.push('', '## Reasons', '');
+    for (const reason of report.reasons) lines.push(`- ${escapeCell(reason)}`);
+  }
+  if (report.warnings.length > 0) {
+    lines.push('', '## Warnings', '');
+    for (const warning of report.warnings) lines.push(`- ${escapeCell(warning)}`);
+  }
+  lines.push('', '## Ordered steps', '');
+  report.steps.forEach((step, index) => lines.push(`${index + 1}. ${escapeCell(step)}`));
+  lines.push('', '## Limits', '');
+  for (const limit of report.limits) lines.push(`- ${escapeCell(limit)}`);
+  lines.push('', report.conclusion, '');
+  return lines.join('\n');
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const args = process.argv.slice(2);
+  const values = (flag) => {
+    const found = [];
+    args.forEach((arg, index) => {
+      if (arg === flag) found.push(args[index + 1]);
+    });
+    return found;
+  };
+  const value = (flag) => values(flag)[0] ?? null;
+  try {
+    const known = new Set([
+      '--from-version',
+      '--to-version',
+      '--from-migration',
+      '--to-migration',
+      '--migration-class',
+      '--format',
+      '--out',
+    ]);
+    for (const arg of args)
+      if (arg.startsWith('--') && !known.has(arg)) throw new Error(`unknown argument: ${arg}`);
+    for (const flag of known)
+      for (const entry of values(flag))
+        if (!entry || entry.startsWith('--')) throw new Error(`${flag} needs a value`);
+    for (const flag of ['--from-version', '--to-version', '--from-migration', '--to-migration'])
+      if (!value(flag)) throw new Error(`${flag} is required; there are no defaults`);
+    const format = value('--format') ?? 'json';
+    if (!['json', 'markdown'].includes(format))
+      throw new Error(`--format must be json or markdown: ${format}`);
+    const report = checkRollbackCompatibility({
+      fromVersion: value('--from-version'),
+      toVersion: value('--to-version'),
+      fromMigration: value('--from-migration'),
+      toMigration: value('--to-migration'),
+      migrationClasses: values('--migration-class'),
+    });
+    const text =
+      format === 'markdown'
+        ? renderRollbackCompatibilityMarkdown(report)
+        : `${JSON.stringify(report, null, 2)}\n`;
+    if (value('--out')) writeFileSync(value('--out'), text);
+    else process.stdout.write(text);
+    if (!report.compatible) process.exit(1);
+  } catch (error) {
+    console.error(`FAIL ${error.message}`);
+    process.exit(1);
+  }
+}

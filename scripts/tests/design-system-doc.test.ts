@@ -127,3 +127,71 @@ test('every stylesheet that composes the shared panel points at a file that expo
   );
   assert.ok(composers.length >= 5, 'the document says five panels share the surface');
 });
+
+test('bare role=alert/status sites only shrink (17.12, Batches 37, 74 and 75)', () => {
+  // Batch 37 migrated 36 one-line notices to the shared NoticeState in
+  // ui-states.tsx (markup unchanged); Batch 74 gave NoticeState a
+  // children form and migrated 32 more multiline/children notices
+  // (47 to 15, markup/copy/live-region unchanged). Batch 75 gave
+  // NoticeState ariaLive/ariaAtomic/lang passthrough and migrated the
+  // four notices that declared those attributes, plus two what-failed +
+  // detail errors to ErrorState inline (15 to 9, copy unchanged). The
+  // remaining sites are route-level states, contain controls (retry /
+  // refresh buttons inside the live region), or are inline span badges;
+  // each future migration lowers this baseline, never raises it.
+  const bare = files
+    .filter((file) => file.endsWith('.tsx') && !file.endsWith('components/ui-states.tsx'))
+    .flatMap((file) =>
+      [...read(file).matchAll(/role="(?:alert|status)"/g)].map(() => file.slice(root.length)),
+    );
+  assert.ok(
+    bare.length <= 9,
+    `bare role sites grew to ${bare.length} (baseline 9): use NoticeState/LoadingState/ErrorState`,
+  );
+  const uiStates = read(join(web, 'components/ui-states.tsx'));
+  assert.match(uiStates, /function NoticeState/);
+  // The passthrough that made the Batch 75 migrations markup-identical:
+  // removing one would silently change how those notices announce.
+  for (const attribute of [
+    'aria-live={props.ariaLive}',
+    'aria-atomic={props.ariaAtomic}',
+    'lang={props.lang}',
+  ])
+    assert.ok(uiStates.includes(attribute), `NoticeState no longer passes through ${attribute}`);
+});
+
+test('reduced motion is honoured globally for the OS preference and the in-app setting (17.11)', () => {
+  // Batch 75: the in-app setting already collapsed every animation and
+  // transition through :root[data-reduced-motion='true'], but the
+  // operating-system preference only stopped the animations individual
+  // stylesheets remembered to name, so plain transitions (navigation and
+  // job-card hovers, button/input border colours) kept running. Both
+  // guards must carry the same declarations, and every stylesheet that
+  // declares motion is covered by them because they are universal.
+  const globals = read(join(web, 'app/globals.css'));
+  const declarations = [
+    'scroll-behavior: auto !important;',
+    'animation-delay: 0ms !important;',
+    'animation-duration: 0.01ms !important;',
+    'animation-iteration-count: 1 !important;',
+    'transition-delay: 0ms !important;',
+    'transition-duration: 0.01ms !important;',
+  ];
+  const inApp = globals.match(/:root\[data-reduced-motion='true'\] \*,[\s\S]*?\n\}/)?.[0] ?? '';
+  const osPreference =
+    globals.match(/@media \(prefers-reduced-motion: reduce\) \{\s+\*,[\s\S]*?\n {2}\}\n\}/)?.[0] ??
+    '';
+  assert.ok(inApp, 'the in-app reduced-motion guard is missing from globals.css');
+  assert.ok(osPreference, 'the OS reduced-motion guard is missing from globals.css');
+  for (const declaration of declarations) {
+    assert.ok(inApp.includes(declaration), `in-app guard lacks ${declaration}`);
+    assert.ok(osPreference.includes(declaration), `OS guard lacks ${declaration}`);
+  }
+  // The guard is only meaningful while motion exists to guard: entrance
+  // animations stay opt-in under no-preference, never unconditional-only.
+  assert.match(globals, /@media \(prefers-reduced-motion: no-preference\)/);
+  const motionFiles = stylesheets.filter((file) =>
+    /(?:^|\s)(?:transition|animation)(?:-name)?:/.test(read(file)),
+  );
+  assert.ok(motionFiles.length >= 5, 'expected the known motion stylesheets to still exist');
+});

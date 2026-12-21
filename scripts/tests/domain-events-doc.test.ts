@@ -45,10 +45,11 @@ test('the extractors find the kinds they are meant to guard', () => {
     'interview',
     'job_match',
     'marketing',
+    'recruiter',
     'security',
   ]);
   assert.ok(emitted['notification template']!.includes('interview_reminder'));
-  assert.equal(emitted['notification template']!.length, 6);
+  assert.equal(emitted['notification template']!.length, 7);
   assert.deepEqual(emitted['notification channel']!.sort(), ['email', 'in_app', 'web_push']);
   assert.ok(emitted['server-sent event']!.includes('progress'));
   assert.equal(emitted['email code purpose']!.length, 5);

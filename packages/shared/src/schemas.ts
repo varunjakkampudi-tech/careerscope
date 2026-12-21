@@ -396,6 +396,8 @@ export const salarySchema = z.object({
         max: z.number().nullable(),
         currency: z.string().nullable(),
         period: z.enum(['year', 'month', 'week', 'day', 'hour']).nullable(),
+        /** 'percent' for a stated percentage (for example equity); absent means a currency amount. */
+        unit: z.enum(['currency', 'percent']).optional(),
         raw: z.string().nullable().optional(),
       }),
     )
@@ -528,6 +530,18 @@ export const matchBreakdownSchema = z.object({
   /** Matched skills that came from the resume specifically, not the profile's
    * typed tech stack, so the resume's contribution is visible in the evidence. */
   resumeSkills: z.array(z.string()).default([]),
+  /** 7.15 hybrid ranking evidence, filled when a result list is ordered.
+   * Null for a single scored job and for breakdowns stored before hybrid
+   * ordering existed; the headline `score` stays the heuristic score. */
+  ranking: z
+    .object({
+      version: z.string().min(1),
+      hybridScore: z.number().min(0).max(1),
+      similarityScore: z.number().min(0).max(1),
+      sharedTerms: z.array(z.string()).max(8).default([]),
+    })
+    .nullable()
+    .default(null),
 });
 export type MatchBreakdown = z.infer<typeof matchBreakdownSchema>;
 

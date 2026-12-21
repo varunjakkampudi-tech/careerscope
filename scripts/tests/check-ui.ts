@@ -768,6 +768,7 @@ try {
           interview: { inApp: otpInterviewRemindersEnabled, email: false },
           jobMatch: { inApp: true, email: false },
           application: { inApp: true, email: false },
+          recruiter: { inApp: true, email: false },
         },
         locale: 'en',
         timeZone: 'Asia/Kolkata',
@@ -1146,6 +1147,16 @@ try {
         .waitFor();
       assert.equal(recoveryRequestCount, 1);
       assert.deepEqual(recoveryRequestBody, { email: recoveryEmail, locale: 'en' });
+      // In-place resend waits out the 60-second cooldown, and a
+      // different address can be entered without leaving the form.
+      const resendButton = signupPage.getByRole('button', { name: /Resend code in \d+s/ });
+      await resendButton.waitFor();
+      assert.equal(await resendButton.isDisabled(), true);
+      await signupPage.getByRole('button', { name: 'Use a different email', exact: true }).click();
+      assert.equal(await signupPage.getByLabel('Recovery email address').inputValue(), recoveryEmail);
+      await signupPage.getByRole('button', { name: 'Send recovery code', exact: true }).click();
+      await signupPage.getByLabel('Six-digit code').waitFor();
+      assert.equal(recoveryRequestCount, 2);
       await signupPage.getByLabel('Six-digit code').fill('000000');
       await signupPage.getByRole('button', { name: 'Sign in with recovery code' }).click();
       await signupPage
@@ -1638,6 +1649,9 @@ try {
         '/applications',
         '/saved',
         '/resume',
+        '/skills',
+        '/insights',
+        '/ai-assistant',
         '/settings',
         '/career-resources',
         '/preparation',
@@ -2275,7 +2289,9 @@ try {
         { label: 'Applications', href: '/applications' },
         { label: 'Saved', href: '/saved' },
         { label: 'Resume', href: '/resume' },
+        { label: 'Skills', href: '/skills' },
         { label: 'Insights', href: '/insights' },
+        { label: 'AI Assistant', href: '/ai-assistant' },
         { label: 'Career Resources', href: '/career-resources' },
         { label: 'Settings', href: '/settings' },
         { label: 'Preparation', href: '/preparation' },
@@ -2293,25 +2309,16 @@ try {
         expectedDestinations,
         `${engine} sidebar navigation destinations do not match the real routes`,
       );
-      // The two design-only items have no destination yet: they must stay
-      // inert <span>s, never links that go nowhere.
-      assert.deepEqual(
-        await sidebarNav
-          .locator('[aria-disabled="true"]')
-          .evaluateAll((elements) =>
-            elements.map(
-              (element) =>
-                `${element.tagName.toLowerCase()} ${element.textContent?.trim().replace(/Soon$/, '') ?? ''}`,
-            ),
-          ),
-        ['span Skills', 'span AI Assistant'],
-        `${engine} sidebar "not yet available" items are not rendered as inert spans`,
+      // Every nav item is a real link now: no inert or disabled-looking
+      // item may remain in the sidebar.
+      assert.equal(
+        await sidebarNav.locator('[aria-disabled="true"]').count(),
+        0,
+        `${engine} sidebar still renders a disabled navigation item`,
       );
       // (c) keyboard reachability. First, engine-independently: every
-      // enabled item must be able to take DOM focus, in navItems order, and
-      // the two "Soon" items must never be able to — a disabled-looking
-      // control that still takes focus is a real, silent accessibility
-      // defect. An empty or renamed nav yields [] here and fails loudly
+      // item must be able to take DOM focus, in navItems order. An empty
+      // or renamed nav yields [] here and fails loudly
       // rather than quietly reporting nothing, which is exactly how the
       // pre-CS-6 version of this check rotted unnoticed.
       const focusOrder = await sidebarNav
@@ -2320,7 +2327,7 @@ try {
           elements.map((element) => {
             (element as HTMLElement).focus();
             return {
-              label: element.textContent?.trim().replace(/Soon$/, '') ?? '',
+              label: element.textContent?.trim() ?? '',
               focusable: document.activeElement === element,
             };
           }),
@@ -2332,8 +2339,8 @@ try {
       );
       assert.deepEqual(
         focusOrder.filter((item) => !item.focusable).map((item) => item.label),
-        ['Skills', 'AI Assistant'],
-        `${engine} sidebar items with no destination must not be focusable`,
+        [],
+        `${engine} every sidebar item must be focusable`,
       );
       // Then the real Tab sequence. The skip link is the first focusable node
       // in the shell, so focusing it makes the walk deterministic; the loop
@@ -2346,10 +2353,9 @@ try {
       // emptiness is asserted, not assumed: if a future Playwright WebKit
       // build (or an opt-in default) starts tabbing to links, this fails and
       // the carve-out is removed rather than silently outliving its reason.
-      // The DOM-focus assertions above are what cover WebKit for the two
-      // inert <span>s (a <span> with no tabindex is neither focusable nor
-      // tabbable); they do NOT substitute for Tab reachability of the ten
-      // links, since an anchor with tabindex="-1" would still pass them.
+      // The DOM-focus assertions above are what cover WebKit; they do NOT
+      // substitute for Tab reachability of the twelve links, since an
+      // anchor with tabindex="-1" would still pass them.
       // CS-31 (Independent Reviewer finding CS31-1, 2026-09-25): the skip-link
       // contract asserted near the top of this suite runs on `/` — the
       // SIGN-IN page, whose skip link targets `#workspace-content`. It never
@@ -2425,7 +2431,7 @@ try {
       assert.deepEqual(
         reachable,
         expectedDestinations.map((destination) => destination.label),
-        `${engine} sidebar navigation is not fully keyboard reachable in order (and items with no destination must be skipped, not merely styled as skipped)`,
+        `${engine} sidebar navigation is not fully keyboard reachable in order`,
       );
       // (d) active-route marking, checked on more than one route so a
       // hardcoded fallback cannot pass. Navigation happens through the real
@@ -2867,7 +2873,7 @@ try {
       // The CS-15 Tab check that used to sit here (it asserted the first six
       // focusable sidebar items on /dashboard) is now folded into the single
       // navigation block earlier in this run: that block walks the *whole*
-      // sidebar — all ten enabled items in DOM order, not just the first
+      // sidebar — all twelve items in DOM order, not just the first
       // six — and additionally asserts each destination's href, the
       // aria-current marking on two different routes, and the compact
       // navigation below 768px. Strictly more coverage, asserted once.
@@ -4534,9 +4540,18 @@ try {
       assert.deepEqual(firstFeedbackResult.request().postDataJSON(), {
         reason: firstFeedbackReason,
       });
+      assert.deepEqual(await firstFeedbackResult.json(), {
+        reason: firstFeedbackReason,
+        reportedForReview: firstFeedbackReason === 'suspicious',
+      });
       await scoredJobCard
         .getByRole('status')
-        .filter({ hasText: 'Your feedback was recorded.' })
+        .filter({
+          hasText:
+            firstFeedbackReason === 'suspicious'
+              ? 'Your report was sent for review.'
+              : 'Your feedback was recorded.',
+        })
         .waitFor();
       assert.equal(await feedbackForm.getAttribute('data-feedback-identity'), 'before-save');
       assert.equal(
@@ -4564,6 +4579,10 @@ try {
       assert.deepEqual(secondFeedbackResult.request().postDataJSON(), {
         reason: secondFeedbackReason,
       });
+      assert.deepEqual(await secondFeedbackResult.json(), {
+        reason: secondFeedbackReason,
+        reportedForReview: false,
+      });
       await scoredJobCard
         .getByRole('status')
         .filter({ hasText: 'Your feedback was recorded.' })
@@ -4586,6 +4605,17 @@ try {
           .rowCount,
         1,
         'changing feedback updates the existing owner/job row instead of creating a duplicate',
+      );
+      assert.equal(
+        (
+          await database.pool.query(
+            `SELECT id FROM moderation_cases
+             WHERE reporter_id = $1 AND subject_type = 'job' AND reason = 'suspicious'`,
+            [ownerId],
+          )
+        ).rowCount,
+        firstFeedbackReason === 'suspicious' ? 1 : 0,
+        'only a suspicious report opens a moderation case, and changing the reason later does not duplicate or withdraw it',
       );
       await page.getByText('Senior React Engineer', { exact: true }).click();
       const noDateChangeCard = page
@@ -5256,6 +5286,9 @@ try {
         }
       };
       await assertSavedPostingSources();
+      // 6.06: the liveness label and its honest wording come from the
+      // en/te/hi catalogue; English is asserted here, parity in locale tests.
+      await leadJobDetails.getByText('Application link check', { exact: true }).waitFor();
       await leadJobDetails.getByText('Not checked', { exact: true }).waitFor();
       // Seed only this synthetic saved lead; no liveness worker or external link is used for this check.
       await leadRepository.recordLivenessCheck(ownerId, leadId, 'stale');

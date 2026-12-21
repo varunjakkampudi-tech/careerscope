@@ -3,9 +3,9 @@
  * Localization coverage guard.
  *
  * The interface catalogue (apps/web/src/lib/locale.ts) is complete for
- * en/te/hi, but many screens still carry hard-coded English copy — the
- * language settings help text says so plainly. This check makes that debt
- * measurable and one-directional: it counts hard-coded user-facing strings
+ * en/te/hi, and every screen now draws its copy from it: the hard-coded
+ * debt this check tracked reached zero in Batch 82. This check keeps it
+ * there and one-directional: it counts hard-coded user-facing strings
  * (JSX text, aria-label, placeholder, title) per file and fails when any
  * file's count grows past the recorded baseline or a new file adds
  * hard-coded copy. Localizing a screen lowers its count; update the
@@ -23,28 +23,11 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const read = (path) => readFileSync(`${root}/${path}`, 'utf8');
 
 /**
- * Baseline hard-coded-string counts, recorded 2026-12-18. These numbers are
- * debt, not approval: every entry is English copy a Telugu/Hindi user sees
- * untranslated. Counts may only go down.
+ * Baseline hard-coded-string counts. The debt recorded on 2026-12-18
+ * reached zero in Batch 82, so the baseline is empty: any new hard-coded
+ * user-facing string fails this check. Counts may only go down.
  */
-const baseline = {
-  'apps/web/src/app/(app)/dashboard/page.tsx': 36,
-  'apps/web/src/app/(app)/matching/page.tsx': 5,
-  'apps/web/src/components/brand-logo.tsx': 1,
-  'apps/web/src/components/career-links-view.tsx': 4,
-  'apps/web/src/components/dashboard-shell.tsx': 2,
-  'apps/web/src/components/interview-organizer.tsx': 34,
-  'apps/web/src/components/job-search-view.tsx': 13,
-  'apps/web/src/components/match-evidence.tsx': 8,
-  'apps/web/src/components/preparation-panel.tsx': 10,
-  'apps/web/src/components/profile-editor.tsx': 59,
-  'apps/web/src/components/profile-privacy-claims.tsx': 17,
-  'apps/web/src/components/resume-docx-preview.tsx': 2,
-  'apps/web/src/components/resume-field-corrections.tsx': 6,
-  'apps/web/src/components/resume-panel.tsx': 27,
-  'apps/web/src/components/resume-pdf-preview.tsx': 3,
-  'apps/web/src/components/saved-leads.tsx': 81,
-};
+const baseline = {};
 
 /** User-facing string literals that bypass the catalogue in one source file. */
 export function hardCodedCount(source) {
