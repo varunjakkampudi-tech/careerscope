@@ -4241,3 +4241,18 @@ estimate unchanged **~82%** (estimate). No promotion is claimed.
   remaining signed-in routes and populated states have no baselines,
   exact-head CI and owner acceptance. Registration stays closed, no
   auto-apply, photos stay owner-only.
+
+## Batch 119 (2026-12-21, local pending CI; baseline eol attribute, 17.19)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). No promotion is claimed.
+
+- Batch 119 implementation (17.19 stays partial): exact-head CI
+  #1289 on `0da648c` failed Quality gates because the four tracked
+  `dashboard*.png.b64` baseline twins had no explicit eol attribute.
+  `.gitattributes` now declares `*.b64 text eol=lf`; the local
+  line-ending check passes (862 tracked = 856 declared + 6 binary),
+  as do privacy, secrets, localization, scheduled-checks,
+  architecture, traceability and format checks. Registration stays
+  closed, no auto-apply, photos stay owner-only.

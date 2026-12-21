@@ -79,3 +79,7 @@ Caddyfile.* text eol=lf
 LICENSE text eol=lf
 CODEOWNERS text eol=lf
 CNAME text eol=lf
+
+# Base64 twins of the dashboard visual baselines; LF endings keep the
+# encoded pixels byte-identical on every checkout.
+*.b64 text eol=lf
