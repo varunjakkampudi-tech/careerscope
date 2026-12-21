@@ -8218,27 +8218,30 @@ export async function createApp(
     );
     return Number(result.rows[0]?.count ?? 0);
   };
-  app.get('/api/recruiter/employers/:id/audit', async (request) => {
-    requireRecruiterPortal();
-    // Employer audit history (13.16): the read surface for the append-only
-    // entries every employer write already records. Only a member with
-    // audit:read (admin and above) may read, and only entries scoped to
-    // this employer — target employer rows plus rows whose metadata
-    // carries this employerId — with employer/recruiter actions only, so
-    // candidate consent and referral entries can never appear here. The
-    // actor identifier, request identifier and raw metadata are never
-    // returned; state fields are allowlisted so candidate and member
-    // identifiers stored in metadata stay out of the response.
-    const { id } = identifier.parse(request.params);
-    const { before } = z
-      .object({ before: z.string().regex(/^\d+$/).optional() })
-      .strict()
-      .parse(request.query);
-    if (!(await consumeRateLimit(request, `recruiter-audit-read:${request.ownerId!}`, 60, 60)))
-      throw new HttpError(429, 'Too many requests');
-    const membership = await employerMembership(id, request.ownerId!);
-    if (!membership || !employerCan(membership.teamRole, 'audit:read'))
-      throw new HttpError(403, 'You do not have permission to do this');
+  // Employer audit history (13.16): the read surface for the append-only
+  // entries every employer write already records. Only a member with
+  // audit:read (admin and above) may read, and only entries scoped to
+  // this employer — target employer rows plus rows whose metadata
+  // carries this employerId — with employer/recruiter actions only, so
+  // candidate consent and referral entries can never appear here. The
+  // actor identifier, request identifier and raw metadata are never
+  // returned; state fields are allowlisted so candidate and member
+  // identifiers stored in metadata stay out of every response, including
+  // the CSV export, which shares this exact row builder.
+  const employerAuditStateKeys = [
+    'action',
+    'fields',
+    'format',
+    'from',
+    'fromStage',
+    'sender',
+    'status',
+    'teamRole',
+    'to',
+    'toStage',
+    'verificationStatus',
+  ] as const;
+  const employerAuditRows = async (employerId: string, before: string | null, limit: number) => {
     const result = await database.pool.query<{
       id: string;
       actorRole: string;
@@ -8258,41 +8261,91 @@ export async function createApp(
          AND ((target_type = 'employer' AND target_id = $1)
               OR metadata->>'employerId' = $1)
          AND ($2::bigint IS NULL OR sequence < $2::bigint)
-       ORDER BY sequence DESC LIMIT 101`,
-      [id, before ?? null],
+       ORDER BY sequence DESC LIMIT $3`,
+      [employerId, before, limit],
     );
-    const page = result.rows.slice(0, 100);
-    const nextCursor = result.rows.length > 100 ? (page[page.length - 1]?.sequence ?? null) : null;
-    const stateKeys = [
-      'action',
-      'fields',
-      'format',
-      'from',
-      'fromStage',
-      'sender',
-      'status',
-      'teamRole',
-      'to',
-      'toStage',
-      'verificationStatus',
-    ] as const;
+    return result.rows.map((row) => ({
+      id: row.id,
+      actorRole: row.actorRole,
+      action: row.action,
+      targetType: row.targetType,
+      targetId: row.targetId,
+      state: Object.fromEntries(
+        employerAuditStateKeys
+          .filter((key) => key in (row.metadata ?? {}))
+          .map((key) => [key, row.metadata[key]]),
+      ) as Record<string, unknown>,
+      createdAt: row.createdAt,
+      sequence: row.sequence,
+    }));
+  };
+  const requireEmployerAuditReader = async (employerId: string, userId: string) => {
+    const membership = await employerMembership(employerId, userId);
+    if (!membership || !employerCan(membership.teamRole, 'audit:read'))
+      throw new HttpError(403, 'You do not have permission to do this');
+  };
+  app.get('/api/recruiter/employers/:id/audit', async (request) => {
+    requireRecruiterPortal();
+    const { id } = identifier.parse(request.params);
+    const { before } = z
+      .object({ before: z.string().regex(/^\d+$/).optional() })
+      .strict()
+      .parse(request.query);
+    if (!(await consumeRateLimit(request, `recruiter-audit-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    await requireEmployerAuditReader(id, request.ownerId!);
+    const rows = await employerAuditRows(id, before ?? null, 101);
+    const page = rows.slice(0, 100);
+    const nextCursor = rows.length > 100 ? (page[page.length - 1]?.sequence ?? null) : null;
     return {
       employerId: id,
       nextCursor,
-      items: page.map((row) => ({
-        id: row.id,
-        actorRole: row.actorRole,
-        action: row.action,
-        targetType: row.targetType,
-        targetId: row.targetId,
-        state: Object.fromEntries(
-          stateKeys
-            .filter((key) => key in (row.metadata ?? {}))
-            .map((key) => [key, row.metadata[key]]),
-        ),
-        createdAt: row.createdAt,
-      })),
+      items: page.map(({ sequence: _sequence, ...item }) => item),
     };
+  });
+  app.get('/api/recruiter/employers/:id/audit/export', async (request, reply) => {
+    requireRecruiterPortal();
+    // Audit export (13.16): the same allowlisted rows as the history
+    // list, as CSV, newest first and capped at 1000 rows. No actor,
+    // candidate or member identifier is exported; cells are quoted and
+    // spreadsheet formula prefixes are neutralised.
+    const { id } = identifier.parse(request.params);
+    if (!(await consumeRateLimit(request, `recruiter-audit-export:${request.ownerId!}`, 10, 3600)))
+      throw new HttpError(429, 'Too many exports');
+    await requireEmployerAuditReader(id, request.ownerId!);
+    const rows = await employerAuditRows(id, null, 1000);
+    const cell = (value: unknown) => {
+      const text =
+        value === null || value === undefined
+          ? ''
+          : Array.isArray(value)
+            ? value.join(', ')
+            : String(value);
+      const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+      return `"${safe.replaceAll('"', '""')}"`;
+    };
+    const lines = [
+      'created_at,actor_role,action,target_type,target_id,state',
+      ...rows.map((row) =>
+        [
+          cell(row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt),
+          cell(row.actorRole),
+          cell(row.action),
+          cell(row.targetType),
+          cell(row.targetId),
+          cell(
+            Object.entries(row.state)
+              .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
+              .join('; '),
+          ),
+        ].join(','),
+      ),
+    ];
+    return reply
+      .header('Cache-Control', 'private, no-store')
+      .header('Content-Type', 'text/csv; charset=utf-8')
+      .header('Content-Disposition', 'attachment; filename="careerscope-employer-audit.csv"')
+      .send(`${lines.join('\r\n')}\r\n`);
   });
   app.get('/api/recruiter/employers/:id/members', async (request) => {
     requireRecruiterPortal();
