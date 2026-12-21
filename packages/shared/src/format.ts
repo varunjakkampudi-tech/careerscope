@@ -4,6 +4,7 @@
  * and the same salary written to the spreadsheet agree.
  */
 
+import { salaryDisclosed } from './compensation.js';
 import type { Salary } from './schemas.js';
 
 /* -------------------------------------------------------------------------- */
@@ -187,6 +188,8 @@ export function formatSalary(salary: Salary): string {
           : String(amount[0]);
       return `${currency ? `${currency} ` : ''}${bounds} (pay period not stated)`;
     }
+    const components = statedComponentSummary(salary);
+    if (components) return components;
     return 'Not disclosed';
   }
   if (annualMin !== null && annualMax !== null && annualMin !== annualMax) {
@@ -196,19 +199,42 @@ export function formatSalary(salary: Salary): string {
 }
 
 /**
+ * Batch 133 — summary for a posting that stated only bonus/equity/other
+ * components and no base figure. Percentages stay percentages, amounts
+ * keep their stated currency/period, unquantified components say so, and
+ * the missing base is named instead of implying a total package.
+ */
+export function statedComponentSummary(salary: Salary): string | null {
+  const stated = (salary.components ?? []).filter(
+    (c) => c.min !== null || c.max !== null || Boolean(c.raw?.trim()),
+  );
+  if (!stated.length) return null;
+  const names = { base: 'Base', bonus: 'Bonus', equity: 'Equity', other: 'Other compensation' };
+  const parts = stated.map((c) => {
+    if (c.min === null && c.max === null) {
+      return `${names[c.kind]} stated${c.raw?.trim() ? ` (${c.raw.trim()})` : ''}, amount not stated`;
+    }
+    const range =
+      c.min !== null && c.max !== null && c.min !== c.max
+        ? `${c.min}–${c.max}`
+        : String(c.max ?? c.min);
+    if (c.unit === 'percent') return `${names[c.kind]}: ${range}%`;
+    return `${names[c.kind]}: ${range}${c.currency ? ` ${c.currency}` : ''}${
+      c.period ? ` per ${c.period}` : ' (pay period not stated)'
+    }`;
+  });
+  const hasBase = stated.some((c) => c.kind === 'base');
+  return hasBase ? parts.join(' · ') : `${parts.join(' · ')} · base salary not disclosed`;
+}
+
+/**
  * Salary label with source attribution (items 15.01/15.04). Employer-disclosed
  * figures always name their source; undisclosed salary is labelled as such
  * and never estimated or attributed to an employer. A blank source label is
  * treated as unknown rather than invented.
  */
 export function formatSalaryLabel(salary: Salary, sourceLabel?: string | null): string {
-  const disclosed =
-    salary.annualMin !== null ||
-    salary.annualMax !== null ||
-    salary.min !== null ||
-    salary.max !== null ||
-    Boolean(salary.raw?.trim());
-  if (!disclosed) return 'Salary not disclosed';
+  if (!salaryDisclosed(salary)) return 'Salary not disclosed';
   const source = sourceLabel?.trim();
   return source
     ? `${formatSalary(salary)} · Source: ${source} (employer-disclosed)`

@@ -5,11 +5,11 @@ import { publicSocialMetadata, publicUrl } from '@/lib/public-routes';
 export const metadata: Metadata = {
   title: 'Features | CareerScope',
   description:
-    'What CareerScope does for candidates — inspectable matching, candidate-controlled applications, networking contacts, a career map, ATS checks, resume templates, a LinkedIn checklist and a portfolio page — without invention.',
+    'What CareerScope does for candidates — inspectable matching, candidate-controlled applications, networking contacts, a career map, ATS checks, resume templates, a LinkedIn checklist, a portfolio page and salary/equity shown only where the source discloses it — without invention.',
   alternates: { canonical: publicUrl('/features') },
   ...publicSocialMetadata(
     'Features | CareerScope',
-    'What CareerScope does for candidates — inspectable matching, candidate-controlled applications, networking contacts, a career map, ATS checks, resume templates, a LinkedIn checklist and a portfolio page — without invention.',
+    'What CareerScope does for candidates — inspectable matching, candidate-controlled applications, networking contacts, a career map, ATS checks, resume templates, a LinkedIn checklist, a portfolio page and salary/equity shown only where the source discloses it — without invention.',
     '/features',
   ),
   robots: { index: true, follow: true },

@@ -2326,7 +2326,7 @@ const messages = {
       'Registration is not open yet. This page explains the product; it does not collect your details.',
     publicFeature1Title: 'Matching you can inspect',
     publicFeature1Body:
-      'Every match shows its signals — skills, experience, location and more — with reasons, not just a number. Unknown details stay unknown instead of being guessed.',
+      'Every match shows its signals — skills, experience, location and more — with reasons, not just a number. Unknown details stay unknown instead of being guessed. Salary, bonus and equity are shown only where the source discloses them, with the source named; undisclosed pay is labelled undisclosed, never estimated.',
     publicFeature2Title: 'Applications under your control',
     publicFeature2Body:
       'Save roles from search or paste a posting link you found yourself, track each stage, keep your own networking contacts with follow-up dates, and see a career map from your skill gaps. CareerScope never applies on your behalf or messages anyone for you.',
@@ -4755,7 +4755,7 @@ const messages = {
       'నమోదు ఇంకా ప్రారంభం కాలేదు. ఈ పేజీ ఉత్పత్తిని వివరిస్తుంది; మీ వివరాలను సేకరించదు.',
     publicFeature1Title: 'మీరు పరిశీలించగల మ్యాచింగ్',
     publicFeature1Body:
-      'ప్రతి మ్యాచ్ నైపుణ్యాలు, అనుభవం, ప్రదేశం వంటి సంకేతాలను కారణాలతో చూపుతుంది, కేవలం సంఖ్యను కాదు. తెలియని వివరాలు ఊహించకుండా తెలియనివిగానే ఉంటాయి.',
+      'ప్రతి మ్యాచ్ నైపుణ్యాలు, అనుభవం, ప్రదేశం వంటి సంకేతాలను కారణాలతో చూపుతుంది, కేవలం సంఖ్యను కాదు. తెలియని వివరాలు ఊహించకుండా తెలియనివిగానే ఉంటాయి. జీతం, బోనస్, ఈక్విటీ మూలం వెల్లడించిన చోట మాత్రమే, మూలం పేరుతో చూపబడతాయి; వెల్లడించని జీతం అంచనా వేయకుండా వెల్లడించలేదని చూపబడుతుంది.',
     publicFeature2Title: 'మీ నియంత్రణలో దరఖాస్తులు',
     publicFeature2Body:
       'శోధన నుంచి ఉద్యోగాలను సేవ్ చేయండి లేదా మీరు కనుగొన్న పోస్టింగ్ లింక్‌ను అతికించండి, ప్రతి దశను ట్రాక్ చేయండి, ఫాలో-అప్ తేదీలతో మీ సొంత నెట్‌వర్కింగ్ పరిచయాలను ఉంచుకోండి, మీ నైపుణ్య లోటుల నుండి కెరీర్ మ్యాప్‌ను చూడండి. CareerScope మీ తరఫున ఎప్పుడూ దరఖాస్తు చేయదు, ఎవరికీ సందేశం పంపదు.',
@@ -7169,7 +7169,7 @@ const messages = {
       'पंजीकरण अभी खुला नहीं है। यह पेज उत्पाद की जानकारी देता है; यह आपके विवरण एकत्र नहीं करता।',
     publicFeature1Title: 'जाँचने योग्य मैचिंग',
     publicFeature1Body:
-      'हर मैच कौशल, अनुभव, स्थान जैसे संकेत कारणों के साथ दिखाता है, केवल एक संख्या नहीं। अज्ञात विवरण अनुमान के बिना अज्ञात ही रहते हैं।',
+      'हर मैच कौशल, अनुभव, स्थान जैसे संकेत कारणों के साथ दिखाता है, केवल एक संख्या नहीं। अज्ञात विवरण अनुमान के बिना अज्ञात ही रहते हैं। वेतन, बोनस और इक्विटी केवल वहीं दिखाए जाते हैं जहाँ स्रोत उन्हें बताता है, स्रोत के नाम के साथ; न बताया गया वेतन अनुमान के बिना न बताया गया ही दिखाया जाता है।',
     publicFeature2Title: 'आपके नियंत्रण में आवेदन',
     publicFeature2Body:
       'खोज से भूमिकाएँ सहेजें या खुद मिली पोस्टिंग का लिंक चिपकाएँ, हर चरण ट्रैक करें, फॉलो-अप तिथियों के साथ अपने नेटवर्किंग संपर्क रखें और अपने कौशल अंतर से करियर मैप देखें। CareerScope आपकी ओर से कभी आवेदन नहीं करता और किसी को संदेश नहीं भेजता।',

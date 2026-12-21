@@ -4548,3 +4548,46 @@ these batches deepen already-verified areas (10.01/10.04/11.03/15.11/
   HTTPS cutover remains open and no public backend health is claimed.
   No auto-apply, photos stay owner-only. Telugu/Hindi copy in these
   batches is AI-assisted, not native-speaker validated.
+
+## Batches 133-134 (2026-12-22, local pending CI; salary/equity transparency core, SEO)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). No promotion is claimed:
+these batches close the last queued competitor gap (salary/equity
+transparency) inside already-partial Stage 15 items, so the verified
+count does not move.
+
+- Gates snapshot: local `fd7fbdb` and remote `65b8e46` (Batches
+  129-132, parts 1/2 + 2/2) are content-equivalent — identical tree
+  `4286267c` — so local develop was reconciled to the remote head
+  with no content loss. Exact-head CI #1308 on `65b8e46` was still
+  pending (queued) and Pages deploy #159 on the same head succeeded
+  when these batches were written; no exact-head promotion is claimed
+  for Batches 129-134 until the pushed head's CI is green and owner
+  acceptance is recorded.
+- Batch 133 implementation (salary/equity transparency core): a
+  posting that states only bonus/equity/other components (no base
+  figure, no raw salary wording) previously read as "Salary not
+  disclosed" everywhere. It now counts as disclosed in
+  `formatSalary`/`formatSalaryLabel`, `salaryFreshness` and
+  `careerInsights` coverage, with a component summary that keeps
+  percentages as percentages, keeps stated currency/period, names
+  unquantified components as stated-but-not-quantified, and names
+  the missing base ("base salary not disclosed") instead of implying
+  a total. Components are never converted into, or summed with, a
+  base salary, and the disclosed-salary median still uses annual
+  figures only within one currency.
+- Batch 134 implementation (SEO/public truthfulness): public
+  Features copy and page metadata now truthfully state that salary,
+  bonus and equity are shown only where the source discloses them,
+  with the source named, and undisclosed pay is labelled undisclosed
+  and never estimated (en/te/hi; no ranking claimed).
+- Local gates for Batches 133-134: domain tests 1107/1107,
+  typecheck clean (160 test files), lint 0 errors, localization
+  coverage pass. Registration stays closed
+  (REGISTRATION_ENABLED=false by default, startup rejects enabling
+  it) and the public site is still the preview; DNS/HTTPS cutover
+  remains open and no public backend health is claimed. No
+  auto-apply, photos stay owner-only. Telugu/Hindi copy in these
+  batches is AI-assisted, not native-speaker validated.

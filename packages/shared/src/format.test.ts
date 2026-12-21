@@ -224,6 +224,41 @@ describe('formatSalaryLabel', () => {
     expect(formatSalaryLabel(undisclosed, 'Greenhouse')).toBe('Salary not disclosed');
   });
 
+  it('shows equity-only disclosure instead of "not disclosed" (Batch 133)', () => {
+    const equityOnly = {
+      ...undisclosed,
+      components: [
+        {
+          kind: 'equity' as const,
+          min: 0.1,
+          max: 0.5,
+          currency: null,
+          period: null,
+          unit: 'percent' as const,
+        },
+      ],
+    };
+    expect(formatSalaryLabel(equityOnly, 'Ashby')).toBe(
+      'Equity: 0.1–0.5% · base salary not disclosed · Source: Ashby (employer-disclosed)',
+    );
+    const unquantified = {
+      ...undisclosed,
+      components: [
+        {
+          kind: 'equity' as const,
+          min: null,
+          max: null,
+          currency: null,
+          period: null,
+          raw: 'ESOPs',
+        },
+      ],
+    };
+    expect(formatSalaryLabel(unquantified, 'Ashby')).toContain(
+      'Equity stated (ESOPs), amount not stated',
+    );
+  });
+
   it('does not invent a source when none is recorded', () => {
     expect(formatSalaryLabel(disclosed)).toContain('Source not recorded');
     expect(formatSalaryLabel(disclosed, '  ')).toContain('Source not recorded');

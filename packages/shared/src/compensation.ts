@@ -16,6 +16,30 @@ export interface CompensationComponent {
   /** Verbatim source wording, preserved for display. */
   raw?: string | null;
 }
+/**
+ * Batch 133 — a posting that states only bonus/equity components (no base
+ * figure, no raw salary wording) has still disclosed compensation. It must
+ * never read as "not disclosed", and its components are never converted
+ * into a base salary or summed with one.
+ */
+export function hasStatedComponent(salary: Salary): boolean {
+  return (salary.components ?? []).some(
+    (c) => c.min !== null || c.max !== null || Boolean(c.raw?.trim()),
+  );
+}
+
+/** True when the source stated any compensation: base figure, wording, or components. */
+export function salaryDisclosed(salary: Salary): boolean {
+  return (
+    salary.annualMin !== null ||
+    salary.annualMax !== null ||
+    salary.min !== null ||
+    salary.max !== null ||
+    Boolean(salary.raw?.trim()) ||
+    hasStatedComponent(salary)
+  );
+}
+
 const ANNUAL_FACTOR = { year: 1, month: 12, week: 52, day: 260, hour: 2080 } as const;
 
 /** 15.03 — annualised breakdown; components without a period stay un-annualised (unknown). */
@@ -116,12 +140,7 @@ export function salaryFreshness(
   confidence: 'current' | 'ageing' | 'stale' | 'unknown';
   label: string;
 } {
-  const disclosed =
-    salary.annualMin !== null ||
-    salary.annualMax !== null ||
-    salary.min !== null ||
-    salary.max !== null ||
-    Boolean(salary.raw?.trim());
+  const disclosed = salaryDisclosed(salary);
   if (!disclosed)
     return { disclosed, ageDays: null, confidence: 'unknown', label: 'Salary not disclosed' };
   const ts = observedAt ? Date.parse(observedAt) : NaN;
@@ -172,17 +191,19 @@ export function careerInsights(input: {
 }) {
   const byStatus: Record<string, number> = {};
   for (const a of input.applications) byStatus[a.status] = (byStatus[a.status] ?? 0) + 1;
-  const disclosed = input.postings.filter(
-    (p) =>
-      p.salary.annualMin !== null || p.salary.annualMax !== null || Boolean(p.salary.raw?.trim()),
+  // Component-only disclosure (for example equity with no base figure)
+  // counts as disclosed coverage, but never enters the annual median.
+  const disclosed = input.postings.filter((p) => salaryDisclosed(p.salary));
+  const annualPostings = disclosed.filter(
+    (p) => p.salary.annualMin !== null || p.salary.annualMax !== null,
   );
   const currencies = [
-    ...new Set(disclosed.map((p) => p.salary.currency?.toUpperCase()).filter(Boolean)),
+    ...new Set(annualPostings.map((p) => p.salary.currency?.toUpperCase()).filter(Boolean)),
   ];
   // Median only within a single currency; cross-currency figures are never merged.
   const annual =
     currencies.length === 1
-      ? disclosed
+      ? annualPostings
           .map((p) => p.salary.annualMax ?? p.salary.annualMin)
           .filter((v): v is number => v !== null)
           .sort((a, b) => a - b)

@@ -120,6 +120,26 @@ describe('salaryFreshness (15.05)', () => {
     );
     expect(salaryFreshness(salary({ annualMax: 10 }), null, now).confidence).toBe('unknown');
   });
+  it('treats equity-only disclosure as disclosed, never as a base salary (Batch 133)', () => {
+    const equityOnly = salary({
+      components: [
+        { kind: 'equity', min: 0.1, max: 0.5, currency: null, period: null, unit: 'percent' },
+      ],
+    });
+    const fresh = salaryFreshness(equityOnly, '2026-12-10T00:00:00Z', now);
+    expect(fresh.disclosed).toBe(true);
+    expect(fresh.confidence).toBe('current');
+    const insights = careerInsights({
+      applications: [],
+      postings: [
+        { salary: equityOnly },
+        { salary: salary({ annualMax: 300 }) },
+        { salary: salary() },
+      ],
+    });
+    expect(insights.salaryDisclosedPostings).toBe(2);
+    expect(insights.medianAnnualDisclosed).toBe(300);
+  });
 });
 
 describe('skillGapSummary (15.11) and careerInsights (15.12)', () => {
