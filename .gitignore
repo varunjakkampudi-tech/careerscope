@@ -59,3 +59,8 @@ careerscope-pixel-perfect/
 2a333ef7-7f3c-459e-9f7b-e7a21b4e1741/
 # External design handoff archives must not be committed as a binary archive.
 CareerScope-Design-System*.zip
+
+# Dashboard visual baselines travel as tracked base64 twins
+# (dashboard*.png.b64) so text-only snapshot pushes carry the exact
+# pixels; the decoded PNGs are local working copies only.
+scripts/tests/visual-baselines/dashboard*.png

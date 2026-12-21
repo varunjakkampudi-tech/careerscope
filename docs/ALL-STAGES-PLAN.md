@@ -4205,3 +4205,39 @@ is claimed.
   remaining signed-in routes and populated states have no baselines,
   exact-head CI and owner acceptance. Registration stays closed, no
   auto-apply, photos stay owner-only.
+
+## Batch 117 (2026-12-21, local pending CI; rate-limit/offline error journey, 20.12)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batches 114-116 are pushed to
+remote `develop` `59269db`; exact-head CI #1287 is pending, so no
+promotion is claimed.
+
+- Batch 117 implementation (20.12 stays partial): the signed-in error
+  journey now also covers 429 rate-limited reads (with `Retry-After`)
+  and a dropped connection. Both land in the same named failure state
+  as the 503 outage — never a false empty state — and Retry recovers
+  into the honest empty state once reads succeed. Verified standalone
+  against the local production web build in Chromium (503, 429 and
+  offline phases all pass). Still partial: mutation-failure journeys,
+  exact-head CI and owner acceptance. Registration stays closed, no
+  auto-apply, photos stay owner-only.
+
+## Batch 118 (2026-12-21, local pending CI; baseline canonical form, 17.19)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). No promotion is claimed.
+
+- Batch 118 implementation (17.19 stays partial): the tracked
+  canonical form of the four dashboard baselines is now the base64
+  twin alone. The decoded PNGs are git-ignored local working copies
+  and their file-audit manifest entries are removed, so the audit
+  complete-coverage gate matches the pushed tree exactly (the
+  manifest previously listed PNGs the text-only snapshot could not
+  carry). The visual suite still prefers a local PNG and decodes the
+  twin otherwise; update mode rewrites both. Still partial:
+  remaining signed-in routes and populated states have no baselines,
+  exact-head CI and owner acceptance. Registration stays closed, no
+  auto-apply, photos stay owner-only.

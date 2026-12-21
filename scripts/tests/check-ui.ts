@@ -1554,14 +1554,16 @@ try {
       // Signed-in error journey (20.12): with the network boundary mocked,
       // a dashboard whose owner-data reads fail keeps its shell and heading
       // and names what could not load with a working Retry; once reads
-      // succeed the error clears into the honest empty state. A session
+      // succeed the error clears into the honest empty state; the same
+      // named failure and recovery hold for 429 rate-limited reads and
+      // for a dropped connection. A session
       // that expires mid-journey (401 on refresh) leaves the private shell
       // for the sign-in screen instead of stranding the owner on a retry
       // that can only fail again.
       {
         const failurePage = await browser.newPage();
         await installUnhandledRejectionGuard(failurePage);
-        let dataMode: 'fail' | 'empty' | 'expired' = 'fail';
+        let dataMode: 'fail' | 'empty' | 'expired' | 'rateLimited' | 'offline' = 'fail';
         const emptyReads: Record<string, unknown> = {
           '/api/profile': { revision: 0, profile: null, updatedAt: null },
           '/api/resumes': { enabled: true, items: [] },
@@ -1603,11 +1605,20 @@ try {
               json: { error: 'unauthenticated', requestId: randomUUID() },
             });
           }
-          if (dataMode === 'fail' && pathname in emptyReads && pathname !== '/api/notifications') {
+          if (
+            (dataMode === 'fail' || dataMode === 'rateLimited' || dataMode === 'offline') &&
+            pathname in emptyReads &&
+            pathname !== '/api/notifications'
+          ) {
+            if (dataMode === 'offline') return route.abort('internetdisconnected');
             return route.fulfill({
-              status: 503,
+              status: dataMode === 'rateLimited' ? 429 : 503,
               contentType: 'application/json',
-              json: { error: 'Service unavailable', requestId: randomUUID() },
+              headers: dataMode === 'rateLimited' ? { 'retry-after': '1' } : {},
+              json: {
+                error: dataMode === 'rateLimited' ? 'Too many requests' : 'Service unavailable',
+                requestId: randomUUID(),
+              },
             });
           }
           const fixture = emptyReads[pathname];
@@ -1648,6 +1659,30 @@ try {
           0,
           `${engine} recovered dashboard reads must clear the error state`,
         );
+        // Rate-limited reads (429) and a dropped connection (offline)
+        // must land in the same named failure state — never a false
+        // empty state — and Retry must recover once reads succeed again.
+        for (const mode of ['rateLimited', 'offline'] as const) {
+          dataMode = mode;
+          await failurePage.goto(`${origin}/dashboard`);
+          await failurePage.getByText('Could not load your recent activity.').waitFor();
+          assert.equal(
+            await failurePage.getByText('No activity yet.').count(),
+            0,
+            `${engine} ${mode} dashboard reads must not render as an empty state`,
+          );
+          dataMode = 'empty';
+          await clickReResolving(
+            failurePage.getByRole('button', { name: 'Retry', exact: true }).first(),
+            `${engine} dashboard activity retry after ${mode}`,
+          );
+          await failurePage.getByText('No activity yet.').waitFor();
+          assert.equal(
+            await failurePage.getByText('Could not load your recent activity.').count(),
+            0,
+            `${engine} recovered ${mode} dashboard reads must clear the error state`,
+          );
+        }
         // Session expiry mid-journey: reload once with reads succeeding so
         // every panel has loaded and Refresh exists, then expire the
         // session — the next refresh reads 401 and the owner lands on
