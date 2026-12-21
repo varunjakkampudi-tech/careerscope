@@ -72,9 +72,10 @@ mock fetch is forced disabled, so tests can never make a paid call.
 
 Accounting is in integer micro-USD. Each call emits a usage record
 (feature, model, outcome, attempts, token counts, cost, spent/remaining)
-through the gateway's `onUsage` callback; wiring that callback to a durable
-ledger is still to do (see gaps). Until then, seed `AI_BUDGET_SPENT_USD`
-from the OpenRouter dashboard after a restart if spend continuity matters.
+through the gateway's `onUsage` callback, which the API process wires to
+the durable `ai_usage_ledger` for settled attempts (see below). Seed
+`AI_BUDGET_SPENT_USD` after a restart if in-process spend continuity
+matters before the first new attempt.
 
 ## Privacy and logging
 
@@ -95,10 +96,10 @@ from the OpenRouter dashboard after a restart if spend continuity matters.
 
 ## Known gaps
 
-- No durable/multi-instance usage ledger or per-user cost quota yet; the
-  in-process ledger plus the US$1 key limit bound total spend and the
-  bullet-rewrite route is rate-limited per candidate, but per-user cost
-  fairness controls need the durable ledger.
+- No per-user cost quota yet; the durable ledger records settled spend
+  across processes, the in-process ledger plus the US$1 key limit bound
+  total spend, and the bullet-rewrite route is rate-limited per
+  candidate, but per-user cost fairness controls are still to build.
 - The evaluation golden set is synthetic; live model output quality is
   unmeasured while the gateway stays disabled. Enable only behind the
   deterministic fallback and fact-preservation checks, with candidate
@@ -107,3 +108,15 @@ from the OpenRouter dashboard after a restart if spend continuity matters.
   price, settlement records the honest higher cost and blocks further
   calls at the cap, but a single call could exceed its reservation. Keep
   prices current with the model's OpenRouter pricing page.
+
+## Durable usage ledger (Batch 92)
+
+Settled attempts append metadata-only rows to `ai_usage_ledger`
+(migration 0030) through the gateway `onUsage` callback in the API
+process: feature, model, outcome, attempts, token counts and integer
+micro-USD cost, with spent/remaining after the attempt. Prompt and
+response text and account identifiers are never stored. Refused
+zero-attempt calls are not persisted. The admin AI usage registry
+reports durable entries and total cost across processes and restarts.
+The gateway remains disabled by default; billing is not configured and
+the provider-side US$1 key limit remains the backstop.
