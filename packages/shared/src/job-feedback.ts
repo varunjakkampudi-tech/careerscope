@@ -16,3 +16,14 @@ export const jobFeedbackReasons = [
 
 export const jobFeedbackReasonSchema = z.enum(jobFeedbackReasons);
 export type JobFeedbackReason = z.infer<typeof jobFeedbackReasonSchema>;
+
+/**
+ * Only a suspicious-posting report enters the moderation queue. The other
+ * reasons are personal relevance/quality signals for the candidate's own
+ * view; routing them to moderators would flood the queue and treat a
+ * preference as an accusation. A report alone never hides a posting: only
+ * a moderator decision does that.
+ */
+export function jobFeedbackOpensModerationCase(reason: JobFeedbackReason): boolean {
+  return reason === 'suspicious';
+}

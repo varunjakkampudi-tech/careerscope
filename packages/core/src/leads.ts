@@ -5,7 +5,7 @@
  */
 
 import { rollback } from './rollback.js';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Database } from './database.js';
 import { collectedJobReadSchema, type CollectedJob } from './jobs.js';
@@ -51,6 +51,27 @@ export type EmployerApplicationAcknowledgement = z.infer<
   typeof employerApplicationAcknowledgementSchema
 >;
 /**
+ * Candidate-reported withdrawal (9.07): why the candidate says they withdrew.
+ * CareerScope records it only — it never notifies the employer or withdraws
+ * anything externally, consistent with no auto-apply.
+ */
+export const withdrawalReasonSchema = z.enum([
+  'accepted_other_offer',
+  'role_not_fit',
+  'compensation',
+  'location_or_remote',
+  'process_too_slow',
+  'no_longer_interested',
+  'other',
+]);
+export const withdrawalSchema = z
+  .object({
+    reason: withdrawalReasonSchema,
+    note: z.string().trim().max(500),
+  })
+  .strict();
+export type Withdrawal = z.infer<typeof withdrawalSchema>;
+/**
  * Write-path body for 9.09: the candidate records an acknowledgement they
  * received (for example an employer confirmation email). CareerScope does
  * not ingest employer/ATS acknowledgements and never verifies the claim
@@ -93,6 +114,7 @@ export const updateLeadSchema = z
     notes: z.string().max(10000),
     status: leadStatusSchema,
     applicationEvidence: applicationEvidenceSchema.nullable().optional(),
+    withdrawal: withdrawalSchema.nullable().optional(),
     tags: leadTagsSchema.optional(),
   })
   .strict();
@@ -143,6 +165,8 @@ export type LeadRecord = {
   notes: string;
   status: z.infer<typeof leadStatusSchema>;
   applicationEvidence: ApplicationEvidence | null;
+  /** Candidate-reported withdrawal reason; only set while status is `withdrawn`. */
+  withdrawal: Withdrawal | null;
   employerAcknowledgement: EmployerApplicationAcknowledgement | null;
   tags: string[];
   // A checked fact, distinct from `status` (the user's own pipeline stage) and
@@ -164,6 +188,10 @@ export type LeadHistoryRecord = {
   notesChanged: boolean;
   applicationEvidenceChanged: boolean;
   applicationEvidence: LeadRecord['applicationEvidence'];
+  withdrawalChanged: boolean;
+  withdrawal: Withdrawal | null;
+  /** Set only on a revision the candidate approved from pasted text (12.16). */
+  statusSource: 'candidate-approved-from-pasted-text' | null;
   tagsChanged: boolean;
   tags: string[];
   createdAt: Date;
@@ -186,7 +214,7 @@ export class AcknowledgementStatusConflict extends Conflict {
 }
 /** Column list that maps `saved_leads` to `LeadRecord`, including the latest employer acknowledgement as a subselect. */
 const columns =
-  'id, data, notes, tags, status, application_evidence AS "applicationEvidence", revision, created_at AS "createdAt", updated_at AS "updatedAt", status_changed_at AS "statusChangedAt",' +
+  'id, data, notes, tags, status, application_evidence AS "applicationEvidence", withdrawal, revision, created_at AS "createdAt", updated_at AS "updatedAt", status_changed_at AS "statusChangedAt",' +
   ' liveness_status AS "livenessStatus", liveness_checked_at AS "livenessCheckedAt",' +
   ` (SELECT jsonb_build_object('receivedAt', ack.received_at, 'source', ack.source, 'reference', ack.reference)
      FROM employer_application_acknowledgements ack
@@ -194,7 +222,7 @@ const columns =
      ORDER BY ack.received_at DESC, ack.id DESC LIMIT 1) AS "employerAcknowledgement"`;
 /** Same as `columns`, with a table alias for queries that join other tables. */
 const qualifiedColumns = (alias: string) =>
-  `${alias}.id, ${alias}.data, ${alias}.notes, ${alias}.tags, ${alias}.status, ${alias}.application_evidence AS "applicationEvidence", ${alias}.revision,` +
+  `${alias}.id, ${alias}.data, ${alias}.notes, ${alias}.tags, ${alias}.status, ${alias}.application_evidence AS "applicationEvidence", ${alias}.withdrawal, ${alias}.revision,` +
   ` ${alias}.created_at AS "createdAt", ${alias}.updated_at AS "updatedAt", ${alias}.status_changed_at AS "statusChangedAt",` +
   ` ${alias}.liveness_status AS "livenessStatus", ${alias}.liveness_checked_at AS "livenessCheckedAt",` +
   ` (SELECT jsonb_build_object('receivedAt', ack.received_at, 'source', ack.source, 'reference', ack.reference)
@@ -217,6 +245,7 @@ function hydrate(row: LeadRecord): LeadRecord {
       row.applicationEvidence === null
         ? null
         : applicationEvidenceSchema.parse(row.applicationEvidence),
+    withdrawal: row.withdrawal === null ? null : withdrawalSchema.parse(row.withdrawal),
     employerAcknowledgement:
       row.employerAcknowledgement === null
         ? null
@@ -237,6 +266,11 @@ function sameApplicationEvidence(
     left.source === right.source &&
     left.confidence === right.confidence
   );
+}
+
+function sameWithdrawal(left: Withdrawal | null, right: Withdrawal | null): boolean {
+  if (left === null || right === null) return left === right;
+  return left.reason === right.reason && left.note === right.note;
 }
 
 /** Postgres access for saved leads. All methods take `ownerId` and never return another user's rows. */
@@ -319,7 +353,8 @@ export class LeadRepository {
     const result = await this.database.pool.query<LeadHistoryRecord>(
       `SELECT revision, previous_status AS "previousStatus", status,
        notes_changed = 1 AS "notesChanged", application_evidence_changed AS "applicationEvidenceChanged",
-       application_evidence AS "applicationEvidence", tags_changed AS "tagsChanged", tags,
+       application_evidence AS "applicationEvidence", withdrawal_changed AS "withdrawalChanged",
+       withdrawal, status_source AS "statusSource", tags_changed AS "tagsChanged", tags,
        created_at AS "createdAt"
        FROM lead_history WHERE owner_id = $1 AND lead_id = $2
        AND ($3::integer IS NULL OR revision < $3) ORDER BY revision DESC LIMIT 26`,
@@ -332,6 +367,7 @@ export class LeadRepository {
         item.applicationEvidence === null
           ? null
           : applicationEvidenceSchema.parse(item.applicationEvidence),
+      withdrawal: item.withdrawal === null ? null : withdrawalSchema.parse(item.withdrawal),
     }));
     return { items, nextCursor: result.rows.length > 25 ? items.at(-1)!.revision : null };
   }
@@ -374,8 +410,9 @@ export class LeadRepository {
       if (lead) {
         await client.query(
           `INSERT INTO lead_history (id, owner_id, lead_id, revision, status, notes_changed,
-           previous_status, application_evidence_changed, application_evidence, tags_changed, tags)
-           VALUES ($1, $2, $3, 1, 'saved', 0, NULL, false, NULL, false, ARRAY[]::text[])`,
+           previous_status, application_evidence_changed, application_evidence, withdrawal_changed,
+           withdrawal, tags_changed, tags)
+           VALUES ($1, $2, $3, 1, 'saved', 0, NULL, false, NULL, false, NULL, false, ARRAY[]::text[])`,
           [randomUUID(), ownerId, lead.id],
         );
       } else {
@@ -432,6 +469,39 @@ export class LeadRepository {
           ? current.applicationEvidence
           : changes.applicationEvidence;
       const tags = changes.tags ?? current.tags;
+      // Withdrawal (9.07): a reason is required to enter `withdrawn`, kept
+      // while withdrawn (editable), and cleared on leaving it. A reason
+      // offered with any other status is refused rather than silently kept,
+      // so the record never claims a withdrawal that is not the status.
+      if (changes.status !== 'withdrawn' && changes.withdrawal) {
+        throw new z.ZodError([
+          {
+            code: 'custom',
+            path: ['withdrawal'],
+            message: 'A withdrawal reason requires the withdrawn status',
+          },
+        ]);
+      }
+      if (changes.status === 'withdrawn' && changes.withdrawal === null) {
+        throw new z.ZodError([
+          {
+            code: 'custom',
+            path: ['withdrawal'],
+            message: 'A withdrawal reason cannot be removed while withdrawn',
+          },
+        ]);
+      }
+      const withdrawal: Withdrawal | null =
+        changes.status !== 'withdrawn' ? null : (changes.withdrawal ?? current.withdrawal);
+      if (changes.status === 'withdrawn' && current.status !== 'withdrawn' && !withdrawal) {
+        throw new z.ZodError([
+          {
+            code: 'custom',
+            path: ['withdrawal'],
+            message: 'A candidate-reported withdrawal reason is required for this status',
+          },
+        ]);
+      }
       if (current.applicationEvidence && changes.applicationEvidence === null) {
         throw new z.ZodError([
           {
@@ -484,6 +554,7 @@ export class LeadRepository {
         current.notes === changes.notes &&
         current.status === changes.status &&
         sameApplicationEvidence(current.applicationEvidence, applicationEvidence) &&
+        sameWithdrawal(current.withdrawal, withdrawal) &&
         current.tags.length === tags.length &&
         current.tags.every((tag, index) => tag === tags[index])
       ) {
@@ -492,6 +563,7 @@ export class LeadRepository {
       }
       const updated = await client.query<LeadRecord>(
         `UPDATE saved_leads SET notes = $3, status = $4, application_evidence = $5::jsonb, tags = $6::text[],
+         withdrawal = $7::jsonb,
          revision = revision + 1, updated_at = now(),
          -- Only moved when the stage actually changes, so editing a note does
          -- not make a cold application look freshly worked.
@@ -504,12 +576,14 @@ export class LeadRepository {
           changes.status,
           applicationEvidence === null ? null : JSON.stringify(applicationEvidence),
           tags,
+          withdrawal === null ? null : JSON.stringify(withdrawal),
         ],
       );
       await client.query(
         `INSERT INTO lead_history (id, owner_id, lead_id, revision, status, notes_changed,
-         previous_status, application_evidence_changed, application_evidence, tags_changed, tags)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11::text[])`,
+         previous_status, application_evidence_changed, application_evidence, withdrawal_changed,
+         withdrawal, tags_changed, tags)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11::jsonb, $12, $13::text[])`,
         [
           randomUUID(),
           ownerId,
@@ -520,6 +594,8 @@ export class LeadRepository {
           current.status,
           Number(!sameApplicationEvidence(current.applicationEvidence, applicationEvidence)),
           applicationEvidence === null ? null : JSON.stringify(applicationEvidence),
+          !sameWithdrawal(current.withdrawal, withdrawal),
+          withdrawal === null ? null : JSON.stringify(withdrawal),
           Number(
             current.tags.length !== tags.length ||
               current.tags.some((tag, index) => tag !== tags[index]),
@@ -569,8 +645,9 @@ export class LeadRepository {
       for (const lead of updated.rows) {
         await client.query(
           `INSERT INTO lead_history (id, owner_id, lead_id, revision, status, notes_changed,
-           previous_status, application_evidence_changed, application_evidence, tags_changed, tags)
-           VALUES ($1, $2, $3, $4, 'archived', 0, 'saved', false, $5::jsonb, false, $6::text[])`,
+           previous_status, application_evidence_changed, application_evidence, withdrawal_changed,
+           withdrawal, tags_changed, tags)
+           VALUES ($1, $2, $3, $4, 'archived', 0, 'saved', false, $5::jsonb, false, NULL, false, $6::text[])`,
           [
             randomUUID(),
             ownerId,
@@ -660,6 +737,218 @@ export class LeadRepository {
   }
 
   /**
+   * Status proposals for one lead (12.16), newest first, or null when the
+   * lead is not the owner's. Classification only — the pasted text was
+   * never stored, so there is nothing raw to return.
+   */
+  async listStatusProposals(ownerId: string, leadId: string): Promise<LeadStatusProposal[] | null> {
+    if (!(await this.get(ownerId, leadId))) return null;
+    const result = await this.database.pool.query<LeadStatusProposal>(
+      `SELECT id, lead_id AS "leadId", proposed_status AS "proposedStatus", confidence,
+              signals, snippet_hash AS "snippetHash", snippet_length AS "snippetLength",
+              base_status AS "baseStatus", base_revision AS "baseRevision", state,
+              created_at AS "createdAt", decided_at AS "decidedAt"
+       FROM lead_status_proposals
+       WHERE owner_id = $1 AND lead_id = $2
+       ORDER BY created_at DESC, id DESC LIMIT 20`,
+      [ownerId, leadId],
+    );
+    return result.rows;
+  }
+
+  /**
+   * Classifies pasted application text and stores a pending proposal
+   * (12.16). The lead is not touched: only an explicit candidate approval
+   * in `decideStatusProposal` changes its status. A new proposal supersedes
+   * any still-pending one for the lead. Unclear or same-status text is a
+   * 409 and stores nothing; a foreign lead is null (404).
+   */
+  async createStatusProposal(
+    ownerId: string,
+    leadId: string,
+    input: unknown,
+  ): Promise<LeadStatusProposal | null> {
+    const { text } = pasteStatusProposalSchema.parse(input);
+    const classification = classifyPastedStatusText(text);
+    if (!classification.proposedStatus || !classification.confidence)
+      throw new StatusProposalUnclear('No clear status signal in the pasted text');
+    const client = await this.database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const current = (
+        await client.query<LeadRecord>(
+          `SELECT ${columns} FROM saved_leads WHERE owner_id = $1 AND id = $2 FOR UPDATE`,
+          [ownerId, leadId],
+        )
+      ).rows[0];
+      if (!current) {
+        await rollback(client);
+        return null;
+      }
+      if (current.status === classification.proposedStatus)
+        throw new Conflict(
+          'The pasted text matches the current status',
+          'STATUS_PROPOSAL_SAME_STATUS',
+        );
+      await client.query(
+        `UPDATE lead_status_proposals SET state = 'superseded', decided_at = now()
+         WHERE owner_id = $1 AND lead_id = $2 AND state = 'pending'`,
+        [ownerId, leadId],
+      );
+      const created = await client.query<LeadStatusProposal>(
+        `INSERT INTO lead_status_proposals
+           (id, owner_id, lead_id, proposed_status, confidence, signals,
+            snippet_hash, snippet_length, base_status, base_revision)
+         VALUES ($1, $2, $3, $4, $5, $6::text[], $7, $8, $9, $10)
+         RETURNING id, lead_id AS "leadId", proposed_status AS "proposedStatus", confidence,
+           signals, snippet_hash AS "snippetHash", snippet_length AS "snippetLength",
+           base_status AS "baseStatus", base_revision AS "baseRevision", state,
+           created_at AS "createdAt", decided_at AS "decidedAt"`,
+        [
+          randomUUID(),
+          ownerId,
+          leadId,
+          classification.proposedStatus,
+          classification.confidence,
+          classification.signals,
+          pastedStatusTextHash(text),
+          text.length,
+          current.status,
+          current.revision,
+        ],
+      );
+      await client.query('COMMIT');
+      return created.rows[0]!;
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * The candidate approves or rejects a pending proposal (12.16). Approval
+   * is the only path that moves the lead, and only while the lead is still
+   * at the revision the proposal was made against — a lead edited since is
+   * a 409, never silently overwritten. The history row is labelled
+   * `candidate-approved-from-pasted-text`; a lead with no application
+   * evidence yet records candidate-reported evidence naming the pasted-text
+   * approval as its source, and leaving `withdrawn` clears the withdrawal
+   * reason exactly as the manual update path does. Rejection touches only
+   * the proposal. Returns the lead and the decided proposal, or null when
+   * the lead or proposal is not the owner's.
+   */
+  async decideStatusProposal(
+    ownerId: string,
+    leadId: string,
+    proposalId: string,
+    input: unknown,
+  ): Promise<{ lead: LeadRecord; proposal: LeadStatusProposal } | null> {
+    const { decision } = decideStatusProposalSchema.parse(input);
+    const client = await this.database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const current = (
+        await client.query<LeadRecord>(
+          `SELECT ${columns} FROM saved_leads WHERE owner_id = $1 AND id = $2 FOR UPDATE`,
+          [ownerId, leadId],
+        )
+      ).rows[0];
+      if (!current) {
+        await rollback(client);
+        return null;
+      }
+      const proposal = (
+        await client.query<LeadStatusProposal>(
+          `SELECT id, lead_id AS "leadId", proposed_status AS "proposedStatus", confidence,
+                  signals, snippet_hash AS "snippetHash", snippet_length AS "snippetLength",
+                  base_status AS "baseStatus", base_revision AS "baseRevision", state,
+                  created_at AS "createdAt", decided_at AS "decidedAt"
+           FROM lead_status_proposals
+           WHERE owner_id = $1 AND lead_id = $2 AND id = $3 FOR UPDATE`,
+          [ownerId, leadId, proposalId],
+        )
+      ).rows[0];
+      if (!proposal) {
+        await rollback(client);
+        return null;
+      }
+      if (proposal.state !== 'pending')
+        throw new Conflict('This proposal was already decided', 'STATUS_PROPOSAL_DECIDED');
+      if (decision === 'reject') {
+        const rejected = await client.query<LeadStatusProposal>(
+          `UPDATE lead_status_proposals SET state = 'rejected', decided_at = now()
+           WHERE id = $1
+           RETURNING id, lead_id AS "leadId", proposed_status AS "proposedStatus", confidence,
+             signals, snippet_hash AS "snippetHash", snippet_length AS "snippetLength",
+             base_status AS "baseStatus", base_revision AS "baseRevision", state,
+             created_at AS "createdAt", decided_at AS "decidedAt"`,
+          [proposalId],
+        );
+        await client.query('COMMIT');
+        return { lead: hydrate(current), proposal: rejected.rows[0]! };
+      }
+      if (current.revision !== proposal.baseRevision)
+        throw new Conflict(
+          'The lead changed since this proposal was made',
+          'STATUS_PROPOSAL_STALE',
+        );
+      const applicationEvidence: ApplicationEvidence =
+        current.applicationEvidence ??
+        applicationEvidenceSchema.parse({
+          method: 'Candidate-approved from pasted application text',
+          appliedAt: new Date().toISOString(),
+          confirmation: proposal.proposedStatus === 'applied' ? 'received' : 'unknown',
+          source: 'Pasted text approved by candidate',
+          confidence: proposal.confidence,
+        });
+      const updated = await client.query<LeadRecord>(
+        `UPDATE saved_leads SET status = $3, application_evidence = $4::jsonb,
+           withdrawal = NULL, revision = revision + 1, updated_at = now(),
+           status_changed_at = now()
+         WHERE owner_id = $1 AND id = $2 RETURNING ${columns}`,
+        [ownerId, leadId, proposal.proposedStatus, JSON.stringify(applicationEvidence)],
+      );
+      await client.query(
+        `INSERT INTO lead_history (id, owner_id, lead_id, revision, status, notes_changed,
+         previous_status, application_evidence_changed, application_evidence, withdrawal_changed,
+         withdrawal, status_source, tags_changed, tags)
+         VALUES ($1, $2, $3, $4, $5, 0, $6, $7, $8::jsonb, $9, NULL,
+                 'candidate-approved-from-pasted-text', false, $10::text[])`,
+        [
+          randomUUID(),
+          ownerId,
+          leadId,
+          updated.rows[0]!.revision,
+          proposal.proposedStatus,
+          current.status,
+          Number(!sameApplicationEvidence(current.applicationEvidence, applicationEvidence)),
+          JSON.stringify(applicationEvidence),
+          current.withdrawal !== null,
+          current.tags,
+        ],
+      );
+      const approved = await client.query<LeadStatusProposal>(
+        `UPDATE lead_status_proposals SET state = 'approved', decided_at = now()
+         WHERE id = $1
+         RETURNING id, lead_id AS "leadId", proposed_status AS "proposedStatus", confidence,
+           signals, snippet_hash AS "snippetHash", snippet_length AS "snippetLength",
+           base_status AS "baseStatus", base_revision AS "baseRevision", state,
+           created_at AS "createdAt", decided_at AS "decidedAt"`,
+        [proposalId],
+      );
+      await client.query('COMMIT');
+      return { lead: hydrate(updated.rows[0]!), proposal: approved.rows[0]! };
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
    * Possible duplicate applications for one lead (9.12): other owner leads
    * with the same canonical title+company and a compatible location, in an
    * application status. Non-blocking warning data only; null when the lead
@@ -720,6 +1009,232 @@ export class LeadRepository {
        WHERE owner_id = $1 AND id = $2`,
       [ownerId, id, livenessStatus],
     );
+  }
+}
+
+/**
+ * Candidate-approved status updates from pasted text (12.16). The candidate
+ * pastes application email text they received; a deterministic classifier
+ * proposes a lead status from matched phrases, and nothing changes until
+ * the candidate explicitly approves or rejects the proposal. CareerScope
+ * never reads a mailbox, never applies anywhere, and never stores the
+ * pasted text: a proposal keeps only the classification, the matched
+ * signal ids, a SHA-256 of the normalised text and its length, so the
+ * candidate can recognise a repeat paste without the email being retained.
+ */
+export const proposedLeadStatuses = ['applied', 'interviewing', 'offer', 'rejected'] as const;
+export type ProposedLeadStatus = (typeof proposedLeadStatuses)[number];
+export const statusProposalConfidences = ['high', 'medium', 'low'] as const;
+export type StatusProposalConfidence = (typeof statusProposalConfidences)[number];
+export const statusProposalStates = ['pending', 'approved', 'rejected', 'superseded'] as const;
+export type StatusProposalState = (typeof statusProposalStates)[number];
+
+/** Pasted text bound; mirrored by the API body schema. The text itself is never stored. */
+export const pastedStatusTextMaxLength = 8000;
+export const pasteStatusProposalSchema = z
+  .object({ text: z.string().trim().min(10).max(pastedStatusTextMaxLength) })
+  .strict();
+export const decideStatusProposalSchema = z
+  .object({ decision: z.enum(['approve', 'reject']) })
+  .strict();
+
+type StatusSignal = {
+  id: string;
+  status: ProposedLeadStatus;
+  weight: 1 | 2 | 3;
+  pattern: RegExp;
+};
+
+// Fixed phrase table, strongest first within each status. Signal ids are
+// what gets stored and shown back; the pasted wording never is.
+const statusSignals: readonly StatusSignal[] = [
+  {
+    id: 'rejection:not-moving-forward',
+    status: 'rejected',
+    weight: 3,
+    pattern: /\bnot (?:be )?moving forward\b/i,
+  },
+  {
+    id: 'rejection:other-candidates',
+    status: 'rejected',
+    weight: 3,
+    pattern: /\bmove forward with (?:other|another) candidates?\b/i,
+  },
+  {
+    id: 'rejection:regret-to-inform',
+    status: 'rejected',
+    weight: 3,
+    pattern: /\bregret to inform\b/i,
+  },
+  {
+    id: 'rejection:not-selected',
+    status: 'rejected',
+    weight: 3,
+    pattern: /\bnot (?:been )?selected\b/i,
+  },
+  {
+    id: 'rejection:not-proceeding',
+    status: 'rejected',
+    weight: 3,
+    pattern: /\b(?:will not|won't|not) be proceeding\b/i,
+  },
+  {
+    id: 'rejection:position-filled',
+    status: 'rejected',
+    weight: 2,
+    pattern: /\bposition has been filled\b/i,
+  },
+  { id: 'rejection:unsuccessful', status: 'rejected', weight: 2, pattern: /\bunsuccessful\b/i },
+  {
+    id: 'rejection:keep-on-file',
+    status: 'rejected',
+    weight: 1,
+    pattern: /\bkeep your (?:resume|profile|details) on file\b/i,
+  },
+  { id: 'offer:pleased-to-offer', status: 'offer', weight: 3, pattern: /\bpleased to offer\b/i },
+  { id: 'offer:offer-letter', status: 'offer', weight: 3, pattern: /\boffer letter\b/i },
+  {
+    id: 'offer:extend-offer',
+    status: 'offer',
+    weight: 3,
+    pattern: /\bextend(?:ing)? (?:you )?an offer\b/i,
+  },
+  {
+    id: 'offer:offer-of-employment',
+    status: 'offer',
+    weight: 3,
+    pattern: /\boffer of employment\b/i,
+  },
+  { id: 'offer:joining-date', status: 'offer', weight: 1, pattern: /\bjoining date\b/i },
+  {
+    id: 'interview:schedule-interview',
+    status: 'interviewing',
+    weight: 3,
+    pattern: /\bschedule (?:an?|your) interview\b/i,
+  },
+  {
+    id: 'interview:invited-to-interview',
+    status: 'interviewing',
+    weight: 3,
+    pattern: /\binvit(?:e|ed|ing) you (?:to|for) (?:an? )?interview\b/i,
+  },
+  {
+    id: 'interview:interview-invitation',
+    status: 'interviewing',
+    weight: 3,
+    pattern: /\binterview invitation\b/i,
+  },
+  { id: 'interview:next-round', status: 'interviewing', weight: 2, pattern: /\bnext round\b/i },
+  {
+    id: 'interview:technical-round',
+    status: 'interviewing',
+    weight: 2,
+    pattern: /\b(?:technical|hr|managerial) round\b/i,
+  },
+  { id: 'interview:shortlisted', status: 'interviewing', weight: 2, pattern: /\bshortlisted\b/i },
+  {
+    id: 'applied:application-received',
+    status: 'applied',
+    weight: 3,
+    pattern: /\bapplication (?:has been |was )?received\b/i,
+  },
+  {
+    id: 'applied:received-your-application',
+    status: 'applied',
+    weight: 3,
+    pattern: /\breceived your application\b/i,
+  },
+  {
+    id: 'applied:thank-you-for-applying',
+    status: 'applied',
+    weight: 3,
+    pattern: /\bthank you for applying\b/i,
+  },
+  {
+    id: 'applied:successfully-applied',
+    status: 'applied',
+    weight: 3,
+    pattern: /\bsuccessfully applied\b/i,
+  },
+  {
+    id: 'applied:application-submitted',
+    status: 'applied',
+    weight: 2,
+    pattern: /\bapplication (?:has been )?submitted\b/i,
+  },
+];
+
+export type PastedStatusClassification = {
+  /** Null when no signal matched or the top statuses tie: no proposal is made. */
+  proposedStatus: ProposedLeadStatus | null;
+  confidence: StatusProposalConfidence | null;
+  signals: string[];
+  scores: Record<ProposedLeadStatus, number>;
+};
+
+/**
+ * Deterministic classification of pasted application text. Each matched
+ * phrase adds its weight to one status; the winner needs a clear margin
+ * over the runner-up, so a rejection that mentions an interview round is
+ * still a rejection, and a genuinely mixed message proposes nothing
+ * rather than guessing. Confidence follows score and margin only.
+ */
+export function classifyPastedStatusText(text: string): PastedStatusClassification {
+  const scores: Record<ProposedLeadStatus, number> = {
+    applied: 0,
+    interviewing: 0,
+    offer: 0,
+    rejected: 0,
+  };
+  const matched: StatusSignal[] = [];
+  for (const signal of statusSignals) {
+    if (signal.pattern.test(text)) {
+      scores[signal.status] += signal.weight;
+      matched.push(signal);
+    }
+  }
+  const ranked = [...proposedLeadStatuses].sort((a, b) => scores[b] - scores[a]);
+  const top = ranked[0]!;
+  const runnerUp = ranked[1]!;
+  if (scores[top] === 0 || scores[top] === scores[runnerUp])
+    return { proposedStatus: null, confidence: null, signals: matched.map((s) => s.id), scores };
+  const margin = scores[top] - scores[runnerUp];
+  const confidence: StatusProposalConfidence =
+    scores[top] >= 3 && margin >= 2 ? 'high' : scores[top] >= 2 && margin >= 1 ? 'medium' : 'low';
+  return {
+    proposedStatus: top,
+    confidence,
+    signals: matched.filter((s) => s.status === top).map((s) => s.id),
+    scores,
+  };
+}
+
+/** SHA-256 of the normalised pasted text; the text itself is never stored or logged. */
+export function pastedStatusTextHash(text: string): string {
+  const normalised = text.trim().replace(/\s+/g, ' ').toLowerCase();
+  return createHash('sha256').update(normalised).digest('hex');
+}
+
+/** One stored status proposal (12.16): classification only, never the pasted text. */
+export type LeadStatusProposal = {
+  id: string;
+  leadId: string;
+  proposedStatus: ProposedLeadStatus;
+  confidence: StatusProposalConfidence;
+  signals: string[];
+  snippetHash: string;
+  snippetLength: number;
+  baseStatus: LeadRecord['status'];
+  baseRevision: number;
+  state: StatusProposalState;
+  createdAt: Date;
+  decidedAt: Date | null;
+};
+
+/** The pasted text carried no clear status signal; the API maps it to 409 and stores nothing. */
+export class StatusProposalUnclear extends Conflict {
+  constructor(message: string) {
+    super(message, 'STATUS_PROPOSAL_UNCLEAR');
   }
 }
 

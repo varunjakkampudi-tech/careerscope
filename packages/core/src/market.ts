@@ -218,6 +218,42 @@ export class MarketRepository {
     return summarizeMarketTrends(rows, options.weeks);
   }
 
+  /**
+   * Workspace-only salary summary (15.09) over the caller's own saved
+   * leads and postings their own searches collected. `job_sightings`
+   * stores no salary, so the salary-bearing own records are
+   * `saved_leads.data.salary` and `search_jobs.data.salary`; both are
+   * filtered by `owner_id`, deduplicated by fingerprint in the pure
+   * summariser (saved lead first, then newest search run), and
+   * moderated postings are excluded like the other market reads.
+   */
+  async salaryBenchmarks(ownerId: string) {
+    const { rows } = await this.pool.query<{
+      fingerprint: string;
+      salary: unknown;
+    }>(
+      `SELECT fingerprint, salary FROM (
+         SELECT lead.fingerprint, lead.data->'salary' AS salary, 0 AS priority,
+                lead.updated_at AS seen_at
+         FROM saved_leads lead WHERE lead.owner_id = $1
+         UNION ALL
+         SELECT job.fingerprint, job.data->'salary' AS salary, 1 AS priority,
+                run.created_at AS seen_at
+         FROM search_jobs job
+         JOIN search_runs run ON run.id = job.run_id AND run.owner_id = job.owner_id
+         WHERE job.owner_id = $1
+       ) own
+       WHERE NOT EXISTS (
+         SELECT 1 FROM moderated_subjects hidden
+         WHERE hidden.subject_type = 'job' AND hidden.subject_id = own.fingerprint
+       )
+       ORDER BY priority ASC, seen_at DESC
+       LIMIT 5000`,
+      [ownerId],
+    );
+    return summarizeSalaryBenchmarks(rows);
+  }
+
   /** Active leads whose status has not changed for `days` (default 21, 1 to 365), oldest first. */
   async stalled(ownerId: string, options: { days?: unknown; limit?: unknown } = {}) {
     const days = Math.min(Math.max(Number(options.days) || 21, 1), 365);
@@ -409,5 +445,96 @@ export function summarizeMarketTrends(
       lastSeenAt: latest === null ? null : new Date(latest).toISOString(),
       excludedInvalid,
     },
+  };
+}
+
+export interface SalaryBenchmarkRow {
+  fingerprint: string;
+  /** Employer-disclosed salary object as stored, or anything else on legacy rows. */
+  salary: unknown;
+}
+
+/** Groups below this many disclosed postings report counts only, never figures. */
+export const salaryBenchmarkMinimumSample = 5;
+
+function disclosedAnnualValue(salary: unknown): { currency: string; value: number } | null {
+  if (!salary || typeof salary !== 'object') return null;
+  const record = salary as Record<string, unknown>;
+  const currency = typeof record.currency === 'string' ? record.currency.trim().toUpperCase() : '';
+  if (!/^[A-Z]{3}$/.test(currency)) return null;
+  const bound = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+  const min = bound(record.annualMin);
+  const max = bound(record.annualMax);
+  if (min === null && max === null) return null;
+  if (min !== null && max !== null && min > max) return null;
+  // Midpoint of the disclosed annual range, or the single disclosed bound.
+  // Undisclosed postings never reach here and are never estimated.
+  return { currency, value: min !== null && max !== null ? (min + max) / 2 : (min ?? max)! };
+}
+
+/** Linear-interpolation percentile (the common spreadsheet definition). */
+function percentile(sorted: readonly number[], fraction: number): number {
+  const rank = fraction * (sorted.length - 1);
+  const lower = Math.floor(rank);
+  const upper = Math.ceil(rank);
+  const value =
+    lower === upper
+      ? sorted[lower]!
+      : sorted[lower]! + (sorted[upper]! - sorted[lower]!) * (rank - lower);
+  return Math.round(value);
+}
+
+/**
+ * Pure workspace-only salary summary (15.09) from the candidate's own
+ * postings. Only employer-disclosed annual figures with a stated
+ * currency count; currencies are grouped separately and never converted
+ * or merged, undisclosed postings are excluded from every figure and
+ * reported only in coverage, and a currency group under the minimum
+ * sample is suppressed to its count with null figures. This describes
+ * the candidate's own workspace — it is not a market benchmark.
+ */
+export function summarizeSalaryBenchmarks(rows: readonly SalaryBenchmarkRow[]) {
+  const seen = new Set<string>();
+  const byCurrency = new Map<string, number[]>();
+  let totalPostings = 0;
+  let disclosedPostings = 0;
+  for (const row of rows) {
+    if (!row.fingerprint || seen.has(row.fingerprint)) continue;
+    seen.add(row.fingerprint);
+    totalPostings += 1;
+    const disclosed = disclosedAnnualValue(row.salary);
+    if (!disclosed) continue;
+    disclosedPostings += 1;
+    const values = byCurrency.get(disclosed.currency) ?? [];
+    values.push(disclosed.value);
+    byCurrency.set(disclosed.currency, values);
+  }
+  const groups = [...byCurrency.entries()]
+    .map(([currency, values]) => {
+      const sorted = [...values].sort((a, b) => a - b);
+      const suppressed = sorted.length < salaryBenchmarkMinimumSample;
+      return {
+        currency,
+        count: sorted.length,
+        suppressed,
+        medianAnnual: suppressed ? null : percentile(sorted, 0.5),
+        p25Annual: suppressed ? null : percentile(sorted, 0.25),
+        p75Annual: suppressed ? null : percentile(sorted, 0.75),
+      };
+    })
+    .sort((a, b) => b.count - a.count || a.currency.localeCompare(b.currency));
+  return {
+    scope: 'workspace-only' as const,
+    minimumSample: salaryBenchmarkMinimumSample,
+    valueMethod: 'annual-range-midpoint-or-single-bound' as const,
+    groups,
+    coverage: {
+      totalPostings,
+      disclosedPostings,
+      undisclosedPostings: totalPostings - disclosedPostings,
+      fraction: totalPostings === 0 ? null : disclosedPostings / totalPostings,
+    },
+    note: 'Based only on employer-disclosed salaries in your own saved jobs and searches — not a market benchmark. Currencies are never converted, and undisclosed salaries are never estimated.',
   };
 }

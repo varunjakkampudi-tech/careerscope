@@ -63,6 +63,7 @@ export const employerPermissions = [
   'candidates:search',
   'candidates:invite',
   'team:manage',
+  'audit:read',
   'employer:manage',
 ] as const;
 export type EmployerPermission = (typeof employerPermissions)[number];
@@ -74,6 +75,7 @@ const permissionMinimumRole: Record<EmployerPermission, EmployerTeamRole> = {
   'candidates:search': 'recruiter',
   'candidates:invite': 'recruiter',
   'team:manage': 'admin',
+  'audit:read': 'admin',
   'employer:manage': 'owner',
 };
 
@@ -244,4 +246,114 @@ export function canScheduleRecruiterInterview(input: {
     durationMs > 0 &&
     durationMs <= 8 * 60 * 60 * 1000
   );
+}
+
+/**
+ * Recruiter interview schedule lifecycle (13.13). An employer proposes a
+ * window only after the candidate accepted the invitation; only the
+ * candidate can confirm or decline it, and either side's cancellation is
+ * terminal. A confirmed schedule can still be cancelled before it starts;
+ * declined/cancelled schedules never reopen (a new proposal is a new row).
+ */
+export const recruiterScheduleStatuses = [
+  'proposed',
+  'confirmed',
+  'declined',
+  'cancelled',
+] as const;
+export type RecruiterScheduleStatus = (typeof recruiterScheduleStatuses)[number];
+export const recruiterScheduleFormats = ['video', 'phone', 'in_person'] as const;
+export type RecruiterScheduleFormat = (typeof recruiterScheduleFormats)[number];
+
+const recruiterScheduleTransitions: Record<
+  RecruiterScheduleStatus,
+  readonly RecruiterScheduleStatus[]
+> = {
+  proposed: ['confirmed', 'declined', 'cancelled'],
+  confirmed: ['cancelled'],
+  declined: [],
+  cancelled: [],
+};
+
+export function recruiterScheduleTransition(
+  from: RecruiterScheduleStatus,
+  to: RecruiterScheduleStatus,
+): boolean {
+  return recruiterScheduleTransitions[from].includes(to);
+}
+
+/**
+ * Recruiter-side candidate matching (13.10), deterministic and consent-gated.
+ *
+ * The input type deliberately carries no name, photo, contact, age or other
+ * identity fields: ranking can only use the skills the candidate chose to put
+ * on their profile, so identity cannot influence the order. Only candidates
+ * whose recorded consent is discoverable and not withdrawn are ranked at all;
+ * everyone else is excluded, not scored zero. The score is required-skill
+ * coverage (80%) plus preferred-skill coverage (20%), rounded to a whole
+ * percent, with the matched/missing lists as the explanation. Unknown stays
+ * unknown: with no required skills stated there is nothing to match against,
+ * so the result is empty rather than an invented ranking.
+ */
+export interface RecruiterMatchCandidate {
+  candidateId: string;
+  skills: readonly string[];
+  consent: CandidateConsent;
+}
+
+export interface RecruiterCandidateMatch {
+  candidateId: string;
+  scorePercent: number;
+  matchedRequired: string[];
+  missingRequired: string[];
+  matchedPreferred: string[];
+}
+
+function normalizeSkill(skill: string): string {
+  return skill.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function uniqueSkills(skills: readonly string[]): string[] {
+  const seen = new Map<string, string>();
+  for (const skill of skills) {
+    const key = normalizeSkill(skill);
+    if (key && !seen.has(key)) seen.set(key, skill.trim());
+  }
+  return [...seen.values()];
+}
+
+export function rankConsentingCandidates(input: {
+  requiredSkills: readonly string[];
+  preferredSkills?: readonly string[];
+  candidates: readonly RecruiterMatchCandidate[];
+  limit?: number;
+}): RecruiterCandidateMatch[] {
+  const required = uniqueSkills(input.requiredSkills).slice(0, 30);
+  if (required.length === 0) return [];
+  const requiredKeys = new Set(required.map(normalizeSkill));
+  const preferred = uniqueSkills(input.preferredSkills ?? [])
+    .filter((skill) => !requiredKeys.has(normalizeSkill(skill)))
+    .slice(0, 30);
+  const limit = Math.min(Math.max(input.limit ?? 20, 1), 50);
+  const matches: RecruiterCandidateMatch[] = [];
+  for (const candidate of input.candidates) {
+    if (!recruiterCandidateView(candidate.consent).visible) continue;
+    const owned = new Set(candidate.skills.map(normalizeSkill));
+    const matchedRequired = required.filter((skill) => owned.has(normalizeSkill(skill)));
+    const matchedPreferred = preferred.filter((skill) => owned.has(normalizeSkill(skill)));
+    const requiredCoverage = matchedRequired.length / required.length;
+    const preferredCoverage =
+      preferred.length === 0 ? requiredCoverage : matchedPreferred.length / preferred.length;
+    matches.push({
+      candidateId: candidate.candidateId,
+      scorePercent: Math.round(100 * (0.8 * requiredCoverage + 0.2 * preferredCoverage)),
+      matchedRequired,
+      missingRequired: required.filter((skill) => !owned.has(normalizeSkill(skill))),
+      matchedPreferred,
+    });
+  }
+  matches.sort(
+    (a, b) => b.scorePercent - a.scorePercent || a.candidateId.localeCompare(b.candidateId),
+  );
+  return matches.slice(0, limit);
 }

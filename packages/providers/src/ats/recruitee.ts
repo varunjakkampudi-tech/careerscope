@@ -136,12 +136,25 @@ const adapter: BoardAdapter<RecruiteeOffer> = {
       description: sections.join('\n'),
       descriptionIsHtml: true,
       hasFullDescription: sections.length > 0,
+      // The stated salary range is also the base compensation component, so
+      // the breakdown can show it beside bonus/equity components from other
+      // boards. Recruitee states no bonus or equity component here, and none
+      // is inferred.
       ...(min || max
         ? {
             salaryMin: min,
             salaryMax: max,
             salaryCurrency: item.salary?.currency ?? undefined,
             salaryPeriod: periodFrom(item.salary?.period),
+            compensationComponents: [
+              {
+                kind: 'base' as const,
+                min: min ?? null,
+                max: max ?? null,
+                currency: item.salary?.currency ?? null,
+                period: periodFrom(item.salary?.period) ?? null,
+              },
+            ],
           }
         : {}),
       postedAt: item.published_at ?? item.created_at,

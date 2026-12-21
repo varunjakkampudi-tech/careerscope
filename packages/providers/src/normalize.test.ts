@@ -453,6 +453,51 @@ describe('normalizeSalary', () => {
   });
 });
 
+describe('normalizeSalary compensation components', () => {
+  it('normalises components at the boundary without inventing figures', () => {
+    const salary = normalizeSalary(
+      rawJob({
+        salaryMin: 100,
+        salaryMax: 120,
+        salaryCurrency: 'usd',
+        salaryPeriod: 'year',
+        compensationComponents: [
+          { kind: 'base', min: 120, max: 100, currency: 'usd', period: 'year' },
+          {
+            kind: 'equity',
+            min: 0.1,
+            max: 0.2,
+            currency: 'USD',
+            period: 'year',
+            unit: 'percent',
+          },
+          { kind: 'bonus', min: -5, max: Number.NaN, currency: 'not-a-code', period: 'year' },
+        ],
+      }),
+    );
+    expect(salary.components).toEqual([
+      { kind: 'base', min: 100, max: 120, currency: 'USD', period: 'year' },
+      { kind: 'equity', min: 0.1, max: 0.2, currency: null, period: null, unit: 'percent' },
+      { kind: 'bonus', min: null, max: null, currency: null, period: 'year' },
+    ]);
+  });
+
+  it('caps the component list at the schema maximum', () => {
+    const salary = normalizeSalary(
+      rawJob({
+        compensationComponents: Array.from({ length: 25 }, () => ({
+          kind: 'other' as const,
+          min: 1,
+          max: 1,
+          currency: 'USD',
+          period: 'year' as const,
+        })),
+      }),
+    );
+    expect(salary.components).toHaveLength(20);
+  });
+});
+
 describe('normalizeLocation', () => {
   it('tidies separators', () => {
     expect(normalizeLocation('Pune|Maharashtra', false)).toBe('Pune, Maharashtra');
@@ -914,5 +959,60 @@ describe('salary plausibility (S1-F026)', () => {
     const salary = normalizeSalary({ salaryMin: 50, salaryMax: 60, salaryPeriod: 'hour' } as never);
     expect(salary.annualMin).toBe(104_000);
     expect(salary.annualMax).toBe(124_800);
+  });
+});
+
+describe('per-source normalization acceptance (5.08)', () => {
+  it('normalizes a minimal listing from every registered source to the canonical job shape', async () => {
+    const { createProviders, missingProviders } = await import('./registry.js');
+    const providers = createProviders();
+    // The matrix is complete by construction: every built provider is
+    // exercised, and the two vocabulary-only sources stay explicit.
+    expect(missingProviders(providers)).toEqual(['foundit', 'cutshort']);
+    expect(providers.length).toBeGreaterThan(0);
+    for (const provider of providers) {
+      const job = normalizeJob(
+        rawJob({
+          source: provider.id,
+          sourceJobId: `acceptance-${provider.id}`,
+          description: undefined,
+          hasFullDescription: false,
+          salaryMin: undefined,
+          salaryMax: undefined,
+          postedAt: undefined,
+          applyUrl: undefined,
+        }),
+        { now: NOW },
+      );
+      // Canonical shape validates, provenance is preserved, and nothing
+      // the source did not state is invented: no salary, no posting date,
+      // no full-description claim, apply falls back to the source link.
+      expect(jobSchema.parse(job), provider.id).toEqual(job);
+      expect(job.source, provider.id).toBe(provider.id);
+      expect(job.sourceJobId, provider.id).toBe(`acceptance-${provider.id}`);
+      expect(job.fingerprint, provider.id).toMatch(/^[0-9a-f]{16}$/);
+      expect(job.id, provider.id).toBe(job.fingerprint);
+      expect(job.salary.annualMin, provider.id).toBeNull();
+      expect(job.salary.annualMax, provider.id).toBeNull();
+      expect(job.postedAt, provider.id).toBeNull();
+      expect(job.hasFullDescription, provider.id).toBe(false);
+      expect(job.applyUrl, provider.id).toBe(job.sourceUrl);
+      expect(job.firstSeenAt, provider.id).toBe(new Date(NOW).toISOString());
+      expect(job.lastSeenAt, provider.id).toBe(job.firstSeenAt);
+    }
+  });
+
+  it('gives the same posting from two sources one fingerprint for deduplication', () => {
+    const fromAts = normalizeJob(rawJob({ source: 'greenhouse' }), { now: NOW });
+    const fromFeed = normalizeJob(
+      rawJob({
+        source: 'remotive',
+        sourceJobId: 'feed-9',
+        sourceUrl: 'https://remotive.com/remote-jobs/9',
+      }),
+      { now: NOW },
+    );
+    expect(fromFeed.fingerprint).toBe(fromAts.fingerprint);
+    expect(fromFeed.source).not.toBe(fromAts.source);
   });
 });

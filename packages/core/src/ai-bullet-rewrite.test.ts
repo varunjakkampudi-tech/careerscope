@@ -46,6 +46,7 @@ test('disabled gateway returns the deterministic suggestion', async () => {
     source: 'deterministic',
     fallbackReason: 'disabled',
     changes: ['strengthened-opener'],
+    costMicroUsd: 0,
   });
   assert.equal(calls, 0);
 });
@@ -84,6 +85,8 @@ test('valid AI wording is used when the gateway is enabled', async () => {
   );
   assert.equal(result.source, 'ai');
   assert.equal(result.suggestion, 'Maintained billing API serving 3 internal services');
+  // Provider-reported US$0.0001 settles as 100 micro-USD.
+  assert.equal(result.costMicroUsd, 100);
 });
 
 test('AI output that invents numbers or contact details is rejected', async () => {
@@ -99,6 +102,8 @@ test('AI output that invents numbers or contact details is rejected', async () =
     assert.equal(result.source, 'deterministic');
     assert.equal(result.fallbackReason, 'ai-output-rejected');
     assert.equal(result.suggestion, 'Maintained billing API');
+    // The billed call is still accounted, even though its output was rejected.
+    assert.equal(result.costMicroUsd, 100);
   }
   assert.equal(isAcceptableAiBullet('served 3 services', 'Served 3 services'), true);
   assert.equal(isAcceptableAiBullet('served services', 'Served 3 services'), false);

@@ -27,7 +27,7 @@ import type { CollectedJob, SourceOutcome, SourceProgressDetail } from './jobs.j
 import type { WritableProfile, MatchingProfile } from './profile.js';
 import type { z } from 'zod';
 import type { parsedResumeSchema } from './resume-parser.js';
-import type { ApplicationEvidence } from './leads.js';
+import type { ApplicationEvidence, Withdrawal } from './leads.js';
 import type { OfferComponents } from '@careerscope/shared';
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
@@ -451,6 +451,9 @@ export const leads = pgTable(
       .default('unknown'),
     livenessCheckedAt: timestamp('liveness_checked_at', { withTimezone: true }),
     applicationEvidence: jsonb('application_evidence').$type<ApplicationEvidence | null>(),
+    // Candidate-reported withdrawal reason (9.07); set only while withdrawn.
+    // Recording it never notifies the employer.
+    withdrawal: jsonb('withdrawal').$type<Withdrawal | null>(),
     // Candidate-owned organization metadata, separate from the source posting.
     tags: text('tags')
       .array()
@@ -491,6 +494,17 @@ export const leads = pgTable(
       sql`${table.livenessStatus} IN ('unknown', 'live', 'stale')`,
     ),
     check('lead_notes_bounded', sql`length(${table.notes}) <= 10000`),
+    check(
+      'lead_withdrawal_valid',
+      sql`(${table.status} = 'withdrawn' OR ${table.withdrawal} IS NULL) AND (${table.withdrawal} IS NULL OR (
+        jsonb_typeof(${table.withdrawal}) = 'object'
+        AND ${table.withdrawal} ?& ARRAY['reason', 'note']
+        AND (${table.withdrawal} - ARRAY['reason', 'note']::text[]) = '{}'::jsonb
+        AND ${table.withdrawal}->>'reason' IN ('accepted_other_offer', 'role_not_fit', 'compensation', 'location_or_remote', 'process_too_slow', 'no_longer_interested', 'other')
+        AND jsonb_typeof(${table.withdrawal}->'note') = 'string'
+        AND length(${table.withdrawal}->>'note') <= 500
+      ))`,
+    ),
     check('lead_tags_valid', sql`public.careerscope_valid_lead_tags(${table.tags})`),
   ],
 );
@@ -542,6 +556,10 @@ export const leadHistory = pgTable(
     >(),
     applicationEvidenceChanged: boolean('application_evidence_changed').notNull().default(false),
     applicationEvidence: jsonb('application_evidence').$type<ApplicationEvidence | null>(),
+    withdrawalChanged: boolean('withdrawal_changed').notNull().default(false),
+    withdrawal: jsonb('withdrawal').$type<Withdrawal | null>(),
+    // Set only on a revision approved from pasted text (12.16); manual edits stay null.
+    statusSource: text('status_source').$type<'candidate-approved-from-pasted-text' | null>(),
     tagsChanged: boolean('tags_changed').notNull().default(false),
     tags: text('tags')
       .array()
@@ -563,6 +581,21 @@ export const leadHistory = pgTable(
       sql`${table.previousStatus} IS NULL OR ${table.previousStatus} IN ('saved', 'applied', 'interviewing', 'offer', 'rejected', 'withdrawn', 'archived')`,
     ),
     check('lead_history_notes_changed_valid', sql`${table.notesChanged} IN (0, 1)`),
+    check(
+      'lead_history_withdrawal_valid',
+      sql`(${table.status} = 'withdrawn' OR ${table.withdrawal} IS NULL) AND (${table.withdrawal} IS NULL OR (
+        jsonb_typeof(${table.withdrawal}) = 'object'
+        AND ${table.withdrawal} ?& ARRAY['reason', 'note']
+        AND (${table.withdrawal} - ARRAY['reason', 'note']::text[]) = '{}'::jsonb
+        AND ${table.withdrawal}->>'reason' IN ('accepted_other_offer', 'role_not_fit', 'compensation', 'location_or_remote', 'process_too_slow', 'no_longer_interested', 'other')
+        AND jsonb_typeof(${table.withdrawal}->'note') = 'string'
+        AND length(${table.withdrawal}->>'note') <= 500
+      ))`,
+    ),
+    check(
+      'lead_history_status_source_valid',
+      sql`${table.statusSource} IS NULL OR ${table.statusSource} = 'candidate-approved-from-pasted-text'`,
+    ),
     check('lead_history_tags_valid', sql`public.careerscope_valid_lead_tags(${table.tags})`),
     check(
       'lead_history_application_evidence_valid',
@@ -795,6 +828,8 @@ export const notificationPreferences = pgTable(
     jobMatchEmailEnabled: boolean('job_match_email_enabled').notNull().default(false),
     applicationInAppEnabled: boolean('application_in_app_enabled').notNull().default(true),
     applicationEmailEnabled: boolean('application_email_enabled').notNull().default(false),
+    recruiterInAppEnabled: boolean('recruiter_in_app_enabled').notNull().default(true),
+    recruiterEmailEnabled: boolean('recruiter_email_enabled').notNull().default(false),
     locale: text('locale').notNull().default('en'),
     timeZone: text('time_zone').notNull().default('Asia/Kolkata'),
     quietHoursEnabled: boolean('quiet_hours_enabled').notNull().default(false),
@@ -977,7 +1012,7 @@ export const notificationEvents = pgTable(
     index('notification_event_owner_created').on(table.ownerId, table.createdAt, table.id),
     check(
       'notification_events_kind_check',
-      sql`${table.kind} IN ('security', 'application', 'interview', 'job_match', 'digest', 'marketing')`,
+      sql`${table.kind} IN ('security', 'application', 'interview', 'job_match', 'recruiter', 'digest', 'marketing')`,
     ),
     check('notification_events_locale_check', sql`${table.locale} IN ('en', 'te', 'hi')`),
     check(
@@ -1227,6 +1262,56 @@ export const privacyRequests = pgTable(
 );
 
 /**
+ * Candidate verification attestation (16.05), claims-only: the candidate
+ * confirms the profile details are their own and accurate, with an
+ * optional bounded statement, and an administrator reviews that claim.
+ * No identity documents are collected and `verified_claim` never means
+ * identity was verified. One row per candidate; withdrawal clears the
+ * statement and confirmations. Rows cascade with the account, which is
+ * what DSAR erasure relies on; the decider reference nulls out if the
+ * administrator's own account is erased.
+ */
+export const candidateVerifications = pgTable(
+  'candidate_verifications',
+  {
+    ownerId: uuid('owner_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: text('status').notNull().default('pending'),
+    statement: text('statement').notNull().default(''),
+    confirmsOwnProfile: boolean('confirms_own_profile').notNull().default(false),
+    confirmsAccurate: boolean('confirms_accurate').notNull().default(false),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    decidedBy: uuid('decided_by').references(() => users.id, { onDelete: 'set null' }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'candidate_verifications_status_valid',
+      sql`${table.status} IN ('pending', 'verified_claim', 'rejected', 'suspended', 'withdrawn')`,
+    ),
+    check('candidate_verifications_statement_bounded', sql`length(${table.statement}) <= 500`),
+    check(
+      'candidate_verifications_attestation_consistent',
+      sql`(${table.status} = 'withdrawn' AND ${table.statement} = ''
+          AND ${table.confirmsOwnProfile} = false AND ${table.confirmsAccurate} = false
+          AND ${table.submittedAt} IS NULL AND ${table.decidedAt} IS NULL)
+        OR (${table.status} <> 'withdrawn' AND ${table.confirmsOwnProfile} = true
+          AND ${table.confirmsAccurate} = true AND ${table.submittedAt} IS NOT NULL)`,
+    ),
+    check(
+      'candidate_verifications_decision_consistent',
+      sql`(${table.status} IN ('verified_claim', 'rejected', 'suspended')
+          AND ${table.decidedAt} IS NOT NULL)
+        OR (${table.status} IN ('pending', 'withdrawn') AND ${table.decidedAt} IS NULL)`,
+    ),
+    index('candidate_verifications_status_submitted_idx').on(table.status, table.submittedAt),
+  ],
+);
+
+/**
  * Recruiter/employer portal (Stage 13), feature-flagged off in the API. Employers must be
  * identity-verified before publishing; candidate consent rows are written only by the
  * candidate. No recruiter surface is reachable while the flag is off, and registration
@@ -1239,6 +1324,13 @@ export const employers = pgTable(
     name: text('name').notNull(),
     domain: text('domain').notNull(),
     verificationStatus: text('verification_status').notNull().default('unverified'),
+    // Company profile (13.03): member-visible only, never a public page.
+    // The website is stored only as an https URL (enforced in the API and
+    // by the check below); the other fields are plain bounded text.
+    description: text('description').notNull().default(''),
+    industry: text('industry'),
+    headquarters: text('headquarters'),
+    website: text('website'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -1248,6 +1340,19 @@ export const employers = pgTable(
     check(
       'employers_verification_valid',
       sql`${table.verificationStatus} IN ('unverified', 'pending', 'verified', 'rejected', 'suspended')`,
+    ),
+    check('employers_description_bounded', sql`length(${table.description}) <= 2000`),
+    check(
+      'employers_industry_bounded',
+      sql`${table.industry} IS NULL OR length(${table.industry}) <= 120`,
+    ),
+    check(
+      'employers_headquarters_bounded',
+      sql`${table.headquarters} IS NULL OR length(${table.headquarters}) <= 200`,
+    ),
+    check(
+      'employers_website_https_bounded',
+      sql`${table.website} IS NULL OR (length(${table.website}) <= 500 AND ${table.website} LIKE 'https://%')`,
     ),
     uniqueIndex('employers_domain_unique').on(table.domain),
   ],
@@ -1367,6 +1472,8 @@ export const referrerProfiles = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     companyName: text('company_name').notNull(),
     companyDomain: text('company_domain').notNull(),
+    // Domain part of the claimed work email only; the full address is never stored.
+    workEmailDomain: text('work_email_domain'),
     verificationStatus: text('verification_status').notNull().default('unverified'),
     associationVerified: boolean('association_verified').notNull().default(false),
     available: boolean('available').notNull().default(false),
@@ -1377,6 +1484,10 @@ export const referrerProfiles = pgTable(
     check(
       'referrer_profiles_company_bounded',
       sql`length(btrim(${table.companyName})) BETWEEN 1 AND 200 AND length(btrim(${table.companyDomain})) BETWEEN 3 AND 253`,
+    ),
+    check(
+      'referrer_profiles_work_email_domain_bounded',
+      sql`${table.workEmailDomain} IS NULL OR length(btrim(${table.workEmailDomain})) BETWEEN 3 AND 253`,
     ),
     check(
       'referrer_profiles_verification_valid',
@@ -1425,6 +1536,111 @@ export const referralRequests = pgTable(
     ),
     index('referral_requests_candidate_idx').on(table.candidateId, table.createdAt),
     index('referral_requests_referrer_idx').on(table.referrerId, table.status),
+  ],
+);
+
+/**
+ * Recruiter interview schedules (13.13), feature-flagged off in the API. A row
+ * exists only for an accepted invitation; `details` (meeting link or place) is
+ * participant-only, bounded, and never copied into audit metadata. Rows cascade
+ * with the invitation, employer and candidate accounts.
+ */
+export const recruiterInterviewSchedules = pgTable(
+  'recruiter_interview_schedules',
+  {
+    id: uuid('id').primaryKey(),
+    invitationId: uuid('invitation_id')
+      .notNull()
+      .references(() => recruiterInvitations.id, { onDelete: 'cascade' }),
+    employerId: uuid('employer_id')
+      .notNull()
+      .references(() => employers.id, { onDelete: 'cascade' }),
+    candidateId: uuid('candidate_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    proposedBy: uuid('proposed_by')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    timeZone: text('time_zone').notNull(),
+    format: text('format').notNull(),
+    details: text('details').notNull().default(''),
+    status: text('status').notNull().default('proposed'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'recruiter_schedules_window_valid',
+      sql`${table.endsAt} > ${table.startsAt} AND ${table.endsAt} - ${table.startsAt} <= interval '8 hours'`,
+    ),
+    check(
+      'recruiter_schedules_status_valid',
+      sql`${table.status} IN ('proposed', 'confirmed', 'declined', 'cancelled')`,
+    ),
+    check(
+      'recruiter_schedules_format_valid',
+      sql`${table.format} IN ('video', 'phone', 'in_person')`,
+    ),
+    check(
+      'recruiter_schedules_text_bounded',
+      sql`length(btrim(${table.timeZone})) BETWEEN 1 AND 128 AND length(${table.details}) <= 500`,
+    ),
+    index('recruiter_schedules_invitation_idx').on(table.invitationId, table.startsAt),
+    index('recruiter_schedules_candidate_idx').on(table.candidateId, table.startsAt),
+  ],
+);
+
+/**
+ * Referral message thread (14.06), feature-flagged off in the API. Messages exist
+ * only between the two participants of an accepted/introduced request; revocation
+ * deletes every row for the request, and rows cascade with the request and sender
+ * accounts for erasure.
+ */
+export const referralMessages = pgTable(
+  'referral_messages',
+  {
+    id: uuid('id').primaryKey(),
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => referralRequests.id, { onDelete: 'cascade' }),
+    senderId: uuid('sender_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('referral_messages_body_bounded', sql`length(btrim(${table.body})) BETWEEN 1 AND 2000`),
+    index('referral_messages_request_idx').on(table.requestId, table.createdAt),
+    index('referral_messages_sender_idx').on(table.senderId, table.createdAt),
+  ],
+);
+
+/**
+ * Recruiter message thread (13.11), feature-flagged off in the API. Messages
+ * exist only between the invited candidate and the employer's team for an
+ * accepted invitation; rows cascade with the invitation and sender accounts
+ * for erasure.
+ */
+export const recruiterMessages = pgTable(
+  'recruiter_messages',
+  {
+    id: uuid('id').primaryKey(),
+    invitationId: uuid('invitation_id')
+      .notNull()
+      .references(() => recruiterInvitations.id, { onDelete: 'cascade' }),
+    senderId: uuid('sender_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('recruiter_messages_body_bounded', sql`length(btrim(${table.body})) BETWEEN 1 AND 2000`),
+    index('recruiter_messages_invitation_idx').on(table.invitationId, table.createdAt),
+    index('recruiter_messages_sender_idx').on(table.senderId, table.createdAt),
   ],
 );
 
@@ -1572,5 +1788,209 @@ export const offers = pgTable(
     check('offers_negotiation_note_bounded', sql`length(${table.negotiationNote}) <= 1000`),
     index('offers_owner_created_idx').on(table.ownerId, table.createdAt),
     index('offers_lead_idx').on(table.leadId),
+  ],
+);
+
+/**
+ * Fraud investigations (16.08) opened from a moderation case. Internal case
+ * tooling only: an investigation never hides a subject or decides the
+ * moderation case by itself, and its summary/evidence/decision text is
+ * never shown to the reporter or subject and never copied into audit
+ * metadata. Opener/decider references null out on account erasure so the
+ * record survives anonymised; the row cascades with its moderation case.
+ * At most one active (open/in_progress) investigation per case, enforced
+ * by the partial unique index below as well as the API transaction.
+ */
+export const fraudInvestigations = pgTable(
+  'fraud_investigations',
+  {
+    id: uuid('id').primaryKey(),
+    moderationCaseId: uuid('moderation_case_id')
+      .notNull()
+      .references(() => moderationCases.id, { onDelete: 'cascade' }),
+    status: text('status')
+      .$type<'open' | 'in_progress' | 'decided' | 'closed'>()
+      .notNull()
+      .default('open'),
+    summary: text('summary').notNull(),
+    openedBy: uuid('opened_by').references(() => users.id, { onDelete: 'set null' }),
+    outcome: text('outcome').$type<
+      'confirmed_fraud' | 'not_fraud' | 'inconclusive' | 'referred' | null
+    >(),
+    decisionNote: text('decision_note'),
+    decidedBy: uuid('decided_by').references(() => users.id, { onDelete: 'set null' }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'fraud_investigations_status_valid',
+      sql`${table.status} IN ('open', 'in_progress', 'decided', 'closed')`,
+    ),
+    check(
+      'fraud_investigations_summary_bounded',
+      sql`length(btrim(${table.summary})) BETWEEN 1 AND 1000`,
+    ),
+    check(
+      'fraud_investigations_outcome_valid',
+      sql`${table.outcome} IS NULL OR ${table.outcome} IN ('confirmed_fraud', 'not_fraud', 'inconclusive', 'referred')`,
+    ),
+    check(
+      'fraud_investigations_decision_valid',
+      sql`(${table.status} IN ('decided', 'closed') AND ${table.outcome} IS NOT NULL AND ${table.decidedAt} IS NOT NULL)
+        OR (${table.status} IN ('open', 'in_progress') AND ${table.outcome} IS NULL AND ${table.decidedAt} IS NULL AND ${table.closedAt} IS NULL)`,
+    ),
+    check(
+      'fraud_investigations_decision_note_bounded',
+      sql`${table.decisionNote} IS NULL OR length(${table.decisionNote}) <= 2000`,
+    ),
+    check(
+      'fraud_investigations_closed_valid',
+      sql`(${table.status} = 'closed') = (${table.closedAt} IS NOT NULL)`,
+    ),
+    uniqueIndex('fraud_investigations_one_active_per_case')
+      .on(table.moderationCaseId)
+      .where(sql`${table.status} IN ('open', 'in_progress')`),
+    index('fraud_investigations_status_created_idx').on(table.status, table.createdAt),
+    index('fraud_investigations_case_idx').on(table.moderationCaseId, table.createdAt),
+  ],
+);
+
+/**
+ * Bounded evidence notes on a fraud investigation (16.08), append-only
+ * through the API. Secret-shaped text is refused before insert
+ * (`investigationText` in admin.ts); the author reference nulls out on
+ * account erasure.
+ */
+export const fraudInvestigationEvidence = pgTable(
+  'fraud_investigation_evidence',
+  {
+    id: uuid('id').primaryKey(),
+    investigationId: uuid('investigation_id')
+      .notNull()
+      .references(() => fraudInvestigations.id, { onDelete: 'cascade' }),
+    authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
+    note: text('note').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'fraud_investigation_evidence_note_bounded',
+      sql`length(btrim(${table.note})) BETWEEN 1 AND 2000`,
+    ),
+    index('fraud_investigation_evidence_investigation_idx').on(
+      table.investigationId,
+      table.createdAt,
+    ),
+  ],
+);
+
+/**
+ * Candidate-approved status proposals from pasted text (12.16). Only the
+ * classification is stored — proposed status, confidence, matched signal
+ * ids, a SHA-256 of the normalised pasted text and its length — never the
+ * pasted text itself. `base_revision` pins the lead revision the proposal
+ * was made against, so approval can refuse a lead edited since. Rows are
+ * owner-scoped through the composite lead foreign key and cascade with
+ * the lead (DSAR erasure deletes leads explicitly).
+ */
+export const leadStatusProposals = pgTable(
+  'lead_status_proposals',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    leadId: uuid('lead_id').notNull(),
+    proposedStatus: text('proposed_status')
+      .$type<'applied' | 'interviewing' | 'offer' | 'rejected'>()
+      .notNull(),
+    confidence: text('confidence').$type<'high' | 'medium' | 'low'>().notNull(),
+    signals: text('signals').array().notNull(),
+    snippetHash: text('snippet_hash').notNull(),
+    snippetLength: integer('snippet_length').notNull(),
+    baseStatus: text('base_status').notNull(),
+    baseRevision: integer('base_revision').notNull(),
+    state: text('state')
+      .$type<'pending' | 'approved' | 'rejected' | 'superseded'>()
+      .notNull()
+      .default('pending'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+  },
+  (table) => [
+    foreignKey({
+      name: 'lead_status_proposals_owner_lead_fk',
+      columns: [table.ownerId, table.leadId],
+      foreignColumns: [leads.ownerId, leads.id],
+    }).onDelete('cascade'),
+    check(
+      'lead_status_proposals_status_valid',
+      sql`${table.proposedStatus} IN ('applied', 'interviewing', 'offer', 'rejected')`,
+    ),
+    check(
+      'lead_status_proposals_confidence_valid',
+      sql`${table.confidence} IN ('high', 'medium', 'low')`,
+    ),
+    check(
+      'lead_status_proposals_signals_bounded',
+      sql`cardinality(${table.signals}) BETWEEN 1 AND 12`,
+    ),
+    check(
+      'lead_status_proposals_hash_valid',
+      sql`${table.snippetHash} ~ '^[0-9a-f]{64}$' AND ${table.snippetLength} BETWEEN 10 AND 8000`,
+    ),
+    check(
+      'lead_status_proposals_base_valid',
+      sql`${table.baseStatus} IN ('saved', 'applied', 'interviewing', 'offer', 'rejected', 'withdrawn', 'archived')
+        AND ${table.baseRevision} > 0`,
+    ),
+    check(
+      'lead_status_proposals_state_valid',
+      sql`${table.state} IN ('pending', 'approved', 'rejected', 'superseded')
+        AND (${table.state} = 'pending') = (${table.decidedAt} IS NULL)`,
+    ),
+    index('lead_status_proposals_owner_lead_idx').on(table.ownerId, table.leadId, table.createdAt),
+  ],
+);
+
+/**
+ * Candidate-owned skill study plan (15.11): one row per skill the candidate
+ * chose to work on, with their own status, optional target date and note.
+ * No learning-path content is generated or stored — the plan is the
+ * candidate's own record against the missing-skill summary. Private to the
+ * owner; cascade with the account (DSAR erasure also deletes explicitly,
+ * and the rows are included in the owner's export). One entry per skill,
+ * case-insensitive, enforced by the unique index below.
+ */
+export const skillStudyPlans = pgTable(
+  'skill_study_plans',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    skill: text('skill').notNull(),
+    status: text('status').$type<'planned' | 'learning' | 'done'>().notNull().default('planned'),
+    targetDate: date('target_date'),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('skill_study_plans_skill_bounded', sql`length(btrim(${table.skill})) BETWEEN 1 AND 80`),
+    check(
+      'skill_study_plans_status_valid',
+      sql`${table.status} IN ('planned', 'learning', 'done')`,
+    ),
+    check(
+      'skill_study_plans_note_bounded',
+      sql`${table.note} IS NULL OR length(${table.note}) <= 1000`,
+    ),
+    uniqueIndex('skill_study_plans_owner_skill_unique').on(
+      table.ownerId,
+      sql`lower(${table.skill})`,
+    ),
+    index('skill_study_plans_owner_created_idx').on(table.ownerId, table.createdAt),
   ],
 );

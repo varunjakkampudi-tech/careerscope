@@ -160,6 +160,7 @@ export function companySlug(name: string): string {
  * numbers do not.
  */
 export function normalizeSalary(raw: RawJob): Salary {
+  const components = normalizeComponents(raw.compensationComponents);
   const rawText = raw.salaryRaw?.trim() || null;
   const parsed = parseCompensation(rawText);
   const hasNumbers = isFiniteNumber(raw.salaryMin) || isFiniteNumber(raw.salaryMax);
@@ -182,7 +183,7 @@ export function normalizeSalary(raw: RawJob): Salary {
       period,
       annualMin: plausibleAnnual(lo, period),
       annualMax: plausibleAnnual(hi, period),
-      ...(raw.compensationComponents?.length ? { components: raw.compensationComponents } : {}),
+      ...(components.length ? { components } : {}),
     };
   }
 
@@ -194,7 +195,7 @@ export function normalizeSalary(raw: RawJob): Salary {
     period: parsed.period,
     annualMin: parsed.period === null ? null : parsed.annualMin,
     annualMax: parsed.period === null ? null : parsed.annualMax,
-    ...(raw.compensationComponents?.length ? { components: raw.compensationComponents } : {}),
+    ...(components.length ? { components } : {}),
   };
 }
 
@@ -202,6 +203,36 @@ export function normalizeSalary(raw: RawJob): Salary {
 function normalizeCurrency(value: string | undefined): string | null {
   const code = value?.trim().toUpperCase();
   return code && /^[A-Z]{3}$/.test(code) ? code : null;
+}
+
+type SalaryComponent = NonNullable<Salary['components']>[number];
+
+/**
+ * Compensation components at the same boundary as the salary itself: a board
+ * value that cannot be read as stated is dropped rather than repaired into a
+ * different figure. Non-finite or negative bounds are not pay, a percentage
+ * component carries no currency or period, currency codes are normalised like
+ * the salary currency, reversed bounds are ordered like the salary bounds,
+ * and the list is capped at the schema maximum so a board cannot push an
+ * unbounded component list into storage or the interface.
+ */
+function normalizeComponents(components: RawJob['compensationComponents']): SalaryComponent[] {
+  const bound = (value: number | null): number | null =>
+    value !== null && Number.isFinite(value) && value >= 0 ? value : null;
+  return (components ?? []).slice(0, 20).map((component) => {
+    const percent = component.unit === 'percent';
+    const min = bound(component.min);
+    const max = bound(component.max);
+    return {
+      kind: component.kind,
+      min: min !== null && max !== null ? Math.min(min, max) : min,
+      max: min !== null && max !== null ? Math.max(min, max) : max,
+      currency: percent ? null : normalizeCurrency(component.currency ?? undefined),
+      period: percent ? null : component.period,
+      ...(percent ? { unit: 'percent' as const } : {}),
+      ...(component.raw !== undefined ? { raw: component.raw } : {}),
+    };
+  });
 }
 
 /** Above this a yearly figure is a board error (a figure in the wrong unit or a corrupted number), not pay. */

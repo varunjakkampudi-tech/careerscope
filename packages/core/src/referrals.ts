@@ -59,6 +59,21 @@ export function companyAssociationVerified(input: {
   );
 }
 
+/** Normalise a claimed company/work-email domain; null when it is not a bare domain. */
+export function normalizeCompanyDomain(value: string): string | null {
+  const domain = value
+    .trim()
+    .toLowerCase()
+    .replace(/^www\./, '')
+    .replace(/\.$/, '');
+  if (domain.length < 3 || domain.length > 253 || !domain.includes('.')) return null;
+  if (/[\s/@:?#_[\]\\]/.test(domain)) return null;
+  const labels = domain.split('.');
+  if (labels.some((l) => !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(l))) return null;
+  if (!/^[a-z]{2,}$/.test(labels[labels.length - 1]!)) return null;
+  return domain;
+}
+
 /** Availability signalling: verified referrers only, with a bounded open-request cap. */
 export const maxOpenReferralRequests = 5;
 

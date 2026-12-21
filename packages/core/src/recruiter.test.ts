@@ -10,7 +10,9 @@ import {
   pipelineTransition,
   postingTransition,
   recruiterCandidateView,
+  rankConsentingCandidates,
   recruitingAnalytics,
+  recruiterScheduleTransition,
 } from './recruiter.js';
 
 describe('recruiter portal domain (Stage 13, flagged off)', () => {
@@ -28,6 +30,11 @@ describe('recruiter portal domain (Stage 13, flagged off)', () => {
     assert.equal(employerCan('recruiter', 'candidates:invite'), true);
     assert.equal(employerCan('recruiter', 'postings:publish'), false);
     assert.equal(employerCan('admin', 'team:manage'), true);
+    // Employer audit history (13.16) is admin-and-above only.
+    assert.equal(employerCan('viewer', 'audit:read'), false);
+    assert.equal(employerCan('recruiter', 'audit:read'), false);
+    assert.equal(employerCan('admin', 'audit:read'), true);
+    assert.equal(employerCan('owner', 'audit:read'), true);
     assert.equal(employerCan('admin', 'employer:manage'), false);
     assert.equal(employerCan('owner', 'employer:manage'), true);
   });
@@ -95,6 +102,15 @@ describe('recruiter portal domain (Stage 13, flagged off)', () => {
     );
   });
 
+  it('schedule lifecycle is candidate-decided and terminal states never reopen', () => {
+    assert.equal(recruiterScheduleTransition('proposed', 'confirmed'), true);
+    assert.equal(recruiterScheduleTransition('proposed', 'declined'), true);
+    assert.equal(recruiterScheduleTransition('confirmed', 'cancelled'), true);
+    assert.equal(recruiterScheduleTransition('confirmed', 'declined'), false);
+    assert.equal(recruiterScheduleTransition('declined', 'confirmed'), false);
+    assert.equal(recruiterScheduleTransition('cancelled', 'proposed'), false);
+  });
+
   it('pipeline transitions and analytics never invent rates', () => {
     assert.equal(pipelineTransition('sourced', 'invited'), true);
     assert.equal(pipelineTransition('sourced', 'hired'), false);
@@ -105,5 +121,65 @@ describe('recruiter portal domain (Stage 13, flagged off)', () => {
     assert.equal(stats.total, 3);
     assert.equal(stats.byStage.hired, 1);
     assert.ok(Math.abs((stats.hireRate ?? 0) - 1 / 3) < 1e-9);
+  });
+});
+
+describe('recruiter candidate matching (13.10)', () => {
+  const consent = { discoverable: true, invitationAccepted: false, withdrawn: false };
+  it('ranks only consenting candidates by skill coverage with explanation', () => {
+    const ranked = rankConsentingCandidates({
+      requiredSkills: ['React', 'TypeScript'],
+      preferredSkills: ['Node.js'],
+      candidates: [
+        { candidateId: 'b', skills: ['react'], consent },
+        { candidateId: 'a', skills: ['React', 'typescript', 'node.js'], consent },
+        {
+          candidateId: 'c',
+          skills: ['React', 'TypeScript', 'Node.js'],
+          consent: { ...consent, withdrawn: true },
+        },
+        {
+          candidateId: 'd',
+          skills: ['React', 'TypeScript'],
+          consent: { ...consent, discoverable: false },
+        },
+      ],
+    });
+    assert.deepEqual(
+      ranked.map((r) => [r.candidateId, r.scorePercent]),
+      [
+        ['a', 100],
+        ['b', 40],
+      ],
+    );
+    assert.deepEqual(ranked[1]!.missingRequired, ['TypeScript']);
+    assert.deepEqual(Object.keys(ranked[0]!).sort(), [
+      'candidateId',
+      'matchedPreferred',
+      'matchedRequired',
+      'missingRequired',
+      'scorePercent',
+    ]);
+  });
+  it('returns empty when no required skills are stated, never an invented ranking', () => {
+    assert.deepEqual(
+      rankConsentingCandidates({
+        requiredSkills: ['  '],
+        candidates: [{ candidateId: 'a', skills: ['React'], consent }],
+      }),
+      [],
+    );
+  });
+  it('is deterministic on ties and caps the limit', () => {
+    const candidates = ['c', 'a', 'b'].map((candidateId) => ({
+      candidateId,
+      skills: ['React'],
+      consent,
+    }));
+    const ranked = rankConsentingCandidates({ requiredSkills: ['React'], candidates, limit: 2 });
+    assert.deepEqual(
+      ranked.map((r) => r.candidateId),
+      ['a', 'b'],
+    );
   });
 });

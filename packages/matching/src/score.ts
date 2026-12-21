@@ -110,6 +110,7 @@ export function scoreJob(
     // resume skill regardless of whether this job needed it - so the evidence
     // reads as "the resume moved this score", not "here is the whole resume".
     resumeSkills: skills.matched.filter((skill) => resumeSkillSet.has(skill.toLowerCase())),
+    ranking: null,
   };
 }
 
@@ -222,6 +223,7 @@ function excludedBreakdown(
     flaggedCompany,
     resumeConsidered,
     resumeSkills: [],
+    ranking: null,
   };
 }
 

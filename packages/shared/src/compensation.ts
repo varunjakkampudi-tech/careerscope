@@ -11,6 +11,8 @@ export interface CompensationComponent {
   max: number | null;
   currency: string | null;
   period: 'year' | 'month' | 'week' | 'day' | 'hour' | null;
+  /** 'percent' for a stated percentage (for example equity); absent means a currency amount. */
+  unit?: 'currency' | 'percent';
   /** Verbatim source wording, preserved for display. */
   raw?: string | null;
 }
@@ -19,9 +21,14 @@ const ANNUAL_FACTOR = { year: 1, month: 12, week: 52, day: 260, hour: 2080 } as 
 /** 15.03 — annualised breakdown; components without a period stay un-annualised (unknown). */
 export function compensationBreakdown(components: CompensationComponent[]) {
   const rows = components.map((c) => {
-    const factor = c.period ? ANNUAL_FACTOR[c.period] : null;
+    // A stated percentage is quantified as a percentage only: it is never
+    // annualised, never treated as currency and never summed into a total.
+    const percent = c.unit === 'percent';
+    const factor = !percent && c.period ? ANNUAL_FACTOR[c.period] : null;
     return {
       ...c,
+      percent,
+      quantified: c.min !== null || c.max !== null,
       annualMin: factor !== null && c.min !== null ? c.min * factor : null,
       annualMax: factor !== null && c.max !== null ? c.max * factor : null,
     };
@@ -32,7 +39,7 @@ export function compensationBreakdown(components: CompensationComponent[]) {
   const complete =
     rows.length > 0 &&
     currencies.size === 1 &&
-    rows.every((r) => r.annualMin !== null || r.annualMax !== null);
+    rows.every((r) => !r.percent && (r.annualMin !== null || r.annualMax !== null));
   const sum = (key: 'annualMin' | 'annualMax') =>
     complete
       ? rows.reduce(
@@ -47,6 +54,55 @@ export function compensationBreakdown(components: CompensationComponent[]) {
     totalAnnualMax: sum('annualMax'),
     totalKnown: complete,
   };
+}
+
+export interface CompensationBreakdownLabels {
+  base: string;
+  bonus: string;
+  equity: string;
+  other: string;
+  notQuantified: string;
+  perYear: string;
+  total: string;
+}
+
+/**
+ * 15.03 — one display line for the stated components, in the caller's
+ * language. Ranges stay ranges, a stated percentage stays a percentage, an
+ * unquantified component says so instead of borrowing another figure, and a
+ * total appears only when compensationBreakdown could sum every component
+ * in one currency without inventing precision.
+ */
+export function compensationBreakdownLabel(
+  components: CompensationComponent[],
+  labels: CompensationBreakdownLabels,
+): string {
+  const breakdown = compensationBreakdown(components);
+  const range = (min: number | null, max: number | null): string | null => {
+    if (min === null && max === null) return null;
+    if (min !== null && max !== null && min !== max) return `${min}–${max}`;
+    return String(max ?? min);
+  };
+  const parts = breakdown.rows.map((row) => {
+    const label = labels[row.kind];
+    if (!row.quantified) {
+      return `${label}: ${labels.notQuantified}${row.raw?.trim() ? ` (${row.raw.trim()})` : ''}`;
+    }
+    if (row.percent) return `${label}: ${range(row.min, row.max)}%`;
+    const annual = range(row.annualMin, row.annualMax);
+    if (annual !== null) {
+      return `${label}: ${annual}${row.currency ? ` ${row.currency}` : ''} ${labels.perYear}`;
+    }
+    return `${label}: ${range(row.min, row.max)}${row.currency ? ` ${row.currency}` : ''}`;
+  });
+  if (breakdown.totalKnown && breakdown.rows.length > 1) {
+    parts.push(
+      `${labels.total}: ${range(breakdown.totalAnnualMin, breakdown.totalAnnualMax)}${
+        breakdown.currency ? ` ${breakdown.currency}` : ''
+      } ${labels.perYear}`,
+    );
+  }
+  return parts.join(' · ');
 }
 
 /** 15.05 — salary freshness/confidence from when the figure was last observed. */

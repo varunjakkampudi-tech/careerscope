@@ -40,6 +40,14 @@ describe('createProviders', () => {
     expect(gmail?.unavailableReason).toContain('GMAIL');
   });
 
+  it('lists Outlook as unavailable until mailbox access is approved', () => {
+    const outlook = describeProviders(createProviders()).find((source) => source.id === 'outlook');
+
+    expect(outlook?.available).toBe(false);
+    expect(outlook?.unavailableReason).toContain('not connected');
+    expect(outlook?.unavailableReason).toContain('permitted-use');
+  });
+
   it('builds every source the rest of the app can name', () => {
     // `foundit` and `cutshort` are expected: they exist only as provenance on
     // the imported seed leads, so the vocabulary knows their names but no

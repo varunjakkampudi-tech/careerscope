@@ -6,6 +6,9 @@ import {
   buildAuditEntry,
   can,
   isAccountRole,
+  investigationText,
+  investigationTransition,
+  isInvestigationActive,
   isPrivacyRequestOverdue,
   isPrivilegedRole,
   moderationActions,
@@ -26,11 +29,18 @@ import {
 
 test('the permission matrix is a strict hierarchy with least privilege per role', () => {
   const expected: Record<AccountRole, Permission[]> = {
-    candidate: ['moderation:report', 'privacy:request'],
-    moderator: ['moderation:report', 'privacy:request', 'moderation:read', 'moderation:decide'],
+    candidate: ['moderation:report', 'privacy:request', 'verification:request'],
+    moderator: [
+      'moderation:report',
+      'privacy:request',
+      'verification:request',
+      'moderation:read',
+      'moderation:decide',
+    ],
     admin: [
       'moderation:report',
       'privacy:request',
+      'verification:request',
       'moderation:read',
       'moderation:decide',
       'audit:read',
@@ -39,6 +49,12 @@ test('the permission matrix is a strict hierarchy with least privilege per role'
       'users:read',
       'users:manage',
       'analytics:read',
+      'employers:read',
+      'employers:decide',
+      'referrers:read',
+      'referrers:decide',
+      'candidates:read',
+      'candidates:decide',
     ],
     super_admin: [...permissions],
   };
@@ -252,4 +268,42 @@ test('every privileged operation names a real permission and audit action (16.16
       `${entry.operation} must require ${entry.permission}`,
     );
   }
+});
+
+test('fraud investigations follow open -> in_progress -> decided -> closed with reopen (16.08)', () => {
+  assert.equal(investigationTransition('open', 'start'), 'in_progress');
+  assert.equal(investigationTransition('open', 'decide'), 'decided');
+  assert.equal(investigationTransition('in_progress', 'decide'), 'decided');
+  assert.equal(investigationTransition('decided', 'close'), 'closed');
+  assert.equal(investigationTransition('decided', 'reopen'), 'in_progress');
+  assert.equal(investigationTransition('closed', 'reopen'), 'in_progress');
+  // No skipping the decision, no deciding twice, no closing an active case.
+  assert.equal(investigationTransition('open', 'close'), null);
+  assert.equal(investigationTransition('in_progress', 'close'), null);
+  assert.equal(investigationTransition('decided', 'decide'), null);
+  assert.equal(investigationTransition('closed', 'decide'), null);
+  assert.equal(investigationTransition('open', 'reopen'), null);
+  assert.equal(isInvestigationActive('open'), true);
+  assert.equal(isInvestigationActive('in_progress'), true);
+  assert.equal(isInvestigationActive('decided'), false);
+  assert.equal(isInvestigationActive('closed'), false);
+});
+
+test('investigation text is bounded and refuses secret-shaped values (16.08)', () => {
+  assert.equal(
+    investigationText('  Posting asks for a deposit.  ', 2000, true),
+    'Posting asks for a deposit.',
+  );
+  assert.equal(investigationText('', 2000, true), null);
+  assert.equal(investigationText('   ', 2000, true), null);
+  assert.equal(investigationText(undefined, 2000, true), null);
+  assert.equal(investigationText(undefined, 2000, false), '');
+  assert.equal(investigationText('x'.repeat(2001), 2000, true), null);
+  assert.equal(investigationText('x'.repeat(2000), 2000, true)?.length, 2000);
+  // Credentials are refused outright, never stored or echoed.
+  assert.equal(investigationText('token: abc123secret', 2000, true), null);
+  assert.equal(investigationText('password=hunter2', 2000, true), null);
+  assert.equal(investigationText('Bearer abc.def.ghi', 2000, true), null);
+  assert.equal(investigationText('key sk-1234567890abcdef', 2000, true), null);
+  assert.equal(investigationText(42, 2000, true), null);
 });

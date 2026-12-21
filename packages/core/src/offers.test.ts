@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   compareStoredOffers,
   offerCreateSchema,
+  offerFxQuerySchema,
   offerDeadlineState,
   offerPatchSchema,
   offerWithBreakdown,
@@ -46,16 +47,61 @@ test('breakdown is computed on read and comparison refuses cross-currency', () =
   const a = offerWithBreakdown(stored('A', 'INR', 900_000));
   assert.equal(a.breakdown.totalCtc, 1_000_000);
   assert.match(a.breakdown.assumptions.join(' '), /BEFORE income tax/);
-  const comparison = compareStoredOffers(
+  const { comparison, conversion } = compareStoredOffers(
     stored('A', 'INR', 900_000),
     stored('B', 'INR', 1_100_000),
   );
   assert.equal(comparison.higherCtc, 'b');
   assert.equal(comparison.ctcDelta, 200_000);
+  assert.equal(conversion, null);
   assert.throws(
     () => compareStoredOffers(stored('A', 'INR', 1), stored('B', 'USD', 1)),
     /different currencies/,
   );
+});
+
+test('explicit dated FX converts the second offer into the first currency (15.02)', () => {
+  // 1 USD = 80 INR, supplied by the candidate: B is (10,000 + 100,000
+  // variable) USD = 8,800,000 INR against A's 1,000,000 INR.
+  const { comparison, conversion } = compareStoredOffers(
+    stored('A', 'INR', 900_000),
+    stored('B', 'USD', 10_000),
+    { rate: 80, date: '2026-12-01', source: 'Candidate note' },
+  );
+  assert.equal(comparison.b.currency, 'INR');
+  assert.equal(comparison.b.totalCtc, 8_800_000);
+  assert.equal(comparison.ctcDelta, 7_800_000);
+  assert.deepEqual(conversion, {
+    fromCurrency: 'USD',
+    toCurrency: 'INR',
+    rate: 80,
+    date: '2026-12-01',
+    source: 'Candidate note',
+    suppliedBy: 'candidate',
+  });
+});
+
+test('FX query requires rate, date and source together, valid and not future (15.02)', () => {
+  assert.equal(offerFxQuerySchema.parse({}), undefined);
+  assert.deepEqual(
+    offerFxQuerySchema.parse({ fxRate: '80.5', fxDate: '2026-12-01', fxSource: ' Bank quote ' }),
+    { rate: 80.5, date: '2026-12-01', source: 'Bank quote' },
+  );
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  for (const bad of [
+    { fxRate: '80' },
+    { fxRate: '80', fxDate: '2026-12-01' },
+    { fxDate: '2026-12-01', fxSource: 'Note' },
+    { fxRate: '0', fxDate: '2026-12-01', fxSource: 'Note' },
+    { fxRate: '-80', fxDate: '2026-12-01', fxSource: 'Note' },
+    { fxRate: 'abc', fxDate: '2026-12-01', fxSource: 'Note' },
+    { fxRate: '80', fxDate: tomorrow, fxSource: 'Note' },
+    { fxRate: '80', fxDate: '2026-02-30', fxSource: 'Note' },
+    { fxRate: '80', fxDate: '2026-12-01', fxSource: 'x'.repeat(81) },
+    { fxRate: '80', fxDate: '2026-12-01', fxSource: '   ' },
+  ]) {
+    assert.equal(offerFxQuerySchema.safeParse(bad).success, false, JSON.stringify(bad));
+  }
 });
 
 test('interview calendar export is deterministic and excludes contacts and notes', () => {

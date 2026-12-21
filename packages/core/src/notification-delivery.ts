@@ -22,9 +22,9 @@ import type { EmailOtpProvider } from './email-otp-delivery.js';
 export type NotificationChannel = 'in_app' | 'email' | 'web_push';
 /** Event categories. Sign-in codes are not a kind: they never use this outbox, and selection and enqueue refuse them. */
 export type NotificationKind =
-  'security' | 'application' | 'interview' | 'job_match' | 'digest' | 'marketing';
+  'security' | 'application' | 'interview' | 'job_match' | 'recruiter' | 'digest' | 'marketing';
 /** Kinds the owner can toggle per channel. Security is always on; digest and marketing follow their own rules. */
-export type ToggleableNotificationKind = 'interview' | 'jobMatch' | 'application';
+export type ToggleableNotificationKind = 'interview' | 'jobMatch' | 'application' | 'recruiter';
 /** Locales with fixed templates: English, Telugu and Hindi. */
 export type NotificationLocale = 'en' | 'te' | 'hi';
 /** Fixed template names; copy exists for every locale. */
@@ -34,6 +34,7 @@ export type NotificationTemplate =
   | 'application_update'
   | 'application_reminder'
   | 'job_match_alert'
+  | 'recruiter_update'
   | 'digest';
 /** An event to notify about. `payload` values are identifiers only and are not rendered into messages; templates are fixed. */
 export type NotificationEvent = {
@@ -83,6 +84,7 @@ export const defaultNotificationPreferences: NotificationPreferences = {
     interview: { inApp: true, email: false },
     jobMatch: { inApp: true, email: false },
     application: { inApp: true, email: false },
+    recruiter: { inApp: true, email: false },
   },
   locale: 'en',
   timeZone: 'Asia/Kolkata',
@@ -112,6 +114,10 @@ const templates: Record<NotificationLocale, Record<NotificationTemplate, Rendere
       subject: 'New job match',
       text: 'A new job matches your profile. Open CareerScope to review it.',
     },
+    recruiter_update: {
+      subject: 'Employer account update',
+      text: 'There is an update to an employer account you help manage. Open CareerScope to review it.',
+    },
     digest: {
       subject: 'Your CareerScope updates',
       text: 'You have updates waiting in CareerScope.',
@@ -135,6 +141,10 @@ const templates: Record<NotificationLocale, Record<NotificationTemplate, Rendere
       subject: 'కొత్త ఉద్యోగ సరిపోలిక',
       text: 'కొత్త ఉద్యోగం మీ ప్రొఫైల్‌కు సరిపోతుంది. సమీక్షించడానికి CareerScope తెరవండి.',
     },
+    recruiter_update: {
+      subject: 'యజమాని ఖాతా నవీకరణ',
+      text: 'మీరు నిర్వహించడంలో సహాయపడే యజమాని ఖాతాకు నవీకరణ ఉంది. సమీక్షించడానికి CareerScope తెరవండి.',
+    },
     digest: { subject: 'మీ CareerScope నవీకరణలు', text: 'CareerScopeలో మీకు నవీకరణలు ఉన్నాయి.' },
   },
   hi: {
@@ -157,6 +167,10 @@ const templates: Record<NotificationLocale, Record<NotificationTemplate, Rendere
     job_match_alert: {
       subject: 'नया नौकरी मैच',
       text: 'एक नई नौकरी आपकी प्रोफ़ाइल से मेल खाती है। समीक्षा के लिए CareerScope खोलें।',
+    },
+    recruiter_update: {
+      subject: 'नियोक्ता खाता अपडेट',
+      text: 'आपके द्वारा प्रबंधित नियोक्ता खाते में एक अपडेट है। समीक्षा के लिए CareerScope खोलें।',
     },
     digest: { subject: 'आपके CareerScope अपडेट', text: 'CareerScope में आपके लिए अपडेट हैं।' },
   },
@@ -185,6 +199,7 @@ const toggleableKinds: Record<string, ToggleableNotificationKind> = {
   interview: 'interview',
   job_match: 'jobMatch',
   application: 'application',
+  recruiter: 'recruiter',
 };
 
 /**
@@ -289,7 +304,7 @@ export type EmailSchedule = { status: 'pending' | 'held'; availableAt: Date };
 /**
  * Email scheduling for a kind under the owner's preferences. Security and
  * interview reminders are time-sensitive and bypass quiet hours and digests.
- * Job-match and application email is held for the daily digest when that mode
+ * Job-match, application and recruiter email is held for the daily digest when that mode
  * is on; otherwise quiet hours defer it. The digest event itself respects
  * quiet hours. In-app delivery is always immediate and never scheduled here.
  */
@@ -299,7 +314,10 @@ export function emailSchedule(
   now: Date,
 ): EmailSchedule {
   if (kind === 'security' || kind === 'interview') return { status: 'pending', availableAt: now };
-  if ((kind === 'job_match' || kind === 'application') && preferences.digest.mode === 'daily') {
+  if (
+    (kind === 'job_match' || kind === 'application' || kind === 'recruiter') &&
+    preferences.digest.mode === 'daily'
+  ) {
     return {
       status: 'held',
       availableAt: nextDigestInstant(now, preferences.timeZone, preferences.digest.time),

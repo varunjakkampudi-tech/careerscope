@@ -175,6 +175,24 @@ describe('lever', () => {
     const job = leverAdapter.toRawJob({ ...posting, salaryRange: undefined }, board)!;
     expect(job.salaryMin).toBeUndefined();
     expect(job.salaryMax).toBeUndefined();
+    expect(job.compensationComponents).toBeUndefined();
+  });
+
+  it('records the stated salary range as the base compensation component', () => {
+    expect(leverAdapter.toRawJob(posting, board)?.compensationComponents).toEqual([
+      { kind: 'base', min: 150000, max: 180000, currency: 'USD', period: 'year' },
+    ]);
+  });
+
+  it('preserves an explicit zero salary bound', () => {
+    const job = leverAdapter.toRawJob(
+      { ...posting, salaryRange: { interval: 'per-year-salary', currency: 'USD', min: 0 } },
+      board,
+    )!;
+    expect(job.salaryMin).toBe(0);
+    expect(job.compensationComponents).toEqual([
+      { kind: 'base', min: 0, max: null, currency: 'USD', period: 'year' },
+    ]);
   });
 
   it('converts the epoch timestamp Lever uses for createdAt', () => {
@@ -254,6 +272,13 @@ describe('ashby', () => {
       salaryCurrency: 'USD',
       salaryPeriod: 'year',
     });
+  });
+
+  it('keeps equity percentage as a stated percentage component', () => {
+    expect(ashbyAdapter.toRawJob(posting, board)?.compensationComponents).toEqual([
+      { kind: 'base', min: 211400, max: 290600, currency: 'USD', period: 'year' },
+      { kind: 'equity', min: 0.1, max: 0.2, currency: null, period: null, unit: 'percent' },
+    ]);
   });
 
   it('keeps the human summary, which says things the two numbers cannot', () => {
@@ -569,6 +594,15 @@ describe('recruitee', () => {
     expect(job.salaryMin).toBe(70000);
     expect(job.salaryMax).toBe(90000);
     expect(job.salaryPeriod).toBe('month');
+  });
+
+  it('records the stated salary range as the base compensation component', () => {
+    expect(recruiteeAdapter.toRawJob(offer, board)?.compensationComponents).toEqual([
+      { kind: 'base', min: 70000, max: 90000, currency: 'EUR', period: 'year' },
+    ]);
+    expect(
+      recruiteeAdapter.toRawJob({ ...offer, salary: undefined }, board)?.compensationComponents,
+    ).toBeUndefined();
   });
 
   it('keeps a recruiting mailbox, because the employer published it themselves', () => {

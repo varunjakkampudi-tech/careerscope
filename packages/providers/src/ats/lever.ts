@@ -118,12 +118,26 @@ const adapter: BoardAdapter<LeverPosting> = {
       description: sections.join('\n'),
       descriptionIsHtml: true,
       hasFullDescription: sections.length > 0,
-      ...(salary?.min || salary?.max
+      // An explicit zero bound is a stated bound, as on Ashby; only a
+      // missing range is undisclosed. The stated salary range is also the
+      // base compensation component, so the breakdown can show it beside
+      // bonus/equity components from other boards. Nothing else is inferred:
+      // Lever states no bonus or equity component here.
+      ...(salary && (salary.min != null || salary.max != null)
         ? {
             salaryMin: salary.min,
             salaryMax: salary.max,
             salaryCurrency: salary.currency,
             salaryPeriod: periodFrom(salary.interval),
+            compensationComponents: [
+              {
+                kind: 'base' as const,
+                min: salary.min ?? null,
+                max: salary.max ?? null,
+                currency: salary.currency ?? null,
+                period: periodFrom(salary.interval) ?? null,
+              },
+            ],
           }
         : {}),
       // An unreadable date is no date. `toISOString` throws on an invalid date, which would discard the whole posting.

@@ -90,6 +90,8 @@ type PreferenceRow = {
   jobMatchEmailEnabled: boolean;
   applicationInAppEnabled: boolean;
   applicationEmailEnabled: boolean;
+  recruiterInAppEnabled: boolean;
+  recruiterEmailEnabled: boolean;
   locale: NotificationLocale;
   timeZone: string;
   quietHoursEnabled: boolean;
@@ -108,6 +110,8 @@ const preferenceColumns = `
   preference.job_match_email_enabled AS "jobMatchEmailEnabled",
   preference.application_in_app_enabled AS "applicationInAppEnabled",
   preference.application_email_enabled AS "applicationEmailEnabled",
+  preference.recruiter_in_app_enabled AS "recruiterInAppEnabled",
+  preference.recruiter_email_enabled AS "recruiterEmailEnabled",
   preference.locale, preference.time_zone AS "timeZone",
   preference.quiet_hours_enabled AS "quietHoursEnabled",
   preference.quiet_hours_start AS "quietHoursStart",
@@ -122,6 +126,7 @@ function preferencesFromRow(row: PreferenceRow | undefined): NotificationPrefere
       interview: { inApp: row.interviewRemindersInAppEnabled, email: row.interviewEmailEnabled },
       jobMatch: { inApp: row.jobMatchInAppEnabled, email: row.jobMatchEmailEnabled },
       application: { inApp: row.applicationInAppEnabled, email: row.applicationEmailEnabled },
+      recruiter: { inApp: row.recruiterInAppEnabled, email: row.recruiterEmailEnabled },
     },
     locale: row.locale,
     timeZone: row.timeZone,
@@ -341,6 +346,7 @@ export class InAppNotificationRepository {
           interview: { ...current.kinds.interview, ...patch.kinds?.interview },
           jobMatch: { ...current.kinds.jobMatch, ...patch.kinds?.jobMatch },
           application: { ...current.kinds.application, ...patch.kinds?.application },
+          recruiter: { ...current.kinds.recruiter, ...patch.kinds?.recruiter },
         },
         locale: patch.locale ?? current.locale,
         timeZone: patch.timeZone ?? current.timeZone,
@@ -357,9 +363,10 @@ export class InAppNotificationRepository {
            owner_id, interview_reminders_in_app_enabled, interview_email_enabled,
            job_match_in_app_enabled, job_match_email_enabled,
            application_in_app_enabled, application_email_enabled,
+           recruiter_in_app_enabled, recruiter_email_enabled,
            locale, time_zone, quiet_hours_enabled, quiet_hours_start, quiet_hours_end,
            digest_mode, digest_time, job_match_threshold_percent, updated_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,now())
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,now())
          ON CONFLICT (owner_id) DO UPDATE SET
            interview_reminders_in_app_enabled = EXCLUDED.interview_reminders_in_app_enabled,
            interview_email_enabled = EXCLUDED.interview_email_enabled,
@@ -367,6 +374,8 @@ export class InAppNotificationRepository {
            job_match_email_enabled = EXCLUDED.job_match_email_enabled,
            application_in_app_enabled = EXCLUDED.application_in_app_enabled,
            application_email_enabled = EXCLUDED.application_email_enabled,
+           recruiter_in_app_enabled = EXCLUDED.recruiter_in_app_enabled,
+           recruiter_email_enabled = EXCLUDED.recruiter_email_enabled,
            locale = EXCLUDED.locale, time_zone = EXCLUDED.time_zone,
            quiet_hours_enabled = EXCLUDED.quiet_hours_enabled,
            quiet_hours_start = EXCLUDED.quiet_hours_start,
@@ -382,6 +391,8 @@ export class InAppNotificationRepository {
           next.kinds.jobMatch.email,
           next.kinds.application.inApp,
           next.kinds.application.email,
+          next.kinds.recruiter.inApp,
+          next.kinds.recruiter.email,
           next.locale,
           next.timeZone,
           next.quietHours.enabled,

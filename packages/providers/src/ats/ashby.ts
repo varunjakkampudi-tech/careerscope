@@ -115,20 +115,29 @@ const adapter: BoardAdapter<AshbyJob> = {
             salaryPeriod: periodFrom(salary.interval),
           }
         : {}),
-      compensationComponents: (item.compensation?.summaryComponents ?? []).map((c) => ({
-        kind:
-          c.compensationType === 'Salary'
-            ? ('base' as const)
-            : c.compensationType === 'Bonus'
-              ? ('bonus' as const)
-              : c.compensationType === 'Equity'
-                ? ('equity' as const)
-                : ('other' as const),
-        min: c.minValue ?? null,
-        max: c.maxValue ?? null,
-        currency: c.currencyCode ?? null,
-        period: periodFrom(c.interval) ?? null,
-      })),
+      // Ashby states equity (and sometimes bonus) as a percentage component
+      // (for example EquityPercentage with interval NONE). That is a stated
+      // percentage, not a currency amount and not an unquantified extra, so
+      // the unit is preserved and no currency or period is attached to it.
+      compensationComponents: (item.compensation?.summaryComponents ?? []).map((c) => {
+        const type = c.compensationType ?? '';
+        const percent = type.endsWith('Percentage');
+        return {
+          kind:
+            type === 'Salary'
+              ? ('base' as const)
+              : type.startsWith('Bonus')
+                ? ('bonus' as const)
+                : type.startsWith('Equity')
+                  ? ('equity' as const)
+                  : ('other' as const),
+          min: c.minValue ?? null,
+          max: c.maxValue ?? null,
+          currency: percent ? null : (c.currencyCode ?? null),
+          period: percent ? null : (periodFrom(c.interval) ?? null),
+          ...(percent ? { unit: 'percent' as const } : {}),
+        };
+      }),
       salaryRaw:
         item.compensation?.compensationTierSummary ??
         item.compensation?.scrapeableCompensationSalarySummary ??

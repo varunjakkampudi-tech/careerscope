@@ -7,10 +7,11 @@
  *
  * Neither path invents facts: the deterministic rules only normalise form
  * (whitespace, bullet marker, capitalisation, first-person opener, a small
- * table of weak-opener verb forms), and AI output is rejected unless every
- * number in it already appears in the original bullet.
+ * table of weak-opener verb forms), and AI output is rejected when the evaluation in
+ * ai-evaluation.ts finds any fact absent from the original bullet.
  */
 
+import { evaluateAiRewrite } from './ai-evaluation.js';
 import type { AiCompletionResult, AiFallbackReason, AiGateway } from './ai-gateway.js';
 
 const MAX_BULLET_CHARS = 600;
@@ -40,6 +41,12 @@ export type BulletRewriteSuggestion = {
   fallbackReason?: AiFallbackReason | 'ai-output-rejected';
   /** Deterministic normalisations applied, when the deterministic path ran. */
   changes: string[];
+  /**
+   * Settled gateway cost of this suggestion in micro-USD: 0 when no provider
+   * call was made, otherwise the gateway's honest settled amount (including
+   * when AI output was rejected after a billed call).
+   */
+  costMicroUsd: number;
 };
 
 /**
@@ -86,23 +93,15 @@ export function deterministicBulletRewrite(bullet: string): {
   return { suggestion: text, changes };
 }
 
-function numbersIn(text: string): string[] {
-  return text.match(/\d+(?:[.,]\d+)?%?/g) ?? [];
-}
-
 /**
- * Accepts AI wording only when it is a single bounded line, introduces no
- * contact details, and every number in it already exists in the original —
- * the model may rephrase facts, never add metrics.
+ * Accepts AI wording only when the deterministic hallucination evaluation
+ * (ai-evaluation.ts) finds no invented number, date, contact detail, link,
+ * named entity/technology or unsupported claim — the model may rephrase
+ * facts, never add them.
  */
 export function isAcceptableAiBullet(original: string, candidate: string): boolean {
-  const text = candidate.trim();
-  if (text === '' || text.length > MAX_SUGGESTION_CHARS) return false;
-  if (/[\r\n]/.test(text)) return false;
-  if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(text)) return false;
-  if (/https?:\/\//i.test(text)) return false;
-  const originalNumbers = new Set(numbersIn(original));
-  return numbersIn(text).every((number) => originalNumbers.has(number));
+  if (candidate.trim().length > MAX_SUGGESTION_CHARS) return false;
+  return evaluateAiRewrite(original, candidate).acceptable;
 }
 
 const SYSTEM_PROMPT =
@@ -123,7 +122,12 @@ export async function suggestBulletRewrite(
 ): Promise<BulletRewriteSuggestion> {
   const deterministic = deterministicBulletRewrite(bullet);
   if (deterministic.suggestion === null)
-    return { suggestion: null, source: 'deterministic', changes: deterministic.changes };
+    return {
+      suggestion: null,
+      source: 'deterministic',
+      changes: deterministic.changes,
+      costMicroUsd: 0,
+    };
 
   let result: AiCompletionResult;
   try {
@@ -141,6 +145,7 @@ export async function suggestBulletRewrite(
       source: 'deterministic',
       fallbackReason: 'unavailable',
       changes: deterministic.changes,
+      costMicroUsd: 0,
     };
   }
   if (result.status === 'fallback')
@@ -149,6 +154,7 @@ export async function suggestBulletRewrite(
       source: 'deterministic',
       fallbackReason: result.reason,
       changes: deterministic.changes,
+      costMicroUsd: result.usage.costMicroUsd,
     };
   const candidate = result.text.replace(/^[-•*·]\s*/, '').trim();
   if (!isAcceptableAiBullet(deterministic.suggestion, candidate))
@@ -157,6 +163,12 @@ export async function suggestBulletRewrite(
       source: 'deterministic',
       fallbackReason: 'ai-output-rejected',
       changes: deterministic.changes,
+      costMicroUsd: result.usage.costMicroUsd,
     };
-  return { suggestion: candidate, source: 'ai', changes: [] };
+  return {
+    suggestion: candidate,
+    source: 'ai',
+    changes: [],
+    costMicroUsd: result.usage.costMicroUsd,
+  };
 }

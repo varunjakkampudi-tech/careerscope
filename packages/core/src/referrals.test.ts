@@ -6,6 +6,7 @@ import {
   canSignalAvailability,
   companyAssociationVerified,
   isPaidReferralSolicitation,
+  normalizeCompanyDomain,
   referralOutcomeTransition,
   referralRequestAllowed,
   referralRevocationPlan,
@@ -45,6 +46,14 @@ describe('verified referrals domain (Stage 14, flagged off)', () => {
       }),
       false,
     );
+  });
+
+  it('claimed domains must be bare domains', () => {
+    assert.equal(normalizeCompanyDomain(' www.Example.com. '), 'example.com');
+    assert.equal(normalizeCompanyDomain('https://example.com/path'), null);
+    assert.equal(normalizeCompanyDomain('person@example.com'), null);
+    assert.equal(normalizeCompanyDomain('example'), null);
+    assert.equal(normalizeCompanyDomain('-bad.example'), null);
   });
 
   it('availability needs verified identity, association and capacity', () => {

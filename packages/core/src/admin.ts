@@ -21,6 +21,8 @@ export const permissions = [
   // Privileged accounts keep these, so promotion never strips a person's own rights.
   'moderation:report',
   'privacy:request',
+  // Own candidate attestation (16.05): submit, view and withdraw your claim.
+  'verification:request',
   // Moderation queue (moderator and above).
   'moderation:read',
   'moderation:decide',
@@ -31,6 +33,19 @@ export const permissions = [
   'users:read',
   'users:manage',
   'analytics:read',
+  // Employer verification queue (16.06): admin and above, like the other
+  // administration permissions. The routes are additionally refused while
+  // the recruiter portal flag is off, so these grant nothing on their own.
+  'employers:read',
+  'employers:decide',
+  // Referrer verification queue (14.01/14.02): admin and above; routes are
+  // additionally refused while the referrals flag is off.
+  'referrers:read',
+  'referrers:decide',
+  // Candidate claim review queue (16.05): admin and above. Claims-only
+  // attestation review; no identity documents exist behind these grants.
+  'candidates:read',
+  'candidates:decide',
   // Super admin only: changing who holds which role.
   'roles:assign',
 ] as const;
@@ -41,7 +56,7 @@ export type Permission = (typeof permissions)[number];
  * the hierarchy, so the effective set of a role is its own entry plus every entry below it.
  */
 const rolePermissions: Record<AccountRole, readonly Permission[]> = {
-  candidate: ['moderation:report', 'privacy:request'],
+  candidate: ['moderation:report', 'privacy:request', 'verification:request'],
   moderator: ['moderation:read', 'moderation:decide'],
   admin: [
     'audit:read',
@@ -50,6 +65,12 @@ const rolePermissions: Record<AccountRole, readonly Permission[]> = {
     'users:read',
     'users:manage',
     'analytics:read',
+    'employers:read',
+    'employers:decide',
+    'referrers:read',
+    'referrers:decide',
+    'candidates:read',
+    'candidates:decide',
   ],
   super_admin: ['roles:assign'],
 };
@@ -409,6 +430,92 @@ export function moderationQualitySummary(
 }
 
 /**
+ * Fraud investigation case tooling (16.08), tied to a moderation case: a
+ * moderator opens an investigation from the queue, records bounded evidence
+ * notes, and records a decision outcome before closing. The investigation
+ * never changes the moderation case or hides a subject by itself — that
+ * stays the moderation decision (16.07) — and every transition is audited
+ * by the API in the same transaction. Evidence notes are internal work
+ * product: they are never shown to the reporter or the subject, never
+ * copied into audit metadata, and secret-shaped text is refused outright
+ * rather than stored.
+ */
+export const investigationStatuses = ['open', 'in_progress', 'decided', 'closed'] as const;
+export type InvestigationStatus = (typeof investigationStatuses)[number];
+
+/** What a moderator asks to happen to an investigation. */
+export const investigationActions = ['start', 'decide', 'close', 'reopen'] as const;
+export type InvestigationAction = (typeof investigationActions)[number];
+
+/** Recorded decision outcome; `referred` means handed to an external process, not decided here. */
+export const investigationOutcomes = [
+  'confirmed_fraud',
+  'not_fraud',
+  'inconclusive',
+  'referred',
+] as const;
+export type InvestigationOutcome = (typeof investigationOutcomes)[number];
+
+const investigationTransitions: Record<
+  InvestigationStatus,
+  Partial<Record<InvestigationAction, InvestigationStatus>>
+> = {
+  open: { start: 'in_progress', decide: 'decided' },
+  in_progress: { decide: 'decided' },
+  decided: { close: 'closed', reopen: 'in_progress' },
+  closed: { reopen: 'in_progress' },
+};
+
+/** The status after `action`, or null when the transition is not legal from `status`. */
+export function investigationTransition(
+  status: InvestigationStatus,
+  action: InvestigationAction,
+): InvestigationStatus | null {
+  return investigationTransitions[status][action] ?? null;
+}
+
+/** Whether an investigation still needs work (and blocks a second active one on its case). */
+export function isInvestigationActive(status: InvestigationStatus): boolean {
+  return status === 'open' || status === 'in_progress';
+}
+
+/** Bounds mirrored by the `fraud_investigations` / evidence check constraints. */
+export const investigationSummaryMaxLength = 1000;
+export const investigationEvidenceMaxLength = 2000;
+export const investigationDecisionNoteMaxLength = 2000;
+
+// Secret shapes refused in evidence/summary/decision text: an investigator
+// records what was observed, never a credential. Reuses the audit redaction
+// shapes plus labelled credential assignments the redactor would only mask.
+const investigationSecretPatterns: readonly RegExp[] = [
+  ...secretValuePatterns,
+  /\b(?:password|passwd|secret|token|api[-_ ]?key|otp|totp|private[-_ ]?key)\s*[:=]\s*\S+/i,
+];
+
+/**
+ * Validates one bounded investigation text field. Returns the trimmed text,
+ * or null when it is empty (where required), over the bound, or contains a
+ * secret-shaped value. Callers map null to a 400; the text itself is never
+ * echoed back in an error or written to the audit log.
+ */
+export function investigationText(
+  value: unknown,
+  maxLength: number,
+  required: boolean,
+): string | null {
+  if (value === undefined || value === null) return required ? null : '';
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return required ? null : '';
+  if (trimmed.length > maxLength) return null;
+  for (const pattern of investigationSecretPatterns) {
+    pattern.lastIndex = 0;
+    if (pattern.test(trimmed)) return null;
+  }
+  return trimmed;
+}
+
+/**
  * Audit coverage registry (16.16): every privileged operation and the audit
  * action it must write in the same transaction. A test pins each action to a
  * call site in the API, so adding a privileged route without auditing it —
@@ -440,6 +547,16 @@ export const privilegedAuditOperations = [
     operation: 'credential reset (password + authenticator)',
     permission: 'users:manage',
     auditAction: 'users.reset_credentials',
+  },
+  {
+    operation: 'candidate claim review decision (claims-only attestation)',
+    permission: 'candidates:decide',
+    auditAction: 'candidate.verification.decision',
+  },
+  {
+    operation: 'fraud investigation (open, evidence, decision, close, reopen)',
+    permission: 'moderation:decide',
+    auditAction: 'moderation.investigation',
   },
 ] as const satisfies readonly {
   operation: string;

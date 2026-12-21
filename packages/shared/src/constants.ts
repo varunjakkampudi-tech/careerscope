@@ -26,13 +26,14 @@ export const REMOTE_SOURCES = ['remotive', 'remoteok', 'himalayas'] as const;
 /** Browser-driven scrapers of public pages. Opt-in only — see ENABLE_SCRAPERS. */
 export const SCRAPE_SOURCES = ['linkedin', 'naukri', 'indeed', 'foundit', 'cutshort'] as const;
 
-/** Every known source id, including Gmail alerts; the single list that source validation uses. */
+/** Every known source id, including Gmail and Outlook alerts; the single list that source validation uses. */
 export const ALL_SOURCES = [
   ...ATS_SOURCES,
   ...API_SOURCES,
   ...REMOTE_SOURCES,
   ...SCRAPE_SOURCES,
   'gmail',
+  'outlook',
 ] as const;
 
 export type AtsSource = (typeof ATS_SOURCES)[number];
@@ -61,6 +62,7 @@ export const SOURCE_LABELS: Record<SourceId, string> = {
   foundit: 'Foundit',
   cutshort: 'Cutshort',
   gmail: 'Gmail job alerts',
+  outlook: 'Outlook job alerts',
 };
 
 /** Pipeline states a saved lead moves through; `dismissed` hides it without deleting it. */
@@ -179,11 +181,11 @@ export const LOW_CONFIDENCE_SCORE_CEILING = 0.8;
  * leaving the user to work it out from results that never cross their
  * threshold.
  *
- * Jooble and Gmail alerts qualify. Adzuna and JSearch are excluded deliberately:
+ * Jooble, Gmail alerts and Outlook alerts qualify. Adzuna and JSearch are excluded deliberately:
  * both return a real description most of the time and a snippet occasionally,
  * which is a per-job fact, not a per-source one.
  */
-export const SNIPPET_ONLY_SOURCES: readonly SourceId[] = ['jooble', 'gmail'];
+export const SNIPPET_ONLY_SOURCES: readonly SourceId[] = ['jooble', 'gmail', 'outlook'];
 
 /** Default match threshold, as a fraction. The UI exposes this as a slider. */
 export const DEFAULT_MATCH_THRESHOLD = 0.85;

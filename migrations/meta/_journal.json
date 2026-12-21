@@ -141,6 +141,69 @@
       "when": 1797780262711,
       "tag": "0019_offer_decision_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797796199476,
+      "tag": "0020_withdrawal_reason",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797798824982,
+      "tag": "0021_fraud_investigation_status_proposals",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797799731557,
+      "tag": "0022_skill_study_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797804137492,
+      "tag": "0023_recruiter_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797805822693,
+      "tag": "0024_recruiter_scheduling_referral_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797807149293,
+      "tag": "0025_referrer_verification_claim",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797810253653,
+      "tag": "0026_employer_company_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797810799585,
+      "tag": "0027_recruiter_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797812703035,
+      "tag": "0028_candidate_verification_claim",
+      "breakpoints": true
     }
   ]
 }

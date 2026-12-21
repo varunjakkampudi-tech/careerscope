@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   careerInsights,
   compensationBreakdown,
+  compensationBreakdownLabel,
   salaryFreshness,
   skillGapSummary,
 } from './compensation.js';
@@ -27,6 +28,70 @@ describe('compensationBreakdown (15.03)', () => {
     ]);
     expect(result.rows[0]?.annualMin).toBe(1200000);
     expect(result.totalKnown).toBe(false); // equity unquantified: no invented total
+  });
+  it('keeps a stated equity percentage quantified but never annualised or totalled', () => {
+    const components = [
+      { kind: 'base' as const, min: 211400, max: 290600, currency: 'USD', period: 'year' as const },
+      {
+        kind: 'equity' as const,
+        min: 0.1,
+        max: 0.2,
+        currency: null,
+        period: null,
+        unit: 'percent' as const,
+      },
+    ];
+    const result = compensationBreakdown(components);
+    expect(result.rows[1]).toMatchObject({ percent: true, quantified: true, annualMin: null });
+    expect(result.totalKnown).toBe(false);
+    expect(result.totalAnnualMin).toBeNull();
+    const label = compensationBreakdownLabel(components, {
+      base: 'Base',
+      bonus: 'Bonus',
+      equity: 'Equity',
+      other: 'Other compensation',
+      notQuantified: 'not quantified',
+      perYear: 'per year',
+      total: 'Total stated compensation',
+    });
+    expect(label).toBe('Base: 211400–290600 USD per year · Equity: 0.1–0.2%');
+  });
+  it('shows ranges and a total only when every component sums in one currency', () => {
+    const label = compensationBreakdownLabel(
+      [
+        { kind: 'base', min: 100000, max: 120000, currency: 'INR', period: 'month' },
+        { kind: 'bonus', min: 200000, max: 200000, currency: 'INR', period: 'year' },
+        { kind: 'equity', min: null, max: null, currency: null, period: null, raw: 'ESOPs' },
+      ],
+      {
+        base: 'Base',
+        bonus: 'Bonus',
+        equity: 'Equity',
+        other: 'Other compensation',
+        notQuantified: 'not quantified',
+        perYear: 'per year',
+        total: 'Total stated compensation',
+      },
+    );
+    expect(label).toBe(
+      'Base: 1200000–1440000 INR per year · Bonus: 200000 INR per year · Equity: not quantified (ESOPs)',
+    );
+    const totalled = compensationBreakdownLabel(
+      [
+        { kind: 'base', min: 100, max: 120, currency: 'USD', period: 'year' },
+        { kind: 'bonus', min: 10, max: 20, currency: 'USD', period: 'year' },
+      ],
+      {
+        base: 'Base',
+        bonus: 'Bonus',
+        equity: 'Equity',
+        other: 'Other compensation',
+        notQuantified: 'not quantified',
+        perYear: 'per year',
+        total: 'Total stated compensation',
+      },
+    );
+    expect(totalled).toContain('Total stated compensation: 110–140 USD per year');
   });
   it('refuses cross-currency totals', () => {
     const result = compensationBreakdown([

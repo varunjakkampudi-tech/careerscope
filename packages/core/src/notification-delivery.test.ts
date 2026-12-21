@@ -37,6 +37,11 @@ test('defaults are in-app on and email opt-in per kind', () => {
   assert.deepEqual(notificationChannels('interview', preferences()), ['in_app']);
   assert.deepEqual(notificationChannels('job_match', preferences()), ['in_app']);
   assert.deepEqual(notificationChannels('application', preferences()), ['in_app']);
+  // Recruiter (12.06) defaults in-app on, email off, and is toggleable.
+  assert.deepEqual(notificationChannels('recruiter', preferences()), ['in_app']);
+  const recruiterOff = preferences();
+  recruiterOff.kinds.recruiter = { inApp: false, email: false };
+  assert.deepEqual(notificationChannels('recruiter', recruiterOff), []);
   const emailOn = preferences();
   emailOn.kinds.jobMatch.email = true;
   emailOn.kinds.application.inApp = false;
@@ -69,6 +74,7 @@ test('fixed localized copy exists for every template and does not interpolate pa
     'application_update',
     'application_reminder',
     'job_match_alert',
+    'recruiter_update',
     'digest',
   ] as const;
   for (const template of templates) {
@@ -137,6 +143,7 @@ test('email scheduling: time-sensitive kinds bypass quiet hours and digests', ()
   assert.equal(held.status, 'held');
   assert.equal(held.availableAt.toISOString(), '2026-10-26T02:30:00.000Z');
   assert.equal(emailSchedule('application', prefs, now).status, 'held');
+  assert.equal(emailSchedule('recruiter', prefs, now).status, 'held');
   // The digest email itself respects quiet hours.
   const digest = emailSchedule('digest', prefs, now);
   assert.equal(digest.status, 'pending');
