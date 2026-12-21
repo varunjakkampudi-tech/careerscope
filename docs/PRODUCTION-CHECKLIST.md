@@ -11,9 +11,9 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-21 (develop, Batch 86 local pending CI; 19.13/17.11/17.13 promoted on CI #1226 green)
+## Status at 2026-12-21 (develop, Batch 87 local pending CI; 17.12 promoted on CI #1227 green)
 
-- Verified: **164/328 (50.0%)** · Partial: 151 · Gated: 12 · Not started: 1
+- Verified: **165/328 (50.3%)** · Partial: 150 · Gated: 12 · Not started: 1
 - Batches 34-85 are pushed to remote `develop`; exact-head CI #1226
   green on remote head `2dfc5a0` (Quality gates + Services,
   integration, browser, axe and visual suites). A rigorous
@@ -24,7 +24,11 @@ separate from the percentage.
   Every other candidate stays partial or gated for the recorded
   external reasons (B-03/B-05/B-06/B-08, native/AT sign-off, live
   or paid activation, real moderator loop, release candidate).
-- Batch 86 (local, pending exact-head CI): the last nine bare
+- Batch 87 (local, pending exact-head CI): hosted release-gate
+  workflow (dispatch only, creates no tag/release/deployment) and
+  RELEASE-READINESS counts synced and test-pinned (21.10/22.12 stay
+  partial). Batch 86 pushed, CI #1227 green, 17.12 promoted.
+- Batch 86: the last nine bare
   alert/status role sites migrate to the shared `NoticeState`
   (new `as` element choice plus aria-label/style passthrough),
   markup and live-region behaviour unchanged, zero bare sites

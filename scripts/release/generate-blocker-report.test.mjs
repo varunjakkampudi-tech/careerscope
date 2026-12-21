@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -240,4 +240,26 @@ test('CLI defaults to JSON, supports markdown, and writes nothing on failure', (
   assert.equal(run(['--traceability', source, '--blockers', blockers, '--bogus']).status, 1);
   assert.equal(run(['--blockers']).status, 1);
   assert.equal(run(['--traceability', source, '--blockers', join(dir, 'missing.md')]).status, 1);
+});
+
+test('release-readiness counts match the traceability inventory (22.12)', () => {
+  const inventory = JSON.parse(
+    readFileSync(
+      new URL('../../docs/requirements/OWNER-ROADMAP-TRACEABILITY.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const counts = { verified: 0, partial: 0, gated: 0, 'not-started': 0 };
+  for (const entry of inventory.items) counts[entry.currentStatus] += 1;
+  const readiness = readFileSync(
+    new URL('../../docs/operations/RELEASE-READINESS.md', import.meta.url),
+    'utf8',
+  );
+  assert.ok(
+    readiness.includes(
+      `${counts.verified}/328 owner items are verified, ${counts.partial} are partial, ` +
+        `${counts.gated} are gated, and ${counts['not-started']} is not started`,
+    ),
+    'RELEASE-READINESS counts lag the inventory',
+  );
 });

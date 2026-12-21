@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -97,4 +97,18 @@ test('CLI exits 1 blocked and 0 allowed, writing nothing', () => {
   const missing = spawnSync(process.execPath, [script], { encoding: 'utf8' });
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /BLOCKED/);
+});
+
+test('hosted release-gate workflow is dispatch-only and creates no release (21.10)', () => {
+  const workflow = readFileSync(
+    new URL('../../.github/workflows/release-gate.yml', import.meta.url),
+    'utf8',
+  );
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.doesNotMatch(workflow, /^\s{2}(push|pull_request|schedule):/m);
+  assert.match(workflow, /collect-evidence\.mjs/);
+  assert.match(workflow, /check-release-gate\.mjs/);
+  assert.match(workflow, /--expect-commit "\$GITHUB_SHA"/);
+  assert.match(workflow, /permissions:\s*\n\s*contents: read/);
+  assert.doesNotMatch(workflow, /gh release|create-release|git tag|contents: write/);
 });

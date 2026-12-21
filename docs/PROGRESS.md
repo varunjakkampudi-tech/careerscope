@@ -2833,3 +2833,35 @@ Deployment-readiness estimate unchanged **~82%** (estimate).
   correctly refused as CI-run evidence for 19.15); 22.03 stays partial because the
   mapping is not a completion claim while items remain
   partial/gated/not-started.
+
+## Batch 87 (2026-12-21, 17.12 promoted on CI #1227 green; Batch 87 pending CI)
+
+Verified **164/328 (50.0%) → 165/328 (50.3%)**; partial 151 → 150,
+gated 12, not-started 1. Stages 1-4 unchanged 50/57.
+Deployment-readiness estimate unchanged **~82%** (estimate).
+
+- Batch 86 pushed as remote `develop` `7d2ada1` (tree identical to
+  local `9ae18de`); exact-head CI #1227 green (Quality gates and
+  Services/integration/browser/axe/visual success, verified through
+  the GitHub Actions API). Promoted on that evidence: **17.12**
+  loading/error/empty states — every screen now uses the shared
+  `LoadingState`/`ErrorState`/`EmptyState`/`NoticeState` components
+  and zero bare alert/status role sites remain outside
+  `ui-states.tsx`, pinned by test. Owner acceptance is outstanding
+  and recorded as a limit; native assistive-technology sign-off
+  remains the separate 17.18 gate.
+- Batch 87 implementation (21.10/22.12, stays partial pending
+  exact-head CI and owner acceptance): the fail-closed release gate
+  is wired into a hosted workflow
+  (`.github/workflows/release-gate.yml`, manual dispatch only,
+  `contents: read`) that generates the SBOM, collects the evidence
+  manifest for the dispatched revision and runs the gate with the
+  expected version and commit; it creates no tag, GitHub Release or
+  deployment, and the same steps run locally block correctly while
+  gated/unverified items remain. No release pipeline run has been
+  dispatched and no release candidate exists. The
+  RELEASE-READINESS counts, which had lagged at 44/328, are back in
+  step with the inventory and pinned by a test that recomputes them,
+  so the lag cannot silently return. Registration stays closed,
+  recruiter/referral surfaces stay flagged off, no auto-apply,
+  photos stay owner-only.

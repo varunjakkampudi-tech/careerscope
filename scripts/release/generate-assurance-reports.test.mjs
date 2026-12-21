@@ -80,13 +80,13 @@ test('every declared control references a real inventory item, in order', () => 
     ['4.02', '19.07', '19.18', '20.10'],
   );
   assert.deepEqual(accessibility.countsByStatus, {
-    verified: 6,
-    partial: 6,
+    verified: 7,
+    partial: 5,
     'in-progress': 0,
     gated: 0,
     'not-started': 0,
   });
-  assert.equal(accessibility.verifiedPercent, 50);
+  assert.equal(accessibility.verifiedPercent, 58.3);
   assert.deepEqual(performance.countsByStatus, {
     verified: 4,
     partial: 3,
@@ -123,7 +123,7 @@ test('every declared control references a real inventory item, in order', () => 
   assert.ok(performance.manualGaps.some((gap) => /workflow_dispatch only/.test(gap)));
   assert.ok(performance.manualGaps.some((gap) => /no server is running/.test(gap)));
   assert.ok(ci.manualGaps.some((gap) => /exact-candidate final CI evidence/.test(gap)));
-  assert.ok(ci.manualGaps.some((gap) => /exact-head CI #1226 is green/.test(gap)));
+  assert.ok(ci.manualGaps.some((gap) => /exact-head CI #1227 is green/.test(gap)));
   assert.ok(ci.manualGaps.some((gap) => /scheduled-run execution evidence is pending/.test(gap)));
   assert.ok(ci.manualGaps.some((gap) => /Workflow files were not edited/.test(gap)));
 });

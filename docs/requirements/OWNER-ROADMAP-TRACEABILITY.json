@@ -5198,7 +5198,7 @@
       "stageTitle": "Premium UI/UX and localization",
       "title": "Loading/error/empty states",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/components/ui-states.tsx",
         "docs/architecture/DESIGN-SYSTEM.md",
@@ -5207,7 +5207,7 @@
       ],
       "tests": ["scripts/tests/design-system-doc.test.ts"],
       "externalEvidence": [],
-      "gap": "Shared LoadingState/ErrorState/EmptyState exist; Batch 37 added NoticeState and migrated 36 bare one-line role=alert/status sites (83 to 47, markup/copy unchanged, shrink-only audit in design-system-doc.test.ts). Batch 74 gave NoticeState a children form (exclusive alternative to message, identical rendered p/role/class/id) and migrated 32 more multiline/children notices (47 to 15, copy, layout and live-region behaviour unchanged). Remaining 15 bare sites are route-level states, contain controls, carry extra live-region attributes NoticeState does not pass through, are inline span badges, or are what-failed + detail errors for ErrorState. Exact-head CI and owner acceptance pending (local only, not pushed). Batch 75 (local only, exact-head CI and owner acceptance pending) gave NoticeState optional ariaLive/ariaAtomic/lang passthrough to the same <p> (omitted when not supplied), migrated the four notices declaring those attributes (feedback-recorded, source-availability, check-inbox, onboarding step status) and moved two what-failed + detail errors (verification claims, resume corrections) to ErrorState inline with identical rendered text; copy/layout/live-region behaviour unchanged, baseline 15 to 9. Remaining 9 bare sites are route-level states, live regions containing retry/refresh controls, or inline span badges. Batch 83 (local only, exact-head CI pending) gives both new routes loader, error and empty states from the shared ui-states (inline LoadingState/ErrorState with retry, NoticeState for AI status, honest empty states for no saved jobs and an empty study plan). The remaining 9 bare sites recorded above are unchanged. Stays partial. Batch 86 (local only, exact-head CI and owner acceptance pending) gives NoticeState an `as` element choice (p/span/div) plus ariaLabel/style passthrough and migrates the last nine bare role sites (route-level loading/error cards, live regions containing retry/refresh controls, inline span badges) with identical markup, copy, layout and live-region behaviour; the design-system test now pins zero bare role sites outside ui-states.tsx. Stays partial pending exact-head CI and owner acceptance.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6362,7 +6362,7 @@
         "scripts/release/check-release-gate.test.mjs"
       ],
       "externalEvidence": [],
-      "gap": "Batch 37 added fail-closed release gate (npm run release:gate): blocks on NOT READY evidence, gated/unverified items, no artifacts, non-success exact-head CI/audit conclusions, or version/commit mismatch; missing/malformed input blocks. Unit/CLI tests local. No hosted release workflow wiring yet (owner-authorized separately), no release pipeline run, exact-head CI and owner acceptance pending (local only, not pushed).",
+      "gap": "Batch 37 added fail-closed release gate (npm run release:gate): blocks on NOT READY evidence, gated/unverified items, no artifacts, non-success exact-head CI/audit conclusions, or version/commit mismatch; missing/malformed input blocks. Unit/CLI tests local. No hosted release workflow wiring yet (owner-authorized separately), no release pipeline run, exact-head CI and owner acceptance pending (local only, not pushed). Batch 87 (local only, exact-head CI and owner acceptance pending) wires the gate into a hosted workflow (.github/workflows/release-gate.yml, manual dispatch only, contents: read): it generates the SBOM, collects the evidence manifest for the dispatched revision and runs the fail-closed gate with expected version/commit; it creates no tag, GitHub Release or deployment, and a local run of the same steps blocks correctly while gated/unverified items remain. No release pipeline run has been dispatched and no release candidate exists, so 21.10 stays partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6665,7 +6665,7 @@
       ],
       "tests": ["scripts/release/generate-blocker-report.test.mjs"],
       "externalEvidence": [],
-      "gap": "Blocker/gated-feature report exists (B-03 legal, B-05 no server, B-06 provider rights, registration/provider/recruiter gates) and Batch 67 added a deterministic generator (npm run release:blockers) from the traceability inventory plus the docs/BLOCKERS.md active-blocker table: counts by status, verified percentage, gated/not-started items, active blockers with owner actions, NOT READY while gated/unverified items or active blockers remain, registration closed, fail-closed on malformed inventory or blocker table. It is a living report, not a final handoff, RELEASE-READINESS counts lag the current inventory, and the item stays partial pending exact-head CI and owner acceptance.",
+      "gap": "Blocker/gated-feature report exists (B-03 legal, B-05 no server, B-06 provider rights, registration/provider/recruiter gates) and Batch 67 added a deterministic generator (npm run release:blockers) from the traceability inventory plus the docs/BLOCKERS.md active-blocker table: counts by status, verified percentage, gated/not-started items, active blockers with owner actions, NOT READY while gated/unverified items or active blockers remain, registration closed, fail-closed on malformed inventory or blocker table. It is a living report, not a final handoff, RELEASE-READINESS counts lag the current inventory, and the item stays partial pending exact-head CI and owner acceptance. Batch 87 (local only, exact-head CI pending) brings the RELEASE-READINESS counts back in step with the inventory (they had lagged at 44/328) and pins them with a test that recomputes the counts from the inventory, so the lag cannot silently return. It is still a living report, not a final handoff, so 22.12 stays partial.",
       "scopeDisposition": "in-scope"
     },
     {
