@@ -2346,7 +2346,7 @@
       ],
       "tests": ["tests/integration/database.integration.test.ts"],
       "externalEvidence": [],
-      "gap": "SSE reconnection uses Last-Event-ID/after cursors over retained run_events, expired cursors emit a reset event and the client resynchronises; integration coverage exists but was not rerun in this bundle (no local database). Missing: replay beyond the retained event window and owner acceptance.",
+      "gap": "SSE reconnection uses Last-Event-ID/after cursors over retained run_events, expired cursors emit a reset event and the client resynchronises; integration coverage exists but was not rerun in this bundle (no local database). Missing: replay beyond the retained event window and owner acceptance. Batch 96 (local only, exact-head CI pending) adds snapshot replay beyond the retained window: expired cursor receives reset, then a snapshot event with run status and retainedFrom/latestCursor bounds, then retained events replay; client validates the payload and resyncs. Missing now: exact-head CI, owner acceptance, integration rerun. Stays partial.",
       "scopeDisposition": "in-scope"
     },
     {
