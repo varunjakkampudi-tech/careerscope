@@ -11,7 +11,7 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-21 (develop, Batch 119 local pending CI; Batches 114-118 pushed `0da648c`, CI #1289 Quality gates failed (eol), fix in Batch 119)
+## Status at 2026-12-21 (develop, Batch 120 local pending CI; Batches 114-119 pushed `318f5de`, CI #1291 Quality gates failed (audit), fix in Batch 120)
 
 - Verified: **167/328 (50.9%)** · Partial: 148 · Gated: 12 · Not started: 1
 - Batches 34-85 are pushed to remote `develop`; exact-head CI #1226
@@ -24,7 +24,8 @@ separate from the percentage.
   Every other candidate stays partial or gated for the recorded
   external reasons (B-03/B-05/B-06/B-08, native/AT sign-off, live
   or paid activation, real moderator loop, release candidate).
-- Batch 119 (local, pending exact-head CI): `*.b64 text eol=lf` for baseline twins; fixes CI #1289 Quality gates eol failure (17.19 stays partial).
+- Batch 120 (local, pending exact-head CI): fastify 5.12.8 to 5.12.10 security bump, lockfile regenerated; CI #1291 Quality gates audit step (19.07 stays partial).
+- Batch 119 (pushed `318f5de`, CI #1291 Quality gates failed): `*.b64 text eol=lf` for baseline twins; fixes CI #1289 Quality gates eol failure (17.19 stays partial).
 - Batch 118 (pushed `0da648c`, CI #1289 Quality gates failed): dashboard baselines tracked as base64 twins only; decoded PNGs git-ignored, audit manifest matches pushed tree (17.19 stays partial).
 - Batch 117 (pushed `0da648c`, CI #1289 Quality gates failed): signed-in error journey extended to 429 rate-limited reads and dropped connection; named failure, never false empty, Retry recovers (20.12 stays partial).
 - Batch 116 (pushed `59269db`, CI #1287 pending): dashboard visual baselines also stored as base64 text twins for text-only snapshot pushes; suite decodes the twin when the PNG is absent, update mode rewrites both (17.19 stays partial).

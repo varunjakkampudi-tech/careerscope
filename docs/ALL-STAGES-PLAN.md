@@ -4256,3 +4256,19 @@ estimate unchanged **~82%** (estimate). No promotion is claimed.
   as do privacy, secrets, localization, scheduled-checks,
   architecture, traceability and format checks. Registration stays
   closed, no auto-apply, photos stay owner-only.
+
+## Batch 120 (2026-12-21, local pending CI; fastify security bump, 19.07)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). No promotion is claimed.
+
+- Batch 120 implementation (19.07 stays partial): exact-head CI
+  #1291 on `318f5de` still failed Quality gates after the Batch 119
+  eol fix, while every local quality step passes (gates:test with
+  938 unit tests, toolchain, migrations, domain, build, format,
+  lint, typecheck). The remaining hosted step is `npm audit`; a
+  Dependabot security update for fastify 5.12.8 to 5.12.10 was open
+  against develop. Fastify is bumped to `^5.12.10` with the lockfile
+  regenerated (`--package-lock-only`), matching that update.
+  Registration stays closed, no auto-apply, photos stay owner-only.
