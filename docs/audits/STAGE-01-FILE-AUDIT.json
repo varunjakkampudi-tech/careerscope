@@ -4882,10 +4882,10 @@
           "remediation": "Expose the Applied transition from saved leads and permit tags when the record is saved or archived before the transition; retain the restriction on tag edits after entering application statuses."
         }
       ],
-      "observations": "Batch 95 change reviewed 2026-12-21: apps/web/src/components/saved-leads.tsx (9.05 custom application stages); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 95.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 95 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 95, local review)",
-      "sha256": "a034d08f7996a703b8fddd094507726ac80654819bffb228c5d4f050e4badc6c",
+      "observations": "Batch 124 change reviewed 2026-12-21: apps/web/src/components/saved-leads.tsx (stage email templates, competitor gap); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 124.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 124 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 124, local review)",
+      "sha256": "f044d5a4f02fd88e21a3428701d7a4030d2ec27a44eea687d1b0aa7fca6e8903",
       "history": [
         {
           "observations": "Batch 74 change reviewed 2026-12-21: apps/web/src/components/saved-leads.tsx (16.11 CMS admin registry view; 17.12 NoticeState children migration); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 74.",
@@ -4931,6 +4931,12 @@
           "evidence": "Focused tests pass (50: locale catalogue incl. new saved-leads/applications keys en/te/hi, unchanged English and two-slot interpolation, localization-coverage, release generators at batches 34-79), build:core, full unit suite 891/891 (umask 022, incl. isolation scan of 210 test files + secrets check of 815 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (130 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 821 tracked; contract:check needs explicit --base/--head inputs and no route/OpenAPI surface changed; exact-head CI pending for Batch 79.",
           "reviewer": "Muse (Batch 79, local review)",
           "sha256": "6c10df006303f6fd479957045205bce79e4ceb1840375c927874b4d283dbb8fb"
+        },
+        {
+          "observations": "Batch 95 change reviewed 2026-12-21: apps/web/src/components/saved-leads.tsx (9.05 custom application stages); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 95.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 95 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 95, local review)",
+          "sha256": "a034d08f7996a703b8fddd094507726ac80654819bffb228c5d4f050e4badc6c"
         }
       ]
     },
@@ -5618,6 +5624,32 @@
       "sha256": "c0d9c69d1c0bf775a8c0aa7bb5c6c6712469d0f768ea21f35f0dbd806241ddcb"
     },
     {
+      "path": "apps/web/src/lib/email-templates.test.ts",
+      "category": "tooling-and-tests",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 124 change reviewed 2026-12-21: apps/web/src/lib/email-templates.test.ts (stage email templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 124.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 124 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 124, local review)",
+      "sha256": "0fcd31089d952f115dc2a44a806e9ef207fc84e816dfe037569b35d767b382be",
+      "history": []
+    },
+    {
+      "path": "apps/web/src/lib/email-templates.ts",
+      "category": "frontend",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 124 change reviewed 2026-12-21: apps/web/src/lib/email-templates.ts (stage email templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 124.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 124 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 124, local review)",
+      "sha256": "f7b7a8fb68b94102f3756106698e871fb84a32738a3b21f4c13c9726a228e587",
+      "history": []
+    },
+    {
       "path": "apps/web/src/lib/locale.test.ts",
       "category": "frontend",
       "reviewMethod": "content-read; Stage 04 item 4.11 delta reviewed",
@@ -5744,10 +5776,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 112 change reviewed 2026-12-21: apps/web/src/lib/locale.ts (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
-      "reviewer": "Muse (Batch 112, local review)",
-      "sha256": "195f7dee6c6eac7c445579ed8a86a3bfee6c9e37e170e8db8b3a1b490b23e326",
+      "observations": "Batch 124 change reviewed 2026-12-21: apps/web/src/lib/locale.ts (stage email templates, competitor gap); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 124.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 124 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 124, local review)",
+      "sha256": "254e45684cbf6304865a179e2e36a067f7ce03b2088074aefcdfc9256f7ca8dd",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: apps/web/src/lib/locale.ts (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -6050,6 +6082,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
           "reviewer": "Muse (Batch 108, local review)",
           "sha256": "cf64505f27fee2c071e6b196b44fa67c300ba055e91ee07b3058d32d42677679"
+        },
+        {
+          "observations": "Batch 112 change reviewed 2026-12-21: apps/web/src/lib/locale.ts (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+          "reviewer": "Muse (Batch 112, local review)",
+          "sha256": "195f7dee6c6eac7c445579ed8a86a3bfee6c9e37e170e8db8b3a1b490b23e326"
         }
       ]
     },
@@ -7015,10 +7053,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 123 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (SEO social and structured-data sync); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 123.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 123 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 123, local review)",
-      "sha256": "2e1bb378dd93e839dd51d42d6b28f310836c73e43fcb0d31b17b1b21e5d37ad5",
+      "observations": "Batch 124 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (stage email templates, competitor gap); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 124.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 124 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 124, local review)",
+      "sha256": "f09bd7fc6e59758865d72b20b740a993d99d12764a6e7dc79fb8c77fad369b6b",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -7427,6 +7465,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 121-122 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 121-122, local review)",
           "sha256": "36d224974e0be39000642a02144bab08e71e9467de71e5aa40491267fcc3b9f3"
+        },
+        {
+          "observations": "Batch 123 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (SEO social and structured-data sync); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 123.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 123 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 123, local review)",
+          "sha256": "2e1bb378dd93e839dd51d42d6b28f310836c73e43fcb0d31b17b1b21e5d37ad5"
         }
       ]
     },
@@ -8239,10 +8283,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 123 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (SEO social and structured-data sync); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 123.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 123 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 123, local review)",
-      "sha256": "e63e1f6e76836a09707a412b03b5e988903c32dc2daa3f12c3831115d096eea4",
+      "observations": "Batch 124 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (stage email templates, competitor gap); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 124.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 124 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 124, local review)",
+      "sha256": "0dcc0d85bdba581562bc5af12bc7389e767f758eef9a7c635f5a5c7775de026a",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -8657,6 +8701,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 121-122 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 121-122, local review)",
           "sha256": "467b84aaf622af7feefc9380e66db2f4fd407a8c4b54924761675ef0d6dd7c95"
+        },
+        {
+          "observations": "Batch 123 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (SEO social and structured-data sync); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 123.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 123 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 123, local review)",
+          "sha256": "e63e1f6e76836a09707a412b03b5e988903c32dc2daa3f12c3831115d096eea4"
         }
       ]
     },
@@ -8667,10 +8717,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 123 change reviewed 2026-12-21: docs/PROGRESS.md (SEO social and structured-data sync); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 123.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 123 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 123, local review)",
-      "sha256": "58e2747a255b507722502bf2c80b974f5d0db0923f9c4948f6e7b31cbae45cc6",
+      "observations": "Batch 124 change reviewed 2026-12-21: docs/PROGRESS.md (stage email templates, competitor gap); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 124.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 124 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 124, local review)",
+      "sha256": "bad8669117a10bfa393a3469a4cbbb03d20976e8babeb63acc06221600bea249",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PROGRESS.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -9365,6 +9415,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 121-122 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 121-122, local review)",
           "sha256": "ba496a4294efbf4d26f6d514be0be9f804085f69f5eaa24fbb352a5f775dbd95"
+        },
+        {
+          "observations": "Batch 123 change reviewed 2026-12-21: docs/PROGRESS.md (SEO social and structured-data sync); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 123.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 123 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 123, local review)",
+          "sha256": "58e2747a255b507722502bf2c80b974f5d0db0923f9c4948f6e7b31cbae45cc6"
         }
       ]
     },
