@@ -334,6 +334,7 @@ export function searchHandler(
   database: Database,
   providers?: JobProvider[],
   sourcePermitted: (source: SourceId) => boolean = isJobSourcePermittedForCandidateDiscovery,
+  options: { cancellationPollMs?: number } = {},
 ): Handler {
   return async (command, fence, signal) => {
     if (command.type !== 'search.collect') throw new Error('Unsupported search command');
@@ -396,27 +397,62 @@ export function searchHandler(
       );
     }
     if (!(await database.startSearch(command, fence))) return false;
+    // Candidate cancellation (8.09): poll the run status while collecting
+    // and abort the combined signal the moment it reads cancelled, so
+    // in-flight provider requests stop promptly (the HTTP client already
+    // honours the signal) instead of running to their source timeout.
+    // The probe is fail-open: a read error never cancels a live search.
+    const cancellation = new AbortController();
+    const pollMs = Math.max(10, options.cancellationPollMs ?? 2_000);
+    const watcher = setInterval(() => {
+      void Promise.resolve()
+        .then(() => database.isSearchCancelled(command.ownerId, command.aggregateId))
+        .then((cancelled) => {
+          if (cancelled) cancellation.abort();
+        })
+        .catch(() => undefined);
+    }, pollMs);
+    watcher.unref?.();
+    const collectSignal = AbortSignal.any([signal, cancellation.signal]);
     const started = performance.now();
     const permittedRequest = { ...search.request, sources: runnableSources };
     const permittedSourceSet = new Set<SourceId>(runnableSources);
     const permittedProviders = providers?.filter((provider) => permittedSourceSet.has(provider.id));
-    const result = await collect(permittedRequest, signal, permittedProviders, undefined, {
-      profile: search.matchingProfile,
-      now: search.createdAt.getTime(),
-      // Incremental results (8.07): each finished source's jobs are persisted
-      // under the fence so polling clients see them before settlement. A lost
-      // fence aborts collection so the queue retries under the new owner.
-      onSourceComplete: async (jobs, outcome) => {
-        if (!(await database.appendPartialCollection(command, fence, jobs, outcome)))
-          throw new Error('Search lease lost during incremental persistence');
-      },
-      // Per-source progress (8.06): a lost fence aborts collection the same
-      // way, so a stale worker never writes progress for a run it lost.
-      onSourceStart: async (source) => {
-        if (!(await database.recordSourceStarted(command, fence, source)))
-          throw new Error('Search lease lost during progress recording');
-      },
-    });
+    let result: Awaited<ReturnType<typeof collect>>;
+    try {
+      result = await collect(permittedRequest, collectSignal, permittedProviders, undefined, {
+        profile: search.matchingProfile,
+        now: search.createdAt.getTime(),
+        // Incremental results (8.07): each finished source's jobs are persisted
+        // under the fence so polling clients see them before settlement. A lost
+        // fence aborts collection so the queue retries under the new owner.
+        onSourceComplete: async (jobs, outcome) => {
+          if (!(await database.appendPartialCollection(command, fence, jobs, outcome)))
+            throw new Error('Search lease lost during incremental persistence');
+        },
+        // Per-source progress (8.06): a lost fence aborts collection the same
+        // way, so a stale worker never writes progress for a run it lost.
+        onSourceStart: async (source) => {
+          if (!(await database.recordSourceStarted(command, fence, source)))
+            throw new Error('Search lease lost during progress recording');
+        },
+      });
+    } catch (error) {
+      clearInterval(watcher);
+      // The candidate cancelled: the run is already settled as cancelled
+      // in the database and the fence was bumped, so there is nothing to
+      // settle and no retry to request.
+      if (cancellation.signal.aborted && !signal.aborted) {
+        logger.info({ runId: command.aggregateId }, 'Search collection aborted by cancellation');
+        return true;
+      }
+      throw error;
+    }
+    clearInterval(watcher);
+    if (cancellation.signal.aborted && !signal.aborted) {
+      logger.info({ runId: command.aggregateId }, 'Search collection aborted by cancellation');
+      return true;
+    }
     const skippedOutcome = (source: SourceId): SourceOutcome =>
       sourceOutcomeSchema.parse({
         source,

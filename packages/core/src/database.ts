@@ -431,6 +431,21 @@ export class Database {
     }
   }
 
+  /**
+   * Lightweight cancellation probe (8.09): true only when the owner's run
+   * is marked `cancelled`. The search worker polls this while collecting
+   * so a candidate cancellation aborts in-flight provider requests
+   * promptly instead of waiting out source timeouts. Ownership is part
+   * of the query, so another owner's run reads as not cancelled.
+   */
+  async isSearchCancelled(ownerId: string, id: string): Promise<boolean> {
+    const result = await this.pool.query(
+      `SELECT 1 FROM search_runs WHERE id = $1 AND owner_id = $2 AND status = 'cancelled'`,
+      [id, ownerId],
+    );
+    return (result.rowCount ?? 0) > 0;
+  }
+
   /** The run if it belongs to `ownerId`, otherwise undefined; ownership is part of the query. */
   async getSearch(ownerId: string, id: string) {
     return this.db.query.searches.findFirst({

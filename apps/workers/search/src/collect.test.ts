@@ -1577,3 +1577,78 @@ test('collection stores hybrid ranking evidence and orders by it (7.15)', async 
   assert.equal(JSON.stringify(jobs).includes('Synthetic Candidate'), false);
   assert.equal(JSON.stringify(jobs).includes('synthetic@example.test'), false);
 });
+
+test('candidate cancellation aborts in-flight provider work and settles nothing (8.09)', async () => {
+  let cancelled = false;
+  let providerAborted = false;
+  let settleCalls = 0;
+  const database = {
+    async getSearch() {
+      return {
+        status: 'queued',
+        request: { query: 'React', origin: 'manual', sources: ['remoteok'] },
+        matchingProfile: null,
+        createdAt: new Date('2026-12-21T00:00:00.000Z'),
+      };
+    },
+    async recentSourceOutcomes() {
+      return [];
+    },
+    async startSearch() {
+      return true;
+    },
+    async isSearchCancelled() {
+      return cancelled;
+    },
+    async recordSourceStarted() {
+      return true;
+    },
+    async appendPartialCollection() {
+      return true;
+    },
+    async completeCollection() {
+      settleCalls += 1;
+      return true;
+    },
+  } as unknown as Database;
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search(_query: unknown, ctx: { signal?: AbortSignal }) {
+      // Simulate an in-flight provider request that only ends on abort.
+      await new Promise<void>((resolve) => {
+        if (ctx.signal?.aborted) {
+          providerAborted = true;
+          resolve();
+          return;
+        }
+        ctx.signal?.addEventListener(
+          'abort',
+          () => {
+            providerAborted = true;
+            resolve();
+          },
+          { once: true },
+        );
+        setTimeout(() => (cancelled = true), 30);
+      });
+      yield* [];
+    },
+  };
+  const command = {
+    id: '00000000-0000-4000-8000-000000000011',
+    type: 'search.collect',
+    version: 1,
+    aggregateId: '00000000-0000-4000-8000-000000000012',
+    ownerId: '00000000-0000-4000-8000-000000000013',
+    occurredAt: '2026-12-21T00:00:00.000Z',
+    correlationId: '00000000-0000-4000-8000-000000000014',
+  } as const satisfies Command;
+  const started = Date.now();
+  const handled = await searchHandler(database, [provider], () => true, {
+    cancellationPollMs: 10,
+  })(command, 1, new AbortController().signal);
+  assert.equal(handled, true);
+  assert.equal(providerAborted, true);
+  assert.equal(settleCalls, 0);
+  assert.ok(Date.now() - started < 5_000, 'cancellation must not wait out source timeouts');
+});
