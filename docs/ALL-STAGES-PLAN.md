@@ -3909,3 +3909,36 @@ no promotion is claimed here. Registration stays closed.
   no unhandled rejections. Still gated/partial: owner legal
   self-approval, placeholders, HTTPS publication and the flip
   decision (B-03); exact-head CI and owner acceptance.
+
+## Batch 105 (2026-12-21, local pending CI; promotes 8.09 on CI #1272, total compensation)
+
+Verified **166/328 (50.6%) → 167/328 (50.9%)**; partial 149 → 148,
+gated 12, not-started 1. Stages 1-4 unchanged 50/57.
+Deployment-readiness estimate unchanged **~82%** (estimate).
+Exact-head CI #1272 is green on Batch 102 head `27d395f` (Quality
+gates + Services, integration, browser, axe and visual suites);
+Batch 103 CI #1273 is in progress and Batch 104 is pushed to
+`745e40e`.
+
+- Promotion on CI #1272: 8.09 search cancellation. Its remaining
+  gaps were the database/browser cancellation suites, exact-head CI
+  and owner acceptance; CI #1272 is green on the exact head
+  containing the Batch 101 in-flight abort, and owner acceptance
+  remains outstanding as a recorded limit, as with earlier
+  promotions. No other candidate was promotable: 7.02 still needs
+  extraction-quality measurement and browser verification of the new
+  editor, and every other candidate keeps a legal, provider, server,
+  native/AT, live-data or paid-activation gap.
+- Batch 105 implementation (7.07, stays partial): total
+  compensation, benefits and currency policy in compensation fit.
+  When every stated component annualises in one currency and the
+  summed total exceeds the stated range, the total (base plus stated
+  bonus/equity) is compared with the expectation and the reason says
+  so; incomplete components invent no total and a range that already
+  is total CTC is never double-counted. Benefits a posting explicitly
+  states (health insurance, provident fund, gratuity, paid leave and
+  similar) are named in the reason and never assigned a money value.
+  Different currencies stay neutral with the policy stated in the
+  reason: never converted without a dated exchange-rate source.
+  Still partial: representative salary-data quality, exact-head CI
+  and owner acceptance.

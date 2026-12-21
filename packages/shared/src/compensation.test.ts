@@ -5,6 +5,7 @@ import {
   compensationBreakdownLabel,
   salaryFreshness,
   skillGapSummary,
+  statedBenefits,
 } from './compensation.js';
 import type { Salary } from './schemas.js';
 
@@ -150,5 +151,25 @@ describe('skillGapSummary (15.11) and careerInsights (15.12)', () => {
       ],
     });
     expect(mixed.medianAnnualDisclosed).toBeNull();
+  });
+});
+
+describe('statedBenefits (7.07)', () => {
+  it('names only benefits the posting explicitly states', () => {
+    expect(
+      statedBenefits(
+        'We offer health insurance, provident fund, gratuity and paid leave. ' +
+          'A learning budget and remote allowance are included.',
+      ),
+    ).toEqual([
+      'health insurance',
+      'provident fund',
+      'gratuity',
+      'paid leave',
+      'learning budget',
+      'remote allowance',
+    ]);
+    expect(statedBenefits('Great culture and competitive pay.')).toEqual([]);
+    expect(statedBenefits('')).toEqual([]);
   });
 });

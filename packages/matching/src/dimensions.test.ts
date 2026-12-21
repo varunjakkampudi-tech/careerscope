@@ -344,7 +344,7 @@ describe('scoreCompensation', () => {
     const usd = candidate({ expectedSalary: 150_000, expectedCurrency: 'USD' });
     const out = scoreCompensation(job({ salary: salary(2_200_000, 2_800_000) }), usd);
     expect(out.score).toBe(0.6);
-    expect(out.reason).toBe('currency differs');
+    expect(out.reason).toContain('not converted without a dated exchange rate');
   });
 
   it('does not compare a structured USD salary floor against an INR range', () => {
@@ -356,7 +356,7 @@ describe('scoreCompensation', () => {
     });
     const out = scoreCompensation(job({ salary: salary(2_200_000, 2_800_000) }), usdFloor);
     expect(out.score).toBe(0.6);
-    expect(out.reason).toBe('currency differs');
+    expect(out.reason).toContain('not converted without a dated exchange rate');
   });
 
   it('uses a structured salary floor when its currency matches the job', () => {
@@ -377,6 +377,74 @@ describe('scoreCompensation', () => {
     expect(scoreCompensation(job({ salary: usdJob }), usd).score).toBe(1);
     const unknown = candidate({ expectedCurrency: null });
     expect(scoreCompensation(job({ salary: salary(2_200_000, 2_800_000) }), unknown).score).toBe(1);
+  });
+
+  it('compares total compensation when stated components complete the picture (7.07)', () => {
+    const withComponents = {
+      ...salary(1_600_000, 1_800_000),
+      components: [
+        {
+          kind: 'base' as const,
+          min: 1_600_000,
+          max: 1_800_000,
+          currency: 'INR',
+          period: 'year' as const,
+        },
+        {
+          kind: 'bonus' as const,
+          min: 400_000,
+          max: 400_000,
+          currency: 'INR',
+          period: 'year' as const,
+        },
+      ],
+    };
+    const out = scoreCompensation(job({ salary: withComponents }), candidate());
+    expect(out.score).toBe(1);
+    expect(out.reason).toContain('including stated bonus/equity components');
+    // An unquantified component invents no total: base range alone is scored.
+    const incomplete = {
+      ...salary(1_600_000, 1_800_000),
+      components: [
+        {
+          kind: 'base' as const,
+          min: 1_600_000,
+          max: 1_800_000,
+          currency: 'INR',
+          period: 'year' as const,
+        },
+        {
+          kind: 'equity' as const,
+          min: null,
+          max: null,
+          currency: 'INR',
+          period: null,
+          raw: 'ESOPs',
+        },
+      ],
+    };
+    const partial = scoreCompensation(job({ salary: incomplete }), candidate());
+    expect(partial.score).toBeLessThan(1);
+    expect(partial.reason).not.toContain('including stated');
+  });
+
+  it('names stated benefits without valuing them (7.07)', () => {
+    const out = scoreCompensation(
+      job({
+        salary: salary(1_700_000, 1_800_000),
+        descriptionText: 'Health insurance, provident fund and paid leave included.',
+      }),
+      candidate(),
+    );
+    expect(out.reason).toContain('benefits stated: health insurance, provident fund, paid leave');
+    expect(out.reason).toContain('(not valued)');
+    const undisclosed = scoreCompensation(
+      job({ descriptionText: 'Gratuity and a learning budget are offered.' }),
+      candidate(),
+    );
+    expect(undisclosed.score).toBe(0.6);
+    expect(undisclosed.reason).toContain('Salary not disclosed');
+    expect(undisclosed.reason).toContain('gratuity');
   });
 
   it('stays neutral when the candidate set no expectation', () => {

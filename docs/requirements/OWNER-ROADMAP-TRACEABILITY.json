@@ -1988,7 +1988,7 @@
         "packages/matching/src/context.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Compensation dimension compares disclosed ranges with expected/minimum salary, stays neutral when undisclosed or currencies differ; suites reran locally on 2026-12-17 (all passing). Missing: total-compensation/benefits handling, currency conversion policy, representative salary-data quality and owner acceptance.",
+      "gap": "Compensation dimension compares disclosed ranges with expected/minimum salary and stays neutral when undisclosed. Batch 105 (local only, exact-head CI pending) adds total-compensation handling (complete stated components summed and compared when they exceed the stated range, never double-counted, incomplete components invent no total), benefits named in evidence and never valued, and an explicit currency policy (never converted without a dated exchange-rate source, stated in the reason). Missing: representative salary-data quality, exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2362,7 +2362,7 @@
       "stageTitle": "Real-time job search and discovery",
       "title": "Search cancellation",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/api/src/app.ts",
         "packages/core/src/database.ts",
@@ -2373,8 +2373,10 @@
         "tests/integration/database.integration.test.ts",
         "scripts/tests/check-ui.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Search cancellation exists in UI and API, marks the run cancelled so settlement cannot overwrite it, and worker collection honours abort signals; collect tests reran locally on 2026-12-17 (all passing). Missing: database/browser cancellation suites were not rerun in this bundle, and in-flight provider requests are bounded by timeouts rather than instantly stopped. Batch 101 (local only, exact-head CI pending) closes the in-flight gap: the search worker polls an owner-scoped isSearchCancelled probe every 2 seconds while collecting and aborts the combined collection signal as soon as the run reads cancelled, so provider HTTP requests stop promptly instead of waiting out source timeouts; the probe is fail-open, a cancelled run settles nothing and requests no retry, and queue/lease aborts still propagate. Still partial: database/browser cancellation suites, exact-head CI and owner acceptance pending.",
+      "externalEvidence": [
+        "Exact-head CI #1272 green on develop 27d395f (2026-12-21): Quality gates and Services, integration, browser, axe and visual suites passed on the head containing the Batch 101 in-flight cancellation abort. Owner acceptance remains outstanding as a recorded limit."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {

@@ -203,3 +203,43 @@ export function careerInsights(input: {
     note: 'Based only on postings and applications in your workspace — not a market benchmark.',
   };
 }
+
+/**
+ * Benefits a posting explicitly states (Stage 7.07). Detection only: benefits
+ * are named in match evidence and never assigned a money value, because a
+ * posting that says "health insurance" does not state what it is worth to
+ * this candidate. Whole-phrase matching keeps prose mentions honest.
+ */
+const BENEFIT_PHRASES: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ['health insurance', ['health insurance', 'medical insurance', 'mediclaim']],
+  ['provident fund', ['provident fund', 'epf', 'pf contribution']],
+  ['gratuity', ['gratuity']],
+  ['paid leave', ['paid leave', 'paid time off', 'pto', 'annual leave']],
+  ['parental leave', ['parental leave', 'maternity leave', 'paternity leave']],
+  ['retirement plan', ['retirement plan', '401(k)', 'pension']],
+  ['learning budget', ['learning budget', 'training budget', 'education allowance', 'l&d budget']],
+  ['remote allowance', ['remote allowance', 'work from home allowance', 'home office allowance']],
+  ['wellness support', ['wellness', 'mental health support', 'gym membership']],
+  ['meal benefit', ['meal allowance', 'food allowance', 'free meals', 'meal card']],
+  ['transport benefit', ['transport allowance', 'cab facility', 'shuttle']],
+  ['insurance cover', ['life insurance', 'term insurance', 'accidental insurance']],
+];
+
+/** Benefit labels explicitly stated in `text`, in catalogue order, de-duplicated. */
+export function statedBenefits(text: string): string[] {
+  const value = ` ${text.toLowerCase().replace(/[^a-z0-9()&]+/g, ' ')} `;
+  const found: string[] = [];
+  for (const [label, phrases] of BENEFIT_PHRASES) {
+    if (
+      phrases.some((phrase) => {
+        const name = phrase
+          .toLowerCase()
+          .replace(/[^a-z0-9()&]+/g, ' ')
+          .trim();
+        return value.includes(` ${name} `) || value.includes(` ${name}s `);
+      })
+    )
+      found.push(label);
+  }
+  return found;
+}

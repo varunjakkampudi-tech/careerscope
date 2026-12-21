@@ -447,8 +447,8 @@ at least one artifact is retained and a CI run reference is supplied;
 otherwise NOT READY with every reason listed and sorted (unverified
 count by status, gated item ids, active blocker ids, missing retained
 artifacts, missing CI evidence) and registration closed stated either
-way. On the current inventory it reports 166/328 verified (50.6%),
-partial 149, gated 12, not-started 1 and active blockers
+way. On the current inventory it reports 167/328 verified (50.9%),
+partial 148, gated 12, not-started 1 and active blockers
 B-03/B-05/B-06/B-07/B-08, so NOT READY. The declared manual gaps stay
 in the report until the evidence exists: no release candidate has
 been cut (no RC tag, no GitHub Release), batches 34-89 are pushed
@@ -488,7 +488,7 @@ status, verified percentage with no partial credit, per-stage
 verified/total/percentage, complete and incomplete stages, gated and
 not-started item ids, and code/test evidence coverage with the items
 lacking each kind listed explicitly. On the current inventory it
-reports 166/328 verified (50.6%), partial 149, gated 12, not-started
+reports 167/328 verified (50.9%), partial 148, gated 12, not-started
 1, complete stages 1 and 3, code evidence 328/328 and test evidence
 315/328, so NOT READY. A report is READY only when every review area
 and every inventory item is verified, the evidence mapping is

@@ -13,11 +13,13 @@ import {
   MATCH_WEIGHTS,
   METROS,
   cityOf,
+  compensationBreakdown,
   constrainEvidenceText,
   distanceKm,
   daysSince,
   skillFamily,
   skillRarity,
+  statedBenefits,
   type CandidateContext,
   type Job,
   type JobDemands,
@@ -607,32 +609,69 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
   const targetCurrency =
     candidate.expectedSalary !== null ? candidate.expectedCurrency : candidate.minSalaryCurrency;
   const { annualMin, annualMax } = job.salary;
+  // Benefits are named, never valued (7.07): a stated benefit changes the
+  // evidence a candidate reads, not the score, because the posting does not
+  // state what it is worth to them.
+  const benefits = statedBenefits(job.descriptionText);
+  const benefitNote = benefits.length
+    ? `; benefits stated: ${benefits.join(', ')} (not valued)`
+    : '';
 
   if (annualMin === null && annualMax === null) {
-    return dim('compensation', 0.6, 'Salary not disclosed');
+    return dim('compensation', 0.6, `Salary not disclosed${benefitNote}`);
   }
   if (target === null) {
-    return dim('compensation', 0.7, 'No expected package set');
+    return dim('compensation', 0.7, `No expected package set${benefitNote}`);
   }
 
-  // Comparing different currencies says nothing about fit. Legacy salary
-  // floors without a currency retain their historical unqualified comparison.
+  // Currency policy (7.07): different currencies are never converted without
+  // a dated exchange-rate source, so the comparison stays neutral and says
+  // why. Legacy salary floors without a currency retain their historical
+  // unqualified comparison.
   const jobCurrency = job.salary.currency;
   if (targetCurrency && jobCurrency && targetCurrency !== jobCurrency) {
-    return dim('compensation', 0.6, 'currency differs');
+    return dim(
+      'compensation',
+      0.6,
+      `Salary is in ${jobCurrency} and your expectation is in ${targetCurrency}; not converted without a dated exchange rate${benefitNote}`,
+    );
   }
 
-  const top = annualMax ?? annualMin ?? 0;
-  const bottom = annualMin ?? annualMax ?? 0;
+  // Total compensation (7.07): when every stated component annualises in one
+  // currency, the summed total is the comparable figure — but only when it
+  // exceeds the stated range, so a range that already is total CTC is never
+  // double-counted. Incomplete components change nothing and invent no total.
+  let top = annualMax ?? annualMin ?? 0;
+  let bottom = annualMin ?? annualMax ?? 0;
+  let totalNote = '';
+  const components = job.salary.components ?? [];
+  if (components.length > 1) {
+    const breakdown = compensationBreakdown(components);
+    const totalTop = breakdown.totalAnnualMax ?? breakdown.totalAnnualMin;
+    const totalBottom = breakdown.totalAnnualMin ?? breakdown.totalAnnualMax;
+    if (
+      breakdown.totalKnown &&
+      totalTop !== null &&
+      totalBottom !== null &&
+      totalTop > top &&
+      (!breakdown.currency || !jobCurrency || breakdown.currency === jobCurrency)
+    ) {
+      top = totalTop;
+      bottom = totalBottom;
+      totalNote = ' including stated bonus/equity components';
+    }
+  }
 
   if (top >= target) {
     const comfortable = bottom >= target;
     return dim(
       'compensation',
       comfortable ? 1 : 0.85,
-      comfortable
-        ? 'Whole range meets your expectation'
-        : 'Top of the range meets your expectation',
+      `${
+        comfortable
+          ? 'Whole range meets your expectation'
+          : 'Top of the range meets your expectation'
+      }${totalNote}${benefitNote}`,
     );
   }
 
@@ -640,7 +679,7 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
   return dim(
     'compensation',
     Math.max(0, (ratio - 0.6) / 0.4),
-    `Tops out around ${Math.round(ratio * 100)}% of your expectation`,
+    `Tops out around ${Math.round(ratio * 100)}% of your expectation${totalNote}${benefitNote}`,
   );
 }
 
