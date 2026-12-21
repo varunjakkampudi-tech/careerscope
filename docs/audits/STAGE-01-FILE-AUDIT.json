@@ -861,15 +861,23 @@
     {
       "path": "apps/api/src/application-export.test.ts",
       "category": "backend-api",
-      "reviewMethod": "exact-diff and new-file review",
+      "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed complete unit tests. Covers formula injection escaping, CSV quoting/newlines, candidate-reported evidence labels, omission of private/internal fields, stable header, and CRLF termination. No source finding identified. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding. Batch 34 change reviewed 2026-12-21: apps/api/src/application-export.test.ts (9.08/7.08 promoted on CI #1217; 9.07 withdrawal confirmation/reason flow; 7.16 relevance/fairness evaluation); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 34.",
-      "evidence": "Unit 666/668 (2 local-umask failures pass under umask 022), domain 1059/1059, typecheck incl. tests, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 34.",
-      "reviewer": "Muse (Batch 34, CI #1217 audit)",
-      "sha256": "bd9d0329b483e35da80c65f4849cddadef9e0f4bad102e01e2fa31737992035f",
-      "history": ["2026-12-21 Batch 34 review refresh"]
+      "observations": "Batch 95 change reviewed 2026-12-21: apps/api/src/application-export.test.ts (9.05 custom application stages); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 95.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 95 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 95, local review)",
+      "sha256": "77aac60f52d643a1e1beee94a5de66db54677c8afd3e803076aaa7c99704da63",
+      "history": [
+        "2026-12-21 Batch 34 review refresh",
+        {
+          "observations": "Reviewed complete unit tests. Covers formula injection escaping, CSV quoting/newlines, candidate-reported evidence labels, omission of private/internal fields, stable header, and CRLF termination. No source finding identified. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 33 reviewed: full-pipeline CSV export / extraction evaluation / promotion docs as applicable; no finding. Batch 34 change reviewed 2026-12-21: apps/api/src/application-export.test.ts (9.08/7.08 promoted on CI #1217; 9.07 withdrawal confirmation/reason flow; 7.16 relevance/fairness evaluation); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 34.",
+          "evidence": "Unit 666/668 (2 local-umask failures pass under umask 022), domain 1059/1059, typecheck incl. tests, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements/migrations checks; exact-head CI pending for Batch 34.",
+          "reviewer": "Muse (Batch 34, CI #1217 audit)",
+          "sha256": "bd9d0329b483e35da80c65f4849cddadef9e0f4bad102e01e2fa31737992035f"
+        }
+      ]
     },
     {
       "path": "apps/api/src/application-export.ts",

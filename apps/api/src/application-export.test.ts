@@ -32,6 +32,8 @@ test('application CSV exports candidate claims and escapes spreadsheet formulas'
     withdrawal: { reason: 'role_not_fit', note: '=not a formula' },
     employerAcknowledgement: null,
     tags: ['remote', 'priority'],
+    customStageId: null,
+    customStageName: null,
     revision: 2,
     createdAt: new Date('2026-10-19T00:00:00.000Z'),
     updatedAt: new Date('2026-10-20T12:30:00.000Z'),
