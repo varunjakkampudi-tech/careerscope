@@ -4456,3 +4456,41 @@ estimate unchanged **~82%** (estimate). No promotion is claimed.
 - No traceability item promoted: exact-head CI for the deployed snapshot,
   owner acceptance, DNS/HTTPS cutover, volume-encryption proof and pen
   test/DAST remain open. Verified count stays 167/328 (50.9%).
+
+## Batch 128 (2026-12-22, local pending CI; manual save-from-URL clipper, competitor gap)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). No promotion is claimed.
+
+- Gates snapshot: exact-head CI #1303 on Batch 126 head `8d04139` is
+  green (Quality gates + Services, integration and browser suites;
+  Production image build skipped), so the Batch 126 browser-suite fix
+  is proven on its exact head. Batch 127 part 1 `15fcb09` CI #1304
+  failed Quality gates before its audit-manifest part landed; exact
+  head `ba92243` CI #1305 was still pending when this batch was
+  written, so Batch 127/128 claim no exact-head promotion. The
+  duplicated-Batch wording for Batch 127 in the file-audit manifest is
+  corrected to "Batch 127" (wording only, hashes unchanged).
+- Batch 128 implementation (competitor gap from Batch 124): a manual
+  save-from-URL clipper. The candidate pastes an HTTPS posting link
+  they found themselves and types title/company (location optional) on
+  the Saved screen (en/te/hi); `POST /api/leads/manual` stores it as a
+  saved lead with source `manual`, no match score and no posted date.
+  Saving does not fetch, scrape or verify the pasted page (the
+  existing link check may later test whether the link responds), and
+  saving the same role/company/link again returns the existing lead
+  (hash-insensitive fingerprint). Manual leads never enter search
+  runs or rescoring. Public Features copy now truthfully mentions
+  pasting a posting link (SEO, en/te/hi); no ranking is claimed.
+  Remaining competitor gaps queued: contacts/networking tracker,
+  LinkedIn profile review checklist, personal portfolio export,
+  career map/skill path, deeper ATS formatting checks, template
+  variety, and salary/equity transparency where a source discloses it.
+- Oracle backend: registration stays closed and the public site is
+  still the preview (registration/sign-in disabled banner). A public
+  probe of the VM shared proxy answered, but `/api/health` through
+  the VM address returned the preview not-found page, so backend
+  health is only proven on loopback as recorded in Batch 127 — DNS/
+  HTTPS cutover remains open and no public backend health is claimed.
+  No auto-apply, photos stay owner-only.

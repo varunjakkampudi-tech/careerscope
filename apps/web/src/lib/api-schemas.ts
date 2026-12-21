@@ -562,9 +562,17 @@ const collectedJobSchema = z.object({
   company: z.string(),
   location: z.string(),
   description: z.string(),
-  source: searchSourceSchema,
+  // 'manual' = candidate-entered save-from-URL lead; never provider-collected.
+  source: z.union([searchSourceSchema, z.literal('manual')]),
   sourceUrl: z.string(),
-  sourceLinks: z.array(z.object({ source: searchSourceSchema, url: z.string() })).optional(),
+  sourceLinks: z
+    .array(
+      z.object({
+        source: z.union([searchSourceSchema, z.literal('manual')]),
+        url: z.string(),
+      }),
+    )
+    .optional(),
   applyUrl: z.string(),
   postedAt: z.string().nullable(),
   isRemote: z.boolean().optional(),

@@ -52,10 +52,19 @@ export const collectedJobSchema = z
     company: z.string().min(1).max(500),
     location: z.string().max(500),
     description: z.string().max(100_000),
-    source: searchSourceSchema,
+    // 'manual' is a candidate-entered save-from-URL lead (Batch 128): no
+    // provider collected it and saving did not fetch the page.
+    source: z.union([searchSourceSchema, z.literal('manual')]),
     sourceUrl: publicLink,
     sourceLinks: z
-      .array(z.object({ source: searchSourceSchema, url: publicLink }).strict())
+      .array(
+        z
+          .object({
+            source: z.union([searchSourceSchema, z.literal('manual')]),
+            url: publicLink,
+          })
+          .strict(),
+      )
       .max(500)
       .optional(),
     applyUrl: publicLink,

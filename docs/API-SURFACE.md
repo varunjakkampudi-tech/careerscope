@@ -395,6 +395,7 @@ supplies both when private resume storage is configured.
 | PUT    | `/api/leads/:id/custom-stage`                          | Assign or clear a lead custom stage; status/evidence unchanged (9.05)             |
 | GET    | `/api/leads`                                           | yes                                                                               | no   |
 | POST   | `/api/leads`                                           | yes                                                                               | yes  |
+| POST   | `/api/leads/manual`                                    | yes                                                                               | yes  | `200 Lead` candidate-entered clipper (Batch 128)  |
 | POST   | `/api/leads/bulk-archive`                              | yes                                                                               | yes  | `200 { archived: string[], skipped: string[] }`   |
 | GET    | `/api/leads/by-job/:jobId`                             | yes                                                                               | no   |
 | GET    | `/api/leads/:id`                                       | yes                                                                               | no   |
@@ -409,6 +410,13 @@ supplies both when private resume storage is configured.
 
 Leads are revisioned like profiles; `PUT` with a stale revision is a 409.
 `lead_history` records every revision.
+
+`POST /api/leads/manual` (Batch 128 clipper) takes candidate-entered
+`{ title, company, location?, url, description? }` for a posting the
+candidate found themselves. The URL must be HTTPS without credentials;
+Saving does not fetch or scrape it; it stores source `manual` with no
+match score or posted date, and re-saving the same role/company/link
+returns the existing lead.
 
 `GET /api/leads` accepts an optional `q` (trimmed, max 120 chars, 9.02):
 a case-insensitive substring over the owner's notes, the posting

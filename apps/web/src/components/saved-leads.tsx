@@ -111,6 +111,12 @@ const SOURCE_NAMES: Record<string, string> = {
   workable: 'Workable',
 };
 
+function sourceName(locale: InterfaceLocale, source: string): string {
+  return source === 'manual'
+    ? localizedText(locale, 'manualLeadSource')
+    : (SOURCE_NAMES[source] ?? source);
+}
+
 // Real-file-type label only — CareerScope has no stored filename, so a
 // fabricated one is never shown (Visual Designer spec, 2026-09-23).
 function resumeKind(locale: InterfaceLocale, contentType: string | undefined): string {
@@ -680,7 +686,7 @@ function LeadEditor({
               <span>
                 {record.data.location || localizedText(locale, 'savedLeadLocationNotProvided')}
               </span>
-              <span>{SOURCE_NAMES[record.data.source] ?? record.data.source}</span>
+              <span>{sourceName(locale, record.data.source)}</span>
               {record.data.postedAt && (
                 <span>
                   {localizedValue(
@@ -792,7 +798,7 @@ function LeadEditor({
                 : localizedText(locale, 'savedLeadNotProvided')}
             </dd>
             <dt>{localizedText(locale, 'savedLeadSource')}</dt>
-            <dd>{SOURCE_NAMES[record.data.source] ?? record.data.source}</dd>
+            <dd>{sourceName(locale, record.data.source)}</dd>
             {links.length > 1 && (
               <>
                 <dt>{localizedText(locale, 'savedLeadRecordedSources')}</dt>
@@ -804,7 +810,7 @@ function LeadEditor({
                     {links.map((link) => (
                       <li key={`${link.source}:${link.url}`}>
                         <a href={link.url} target="_blank" rel="noopener noreferrer">
-                          {SOURCE_NAMES[link.source] ?? link.source}
+                          {sourceName(locale, link.source)}
                         </a>
                       </li>
                     ))}
@@ -1715,6 +1721,96 @@ function LeadEditor({
   );
 }
 
+// Batch 128 manual clipper: paste a posting link found elsewhere and type
+// the role/company. The page is not copied or scored here.
+function ManualLeadForm({ csrf }: { csrf: string }) {
+  const locale = useInterfaceLocale();
+  const cache = useQueryClient();
+  const [title, setTitle] = useState('');
+  const [company, setCompany] = useState('');
+  const [location, setLocation] = useState('');
+  const [url, setUrl] = useState('');
+  const save = useMutation({
+    mutationFn: () =>
+      apiParsed('/leads/manual', parseLead, {
+        method: 'POST',
+        headers: { 'x-csrf-token': csrf },
+        body: JSON.stringify({
+          title: title.trim(),
+          company: company.trim(),
+          location: location.trim(),
+          url: url.trim(),
+        }),
+      }),
+    onSuccess: () => {
+      setTitle('');
+      setCompany('');
+      setLocation('');
+      setUrl('');
+      void cache.invalidateQueries({ queryKey: ['leads'] });
+    },
+  });
+  const ready = title.trim() && company.trim() && url.trim().startsWith('https://');
+  return (
+    <section className={styles.manualLead} aria-label={localizedText(locale, 'manualLeadHeading')}>
+      <h2>{localizedText(locale, 'manualLeadHeading')}</h2>
+      <p>{localizedText(locale, 'manualLeadBody')}</p>
+      <div className={styles.manualLeadGrid}>
+        <label>
+          <span>{localizedText(locale, 'manualLeadTitle')}</span>
+          <input value={title} maxLength={500} onChange={(event) => setTitle(event.target.value)} />
+        </label>
+        <label>
+          <span>{localizedText(locale, 'manualLeadCompany')}</span>
+          <input
+            value={company}
+            maxLength={500}
+            onChange={(event) => setCompany(event.target.value)}
+          />
+        </label>
+        <label>
+          <span>{localizedText(locale, 'manualLeadLocation')}</span>
+          <input
+            value={location}
+            maxLength={500}
+            onChange={(event) => setLocation(event.target.value)}
+          />
+        </label>
+        <label>
+          <span>{localizedText(locale, 'manualLeadUrl')}</span>
+          <input
+            type="url"
+            inputMode="url"
+            value={url}
+            maxLength={4096}
+            onChange={(event) => setUrl(event.target.value)}
+          />
+        </label>
+      </div>
+      <button
+        type="button"
+        className={styles.btnSecondary}
+        disabled={!ready || save.isPending}
+        onClick={() => save.mutate()}
+      >
+        {save.isPending
+          ? localizedText(locale, 'manualLeadSaving')
+          : localizedText(locale, 'manualLeadSave')}
+      </button>
+      {save.isSuccess && (
+        <NoticeState tone="status">{localizedText(locale, 'manualLeadSaved')}</NoticeState>
+      )}
+      {save.error && (
+        <ErrorState
+          variant="inline"
+          what={localizedText(locale, 'manualLeadError')}
+          detail={save.error.message}
+        />
+      )}
+    </section>
+  );
+}
+
 export default function SavedLeads({
   csrf,
   initialId,
@@ -1915,6 +2011,7 @@ export default function SavedLeads({
           </button>
         ))}
       </div>
+      {scope === 'saved' && <ManualLeadForm csrf={csrf} />}
       <div className={styles.leadTools} lang={locale}>
         <label className={styles.leadSearch}>
           <Search size={16} aria-hidden="true" />

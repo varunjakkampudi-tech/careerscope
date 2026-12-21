@@ -617,10 +617,12 @@ const job = object(
     company: text({ maxLength: 500 }),
     location: text({ maxLength: 500 }),
     description: text({ maxLength: 100000 }),
-    source: text({ enum: sources }),
+    source: text({ enum: [...sources, 'manual'] }),
     sourceUrl: text({ format: 'uri' }),
     applyUrl: text({ format: 'uri' }),
-    sourceLinks: array(object({ source: text({ enum: sources }), url: text({ format: 'uri' }) })),
+    sourceLinks: array(
+      object({ source: text({ enum: [...sources, 'manual'] }), url: text({ format: 'uri' }) }),
+    ),
     postedAt: nullable(timestamp),
     match: {
       type: 'object',
@@ -1971,6 +1973,25 @@ function contracts(options: {
       body: object({ jobId: uuid }),
       failures: [400, 404, 429],
     }),
+    'POST /api/leads/manual': operation(
+      'Save a posting the candidate found themselves (manual clipper)',
+      lead,
+      {
+        body: object(
+          {
+            title: text({ minLength: 1, maxLength: 500 }),
+            company: text({ minLength: 1, maxLength: 500 }),
+            location: text({ maxLength: 500 }),
+            url: text({ format: 'uri', maxLength: 4096 }),
+            description: text({ maxLength: 10000 }),
+          },
+          ['title', 'company', 'url'],
+        ),
+        failures: [400, 401, 403, 429],
+        description:
+          'Candidate-entered title, company and HTTPS link only; CareerScope does not scrape or copy the pasted page when saving (the existing link check may later test whether the link responds), invents no match score, and saving the same role/company/link again returns the existing lead.',
+      },
+    ),
     'POST /api/leads/bulk-archive': operation(
       'Bulk archive saved leads (9.02)',
       object({ archived: array(uuid), skipped: array(uuid) }),

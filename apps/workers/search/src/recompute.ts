@@ -14,6 +14,8 @@ import { logger, type CollectedJob, type Database, type Handler } from '@careers
 
 function scoreInput(data: CollectedJob, createdAt: Date) {
   if (data.matchingInput) return { job: data.matchingInput, exact: true };
+  // Manual clipper leads live only in saved_leads, never in a search run.
+  if (data.source === 'manual') throw new Error('Manual lead cannot be rescored as a search job');
   return {
     job: normalizeJob(
       {

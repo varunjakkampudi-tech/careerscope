@@ -1800,6 +1800,18 @@ const messages = {
     leadSearchPlaceholder: 'Search saved jobs…',
     leadSearchEmpty: 'No jobs in this status match your search.',
     bulkArchiveListed: 'Archive listed saved jobs',
+    manualLeadHeading: 'Save a job you found',
+    manualLeadBody:
+      'Paste the posting link and type the role and company yourself. CareerScope does not copy that page.',
+    manualLeadTitle: 'Job title',
+    manualLeadCompany: 'Company',
+    manualLeadLocation: 'Location (optional)',
+    manualLeadUrl: 'Posting link (https)',
+    manualLeadSave: 'Save to my list',
+    manualLeadSaving: 'Saving…',
+    manualLeadSaved: 'Saved. It is in your Saved list.',
+    manualLeadError: 'Could not save that job. Check the link starts with https:// and try again.',
+    manualLeadSource: 'Added by you',
     bulkArchiveConfirm:
       'Archive the {value} saved job(s) currently listed? They move to Archived and can be restored.',
     bulkArchiving: 'Archiving…',
@@ -2269,7 +2281,7 @@ const messages = {
       'Every match shows its signals — skills, experience, location and more — with reasons, not just a number. Unknown details stay unknown instead of being guessed.',
     publicFeature2Title: 'Applications under your control',
     publicFeature2Body:
-      'Save roles, track each stage, and set your own follow-up reminders. CareerScope never applies on your behalf.',
+      'Save roles from search or paste a posting link you found yourself, track each stage, and set follow-up reminders. CareerScope never applies on your behalf.',
     publicFeature3Title: 'Resume tools without invention',
     publicFeature3Body:
       'Build and tailor resumes from facts you provide. Nothing is added that you did not write or approve.',
@@ -4154,6 +4166,19 @@ const messages = {
     leadSearchPlaceholder: 'సేవ్ చేసిన ఉద్యోగాలను వెతకండి…',
     leadSearchEmpty: 'ఈ స్థితిలో మీ శోధనకు సరిపోయే ఉద్యోగాలు లేవు.',
     bulkArchiveListed: 'జాబితాలోని సేవ్ చేసిన ఉద్యోగాలను ఆర్కైవ్ చేయండి',
+    manualLeadHeading: 'మీరు కనుగొన్న ఉద్యోగాన్ని సేవ్ చేయండి',
+    manualLeadBody:
+      'పోస్టింగ్ లింక్‌ను అతికించి, ఉద్యోగం పేరు మరియు కంపెనీని మీరే రాయండి. CareerScope ఆ పేజీని కాపీ చేయదు.',
+    manualLeadTitle: 'ఉద్యోగం పేరు',
+    manualLeadCompany: 'కంపెనీ',
+    manualLeadLocation: 'ప్రదేశం (ఐచ్ఛికం)',
+    manualLeadUrl: 'పోస్టింగ్ లింక్ (https)',
+    manualLeadSave: 'నా జాబితాలో సేవ్ చేయండి',
+    manualLeadSaving: 'సేవ్ చేస్తోంది…',
+    manualLeadSaved: 'సేవ్ అయింది. ఇది మీ సేవ్ చేసిన జాబితాలో ఉంది.',
+    manualLeadError:
+      'ఆ ఉద్యోగాన్ని సేవ్ చేయలేకపోయాము. లింక్ https:// తో మొదలవుతుందో చూసి మళ్లీ ప్రయత్నించండి.',
+    manualLeadSource: 'మీరు జోడించారు',
     bulkArchiveConfirm:
       'ప్రస్తుతం జాబితాలో ఉన్న {value} సేవ్ చేసిన ఉద్యోగం(ల)ను ఆర్కైవ్ చేయాలా? అవి ఆర్కైవ్ చేసినవాటికి వెళ్తాయి, తిరిగి పొందవచ్చు.',
     bulkArchiving: 'ఆర్కైవ్ చేస్తోంది…',
@@ -4636,7 +4661,7 @@ const messages = {
       'ప్రతి మ్యాచ్ నైపుణ్యాలు, అనుభవం, ప్రదేశం వంటి సంకేతాలను కారణాలతో చూపుతుంది, కేవలం సంఖ్యను కాదు. తెలియని వివరాలు ఊహించకుండా తెలియనివిగానే ఉంటాయి.',
     publicFeature2Title: 'మీ నియంత్రణలో దరఖాస్తులు',
     publicFeature2Body:
-      'ఉద్యోగాలను సేవ్ చేయండి, ప్రతి దశను ట్రాక్ చేయండి, మీ ఫాలో-అప్ రిమైండర్‌లను సెట్ చేయండి. CareerScope మీ తరఫున ఎప్పుడూ దరఖాస్తు చేయదు.',
+      'శోధన నుంచి ఉద్యోగాలను సేవ్ చేయండి లేదా మీరు కనుగొన్న పోస్టింగ్ లింక్‌ను అతికించండి, ప్రతి దశను ట్రాక్ చేయండి, ఫాలో-అప్ రిమైండర్‌లను సెట్ చేయండి. CareerScope మీ తరఫున ఎప్పుడూ దరఖాస్తు చేయదు.',
     publicFeature3Title: 'కల్పన లేని రెజ్యూమ్ సాధనాలు',
     publicFeature3Body:
       'మీరు ఇచ్చిన వాస్తవాల నుంచే రెజ్యూమ్‌లను తయారు చేసి సర్దుబాటు చేయండి. మీరు రాయనిది లేదా ఆమోదించనిది ఏదీ జోడించబడదు.',
@@ -6515,6 +6540,19 @@ const messages = {
     leadSearchPlaceholder: 'सहेजी नौकरियाँ खोजें…',
     leadSearchEmpty: 'इस स्थिति में आपकी खोज से मेल खाने वाली कोई नौकरी नहीं है।',
     bulkArchiveListed: 'सूची में दिख रही सहेजी नौकरियाँ आर्काइव करें',
+    manualLeadHeading: 'अपनी मिली नौकरी सहेजें',
+    manualLeadBody:
+      'पोस्टिंग का लिंक चिपकाएँ और भूमिका व कंपनी खुद लिखें। CareerScope उस पेज को कॉपी नहीं करता।',
+    manualLeadTitle: 'नौकरी का शीर्षक',
+    manualLeadCompany: 'कंपनी',
+    manualLeadLocation: 'स्थान (वैकल्पिक)',
+    manualLeadUrl: 'पोस्टिंग लिंक (https)',
+    manualLeadSave: 'मेरी सूची में सहेजें',
+    manualLeadSaving: 'सहेजा जा रहा है…',
+    manualLeadSaved: 'सहेज लिया गया। यह आपकी सहेजी सूची में है।',
+    manualLeadError:
+      'वह नौकरी सहेज नहीं पाए। जाँचें कि लिंक https:// से शुरू होता है और फिर कोशिश करें।',
+    manualLeadSource: 'आपके द्वारा जोड़ा गया',
     bulkArchiveConfirm:
       'क्या अभी सूची में दिख रही {value} सहेजी नौकरी(यों) को आर्काइव करें? वे आर्काइव में जाएँगी और वापस लाई जा सकती हैं।',
     bulkArchiving: 'आर्काइव किया जा रहा है…',
@@ -6988,7 +7026,7 @@ const messages = {
       'हर मैच कौशल, अनुभव, स्थान जैसे संकेत कारणों के साथ दिखाता है, केवल एक संख्या नहीं। अज्ञात विवरण अनुमान के बिना अज्ञात ही रहते हैं।',
     publicFeature2Title: 'आपके नियंत्रण में आवेदन',
     publicFeature2Body:
-      'भूमिकाएँ सहेजें, हर चरण ट्रैक करें और अपने फॉलो-अप रिमाइंडर सेट करें। CareerScope आपकी ओर से कभी आवेदन नहीं करता।',
+      'खोज से भूमिकाएँ सहेजें या खुद मिली पोस्टिंग का लिंक चिपकाएँ, हर चरण ट्रैक करें और फॉलो-अप रिमाइंडर सेट करें। CareerScope आपकी ओर से कभी आवेदन नहीं करता।',
     publicFeature3Title: 'बिना गढ़े रिज़्यूमे उपकरण',
     publicFeature3Body:
       'आपके दिए तथ्यों से ही रिज़्यूमे बनाएँ और अनुकूलित करें। जो आपने नहीं लिखा या स्वीकृत नहीं किया, वह नहीं जोड़ा जाता।',

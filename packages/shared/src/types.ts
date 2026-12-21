@@ -231,9 +231,10 @@ export type CollectedJob = {
   company: string;
   location: string;
   description: string;
-  source: SearchSourceName;
+  // 'manual' is a candidate-entered save-from-URL lead, never a search source.
+  source: SearchSourceName | 'manual';
   sourceUrl: string;
-  sourceLinks?: { source: SearchSourceName; url: string }[] | undefined;
+  sourceLinks?: { source: SearchSourceName | 'manual'; url: string }[] | undefined;
   applyUrl: string;
   postedAt: string | null;
   /** Absent on legacy rows: unknown, not "not remote". */

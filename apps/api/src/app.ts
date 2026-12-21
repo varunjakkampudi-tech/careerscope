@@ -3229,6 +3229,13 @@ export async function createApp(
     if (!lead) throw new HttpError(404, 'Completed job not found');
     return lead;
   });
+  // Batch 128 manual clipper: candidate-entered title/company/link only.
+  // Saving does not fetch or scrape the pasted page.
+  app.post('/api/leads/manual', async (request) => {
+    if (!(await consumeRateLimit(request, `leads:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many lead updates');
+    return leads.saveManual(request.ownerId!, request.body);
+  });
   // 9.02 bulk archive: registered ahead of the /api/leads/:id routes so the
   // literal path part can never be read as a lead id. Only the caller's saved
   // leads archive; the rest are reported skipped.

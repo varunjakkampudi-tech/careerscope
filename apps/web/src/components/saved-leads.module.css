@@ -730,3 +730,52 @@
 .badge {
   composes: pill from '../styles/pill.module.css';
 }
+
+/* Batch 128 manual save-from-URL clipper. */
+.manualLead {
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-card-radius);
+  background: var(--dash-surface);
+  padding: var(--dash-space-4);
+  margin-bottom: var(--dash-space-5);
+  display: grid;
+  gap: var(--dash-space-3);
+  min-width: 0;
+}
+.manualLead h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.manualLead p {
+  margin: 0;
+  color: var(--dash-muted);
+  font-size: 13px;
+}
+.manualLeadGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--dash-space-3);
+}
+.manualLeadGrid label {
+  display: grid;
+  gap: var(--dash-space-1);
+  font-size: 13px;
+  min-width: 0;
+}
+.manualLeadGrid input {
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px var(--dash-space-3);
+  border-radius: 8px;
+  border: 1px solid var(--dash-control-border);
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  font-size: 14px;
+}
+.manualLeadGrid input:focus-visible {
+  outline: 3px solid var(--dash-focus);
+  outline-offset: 2px;
+}
+.manualLead > button {
+  justify-self: start;
+}

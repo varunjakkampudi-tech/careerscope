@@ -86,6 +86,54 @@ export const recordEmployerAcknowledgementSchema = employerApplicationAcknowledg
 );
 /** Body for saving a lead: the id of a job from a completed or partial run. */
 export const saveLeadSchema = z.object({ jobId: z.string().uuid() }).strict();
+/**
+ * Manual save-from-URL clipper (Batch 128, competitor gap): the candidate
+ * pastes a posting link they found themselves and types the title/company.
+ * Saving does not fetch, scrape or verify that page, so nothing here
+ * is presented as provider data; the URL must be HTTPS without credentials.
+ */
+export const manualLeadSchema = z
+  .object({
+    title: z.string().trim().min(1).max(500),
+    company: z.string().trim().min(1).max(500),
+    location: z.string().trim().max(500).default(''),
+    url: z
+      .string()
+      .trim()
+      .url()
+      .max(4096)
+      .refine((value) => {
+        const url = new URL(value);
+        return url.protocol === 'https:' && !url.username && !url.password;
+      }, 'Job links must use HTTPS without credentials'),
+    description: z.string().trim().max(10000).default(''),
+  })
+  .strict();
+export type ManualLeadInput = z.infer<typeof manualLeadSchema>;
+/** Stable idempotency key for a manual save: same role/company/link saves once. */
+export function manualLeadFingerprint(input: ManualLeadInput): string {
+  const url = new URL(input.url);
+  url.hash = '';
+  const key = [canonicalTitle(input.title), canonicalCompany(input.company), url.toString()]
+    .join('|')
+    .toLowerCase();
+  return `manual:${createHash('sha256').update(key).digest('hex')}`;
+}
+/** Builds the stored job snapshot for a manual save; match stays null (not scored). */
+export function manualLeadJob(input: ManualLeadInput) {
+  return collectedJobReadSchema.parse({
+    fingerprint: manualLeadFingerprint(input),
+    title: input.title,
+    company: input.company,
+    location: input.location,
+    description: input.description,
+    source: 'manual',
+    sourceUrl: input.url,
+    applyUrl: input.url,
+    postedAt: null,
+    match: null,
+  });
+}
 /** Up to 12 unique (case-insensitive) tags of at most 32 characters, with no commas or control characters. */
 export const leadTagsSchema = z
   .array(
@@ -428,6 +476,48 @@ export class LeadRepository {
       }
       await client.query('COMMIT');
       return lead ? hydrate(lead) : null;
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Saves a candidate-entered posting (Batch 128 clipper). Idempotent per
+   * manual fingerprint; saving fetches no page and invents no match score.
+   */
+  async saveManual(ownerId: string, input: unknown): Promise<LeadRecord> {
+    const data = manualLeadJob(manualLeadSchema.parse(input));
+    const client = await this.database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [ownerId]);
+      const inserted = await client.query<LeadRecord>(
+        `INSERT INTO saved_leads (id, owner_id, fingerprint, data) VALUES ($1, $2, $3, $4::jsonb)
+         ON CONFLICT (owner_id, fingerprint) DO NOTHING RETURNING ${columns}`,
+        [randomUUID(), ownerId, data.fingerprint, JSON.stringify(data)],
+      );
+      let lead = inserted.rows[0];
+      if (lead) {
+        await client.query(
+          `INSERT INTO lead_history (id, owner_id, lead_id, revision, status, notes_changed,
+           previous_status, application_evidence_changed, application_evidence, withdrawal_changed,
+           withdrawal, tags_changed, tags)
+           VALUES ($1, $2, $3, 1, 'saved', 0, NULL, false, NULL, false, NULL, false, ARRAY[]::text[])`,
+          [randomUUID(), ownerId, lead.id],
+        );
+      } else {
+        lead = (
+          await client.query<LeadRecord>(
+            `SELECT ${columns} FROM saved_leads WHERE owner_id = $1 AND fingerprint = $2`,
+            [ownerId, data.fingerprint],
+          )
+        ).rows[0];
+      }
+      await client.query('COMMIT');
+      return hydrate(lead!);
     } catch (error) {
       await rollback(client);
       throw error;

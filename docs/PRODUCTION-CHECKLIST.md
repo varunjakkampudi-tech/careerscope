@@ -1,4 +1,6 @@
 # Production checklist
+
+- Batch 128 (local, pending exact-head CI): manual save-from-URL clipper on Saved (candidate-entered title/company/HTTPS link, en/te/hi, source `manual`, unscored, idempotent, saving fetches no page); Features SEO copy mentions it truthfully; duplicated-Batch audit wording fixed. Gates: CI #1303 green on Batch 126 `8d04139`; Batch 127 exact head `ba92243` CI #1305 pending at writing, no promotion; 167/328 unchanged. Registration closed; Oracle backend health loopback-proven only, DNS/HTTPS cutover open.
 - Batch 127: Oracle shared-VM deployment live on loopback upstream 18100 behind shared Caddy (80/443), registration closed, health ok, daily backup timer + off-VM pull verified; DNS/HTTPS cutover, exact-head CI, owner acceptance, volume encryption and pen test/DAST still open; 167/328 unchanged.
 
 Source of truth: [OWNER-ROADMAP-TRACEABILITY.json](requirements/OWNER-ROADMAP-TRACEABILITY.json)

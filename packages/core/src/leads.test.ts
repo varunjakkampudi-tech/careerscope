@@ -9,6 +9,9 @@ import {
   leadListSchema,
   findPossibleDuplicateApplications,
   leadTagsSchema,
+  manualLeadFingerprint,
+  manualLeadJob,
+  manualLeadSchema,
   recordEmployerAcknowledgementSchema,
   updateLeadSchema,
   withdrawalSchema,
@@ -253,4 +256,42 @@ test('pasted text is bounded and only its hash is kept (12.16)', () => {
   // Normalisation: whitespace and case differences hash the same paste.
   assert.equal(hash, pastedStatusTextHash('thank you for applying.'));
   assert.notEqual(hash, pastedStatusTextHash('thank you for applying!'));
+});
+
+test('manual clipper accepts only candidate-entered https postings, unscored', () => {
+  const input = manualLeadSchema.parse({
+    title: '  Frontend Engineer ',
+    company: 'Example Labs',
+    url: 'https://jobs.example.test/roles/1#apply',
+  });
+  assert.equal(input.title, 'Frontend Engineer');
+  assert.equal(input.location, '');
+  const job = manualLeadJob(input);
+  assert.equal(job.source, 'manual');
+  assert.equal(job.match, null);
+  assert.equal(job.postedAt, null);
+  assert.equal(job.applyUrl, input.url);
+  // Same role/company/link (hash ignored) is one idempotent save.
+  assert.equal(
+    manualLeadFingerprint(input),
+    manualLeadFingerprint({ ...input, url: 'https://jobs.example.test/roles/1' }),
+  );
+  assert.equal(
+    manualLeadSchema.safeParse({ title: 'x', company: 'y', url: 'http://jobs.example.test/1' })
+      .success,
+    false,
+  );
+  assert.equal(
+    manualLeadSchema.safeParse({
+      title: 'x',
+      company: 'y',
+      url: 'https://user:secret@jobs.example.test/1',
+    }).success,
+    false,
+  );
+  assert.equal(
+    manualLeadSchema.safeParse({ title: '', company: 'y', url: 'https://jobs.example.test/1' })
+      .success,
+    false,
+  );
 });

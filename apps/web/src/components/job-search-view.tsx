@@ -1442,7 +1442,10 @@ function JobSearchWorkspace() {
                             target="_blank"
                             rel="noopener noreferrer"
                           >
-                            {sourceNames[link.source]} <ExternalLink size={14} />
+                            {link.source === 'manual'
+                              ? t('manualLeadSource')
+                              : sourceNames[link.source]}{' '}
+                            <ExternalLink size={14} />
                           </a>
                         ))}
                         <a
@@ -1476,7 +1479,12 @@ function JobSearchWorkspace() {
                       )}
                       {data.salary && (
                         <p lang="en">
-                          {formatSalaryLabel(data.salary, sourceNames[data.source])}
+                          {formatSalaryLabel(
+                            data.salary,
+                            data.source === 'manual'
+                              ? t('manualLeadSource')
+                              : sourceNames[data.source],
+                          )}
                           {' · '}
                           {
                             salaryFreshness(data.salary, observation?.lastSeenAt ?? data.postedAt)
