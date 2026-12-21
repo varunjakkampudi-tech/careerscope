@@ -2934,3 +2934,113 @@ estimate unchanged **~82%** (estimate). Batch 89 is pushed to remote
   surfaces, B-03 legal/consent launch approval and native te/hi
   review. Registration stays closed, no auto-apply, photos stay
   owner-only.
+
+## Batch 91 (2026-12-21, local pending CI; no promotion)
+
+Verified **165/328 (50.3%)** unchanged; partial 150, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 90 is pushed to remote
+`develop` `55ba50e` (tree identical to local `c554499`) with exact-head
+CI #1233 green.
+
+- Batch 91 implementation (13.15, stays partial pending exact-head
+  CI and owner acceptance): the member invitation flow is built end to end behind the recruiter
+  portal flag. A team manager invites an existing account with a stated
+  role (`employer_member_invitations`, migration 0029; one pending invite
+  per employer/account, seven-day expiry, expired invites swept to
+  `expired`, members plus pending invites capped at 100, only an owner
+  invites into the owner role); membership is created only when the
+  invited account itself accepts, declining/revoking/expiry are terminal,
+  and someone else's invitation is a plain 404. Invitations are in-app
+  only — no email or message is sent — and every step records an
+  `employer.member.invite*` audit entry in the same transaction. The
+  recruiter dashboard gains an invite action, the pending-invitation list
+  with revoke, and an invitee accept/decline section, en/te/hi (native
+  review outstanding). Flag-off refuses every new route 403 before any
+  database touch; registration stays closed, no auto-apply, photos stay
+  owner-only.
+
+## Batch 92 (2026-12-21, local pending CI; no promotion)
+
+Verified **165/328 (50.3%)** unchanged; partial 150, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 90 is pushed to remote
+`develop` `55ba50e` (tree identical to local `c554499`) with exact-head
+CI #1233 green.
+
+- Batch 92 implementation (10.14/16.17, stays partial pending exact-head
+  CI and owner acceptance): settled AI attempts now append metadata-only rows to a durable
+  append-only ledger (`ai_usage_ledger`, migration 0030: feature, model,
+  outcome, attempts, token counts, integer micro-USD cost and
+  spent/remaining after; no prompt, response or account identifier), wired
+  through the gateway `onUsage` callback in the API process. Refused
+  zero-attempt calls and malformed records are never persisted, so the
+  ledger cannot invent spend; the gateway stays disabled by default and
+  writes nothing until a settled attempt exists. The admin AI usage
+  registry and panel now also report durable entries/total cost across
+  processes and restarts, en/te/hi (native review outstanding). Billing
+  remains not configured, no paid call is made, and the provider-side
+  US$1 key limit remains the cross-process backstop. Registration stays
+  closed, no auto-apply, photos stay owner-only.
+
+## Batch 93 (2026-12-21, local pending CI; no promotion)
+
+Verified **165/328 (50.3%)** unchanged; partial 150, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 90 is pushed to remote
+`develop` `55ba50e` (tree identical to local `c554499`) with exact-head
+CI #1233 green.
+
+- Batch 93 implementation (17.02, stays partial pending exact-head
+  CI and owner acceptance): the status-pill debt is unified into `styles/pill.module.css`
+  (`pill`/`pillStatus`, spacing from the `--dash-space-*` scale, token
+  surface) composed by the five former `.badge` copies (insights-admin,
+  interview schedules, invitations, recruiter dashboard, referrals),
+  saved-leads `.statusBadge` and the interview organizer `.status`,
+  pinned by the design-system test. The same five modules convert 77
+  literal spacing values to `--dash-space-*` tokens with no visible
+  change; the public/auth `.status`/`.count` rules in `globals.css`
+  remain local because they sit outside the dashboard shell tokens.
+  Clean Light Navy and Mobile 1 are preserved; registration stays
+  closed, no auto-apply, photos stay owner-only.
+
+## Batch 94 (2026-12-21, local pending CI; no promotion)
+
+Verified **165/328 (50.3%)** unchanged; partial 150, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 90 is pushed to remote
+`develop` `55ba50e` (tree identical to local `c554499`) with exact-head
+CI #1233 green.
+
+- Batch 94 implementation (14.04, stays partial pending exact-head
+  CI and owner acceptance): a consenting-referrer directory is built behind the referrals
+  flag: `GET /api/referrals/directory` lists only referrers currently
+  signalling availability with verified identity and verified company
+  association, under the open-request cap and never the caller, with an
+  optional bounded company search; entries carry the request reference
+  and claimed company name/domain only — no name, photo or contact
+  detail. Turning availability off removes a referrer immediately. The
+  referrals screen gains the directory with company search and a
+  use-this-referrer action filling the request form, en/te/hi (native
+  review outstanding). Flag-off refuses 403 before any database touch;
+  registration stays closed, no auto-apply, photos stay owner-only.
+
+## Batch 95 (2026-12-21, local pending CI; no promotion)
+
+Verified **165/328 (50.3%)** unchanged; partial 150, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 90 is pushed to remote
+`develop` `55ba50e` (tree identical to local `c554499`) with exact-head
+CI #1233 green.
+
+- Batch 95 implementation (9.05, stays partial pending exact-head
+  CI and owner acceptance): custom application stages are built over the built-in statuses:
+  owners create up to 20 bounded, unique stage names that cannot shadow
+  a built-in status (`application_stages`, migration 0031), assign or
+  clear a lead's stage, and delete a stage (leads unassign; built-in
+  status and application evidence never change). Everything is
+  owner-scoped — another owner's stage or lead is a plain 404. Lead
+  responses carry `customStageId`/`customStageName`, and the lead editor
+  gains the stage manager and assign control, en/te/hi (native review
+  outstanding). Registration stays closed, no auto-apply, photos stay
+  owner-only.

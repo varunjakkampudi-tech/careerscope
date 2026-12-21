@@ -74,16 +74,17 @@ muted `#a9bcda`, border `#1d335c`, link, focus and accent text `#8ab6ff` (the de
 
 ## Shared components
 
-| Component             | File                             | Purpose                                                                                                                                                                                                                                                                                              |
-| --------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LoadingState`        | `components/ui-states.tsx`       | Block or inline loading text with `role="status"`.                                                                                                                                                                                                                                                   |
-| `ErrorState`          | `components/ui-states.tsx`       | Block or inline error with `role="alert"`. `title` (block) or `what` (inline) is required, so an error always names what failed. `onRetry` or `action` offers the next step.                                                                                                                         |
-| `EmptyState`          | `components/ui-states.tsx`       | Block or inline empty state. `reason` (`nothing-yet`, `filtered`, `awaiting-input`) is required and rendered as `data-empty-reason`.                                                                                                                                                                 |
-| `NoticeState`         | `components/ui-states.tsx`       | One-line or multiline notice (`tone` status/alert) rendering a `<p>` by default, or a `span`/`div` via `as` for inline badges and regions containing controls; optional `ariaLive`, `ariaAtomic`, `ariaLabel`, `lang` and `style` pass through so a notice keeps its declared live-region behaviour. |
-| `.panel` surface      | `styles/surface.module.css`      | Background, border, radius and text colour for a card. Modules add layout with `composes: panel from '../styles/surface.module.css'`. Used by account security, language preference, notification preferences, matching and interview organizer panels.                                              |
-| `BrandLogo`           | `components/brand-logo.tsx`      | Logo and wordmark (default export).                                                                                                                                                                                                                                                                  |
-| `MatchEvidence`       | `components/match-evidence.tsx`  | Match score explanation shared by search results and saved leads.                                                                                                                                                                                                                                    |
-| Dashboard shell parts | `components/dashboard-shell.tsx` | `DashboardSidebar`, `DashboardMobileNav`, `DashboardTopbar` and the `navKeyForPath` helper.                                                                                                                                                                                                          |
+| Component               | File                             | Purpose                                                                                                                                                                                                                                                                                              |
+| ----------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LoadingState`          | `components/ui-states.tsx`       | Block or inline loading text with `role="status"`.                                                                                                                                                                                                                                                   |
+| `ErrorState`            | `components/ui-states.tsx`       | Block or inline error with `role="alert"`. `title` (block) or `what` (inline) is required, so an error always names what failed. `onRetry` or `action` offers the next step.                                                                                                                         |
+| `EmptyState`            | `components/ui-states.tsx`       | Block or inline empty state. `reason` (`nothing-yet`, `filtered`, `awaiting-input`) is required and rendered as `data-empty-reason`.                                                                                                                                                                 |
+| `NoticeState`           | `components/ui-states.tsx`       | One-line or multiline notice (`tone` status/alert) rendering a `<p>` by default, or a `span`/`div` via `as` for inline badges and regions containing controls; optional `ariaLive`, `ariaAtomic`, `ariaLabel`, `lang` and `style` pass through so a notice keeps its declared live-region behaviour. |
+| `.panel` surface        | `styles/surface.module.css`      | Background, border, radius and text colour for a card. Modules add layout with `composes: panel from '../styles/surface.module.css'`. Used by account security, language preference, notification preferences, matching and interview organizer panels.                                              |
+| `.pill` / `.pillStatus` | `styles/pill.module.css`         | Status pill base (spacing from `--dash-space-*`, subtle surface) composed by badge/status rules in insights-admin, interview schedules, invitations, recruiter dashboard, referrals, saved leads and interview organizer.                                                                            |
+| `BrandLogo`             | `components/brand-logo.tsx`      | Logo and wordmark (default export).                                                                                                                                                                                                                                                                  |
+| `MatchEvidence`         | `components/match-evidence.tsx`  | Match score explanation shared by search results and saved leads.                                                                                                                                                                                                                                    |
+| Dashboard shell parts   | `components/dashboard-shell.tsx` | `DashboardSidebar`, `DashboardMobileNav`, `DashboardTopbar` and the `navKeyForPath` helper.                                                                                                                                                                                                          |
 
 `AuthenticatedShell` (`components/authenticated-shell.tsx`, default export) wraps every signed-in route from
 `app/(app)/layout.tsx`. `HeroIllustration` (`components/hero-illustration.tsx`, default export) is the dashboard
@@ -157,8 +158,11 @@ Found and left as is, with the reason:
 - Buttons: one shared system in `styles/button.module.css` (`btn`/`btnPrimary`/`btnSecondary`,
   44px targets, token colours, AA disabled states) composed by saved-leads and the interview
   organizer since Batch 90; other screens still style some controls locally.
-- Status pills: `.statusBadge` (lead status, tokenised), `.status` in the interview organizer and the
-  `.status`, `.count` and chip rules in `globals.css`. They look different by design today.
+- Status pills: one shared system in `styles/pill.module.css` (`pill`/`pillStatus`, spacing from
+  `--dash-space-*`) composed by the five former `.badge` copies (insights-admin, interview
+  schedules, invitations, recruiter dashboard, referrals), saved-leads `.statusBadge` and the
+  interview organizer `.status` since Batch 93; the `.status`, `.count` and chip rules in
+  `globals.css` (public/auth surfaces, outside the dashboard shell tokens) remain local.
 - Literal colours for the non-blue stat icon tones and the hero gradient stops in
   `dashboard-shell.module.css`, and the SVG colours in `hero-illustration.tsx`. Each is used once;
   they become tokens when a second use appears. (Batch 88 tokenised the match/run status text
@@ -167,5 +171,6 @@ Found and left as is, with the reason:
   `goodIcon` class following `--good` in both themes.)
 - `--dash-space-8`, `-10` and `-12` are defined but no CSS reads them yet. They stay as the top of the
   documented scale.
-- Spacing is mostly literal pixels (about 900 occurrences) alongside `--dash-space-*`. Converting them
-  is a large diff with no visible effect and was not attempted.
+- Spacing is still mostly literal pixels (about 820 occurrences) alongside `--dash-space-*`.
+  Batch 93 converted the five pill modules (77 values) to the scale; converting the rest is a
+  large diff with no visible effect and proceeds module by module.

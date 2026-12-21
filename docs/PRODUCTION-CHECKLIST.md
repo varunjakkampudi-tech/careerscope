@@ -11,7 +11,7 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-21 (develop, Batch 90 local pending CI; Batch 89 pushed, CI #1232 pending)
+## Status at 2026-12-21 (develop, Batch 95 local pending CI; Batch 90 pushed, CI #1233 green)
 
 - Verified: **165/328 (50.3%)** · Partial: 150 · Gated: 12 · Not started: 1
 - Batches 34-85 are pushed to remote `develop`; exact-head CI #1226
@@ -24,6 +24,11 @@ separate from the percentage.
   Every other candidate stays partial or gated for the recorded
   external reasons (B-03/B-05/B-06/B-08, native/AT sign-off, live
   or paid activation, real moderator loop, release candidate).
+- Batch 95 (local, pending exact-head CI): custom application stages over built-in statuses (migration 0031), assign/delete, editor en/te/hi (9.05 stays partial).
+- Batch 94 (local, pending exact-head CI): consenting-referrer directory behind the referrals flag, company-only entries, screen en/te/hi (14.04 stays partial).
+- Batch 93 (local, pending exact-head CI): shared status pill system composed by five badge copies, statusBadge and organizer status; 77 literal spacing values tokenised (17.02 stays partial).
+- Batch 92 (local, pending exact-head CI): durable AI usage ledger (migration 0030) for settled attempts, admin durable totals en/te/hi; gateway stays disabled (10.14/16.17 stay partial).
+- Batch 91 (local, pending exact-head CI): member invitation flow behind the portal flag — invite/accept/decline/revoke/expire, in-app only, audited, dashboard en/te/hi (13.15 stays partial).
 - Batch 90 (local, pending exact-head CI): one shared button
   system composed by saved-leads and interview organizer, plus
   stale-gap corrections (17.02 stays partial).
