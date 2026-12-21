@@ -64,13 +64,10 @@
 }
 
 .status {
+  composes: pillStatus from '../styles/pill.module.css';
   flex: 0 0 auto;
-  border-radius: 999px;
-  background: var(--dash-surface-subtle);
   color: var(--dash-ink);
-  font-size: 12px;
   line-height: 1.4;
-  padding: 4px 10px;
   text-transform: capitalize;
 }
 

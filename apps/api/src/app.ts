@@ -128,6 +128,7 @@ import {
   buildSystemHealth,
   buildAdminProviders,
   buildAdminAiUsage,
+  readAiUsageLedgerSummary,
   buildMockInterviewSession,
   buildConsentRegistry,
   classifyApplicationEmail,
@@ -191,8 +192,13 @@ import {
   type CandidateClaimStatus,
   type CandidateClaimViewStatus,
   type ReferrerVerificationStatus,
+  canInviteTeamMember,
   employerCan,
   employerTeamRoles,
+  teamInvitationExpiresAt,
+  teamInvitationIsExpired,
+  teamInvitationTransition,
+  type TeamInvitationStatus,
   employerVerificationStatuses,
   employerVerificationTransition,
   invitationTransition,
@@ -203,6 +209,10 @@ import {
   postingTransition,
   recruitingAnalytics,
   referralOutcomeTransition,
+  maxCustomApplicationStages,
+  maxOpenReferralRequests,
+  normalizeCustomStageName,
+  normalizeReferrerDirectoryQuery,
   referralRequestAllowed,
   referralTransition,
   type EmployerTeamRole,
@@ -2945,6 +2955,121 @@ export async function createApp(
     return market.analytics(request.ownerId!);
   });
 
+  // Custom application stages (9.05): owner-defined pipeline labels over
+  // the built-in statuses. Creating, deleting and assigning stages never
+  // changes a lead's built-in status or application evidence; deleting a
+  // stage unassigns its leads. Everything is owner-scoped — another
+  // owner's stage or lead is a plain 404.
+  app.get('/api/application-stages', async (request) => {
+    await readBudget(request, 'leads-read', 240);
+    const result = await database.pool.query<{
+      id: string;
+      name: string;
+      position: number;
+      leadCount: string;
+      createdAt: Date;
+    }>(
+      `SELECT stage.id, stage.name, stage.position,
+              (SELECT count(*) FROM saved_leads lead
+               WHERE lead.custom_stage_id = stage.id
+                 AND lead.owner_id = stage.owner_id)::text AS "leadCount",
+              stage.created_at AS "createdAt"
+       FROM application_stages stage WHERE stage.owner_id = $1
+       ORDER BY stage.position ASC, stage.created_at ASC, stage.id ASC
+       LIMIT ${maxCustomApplicationStages}`,
+      [request.ownerId!],
+    );
+    return {
+      items: result.rows.map((row) => ({ ...row, leadCount: Number(row.leadCount) })),
+    };
+  });
+  app.post('/api/application-stages', async (request, reply) => {
+    const input = z
+      .object({ name: z.string().max(80) })
+      .strict()
+      .parse(request.body);
+    if (!(await consumeRateLimit(request, `leads:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many lead updates');
+    const name = normalizeCustomStageName(input.name);
+    if (!name)
+      throw new HttpError(
+        400,
+        'Stage name must be 1-40 characters and cannot match a built-in status',
+      );
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [request.ownerId!]);
+      const existing = await client.query<{ count: string; duplicate: boolean }>(
+        `SELECT count(*)::text AS count,
+                bool_or(lower(btrim(name)) = lower($2)) AS duplicate
+         FROM application_stages WHERE owner_id = $1`,
+        [request.ownerId!, name],
+      );
+      if (existing.rows[0]?.duplicate)
+        throw new HttpError(409, 'A stage with this name already exists');
+      const count = Number(existing.rows[0]?.count ?? 0);
+      if (count >= maxCustomApplicationStages)
+        throw new HttpError(409, 'You have reached the custom stage limit');
+      const id = randomUUID();
+      const created = await client.query<{
+        id: string;
+        name: string;
+        position: number;
+        createdAt: Date;
+      }>(
+        `INSERT INTO application_stages (id, owner_id, name, position)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, name, position, created_at AS "createdAt"`,
+        [id, request.ownerId!, name, count],
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(201).send({ ...created.rows[0], leadCount: 0 });
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.delete('/api/application-stages/:id', async (request) => {
+    const { id } = identifier.parse(request.params);
+    if (!(await consumeRateLimit(request, `leads:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many lead updates');
+    const result = await database.pool.query(
+      'DELETE FROM application_stages WHERE id = $1 AND owner_id = $2',
+      [id, request.ownerId!],
+    );
+    if (!result.rowCount) throw new HttpError(404, 'Stage not found');
+    return { id, removed: true as const };
+  });
+  app.put('/api/leads/:id/custom-stage', async (request) => {
+    const { id } = identifier.parse(request.params);
+    const input = z
+      .object({ customStageId: z.string().uuid().nullable() })
+      .strict()
+      .parse(request.body);
+    if (!(await consumeRateLimit(request, `leads:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many lead updates');
+    if (input.customStageId) {
+      const stage = await database.pool.query(
+        'SELECT id FROM application_stages WHERE id = $1 AND owner_id = $2',
+        [input.customStageId, request.ownerId!],
+      );
+      if (!stage.rows[0]) throw new HttpError(404, 'Stage not found');
+    }
+    const updated = await database.pool.query(
+      `UPDATE saved_leads SET custom_stage_id = $3, updated_at = now()
+       WHERE owner_id = $1 AND id = $2`,
+      [request.ownerId!, id, input.customStageId],
+    );
+    if (!updated.rowCount) throw new HttpError(404, 'Lead not found');
+    const lead = await leads.get(request.ownerId!, id);
+    if (!lead) throw new HttpError(404, 'Lead not found');
+    return lead;
+  });
   app.get('/api/leads', async (request) => {
     await readBudget(request, 'leads-read', 240);
     return leads.list(request.ownerId!, request.query);
@@ -4548,7 +4673,8 @@ export async function createApp(
   // analytics:read. Gateway posture from configuration only: provider/model
   // identifiers only when configured, credential boolean (never values),
   // recorded US$1 hard cap and zero-data-retention routing, in-process
-  // ledger when a gateway runs. Billing is not configured, no charges are
+  // ledger when a gateway runs, plus durable ledger totals across
+  // processes (10.14/16.17). Billing is not configured, no charges are
   // made, and nothing here activates a provider or makes a paid call.
   app.get('/api/admin/ai-usage', async (request) => {
     await requirePermission(request, 'analytics:read');
@@ -4558,6 +4684,9 @@ export async function createApp(
     return buildAdminAiUsage({
       status: options.aiGatewayStatus ? options.aiGatewayStatus() : aiGateway.status(),
       credentialConfigured: options.aiCredentialConfigured ?? null,
+      durableLedger: await readAiUsageLedgerSummary((sql, params) =>
+        database.pool.query(sql, params),
+      ),
     });
   });
   app.get('/api/admin/me', async (request) => {
@@ -5510,6 +5639,282 @@ export async function createApp(
     .object({ userId: z.string().uuid(), teamRole: z.enum(employerTeamRoles) })
     .strict();
   const teamMemberRoleSchema = z.object({ teamRole: z.enum(employerTeamRoles) }).strict();
+  // Team member invitations (13.15): a team manager invites an existing
+  // account; membership is created only when that account accepts before
+  // the seven-day expiry. In-app only — no email or message is sent.
+  // Expired pending invites are swept to `expired` on read/write so the
+  // stored state never claims an invite is still open. Flag-off refuses
+  // every route with 403 before any database touch.
+  const teamInvitationParams = z.object({
+    id: z.string().uuid(),
+    invitationId: z.string().uuid(),
+  });
+  const teamInvitationRespondSchema = z
+    .object({ decision: z.enum(['accept', 'decline']) })
+    .strict();
+  const sweepExpiredTeamInvitations = async (
+    writer: Pick<Database['pool'], 'query'>,
+    employerId?: string,
+  ) => {
+    await writer.query(
+      `UPDATE employer_member_invitations
+       SET status = 'expired', responded_at = now(), updated_at = now()
+       WHERE status = 'pending' AND expires_at <= now()
+         AND ($1::uuid IS NULL OR employer_id = $1)`,
+      [employerId ?? null],
+    );
+  };
+  app.get('/api/recruiter/employers/:id/member-invitations', async (request) => {
+    requireRecruiterPortal();
+    const { id } = identifier.parse(request.params);
+    if (!(await consumeRateLimit(request, `recruiter-team-list:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    await requireTeamManager(id, request.ownerId!);
+    await sweepExpiredTeamInvitations(database.pool, id);
+    const result = await database.pool.query<{
+      id: string;
+      userId: string;
+      teamRole: EmployerTeamRole;
+      status: TeamInvitationStatus;
+      expiresAt: Date;
+      createdAt: Date;
+    }>(
+      `SELECT id, invited_user_id AS "userId", team_role AS "teamRole", status,
+              expires_at AS "expiresAt", created_at AS "createdAt"
+       FROM employer_member_invitations WHERE employer_id = $1
+       ORDER BY created_at DESC, id DESC LIMIT 100`,
+      [id],
+    );
+    return { employerId: id, items: result.rows };
+  });
+  app.post('/api/recruiter/employers/:id/member-invitations', async (request, reply) => {
+    requireRecruiterPortal();
+    const { id } = identifier.parse(request.params);
+    const input = teamMemberAddSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `recruiter-team-member:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT id FROM employers WHERE id = $1 FOR UPDATE', [id]);
+      const actor = await requireTeamManager(id, request.ownerId!, client);
+      if (!canInviteTeamMember(actor.teamRole, input.teamRole))
+        throw new HttpError(403, 'Only an owner can grant the owner role');
+      await sweepExpiredTeamInvitations(client, id);
+      const user = await client.query<{ id: string }>('SELECT id FROM users WHERE id = $1', [
+        input.userId,
+      ]);
+      if (!user.rows[0]) throw new HttpError(404, 'User not found');
+      const existing = await client.query(
+        `SELECT 1 FROM employer_members WHERE employer_id = $1 AND user_id = $2
+         UNION ALL
+         SELECT 1 FROM employer_member_invitations
+         WHERE employer_id = $1 AND invited_user_id = $2 AND status = 'pending'`,
+        [id, input.userId],
+      );
+      if (existing.rows[0])
+        throw new HttpError(409, 'This user is already a team member or has a pending invitation');
+      const count = await client.query<{ count: string }>(
+        `SELECT (SELECT count(*) FROM employer_members WHERE employer_id = $1)
+              + (SELECT count(*) FROM employer_member_invitations
+                 WHERE employer_id = $1 AND status = 'pending') AS count`,
+        [id],
+      );
+      if (Number(count.rows[0]?.count ?? 0) >= maxEmployerMembers)
+        throw new HttpError(409, 'This team is full');
+      const invitationId = randomUUID();
+      const expiresAt = teamInvitationExpiresAt(new Date());
+      await client.query(
+        `INSERT INTO employer_member_invitations
+           (id, employer_id, invited_user_id, invited_by, team_role, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [invitationId, id, input.userId, request.ownerId!, input.teamRole, expiresAt],
+      );
+      await auditRecruiterAction(client, request, 'employer.member.invite', 'employer', id, {
+        userId: input.userId,
+        teamRole: input.teamRole,
+        status: 'pending',
+      });
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(201).send({
+        id: invitationId,
+        employerId: id,
+        userId: input.userId,
+        teamRole: input.teamRole,
+        status: 'pending' as const,
+        expiresAt,
+      });
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.delete('/api/recruiter/employers/:id/member-invitations/:invitationId', async (request) => {
+    requireRecruiterPortal();
+    const { id, invitationId } = teamInvitationParams.parse(request.params);
+    if (!(await consumeRateLimit(request, `recruiter-team-member:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT id FROM employers WHERE id = $1 FOR UPDATE', [id]);
+      const actor = await requireTeamManager(id, request.ownerId!, client);
+      await sweepExpiredTeamInvitations(client, id);
+      const found = await client.query<{
+        userId: string;
+        teamRole: EmployerTeamRole;
+        status: TeamInvitationStatus;
+      }>(
+        `SELECT invited_user_id AS "userId", team_role AS "teamRole", status
+           FROM employer_member_invitations WHERE id = $1 AND employer_id = $2 FOR UPDATE`,
+        [invitationId, id],
+      );
+      const invitation = found.rows[0];
+      if (!invitation) throw new HttpError(404, 'Invitation not found');
+      if (invitation.teamRole === 'owner' && actor.teamRole !== 'owner')
+        throw new HttpError(403, 'Only an owner can revoke an owner invitation');
+      if (!teamInvitationTransition(invitation.status, 'revoked'))
+        throw new HttpError(409, 'This invitation is no longer pending');
+      await client.query(
+        `UPDATE employer_member_invitations
+           SET status = 'revoked', responded_at = now(), updated_at = now() WHERE id = $1`,
+        [invitationId],
+      );
+      await auditRecruiterAction(client, request, 'employer.member.invite.revoke', 'employer', id, {
+        userId: invitation.userId,
+        teamRole: invitation.teamRole,
+        status: 'revoked',
+      });
+      await client.query('COMMIT');
+      committed = true;
+      return { id: invitationId, employerId: id, status: 'revoked' as const };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.get('/api/recruiter/member-invitations', async (request) => {
+    requireRecruiterPortal();
+    if (!(await consumeRateLimit(request, `recruiter-team-list:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    await sweepExpiredTeamInvitations(database.pool);
+    const result = await database.pool.query<{
+      id: string;
+      employerId: string;
+      employerName: string;
+      teamRole: EmployerTeamRole;
+      status: TeamInvitationStatus;
+      expiresAt: Date;
+      createdAt: Date;
+    }>(
+      `SELECT i.id, i.employer_id AS "employerId", e.name AS "employerName",
+              i.team_role AS "teamRole", i.status,
+              i.expires_at AS "expiresAt", i.created_at AS "createdAt"
+       FROM employer_member_invitations i JOIN employers e ON e.id = i.employer_id
+       WHERE i.invited_user_id = $1 AND i.status = 'pending'
+       ORDER BY i.created_at DESC, i.id DESC LIMIT 100`,
+      [request.ownerId!],
+    );
+    return { items: result.rows };
+  });
+  app.post('/api/recruiter/member-invitations/:id/respond', async (request) => {
+    requireRecruiterPortal();
+    const { id } = identifier.parse(request.params);
+    const input = teamInvitationRespondSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `recruiter-team-member:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{
+        employerId: string;
+        userId: string;
+        teamRole: EmployerTeamRole;
+        status: TeamInvitationStatus;
+        expiresAt: Date;
+      }>(
+        `SELECT employer_id AS "employerId", invited_user_id AS "userId",
+                team_role AS "teamRole", status, expires_at AS "expiresAt"
+         FROM employer_member_invitations WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const invitation = found.rows[0];
+      // Only the invited account may respond; anyone else gets a plain 404
+      // so invitation existence is never confirmed to a third party.
+      if (!invitation || invitation.userId !== request.ownerId!)
+        throw new HttpError(404, 'Invitation not found');
+      await client.query('SELECT id FROM employers WHERE id = $1 FOR UPDATE', [
+        invitation.employerId,
+      ]);
+      if (
+        invitation.status === 'pending' &&
+        teamInvitationIsExpired(new Date(invitation.expiresAt), new Date())
+      ) {
+        await client.query(
+          `UPDATE employer_member_invitations
+           SET status = 'expired', responded_at = now(), updated_at = now() WHERE id = $1`,
+          [id],
+        );
+        await client.query('COMMIT');
+        committed = true;
+        throw new HttpError(409, 'This invitation has expired');
+      }
+      const next: TeamInvitationStatus = input.decision === 'accept' ? 'accepted' : 'declined';
+      if (!teamInvitationTransition(invitation.status, next))
+        throw new HttpError(409, 'This invitation is no longer pending');
+      if (next === 'accepted') {
+        const existing = await client.query(
+          'SELECT 1 FROM employer_members WHERE employer_id = $1 AND user_id = $2',
+          [invitation.employerId, request.ownerId!],
+        );
+        if (existing.rows[0]) throw new HttpError(409, 'This user is already a team member');
+        const count = await client.query<{ count: string }>(
+          'SELECT count(*)::text AS count FROM employer_members WHERE employer_id = $1',
+          [invitation.employerId],
+        );
+        if (Number(count.rows[0]?.count ?? 0) >= maxEmployerMembers)
+          throw new HttpError(409, 'This team is full');
+        await client.query(
+          'INSERT INTO employer_members (employer_id, user_id, team_role) VALUES ($1, $2, $3)',
+          [invitation.employerId, request.ownerId!, invitation.teamRole],
+        );
+      }
+      await client.query(
+        `UPDATE employer_member_invitations
+         SET status = $2, responded_at = now(), updated_at = now() WHERE id = $1`,
+        [id, next],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        `employer.member.invite.${next}`,
+        'employer',
+        invitation.employerId,
+        { userId: request.ownerId!, teamRole: invitation.teamRole, status: next },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return {
+        id,
+        employerId: invitation.employerId,
+        teamRole: invitation.teamRole,
+        status: next,
+      };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
   // Referral availability self-service (14.03): the owner flips only their
   // own availability flag. Company and identity fields are not editable
   // here; no verification flow exists yet to change them honestly.
@@ -6812,6 +7217,45 @@ export async function createApp(
       [id, request.ownerId],
     );
     return { items: result.rows };
+  });
+  app.get('/api/referrals/directory', async (request) => {
+    requireReferrals();
+    // Consenting-referrer directory (14.04): only referrers currently
+    // signalling availability (verified identity + verified company
+    // association, under the open-request cap) are listed, never the
+    // caller themself. Entries carry the request reference and claimed
+    // company name/domain only — no name, photo or contact detail.
+    // Flag-off refuses 403 before any database touch.
+    const { q } = z
+      .object({ q: z.string().trim().max(100).optional() })
+      .strict()
+      .parse(request.query);
+    if (!(await consumeRateLimit(request, `referral-directory:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const query = normalizeReferrerDirectoryQuery(q);
+    const pattern = query ? `%${query.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%` : null;
+    const found = await database.pool.query<{
+      reference: string;
+      companyName: string;
+      companyDomain: string;
+    }>(
+      `SELECT p.owner_id AS reference, p.company_name AS "companyName",
+              p.company_domain AS "companyDomain"
+       FROM referrer_profiles p
+       WHERE p.available = true
+         AND p.verification_status = 'verified'
+         AND p.association_verified = true
+         AND p.owner_id <> $1
+         AND (SELECT count(*) FROM referral_requests r
+              WHERE r.referrer_id = p.owner_id
+                AND r.status IN ('pending', 'accepted')) < ${maxOpenReferralRequests}
+         AND ($2::text IS NULL OR p.company_name ILIKE $2 ESCAPE '\\'
+              OR p.company_domain ILIKE $2 ESCAPE '\\')
+       ORDER BY p.company_name ASC, p.owner_id ASC
+       LIMIT 50`,
+      [request.ownerId!, pattern],
+    );
+    return { items: found.rows };
   });
   app.get('/api/referrals/requests', async (request) => {
     requireReferrals();

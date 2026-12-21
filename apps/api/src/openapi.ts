@@ -13,6 +13,7 @@ import {
   candidateClaimStatuses,
   consentIds,
   employerTeamRoles,
+  teamInvitationStatuses,
   employerVerificationStatuses,
   invitationStatuses,
   leadStatusSchema,
@@ -616,6 +617,8 @@ const lead = object({
   applicationEvidence: nullable(applicationEvidence),
   withdrawal: nullable(withdrawal),
   employerAcknowledgement: nullable(employerAcknowledgement),
+  customStageId: nullable(uuid),
+  customStageName: nullable(text({ maxLength: 40 })),
   livenessStatus: text({ enum: ['unknown', 'live', 'stale'] }),
   livenessCheckedAt: nullable(timestamp),
   revision,
@@ -1791,6 +1794,61 @@ function contracts(options: {
           'Accept, edit, or reject individual parsed fields. The full correction set is replaced atomically and stored against this parsed result, owner-scoped; the parsed result itself is never rewritten. Only an edited decision carries a value, validated against the profile field schemas. A resume that is not the owner’s, or has no parsed result, is 404.',
       },
     ),
+    'GET /api/application-stages': operation(
+      'List your custom application stages (9.05)',
+      object({
+        items: array(
+          object({
+            id: uuid,
+            name: text({ maxLength: 40 }),
+            position: integer({ minimum: 0 }),
+            leadCount: integer({ minimum: 0 }),
+            createdAt: timestamp,
+          }),
+        ),
+      }),
+      {
+        failures: [429],
+        description:
+          'Owner-scoped custom pipeline labels layered over the built-in lead statuses, with assigned lead counts. A custom stage never changes a lead built-in status or application evidence.',
+      },
+    ),
+    'POST /api/application-stages': operation(
+      'Create a custom application stage (9.05)',
+      object({
+        id: uuid,
+        name: text({ maxLength: 40 }),
+        position: integer({ minimum: 0 }),
+        leadCount: integer({ minimum: 0 }),
+        createdAt: timestamp,
+      }),
+      {
+        code: 201,
+        body: object({ name: text({ maxLength: 80 }) }),
+        failures: [400, 409, 429],
+        description:
+          'Name is trimmed to 1-40 characters, unique per owner case-insensitively, and cannot match a built-in status name (400); duplicate or the 20-stage limit is 409.',
+      },
+    ),
+    'DELETE /api/application-stages/:id': operation(
+      'Delete a custom application stage (9.05)',
+      object({ id: uuid, removed: { type: 'boolean', enum: [true] } }),
+      {
+        failures: [400, 404, 429],
+        description:
+          'Deletes your stage and unassigns its leads; another owner stage is a plain 404. Built-in statuses are untouched.',
+      },
+    ),
+    'PUT /api/leads/:id/custom-stage': operation(
+      'Assign or clear a lead custom application stage (9.05)',
+      lead,
+      {
+        body: object({ customStageId: nullable(uuid) }),
+        failures: [400, 404, 429],
+        description:
+          'Assigns your lead to your custom stage, or clears it with null. Another owner lead or stage is a plain 404. The built-in status and application evidence do not change.',
+      },
+    ),
     'GET /api/leads': operation(
       'List saved leads by stage',
       object({ items: array(lead), nextCursor: nullable(uuid) }),
@@ -2627,6 +2685,14 @@ function contracts(options: {
             remainingMicroUsd: integer({ minimum: 0 }),
           }),
         ),
+        durableLedger: nullable(
+          object({
+            scope: text({ enum: ['durable'] }),
+            entries: integer({ minimum: 0 }),
+            totalCostMicroUsd: integer({ minimum: 0 }),
+            lastRecordedAt: nullable(timestamp),
+          }),
+        ),
         billing: object({
           configured: bool,
           charges: text({ enum: ['none'] }),
@@ -2638,7 +2704,7 @@ function contracts(options: {
         querystring: object({}),
         failures: [400, 403, 429],
         description:
-          'Gateway posture from configuration only: provider/model identifiers only when configured, credential boolean (never values), recorded US$1 hard cap and zero-data-retention routing, in-process ledger when a gateway runs. Billing is not configured and no charges are made; nothing here activates a provider.',
+          'Gateway posture from configuration only: provider/model identifiers only when configured, credential boolean (never values), recorded US$1 hard cap and zero-data-retention routing, in-process ledger when a gateway runs, and durable append-only ledger totals across processes. Billing is not configured and no charges are made; nothing here activates a provider.',
       },
     ),
     'GET /api/admin/me': operation(
@@ -3419,6 +3485,23 @@ function contracts(options: {
           'Refuses with 403 while the recruiter portal flag is off, before any database touch. Only the candidate confirms or declines; the candidate or an employer team member with candidates:search may cancel. Non-participants get a plain 404, terminal or already-started schedules are 409, and each decision records recruiter.schedule.decision in the same transaction.',
       },
     ),
+    'GET /api/referrals/directory': operation(
+      'Consenting-referrer directory (referrals, flagged off by default)',
+      object({
+        items: array(
+          object({
+            reference: uuid,
+            companyName: text({ maxLength: 200 }),
+            companyDomain: text({ maxLength: 253 }),
+          }),
+        ),
+      }),
+      {
+        failures: [400, 403, 429],
+        description:
+          'Refuses with 403 while the referrals flag is off, before any database touch. Lists only referrers currently signalling availability with verified identity and verified company association, under the open-request cap, never the caller; optional q filters by company name/domain. Entries carry the request reference and claimed company only — no name, photo or contact detail.',
+      },
+    ),
     'GET /api/referrals/requests': operation(
       'List referral requests you are part of (referrals, flagged off by default)',
       object({
@@ -3603,6 +3686,94 @@ function contracts(options: {
         failures: [403, 404, 409, 429],
         description:
           'Refuses with 403 while the recruiter portal flag is off, before any database touch. A team member with team:manage (admin and above) removes a member; only an owner can remove an owner, the last owner cannot be removed (409), and an unknown member is a plain 404. Each removal records an employer.member.remove audit entry in the same transaction, with identifiers and role only.',
+      },
+    ),
+    'GET /api/recruiter/employers/:id/member-invitations': operation(
+      'List team member invitations for your employer (recruiter portal, flagged off by default)',
+      object({
+        employerId: uuid,
+        items: array(
+          object({
+            id: uuid,
+            userId: uuid,
+            teamRole: text({ enum: [...employerTeamRoles] }),
+            status: text({ enum: [...teamInvitationStatuses] }),
+            expiresAt: timestamp,
+            createdAt: timestamp,
+          }),
+        ),
+      }),
+      {
+        failures: [403, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. Only a team member with team:manage (admin and above) may list invitations; identifiers, roles, status and expiry only. Expired pending invitations are swept to expired before listing.',
+      },
+    ),
+    'POST /api/recruiter/employers/:id/member-invitations': operation(
+      'Invite a user to join your employer team (recruiter portal, flagged off by default)',
+      object({
+        id: uuid,
+        employerId: uuid,
+        userId: uuid,
+        teamRole: text({ enum: [...employerTeamRoles] }),
+        status: text({ enum: ['pending'] }),
+        expiresAt: timestamp,
+      }),
+      {
+        code: 201,
+        body: object({ userId: uuid, teamRole: text({ enum: [...employerTeamRoles] }) }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. A team member with team:manage invites an existing account; only an owner can invite into the owner role, an unknown user is a plain 404, an existing member, a pending invitation or a full team (100 members plus pending invitations) is 409. The invitation is in-app only — no email or message is sent — expires in 7 days, and grants nothing until the invited account accepts. Records an employer.member.invite audit entry in the same transaction.',
+      },
+    ),
+    'DELETE /api/recruiter/employers/:id/member-invitations/:invitationId': operation(
+      'Revoke a pending team member invitation (recruiter portal, flagged off by default)',
+      object({
+        id: uuid,
+        employerId: uuid,
+        status: text({ enum: ['revoked'] }),
+      }),
+      {
+        failures: [403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. A team member with team:manage revokes a pending invitation; only an owner can revoke an owner-role invitation, an unknown invitation is a plain 404, and a non-pending invitation is 409. Records an employer.member.invite.revoke audit entry in the same transaction.',
+      },
+    ),
+    'GET /api/recruiter/member-invitations': operation(
+      'List pending team invitations for your account (recruiter portal, flagged off by default)',
+      object({
+        items: array(
+          object({
+            id: uuid,
+            employerId: uuid,
+            employerName: text({ maxLength: 200 }),
+            teamRole: text({ enum: [...employerTeamRoles] }),
+            status: text({ enum: [...teamInvitationStatuses] }),
+            expiresAt: timestamp,
+            createdAt: timestamp,
+          }),
+        ),
+      }),
+      {
+        failures: [403, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. Lists only pending, unexpired invitations addressed to the signed-in account, with the inviting employer name and stated role.',
+      },
+    ),
+    'POST /api/recruiter/member-invitations/:id/respond': operation(
+      'Accept or decline a team invitation for your account (recruiter portal, flagged off by default)',
+      object({
+        id: uuid,
+        employerId: uuid,
+        teamRole: text({ enum: [...employerTeamRoles] }),
+        status: text({ enum: ['accepted', 'declined'] }),
+      }),
+      {
+        body: object({ decision: text({ enum: ['accept', 'decline'] }) }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. Only the invited account may respond; anyone else gets a plain 404. Accepting creates the membership with the stated role (409 if already a member or the team is full); an expired or non-pending invitation is 409. Records an employer.member.invite.accepted or employer.member.invite.declined audit entry in the same transaction.',
       },
     ),
     'GET /api/referrals/profile': operation(

@@ -4,7 +4,9 @@
  * has not finished after 10 seconds, or a second signal during cleanup, exits 1 immediately.
  */
 
+import { randomUUID } from 'node:crypto';
 import {
+  appendAiUsageLedger,
   createAiGatewayFromEnv,
   Database,
   NotificationOutbox,
@@ -90,7 +92,18 @@ try {
     // makes no call; it stays disabled unless configuration explicitly
     // enables it (US$1 hard cap, zero-data-retention routing), and a present
     // provider key alone never enables anything.
-    const aiGateway = createAiGatewayFromEnv(process.env);
+    const ledgerDatabase = database;
+    const aiGateway = createAiGatewayFromEnv(process.env, {
+      // Durable ledger (10.14/16.17): settled attempts append metadata-only
+      // rows so spend survives restarts. Disabled gateway writes nothing.
+      onUsage: async (record) => {
+        await appendAiUsageLedger(
+          (sql, params) => ledgerDatabase.pool.query(sql, params),
+          randomUUID(),
+          record,
+        );
+      },
+    });
     app = await createApp(database, env.APP_ORIGIN, openLimiter.consume, {
       registrationEnabled: env.REGISTRATION_ENABLED === 'true',
       recruiterPortalEnabled: env.RECRUITER_PORTAL_ENABLED === 'true',

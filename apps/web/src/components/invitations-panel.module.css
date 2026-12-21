@@ -1,7 +1,7 @@
 /* Employer invitations: Clean Light Navy / Mobile 1 tokens, matching insights. */
 .page {
   display: grid;
-  gap: 20px;
+  gap: var(--dash-space-5);
   min-width: 0;
 }
 .page h1 {
@@ -17,10 +17,10 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
-  gap: 16px;
+  gap: var(--dash-space-4);
 }
 .card {
-  padding: 20px;
+  padding: var(--dash-space-5);
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
@@ -31,19 +31,19 @@
 .card h2 {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dash-space-2);
   margin: 0;
   font-size: 18px;
   overflow-wrap: anywhere;
 }
 .card h3 {
-  margin: 16px 0 8px;
+  margin: var(--dash-space-4) 0 var(--dash-space-2);
   font-size: 15px;
 }
 .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--dash-space-2) var(--dash-space-3);
   align-items: center;
   justify-content: space-between;
   min-width: 0;
@@ -53,18 +53,13 @@
   overflow-wrap: anywhere;
 }
 .badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--dash-surface-subtle, #eef3fb);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
+  composes: pill from '../styles/pill.module.css';
 }
 .meta {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
-  gap: 12px;
-  margin: 12px 0 0;
+  gap: var(--dash-space-3);
+  margin: var(--dash-space-3) 0 0;
 }
 .meta dt {
   color: var(--muted);
@@ -76,15 +71,15 @@
 }
 .list {
   display: grid;
-  gap: 8px;
+  gap: var(--dash-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .request {
   display: grid;
-  gap: 8px;
-  padding: 12px;
+  gap: var(--dash-space-2);
+  padding: var(--dash-space-3);
   border: 1px solid var(--border);
   border-radius: 12px;
   min-width: 0;
@@ -124,7 +119,7 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--dash-space-2);
 }
 .actions button {
   min-height: 44px;
@@ -144,7 +139,7 @@
 @media (max-width: 768px) {
   .card {
     border-radius: 20px;
-    padding: 16px;
+    padding: var(--dash-space-4);
   }
 }
 .reference {
@@ -154,20 +149,20 @@
 
 .thread {
   display: grid;
-  gap: 8px;
+  gap: var(--dash-space-2);
   list-style: none;
-  margin: 12px 0;
+  margin: var(--dash-space-3) 0;
   padding: 0;
 }
 .thread li {
   max-width: 85%;
-  padding: 10px 12px;
+  padding: 10px var(--dash-space-3);
   border: 1px solid var(--border);
   border-radius: 14px;
   overflow-wrap: anywhere;
 }
 .thread p {
-  margin: 4px 0 0;
+  margin: var(--dash-space-1) 0 0;
   white-space: pre-wrap;
 }
 .mine {
@@ -180,6 +175,6 @@
 }
 .check {
   display: flex;
-  gap: 8px;
+  gap: var(--dash-space-2);
   align-items: flex-start;
 }

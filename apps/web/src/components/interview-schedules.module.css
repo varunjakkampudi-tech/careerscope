@@ -5,15 +5,15 @@
 }
 .list {
   display: grid;
-  gap: 8px;
-  margin: 12px 0 0;
+  gap: var(--dash-space-2);
+  margin: var(--dash-space-3) 0 0;
   padding: 0;
   list-style: none;
 }
 .item {
   display: grid;
   gap: 6px;
-  padding: 12px;
+  padding: var(--dash-space-3);
   border: 1px solid var(--border);
   border-radius: 12px;
   min-width: 0;
@@ -21,7 +21,7 @@
 .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--dash-space-2) var(--dash-space-3);
   align-items: center;
   justify-content: space-between;
   min-width: 0;
@@ -30,12 +30,7 @@
   overflow-wrap: anywhere;
 }
 .badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--dash-surface-subtle, #eef3fb);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
+  composes: pill from '../styles/pill.module.css';
 }
 .details {
   margin: 0;
@@ -71,7 +66,7 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--dash-space-2);
   margin-top: 8px;
 }
 .actions button {

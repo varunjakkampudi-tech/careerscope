@@ -115,16 +115,10 @@
 }
 
 .statusBadge {
-  display: inline-flex;
-  align-items: center;
+  composes: pillStatus from '../styles/pill.module.css';
   gap: 6px;
   min-height: 28px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
   line-height: 18px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 .statusBadge[data-status='saved'] {
   background: var(--dash-status-saved-bg);
@@ -700,4 +694,28 @@
 .notesField textarea:focus-visible {
   outline: 2px solid var(--dash-focus);
   outline-offset: 2px;
+}
+
+/* Custom application stages (9.05). */
+.field {
+  display: grid;
+  gap: var(--dash-space-2);
+  margin-bottom: var(--dash-space-3);
+}
+.form {
+  display: grid;
+  gap: var(--dash-space-2);
+}
+.muted {
+  color: var(--dash-muted);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dash-space-3);
+  padding: var(--dash-space-2) 0;
+}
+.badge {
+  composes: pill from '../styles/pill.module.css';
 }

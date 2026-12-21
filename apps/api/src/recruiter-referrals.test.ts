@@ -53,8 +53,17 @@ type FakeOptions = {
   } | null;
   posting?: { status?: string; submittedBy?: string | null };
   members?: Array<{ userId: string; teamRole: string }>;
+  teamInvitations?: Array<{
+    id: string;
+    employerId: string;
+    userId: string;
+    teamRole: string;
+    status: string;
+    expiresAt: string;
+  }>;
   knownUsers?: string[];
   referralList?: Array<Record<string, unknown>>;
+  referralDirectory?: Array<Record<string, unknown>>;
   referrerProfile?: {
     companyName?: string;
     companyDomain?: string;
@@ -124,6 +133,7 @@ function fakeDatabase(options: FakeOptions = {}) {
     approvedBy: null,
     expiresAt: null,
   };
+  let teamInvitations = (options.teamInvitations ?? []).map((entry) => ({ ...entry }));
   let postingActionCount = 0;
   let invitation =
     options.invitation === undefined
@@ -140,6 +150,87 @@ function fakeDatabase(options: FakeOptions = {}) {
     queries.push({ sql, params });
     if (sql.includes('access_expires_at > now()'))
       return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
+    if (sql.includes('FROM referrer_profiles p') && sql.includes('AS reference')) {
+      const rows = (options.referralDirectory ?? []).filter((row) => row.reference !== params[0]);
+      return { rows, rowCount: rows.length };
+    }
+    if (sql.includes('SELECT 1 FROM employer_members') && !sql.includes('UNION ALL')) {
+      const found = members.some((member) => member.userId === params[1]);
+      return { rows: found ? [{ '?column?': 1 }] : [], rowCount: found ? 1 : 0 };
+    }
+    if (sql.includes('employer_member_invitations')) {
+      if (sql.includes("SET status = 'expired'")) {
+        writes.push(sql);
+        writeParams.push(params);
+        teamInvitations = teamInvitations.map((entry) =>
+          entry.status === 'pending' && new Date(entry.expiresAt).getTime() <= Date.now()
+            ? { ...entry, status: 'expired' }
+            : entry,
+        );
+        return { rows: [], rowCount: 1 };
+      }
+      if (sql.includes('UNION ALL')) {
+        const duplicate =
+          members.some((member) => member.userId === params[1]) ||
+          teamInvitations.some((entry) => entry.userId === params[1] && entry.status === 'pending');
+        return { rows: duplicate ? [{ '?column?': 1 }] : [], rowCount: duplicate ? 1 : 0 };
+      }
+      if (sql.includes('AS count')) {
+        const count =
+          members.length + teamInvitations.filter((entry) => entry.status === 'pending').length;
+        return { rows: [{ count: String(count) }], rowCount: 1 };
+      }
+      if (sql.includes('INSERT INTO employer_member_invitations')) {
+        writes.push(sql);
+        writeParams.push(params);
+        teamInvitations = [
+          ...teamInvitations,
+          {
+            id: params[0] as string,
+            employerId: params[1] as string,
+            userId: params[2] as string,
+            teamRole: params[4] as string,
+            status: 'pending',
+            expiresAt: (params[5] as Date).toISOString(),
+          },
+        ];
+        return { rows: [], rowCount: 1 };
+      }
+      if (sql.includes('UPDATE employer_member_invitations')) {
+        writes.push(sql);
+        writeParams.push(params);
+        const next = sql.includes("status = 'revoked'") ? 'revoked' : (params[1] as string);
+        teamInvitations = teamInvitations.map((entry) =>
+          entry.id === params[0] ? { ...entry, status: next } : entry,
+        );
+        return { rows: [], rowCount: 1 };
+      }
+      if (sql.includes('JOIN employers e')) {
+        const rows = teamInvitations
+          .filter((entry) => entry.userId === params[0] && entry.status === 'pending')
+          .map((entry) => ({
+            ...entry,
+            employerName: 'Example Employer',
+            createdAt: '2026-12-20T10:00:00.000Z',
+          }));
+        return { rows, rowCount: rows.length };
+      }
+      if (sql.includes('WHERE id = $1 AND employer_id = $2')) {
+        const found = teamInvitations.find(
+          (entry) => entry.id === params[0] && entry.employerId === params[1],
+        );
+        return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
+      }
+      if (sql.includes('WHERE id = $1 FOR UPDATE')) {
+        const found = teamInvitations.find((entry) => entry.id === params[0]);
+        return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
+      }
+      const rows = teamInvitations.map((entry) => ({
+        ...entry,
+        createdAt: '2026-12-20T10:00:00.000Z',
+      }));
+      return { rows, rowCount: rows.length };
+    }
     if (sql.includes('SELECT email, email_verified_at FROM users'))
       return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };
     if (sql.includes('LEFT JOIN employer_postings'))
@@ -776,6 +867,7 @@ test('recruiter and referral routes refuse while flags are off and write nothing
         url: `/api/recruiter/invitations/${invitationId}/pipeline`,
         payload: { stage: 'interview' },
       },
+      { method: 'GET' as const, url: '/api/referrals/directory' },
       { method: 'GET' as const, url: '/api/referrals/requests' },
       { method: 'POST' as const, url: '/api/referrals/requests', payload: { referrerId: otherId } },
       {
@@ -826,6 +918,22 @@ test('recruiter and referral routes refuse while flags are off and write nothing
         method: 'DELETE' as const,
         url: `/api/recruiter/employers/${employerId}/members/${otherId}`,
       },
+      { method: 'GET' as const, url: `/api/recruiter/employers/${employerId}/member-invitations` },
+      {
+        method: 'POST' as const,
+        url: `/api/recruiter/employers/${employerId}/member-invitations`,
+        payload: { userId: thirdId, teamRole: 'viewer' },
+      },
+      {
+        method: 'DELETE' as const,
+        url: `/api/recruiter/employers/${employerId}/member-invitations/${invitationId}`,
+      },
+      { method: 'GET' as const, url: '/api/recruiter/member-invitations' },
+      {
+        method: 'POST' as const,
+        url: `/api/recruiter/member-invitations/${invitationId}/respond`,
+        payload: { decision: 'accept' },
+      },
       { method: 'GET' as const, url: '/api/referrals/profile' },
       {
         method: 'POST' as const,
@@ -870,7 +978,7 @@ test('recruiter and referral routes refuse while flags are off and write nothing
     // audit query is issued at all (13.16).
     assert.equal(
       queries.some((entry) =>
-        /employers|employer_postings|candidate_consents|audit_logs|notification_events|recruiter_invitations|recruiter_interview_schedules|referral_requests|referral_messages|recruiter_messages|employer_members|referrer_profiles/.test(
+        /employers|employer_postings|candidate_consents|audit_logs|notification_events|recruiter_invitations|recruiter_interview_schedules|referral_requests|referral_messages|recruiter_messages|employer_members|employer_member_invitations|referrer_profiles/.test(
           entry.sql,
         ),
       ),
@@ -3545,5 +3653,184 @@ test('employer audit history is admin-only, employer-scoped and identifier-free 
     } finally {
       await refused.app.close();
     }
+  }
+});
+
+test('team member invitations: invite, duplicate, owner guard, accept and decline (13.15)', async () => {
+  const future = new Date(Date.now() + 86_400_000).toISOString();
+  const { app, headers, writes } = await harness({ recruiterPortalEnabled: true });
+  try {
+    const invite = await app.inject({
+      method: 'POST',
+      url: `/api/recruiter/employers/${employerId}/member-invitations`,
+      headers,
+      payload: { userId: thirdId, teamRole: 'recruiter' },
+    });
+    assert.equal(invite.statusCode, 201);
+    assert.equal(invite.json().status, 'pending');
+    assert.ok(writes.some((sql) => sql.includes('INSERT INTO employer_member_invitations')));
+    // No membership is created by inviting alone.
+    assert.equal(
+      writes.some((sql) => sql.includes('INSERT INTO employer_members')),
+      false,
+    );
+    const duplicate = await app.inject({
+      method: 'POST',
+      url: `/api/recruiter/employers/${employerId}/member-invitations`,
+      headers,
+      payload: { userId: thirdId, teamRole: 'viewer' },
+    });
+    assert.equal(duplicate.statusCode, 409);
+    // An admin cannot invite into the owner role.
+    const ownerInvite = await app.inject({
+      method: 'POST',
+      url: `/api/recruiter/employers/${employerId}/member-invitations`,
+      headers,
+      payload: { userId: unknownId, teamRole: 'owner' },
+    });
+    assert.equal(ownerInvite.statusCode, 403);
+    const list = await app.inject({
+      method: 'GET',
+      url: `/api/recruiter/employers/${employerId}/member-invitations`,
+      headers,
+    });
+    assert.equal(list.statusCode, 200);
+    assert.equal(list.json().items.length, 1);
+    assert.equal(list.json().items[0].userId, thirdId);
+  } finally {
+    await app.close();
+  }
+
+  // The invited account accepts: membership is created with the stated role.
+  const accepting = await harness({
+    recruiterPortalEnabled: true,
+    members: [{ userId: otherId, teamRole: 'owner' }],
+    teamInvitations: [
+      {
+        id: invitationId,
+        employerId,
+        userId: ownerId,
+        teamRole: 'admin',
+        status: 'pending',
+        expiresAt: future,
+      },
+    ],
+  });
+  try {
+    const mine = await accepting.app.inject({
+      method: 'GET',
+      url: '/api/recruiter/member-invitations',
+      headers: accepting.headers,
+    });
+    assert.equal(mine.statusCode, 200);
+    assert.equal(mine.json().items[0].employerName, 'Example Employer');
+    const accept = await accepting.app.inject({
+      method: 'POST',
+      url: `/api/recruiter/member-invitations/${invitationId}/respond`,
+      headers: accepting.headers,
+      payload: { decision: 'accept' },
+    });
+    assert.equal(accept.statusCode, 200);
+    assert.equal(accept.json().status, 'accepted');
+    assert.ok(accepting.writes.some((sql) => sql.includes('INSERT INTO employer_members')));
+    const again = await accepting.app.inject({
+      method: 'POST',
+      url: `/api/recruiter/member-invitations/${invitationId}/respond`,
+      headers: accepting.headers,
+      payload: { decision: 'decline' },
+    });
+    assert.equal(again.statusCode, 409);
+  } finally {
+    await accepting.app.close();
+  }
+
+  // Declining is terminal and creates no membership; an expired invite is 409.
+  for (const [expiresAt, decision, expected] of [
+    [future, 'decline', 200],
+    [new Date(Date.now() - 1000).toISOString(), 'accept', 409],
+  ] as const) {
+    const declining = await harness({
+      recruiterPortalEnabled: true,
+      members: [{ userId: otherId, teamRole: 'owner' }],
+      teamInvitations: [
+        {
+          id: invitationId,
+          employerId,
+          userId: ownerId,
+          teamRole: 'viewer',
+          status: 'pending',
+          expiresAt,
+        },
+      ],
+    });
+    try {
+      const response = await declining.app.inject({
+        method: 'POST',
+        url: `/api/recruiter/member-invitations/${invitationId}/respond`,
+        headers: declining.headers,
+        payload: { decision },
+      });
+      assert.equal(response.statusCode, expected);
+      assert.equal(
+        declining.writes.some((sql) => sql.includes('INSERT INTO employer_members')),
+        false,
+      );
+    } finally {
+      await declining.app.close();
+    }
+  }
+
+  // Someone else's invitation is a plain 404, never confirmed.
+  const outsider = await harness({
+    recruiterPortalEnabled: true,
+    teamInvitations: [
+      {
+        id: invitationId,
+        employerId,
+        userId: thirdId,
+        teamRole: 'viewer',
+        status: 'pending',
+        expiresAt: future,
+      },
+    ],
+  });
+  try {
+    const response = await outsider.app.inject({
+      method: 'POST',
+      url: `/api/recruiter/member-invitations/${invitationId}/respond`,
+      headers: outsider.headers,
+      payload: { decision: 'accept' },
+    });
+    assert.equal(response.statusCode, 404);
+  } finally {
+    await outsider.app.close();
+  }
+});
+
+test('consenting-referrer directory lists company only, never self (14.04)', async () => {
+  const { app, headers, queries } = await harness({
+    referralsEnabled: true,
+    referralDirectory: [
+      { reference: otherId, companyName: 'Example Corp', companyDomain: 'example.com' },
+      { reference: ownerId, companyName: 'Own Corp', companyDomain: 'own.example.com' },
+    ],
+  });
+  try {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/referrals/directory?q=example',
+      headers,
+    });
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json().items, [
+      { reference: otherId, companyName: 'Example Corp', companyDomain: 'example.com' },
+    ]);
+    const directoryQuery = queries.find((item) => item.sql.includes('AS reference'));
+    assert.ok(directoryQuery);
+    assert.match(directoryQuery.sql, /p\.available = true/);
+    assert.match(directoryQuery.sql, /verification_status = 'verified'/);
+    assert.doesNotMatch(directoryQuery.sql, /photo|email|full_name/i);
+  } finally {
+    await app.close();
   }
 });

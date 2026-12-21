@@ -13,7 +13,7 @@
  * applicant (13.11/13.13) grouped as a talent pipeline board by
  * stage (13.12), employer registration (13.01), the owner
  * verification request (13.02) and, for admin-and-above roles, team
- * permissions (13.15) and the employer audit history (13.16)
+ * permissions with member invitations (13.15) and the employer audit history (13.16)
  * — candidate results carry a reference, status, stage and
  * consent-gated skills only, never name, photo or contact details,
  * and messages carry a mine flag only, never a sender identity.
@@ -50,6 +50,9 @@ import {
   parseRecruiterPostingCreated,
   parseRecruiterPostingEdited,
   parseRecruiterPostings,
+  parseRecruiterMyInvitations,
+  parseRecruiterTeamInvitationSaved,
+  parseRecruiterTeamInvitations,
   parseRecruiterTeamMemberRemoved,
   parseRecruiterTeamMemberSaved,
   parseRecruiterTeamMembers,
@@ -1285,7 +1288,56 @@ function EmployerTeam({ employer }: { employer: Employer }) {
     onSuccess: () => succeed('recruiterTeamRemoved'),
     onError: fail('remove'),
   });
-  const pending = add.isPending || change.isPending || remove.isPending;
+  const invitations = useQuery({
+    queryKey: ownerKey(owner, 'recruiter-team-invitations', employer.id),
+    enabled: !!owner,
+    queryFn: ({ signal }) =>
+      apiParsed(
+        `/recruiter/employers/${encodeURIComponent(employer.id)}/member-invitations`,
+        parseRecruiterTeamInvitations,
+        { signal },
+      ),
+    retry: (failureCount, error) =>
+      !(error instanceof ApiError && error.status === 403) && failureCount < 1,
+  });
+  const invite = useMutation({
+    mutationFn: (input: { userId: string; teamRole: TeamRole }) =>
+      apiParsed(
+        `/recruiter/employers/${encodeURIComponent(employer.id)}/member-invitations`,
+        parseRecruiterTeamInvitationSaved,
+        { method: 'POST', body: JSON.stringify(input) },
+      ),
+    onSuccess: async () => {
+      setNewUserId('');
+      setNewRole('viewer');
+      await queryClient.invalidateQueries({
+        queryKey: ownerKey(owner, 'recruiter-team-invitations', employer.id),
+      });
+      await succeed('recruiterTeamInvited');
+    },
+    onError: fail('add'),
+  });
+  const revokeInvite = useMutation({
+    mutationFn: (invitationId: string) =>
+      apiParsed(
+        `/recruiter/employers/${encodeURIComponent(employer.id)}/member-invitations/${encodeURIComponent(invitationId)}`,
+        parseRecruiterTeamInvitationSaved,
+        { method: 'DELETE' },
+      ),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ownerKey(owner, 'recruiter-team-invitations', employer.id),
+      });
+      await succeed('recruiterTeamInvitationRevokedNotice');
+    },
+    onError: fail('change'),
+  });
+  const pending =
+    add.isPending ||
+    change.isPending ||
+    remove.isPending ||
+    invite.isPending ||
+    revokeInvite.isPending;
   const formatDate = (value: string) =>
     new Intl.DateTimeFormat(locale === 'en' ? 'en-IN' : locale, {
       dateStyle: 'medium',
@@ -1359,8 +1411,57 @@ function EmployerTeam({ employer }: { employer: Employer }) {
             <button type="submit" disabled={pending || newUserId.trim().length === 0}>
               {t('recruiterTeamAddSubmit')}
             </button>
+            <button
+              type="button"
+              disabled={pending || newUserId.trim().length === 0}
+              onClick={() => invite.mutate({ userId: newUserId.trim(), teamRole: newRole })}
+            >
+              {t('recruiterTeamInviteSubmit')}
+            </button>
           </div>
         </form>
+      )}
+      <h4>{t('recruiterTeamInvitationsTitle')}</h4>
+      {invitations.data && invitations.data.items.length === 0 && (
+        <p className={styles.muted}>{t('recruiterTeamInvitationsEmpty')}</p>
+      )}
+      {invitations.data && invitations.data.items.length > 0 && (
+        <ul className={styles.list}>
+          {invitations.data.items.map((invitation) => (
+            <li key={invitation.id} className={styles.row}>
+              <span>
+                {t('recruiterTeamMemberReference')}: {invitation.userId}
+              </span>
+              <span className={styles.badge}>{t(roleKeys[invitation.teamRole])}</span>
+              <span className={styles.badge}>
+                {t(
+                  invitation.status === 'pending'
+                    ? 'recruiterTeamInvitationPending'
+                    : invitation.status === 'accepted'
+                      ? 'recruiterTeamInvitationAccepted'
+                      : invitation.status === 'declined'
+                        ? 'recruiterTeamInvitationDeclined'
+                        : invitation.status === 'revoked'
+                          ? 'recruiterTeamInvitationRevoked'
+                          : 'recruiterTeamInvitationExpired',
+                )}
+              </span>
+              <span className={styles.muted}>
+                {t('recruiterTeamInvitationExpires')}: {formatDate(invitation.expiresAt)}
+              </span>
+              {invitation.status === 'pending' &&
+                (actorIsOwner || invitation.teamRole !== 'owner') && (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => revokeInvite.mutate(invitation.id)}
+                  >
+                    {t('recruiterTeamInvitationRevoke')}
+                  </button>
+                )}
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );
@@ -1578,6 +1679,95 @@ function EmployerVerificationRequest({ employer }: { employer: Employer }) {
   );
 }
 
+/**
+ * Invitations addressed to the signed-in account (13.15). Accepting is
+ * what creates membership; declining is terminal. Rendered only when the
+ * portal is enabled and at least one pending invitation exists.
+ */
+function MyTeamInvitations() {
+  const locale = useInterfaceLocale();
+  const t = (key: LocaleKey) => localizedText(locale, key);
+  const owner = useOwner();
+  const queryClient = useQueryClient();
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const query = useQuery({
+    queryKey: ownerKey(owner, 'recruiter-my-invitations'),
+    enabled: !!owner,
+    queryFn: ({ signal }) =>
+      apiParsed('/recruiter/member-invitations', parseRecruiterMyInvitations, { signal }),
+    retry: (failureCount, err) =>
+      !(err instanceof ApiError && err.status === 403) && failureCount < 1,
+  });
+  const respond = useMutation({
+    mutationFn: (input: { id: string; decision: 'accept' | 'decline' }) =>
+      apiParsed(
+        `/recruiter/member-invitations/${encodeURIComponent(input.id)}/respond`,
+        parseRecruiterTeamInvitationSaved,
+        { method: 'POST', body: JSON.stringify({ decision: input.decision }) },
+      ),
+    onSuccess: async (_data, input) => {
+      setError(false);
+      setNotice(
+        t(
+          input.decision === 'accept'
+            ? 'recruiterInvitationAcceptedNotice'
+            : 'recruiterInvitationDeclinedNotice',
+        ),
+      );
+      await queryClient.invalidateQueries({
+        queryKey: ownerKey(owner, 'recruiter-my-invitations'),
+      });
+      await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'recruiter-dashboard') });
+    },
+    onError: () => {
+      setNotice(null);
+      setError(true);
+    },
+  });
+  if (!query.data || query.data.items.length === 0)
+    return notice ? <NoticeState tone="status" message={notice} /> : null;
+  const formatDate = (value: string) =>
+    new Intl.DateTimeFormat(locale === 'en' ? 'en-IN' : locale, {
+      dateStyle: 'medium',
+    }).format(new Date(value));
+  return (
+    <section className={styles.card} aria-label={t('recruiterMyInvitationsTitle')}>
+      <h2>
+        <Users size={20} aria-hidden="true" /> {t('recruiterMyInvitationsTitle')}
+      </h2>
+      <p className={styles.muted}>{t('recruiterMyInvitationsIntro')}</p>
+      {notice && <NoticeState tone="status" message={notice} />}
+      {error && <NoticeState tone="alert" message={t('recruiterTeamErrorGeneric')} />}
+      <ul className={styles.list}>
+        {query.data.items.map((invitation) => (
+          <li key={invitation.id} className={styles.row}>
+            <span>{invitation.employerName}</span>
+            <span className={styles.badge}>{t(roleKeys[invitation.teamRole])}</span>
+            <span className={styles.muted}>
+              {t('recruiterTeamInvitationExpires')}: {formatDate(invitation.expiresAt)}
+            </span>
+            <button
+              type="button"
+              disabled={respond.isPending}
+              onClick={() => respond.mutate({ id: invitation.id, decision: 'accept' })}
+            >
+              {t('recruiterInvitationAccept')}
+            </button>
+            <button
+              type="button"
+              disabled={respond.isPending}
+              onClick={() => respond.mutate({ id: invitation.id, decision: 'decline' })}
+            >
+              {t('recruiterInvitationDecline')}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function RecruiterDashboard() {
   const locale = useInterfaceLocale();
   const t = (key: LocaleKey) => localizedText(locale, key);
@@ -1606,6 +1796,7 @@ export default function RecruiterDashboard() {
           retryLabel={t('retry')}
         />
       )}
+      {query.data && <MyTeamInvitations />}
       {query.data && <RegisterEmployer />}
       {query.data && query.data.employers.length === 0 && (
         <EmptyState

@@ -1,7 +1,7 @@
 /* Insights + administration: Clean Light Navy / Mobile 1 tokens. */
 .page {
   display: grid;
-  gap: 20px;
+  gap: var(--dash-space-5);
   min-width: 0;
 }
 .page h1 {
@@ -17,10 +17,10 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-  gap: 16px;
+  gap: var(--dash-space-4);
 }
 .card {
-  padding: 20px;
+  padding: var(--dash-space-5);
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
@@ -29,15 +29,15 @@
   min-width: 0;
 }
 .card h2 {
-  margin: 0 0 12px;
+  margin: 0 0 var(--dash-space-3);
   font-size: 18px;
 }
 .card h3 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--dash-space-2);
   font-size: 16px;
 }
 .page > section > h2 {
-  margin: 0 0 12px;
+  margin: 0 0 var(--dash-space-3);
   font-size: 18px;
 }
 .card h2 svg,
@@ -84,7 +84,7 @@
 .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--dash-space-2) var(--dash-space-3);
   align-items: center;
   justify-content: space-between;
   min-width: 0;
@@ -104,7 +104,7 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--dash-space-2);
 }
 .actions button,
 .primary {
@@ -159,21 +159,17 @@
   font: inherit;
 }
 .error {
-  padding: 10px 12px;
+  padding: 10px var(--dash-space-3);
   border: 1px solid var(--danger-text);
   border-radius: 8px;
   color: var(--danger-text);
 }
 .badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--dash-surface-subtle, #eef3fb);
-  font-size: 13px;
-  font-weight: 600;
+  composes: pill from '../styles/pill.module.css';
 }
 @media (max-width: 768px) {
   .card {
     border-radius: 20px;
-    padding: 16px;
+    padding: var(--dash-space-4);
   }
 }

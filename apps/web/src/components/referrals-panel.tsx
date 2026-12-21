@@ -10,8 +10,8 @@
  * other participant is never identified (a candidate sees the referrer
  * claimed company name only, a referrer sees no candidate name, photo or
  * contact details). A candidate can request a referral from a verified,
- * available referrer using the reference that referrer shared; there is
- * no directory to search. Only the referrer can accept or decline, and
+ * available referrer from the consenting-referrer directory (14.04) or
+ * using a reference that referrer shared. Only the referrer can accept or decline, and
  * the server enforces every transition regardless of what is offered
  * here.
  */
@@ -21,6 +21,7 @@ import { BadgeCheck, Handshake, MessageSquare, Send } from 'lucide-react';
 import { ApiError, apiParsed } from '@/lib/api';
 import {
   parseReferralDecision,
+  parseReferralDirectory,
   parseReferralMessageSent,
   parseReferralMessages,
   parseReferralOutcome,
@@ -471,6 +472,7 @@ export default function ReferralsPanel() {
   const owner = useOwner();
   const queryClient = useQueryClient();
   const [referrerId, setReferrerId] = useState('');
+  const [companyQuery, setCompanyQuery] = useState('');
   const [message, setMessage] = useState('');
   const query = useQuery({
     queryKey: ownerKey(owner, 'referral-requests'),
@@ -504,6 +506,20 @@ export default function ReferralsPanel() {
       }),
     onSuccess: invalidate,
   });
+  const directory = useQuery({
+    queryKey: ownerKey(owner, 'referral-directory', companyQuery.trim()),
+    enabled: !!owner && !!query.data,
+    queryFn: ({ signal }) =>
+      apiParsed(
+        companyQuery.trim()
+          ? `/referrals/directory?q=${encodeURIComponent(companyQuery.trim())}`
+          : '/referrals/directory',
+        parseReferralDirectory,
+        { signal },
+      ),
+    retry: (failureCount, error) =>
+      !(error instanceof ApiError && error.status === 403) && failureCount < 1,
+  });
   const unavailable = query.error instanceof ApiError && query.error.status === 403;
   const pending = create.isPending || decide.isPending;
 
@@ -525,6 +541,39 @@ export default function ReferralsPanel() {
       {query.data && (
         <>
           <ProfileSection owner={owner} t={t} />
+          <section className={styles.card} aria-label={t('referralsDirectoryTitle')}>
+            <h2>
+              <Handshake size={18} aria-hidden="true" /> {t('referralsDirectoryTitle')}
+            </h2>
+            <p className={styles.muted}>{t('referralsDirectoryIntro')}</p>
+            <div className={styles.field}>
+              <label htmlFor="referral-directory-search">
+                {t('referralsDirectorySearchLabel')}
+              </label>
+              <input
+                id="referral-directory-search"
+                maxLength={100}
+                value={companyQuery}
+                onChange={(event) => setCompanyQuery(event.target.value)}
+              />
+            </div>
+            {directory.data && directory.data.items.length === 0 && (
+              <p className={styles.muted}>{t('referralsDirectoryEmpty')}</p>
+            )}
+            {directory.data && directory.data.items.length > 0 && (
+              <ul className={styles.list}>
+                {directory.data.items.map((entry) => (
+                  <li key={entry.reference} className={styles.row}>
+                    <span>{entry.companyName}</span>
+                    <span className={styles.badge}>{entry.companyDomain}</span>
+                    <button type="button" onClick={() => setReferrerId(entry.reference)}>
+                      {t('referralsDirectoryUse')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
           <section className={styles.card} aria-label={t('referralsCreateTitle')}>
             <h2>
               <Send size={18} aria-hidden="true" /> {t('referralsCreateTitle')}

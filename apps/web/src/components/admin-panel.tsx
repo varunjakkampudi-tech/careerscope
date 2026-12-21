@@ -1142,6 +1142,14 @@ export default function AdminPanel() {
               </strong>
             </li>
             <li className={styles.row}>
+              <span>{t('adminAiDurableLedger')}</span>
+              <strong>
+                {aiUsage.data.durableLedger
+                  ? `${aiUsage.data.durableLedger.entries} / ${aiUsage.data.durableLedger.totalCostMicroUsd}`
+                  : t('adminReleaseUnknown')}
+              </strong>
+            </li>
+            <li className={styles.row}>
               <span>{t('adminAiBilling')}</span>
               <strong>{t('adminAiBillingNone')}</strong>
             </li>
