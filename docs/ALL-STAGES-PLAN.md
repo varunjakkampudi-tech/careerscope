@@ -3942,3 +3942,21 @@ Batch 103 CI #1273 is in progress and Batch 104 is pushed to
   reason: never converted without a dated exchange-rate source.
   Still partial: representative salary-data quality, exact-head CI
   and owner acceptance.
+
+## Batch 106 (2026-12-21, local pending CI; error-journey CI fix)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Exact-head CI #1273 is green
+on Batch 103 head `a1998bb`; CI #1274 on Batch 104 head `745e40e`
+failed only in the browser step (Quality gates green), and Batch
+105 is pushed to `989d7c1`.
+
+- Batch 106 fix (20.12 stays partial): the Batch 104 error journey
+  failed only the first session request, but the session query
+  retries once, so the retry succeeded and the workspace-unavailable
+  state the journey asserts never appeared. The journey now fails
+  both attempts and lets the Retry button's refetch succeed, which
+  is the recovery path a user actually takes. No product code
+  changed. Still partial: complete error-journey set on the exact
+  candidate, exact-head CI and owner acceptance.

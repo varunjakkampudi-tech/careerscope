@@ -1331,7 +1331,9 @@ try {
       {
         const errorPage = await browser.newPage();
         await installUnhandledRejectionGuard(errorPage);
-        let sessionFailuresLeft = 1;
+        // The session query retries once, so fail both attempts; the Retry
+        // button's refetch is the first request allowed to succeed.
+        let sessionFailuresLeft = 2;
         await errorPage.route('**/api/session', (route) => {
           if (sessionFailuresLeft > 0) {
             sessionFailuresLeft -= 1;
