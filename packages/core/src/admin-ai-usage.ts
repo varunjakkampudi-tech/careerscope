@@ -12,6 +12,7 @@
  */
 
 import { AI_GATEWAY_HARD_CAP_MICRO_USD, type AiGateway } from './ai-gateway.js';
+import type { AiUsageLedgerSummary } from './ai-usage-ledger.js';
 
 /** The secret-free status shape `AiGateway.status()` already returns. */
 export type AiGatewayStatus = ReturnType<AiGateway['status']>;
@@ -21,6 +22,8 @@ export interface AdminAiUsageInput {
   status: AiGatewayStatus | null;
   /** Whether the provider credential is configured; boolean only. */
   credentialConfigured: boolean | null;
+  /** Durable ledger totals across processes; null when not read. */
+  durableLedger?: AiUsageLedgerSummary | null;
 }
 
 export interface AdminAiUsage {
@@ -56,6 +59,8 @@ export interface AdminAiUsage {
     spentMicroUsd: number;
     remainingMicroUsd: number;
   } | null;
+  /** Append-only durable ledger totals; null when the caller did not read them. */
+  durableLedger: AiUsageLedgerSummary | null;
   billing: {
     configured: false;
     charges: 'none';
@@ -98,13 +103,14 @@ export function buildAdminAiUsage(input: AdminAiUsageInput): AdminAiUsage {
             remainingMicroUsd: status.budget.remainingMicroUsd,
           }
         : null,
+    durableLedger: input.durableLedger ?? null,
     billing: {
       configured: false,
       charges: 'none',
       note: 'Billing is not configured and no charges are made. This registry cannot activate a provider or start paid usage.',
     },
     unknowns: [
-      'Spend outside this process (the ledger is in-process only; other processes and restarts are not visible here)',
+      'Spend settled before the durable ledger existed or outside this deployment (durable totals cover recorded settled attempts only)',
       'Provider-side account balance and invoices (billing is not configured; nothing is fetched)',
       'Credential validity (only configured/not-configured is shown, never values)',
     ],

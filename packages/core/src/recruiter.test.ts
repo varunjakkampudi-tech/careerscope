@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  canInviteTeamMember,
   canMessageCandidate,
   canPublishPosting,
   canScheduleRecruiterInterview,
@@ -13,6 +14,9 @@ import {
   rankConsentingCandidates,
   recruitingAnalytics,
   recruiterScheduleTransition,
+  teamInvitationExpiresAt,
+  teamInvitationIsExpired,
+  teamInvitationTransition,
 } from './recruiter.js';
 
 describe('recruiter portal domain (Stage 13, flagged off)', () => {
@@ -181,5 +185,33 @@ describe('recruiter candidate matching (13.10)', () => {
       ranked.map((r) => r.candidateId),
       ['a', 'b'],
     );
+  });
+});
+
+describe('team member invitations (13.15)', () => {
+  it('pending invites can be accepted, declined, revoked or expire; terminal states never reopen', () => {
+    assert.equal(teamInvitationTransition('pending', 'accepted'), true);
+    assert.equal(teamInvitationTransition('pending', 'declined'), true);
+    assert.equal(teamInvitationTransition('pending', 'revoked'), true);
+    assert.equal(teamInvitationTransition('pending', 'expired'), true);
+    assert.equal(teamInvitationTransition('accepted', 'revoked'), false);
+    assert.equal(teamInvitationTransition('declined', 'accepted'), false);
+    assert.equal(teamInvitationTransition('expired', 'accepted'), false);
+  });
+
+  it('invitations expire seven days after creation', () => {
+    const now = new Date('2026-12-21T00:00:00Z');
+    const expiresAt = teamInvitationExpiresAt(now);
+    assert.equal(expiresAt.toISOString(), '2026-12-28T00:00:00.000Z');
+    assert.equal(teamInvitationIsExpired(expiresAt, now), false);
+    assert.equal(teamInvitationIsExpired(expiresAt, expiresAt), true);
+  });
+
+  it('only team managers invite, and only an owner invites an owner', () => {
+    assert.equal(canInviteTeamMember('viewer', 'viewer'), false);
+    assert.equal(canInviteTeamMember('recruiter', 'viewer'), false);
+    assert.equal(canInviteTeamMember('admin', 'admin'), true);
+    assert.equal(canInviteTeamMember('admin', 'owner'), false);
+    assert.equal(canInviteTeamMember('owner', 'owner'), true);
   });
 });

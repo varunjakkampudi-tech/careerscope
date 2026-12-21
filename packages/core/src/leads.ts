@@ -169,6 +169,9 @@ export type LeadRecord = {
   withdrawal: Withdrawal | null;
   employerAcknowledgement: EmployerApplicationAcknowledgement | null;
   tags: string[];
+  /** Owner-defined custom stage (9.05); null when unassigned. */
+  customStageId: string | null;
+  customStageName: string | null;
   // A checked fact, distinct from `status` (the user's own pipeline stage) and
   // from createdAt/updatedAt (age). 'unknown' until an HTTP check has run; only
   // 'live' or 'stale' after an unambiguous result.
@@ -214,7 +217,7 @@ export class AcknowledgementStatusConflict extends Conflict {
 }
 /** Column list that maps `saved_leads` to `LeadRecord`, including the latest employer acknowledgement as a subselect. */
 const columns =
-  'id, data, notes, tags, status, application_evidence AS "applicationEvidence", withdrawal, revision, created_at AS "createdAt", updated_at AS "updatedAt", status_changed_at AS "statusChangedAt",' +
+  'id, data, notes, tags, status, custom_stage_id AS "customStageId", (SELECT name FROM application_stages stage WHERE stage.id = saved_leads.custom_stage_id AND stage.owner_id = saved_leads.owner_id) AS "customStageName", application_evidence AS "applicationEvidence", withdrawal, revision, created_at AS "createdAt", updated_at AS "updatedAt", status_changed_at AS "statusChangedAt",' +
   ' liveness_status AS "livenessStatus", liveness_checked_at AS "livenessCheckedAt",' +
   ` (SELECT jsonb_build_object('receivedAt', ack.received_at, 'source', ack.source, 'reference', ack.reference)
      FROM employer_application_acknowledgements ack
@@ -222,7 +225,7 @@ const columns =
      ORDER BY ack.received_at DESC, ack.id DESC LIMIT 1) AS "employerAcknowledgement"`;
 /** Same as `columns`, with a table alias for queries that join other tables. */
 const qualifiedColumns = (alias: string) =>
-  `${alias}.id, ${alias}.data, ${alias}.notes, ${alias}.tags, ${alias}.status, ${alias}.application_evidence AS "applicationEvidence", ${alias}.withdrawal, ${alias}.revision,` +
+  `${alias}.id, ${alias}.data, ${alias}.notes, ${alias}.tags, ${alias}.status, ${alias}.custom_stage_id AS "customStageId", (SELECT name FROM application_stages stage WHERE stage.id = ${alias}.custom_stage_id AND stage.owner_id = ${alias}.owner_id) AS "customStageName", ${alias}.application_evidence AS "applicationEvidence", ${alias}.withdrawal, ${alias}.revision,` +
   ` ${alias}.created_at AS "createdAt", ${alias}.updated_at AS "updatedAt", ${alias}.status_changed_at AS "statusChangedAt",` +
   ` ${alias}.liveness_status AS "livenessStatus", ${alias}.liveness_checked_at AS "livenessCheckedAt",` +
   ` (SELECT jsonb_build_object('receivedAt', ack.received_at, 'source', ack.source, 'reference', ack.reference)

@@ -206,3 +206,29 @@ export function referralRevocationPlan(status: ReferralRequestStatus): {
     keepAuditStub: true,
   };
 }
+
+/**
+ * Consenting-referrer directory (14.04): a referrer appears only while
+ * they signal availability, which itself requires verified identity and a
+ * verified company association and stays under the open-request cap.
+ * Turning availability off removes them immediately. Directory entries
+ * carry the request reference and claimed company only — never a name,
+ * photo or contact detail.
+ */
+export function referrerDirectoryEligible(input: {
+  verification: ReferrerVerificationStatus;
+  associationVerified: boolean;
+  available: boolean;
+  openRequests: number;
+  isSelf: boolean;
+}): boolean {
+  return input.available && !input.isSelf && canSignalAvailability(input);
+}
+
+/** Bounded directory search text; null means list without a company filter. */
+export function normalizeReferrerDirectoryQuery(value: string | undefined): string | null {
+  if (value === undefined) return null;
+  const query = value.trim().replace(/\s+/g, ' ');
+  if (query.length === 0) return null;
+  return query.slice(0, 100);
+}

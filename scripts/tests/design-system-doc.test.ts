@@ -231,3 +231,22 @@ test('one shared button system composed by saved-leads and interview organizer (
     assert.match(css, /composes: btn(?:Primary|Secondary)? from '..\/styles\/button\.module\.css'/);
   }
 });
+
+test('one shared status pill system composed by badge and status rules (17.02)', () => {
+  const pill = read(join(web, 'styles/pill.module.css'));
+  for (const rule of ['.pill {', '.pillStatus {', 'var(--dash-space-1)', 'var(--dash-space-2)'])
+    assert.ok(pill.includes(rule), `shared pill system missing ${rule}`);
+  for (const file of [
+    'components/insights-admin.module.css',
+    'components/interview-schedules.module.css',
+    'components/invitations-panel.module.css',
+    'components/recruiter-dashboard.module.css',
+    'components/referrals-panel.module.css',
+    'components/saved-leads.module.css',
+    'components/interview-organizer.module.css',
+  ]) {
+    const css = read(join(web, file));
+    assert.match(css, /composes: pill(?:Status)? from '..\/styles\/pill\.module\.css'/);
+    assert.doesNotMatch(css, /\.badge \{[^}]*border-radius: 999px/);
+  }
+});

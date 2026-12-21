@@ -7,10 +7,12 @@ import {
   companyAssociationVerified,
   isPaidReferralSolicitation,
   normalizeCompanyDomain,
+  normalizeReferrerDirectoryQuery,
   referralOutcomeTransition,
   referralRequestAllowed,
   referralRevocationPlan,
   referralTransition,
+  referrerDirectoryEligible,
   referrerVerificationTransition,
 } from './referrals.js';
 
@@ -137,5 +139,30 @@ describe('verified referrals domain (Stage 14, flagged off)', () => {
       deleteSharedDetails: true,
       keepAuditStub: true,
     });
+  });
+});
+
+describe('consenting-referrer directory (14.04)', () => {
+  const base = {
+    verification: 'verified' as const,
+    associationVerified: true,
+    available: true,
+    openRequests: 0,
+    isSelf: false,
+  };
+  it('lists only available, verified, under-cap referrers, never self', () => {
+    assert.equal(referrerDirectoryEligible(base), true);
+    assert.equal(referrerDirectoryEligible({ ...base, available: false }), false);
+    assert.equal(referrerDirectoryEligible({ ...base, verification: 'pending' }), false);
+    assert.equal(referrerDirectoryEligible({ ...base, associationVerified: false }), false);
+    assert.equal(referrerDirectoryEligible({ ...base, openRequests: 5 }), false);
+    assert.equal(referrerDirectoryEligible({ ...base, isSelf: true }), false);
+  });
+
+  it('bounds directory search text', () => {
+    assert.equal(normalizeReferrerDirectoryQuery(undefined), null);
+    assert.equal(normalizeReferrerDirectoryQuery('  '), null);
+    assert.equal(normalizeReferrerDirectoryQuery('  Example   Corp '), 'Example Corp');
+    assert.equal(normalizeReferrerDirectoryQuery('x'.repeat(150))?.length, 100);
   });
 });

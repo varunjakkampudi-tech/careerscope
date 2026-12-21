@@ -34,6 +34,7 @@ const tableDisclosures: Record<string, string> = {
   search_jobs: 'job records collected for you',
   job_feedback: 'your feedback reason on a posting',
   saved_leads: 'saved jobs and application tracking',
+  application_stages: 'custom application stage names you create',
   employer_application_acknowledgements: 'employer acknowledgement details',
   lead_history: 'history of status/note/tag changes',
   interview_rounds: 'interview rounds you plan',
@@ -53,6 +54,7 @@ const tableDisclosures: Record<string, string> = {
   privacy_requests: 'privacy requests you submit',
   employers: 'employer name and domain',
   employer_members: 'employer team membership',
+  employer_member_invitations: 'employer team invitations',
   employer_postings: 'employer job postings',
   candidate_consents: 'recruiter discoverability consent',
   recruiter_invitations: 'recruiter invitations',
@@ -69,6 +71,7 @@ const tableDisclosures: Record<string, string> = {
   recruiter_interview_schedules: 'interview schedules proposed to you',
   referral_messages: 'messages between the two participants',
   recruiter_messages: 'messages between you and the employer team',
+  ai_usage_ledger: 'ai usage ledger records',
   candidate_verifications: 'optional candidate attestation that your profile details are your own',
 };
 

@@ -417,6 +417,37 @@ export const jobFeedback = pgTable(
   ],
 );
 
+/**
+ * Custom application stages (9.05): owner-defined pipeline labels layered
+ * over the built-in lead statuses. Deleting a stage unassigns its leads
+ * (FK set null); the built-in status and evidence rules are untouched.
+ */
+export const applicationStages = pgTable(
+  'application_stages',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    position: integer('position').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('application_stages_name_bounded', sql`length(btrim(${table.name})) BETWEEN 1 AND 40`),
+    check(
+      'application_stages_name_not_reserved',
+      sql`lower(btrim(${table.name})) NOT IN ('saved', 'applied', 'interviewing', 'offer', 'rejected', 'withdrawn', 'archived')`,
+    ),
+    check('application_stages_position_bounded', sql`${table.position} BETWEEN 0 AND 100`),
+    uniqueIndex('application_stages_owner_name_unique').on(
+      table.ownerId,
+      sql`lower(btrim(${table.name}))`,
+    ),
+    index('application_stages_owner_position_idx').on(table.ownerId, table.position),
+  ],
+);
+
 /** Saved leads: a user's pipeline entries, unique per fingerprint, with revision, tags and application evidence. */
 export const leads = pgTable(
   'saved_leads',
@@ -459,6 +490,10 @@ export const leads = pgTable(
       .array()
       .notNull()
       .default(sql`ARRAY[]::text[]`),
+    // Owner-defined custom stage (9.05); organisation metadata only.
+    customStageId: uuid('custom_stage_id').references(() => applicationStages.id, {
+      onDelete: 'set null',
+    }),
   },
   (table) => [
     uniqueIndex('lead_owner_fingerprint').on(table.ownerId, table.fingerprint),
@@ -1380,6 +1415,55 @@ export const employerMembers = pgTable(
   ],
 );
 
+/**
+ * Team member invitations (13.15), flagged off with the portal. An invite
+ * grants nothing by itself: membership is created only when the invited
+ * account accepts before expiry. One pending invite per employer/account.
+ */
+export const employerMemberInvitations = pgTable(
+  'employer_member_invitations',
+  {
+    id: uuid('id').primaryKey(),
+    employerId: uuid('employer_id')
+      .notNull()
+      .references(() => employers.id, { onDelete: 'cascade' }),
+    invitedUserId: uuid('invited_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    invitedBy: uuid('invited_by').references(() => users.id, { onDelete: 'set null' }),
+    teamRole: text('team_role').notNull().default('viewer'),
+    status: text('status').notNull().default('pending'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    respondedAt: timestamp('responded_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'employer_member_invitations_role_valid',
+      sql`${table.teamRole} IN ('viewer', 'recruiter', 'admin', 'owner')`,
+    ),
+    check(
+      'employer_member_invitations_status_valid',
+      sql`${table.status} IN ('pending', 'accepted', 'declined', 'revoked', 'expired')`,
+    ),
+    check(
+      'employer_member_invitations_expiry_after_creation',
+      sql`${table.expiresAt} > ${table.createdAt}`,
+    ),
+    check(
+      'employer_member_invitations_response_consistent',
+      sql`(${table.status} = 'pending' AND ${table.respondedAt} IS NULL)
+        OR (${table.status} <> 'pending' AND ${table.respondedAt} IS NOT NULL)`,
+    ),
+    uniqueIndex('employer_member_invitations_pending_unique')
+      .on(table.employerId, table.invitedUserId)
+      .where(sql`${table.status} = 'pending'`),
+    index('employer_member_invitations_invited_idx').on(table.invitedUserId, table.status),
+    index('employer_member_invitations_employer_idx').on(table.employerId, table.status),
+  ],
+);
+
 export const employerPostings = pgTable(
   'employer_postings',
   {
@@ -1992,5 +2076,49 @@ export const skillStudyPlans = pgTable(
       sql`lower(${table.skill})`,
     ),
     index('skill_study_plans_owner_created_idx').on(table.ownerId, table.createdAt),
+  ],
+);
+
+/**
+ * Durable AI usage ledger (10.14/16.17): append-only settled-attempt rows
+ * (feature/model/outcome/token counts/cost metadata only — no prompt,
+ * response or account identifiers), so AI spend survives restarts and is
+ * visible across processes. The gateway stays disabled by default and
+ * writes nothing until a settled attempt exists.
+ */
+export const aiUsageLedger = pgTable(
+  'ai_usage_ledger',
+  {
+    id: uuid('id').primaryKey(),
+    feature: text('feature').notNull(),
+    model: text('model'),
+    outcome: text('outcome').notNull(),
+    attempts: integer('attempts').notNull(),
+    promptTokens: integer('prompt_tokens'),
+    completionTokens: integer('completion_tokens'),
+    costMicroUsd: integer('cost_micro_usd').notNull(),
+    costSource: text('cost_source').notNull(),
+    spentAfterMicroUsd: integer('spent_after_micro_usd').notNull(),
+    remainingAfterMicroUsd: integer('remaining_after_micro_usd').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('ai_usage_ledger_feature_bounded', sql`${table.feature} ~ '^[a-z0-9][a-z0-9-]{0,63}$'`),
+    check(
+      'ai_usage_ledger_outcome_valid',
+      sql`${table.outcome} IN ('ok', 'disabled', 'invalid-config', 'invalid-request', 'input-too-large', 'budget-exhausted', 'unavailable', 'timeout', 'provider-error', 'invalid-response')`,
+    ),
+    check('ai_usage_ledger_attempts_bounded', sql`${table.attempts} BETWEEN 1 AND 10`),
+    check(
+      'ai_usage_ledger_cost_bounded',
+      sql`${table.costMicroUsd} BETWEEN 0 AND 1000000
+        AND ${table.spentAfterMicroUsd} BETWEEN 0 AND 1000000
+        AND ${table.remainingAfterMicroUsd} BETWEEN 0 AND 1000000`,
+    ),
+    check(
+      'ai_usage_ledger_cost_source_valid',
+      sql`${table.costSource} IN ('provider', 'estimate', 'mixed', 'none')`,
+    ),
+    index('ai_usage_ledger_created_idx').on(table.createdAt),
   ],
 );

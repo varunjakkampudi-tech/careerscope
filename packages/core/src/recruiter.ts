@@ -357,3 +357,54 @@ export function rankConsentingCandidates(input: {
   );
   return matches.slice(0, limit);
 }
+
+/**
+ * Team member invitations (13.15): a team manager invites an existing
+ * account to join with a stated role; membership exists only after the
+ * invited account itself accepts. Invitations are in-app only — no email
+ * or message is sent — expire after seven days, and terminal states never
+ * reopen (a fresh invite is a new row). Only an owner may invite someone
+ * into the owner role, mirroring direct member management.
+ */
+export const teamInvitationStatuses = [
+  'pending',
+  'accepted',
+  'declined',
+  'revoked',
+  'expired',
+] as const;
+export type TeamInvitationStatus = (typeof teamInvitationStatuses)[number];
+
+const teamInvitationTransitions: Record<TeamInvitationStatus, readonly TeamInvitationStatus[]> = {
+  pending: ['accepted', 'declined', 'revoked', 'expired'],
+  accepted: [],
+  declined: [],
+  revoked: [],
+  expired: [],
+};
+
+export function teamInvitationTransition(
+  from: TeamInvitationStatus,
+  to: TeamInvitationStatus,
+): boolean {
+  return teamInvitationTransitions[from].includes(to);
+}
+
+export const teamInvitationLifetimeDays = 7;
+
+export function teamInvitationExpiresAt(now: Date): Date {
+  return new Date(now.getTime() + teamInvitationLifetimeDays * 24 * 60 * 60 * 1000);
+}
+
+export function teamInvitationIsExpired(expiresAt: Date, now: Date): boolean {
+  return expiresAt.getTime() <= now.getTime();
+}
+
+export function canInviteTeamMember(
+  actorRole: EmployerTeamRole,
+  invitedRole: EmployerTeamRole,
+): boolean {
+  return (
+    employerCan(actorRole, 'team:manage') && (invitedRole !== 'owner' || actorRole === 'owner')
+  );
+}

@@ -204,6 +204,27 @@
       "when": 1797812703035,
       "tag": "0028_candidate_verification_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797841241094,
+      "tag": "0029_employer_member_invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797843275480,
+      "tag": "0030_ai_usage_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797843502029,
+      "tag": "0031_custom_application_stages",
+      "breakpoints": true
     }
   ]
 }
