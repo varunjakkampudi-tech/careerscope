@@ -799,12 +799,18 @@ test('recruiter audit history parser drops identifier fields (13.16)', () => {
         },
       ],
     }),
-    { employerId: 'employer-1', items: [item] },
+    { employerId: 'employer-1', nextCursor: null, items: [item] },
   );
   assert.deepEqual(parseRecruiterAuditHistory({ employerId: 'employer-1', items: [] }), {
     employerId: 'employer-1',
+    nextCursor: null,
     items: [],
   });
+  assert.equal(
+    parseRecruiterAuditHistory({ employerId: 'employer-1', nextCursor: '42', items: [] })
+      .nextCursor,
+    '42',
+  );
   assert.throws(
     () =>
       parseRecruiterAuditHistory({

@@ -138,7 +138,7 @@ test('every declared review area references a real inventory item, in order', ()
     assert.ok(entry.reasons.some((reason) => /12 gated traceability/.test(reason)));
     assert.ok(entry.reasons.some((reason) => /evidence mapping incomplete/.test(reason)));
     assert.ok(entry.reasons.some((reason) => /4 manual gap/.test(reason)));
-    assert.ok(entry.manualGaps.some((gap) => /exact-head CI #1230 pending/.test(gap)));
+    assert.ok(entry.manualGaps.some((gap) => /exact-head CI #1231 pending/.test(gap)));
   }
   assert.equal(report.status, 'NOT READY');
   assert.equal(report.releaseReady, false);

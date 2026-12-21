@@ -22,7 +22,7 @@
  * unavailable state renders; no posting form is reachable.
  */
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
   Briefcase,
@@ -932,18 +932,23 @@ function EmployerAuditHistory({ employer }: { employer: Employer }) {
   const locale = useInterfaceLocale();
   const t = (key: LocaleKey) => localizedText(locale, key);
   const owner = useOwner();
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: ownerKey(owner, 'recruiter-audit', employer.id),
     enabled: !!owner,
-    queryFn: ({ signal }) =>
+    initialPageParam: null as string | null,
+    queryFn: ({ signal, pageParam }) =>
       apiParsed(
-        `/recruiter/employers/${encodeURIComponent(employer.id)}/audit`,
+        `/recruiter/employers/${encodeURIComponent(employer.id)}/audit${
+          pageParam ? `?before=${encodeURIComponent(pageParam)}` : ''
+        }`,
         parseRecruiterAuditHistory,
         { signal },
       ),
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
     retry: (failureCount, error) =>
       !(error instanceof ApiError && error.status === 403) && failureCount < 1,
   });
+  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   const formatDate = (value: string) =>
     new Intl.DateTimeFormat(locale === 'en' ? 'en-IN' : locale, {
       dateStyle: 'medium',
@@ -962,12 +967,12 @@ function EmployerAuditHistory({ employer }: { employer: Employer }) {
       <p className={styles.muted}>{t('recruiterAuditIntro')}</p>
       {query.isPending && <LoadingState variant="inline" message={t('recruiterAuditTitle')} />}
       {query.error && <p className={styles.muted}>{t('recruiterAuditLoadError')}</p>}
-      {query.data && query.data.items.length === 0 && (
+      {query.data && items.length === 0 && (
         <p className={styles.muted}>{t('recruiterAuditEmpty')}</p>
       )}
-      {query.data && query.data.items.length > 0 && (
+      {items.length > 0 && (
         <ul className={styles.list}>
-          {query.data.items.map((item) => (
+          {items.map((item) => (
             <li key={item.id} className={styles.row}>
               <span className={styles.reference}>
                 <strong>{item.action}</strong>
@@ -977,6 +982,15 @@ function EmployerAuditHistory({ employer }: { employer: Employer }) {
             </li>
           ))}
         </ul>
+      )}
+      {query.hasNextPage && (
+        <button
+          type="button"
+          disabled={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
+        >
+          {t('recruiterAuditLoadMore')}
+        </button>
       )}
     </>
   );

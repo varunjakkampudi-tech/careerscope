@@ -45,7 +45,7 @@ import { STATUSES, normalizeItems } from './generate-feature-matrix.mjs';
  */
 export const MANUAL_GAPS = [
   'No release candidate has been cut: no RC tag and no GitHub Release exist.',
-  'Batches 34-87 are pushed to remote develop bb2a28b with exact-head CI #1230 pending; Batch 88 is local pending exact-head CI, no release candidate has been cut and owner acceptance is outstanding.',
+  'Batches 34-88 are pushed to remote develop 8d9759a with exact-head CI #1231 pending; Batch 89 is local pending exact-head CI, no release candidate has been cut and owner acceptance is outstanding.',
   'Legal gate B-03, provider gate B-06 and server gate B-05 remain open.',
   'Owner approval is required before any tag, GitHub Release or main sync.',
 ];

@@ -7400,6 +7400,10 @@ export async function createApp(
     // returned; state fields are allowlisted so candidate and member
     // identifiers stored in metadata stay out of the response.
     const { id } = identifier.parse(request.params);
+    const { before } = z
+      .object({ before: z.string().regex(/^\d+$/).optional() })
+      .strict()
+      .parse(request.query);
     if (!(await consumeRateLimit(request, `recruiter-audit-read:${request.ownerId!}`, 60, 60)))
       throw new HttpError(429, 'Too many requests');
     const membership = await employerMembership(id, request.ownerId!);
@@ -7413,18 +7417,22 @@ export async function createApp(
       targetId: string | null;
       metadata: Record<string, unknown>;
       createdAt: Date;
+      sequence: string;
     }>(
       `SELECT id, actor_role AS "actorRole", action,
               target_type AS "targetType", target_id AS "targetId",
-              metadata, created_at AS "createdAt"
+              metadata, created_at AS "createdAt", sequence::text AS sequence
        FROM audit_logs
        WHERE (action LIKE 'employer.%' OR action LIKE 'recruiter.%')
          AND action <> 'recruiter.consent.update'
          AND ((target_type = 'employer' AND target_id = $1)
               OR metadata->>'employerId' = $1)
-       ORDER BY sequence DESC LIMIT 100`,
-      [id],
+         AND ($2::bigint IS NULL OR sequence < $2::bigint)
+       ORDER BY sequence DESC LIMIT 101`,
+      [id, before ?? null],
     );
+    const page = result.rows.slice(0, 100);
+    const nextCursor = result.rows.length > 100 ? (page[page.length - 1]?.sequence ?? null) : null;
     const stateKeys = [
       'action',
       'fields',
@@ -7440,7 +7448,8 @@ export async function createApp(
     ] as const;
     return {
       employerId: id,
-      items: result.rows.map((row) => ({
+      nextCursor,
+      items: page.map((row) => ({
         id: row.id,
         actorRole: row.actorRole,
         action: row.action,

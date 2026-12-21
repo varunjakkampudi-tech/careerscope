@@ -3530,6 +3530,7 @@ function contracts(options: {
       'Employer audit history for your employer (recruiter portal, flagged off by default)',
       object({
         employerId: uuid,
+        nextCursor: nullable(text({ maxLength: 32 })),
         items: array(
           object({
             id: uuid,
@@ -3543,9 +3544,9 @@ function contracts(options: {
         ),
       }),
       {
-        failures: [403, 429],
+        failures: [400, 403, 429],
         description:
-          'Refuses with 403 while the recruiter portal flag is off, before any database touch. Only a team member with audit:read (admin and above) may read the newest 100 audit entries scoped to that employer, with employer/recruiter actions only; candidate consent and referral entries never appear. The actor identifier, request identifier and raw metadata are never returned — state fields are allowlisted, so candidate and member identifiers stored in metadata stay out of the response.',
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. Only a team member with audit:read (admin and above) may read audit entries scoped to that employer in pages of 100, newest first, following nextCursor with ?before=<cursor> for older entries, with employer/recruiter actions only; candidate consent and referral entries never appear. The actor identifier, request identifier and raw metadata are never returned — state fields are allowlisted, so candidate and member identifiers stored in metadata stay out of the response.',
       },
     ),
     'GET /api/recruiter/employers/:id/members': operation(

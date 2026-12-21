@@ -1098,6 +1098,7 @@ export const parseRecruiterPipelineMove = parser(
  */
 const recruiterAuditHistorySchema = z.object({
   employerId: z.string(),
+  nextCursor: z.string().nullable().optional().default(null),
   items: z.array(
     z.object({
       id: z.string(),

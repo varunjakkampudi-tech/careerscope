@@ -3461,6 +3461,7 @@ test('employer audit history is admin-only, employer-scoped and identifier-free 
       toStage: 'interview',
     },
     createdAt: '2026-12-20T12:00:00.000Z',
+    sequence: '42',
   };
   const { app, writes, queries, headers } = await harness({
     recruiterPortalEnabled: true,
@@ -3478,6 +3479,7 @@ test('employer audit history is admin-only, employer-scoped and identifier-free 
     // any actor identifier never reach the response.
     assert.deepEqual(response.json(), {
       employerId,
+      nextCursor: null,
       items: [
         {
           id: invitationId,
@@ -3493,10 +3495,25 @@ test('employer audit history is admin-only, employer-scoped and identifier-free 
     assert.deepEqual(writes, []);
     const auditQuery = queries.find((item) => item.sql.includes('FROM audit_logs'));
     assert.ok(auditQuery, 'audit query issued');
-    assert.deepEqual(auditQuery.params, [employerId]);
+    assert.deepEqual(auditQuery.params, [employerId, null]);
+    const paged = await app.inject({
+      method: 'GET',
+      url: `/api/recruiter/employers/${employerId}/audit?before=42`,
+      headers,
+    });
+    assert.equal(paged.statusCode, 200);
+    const pagedQuery = queries.filter((item) => item.sql.includes('FROM audit_logs')).at(-1);
+    assert.deepEqual(pagedQuery?.params, [employerId, '42']);
+    assert.match(pagedQuery?.sql ?? '', /sequence < \$2::bigint/);
+    const badCursor = await app.inject({
+      method: 'GET',
+      url: `/api/recruiter/employers/${employerId}/audit?before=abc`,
+      headers,
+    });
+    assert.equal(badCursor.statusCode, 400);
     assert.match(auditQuery.sql, /metadata->>'employerId' = \$1/);
     assert.match(auditQuery.sql, /action <> 'recruiter\.consent\.update'/);
-    assert.match(auditQuery.sql, /ORDER BY sequence DESC LIMIT 100/);
+    assert.match(auditQuery.sql, /ORDER BY sequence DESC LIMIT 101/);
     assert.doesNotMatch(auditQuery.sql, /actor_id|request_id/);
   } finally {
     await app.close();

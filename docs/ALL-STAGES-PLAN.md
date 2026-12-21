@@ -3528,3 +3528,22 @@ snapshot-push GitHub App has no workflows permission.
   by re-attesting and reinstatement is not a reviewed claim.
   Registration stays closed, recruiter/referral surfaces stay
   flagged off, no auto-apply, photos stay owner-only.
+
+## Batch 89 (2026-12-21, local pending CI; no promotion)
+
+Verified **165/328 (50.3%)** unchanged; partial 150, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 88 is pushed to remote
+`develop` `8d9759a` (tree identical to local) with exact-head CI
+#1231 pending at the time of writing.
+
+- Batch 89 implementation (13.16, stays partial pending exact-head
+  CI and owner acceptance): employer audit history now pages by
+  cursor — pages of 100 newest first, `nextCursor` in the response,
+  `?before=<cursor>` for older entries, malformed cursor refused
+  400, and a load-older control in the recruiter dashboard en/te/hi.
+  The identifier-free state allowlist, admin-and-above `audit:read`
+  gate and flag-off 403 before any database touch are unchanged; no
+  audit export exists and referral audit entries remain not
+  employer-visible. Registration stays closed, recruiter/referral
+  surfaces stay flagged off, no auto-apply, photos stay owner-only.

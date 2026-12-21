@@ -292,6 +292,7 @@ const messages = {
       'Recent changes for this employer, newest first. Entries show the action and state only — no candidate or member details.',
     recruiterAuditEmpty: 'No recorded changes yet for this employer.',
     recruiterAuditLoadError: 'Audit history could not be loaded.',
+    recruiterAuditLoadMore: 'Load older changes',
     recruiterProfileTitle: 'Company profile',
     recruiterProfileIntro:
       'Visible to members of this employer only. There is no public company page.',
@@ -2486,6 +2487,7 @@ const messages = {
       'ఈ యజమాని కోసం ఇటీవలి మార్పులు, కొత్తవి ముందుగా. నమోదులు చర్య మరియు స్థితిని మాత్రమే చూపిస్తాయి — అభ్యర్థి లేదా సభ్యుల వివరాలు ఉండవు.',
     recruiterAuditEmpty: 'ఈ యజమాని కోసం ఇంకా నమోదైన మార్పులు లేవు.',
     recruiterAuditLoadError: 'ఆడిట్ చరిత్ర లోడ్ కాలేదు.',
+    recruiterAuditLoadMore: 'పాత మార్పులను లోడ్ చేయండి',
     recruiterProfileTitle: 'కంపెనీ ప్రొఫైల్',
     recruiterProfileIntro: 'ఈ యజమాని సభ్యులకు మాత్రమే కనిపిస్తుంది. ప్రజా కంపెనీ పేజీ లేదు.',
     recruiterProfileLoadError: 'కంపెనీ ప్రొఫైల్ లోడ్ కాలేదు.',
@@ -4702,6 +4704,7 @@ const messages = {
       'इस नियोक्ता के हाल के बदलाव, सबसे नए पहले। प्रविष्टियाँ केवल कार्रवाई और स्थिति दिखाती हैं — उम्मीदवार या सदस्य विवरण नहीं।',
     recruiterAuditEmpty: 'इस नियोक्ता के लिए अभी कोई दर्ज बदलाव नहीं है।',
     recruiterAuditLoadError: 'ऑडिट इतिहास लोड नहीं हो सका।',
+    recruiterAuditLoadMore: 'पुराने बदलाव लोड करें',
     recruiterProfileTitle: 'कंपनी प्रोफ़ाइल',
     recruiterProfileIntro:
       'केवल इस नियोक्ता के सदस्यों को दिखाई देती है। कोई सार्वजनिक कंपनी पेज नहीं है।',
