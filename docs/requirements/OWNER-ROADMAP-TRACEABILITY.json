@@ -499,18 +499,20 @@
         "docs/AUTHENTICATION.md",
         "apps/web/src/components/account-form.tsx",
         "apps/web/src/components/legal-acceptance.tsx",
-        "apps/web/src/lib/locale.ts"
+        "apps/web/src/lib/locale.ts",
+        "apps/web/src/lib/recovery-resend.ts"
       ],
       "tests": [
         "scripts/tests/check-ui.ts",
         "apps/web/src/lib/api.test.ts",
-        "apps/web/src/lib/locale.test.ts"
+        "apps/web/src/lib/locale.test.ts",
+        "apps/web/src/lib/recovery-resend.test.ts"
       ],
       "externalEvidence": [
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Authentication UI state inventory is documented in docs/AUTHENTICATION.md (sign-in, OTP entry/resend, invalid/expired code, rate-limited, unavailable, expired session, recovery, legal acceptance, sign-up only when registration is enabled); error states now localize by HTTP status in en/te/hi with regression assertions, and recovery code inputs strip non-digits like sign-in. Remaining gates: owner acceptance of the complete authentication UI and native-speaker review of Telugu/Hindi copy. Recovery has no in-place resend/change-address control (back and re-enter is the supported path). [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gates unchanged: owner acceptance of authentication UI + native Telugu/Hindi copy review.] [2026-12-18 CI #1126 green on 803b476; authentication UI accepted under owner decision delegation 2026-12-18 12:46 IST. Remaining gate: native Telugu/Hindi copy review only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
+      "gap": "Authentication UI state inventory is documented in docs/AUTHENTICATION.md (sign-in, OTP entry/resend, invalid/expired code, rate-limited, unavailable, expired session, recovery, legal acceptance, sign-up only when registration is enabled); error states now localize by HTTP status in en/te/hi with regression assertions, and recovery code inputs strip non-digits like sign-in. Remaining gates: owner acceptance of the complete authentication UI and native-speaker review of Telugu/Hindi copy. Batch 66 (local only, exact-head CI and owner acceptance pending) adds in-place recovery resend and change-address: after a recovery request the code form offers resend with a 60-second countdown matching the cooldown the API already applies (helper in apps/web/src/lib/recovery-resend.ts, unit-tested) and use-a-different-email returns to the address form clearing code/message/error, reusing existing en/te/hi resendCode/resendCodeIn/useDifferentEmail copy with the generic response unchanged; browser suite covers the disabled countdown, change-address and re-request. Native te/hi review and owner acceptance remain open. [2026-12-18 CI #1122 exact-head green on 66e2ece. Remaining gates unchanged: owner acceptance of authentication UI + native Telugu/Hindi copy review.] [2026-12-18 CI #1126 green on 803b476; authentication UI accepted under owner decision delegation 2026-12-18 12:46 IST. Remaining gate: native Telugu/Hindi copy review only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1039,14 +1041,18 @@
         "apps/web/src/components/resume-docx-preview.tsx",
         "apps/web/src/lib/resume-text-preview.ts"
       ],
-      "tests": ["scripts/tests/check-ui.ts", "apps/web/src/lib/resume-text-preview.test.ts"],
+      "tests": [
+        "scripts/tests/check-ui.ts",
+        "apps/web/src/lib/resume-text-preview.test.ts",
+        "apps/web/src/lib/locale.test.ts"
+      ],
       "externalEvidence": [
         "https://github.com/varunjakkampudi-tech/careerscope/actions/runs/49542590772",
         "https://github.com/varunjakkampudi-tech/careerscope/actions/runs/49554873034",
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "The signed-in PDF preview supports keyboard page navigation, verified in hosted Chromium. Stage 4 closeout added an in-app DOCX extracted-text preview (honestly labelled as text-only: no layout/fonts/tables/images), keyboard PageUp/PageDown paging shared with the extracted-text view, and paging unit tests passed locally; web typecheck and lint passed. Remaining gates: browser/axe/keyboard verification of the DOCX preview and corrections UI in hosted Chromium (check-ui not run locally), native assistive-technology checks, exact-head CI, and owner acceptance. No production deployment is recorded. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser/axe/keyboard verification of DOCX preview + exact-head CI. Remaining: native assistive-technology check + owner acceptance.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native assistive-technology check only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
+      "gap": "The signed-in PDF preview supports keyboard page navigation, verified in hosted Chromium. Stage 4 closeout added an in-app DOCX extracted-text preview (honestly labelled as text-only: no layout/fonts/tables/images), keyboard PageUp/PageDown paging shared with the extracted-text view, and paging unit tests passed locally; web typecheck and lint passed. Remaining gates: browser/axe/keyboard verification of the DOCX preview and corrections UI in hosted Chromium (check-ui not run locally), native assistive-technology checks, exact-head CI, and owner acceptance. No production deployment is recorded. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes browser/axe/keyboard verification of DOCX preview + exact-head CI. Remaining: native assistive-technology check + owner acceptance.] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining gate: native assistive-technology check only.] Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.] Batch 76 (local only, exact-head CI pending): the career-resources screen and both resume previews (DOCX text preview and PDF preview) moved from hard-coded English into the en/te/hi catalogue (23 new keys; English byte-identical; resource filter matches the category in the interface language and in English; two-slot messages fill the count before the user-typed filter); hard-coded-string baseline lowered 299 to 290 and career-links-view, resume-docx-preview and resume-pdf-preview removed from the debt list. Honest limits: 290 hard-coded strings remain on other screens, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1322,7 +1328,7 @@
         "packages/shared/src/job-source-policy.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Existing synthetic tests cover Lever pagination, mapping, description sections, registry, permission policy, and provider-to-normalizer fields. The local test rerun could not start because dependencies are absent and the available Node 22.23.2 is below the required Node 24. Lever remains disabled by the empty production permission profile; no current live schema or permitted-use rights were verified. Exact-head hosted CI and independent review remain pending.",
+      "gap": "Existing synthetic tests cover Lever pagination, mapping, description sections, registry, permission policy, and provider-to-normalizer fields. The local test rerun could not start because dependencies are absent and the available Node 22.23.2 is below the required Node 24. Lever remains disabled by the empty production permission profile; no current live schema or permitted-use rights were verified. Exact-head hosted CI and independent review remain pending. Batch 85 (local only, exact-head CI pending): the stated Lever salary range is also recorded as the base compensation component and an explicit zero bound is preserved; no bonus/equity is inferred. Stays partial: synthetic fixtures only, no live provider behaviour, permitted use B-06.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1350,7 +1356,7 @@
         "packages/shared/src/job-source-policy.test.ts"
       ],
       "externalEvidence": ["https://developers.ashbyhq.com/docs/public-job-posting-api"],
-      "gap": "Existing synthetic fixtures cover Ashby listing and compensation mapping, descriptions, employment type, unlisted-post filtering, and compensation opt-in. Added regressions use workplaceType to distinguish Remote from Hybrid because the official API contract says isRemote is true for both, and preserve a zero salary bound. Focused Node 24 Docker tests passed 69/69 across adapter, registry and policy suites. PR #100 exact head 50840ed664011c628faafcbd484cf6e695a70c66 passed exact-head CI run 43925291040 attempt 2 and independent review; it merged as 5adc5b6cb0e46f46590e74f98b975fda281cc881 and post-merge run 43928997965 passed the required push jobs. Published documentation is not live-response verification. Ashby remains disabled by the empty production permission profile; current live schema, source-specific permitted-use rights, explicit owner approval, and an approved production profile are still required.",
+      "gap": "Existing synthetic fixtures cover Ashby listing and compensation mapping, descriptions, employment type, unlisted-post filtering, and compensation opt-in. Added regressions use workplaceType to distinguish Remote from Hybrid because the official API contract says isRemote is true for both, and preserve a zero salary bound. Focused Node 24 Docker tests passed 69/69 across adapter, registry and policy suites. PR #100 exact head 50840ed664011c628faafcbd484cf6e695a70c66 passed exact-head CI run 43925291040 attempt 2 and independent review; it merged as 5adc5b6cb0e46f46590e74f98b975fda281cc881 and post-merge run 43928997965 passed the required push jobs. Published documentation is not live-response verification. Ashby remains disabled by the empty production permission profile; current live schema, source-specific permitted-use rights, explicit owner approval, and an approved production profile are still required. Batch 85 (local only, exact-head CI pending): Ashby EquityPercentage components are recorded as equity with a preserved percent unit instead of unquantified other, and are never annualised or totalled as cash. Stays partial: synthetic fixtures only, no live provider behaviour, permitted use B-06.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1392,7 +1398,13 @@
       "title": "Job normalization",
       "sourceStatus": "Existing, expand",
       "currentStatus": "partial",
-      "evidence": ["packages/providers/src/normalize.ts", "docs/PROGRESS.md", "docs/GAP-MATRIX.md"],
+      "evidence": [
+        "packages/providers/src/normalize.ts",
+        "docs/PROGRESS.md",
+        "docs/GAP-MATRIX.md",
+        "packages/providers/src/registry.ts",
+        "docs/PROVIDERS.md"
+      ],
       "tests": [
         "packages/providers/src/normalize.test.ts",
         "packages/providers/src/ats/adapters.test.ts",
@@ -1401,7 +1413,7 @@
       "externalEvidence": [
         "PR #101 exact-head Node 24 quality, integration and browser checks passed on implementation SHA 4b321d74dc298842e3ecafbf1908715c4e875cbd and merge SHA 061d1ad48b1e7688c089ece6407b7ff211229abf."
       ],
-      "gap": "The canonical RawJob-to-Job normalization and focused tests exist, but item-specific acceptance of every provider adapter mapping has not been completed. Salary/location/experience behavior is separately tracked in verified item 5.10.",
+      "gap": "Batch 84 (local only, exact-head CI and owner acceptance pending): a normalization acceptance matrix exercises a minimal synthetic listing from every registered provider source through the canonical Job shape (schema-valid, provenance preserved, salary/posting date/full-description never invented, apply link falls back to source link), with the two vocabulary-only sources (foundit, cutshort) asserted explicit and same-posting cross-source fingerprint equality pinned for deduplication. Missing: item-specific acceptance against real provider payloads and live coverage (no provider is activated, permitted use stays B-06), exact-head CI and owner acceptance. Salary/location/experience behavior is separately tracked in verified item 5.10.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1684,15 +1696,19 @@
         "packages/core/src/leads.ts",
         "apps/api/src/openapi.ts",
         "scripts/jobs/check-lead-liveness.ts",
-        "infra/systemd/careerscope-liveness.timer"
+        "infra/systemd/careerscope-liveness.timer",
+        "apps/web/src/components/saved-leads.tsx",
+        "apps/web/src/lib/locale.ts"
       ],
       "tests": [
         "packages/providers/src/remote/feeds.test.ts",
         "packages/providers/src/normalize.test.ts",
-        "scripts/jobs/check-lead-liveness.integration.test.ts"
+        "scripts/jobs/check-lead-liveness.integration.test.ts",
+        "apps/web/src/lib/locale.test.ts",
+        "scripts/tests/check-ui.ts"
       ],
       "externalEvidence": [],
-      "gap": "Provider-declared expiry filtering and URL eligibility do not prove reachability. A separate saved-lead checker implementation stores owner-scoped live/stale/unknown and last checked time and has synthetic classifier and repository regression tests. Here live indicates only a successful HTTP response, not that applications are open; 404/410 means stale, while ambiguous statuses and transport failures remain unknown. Available systemd files do not prove the checker is enabled or permitted on any host. No general discovery-link verification, candidate-facing liveness status, authorized live-source evidence, or deployment proof is recorded; providers and hosting permissions are unchanged.",
+      "gap": "Provider-declared expiry filtering and URL eligibility do not prove reachability. A separate saved-lead checker implementation stores owner-scoped live/stale/unknown and last checked time and has synthetic classifier and repository regression tests, and the saved-lead detail shows the result to the candidate. Batch 36 (local only, exact-head CI and owner acceptance pending) localizes that candidate-facing wording en/te/hi (link-check title, live/stale/unknown/not-checked and checked-at labels; saved-leads hard-coded baseline 81 to 80). Here live indicates only a successful HTTP response, not that applications are open; 404/410 means stale, while ambiguous statuses and transport failures remain unknown. Available systemd files do not prove the checker is enabled or permitted on any host. No general discovery-link verification, authorized live-source evidence, or deployment proof is recorded; providers and hosting permissions are unchanged.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1747,13 +1763,22 @@
       "evidence": [
         "apps/api/src/app.ts",
         "apps/web/src/components/job-search-view.tsx",
-        "docs/PROGRESS.md"
+        "docs/PROGRESS.md",
+        "packages/shared/src/job-feedback.ts",
+        "apps/web/src/lib/locale.ts",
+        "docs/API-SURFACE.md",
+        "docs/PRIVACY.md"
       ],
-      "tests": ["apps/api/src/job-feedback.integration.test.ts", "scripts/tests/check-ui.ts"],
+      "tests": [
+        "apps/api/src/job-feedback.integration.test.ts",
+        "scripts/tests/check-ui.ts",
+        "packages/shared/src/job-feedback.test.ts",
+        "apps/web/src/lib/locale.test.ts"
+      ],
       "externalEvidence": [
         "PR #173 exact head 9ba7b78f78c7245e31710580940b220e5bab4cc3 passed required GitHub Actions run 48246489706, including owner-scoped feedback integration and browser save/update coverage. Merged to dev as ce7ad55fdfe2738afd6a5e49d3f03ee8e7961d5d."
       ],
-      "gap": "Existing owner-scoped feedback can record and update a suspicious-posting reason, with localized confirmation. It does not change post or application status. This is component-level evidence, not an item closeout; handling reports beyond the candidate view, moderation and false-positive monitoring are not established. No status promotion or production acceptance is recorded.",
+      "gap": "Batch 84 (local only, exact-head CI and owner acceptance pending): a suspicious-posting feedback reason now opens one moderation case per reporter and posting in the same transaction as the feedback write (subject is the posting fingerprint, no free-text details, repeat reports idempotent while a case is open, a report after a moderator decision opens a fresh case); other reasons stay personal signals and open no case. A report alone never hides the posting or changes application status; only a moderator decision can hide it. Confirmation copy en/te/hi and reportedForReview in the response. Missing: a real report reviewed by a moderator, false-positive behaviour on real postings, live provider data, native te/hi review, exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1965,7 +1990,7 @@
       "stageTitle": "Advanced matching and eligibility",
       "title": "Required vs preferred skills",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/matching/src/demands.ts",
         "packages/matching/src/dimensions.ts",
@@ -1978,7 +2003,7 @@
         "packages/matching/src/demands-evaluation.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Required asks weigh 1 and preferred/nice-to-have asks 0.5, including inline softeners and title asks; breakdown splits matched/missing required vs preferred. Batch 33: hand-labelled synthetic corpus (20 postings, no provider data) measures required/preferred precision and recall with regression floors; fixes found by it: skills named only under About/Benefits/What-we-offer headings are not demands, and an inline softener demotes only its own sentence. Stays partial pending exact-head CI; live representative-posting quality remains unmeasured while providers are gated (B-06).",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2085,11 +2110,15 @@
       "stageTitle": "Advanced matching and eligibility",
       "title": "Semantic job similarity",
       "sourceStatus": "Conditional",
-      "currentStatus": "not-started",
-      "evidence": ["packages/shared/src/schemas.ts", "packages/matching/src/score.ts"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/matching/src/similarity.ts",
+        "packages/matching/src/index.ts",
+        "docs/PROGRESS.md"
+      ],
+      "tests": ["packages/matching/src/similarity.test.ts"],
       "externalEvidence": [],
-      "gap": "No semantic job similarity is implemented: there are no embeddings or similarity search, and the useLlmRerank/llmRerank schema flags have no rerank implementation behind them; ranking is the deterministic heuristic only. Missing: model/provider decision, embedding pipeline, similarity scorer, evaluation and tests. No live model behaviour is claimed.",
+      "gap": "Batch 40 (local only, not pushed): deterministic TF-IDF cosine similarity (tfidf-v1) over normalized candidate/job text with explicit engineering synonyms, boilerplate down-weighting via corpus IDF and shared-term explanation; hand-labelled synthetic evaluation ranks same-craft postings above other crafts. Honest limits: this is lexical overlap, not an embedding model or AI; no provider/model activated, no vectors stored, candidate text is processed in-memory only, live representative quality unmeasured while providers are gated (B-06), and the useLlmRerank flag remains without an LLM implementation. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2098,11 +2127,25 @@
       "stageTitle": "Advanced matching and eligibility",
       "title": "Hybrid ranking",
       "sourceStatus": "Conditional",
-      "currentStatus": "not-started",
-      "evidence": ["packages/matching/src/score.ts", "apps/workers/search/src/collect.ts"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/matching/src/similarity.ts",
+        "packages/matching/src/score.ts",
+        "docs/PROGRESS.md",
+        "apps/workers/search/src/collect.ts",
+        "apps/workers/search/src/recompute.ts",
+        "packages/shared/src/schemas.ts",
+        "apps/web/src/lib/search-results.ts",
+        "apps/web/src/components/match-evidence.tsx",
+        "apps/web/src/lib/locale.ts"
+      ],
+      "tests": [
+        "packages/matching/src/similarity.test.ts",
+        "apps/workers/search/src/collect.test.ts",
+        "apps/web/src/lib/search-results.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "No hybrid ranking exists: collected jobs are ordered by the deterministic heuristic score only, with no semantic/lexical blend, rerank stage or blending weights. Missing: depends on 7.13/7.14 decisions, plus blend design, relevance evaluation (7.16) and tests.",
+      "gap": "Batch 40 (local only, not pushed): hybridRank blends the audited nine-dimension heuristic (75%) with TF-IDF similarity (25%, hybrid-v1), deterministic tie-breaking, clamped inputs, and hard-excluded listings stay last with unchanged score so overlap never revives them; synthetic tests prove near-tie reranking without overturning clear heuristic gaps. Honest limits: reranker is exported and evaluated but not yet wired into stored search ordering or UI, no embedding/LLM rerank, live relevance unmeasured (B-06). Stays partial pending exact-head CI and owner acceptance. Batch 63 (local only, exact-head CI and owner acceptance pending): hybrid ranking wired into stored search ordering — applyHybridRanking orders collected and resume-recomputed results, stamps match.ranking evidence (version, hybridScore, similarityScore, sharedTerms), headline match score unchanged, hard-excluded listings last, candidate similarity text is skills/recent skills/target titles only (never identity or raw resume text); default search order reads the stored hybrid score with headline fallback for older runs, minimum-match filter stays headline, match evidence explains the order en/te/hi. Honest limits: deterministic text overlap only, no embedding/LLM rerank, live relevance unmeasured (B-06), te/hi not native-reviewed. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2111,11 +2154,15 @@
       "stageTitle": "Advanced matching and eligibility",
       "title": "Relevance and fairness evaluation",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["packages/matching/src/score.ts", "docs/GAP-MATRIX.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/matching/src/score.ts",
+        "packages/matching/src/context.ts",
+        "packages/matching/src/relevance-evaluation.test.ts"
+      ],
+      "tests": ["packages/matching/src/relevance-evaluation.test.ts"],
       "externalEvidence": [],
-      "gap": "No relevance or fairness evaluation exists: no labelled posting/candidate corpus, precision/recall or calibration measurement, and no subgroup/fairness analysis. Synthetic fixture tests only prove the rules execute as written. Missing: evaluation dataset, metrics, thresholds, fairness review and owner acceptance.",
+      "gap": "Batch 34 (status corrected not-started to partial in Batch 59; the implementation and this gap already stated it stays partial): relevance and fairness evaluation on a hand-labelled synthetic corpus (no provider data): ranking AUC, precision@5 and relevant-vs-irrelevant score separation with regression floors across three candidate crafts, plus fairness invariance — identical scores when only identity-bearing resume text (name/pronouns/age wording) changes, and candidate context carries education level only, never name/contact/institution. Synthetic floors are regression guards, not live relevance or subgroup fairness proof; representative live quality stays unmeasured while providers are gated (B-06). Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2498,10 +2545,22 @@
       "title": "Withdrawal",
       "sourceStatus": "Existing",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/leads.ts", "apps/web/src/components/saved-leads.tsx"],
-      "tests": ["tests/integration/database.integration.test.ts", "scripts/tests/check-ui.ts"],
+      "evidence": [
+        "packages/core/src/leads.ts",
+        "apps/web/src/components/saved-leads.tsx",
+        "apps/api/src/application-export.ts",
+        "apps/web/src/lib/locale.ts",
+        "migrations/0020_withdrawal_reason.sql"
+      ],
+      "tests": [
+        "tests/integration/database.integration.test.ts",
+        "scripts/tests/check-ui.ts",
+        "packages/core/src/leads.test.ts",
+        "apps/api/src/application-export.test.ts",
+        "apps/web/src/lib/locale.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Withdrawal is a candidate-recorded pipeline status selectable in the applications workflow. Missing: no employer-side withdrawal action or notification is sent (by design, no auto-apply/external submission), no dedicated withdrawal confirmation/reason flow, and database/browser suites were not rerun in this bundle.",
+      "gap": "Batch 34: dedicated withdrawal confirmation/reason flow — selecting Withdrawn opens a localized (en/te/hi) confirmation stating CareerScope records the withdrawal only and does not notify the employer; candidate-reported reason category plus optional note (<=500 chars) is required on entering withdrawn, stored on the lead and in history, shown in the editor/history and exported in CSV as candidate-reported; leaving withdrawn clears it, a reason with any other status is refused. No employer-side withdrawal action or notification is sent, by design (no auto-apply/external submission). Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2510,7 +2569,7 @@
       "stageTitle": "Saved jobs and application lifecycle",
       "title": "CSV export",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/api/src/application-export.ts",
         "apps/api/src/app.ts",
@@ -2522,7 +2581,7 @@
         "scripts/tests/check-ui.ts"
       ],
       "externalEvidence": [],
-      "gap": "Batch 33: CSV export scope=all additionally includes saved and archived owner leads (default applications scope unchanged, invalid scope refused 400), Tags column added, localized Export applications/all leads CSV links en/te/hi, OpenAPI/API-SURFACE updated; candidate-reported fields stay labelled, formula-safe quoting unchanged. Stays partial pending exact-head CI and owner acceptance.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2778,15 +2837,27 @@
       "title": "AI bullet rewriting",
       "sourceStatus": "Gated",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/ai-gateway.ts", "packages/core/src/ai-bullet-rewrite.ts"],
+      "evidence": [
+        "packages/core/src/ai-gateway.ts",
+        "packages/core/src/ai-bullet-rewrite.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/main.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/resume-builder-panel.tsx",
+        "apps/web/src/lib/api-schemas.ts",
+        "apps/web/src/lib/api.ts",
+        "docs/operations/AI-GATEWAY.md"
+      ],
       "tests": [
         "packages/core/src/ai-gateway.test.ts",
-        "packages/core/src/ai-bullet-rewrite.test.ts"
+        "packages/core/src/ai-bullet-rewrite.test.ts",
+        "apps/api/src/bullet-rewrite.test.ts",
+        "apps/web/src/lib/api.test.ts"
       ],
       "externalEvidence": [
         "Exact-head CI #1155 green on develop c2d9f85 (2026-12-19): Quality gates PASS 1027/1027; Services, integration, browser (Chromium/Firefox/WebKit), axe and visual suites PASS."
       ],
-      "gap": "Batch 2 AI gateway is library-level only: disabled-by-default, $1 cap, ZDR pin, deterministic fallback and anti-invention checks unit-tested (CI #1155 green c2d9f85), but no API/UI wiring, no per-user ledger persistence and no live provider activation. Not verified.",
+      "gap": "Batch 61 (local only, exact-head CI pending) wires the library into POST /api/resume-builder/bullet-rewrite (authenticated, CSRF, 30/min per candidate, strict bullet <=600) and the resume-builder UI en/te/hi with honest AI-off copy and manual-apply only; gateway is the env-built API singleton, disabled by default, $1 cap/ZDR/deterministic fallback/anti-invention checks unchanged, preview deterministic-only. Still partial: no live provider activation or owner approval to enable, no durable/per-user cost ledger, te/hi not native-reviewed, exact-head CI pending. Not verified.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2916,15 +2987,25 @@
       "title": "AI quotas/cost controls",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/ai-gateway.ts", "packages/core/src/ai-bullet-rewrite.ts"],
+      "evidence": [
+        "packages/core/src/ai-gateway.ts",
+        "packages/core/src/ai-bullet-rewrite.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/main.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/lib/api-schemas.ts",
+        "docs/operations/AI-GATEWAY.md"
+      ],
       "tests": [
         "packages/core/src/ai-gateway.test.ts",
-        "packages/core/src/ai-bullet-rewrite.test.ts"
+        "packages/core/src/ai-bullet-rewrite.test.ts",
+        "apps/api/src/bullet-rewrite.test.ts",
+        "apps/web/src/lib/api.test.ts"
       ],
       "externalEvidence": [
         "Exact-head CI #1155 green on develop c2d9f85 (2026-12-19): Quality gates PASS 1027/1027; Services, integration, browser (Chromium/Firefox/WebKit), axe and visual suites PASS."
       ],
-      "gap": "Batch 2 AI gateway is library-level only: disabled-by-default, $1 cap, ZDR pin, deterministic fallback and anti-invention checks unit-tested (CI #1155 green c2d9f85), but no API/UI wiring, no per-user ledger persistence and no live provider activation. Not verified.",
+      "gap": "Batch 61 (local only, exact-head CI pending) exposes secret-free quota/cost status on the bullet-rewrite response (enabled/state, request settled cost, hard/configured cap, in-process spent/remaining micro-USD, ZDR required) from the shared env-built gateway singleton, with per-candidate rate limiting; disabled default makes no provider call and costs 0. Still partial: ledger is in-process only (no durable/multi-instance or per-user cost quota), provider-side $1 key limit remains the cross-process backstop, no live activation, exact-head CI pending. Not verified.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2935,17 +3016,22 @@
       "sourceStatus": "New",
       "currentStatus": "partial",
       "evidence": [
-        "packages/core/src/preparation.ts",
-        "apps/web/src/components/resume-proposal-review.tsx"
+        "apps/web/src/components/resume-proposal-review.tsx",
+        "docs/operations/AI-GATEWAY.md",
+        "packages/core/src/ai-bullet-rewrite.ts",
+        "packages/core/src/ai-evaluation.ts",
+        "packages/core/src/preparation.ts"
       ],
       "tests": [
-        "packages/core/src/profile.test.ts",
-        "apps/web/src/components/resume-proposal-validation.test.ts"
+        "apps/web/src/components/resume-proposal-validation.test.ts",
+        "packages/core/src/ai-bullet-rewrite.test.ts",
+        "packages/core/src/ai-evaluation.test.ts",
+        "packages/core/src/profile.test.ts"
       ],
       "externalEvidence": [
         "Exact-head CI #1155 green on develop c2d9f85 (2026-12-19): Quality gates PASS 1027/1027; Services, integration, browser (Chromium/Firefox/WebKit), axe and visual suites PASS."
       ],
-      "gap": "Deterministic extraction/candidate review plus Batch 2 gateway anti-invention number check and deterministic fallback (unit-tested, CI #1155 green c2d9f85). No AI eval harness/golden set and no live AI output to evaluate; remains partial.",
+      "gap": "Batch 38 (local only, not pushed): deterministic hallucination evaluation harness with a 20-case hand-labelled synthetic golden set (no candidate/provider data); candidate rewrites are rejected for invented numbers, dates, contact details, links, named entities/technologies or unsupported superlative/quantifier claims, wired into isAcceptableAiBullet so AI wording falls back to deterministic rules. Golden-set rejection recall and acceptance precision are 1.0 locally. Honest limits: synthetic corpus only, no live AI output evaluated (gateway disabled, no paid calls), entity detection is capitalisation-based and cannot prove an accepted sentence true; candidate review remains required. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3140,11 +3226,19 @@
       "stageTitle": "Interview preparation and management",
       "title": "AI mock interviews",
       "sourceStatus": "Gated",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/mock-interview.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/preparation-panel.tsx",
+        "apps/web/src/lib/locale.ts",
+        "docs/API-SURFACE.md",
+        "docs/PROGRESS.md"
+      ],
+      "tests": ["packages/core/src/mock-interview.test.ts"],
       "externalEvidence": [],
-      "gap": "No mock-interview feature exists. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit.",
+      "gap": "Batch 41 (local only, not pushed): deterministic candidate-controlled mock interview practice — ordered session of at most 6 questions from the candidate's own saved posting (11.06 rules, owner-scoped, foreign lead 404) or the generic technical/behavioral catalogue, with guidance and suggested minutes; written answers reviewed in memory for structure/example/result signals as bounded practice coverage, unknown/duplicate question ids refused, answers never stored; preparation-panel UI en/te/hi. Explicitly no AI model call: the gateway stays disabled, no provider activated, no paid call, and an AI-generated mock interview remains gated behind permitted-use evidence and the approved OpenRouter $1/ZDR constraints. Practice coverage is not an employer prediction; te/hi not native-reviewed. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3153,11 +3247,16 @@
       "stageTitle": "Interview preparation and management",
       "title": "Voice interview coaching",
       "sourceStatus": "Gated",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "apps/web/src/components/preparation-panel.tsx",
+        "apps/web/src/lib/voice-practice.ts",
+        "apps/web/src/lib/locale.ts",
+        "docs/legal/PRIVACY-POLICY-DRAFT.md"
+      ],
+      "tests": ["apps/web/src/lib/voice-practice.test.ts", "apps/web/src/lib/locale.test.ts"],
       "externalEvidence": [],
-      "gap": "No voice capture, transcription or coaching exists. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit.",
+      "gap": "Batch 59 (local, unpushed): optional voice practice in the mock-interview section - read the question aloud via browser speechSynthesis and dictate into the local answer box via SpeechRecognition/webkitSpeechRecognition when available, interface language en-IN/te-IN/hi-IN, one activity at a time with stop/cancel controls, cleanup on unmount and question/practice-set change, honest unavailable state and typing always works. CareerScope receives, uploads and stores no audio or transcript and makes no provider or model call; dictated final segments land in local answer state capped at the answer limit; copy states the browser speech service and its privacy terms apply to recognition. Pure capability/state/dictation helpers unit-tested without a browser; copy en/te/hi; privacy draft updated; no new stored data. No coaching, scoring or model feedback is claimed. Stays partial pending exact-head CI and owner acceptance. Missing: exact-head CI, owner acceptance, real-browser verification of synthesis/recognition, native te/hi review; registration closed (B-03).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3335,11 +3434,21 @@
       "stageTitle": "Notifications and workflow automation",
       "title": "Recruiter notifications",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/notification-delivery.ts",
+        "packages/core/src/notifications.ts",
+        "apps/api/src/app.ts",
+        "migrations/0023_recruiter_notifications.sql",
+        "apps/web/src/components/notification-preferences.tsx",
+        "docs/API-SURFACE.md"
+      ],
+      "tests": [
+        "packages/core/src/notification-delivery.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "No recruiter accounts or recruiter-facing events exist, so no recruiter notifications can be sent. Recruiter access remains restricted and registration disabled pending counsel (B-03). Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle). Batch 2: unified notification spine implemented (migration 0009, generators, preferences, quiet/digest, localized email fail-closed); promotion needs exact-head CI integration/browser green.",
+      "gap": "Batch 45: recruiter notification kind with fixed recruiter_update copy en/te/hi (no user data), toggleable recruiter in-app (default on) / email (default off) preference columns (migration 0023_recruiter_notifications, kind check constraint updated), preferences API, settings toggle, consent-registry switches and feed label en/te/hi; the admin employer-verification decision notifies employer owners/admins after commit through enqueueNotification (preferences/quiet/digest honoured, identifier-only payload, dedupe key per employer and decision, candidate data never involved). Stays partial pending exact-head CI and owner acceptance; recruiter portal flagged off and registration disabled pending owner self-approved legal text at public HTTPS URLs (B-03) so no producer is reachable in production, an enqueue failure after commit is logged without producer retry, a repeated verification decision in a later cycle does not notify again, and te/hi copy is not native-reviewed. Batch 66 (local only, exact-head CI and owner acceptance pending): posting approve/reject now notifies the employer's other owners and admins through the same recruiter kind and fixed en/te/hi copy, recipients read inside the decision transaction, actor and recruiter/viewer members excluded (rechecked in code), identifier-only {employerId, postingId} payload, preferences/quiet/digest honoured, enqueue after commit with logged failure, dedupe key carries the decision time so a repeated approve/reject in a later cycle notifies again, other posting actions notify nobody, flag-off refuses 403 before any write; the test fake now simulates the declared owner/admin recipient filter, correcting the verification expectation to admin-only. Portal stays flagged off and registration closed (B-03), so no producer is reachable in production.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3469,11 +3578,20 @@
       "stageTitle": "Notifications and workflow automation",
       "title": "Outlook read-only integration",
       "sourceStatus": "Gated",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/providers/src/email/outlook.ts",
+        "packages/providers/src/email/alerts.ts",
+        "packages/providers/src/registry.ts",
+        "packages/shared/src/constants.ts",
+        "docs/PROVIDERS.md"
+      ],
+      "tests": [
+        "packages/providers/src/email/outlook.test.ts",
+        "packages/providers/src/registry.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "No Outlook/Microsoft mailbox integration exists. Missing: OAuth consent, read-only sync and permitted-use evidence before any activation.",
+      "gap": "Batch 73 (local, unpushed): offline Outlook job-alert parser for the Microsoft Graph message shape, sharing the Gmail card extraction (alerts.ts): only allowlisted alert sender domains are read, the actual sender wins over any on-behalf identity, display-name spoofing and look-alike domains yield nothing, only bounded HTML bodies are parsed, attachments are never read, canonical board links only, cards stay low-confidence snippets attributed to the new outlook source id (snippet-only, never a launch candidate, permission policy denies it). The registered provider is always unavailable with an explicit reason, accepts no credentials and makes no network request. Missing: Microsoft publisher verification, approved legal pages (B-03), OAuth consent/connection UX, token lifecycle, read-only sync and permitted-use evidence (B-06) before any mailbox access; exact-head CI and owner acceptance pending. Stays partial, not verified.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3482,11 +3600,20 @@
       "stageTitle": "Notifications and workflow automation",
       "title": "Application email classification",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["packages/providers/src/email/gmail.ts"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/email-classification.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/email-classifier.tsx",
+        "apps/web/src/lib/locale.ts"
+      ],
+      "tests": [
+        "packages/core/src/email-classification.test.ts",
+        "apps/api/src/email-classification.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "The Gmail parser extracts job cards from alert mail only; application emails are not read or classified. Missing: mailbox access (12.12/12.13), classifier and candidate review queue.",
+      "gap": "Batch 43 (local only, exact-head CI pending): POST /api/account/email-classification classifies application email text the candidate pastes (10-8000 chars) with a deterministic phrase table building on the 12.16 pasted-status classifier: application received, assessment, interview invitation, offer, rejection, recruiter outreach, job alert or other, with confidence and matched signal ids; unclear or tied wording is other with needsReview, never a guess. Applications-screen panel en/te/hi (te/hi not native-reviewed). Stays partial: no mailbox is read, so there is no Gmail/Outlook classification or review queue over a real mailbox (12.12/12.13 remain gated), the pasted text and result are never stored, the phrase table is English only, and quality on real employer email is unmeasured.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3495,11 +3622,19 @@
       "stageTitle": "Notifications and workflow automation",
       "title": "Interview/rejection/offer detection",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["packages/core/src/leads.ts"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/email-classification.ts",
+        "packages/core/src/leads.ts",
+        "apps/api/src/app.ts",
+        "apps/web/src/components/email-classifier.tsx"
+      ],
+      "tests": [
+        "packages/core/src/email-classification.test.ts",
+        "apps/api/src/email-classification.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "No interview/rejection/offer detection from email exists; lead statuses are candidate-reported. Missing: detection pipeline with confidence and candidate confirmation (never silent status changes).",
+      "gap": "Batch 43 (local only, exact-head CI pending): the same pasted-text check detects interview, offer, rejection, assessment and deadline events with per-event confidence (a single weak phrase raises no event), explicit dates (ISO, day/month/year, month-name; impossible dates dropped, never reinterpreted), times, link host names only (paths/tokens dropped), and action-required/deadline flags. A suggested lead status is returned with requiresCandidateConfirmation and changes nothing until the candidate approves it on the lead through the 12.16 proposal flow; there are no silent status changes. Stays partial: detection runs only on text the candidate pastes (no mailbox pipeline), English phrases only, and real-email detection quality is unmeasured.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3509,10 +3644,20 @@
       "title": "Candidate-approved status updates",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/leads.ts", "apps/web/src/components/saved-leads.tsx"],
-      "tests": ["packages/core/src/leads.test.ts"],
+      "evidence": [
+        "packages/core/src/leads.ts",
+        "apps/api/src/app.ts",
+        "apps/web/src/components/saved-leads.tsx",
+        "apps/web/src/lib/locale.ts",
+        "migrations/0021_fraud_investigation_status_proposals.sql"
+      ],
+      "tests": [
+        "packages/core/src/leads.test.ts",
+        "tests/integration/database.integration.test.ts",
+        "apps/web/src/lib/locale.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Candidates manually update lead status with revision-guarded history, but there is no detected-update proposal/approval flow because detection (12.15) does not exist.",
+      "gap": "Batch 35: candidate-approved status updates via paste — the candidate pastes application email text (10-8000 chars) on the lead detail; a deterministic phrase classifier proposes applied/interviewing/offer/rejected with confidence and matched signal ids, and only explicit candidate approval moves the lead (rejection touches only the proposal; a lead edited since the proposal is refused as stale; unclear/tied text proposes nothing). The pasted text is never stored: only classification, signals, a SHA-256 of the normalised text and its length are kept, included in the owner's data export and deleted with the lead on erasure. Approval labels history candidate-approved-from-pasted-text and records candidate-reported evidence naming the approval when none exists. No mailbox/Gmail is read and nothing is applied anywhere. Localized en/te/hi. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3522,10 +3667,20 @@
       "title": "Consent, revocation and deletion",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["apps/api/src/app.ts", "apps/web/src/components/notification-preferences.tsx"],
-      "tests": ["apps/api/src/interviews.integration.test.ts"],
+      "evidence": [
+        "packages/core/src/consent-registry.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/consent-registry.tsx",
+        "apps/web/src/components/notification-preferences.tsx"
+      ],
+      "tests": [
+        "packages/core/src/consent-registry.test.ts",
+        "apps/api/src/account-consents.test.ts",
+        "apps/api/src/interviews.integration.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Marketing consent, the interview-reminder toggle and scheduled-discovery opt-in exist, but there is no mailbox-integration consent, revocation or deletion flow, and no account/data deletion workflow. Missing: consent registry, revocation that stops sync/delivery, and deletion with evidence. Notification spine merge needed before adding channels: the wired system is in_app_notifications/notification_preferences (API, UI, publisher worker), while notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox is library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
+      "gap": "Batch 42 (local only, exact-head CI pending): GET /api/account/consents consent registry aggregates the owner's stored states only — latest marketing event, recruiter discoverability, scheduled-discovery opt-in, saved notification channel switches — each with its existing revocation endpoint, shown in a Settings panel en/te/hi with withdraw controls wired to those endpoints; absent records are not_recorded, mailbox integration is not_available (no such consent exists), and deletion points to the existing erasure-request route. Stays partial: no mailbox-integration consent/revocation/deletion flow exists, recruiter-consent withdrawal is unavailable while the recruiter portal flag is off (endpoint refuses before DB), account/data deletion remains an admin-reviewed erasure request rather than self-service deletion with evidence, and revocation stopping downstream sync/delivery is unproven. Notification spine: in_app_notifications/notification_preferences is the wired system; notification_events/notification_deliveries/notification_dead_letters with NotificationOutbox remains library-only with no enqueue caller, transport or worker driving it; unify on one spine (no merge attempted in this bundle).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3539,11 +3694,19 @@
         "packages/core/src/recruiter.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "docs/API-SURFACE.md",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/web/src/lib/api-schemas.ts"
       ],
-      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/recruiter.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Employer creation route + owner membership behind flag; no public recruiter registration. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 57 (local, unpushed): recruiter registration UI - the /recruiter dashboard shows a create-employer form (name, domain) once the dashboard loads, wired to the existing POST /api/recruiter/employers; on success it refetches and states verification is pending review and nothing has been published. While the recruiter portal flag is off the unavailable state stands alone and the form is unreachable; preview refuses POST /api/recruiter/employers with 403 and invents no employer. The parser accepts only the honest unverified result and drops unknown fields; copy is en/te/hi. Stays partial pending exact-head CI and owner acceptance; no public recruiter registration and the portal is flagged off, registration disabled pending owner self-approved legal text at public HTTPS URLs (B-03). Missing: exact-head CI, owner acceptance, legal/consent launch approval, native te/hi review; no browser/integration run locally.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3557,11 +3720,19 @@
         "packages/core/src/recruiter.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "docs/API-SURFACE.md",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/web/src/lib/api-schemas.ts"
       ],
-      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/recruiter.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Employer verification state machine + publish gate; no document/domain verification flow or admin review UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 57 (local, unpushed): employer-side verification request UI - per employer on the /recruiter dashboard, only the owner sees a verification-request button while the status is unverified, rejected or suspended (the existing POST /api/recruiter/employers/:id/verification-request route requires employer:manage, so admin alone is not enough), with a pending-until-an-administrator-decides note and no identity documents collected; the admin queue and decision UI landed in Batch 55. Parser accepts only the honest pending result and drops unknown fields; preview refuses the verification-request route 403; copy is en/te/hi. Stays partial pending exact-head CI and owner acceptance; verification is a claimed name/domain review with no document or domain-control proof; recruiter portal flagged off, registration disabled pending owner self-approved legal text at public HTTPS URLs (B-03). Missing: exact-head CI, owner acceptance, legal/consent launch approval, native te/hi review; no browser/integration run locally.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3575,11 +3746,20 @@
         "packages/core/src/recruiter.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "migrations/0026_employer_company_profile.sql",
+        "apps/api/src/openapi.ts",
+        "docs/API-SURFACE.md",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/web/src/lib/api-schemas.ts"
       ],
-      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/recruiter.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Employers table (name/domain/verification); no public company profile pages. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 56 (local, unpushed): company profile - migration 0026_employer_company_profile adds bounded description (<=2000, default empty), industry (<=120), headquarters (<=200) and website (<=500, https-only check) to employers; GET /api/recruiter/employers/:id/profile is membership-scoped for any member including viewer and PATCH on the same path requires team:manage (admin and above, owner included), strict at-least-one-field body, null clears a field, non-https website refused 400, employer.profile.update audit in the same transaction with edited field names only; both refuse 403 while the recruiter portal flag is off before any database touch. Dashboard shows the profile per employer (website rel=noreferrer link) with an admin/owner edit form and viewer/recruiter read-only note, en/te/hi; parser drops unknown fields; preview refuses profile routes 403. Stays partial pending exact-head CI and owner acceptance; no public company pages and the profile is member-visible only; recruiter portal flagged off, registration disabled pending owner self-approved legal text at public HTTPS URLs (B-03). Missing: exact-head CI, owner acceptance, legal/consent launch approval, native te/hi review; no browser/integration run locally.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3588,11 +3768,19 @@
       "stageTitle": "Recruiter and employer portal",
       "title": "Recruiter dashboard",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/app/(app)/recruiter/page.tsx",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/web/src/lib/locale.ts",
+        "docs/API-SURFACE.md",
+        "docs/PROGRESS.md"
+      ],
+      "tests": ["apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "No recruiter dashboard exists; the dashboard is candidate-only. Recruiter access remains restricted and public registration is disabled pending owner self-approved legal text published at public HTTPS URLs (B-03; licensed counsel optional, not a gate); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Batch 39 (local only, not pushed): GET /api/recruiter/dashboard refuses 403 before any dashboard query while RECRUITER_PORTAL_ENABLED is off; when enabled it returns only employers the caller is a member of (at most 100) with verification status, team role, total postings and counts by the schema statuses draft/pending_approval/published/paused/expired/rejected, selecting no candidate, contact or photo data. Direct-only /recruiter web route (no navigation entry while gated) shows an honest unavailable state on 403 and employer cards/counts when available, en/te/hi. Honest limits: portal stays flagged off, registration closed pending B-03 legal text, no candidate discovery/matching or posting management UI in this dashboard, te/hi not native-reviewed. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3606,11 +3794,13 @@
         "packages/core/src/recruiter.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/api/src/openapi.ts"
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Posting create/draft route with team permission check. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 51: job creation/drafts UI on /recruiter dashboard - new GET /api/recruiter/employers/:id/postings (flag-gated 403 pre-DB, member + postings:read, max 100, submittedBySelf only, no candidate/contact/photo data, OpenAPI + API-SURFACE) lists own-employer postings; recruiter-and-above roles create drafts (title/description) through the existing audited create route, viewer read-only, en/te/hi copy, honest unavailable state while flagged off and preview refuses list/writes. Stays partial pending exact-head CI and owner acceptance; no posting field editing; recruiter portal flagged off, registration disabled pending owner self-approved legal text at public HTTPS URLs (B-03).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3624,11 +3814,13 @@
         "packages/core/src/recruiter.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/api/src/openapi.ts"
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Posting submit/approve/reject with verified-employer + four-eyes publish rule. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 51: job approval/publishing UI on /recruiter dashboard - per-status lifecycle actions (submit, approve/reject, pause, resume, expire, return to draft) through the existing audited action route; approve disabled with explanation when caller submitted the posting (four-eyes), lacks publish role, or employer unverified, with server enforcement unchanged; tests cover self-approval refusal, second-approver publishing, pause/resume/expire, expired never reopening, unverified/recruiter approval refusal. Stays partial pending exact-head CI and owner acceptance; no expiry-date setting; recruiter portal flagged off, registration disabled pending owner self-approved legal text at public HTTPS URLs (B-03).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3642,11 +3834,13 @@
         "packages/core/src/recruiter.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/api/src/openapi.ts"
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Posting pause/resume/expire/edit transitions; edit returns paused/rejected to draft. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 52: posting field editing - new PATCH /api/recruiter/postings/:id (flag-gated 403 pre-DB, rate-limited, member + postings:write, draft/rejected/paused only with rejected/paused returning to draft and submitter/approver cleared, published/pending_approval/expired 409, at least one of title/description/expiresAt with null clearing expiry and set expiry future-only, employer.posting.edit audit in same transaction with identifiers/state/field names only, OpenAPI + API-SURFACE) plus pause/resume/expire lifecycle and dashboard edit form en/te/hi (viewer read-only, return-to-draft consequence stated). Stays partial pending exact-head CI and owner acceptance; recruiter portal flagged off, registration disabled pending owner self-approved legal text at public HTTPS URLs (B-03).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3660,11 +3854,19 @@
         "packages/core/src/recruiter.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "docs/API-SURFACE.md",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/web/src/lib/api-schemas.ts"
       ],
-      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/recruiter.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Invitation/pipeline model; applicant data never exposed without consent, photos never. No review UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 56 (local, unpushed): applicant review - GET /api/recruiter/employers/:id/applicants refuses 403 while the recruiter portal flag is off before any database touch; when enabled it is rate-limited like analytics and only a member with candidates:search (recruiter and above; viewer/non-member refused before any pipeline query) lists that employer invitations, at most 100 most-recently-updated: invitation id, candidate reference id only, status, pipeline stage, timestamps, consentState derived from the recorded candidate consent (discoverable/withdrawn/not_recorded, never inferred), and profile-preference skills only while consent is discoverable and not withdrawn, else empty; name, photo and contact details are never selected. Dashboard panel per employer for recruiter-and-above roles in en/te/hi with status/stage labels, skills or consent note, empty/error states and stage-advance buttons for accepted invitations offering only legal next stages (screening to interview to offer to hired, plus rejected from screening/interview/offer) through the existing pipeline route; parser drops identity fields at the boundary; preview refuses the applicants route 403 and invents nothing. Stays partial pending exact-head CI and owner acceptance; no resume or contact review; recruiter portal flagged off, registration disabled pending owner self-approved legal text at public HTTPS URLs (B-03). Missing: exact-head CI, owner acceptance, legal/consent launch approval, native te/hi review; no browser/integration run locally.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3678,11 +3880,17 @@
         "packages/core/src/recruiter.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/web/src/lib/api-schemas.ts"
       ],
-      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/recruiter.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Candidate-owned consent row + consenting-candidates query (no photo/contact selected). Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 52: consenting candidate search UI - dashboard panel per employer for recruiter-and-above roles through existing POST /api/recruiter/candidates/match (flag-gated 403 pre-DB; verified employer + candidates:search, only discoverable non-withdrawn consent ranked), required/preferred skill inputs, ranked candidate reference/score/matched/missing skills only with no name/photo/contact in response or UI, honest empty/error states, unverified-employer note instead of form, en/te/hi, match response parser drops identity fields. Stays partial pending exact-head CI and owner acceptance; no invitation action from results; recruiter portal flagged off, registration disabled pending owner self-approved legal text at public HTTPS URLs (B-03), bias/privacy review at launch still required.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3692,10 +3900,10 @@
       "title": "Candidate matching",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/matching/src/score.ts"],
-      "tests": ["packages/matching/src/score.test.ts"],
+      "evidence": ["packages/core/src/recruiter.ts", "apps/api/src/app.ts", "docs/API-SURFACE.md"],
+      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Candidate-side matching scores postings against a profile; there is no recruiter-side candidate matching or ranking. Missing: consent-gated candidate pool, recruiter matching and bias/privacy controls. Recruiter access remains restricted and public registration is disabled pending owner self-approved legal text published at public HTTPS URLs (B-03; licensed counsel optional, not a gate); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Batch 44: deterministic consent-gated candidate matching (rankConsentingCandidates: required-skill coverage 80% + preferred 20%, matched/missing explanation, only discoverable non-withdrawn consent ranked, input type carries no name/photo/contact/age so identity cannot affect order, no required skills = empty result) behind POST /api/recruiter/candidates/match (flagged off 403 before DB; when on, verified employer + candidates:search membership required, skills from candidate profile preferences only). Stays partial pending exact-head CI and owner acceptance; recruiter access restricted and registration disabled pending owner self-approved legal text at public HTTPS URLs (B-03), no live candidate pool, bias/privacy review at launch still required.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3709,11 +3917,22 @@
         "packages/core/src/recruiter.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "docs/API-SURFACE.md",
+        "migrations/0027_recruiter_messages.sql",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/web/src/lib/api-schemas.ts",
+        "apps/web/src/components/invitations-panel.tsx",
+        "apps/web/src/app/(app)/invitations/page.tsx"
       ],
-      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/recruiter.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Invitation lifecycle + messaging only after candidate acceptance; no message transport/UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 47: invitation lifecycle routes - POST /api/recruiter/invitations refuses 403 while the recruiter portal flag is off, before any database touch; when enabled only a verified employer's team member with candidates:search may invite a candidate whose recorded consent is discoverable and not withdrawn (non-consenting or unknown candidate is one plain 404, self-invite 400, existing employer/candidate pair 409 including the unique-index race, new invitation sent at stage invited, rate-limited, audited recruiter.invitation.create in the same transaction); POST /api/recruiter/invitations/:id/decision is candidate-owner only (employer and everyone else plain 404), accept moves pipeline invited to screening and decline moves it to withdrawn, transition-validated and audited; POST /api/recruiter/invitations/:id/withdraw lets an employer member with candidates:search withdraw a sent or accepted invitation with stage withdrawn, audited. Audit metadata identifiers and state only; no candidate contact or photo data selected or returned. Stays partial pending exact-head CI and owner acceptance; feature-flagged off (RECRUITER_PORTAL_ENABLED default false; startup refuses enabling before registration/legal B-03), Batch 57 (local, unpushed) adds the messaging transport: migration 0027_recruiter_messages (invitation/sender cascade foreign keys, trimmed body 1-2000, invitation/sender time indexes) and POST/GET /api/recruiter/invitations/:id/messages refusing 403 while the portal flag is off before any database touch; participant-only (invited candidate or employer member with candidates:search, everyone else including viewer members plain 404), write only while the invitation is accepted (otherwise 409), read chronologically up to 200 while accepted (otherwise plain 404), thread cap 200, rate-limited writes, strict body, mine as the only sender signal with no sender identifier, name, contact or photo selected or returned, recruiter.message.create audit in the same transaction with identifiers and sender side only and never the body; privacy export includes recruiterMessagesSent, erasure by cascade, privacy notice draft and coverage test disclose the table. Dashboard shows a message-thread toggle per accepted applicant in en/te/hi; parser drops identity fields; preview refuses both routes 403. Batch 58 (local, unpushed) adds the candidate side: GET /api/recruiter/invitations refuses 403 while the portal flag is off before any database query; when enabled it returns only invitations addressed to the signed-in candidate, newest first, capped at 100, rate-limited, each with the employer claimed name/domain, verification status, invitation status, pipeline stage and timestamps, with no other candidate, recruiter identity, contact or photo data selected or returned. The direct-only /invitations screen (no navigation entry while gated) lists own invitations in en/te/hi, offers accept/decline only while sent through the existing decision route and a message-thread toggle only while accepted through the existing messages routes (mine only), with honest unavailable/empty/error states; parsers drop identity fields, preview refuses the list/decision/message routes 403, OpenAPI and API-SURFACE document the route. Stays partial pending exact-head CI and owner acceptance. Missing: exact-head CI, owner acceptance, legal/consent launch approval, native te/hi review; no browser/integration run locally.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3727,11 +3946,20 @@
         "packages/core/src/recruiter.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "docs/API-SURFACE.md",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/web/src/lib/recruiter-pipeline.ts",
+        "apps/web/src/lib/locale.ts"
       ],
-      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/recruiter.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/recruiter-pipeline.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Talent pipeline stages/transitions on invitations; no pipeline UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 47: talent pipeline route - POST /api/recruiter/invitations/:id/pipeline refuses 403 while the recruiter portal flag is off, before any database touch; when enabled an employer member with candidates:search moves an accepted invitation through screening/interview/offer/hired/rejected with no skipped stages (sourced/invited/withdrawn not settable there, non-accepted invitations and illegal moves 409, row locked FOR UPDATE, audited recruiter.invitation.pipeline in the same transaction, identifiers and state only, no candidate contact or photo data). Invitation creation and candidate acceptance (13.11) now produce the pipeline rows this route and recruiting analytics (13.14) read. Stays partial pending exact-head CI and owner acceptance; feature-flagged off (RECRUITER_PORTAL_ENABLED default false; startup refuses enabling before registration/legal B-03) and there is no pipeline UI yet. Missing: UI, legal/consent launch approval. Batch 64 (local only, exact-head CI and owner acceptance pending): talent pipeline board UI — applicant review grouped by pipeline stage in lifecycle order with a count per stage (grouping helper preserves applicant order, drops/duplicates nobody, empty stages skipped), stage moves still through the existing pipeline route with no skipped stages, message thread and interview scheduling per accepted applicant unchanged, en/te/hi copy, Lucide icon. Stays partial: portal flagged off, registration closed (B-03), legal/consent launch approval and native te/hi review missing; no browser/integration run locally.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3742,13 +3970,26 @@
       "sourceStatus": "New",
       "currentStatus": "partial",
       "evidence": [
-        "packages/core/src/interviews.ts",
-        "apps/web/src/components/interview-organizer.tsx",
-        "apps/api/src/app.ts"
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0024_recruiter_scheduling_referral_messages.sql",
+        "apps/api/src/app.ts",
+        "apps/web/src/components/interview-schedules.tsx",
+        "apps/web/src/components/interview-schedules.module.css",
+        "apps/web/src/components/invitations-panel.tsx",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/web/src/lib/api-schemas.ts",
+        "apps/web/src/lib/api.ts",
+        "apps/web/src/lib/locale.ts",
+        "docs/API-SURFACE.md"
       ],
-      "tests": ["apps/api/src/interviews.integration.test.ts"],
+      "tests": [
+        "packages/core/src/recruiter.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Candidates organize their own interview rounds; recruiters cannot schedule, invite or reschedule. Missing: recruiter scheduling with candidate consent and calendar handling. Recruiter access remains restricted and public registration is disabled pending owner self-approved legal text published at public HTTPS URLs (B-03; licensed counsel optional, not a gate); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Batch 48 (local, exact-head CI pending): recruiter interview scheduling for accepted invitations in screening/interview — employer proposes a future bounded window, candidate alone confirms/declines, candidate or employer member cancels, participant-only list/details, audited without details in metadata. Missing: exact-head CI, owner acceptance, calendar invite delivery, legal/consent launch approval; portal flagged off and registration closed (B-03). Batch 63 (local only, exact-head CI and owner acceptance pending): scheduling UI added — shared participant-only panel on the candidate invitations screen and employer applicant review; verified employers propose a future window of up to 8 hours (time zone, video/phone/in-person, optional details) only for accepted invitations in screening/interview, the candidate alone confirms or declines, either side cancels a proposed/confirmed time that has not started, no calendar invitation is created or sent and nothing is booked on the candidate's behalf; parsers drop candidate/employer account references, preview refuses schedule routes with 403, en/te/hi copy. Stays partial: portal flagged off, registration closed (B-03), no calendar invite delivery, te/hi not native-reviewed.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3762,11 +4003,14 @@
         "packages/core/src/recruiter.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "docs/API-SURFACE.md"
       ],
       "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Recruiting analytics aggregation over own pipeline, unknown rates as null; no UI/route surface yet. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 46: recruiting analytics route and dashboard UI - GET /api/recruiter/analytics?employerId= refuses 403 while the recruiter portal flag is off, before any database query; when enabled only an employer member with candidates:search (recruiter and above; viewer/non-member 403 before the pipeline query) reads aggregate pipeline-stage counts over that employer's own recruiter_invitations rows, only pipeline_stage selected (no candidate identity, contact or photo data), hireRate null for an empty pipeline and never 0%; the /recruiter dashboard shows the same summary per employer in en/te/hi for recruiter-and-above roles and preview refuses it. Stays partial pending exact-head CI and owner acceptance; feature-flagged off (RECRUITER_PORTAL_ENABLED default false; startup refuses enabling before registration/legal B-03), no invitation-creation route exists yet so pipeline rows cannot be produced through the API, and te/hi copy is not native-reviewed. Missing: legal/consent launch approval.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3780,11 +4024,19 @@
         "packages/core/src/recruiter.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "docs/API-SURFACE.md",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/web/src/lib/api-schemas.ts"
       ],
-      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/recruiter.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Employer team roles/permissions hierarchy enforced on posting routes; no team management UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 49: team permissions management API - GET/POST /api/recruiter/employers/:id/members and PATCH/DELETE .../members/:userId refuse 403 while the portal flag is off before any database touch; a member with team:manage (admin+) lists/adds/re-roles/removes members of their own employer, identifiers and roles only, only an owner grants/removes/demotes the owner role, last owner protected (409), duplicate 409, unknown user/member plain 404, 100-member cap, audited employer.member.add/.role/.remove in the same transaction. Batch 58 (local, unpushed) adds the team permissions UI: per employer on the /recruiter dashboard, shown only to admin-and-above roles mirroring team:manage, members list by user reference/role with join date, add by user reference plus role, role change and removal through the existing members routes; the owner role is offered only when the actor is an owner and an admin gets no controls on an owner member, mirroring the server; refusals shown honestly (duplicate/full team and last-owner 409, unknown user/member 404, owner-role change by a non-owner 403); adding sends no invitation or message; parsers drop identity fields, copy en/te/hi, preview refuses every members route 403. Stays partial pending exact-head CI and owner acceptance. Missing: exact-head CI, owner acceptance, member invitation flow, legal/consent launch approval, native te/hi review; portal flagged off and registration closed (B-03); no browser/integration run locally.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3798,11 +4050,20 @@
         "packages/core/src/recruiter.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/recruiter-dashboard.tsx",
+        "apps/web/src/lib/api-schemas.ts",
+        "apps/web/src/lib/locale.ts",
+        "docs/API-SURFACE.md"
       ],
-      "tests": ["packages/core/src/recruiter.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/recruiter.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Employer actions designed for Stage 16 audit log; audit writes on recruiter routes not yet wired. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 42 (local only, exact-head CI pending): audit_logs writes wired into recruiter employer create (employer.create), posting create (employer.posting.create), posting action (employer.posting.action) and candidate consent update (recruiter.consent.update), each in the same transaction as the change via buildAuditEntry redaction, metadata identifiers/state only (no candidate contact/photo, posting text, or employer name/domain), actor role re-read from DB with unknown role failing closed. Flag-off still 403 before any DB/audit touch. Stays partial: feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03), no employer-facing audit-history UI/read surface, referral routes not audited, and legal/consent launch approval missing. Batch 64 (local only, exact-head CI and owner acceptance pending): employer-facing audit-history read surface and UI — new audit:read team permission (admin and above); GET /api/recruiter/employers/:id/audit refuses 403 while the portal flag is off before any database touch, recruiter/viewer/non-member are 403 before the audit query, newest 100 entries scoped to that employer (employer-target rows plus metadata employerId) with employer/recruiter actions only so candidate consent and referral entries never appear, actor/request identifiers and raw metadata never returned and state fields allowlisted so candidate/member identifiers in metadata stay out; dashboard history section for admin-and-above roles en/te/hi, parser drops identifier fields, preview refuses 403, OpenAPI/API-SURFACE updated. Stays partial: portal flagged off, registration closed (B-03), no audit paging/export, referral audit entries not employer-visible, legal/consent launch approval and native te/hi review missing; no browser/integration run locally.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3816,11 +4077,18 @@
         "packages/core/src/referrals.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "migrations/0025_referrer_verification_claim.sql",
+        "apps/web/src/components/referrals-panel.tsx",
+        "apps/web/src/lib/api-schemas.ts"
       ],
-      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/referrals.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Referrer verification state machine + profile table; no identity verification flow/UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 50: referrer verification claim flow - POST /api/referrals/profile (flag-gated 403 pre-DB) claims company name/domain plus work email, storing only the email domain (migration 0025), starts/returns to pending with association and availability cleared, verified re-claim 409, audited referral.verification.request in the same transaction; admin queue GET /api/admin/referrers (referrers:read) and decision POST /api/admin/referrers/:id/verification (referrers:decide) transition-validated and audited. Stays partial pending exact-head CI and owner acceptance; no identity documents collected and no mailbox or domain-control proof - decision is on claimed company/domains only; referrals flagged off, registration disabled pending owner self-approved legal text at public HTTPS URLs (B-03). Batch 55 (local, unpushed): referrer profile UI on /referrals (claim form for company name/domain/work email with only-the-email-domain-stored wording, verification status, association, availability, open requests and can-signal shown honestly, verified claim locked, en/te/hi; profile loads only after the requests query succeeds so the flagged-off unavailable state stands, preview refuses profile routes with 403 and invents nothing) plus admin referrer queue UI. Missing: exact-head CI, owner acceptance, legal/consent launch approval, native te/hi review.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3834,11 +4102,18 @@
         "packages/core/src/referrals.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "migrations/0025_referrer_verification_claim.sql",
+        "apps/web/src/components/admin-panel.tsx",
+        "apps/web/src/lib/api-schemas.ts"
       ],
-      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/referrals.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Company association domain-match rule + profile fields; no work-email confirmation flow. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 50: company association decided with referrer verification - association_verified is set only when an admin verifies the claim and the claimed work-email domain matches the company domain (companyAssociationVerified); rejection/suspension clears association and availability; a changed claim clears both. Stays partial pending exact-head CI and owner acceptance; no mailbox confirmation mail or domain-control proof exists, so association rests on the admin-reviewed claim; referrals flagged off, registration disabled pending owner self-approved legal text at public HTTPS URLs (B-03). Batch 55 (local, unpushed): admin referrer verification UI (queue only with referrers:read, status filter, claimed company/domains, association and availability shown, decision buttons only for pending to verified/rejected and verified to suspended and only with referrers:decide, flagged-off 403 shown as unavailable, preview refuses the queue with 403; parser drops identity/contact/photo fields). Missing: exact-head CI, owner acceptance, legal/consent launch approval, native te/hi review.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3852,11 +4127,19 @@
         "packages/core/src/referrals.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "docs/API-SURFACE.md",
+        "apps/web/src/components/referrals-panel.tsx",
+        "apps/web/src/lib/api-schemas.ts"
       ],
-      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/referrals.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Availability gated on verified identity/association/capacity in schema and domain logic. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 49 (local, exact-head CI pending): referral availability self-service — GET /api/referrals/profile returns the owner profile or null with openRequests and canSignal, PUT /api/referrals/profile/availability turns availability on only when verified + association verified + open requests below cap (else 409), off always allowed, no profile 404, audited referral.availability.update in the same transaction; both refuse 403 while referrals flag is off before any database touch. Company/identity fields are not editable here because no verification flow exists yet (14.01/14.02). Batch 55 (local, unpushed): referrer profile UI on /referrals shows availability, open requests and can-signal honestly, with the availability toggle offered only when the server allows signalling or to turn it off, en/te/hi; profile loads only after requests succeed so the flagged-off state stands. Missing: exact-head CI, owner acceptance, legal/consent launch approval, native te/hi review; referrals flagged off and registration closed (B-03).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3870,11 +4153,21 @@
         "packages/core/src/referrals.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/referrals-panel.tsx",
+        "apps/web/src/app/(app)/referrals/page.tsx",
+        "apps/web/src/lib/api-schemas.ts",
+        "apps/web/src/lib/locale.ts"
       ],
-      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/referrals.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts",
+        "apps/web/src/lib/locale.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Candidate referral request route with rate cap and availability check. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Candidate referral request route with rate cap and availability check. Batch 53 (local only, exact-head CI and owner acceptance pending) adds GET /api/referrals/requests (403 while flagged off before any database touch; participant-scoped, newest first, capped 100, role/status/outcome/message/consents only, candidate sees the referrer claimed company name only, referrer sees no candidate name/photo/contact, no account identifier selected) and a direct-only /referrals screen in en/te/hi listing sent and received requests with a request form using the reference a referrer shared. Feature-flagged off (REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03), preview refuses the list. Missing: referrer directory/discovery (a candidate needs a shared reference), legal/consent launch approval, native te/hi review. Stays partial pending exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3905,12 +4198,12 @@
       "evidence": [
         "packages/core/src/referrals.ts",
         "packages/core/src/schema.ts",
-        "migrations/0011_recruiter_referrals.sql",
+        "migrations/0024_recruiter_scheduling_referral_messages.sql",
         "apps/api/src/app.ts"
       ],
       "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Messaging allowed only after acceptance/introduction; no message transport/UI. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 48 (local, exact-head CI pending): participant-only referral message thread after acceptance with consent from both sides, paid-referral wording refused, body never in audit metadata, revocation deletes the thread transactionally, export covers messages the owner sent. Batch 54 (local, unpushed): messaging UI on /referrals (thread for accepted/introduced/completed, send only with both consents, paid wording refused with stated reason, en/te/hi); message responses return mine only, never senderId, so the other participant is unidentified; preview refuses referral sub-routes. Missing: exact-head CI, owner acceptance, legal/consent launch approval, native te/hi review; referrals flagged off (B-03).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3924,11 +4217,20 @@
         "packages/core/src/referrals.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/web/src/components/referrals-panel.tsx",
+        "apps/web/src/app/(app)/referrals/page.tsx",
+        "apps/web/src/lib/api-schemas.ts",
+        "apps/web/src/lib/locale.ts"
       ],
-      "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
+      "tests": [
+        "packages/core/src/referrals.test.ts",
+        "apps/api/src/recruiter-referrals.test.ts",
+        "apps/web/src/lib/api.test.ts",
+        "apps/web/src/lib/locale.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Accept/decline/withdraw/revoke decision route, referrer-only accept/decline. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Accept/decline/withdraw/revoke decision route, referrer-only accept/decline. Batch 53 (local only, exact-head CI and owner acceptance pending) adds the decision UI on the direct-only /referrals screen in en/te/hi: only actions the server transition table allows for the caller role and request status are offered (referrer accept/decline/introduce, candidate withdraw, either side revoke after an erase confirmation), through the existing decision route, non-participants plain 404, response parsers drop identity fields. Feature-flagged off (REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Missing: outcome/message UI, legal/consent launch approval, native te/hi review. Stays partial pending exact-head CI.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3960,11 +4262,13 @@
         "packages/core/src/referrals.ts",
         "packages/core/src/schema.ts",
         "migrations/0011_recruiter_referrals.sql",
-        "apps/api/src/app.ts"
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "docs/API-SURFACE.md"
       ],
       "tests": ["packages/core/src/referrals.test.ts", "apps/api/src/recruiter-referrals.test.ts"],
       "externalEvidence": [],
-      "gap": "Coarse candidate-confirmed outcome states/transitions; no outcome UI/route yet. Feature-flagged off (RECRUITER_PORTAL_ENABLED/REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03). Exact-head CI #1166 green. Missing: UI, legal/consent launch approval.",
+      "gap": "Batch 46: referral outcome tracking route - POST /api/referrals/requests/:id/outcome refuses 403 while the referrals flag is off, before any database touch; only the candidate who owns the request may confirm an outcome, explicitly with confirmed: true (unknown is not writable, nothing inferred from silence), the referrer and everyone else get a plain 404; outcomes move forward only through applied/interviewing/offer/hired/not_progressed (hired and not_progressed terminal), only while the request is accepted, introduced or completed, illegal moves 409, row locked FOR UPDATE and a referral.outcome.update audit entry (state only) commits in the same transaction. Stays partial pending exact-head CI and owner acceptance; feature-flagged off (REFERRALS_ENABLED default false; startup refuses enabling before registration/legal B-03) Batch 54 (local, unpushed): candidate-only outcome UI on /referrals offering forward outcomes plus not-progressed with explicit confirmation, terminal states offer nothing. Missing: exact-head CI, owner acceptance, legal/consent launch approval, native te/hi review.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4011,10 +4315,22 @@
       "title": "Currency normalization",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/shared/src/format.ts", "packages/matching/src/dimensions.ts"],
-      "tests": ["packages/shared/src/format.test.ts", "packages/matching/src/dimensions.test.ts"],
+      "evidence": [
+        "packages/shared/src/format.ts",
+        "packages/matching/src/dimensions.ts",
+        "packages/core/src/offers.ts",
+        "apps/api/src/app.ts",
+        "apps/web/src/components/offers-panel.tsx"
+      ],
+      "tests": [
+        "packages/shared/src/format.test.ts",
+        "packages/matching/src/dimensions.test.ts",
+        "packages/core/src/offers.test.ts",
+        "apps/api/src/offers.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Salaries are annualized and currency codes normalized, but there is no FX conversion: cross-currency comparison is explicitly treated as unknown. Missing: dated FX rates, conversion display and rate-source attribution.",
+      "gap": "Batch 62 (local only, exact-head CI pending): GET /api/offers/compare accepts explicit candidate-supplied dated FX (fxRate+fxDate+fxSource together, 1 unit of second currency = fxRate units of first), converts the second offer into the first currency with conversion metadata and original amounts preserved; no-FX cross-currency stays 422, invalid/partial/future FX and same-currency-with-FX are 400; offers panel en/te/hi inputs and conversion note never claim a live/market rate. Stays partial pending exact-head CI and owner acceptance; no rate is fetched, stored or refreshed, and salary/search currency handling elsewhere is unchanged.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4027,14 +4343,20 @@
       "evidence": [
         "packages/providers/src/ats/ashby.ts",
         "packages/shared/src/compensation.ts",
-        "packages/shared/src/schemas.ts"
+        "packages/shared/src/schemas.ts",
+        "packages/providers/src/ats/lever.ts",
+        "packages/providers/src/ats/recruitee.ts",
+        "packages/providers/src/normalize.ts",
+        "apps/web/src/components/job-search-view.tsx"
       ],
       "tests": [
         "packages/providers/src/ats/adapters.test.ts",
-        "packages/shared/src/compensation.test.ts"
+        "packages/shared/src/compensation.test.ts",
+        "packages/providers/src/normalize.test.ts",
+        "apps/web/src/lib/locale.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Base/bonus/equity components captured from Ashby, stored on salary, annualised breakdown rendered; unquantified/cross-currency totals refused; exact-head CI #1157 green. Missing: other providers and live observations.",
+      "gap": "Base/bonus/equity components captured from Ashby, stored on salary, annualised breakdown rendered; unquantified/cross-currency totals refused; exact-head CI #1157 green. Missing: other providers and live observations. Batch 85 (local only, exact-head CI and owner acceptance pending): Ashby equity stated as a percentage component keeps its percent unit (quantified as a percentage, never annualised or summed into a cash total; previously recorded as unquantified other), Lever and Recruitee stated salary ranges are recorded as the base component with no bonus/equity inferred, components are normalised/capped at the provider boundary, and job cards show full ranges, stated percentages, unquantified components with source wording, and a total only when every component sums in one currency, with en/te/hi labels. Stays partial: offline fixture evidence only, no live observations, provider activation B-06, te/hi not native-reviewed.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4142,11 +4464,22 @@
       "stageTitle": "Compensation and career insights",
       "title": "Salary benchmarks",
       "sourceStatus": "Gated",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/market.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/insights-panel.tsx",
+        "apps/web/src/lib/api-schemas.ts",
+        "docs/API-SURFACE.md"
+      ],
+      "tests": [
+        "packages/core/src/market.test.ts",
+        "apps/web/src/lib/api.test.ts",
+        "apps/web/src/lib/locale.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "No salary benchmark dataset or benchmark view exists. Gated on a lawful, attributed data source; benchmarks must not be fabricated from undisclosed postings.",
+      "gap": "Batch 59 (local, unpushed): GET /api/market/benchmarks is authenticated and owner-scoped over the caller's own saved leads and search-collected postings (job_sightings stores no salary), fingerprint-deduplicated, moderated postings excluded, rate-limited. Only employer-disclosed annual figures with a stated currency count (range midpoint or single bound, stated as valueMethod); currencies grouped separately and never converted or merged; undisclosed postings excluded from every figure and reported only in coverage; currency groups under the minimum sample of 5 suppressed to count with null median/p25/p75. Response and Insights UI label it workspace-only and not a market benchmark in en/te/hi; parser drops unknown fields; preview returns the honest empty summary; OpenAPI and API-SURFACE document the route. Tests cover owner scope on both sources, undisclosed/invalid exclusion, cross-currency separation, deduplication and small-sample suppression. No external benchmark dataset is used or claimed. Stays partial pending exact-head CI and owner acceptance. Missing: exact-head CI, owner acceptance, lawful attributed external benchmark source if market claims are ever wanted, native te/hi review; registration closed (B-03); no browser/integration run locally.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4178,11 +4511,27 @@
       "evidence": [
         "apps/web/src/app/(app)/dashboard/page.tsx",
         "packages/matching/src/score.ts",
-        "packages/shared/src/compensation.ts"
+        "packages/shared/src/compensation.ts",
+        "packages/core/src/skill-study-plans.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0022_skill_study_plans.sql",
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/insights-panel.tsx",
+        "apps/web/src/lib/locale.ts",
+        "apps/web/src/app/(app)/skills/page.tsx",
+        "apps/web/src/components/skills-panel.tsx",
+        "apps/web/src/components/skill-study-plan.tsx"
       ],
-      "tests": ["packages/matching/src/score.test.ts", "packages/shared/src/compensation.test.ts"],
+      "tests": [
+        "packages/matching/src/score.test.ts",
+        "packages/shared/src/compensation.test.ts",
+        "packages/core/src/skill-study-plans.test.ts",
+        "apps/api/src/skill-study-plans.test.ts",
+        "tests/integration/database.integration.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Aggregated skill-gap summary with posting counts/shares plus /insights UI; CI #1173 green. Missing: learning-path content (never fabricated).",
+      "gap": "Aggregated skill-gap summary with posting counts/shares plus /insights UI; CI #1173 green. Batch 36 (local only, exact-head CI and owner acceptance pending) adds a candidate-owned skill study plan: add a skill from the missing-skill list or type your own, track planned/learning/done status, optional target date and own note; owner-scoped CRUD, one entry per skill case-insensitive, cap 50 enforced in the insert, included in DSAR export and erased with the account, en/te/hi. Missing: learning-path content itself (courses, resources, recommendations) — never fabricated; the plan is the candidate's own record only and nothing is generated or recommended. Batch 83 (local only, exact-head CI and owner acceptance pending) adds a dedicated /skills route: the candidate's own missing skills from the existing insights data plus the full study-plan create/update/delete behaviour, extracted into one shared component (skill-study-plan.tsx) used by both Skills and Career insights so no logic is duplicated; en/te/hi, preview reads stay honestly empty and study-plan writes are refused. Missing remains learning-path content itself, never fabricated. Stays partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4311,11 +4660,28 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "Candidate verification",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["apps/api/src/age-screen.ts"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/candidate-verification.ts",
+        "packages/core/src/admin.ts",
+        "packages/core/src/schema.ts",
+        "migrations/0028_candidate_verification_claim.sql",
+        "apps/api/src/app.ts",
+        "apps/api/src/openapi.ts",
+        "docs/API-SURFACE.md",
+        "apps/web/src/components/candidate-verification.tsx",
+        "apps/web/src/components/admin-panel.tsx",
+        "apps/web/src/lib/api-schemas.ts",
+        "docs/legal/PRIVACY-POLICY-DRAFT.md"
+      ],
+      "tests": [
+        "packages/core/src/candidate-verification.test.ts",
+        "packages/core/src/admin.test.ts",
+        "apps/api/src/candidate-verification.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Age screening and legal acceptance exist, but no candidate identity verification exists. Missing: verification method, evidence handling and privacy review before collecting identity documents.",
+      "gap": "Batch 60 (local, unpushed): claims-only candidate attestation - POST /api/account/verification (verification:request) requires both confirmations (profile details own + accurate) and an optional statement of at most 500 characters, strict body rejects identity-document fields, moves to pending from none/rejected/withdrawn only (pending/verified_claim/suspended 409, so suspension cannot be cleared by re-attesting); GET /api/account/verification shows own status; POST /api/account/verification/withdraw withdraws a pending/reviewed claim and clears statement + confirmations; admin queue GET /api/admin/candidates (candidates:read, admin+) and decision POST /api/admin/candidates/:id/verification (candidates:decide) pending to verified_claim/rejected and verified_claim to suspended, row locked, submission/withdrawal/decision audited in the same transaction with state only. Migration 0028 candidate_verifications cascades with the account (DSAR erasure) and the attestation is in the DSAR export without the decider reference; privacy draft updated. Settings UI shows status + attestation form and admin UI shows the queue, en/te/hi, parsers drop identity fields, preview returns honest none and refuses the admin queue with 403. Honest limit: verified_claim means only that the claim was reviewed - identity is NOT verified, no identity documents/KYC are collected and no badge exists; a suspended claim has no candidate recovery path yet. Missing: exact-head CI, owner acceptance, legal launch approval, native te/hi review; registration closed (B-03).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4324,11 +4690,23 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "Employer verification",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "apps/api/src/app.ts",
+        "packages/core/src/recruiter.ts",
+        "packages/core/src/admin.ts",
+        "docs/API-SURFACE.md",
+        "apps/web/src/components/admin-panel.tsx",
+        "apps/web/src/lib/api-schemas.ts"
+      ],
+      "tests": [
+        "apps/api/src/recruiter-referrals.test.ts",
+        "packages/core/src/recruiter.test.ts",
+        "packages/core/src/admin.test.ts",
+        "apps/web/src/lib/api.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "No employer verification exists (see 13.02). Recruiter access remains restricted and public registration is disabled pending owner self-approved legal text published at public HTTPS URLs (B-03; licensed counsel optional, not a gate); no recruiter surface may launch before that gate and a consent model exist.",
+      "gap": "Batch 45: employer verification workflow - owner request endpoint (POST /api/recruiter/employers/:id/verification-request, employer:manage, unverified/rejected/suspended to pending, illegal states 409, audited in the same transaction) plus admin queue (GET /api/admin/employers?status=, employers:read) and admin decision (POST /api/admin/employers/:id/verification, employers:decide, pending to verified/rejected and verified to suspended only, row FOR UPDATE, audited in the same transaction); every route refuses 403 while the recruiter portal flag is off, before any database touch. Stays partial pending exact-head CI and owner acceptance; no identity documents are collected or stored and the decision is on the claimed name/domain only with no document or domain-control proof; recruiter access restricted and registration disabled pending owner self-approved legal text at public HTTPS URLs (B-03). Batch 55 (local, unpushed): admin employer verification UI (queue only with employers:read, status filter, claimed name/domain only, decision buttons only for pending to verified/rejected and verified to suspended and only with employers:decide, flagged-off 403 shown as unavailable, preview refuses the queue with 403; parser drops identity/contact/photo fields). Missing: exact-head CI, owner acceptance, legal launch approval, native te/hi review.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4360,10 +4738,20 @@
       "title": "Fraud investigation",
       "sourceStatus": "New",
       "currentStatus": "partial",
-      "evidence": ["packages/core/src/market.ts", "packages/core/src/leads.ts"],
-      "tests": ["packages/core/src/market.integration.test.ts"],
+      "evidence": [
+        "packages/core/src/admin.ts",
+        "apps/api/src/app.ts",
+        "apps/web/src/components/admin-panel.tsx",
+        "apps/web/src/lib/locale.ts",
+        "migrations/0021_fraud_investigation_status_proposals.sql"
+      ],
+      "tests": [
+        "packages/core/src/admin.test.ts",
+        "tests/integration/database.integration.test.ts",
+        "apps/web/src/lib/locale.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Trust signals and per-owner history exist, but no fraud-investigation case tooling (case file, evidence, decisions) exists. Missing: investigation workflow tied to moderation (16.07).",
+      "gap": "Batch 35: fraud-investigation case tooling tied to moderation — a moderator opens one active investigation per moderation case, adds bounded evidence notes (secret-shaped text refused, never copied into audit metadata, never shown to reporter/subject), records a decision outcome (confirmed_fraud/not_fraud/inconclusive/referred; deciding requires evidence), closes or reopens, with timestamps and a moderation.investigation audit entry in the same transaction as every write, reusing moderation:read/decide RBAC. An investigation alone never hides a subject or decides the moderation case. Staff references null out on account erasure; evidence is internal work product excluded from a reporter's export. Admin API + /admin UI localized en/te/hi. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4411,11 +4799,18 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "CMS",
       "sourceStatus": "New",
-      "currentStatus": "not-started",
-      "evidence": ["apps/web/src/components/career-links-view.tsx", "apps/web/src/lib/locale.ts"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "apps/web/src/lib/content-registry.ts",
+        "apps/web/src/lib/resource-guides.ts",
+        "apps/web/src/components/admin-panel.tsx"
+      ],
+      "tests": [
+        "apps/web/src/lib/content-registry.test.ts",
+        "apps/web/src/lib/resource-guides.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Content (career links, localized copy) is hard-coded in the codebase; no CMS exists. Missing: content model, editorial workflow and publishing controls.",
+      "gap": "Batch 44: content registry + editorial workflow model over the public resource guides (slug/version/status per entry, draft -> in_review -> published -> archived transitions, only published entries served on index/static params/by-slug, validation refuses placeholder copy, duplicate slugs and missing metadata). Batch 74: read-only admin registry view in the admin panel, gated on analytics:read like the other read-only admin sections, listing slug, route, status, version, allowed next transitions and validation problems from the pure contentAdminSummary helper, with en/te/hi copy (te/hi not native-reviewed). Stays partial pending exact-head CI and owner acceptance; no database-backed editor, scheduling or per-entry author exists - publishing still means a reviewed code change, and localized copy remains in the interface catalogue.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4545,11 +4940,20 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "AI usage/billing management",
       "sourceStatus": "Conditional",
-      "currentStatus": "not-started",
-      "evidence": ["docs/PROGRESS.md"],
-      "tests": [],
+      "currentStatus": "partial",
+      "evidence": [
+        "packages/core/src/admin-ai-usage.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/main.ts",
+        "apps/api/src/openapi.ts",
+        "apps/web/src/components/admin-panel.tsx",
+        "apps/web/src/lib/locale.ts",
+        "docs/API-SURFACE.md",
+        "docs/PROGRESS.md"
+      ],
+      "tests": ["packages/core/src/admin-ai-usage.test.ts"],
       "externalEvidence": [],
-      "gap": "No AI usage or billing management exists because no AI feature is activated. Gated: no AI provider is activated; any model work needs permitted-use evidence and the approved OpenRouter $1/ZDR constraints, with no paid calls made for this audit.",
+      "gap": "Batch 41 (local only, not pushed): read-only admin AI usage/billing registry (GET /api/admin/ai-usage, admin+ via analytics:read, /admin UI en/te/hi) reporting gateway enabled/disabled/invalid-config/not-wired state from configuration, provider/model identifiers only when a gateway is actually configured, credential configured boolean only (never values), recorded US$1 hard cap and zero-data-retention routing requirement, and the in-process budget ledger when a gateway runs (explicit null otherwise; spend outside the process unknown). Billing is explicitly not configured and no charges are made; nothing activates a provider or makes a paid call, and activation remains gated behind permitted-use evidence and the approved OpenRouter $1/ZDR constraints. No durable/multi-instance ledger or provider-side billing data; te/hi not native-reviewed. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4601,11 +5005,14 @@
       "evidence": [
         "docs/architecture/DESIGN-SYSTEM.md",
         "apps/web/src/styles/surface.module.css",
-        "apps/web/src/components/ui-states.tsx"
+        "apps/web/src/components/ui-states.tsx",
+        "apps/web/src/components/skills-panel.tsx",
+        "apps/web/src/components/assistant-panel.tsx",
+        "apps/web/src/components/insights-admin.module.css"
       ],
       "tests": ["scripts/tests/design-system-doc.test.ts"],
       "externalEvidence": [],
-      "gap": "Shared tokens, panel surface and ui-states exist; design-system doc test passed in focused batch. DESIGN-SYSTEM.md itself records left-as-is debt: ~43 bare alert/status sites, two button systems, literal colours/spacing, so the system is not complete.",
+      "gap": "Shared tokens, panel surface and ui-states exist; design-system doc test passed in focused batch. DESIGN-SYSTEM.md records the remaining left-as-is debt accurately after Batch 75 (local only, exact-head CI pending): 9 bare alert/status sites (route-level, live regions containing controls, span badges; down from 83 through Batches 37/74/75 NoticeState migrations), two button systems, literal colours/spacing, so the system is not complete. Batch 75 also documented NoticeState in the shared components table and the reduced-motion rule (OS preference and in-app setting both collapse motion globally in globals.css). Batch 83 (local only, exact-head CI pending) builds the Skills and AI Assistant routes on the same Clean Light Navy and Mobile 1 tokens and shared card/link styles, with Lucide SVG icons only, and removes the disabled-nav styles now that every sidebar item is a real link. The left-as-is debt recorded above is unchanged. Stays partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4777,11 +5184,12 @@
         "apps/web/src/app/globals.css",
         "apps/web/src/components/ui-states.module.css",
         "apps/web/src/components/saved-leads.module.css",
-        "apps/web/src/components/command-palette.module.css"
+        "apps/web/src/components/command-palette.module.css",
+        "docs/architecture/DESIGN-SYSTEM.md"
       ],
-      "tests": [],
+      "tests": ["scripts/tests/design-system-doc.test.ts"],
       "externalEvidence": [],
-      "gap": "Motion tokens: route entry, palette entry and match-bar width transitions, all gated on prefers-reduced-motion and the in-app reduced-motion setting. Visual acceptance pending.",
+      "gap": "Motion tokens: route entry, palette entry and match-bar width transitions, declared under prefers-reduced-motion no-preference where they are entrances. Batch 75 (local only, exact-head CI and owner acceptance pending) fixed a real gap: the in-app reduced-motion setting already collapsed every animation/transition globally in globals.css, but the operating-system prefers-reduced-motion: reduce preference only stopped animations individual stylesheets named (spinners, route loader/skeleton, drawer, progress bar), so plain transitions (navigation/job-card hovers, button/input border colours) kept running; globals.css now applies the same universal guard under the OS media query, with a design-system-doc guard test asserting both guards carry the same declarations. Honest limits: no browser or visual-baseline run locally, sign-in visual baselines (captured with reduced motion) may need regeneration on the CI image, and visual acceptance of the motion itself remains pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4791,10 +5199,15 @@
       "title": "Loading/error/empty states",
       "sourceStatus": "Partial",
       "currentStatus": "partial",
-      "evidence": ["apps/web/src/components/ui-states.tsx", "docs/architecture/DESIGN-SYSTEM.md"],
+      "evidence": [
+        "apps/web/src/components/ui-states.tsx",
+        "docs/architecture/DESIGN-SYSTEM.md",
+        "apps/web/src/components/skills-panel.tsx",
+        "apps/web/src/components/assistant-panel.tsx"
+      ],
       "tests": ["scripts/tests/design-system-doc.test.ts"],
       "externalEvidence": [],
-      "gap": "Shared LoadingState/ErrorState/EmptyState with required what-failed/reason props exist. DESIGN-SYSTEM.md records ~43 bare role=alert/status sites not yet migrated, so coverage is partial.",
+      "gap": "Shared LoadingState/ErrorState/EmptyState exist; Batch 37 added NoticeState and migrated 36 bare one-line role=alert/status sites (83 to 47, markup/copy unchanged, shrink-only audit in design-system-doc.test.ts). Batch 74 gave NoticeState a children form (exclusive alternative to message, identical rendered p/role/class/id) and migrated 32 more multiline/children notices (47 to 15, copy, layout and live-region behaviour unchanged). Remaining 15 bare sites are route-level states, contain controls, carry extra live-region attributes NoticeState does not pass through, are inline span badges, or are what-failed + detail errors for ErrorState. Exact-head CI and owner acceptance pending (local only, not pushed). Batch 75 (local only, exact-head CI and owner acceptance pending) gave NoticeState optional ariaLive/ariaAtomic/lang passthrough to the same <p> (omitted when not supplied), migrated the four notices declaring those attributes (feedback-recorded, source-availability, check-inbox, onboarding step status) and moved two what-failed + detail errors (verification claims, resume corrections) to ErrorState inline with identical rendered text; copy/layout/live-region behaviour unchanged, baseline 15 to 9. Remaining 9 bare sites are route-level states, live regions containing retry/refresh controls, or inline span badges. Batch 83 (local only, exact-head CI pending) gives both new routes loader, error and empty states from the shared ui-states (inline LoadingState/ErrorState with retry, NoticeState for AI status, honest empty states for no saved jobs and an empty study plan). The remaining 9 bare sites recorded above are unchanged. Stays partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4804,10 +5217,20 @@
       "title": "English",
       "sourceStatus": "Partial",
       "currentStatus": "partial",
-      "evidence": ["apps/web/src/lib/locale.ts", "apps/web/src/app/layout.tsx"],
-      "tests": ["apps/web/src/lib/locale.test.ts"],
+      "evidence": [
+        "apps/web/src/app/layout.tsx",
+        "apps/web/src/components/match-evidence.tsx",
+        "apps/web/src/lib/locale.ts",
+        "scripts/ci/check-localization-coverage.mjs",
+        "apps/web/src/components/career-links-view.tsx",
+        "apps/web/src/app/(app)/dashboard/page.tsx"
+      ],
+      "tests": [
+        "apps/web/src/lib/locale.test.ts",
+        "scripts/ci/check-localization-coverage.test.mjs"
+      ],
       "externalEvidence": [],
-      "gap": "English catalogue is the source locale and locale tests passed in focused batch. Some component copy is still hard-coded English outside the catalogue (e.g. match-evidence, profile-editor) and html lang is fixed en, so full English-surface verification is incomplete.",
+      "gap": "Batch 38 (local only, not pushed): match-evidence chrome (label, breakdown, excluded prefix, confidence/do-not-apply flags, matched/missing skills, resume states, how-matching-works link) moved into the en/te/hi catalogue (12 new keys); hard-coded-string baseline lowered 307 to 299 and match-evidence removed from the debt list. Honest limits: match dimension labels/reasons and excluded-reason text still arrive as English data from the matching engine, other screens still carry 299 hard-coded strings, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 76 (local only, exact-head CI pending): the career-resources screen and both resume previews (DOCX text preview and PDF preview) moved from hard-coded English into the en/te/hi catalogue (23 new keys; English byte-identical; resource filter matches the category in the interface language and in English; two-slot messages fill the count before the user-typed filter); hard-coded-string baseline lowered 299 to 290 and career-links-view, resume-docx-preview and resume-pdf-preview removed from the debt list. Honest limits: 290 hard-coded strings remain on other screens, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 77 (local only, exact-head CI pending): the whole dashboard moved from hard-coded English into the en/te/hi catalogue (74 new keys; English byte-identical; activity entries fill user-entered query/title/company through functions and count-first ordering; completeness labels map by check id; known run statuses localized, unknown statuses render as received); hard-coded-string baseline lowered 290 to 254 and the dashboard removed from the debt list. Honest limits: 254 hard-coded strings remain on other screens, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 78 (local, unpushed): interview-organizer and preparation localization — 87 new en/te/hi catalogue keys, English byte-identical (including lowercase format/status values and answer-kind slugs), interviewer label follows contact count, user-entered titles/labels fill slots through functions; hard-coded-string baseline lowered 254 to 210 and interview-organizer and preparation-panel removed from the debt list. Honest limits: 210 hard-coded strings remain on other screens, preparation check/question/limitation content still arrives as English data from the preparation engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 79 (local, unpushed): saved-leads and applications localization — 147 new en/te/hi catalogue keys, English byte-identical (including lowercase confidence values and the default application method), two-slot messages filled in one pass through localizedValues so substituted text cannot fill the wrong slot; hard-coded-string baseline lowered 210 to 130 and saved-leads removed from the debt list. Honest limits: 130 hard-coded strings remain on other screens, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 80 (local, unpushed): profile editor localization — 85 new en/te/hi catalogue keys, English byte-identical, three-slot step progress filled in one pass through localizedValues so substituted text cannot fill the wrong slot; hard-coded-string baseline lowered 130 to 71 and profile-editor removed from the debt list. Honest limits: 71 hard-coded strings remain on other screens (including the resume panel and privacy-claims sections embedded in this screen), server error detail still arrives as English text, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 81 (local, unpushed): resume panel and profile privacy claims localization — 100 new en/te/hi catalogue keys, English byte-identical (including lowercase resume status values; unknown statuses render as received), multi-slot labels filled in one pass through localizedValues so substituted text cannot fill the wrong slot, claim result messages stored as catalogue keys, claim delete now sends its CSRF token header; hard-coded-string baseline lowered 71 to 27 and resume-panel and profile-privacy-claims removed from the debt list. Honest limits: 27 hard-coded strings remain on other screens, server error detail still arrives as English text, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 82 (local, unpushed): remaining localization debt cleared — job search, resume field corrections, matching transparency, dashboard shell and brand logo localized (88 new en/te/hi catalogue keys, English byte-identical except the interface-language help text, whose many-screens-remain-in-English claim stopped being true), match dimension labels localized by stable dimension id in the transparency page and per-job breakdown with unknown dimensions rendered as received, known run statuses and source outcomes localized by stable id, brand name kept as a proper noun in the catalogue; hard-coded-string baseline lowered 27 to 0, debt list empty, checker and its test pin zero. Honest limits: match reasons, salary and trust detail still arrive as English engine/source data (marked lang und/en), server error detail still arrives as English text, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4820,7 +5243,7 @@
       "evidence": ["apps/web/src/lib/locale.ts"],
       "tests": ["apps/web/src/lib/locale.test.ts"],
       "externalEvidence": [],
-      "gap": "Telugu catalogue and parity/distinctness assertions exist; locale tests passed. Native Telugu review remains outstanding (same gap recorded for Stage 2 items) and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
+      "gap": "Telugu catalogue and parity/distinctness assertions exist; locale tests passed. Native Telugu review remains outstanding (same gap recorded for Stage 2 items) and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.] Batch 76 (local only, exact-head CI pending): the career-resources screen and both resume previews (DOCX text preview and PDF preview) moved from hard-coded English into the en/te/hi catalogue (23 new keys; English byte-identical; resource filter matches the category in the interface language and in English; two-slot messages fill the count before the user-typed filter); hard-coded-string baseline lowered 299 to 290 and career-links-view, resume-docx-preview and resume-pdf-preview removed from the debt list. Honest limits: 290 hard-coded strings remain on other screens, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 77 (local only, exact-head CI pending): the whole dashboard moved from hard-coded English into the en/te/hi catalogue (74 new keys; English byte-identical; activity entries fill user-entered query/title/company through functions and count-first ordering; completeness labels map by check id; known run statuses localized, unknown statuses render as received); hard-coded-string baseline lowered 290 to 254 and the dashboard removed from the debt list. Honest limits: 254 hard-coded strings remain on other screens, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 78 (local, unpushed): interview-organizer and preparation localization — 87 new en/te/hi catalogue keys, English byte-identical (including lowercase format/status values and answer-kind slugs), interviewer label follows contact count, user-entered titles/labels fill slots through functions; hard-coded-string baseline lowered 254 to 210 and interview-organizer and preparation-panel removed from the debt list. Honest limits: 210 hard-coded strings remain on other screens, preparation check/question/limitation content still arrives as English data from the preparation engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 79 (local, unpushed): saved-leads and applications localization — 147 new en/te/hi catalogue keys, English byte-identical (including lowercase confidence values and the default application method), two-slot messages filled in one pass through localizedValues so substituted text cannot fill the wrong slot; hard-coded-string baseline lowered 210 to 130 and saved-leads removed from the debt list. Honest limits: 130 hard-coded strings remain on other screens, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 80 (local, unpushed): profile editor localization — 85 new en/te/hi catalogue keys, English byte-identical, three-slot step progress filled in one pass through localizedValues so substituted text cannot fill the wrong slot; hard-coded-string baseline lowered 130 to 71 and profile-editor removed from the debt list. Honest limits: 71 hard-coded strings remain on other screens (including the resume panel and privacy-claims sections embedded in this screen), server error detail still arrives as English text, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 81 (local, unpushed): resume panel and profile privacy claims localization — 100 new en/te/hi catalogue keys, English byte-identical (including lowercase resume status values; unknown statuses render as received), multi-slot labels filled in one pass through localizedValues so substituted text cannot fill the wrong slot, claim result messages stored as catalogue keys, claim delete now sends its CSRF token header; hard-coded-string baseline lowered 71 to 27 and resume-panel and profile-privacy-claims removed from the debt list. Honest limits: 27 hard-coded strings remain on other screens, server error detail still arrives as English text, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 82 (local, unpushed): remaining localization debt cleared — job search, resume field corrections, matching transparency, dashboard shell and brand logo localized (88 new en/te/hi catalogue keys, English byte-identical except the interface-language help text, whose many-screens-remain-in-English claim stopped being true), match dimension labels localized by stable dimension id in the transparency page and per-job breakdown with unknown dimensions rendered as received, known run statuses and source outcomes localized by stable id, brand name kept as a proper noun in the catalogue; hard-coded-string baseline lowered 27 to 0, debt list empty, checker and its test pin zero. Honest limits: match reasons, salary and trust detail still arrive as English engine/source data (marked lang und/en), server error detail still arrives as English text, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4833,7 +5256,7 @@
       "evidence": ["apps/web/src/lib/locale.ts"],
       "tests": ["apps/web/src/lib/locale.test.ts"],
       "externalEvidence": [],
-      "gap": "Hindi catalogue and parity/distinctness assertions exist; locale tests passed. Native Hindi review remains outstanding and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.]",
+      "gap": "Hindi catalogue and parity/distinctness assertions exist; locale tests passed. Native Hindi review remains outstanding and hard-coded English strings remain, so not verified. Internal review complete 2026-12-18 (docs/readiness/INTERNAL-REVIEW-RECORD.md); formal external sign-off remains the gate — Muse is not licensed counsel/human native reviewer/AT user. [2026-12-19 reconciliation: gate clarified — licensed-counsel approval is not legally required and not a blocker; B-03 gate is owner self-approval of final text + placeholders + public HTTPS publication, registration disabled until then. Earlier 30/90/180-day deletion wording removed as never implemented; DSAR export/erasure is implemented admin-completed with 30-day due date. See INTERNAL-REVIEW-RECORD correction.] Batch 76 (local only, exact-head CI pending): the career-resources screen and both resume previews (DOCX text preview and PDF preview) moved from hard-coded English into the en/te/hi catalogue (23 new keys; English byte-identical; resource filter matches the category in the interface language and in English; two-slot messages fill the count before the user-typed filter); hard-coded-string baseline lowered 299 to 290 and career-links-view, resume-docx-preview and resume-pdf-preview removed from the debt list. Honest limits: 290 hard-coded strings remain on other screens, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 77 (local only, exact-head CI pending): the whole dashboard moved from hard-coded English into the en/te/hi catalogue (74 new keys; English byte-identical; activity entries fill user-entered query/title/company through functions and count-first ordering; completeness labels map by check id; known run statuses localized, unknown statuses render as received); hard-coded-string baseline lowered 290 to 254 and the dashboard removed from the debt list. Honest limits: 254 hard-coded strings remain on other screens, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 78 (local, unpushed): interview-organizer and preparation localization — 87 new en/te/hi catalogue keys, English byte-identical (including lowercase format/status values and answer-kind slugs), interviewer label follows contact count, user-entered titles/labels fill slots through functions; hard-coded-string baseline lowered 254 to 210 and interview-organizer and preparation-panel removed from the debt list. Honest limits: 210 hard-coded strings remain on other screens, preparation check/question/limitation content still arrives as English data from the preparation engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 79 (local, unpushed): saved-leads and applications localization — 147 new en/te/hi catalogue keys, English byte-identical (including lowercase confidence values and the default application method), two-slot messages filled in one pass through localizedValues so substituted text cannot fill the wrong slot; hard-coded-string baseline lowered 210 to 130 and saved-leads removed from the debt list. Honest limits: 130 hard-coded strings remain on other screens, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 80 (local, unpushed): profile editor localization — 85 new en/te/hi catalogue keys, English byte-identical, three-slot step progress filled in one pass through localizedValues so substituted text cannot fill the wrong slot; hard-coded-string baseline lowered 130 to 71 and profile-editor removed from the debt list. Honest limits: 71 hard-coded strings remain on other screens (including the resume panel and privacy-claims sections embedded in this screen), server error detail still arrives as English text, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 81 (local, unpushed): resume panel and profile privacy claims localization — 100 new en/te/hi catalogue keys, English byte-identical (including lowercase resume status values; unknown statuses render as received), multi-slot labels filled in one pass through localizedValues so substituted text cannot fill the wrong slot, claim result messages stored as catalogue keys, claim delete now sends its CSRF token header; hard-coded-string baseline lowered 71 to 27 and resume-panel and profile-privacy-claims removed from the debt list. Honest limits: 27 hard-coded strings remain on other screens, server error detail still arrives as English text, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 82 (local, unpushed): remaining localization debt cleared — job search, resume field corrections, matching transparency, dashboard shell and brand logo localized (88 new en/te/hi catalogue keys, English byte-identical except the interface-language help text, whose many-screens-remain-in-English claim stopped being true), match dimension labels localized by stable dimension id in the transparency page and per-job breakdown with unknown dimensions rendered as received, known run statuses and source outcomes localized by stable id, brand name kept as a proper noun in the catalogue; hard-coded-string baseline lowered 27 to 0, debt list empty, checker and its test pin zero. Honest limits: match reasons, salary and trust detail still arrive as English engine/source data (marked lang und/en), server error detail still arrives as English text, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5406,10 +5829,20 @@
       "title": "Provider mock testing",
       "sourceStatus": "Automated",
       "currentStatus": "partial",
-      "evidence": ["packages/providers/src/registry.ts", "docs/PROVIDERS.md"],
-      "tests": ["packages/providers/src/registry.test.ts", "packages/providers/src/boards.test.ts"],
+      "evidence": [
+        "packages/providers/src/registry.ts",
+        "packages/providers/src/email/outlook.ts",
+        "packages/providers/src/email/alerts.ts",
+        "docs/PROVIDERS.md"
+      ],
+      "tests": [
+        "packages/providers/src/registry.test.ts",
+        "packages/providers/src/boards.test.ts",
+        "packages/providers/src/email/outlook.test.ts",
+        "packages/providers/src/email/gmail.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Provider adapters are fixture/mock tested offline; registry tests passed 17/17. No live provider is permitted/activated (B-06), so mock coverage does not establish live behaviour.",
+      "gap": "Provider adapters are fixture/mock tested offline. Batch 73 (local, unpushed) added a synthetic Microsoft Graph fixture suite for the Outlook alert parser (sender allowlist, spoofing, on-behalf precedence, body type/size bounds, unsafe links, always-unavailable provider with zero network calls) and a registry assertion that Outlook is listed unavailable; the shared alert extraction keeps the existing Gmail fixture suite green unchanged. No live provider is permitted/activated (B-06), so mock coverage does not establish live behaviour. Missing: exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5419,10 +5852,14 @@
       "title": "AI output evaluations",
       "sourceStatus": "When enabled",
       "currentStatus": "gated",
-      "evidence": ["apps/web/src/components/dashboard-shell.tsx"],
+      "evidence": [
+        "apps/web/src/components/dashboard-shell.tsx",
+        "apps/web/src/app/(app)/ai-assistant/page.tsx",
+        "apps/web/src/components/assistant-panel.tsx"
+      ],
       "tests": [],
       "externalEvidence": [],
-      "gap": "AI assistant is a disabled nav entry (href null, Soon) and no LLM provider is enabled; ENABLE_LLM_RERANK path is off by default. AI output evaluations apply only when an AI feature is enabled under separate approval; none is.",
+      "gap": "Batch 83 (local only, exact-head CI pending) replaces the disabled AI Assistant nav entry with an honest AI-status page: it reports the real session AI state (off unless the deployment enables it, unknown treated as off), links the existing rule-based tools, and adds no chat, model claim or provider call. No LLM provider is enabled and the ENABLE_LLM_RERANK path is off by default. AI output evaluations apply only when an AI feature is enabled under separate approval; none is. Stays gated.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5448,11 +5885,16 @@
       "evidence": [
         ".github/dependabot.yml",
         "scripts/ci/check-privacy.mjs",
+        "scripts/ci/check-secret-scan.mjs",
         "docs/security/DEPENDENCY-EXCEPTIONS.md"
       ],
-      "tests": ["scripts/ci/check-privacy.test.mjs", "scripts/ci/dependency-remediation.test.mjs"],
+      "tests": [
+        "scripts/ci/check-privacy.test.mjs",
+        "scripts/ci/dependency-remediation.test.mjs",
+        "scripts/ci/check-secret-scan.test.mjs"
+      ],
       "externalEvidence": [],
-      "gap": "npm audit gates (prod + full tree, high/critical), privacy/secret scan (passed locally), Dependabot weekly updates and lockfile remediation guard exist. No dedicated secret-scanning service (e.g. gitleaks/CodeQL) is configured in the workflow, and Dependabot targets dev while the branch is develop.",
+      "gap": "Batch 62 (local only, exact-head CI pending): dedicated secret-scanning gate scripts/ci/check-secret-scan.mjs (npm run secrets:check, wired into aggregate check and test:unit) scans tracked text files for private-key blocks, AWS access key ids, GitHub/Slack tokens, provider sk- keys and generic assigned secrets; placeholders/env names/fake fixtures not flagged, findings report file+line+pattern only, fail-closed on missing/empty scan. Stays partial pending exact-head CI and owner acceptance; honest limit: local pattern scan of the current tree, not hosted gitleaks/CodeQL, cannot see git history or entropy-only secrets, and Dependabot still targets dev while the branch is develop.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5477,10 +5919,15 @@
       "title": "Scheduled regression/security checks",
       "sourceStatus": "Automated",
       "currentStatus": "partial",
-      "evidence": [".github/workflows/ci.yml", ".github/dependabot.yml"],
-      "tests": [],
+      "evidence": [
+        ".github/workflows/ci.yml",
+        ".github/dependabot.yml",
+        "scripts/ci/check-scheduled-checks.mjs",
+        "package.json"
+      ],
+      "tests": ["scripts/ci/check-scheduled-checks.test.mjs"],
       "externalEvidence": [],
-      "gap": "Nightly schedule runs the full services/browser suite and Dependabot runs weekly. Scheduled security audit is part of nightly quality gates only; Dependabot target-branch is dev (stale vs develop) and no scheduled secret scan exists.",
+      "gap": "Batch 60 (local, unpushed): deterministic read-only checker scripts/ci/check-scheduled-checks.mjs (npm run scheduled-checks:check, also in the aggregate check gate) parses ci.yml and dependabot.yml and fails closed with named findings unless a nightly cron (fixed minute/hour, every day; currently 17 3 * * *) is scheduled, a secret-scan step running privacy:check is present and reachable on scheduled runs, and Dependabot npm/github-actions/docker entries are each weekly and target develop (the stale dev target-branch noted earlier is already corrected in the file). Fixture tests cover missing/non-nightly cron, missing/unreachable secret scan, missing ecosystem, wrong interval, stale target-branch, missing files and the CLI. Workflow files were not edited. Honest limit: this proves configuration only - hosted scheduled-run execution evidence is still pending exact-head CI on the pushed head, and no scheduled run was observed locally. Missing: exact-head CI, owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5507,10 +5954,15 @@
       "title": "Test environment isolation/cleanup",
       "sourceStatus": "Automated",
       "currentStatus": "partial",
-      "evidence": ["scripts/tests/check-ui.ts", "docs/TESTING.md", ".github/workflows/ci.yml"],
-      "tests": ["scripts/tests/check-ui-exit.test.ts"],
+      "evidence": [
+        "scripts/tests/check-ui.ts",
+        "docs/TESTING.md",
+        ".github/workflows/ci.yml",
+        "scripts/ci/check-test-isolation.mjs"
+      ],
+      "tests": ["scripts/tests/check-ui-exit.test.ts", "scripts/ci/check-test-isolation.test.mjs"],
       "externalEvidence": [],
-      "gap": "Suites create/drop disposable test_<uuid> databases, synthetic accounts and ephemeral CI services with cleanup. Full isolation proof (leaked-state detection across all suites) and exact-candidate run remain pending; local runs still need a sanitized .env.",
+      "gap": "Batch 39 (local only, not pushed): static leaked-state detector (scripts/ci/check-test-isolation.mjs, npm run isolation:check, run at the end of test:unit) scans test files for the production host, real-looking emails outside example/test/invalid domains, fixed shared /tmp paths and identifiable non-disposable database names, failing closed on a missing path or empty scan; narrow per-file/per-value allowlist entries with reasons cover parser, canonical-URL and configuration fixtures only. Suites still create/drop disposable test_<uuid> databases and synthetic accounts. Honest limits: static detector only, not a full runtime isolation proof (runtime-built values, environment endpoints and service-shared state are unseen); local runs still need a sanitized .env. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5727,11 +6179,12 @@
       "evidence": [
         "docs/operations/RELEASE-READINESS.md",
         "docs/BLOCKERS.md",
-        "docs/FINAL-AUDIT.md"
+        "docs/FINAL-AUDIT.md",
+        "scripts/release/generate-engineering-review-reports.mjs"
       ],
-      "tests": [],
+      "tests": ["scripts/release/generate-engineering-review-reports.test.mjs"],
       "externalEvidence": [],
-      "gap": "Independent reviews of earlier stages/PRs are recorded in the file-audit manifest and release-readiness checklist. No independent quality review of the complete application at a release candidate exists; earlier stages remain partial/gated.",
+      "gap": "Independent reviews of earlier stages/PRs are recorded in the file-audit manifest and release-readiness checklist. No independent quality review of the complete application at a release candidate exists; earlier stages remain partial/gated. Batch 72 added a deterministic independent quality review report generator (npm run release:engineering-review -- --report independent-quality) mapping 12 ordered review areas to traceability items (candidate/admin journeys, authorization and privacy, browser/device accessibility, error journeys, final regression, journey/security/accessibility/CI reports; currently 0/12 verified) plus the whole-inventory summary (156/328 verified 47.6%, per-stage completion, gated/not-started ids, evidence coverage): NOT READY while any area or item is unverified, the evidence mapping is incomplete or manual gaps remain. It runs no test or browser session and is not an independent quality review at a release candidate; 20.14 stays partial pending exact-head CI and owner acceptance (local only, batches 34-72 unpushed).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5781,10 +6234,15 @@
       "title": "Release candidate workflow",
       "sourceStatus": "Required",
       "currentStatus": "partial",
-      "evidence": ["docs/operations/RELEASE.md", ".github/workflows/ci.yml", "docs/FINAL-AUDIT.md"],
-      "tests": [],
+      "evidence": [
+        "docs/operations/RELEASE.md",
+        ".github/workflows/ci.yml",
+        "docs/FINAL-AUDIT.md",
+        "scripts/release/plan-release-candidate.mjs"
+      ],
+      "tests": ["scripts/release/plan-release-candidate.test.mjs"],
       "externalEvidence": [],
-      "gap": "Release-candidate process (freeze, rc tags, full regression, evidence) documented. No RC workflow automation exists and workflow triggers miss develop; cutting an RC remains manual and owner-approved.",
+      "gap": "Release-candidate process (freeze, rc tags, full regression, evidence) documented. Batch 65 (local only, exact-head CI pending, no promotion) adds a deterministic release-candidate plan generator (npm run release:rc-plan) from explicit version/commit/date with the ordered freeze, exact-head CI, full regression, evidence, changelog/notes, release-gate and owner-approval checklist and NOT READY blockers from traceability; it creates no tag, release, main sync or deployment. No RC workflow automation exists and workflow triggers miss develop; cutting an RC remains manual and owner-approved, so 21.03 stays partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5894,10 +6352,17 @@
       "title": "Failed-release blocking",
       "sourceStatus": "Required",
       "currentStatus": "partial",
-      "evidence": ["docs/operations/RELEASE.md", ".github/workflows/ci.yml"],
-      "tests": ["scripts/ci/check-deploy-gate.test.mjs"],
+      "evidence": [
+        ".github/workflows/ci.yml",
+        "docs/operations/RELEASE.md",
+        "scripts/release/check-release-gate.mjs"
+      ],
+      "tests": [
+        "scripts/ci/check-deploy-gate.test.mjs",
+        "scripts/release/check-release-gate.test.mjs"
+      ],
       "externalEvidence": [],
-      "gap": "Failed-regression/audit blocking rules documented and CI gates fail closed, with a deploy-gate check. No release pipeline exists to block automatically, and CI triggers miss develop.",
+      "gap": "Batch 37 added fail-closed release gate (npm run release:gate): blocks on NOT READY evidence, gated/unverified items, no artifacts, non-success exact-head CI/audit conclusions, or version/commit mismatch; missing/malformed input blocks. Unit/CLI tests local. No hosted release workflow wiring yet (owner-authorized separately), no release pipeline run, exact-head CI and owner acceptance pending (local only, not pushed).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5954,10 +6419,17 @@
       "title": "Rollback/version compatibility documentation",
       "sourceStatus": "Required",
       "currentStatus": "partial",
-      "evidence": ["docs/operations/ROLLBACK.md", "docs/operations/RELEASE.md"],
-      "tests": ["packages/core/src/rollback.test.ts"],
+      "evidence": [
+        "docs/operations/ROLLBACK.md",
+        "docs/operations/RELEASE.md",
+        "scripts/release/check-rollback-compatibility.mjs"
+      ],
+      "tests": [
+        "packages/core/src/rollback.test.ts",
+        "scripts/release/check-rollback-compatibility.test.mjs"
+      ],
       "externalEvidence": [],
-      "gap": "Rollback procedure and version-compatibility rules documented (forward-only migrations, additive-first). No live rollback has been exercised; there is no running server, so this is a locally verified procedure only.",
+      "gap": "Rollback procedure and version-compatibility rules documented (forward-only migrations, additive-first) and Batch 67 added a pure compatibility checker (npm run release:rollback-check): same migration compatible, additive-only crossed compatible with schema-ahead warning, destructive/constraint/unknown/unclassified crossed BLOCKED stop-and-assess, roll-forward target refused, ordered steps and honest limits in the report. Migration classes are operator-supplied and not verified against the migration SQL; no live rollback has been exercised and there is no running server, so this is a locally verified procedure only, partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5971,11 +6443,15 @@
         "docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
         "docs/PRODUCT-SURFACE.md",
         "docs/GAP-MATRIX.md",
-        "docs/FINAL-AUDIT.md"
+        "docs/FINAL-AUDIT.md",
+        "scripts/release/generate-feature-matrix.mjs"
       ],
-      "tests": ["scripts/ci/check-roadmap-traceability.test.mjs"],
+      "tests": [
+        "scripts/ci/check-roadmap-traceability.test.mjs",
+        "scripts/release/generate-feature-matrix.test.mjs"
+      ],
       "externalEvidence": [],
-      "gap": "Feature/roadmap matrix exists as the 328-item traceability inventory and its checker passed. It is not final: many items across stages remain partial/gated/not-started.",
+      "gap": "Feature/roadmap matrix exists as the 328-item traceability inventory and its checker passed. Batch 65 (local only, exact-head CI pending, no promotion) adds a deterministic feature-matrix report generator (npm run release:matrix, JSON or Markdown) with counts by status/stage, per-item id/title/status and evidence paths, mapping completeness and NOT READY while gated/unverified items remain. It is not final: many items across stages remain partial/gated/not-started, so 22.01 stays partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5985,13 +6461,18 @@
       "title": "Requirements-to-code mapping",
       "sourceStatus": "Yes",
       "currentStatus": "partial",
-      "evidence": ["docs/requirements/OWNER-ROADMAP-TRACEABILITY.json", "docs/TRACEABILITY.md"],
+      "evidence": [
+        "docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
+        "docs/TRACEABILITY.md",
+        "scripts/release/generate-feature-matrix.mjs"
+      ],
       "tests": [
         "scripts/ci/check-roadmap-traceability.test.mjs",
-        "scripts/ci/check-traceability.test.mjs"
+        "scripts/ci/check-traceability.test.mjs",
+        "scripts/release/generate-feature-matrix.test.mjs"
       ],
       "externalEvidence": [],
-      "gap": "Requirements-to-code evidence paths are recorded per item and validated for existence. Mapping is incomplete while stages/items remain partial or not-started.",
+      "gap": "Requirements-to-code evidence paths are recorded per item and validated for existence. Batch 65 (local only, exact-head CI pending, no promotion) surfaces them per item in the feature-matrix report (code evidence mapped for every item, items without listed explicitly). Mapping is incomplete as a completion claim while stages/items remain partial or not-started, so 22.02 stays partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6001,10 +6482,17 @@
       "title": "Requirements-to-test mapping",
       "sourceStatus": "Yes",
       "currentStatus": "partial",
-      "evidence": ["docs/requirements/OWNER-ROADMAP-TRACEABILITY.json", "docs/TEST-MATRIX.md"],
-      "tests": ["scripts/ci/check-roadmap-traceability.test.mjs"],
+      "evidence": [
+        "docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
+        "docs/TEST-MATRIX.md",
+        "scripts/release/generate-feature-matrix.mjs"
+      ],
+      "tests": [
+        "scripts/ci/check-roadmap-traceability.test.mjs",
+        "scripts/release/generate-feature-matrix.test.mjs"
+      ],
       "externalEvidence": [],
-      "gap": "Requirements-to-test mapping exists and the checker enforces CI-run test paths for verified items. Many items have no test evidence yet, so the mapping is not complete.",
+      "gap": "Requirements-to-test mapping exists and the checker enforces CI-run test paths for verified items. Batch 65 (local only, exact-head CI pending, no promotion) surfaces test evidence per item in the feature-matrix report with the items lacking test evidence listed explicitly. Many items have no test evidence yet, so the mapping is not complete and 22.03 stays partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6014,10 +6502,18 @@
       "title": "Candidate journey report",
       "sourceStatus": "Yes",
       "currentStatus": "partial",
-      "evidence": ["docs/UI-VERIFICATION.md", "scripts/tests/check-ui.ts", "docs/FINAL-AUDIT.md"],
-      "tests": ["scripts/tests/ui-browsers.test.ts"],
+      "evidence": [
+        "docs/UI-VERIFICATION.md",
+        "scripts/tests/check-ui.ts",
+        "docs/FINAL-AUDIT.md",
+        "scripts/release/generate-journey-reports.mjs"
+      ],
+      "tests": [
+        "scripts/tests/ui-browsers.test.ts",
+        "scripts/release/generate-journey-reports.test.mjs"
+      ],
       "externalEvidence": [],
-      "gap": "Candidate journey coverage exists in the browser suite and UI verification record. No final candidate journey report at a release candidate; registration is gated (B-03) and providers are not activated.",
+      "gap": "Candidate journey coverage exists in the browser suite and UI verification record, and Batch 68 added a deterministic journey report generator (npm run release:journeys -- --journey candidate) mapping 16 ordered candidate steps to traceability items (registration/onboarding, profile/resume, discovery/matching, tailoring, application/interview/outcome, notifications, privacy/consent/export): currently 6/16 steps verified (37.5%), 6 partial and 4 gated (2.05, 20.01, 18.07, 18.08), NOT READY, registration closed, fail-closed if a step references a missing item. It is a living report from the inventory only, not a final candidate journey report at a release candidate: no browser or exact-head CI evidence is claimed, registration is gated (B-03), providers are not activated, and the item stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6040,10 +6536,17 @@
       "title": "Admin journey report",
       "sourceStatus": "Yes",
       "currentStatus": "partial",
-      "evidence": ["docs/API-SURFACE.md", "packages/core/src/totp.ts"],
-      "tests": ["apps/api/src/admin-second-factor.integration.test.ts"],
+      "evidence": [
+        "docs/API-SURFACE.md",
+        "packages/core/src/totp.ts",
+        "scripts/release/generate-journey-reports.mjs"
+      ],
+      "tests": [
+        "apps/api/src/admin-second-factor.integration.test.ts",
+        "scripts/release/generate-journey-reports.test.mjs"
+      ],
       "externalEvidence": [],
-      "gap": "Admin journey: /admin UI covers moderation, privacy, audit and role assignment; Settings covers reporter/DSAR self-service. Missing: final admin journey report at a release candidate with exact-head CI/browser evidence.",
+      "gap": "Admin journey: /admin UI covers moderation, privacy, audit and role assignment; Settings covers reporter/DSAR self-service. Batch 68 added a deterministic journey report generator (npm run release:journeys -- --journey admin) mapping 13 ordered admin steps to traceability items (authentication/MFA, RBAC, dashboard, candidate/employer verification, company associations, moderation, complaints/appeals, privacy requests, authorization/privacy, audit logs, release status): currently 7/13 steps verified (53.8%) and 6 partial, NOT READY, registration closed, recruiter surfaces flagged off (recruiter journey 22.05 stays gated and uncovered), fail-closed if a step references a missing item. Missing: final admin journey report at a release candidate with exact-head CI/browser evidence; the item stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6056,11 +6559,16 @@
       "evidence": [
         "docs/SECURITY.md",
         "docs/security/THREAT-MODEL.md",
-        "scripts/ci/check-privacy.mjs"
+        "scripts/ci/check-privacy.mjs",
+        "scripts/release/generate-assurance-reports.mjs"
       ],
-      "tests": ["scripts/ci/check-privacy.test.mjs", "scripts/ci/dependency-remediation.test.mjs"],
+      "tests": [
+        "scripts/ci/check-privacy.test.mjs",
+        "scripts/ci/dependency-remediation.test.mjs",
+        "scripts/release/generate-assurance-reports.test.mjs"
+      ],
       "externalEvidence": [],
-      "gap": "Threat model, security docs, privacy scan (passed locally) and dependency guards exist. No final security audit/penetration test at a release candidate has been performed.",
+      "gap": "Threat model, security docs, privacy scan (passed locally) and dependency guards exist. Batch 69 added a deterministic security audit report generator (npm run release:assurance -- --report security) mapping 14 ordered controls to traceability items (OTP expiry/single use, rate limiting, session rotation, device/session management, unauthorized access, profile privacy, encrypted storage, admin MFA, RBAC, audit logs, security/privacy tests, dependency/secret scanning, scheduled checks, authorization/privacy) with mapped code/test evidence paths: currently 9/14 controls verified (64.3%) and 5 partial (4.02, 19.07, 19.16, 19.18, 20.10), NOT READY, registration closed, fail-closed if a control references a missing item. Declared manual gaps stay in the report: no penetration test or DAST, no final security audit at a release candidate, manual security review open, the secret scan is a local pattern scan that cannot see git history, and no exact-head CI security run is claimed. It is a living report from the inventory only, not a final security audit; the item stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6070,10 +6578,17 @@
       "title": "Accessibility report",
       "sourceStatus": "Yes",
       "currentStatus": "partial",
-      "evidence": ["docs/UI-VERIFICATION.md", "scripts/tests/check-ui.ts"],
-      "tests": ["scripts/tests/ui-browsers.test.ts"],
+      "evidence": [
+        "docs/UI-VERIFICATION.md",
+        "scripts/tests/check-ui.ts",
+        "scripts/release/generate-assurance-reports.mjs"
+      ],
+      "tests": [
+        "scripts/tests/ui-browsers.test.ts",
+        "scripts/release/generate-assurance-reports.test.mjs"
+      ],
       "externalEvidence": [],
-      "gap": "Automated axe/keyboard/reflow evidence is recorded. Final accessibility report still needs manual screen-reader, zoom and real-device testing.",
+      "gap": "Automated axe/keyboard/reflow evidence is recorded. Batch 69 added a deterministic accessibility report generator (npm run release:assurance -- --report accessibility) mapping 12 ordered controls to traceability items (keyboard-first search, localization, responsive dashboards, keyboard shortcuts, smooth/reduced motion, loading/error/empty states, mobile/tablet layouts, WCAG 2.2 AA, screen-reader testing, accessibility testing, responsive/device checks, browser/device accessibility) with mapped code/test evidence paths: currently 5/12 controls verified (41.7%) and 7 partial, NOT READY, registration closed, fail-closed if a control references a missing item. Declared manual gaps stay in the report: no screen-reader session evidence (NVDA/JAWS/VoiceOver/TalkBack), automated axe is not full WCAG 2.2 AA conformance, manual zoom/reflow acceptance and real-device acceptance remain open, and no exact-candidate browser run is claimed. It is a living report from the inventory only, not a final accessibility report; the item stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6086,11 +6601,12 @@
       "evidence": [
         "scripts/tests/check-performance.ts",
         "scripts/tests/check-soak.ts",
-        "docs/UI-VERIFICATION.md"
+        "docs/UI-VERIFICATION.md",
+        "scripts/release/generate-assurance-reports.mjs"
       ],
-      "tests": [],
+      "tests": ["scripts/release/generate-assurance-reports.test.mjs"],
       "externalEvidence": [],
-      "gap": "Isolated performance/soak scripts and earlier disposable-environment results exist. No final performance report at a release candidate or under production-like load; no server is running.",
+      "gap": "Isolated performance/soak scripts and earlier disposable-environment results exist. Batch 70 added a deterministic performance report to the assurance generator (npm run release:assurance -- --report performance) mapping 7 ordered controls to traceability items (performance/load testing 19.15, SSE/concurrency tests 19.11, SSE progress streaming 8.06, scheduled workflow processing 12.11, cross-browser compatibility 17.20, failure injection 19.12, error/failure journeys 20.12) with mapped code/test evidence paths: currently 4/7 controls verified (57.1%) and 3 partial (19.15, 19.12, 20.12), NOT READY, registration closed, fail-closed if a control references a missing item. Declared manual gaps stay in the report: no production-like load test has been performed, no final performance report at a release candidate exists, no server is running, the isolated scripts are workflow_dispatch only and assert regression limits rather than production load targets, and no exact-head CI performance run is claimed. It is a living report from the inventory only, not a final performance report; the item stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6100,10 +6616,17 @@
       "title": "CI validation evidence",
       "sourceStatus": "Yes",
       "currentStatus": "partial",
-      "evidence": [".github/workflows/ci.yml", "docs/operations/CI-CD.md"],
-      "tests": ["scripts/ci/check-package-scripts.test.mjs"],
+      "evidence": [
+        ".github/workflows/ci.yml",
+        "docs/operations/CI-CD.md",
+        "scripts/release/generate-assurance-reports.mjs"
+      ],
+      "tests": [
+        "scripts/ci/check-package-scripts.test.mjs",
+        "scripts/release/generate-assurance-reports.test.mjs"
+      ],
       "externalEvidence": [],
-      "gap": "CI workflow and evidence rules exist; earlier exact-commit runs are recorded in docs. CI triggers miss develop and no exact-candidate final CI evidence exists for a release.",
+      "gap": "CI workflow and evidence rules exist; earlier exact-commit runs are recorded in docs, and CI triggers miss develop. Batch 70 added a deterministic CI validation evidence report to the assurance generator (npm run release:assurance -- --report ci) mapping 12 ordered controls to traceability items (GitHub Actions CI 19.17, TypeScript/ESLint/Prettier 19.01, unit and domain tests 19.02, API/integration tests 19.03, database/migration tests 19.04, Redis/worker/outbox tests 19.05, API contract tests 19.06, cross-browser E2E tests 19.08, scheduled regression/security checks 19.18, test artifact/report collection 19.19, test environment isolation/cleanup 19.20, failed-release blocking 21.10) with mapped code/test evidence paths: currently 9/12 controls verified (75%) and 3 partial (19.18, 19.20, 21.10), NOT READY, registration closed, fail-closed if a control references a missing item. Declared manual gaps stay in the report: no exact-candidate final CI evidence exists for a release, local batches 34-70 are unpushed so no exact-head CI exists on the current head, hosted scheduled-run execution evidence is pending, and workflow files were not edited by the generator. It is a living report from the inventory only, not CI validation evidence for a release; the item stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6113,10 +6636,18 @@
       "title": "Release candidate artifact report",
       "sourceStatus": "Yes",
       "currentStatus": "partial",
-      "evidence": ["docs/operations/RELEASE.md", "scripts/ci/generate-sbom.mjs", "CHANGELOG.md"],
-      "tests": ["scripts/ci/generate-sbom.test.mjs"],
+      "evidence": [
+        "docs/operations/RELEASE.md",
+        "scripts/ci/generate-sbom.mjs",
+        "CHANGELOG.md",
+        "scripts/release/generate-final-readiness-report.mjs"
+      ],
+      "tests": [
+        "scripts/ci/generate-sbom.test.mjs",
+        "scripts/release/generate-final-readiness-report.test.mjs"
+      ],
       "externalEvidence": [],
-      "gap": "Release-candidate artifact process, SBOM generation (tested, 844 components) and changelog now exist. No release candidate has been cut, so no RC artifact report exists.",
+      "gap": "Release-candidate artifact process, SBOM generation (tested, 844 components) and changelog now exist. No release candidate has been cut, so no RC artifact report exists. Batch 71 added a deterministic final release-readiness report generator (npm run release:final-report) whose release candidate artifact report takes explicit --version/--commit/--date inputs validated as the evidence manifest validates them, repeatable --artifact <path> recorded with SHA-256 and size (missing/empty artifacts fail closed), and an optional validated CI run reference; with zero artifacts it honestly reports artifacts: [] and that no release candidate artifacts are retained, inventing none. Declared manual gaps stay in the report: no release candidate has been cut (no RC tag, no GitHub Release), no exact-head CI exists on the current local head because local batches 34-71 are unpushed, and owner approval is required before any tag, GitHub Release or main sync. The item stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6129,11 +6660,12 @@
       "evidence": [
         "docs/BLOCKERS.md",
         "docs/operations/RELEASE-READINESS.md",
-        "docs/FINAL-AUDIT.md"
+        "docs/FINAL-AUDIT.md",
+        "scripts/release/generate-blocker-report.mjs"
       ],
-      "tests": [],
+      "tests": ["scripts/release/generate-blocker-report.test.mjs"],
       "externalEvidence": [],
-      "gap": "Blocker/gated-feature report exists (B-03 legal, B-05 no server, B-06 provider rights, registration/provider/recruiter gates). It is a living report, not a final handoff, and RELEASE-READINESS counts lag the current inventory.",
+      "gap": "Blocker/gated-feature report exists (B-03 legal, B-05 no server, B-06 provider rights, registration/provider/recruiter gates) and Batch 67 added a deterministic generator (npm run release:blockers) from the traceability inventory plus the docs/BLOCKERS.md active-blocker table: counts by status, verified percentage, gated/not-started items, active blockers with owner actions, NOT READY while gated/unverified items or active blockers remain, registration closed, fail-closed on malformed inventory or blocker table. It is a living report, not a final handoff, RELEASE-READINESS counts lag the current inventory, and the item stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6143,10 +6675,17 @@
       "title": "Final engineering review",
       "sourceStatus": "Yes",
       "currentStatus": "partial",
-      "evidence": ["docs/operations/RELEASE-READINESS.md", "docs/audits/STAGE-01-FILE-AUDIT.md"],
-      "tests": ["scripts/ci/check-file-audit.test.mjs"],
+      "evidence": [
+        "docs/operations/RELEASE-READINESS.md",
+        "docs/audits/STAGE-01-FILE-AUDIT.md",
+        "scripts/release/generate-engineering-review-reports.mjs"
+      ],
+      "tests": [
+        "scripts/ci/check-file-audit.test.mjs",
+        "scripts/release/generate-engineering-review-reports.test.mjs"
+      ],
       "externalEvidence": [],
-      "gap": "Stage 01 file audit and release-readiness review exist. Final engineering review of the complete application at a release candidate has not happened; earlier stages remain incomplete.",
+      "gap": "Stage 01 file audit and release-readiness review exist. Final engineering review of the complete application at a release candidate has not happened; earlier stages remain incomplete. Batch 72 added a deterministic final engineering review report generator (npm run release:engineering-review -- --report final-engineering) mapping 14 ordered review areas to traceability items (file audit, technical debt, static checks, unit/API/database/contract/browser tests, CI, final regression, release-candidate workflow, failed-release blocking, feature matrix, blocker report; currently 9/14 verified) plus the whole-inventory summary (156/328 verified 47.6%, per-stage completion, complete stages 1 and 3, gated/not-started ids, code evidence 328/328, test evidence 311/328 with 17 items lacking test evidence listed): NOT READY while any area or item is unverified, the evidence mapping is incomplete or manual gaps remain. It reads no source code and is not a final engineering review at a release candidate; 22.13 stays partial pending exact-head CI and owner acceptance (local only, batches 34-72 unpushed).",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6160,14 +6699,16 @@
         "docs/requirements/OWNER-ROADMAP-TRACEABILITY.json",
         "docs/PROGRESS.md",
         "scripts/release/release-candidate.mjs",
-        "docs/FINAL-AUDIT.md"
+        "docs/FINAL-AUDIT.md",
+        "scripts/release/generate-final-readiness-report.mjs"
       ],
       "tests": [
         "scripts/ci/check-roadmap-traceability.test.mjs",
-        "scripts/release/release-candidate.test.mjs"
+        "scripts/release/release-candidate.test.mjs",
+        "scripts/release/generate-final-readiness-report.test.mjs"
       ],
       "externalEvidence": [],
-      "gap": "Completion percentage recomputed from 328-item inventory by release-candidate script; final percentage only at 328/328.",
+      "gap": "Completion percentage recomputed from 328-item inventory by release-candidate script; final percentage only at 328/328. Batch 71 added a deterministic final release-readiness report generator (npm run release:final-report) that recomputes the completion percentage from the traceability inventory only: total, counts by status, verified percentage as verified/total with no partial credit, and per-stage verified/total/percentage — currently 156/328 verified (47.6%), partial 158, gated 12, not-started 2, Stages 1-4 50/57 — with the NOT READY reasons sorted. The item stays partial pending exact-head CI and owner acceptance; the final percentage exists only at 328/328.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6181,11 +6722,12 @@
         "docs/operations/RELEASE-READINESS.md",
         "docs/BLOCKERS.md",
         "docs/PROGRESS.md",
-        "docs/FINAL-AUDIT.md"
+        "docs/FINAL-AUDIT.md",
+        "scripts/release/generate-final-readiness-report.mjs"
       ],
-      "tests": [],
+      "tests": ["scripts/release/generate-final-readiness-report.test.mjs"],
       "externalEvidence": [],
-      "gap": "Current honest conclusion is NOT ready for full production sign-off: registration gated (B-03), no provider activated (B-06), no server running (B-05), recruiter scope flagged off; admin/DSAR/insights/resume-persistence batch awaits exact-head CI.",
+      "gap": "Current honest conclusion is NOT ready for full production sign-off: registration gated (B-03), no provider activated (B-06), no server running (B-05), recruiter scope flagged off; admin/DSAR/insights/resume-persistence batch awaits exact-head CI. Batch 71 added a deterministic final release-readiness report generator (npm run release:final-report) that states READY only when every traceability item is verified, zero active blockers remain in docs/BLOCKERS.md, at least one release candidate artifact is retained and a CI run reference is supplied; otherwise NOT READY with every sorted reason listed (unverified count by status, the 12 gated item ids, active blocker ids B-03/B-05/B-06/B-07/B-08, no retained artifacts, no CI evidence) and registration closed stated. Declared manual gaps stay in the report: no RC cut/tag/GitHub Release, no exact-head CI on the current local head (batches 34-71 unpushed), legal B-03/provider B-06/server B-05 gates remain, and owner approval is required for tag/release/main sync. The item stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     }
   ]

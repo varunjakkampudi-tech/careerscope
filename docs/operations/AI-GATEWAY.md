@@ -6,7 +6,17 @@ spends at most **US$1 total**, routes only to zero-data-retention endpoints
 that do not collect data, and every feature keeps a deterministic fallback
 that produces the result when AI is disabled, unavailable or out of budget.
 The first feature path is the resume bullet rewrite suggestion
-(`packages/core/src/ai-bullet-rewrite.ts`).
+(`packages/core/src/ai-bullet-rewrite.ts`), wired as
+`POST /api/resume-builder/bullet-rewrite` (authenticated, CSRF-checked,
+30 requests/minute per candidate). The API process builds one gateway
+singleton from the environment at startup (`apps/api/src/main.ts`) and
+shares it between that route and the admin AI usage registry, so both see
+the same in-process ledger; embedders and tests that inject no gateway get
+a disabled one and never read the environment. The route returns the
+suggestion, its source and fallback reason, and secret-free quota/cost
+status (request cost, configured cap, spent/remaining in micro-USD). The
+bullet is not stored or logged, and the candidate applies any suggestion
+manually.
 
 ## Enabling (owner approval required)
 
@@ -76,16 +86,23 @@ from the OpenRouter dashboard after a restart if spend continuity matters.
   Optional content previews (`logContentPreview`) are off by default and
   pass through redaction (emails, URLs, bearer/key-shaped tokens, long
   digit runs) when enabled.
-- Feature-level validation rejects AI output that invents numbers or adds
-  contact details (see the bullet rewrite checks).
+- Feature-level validation (`packages/core/src/ai-evaluation.ts`) rejects
+  AI output that invents numbers, dates, contact details, links, named
+  entities/technologies or unsupported claims, falling back to the
+  deterministic wording. A 20-case hand-labelled synthetic golden set
+  pins rejection recall and acceptance precision; it contains no
+  candidate or provider data and does not evaluate live model output.
 
 ## Known gaps
 
-- No durable/multi-instance usage ledger or per-user quota yet; the
-  in-process ledger plus the US$1 key limit bound total spend, but
-  per-user fairness controls need the durable ledger.
-- No AI evaluation harness/golden set yet; enable only behind the
-  deterministic fallback and fact-preservation checks.
+- No durable/multi-instance usage ledger or per-user cost quota yet; the
+  in-process ledger plus the US$1 key limit bound total spend and the
+  bullet-rewrite route is rate-limited per candidate, but per-user cost
+  fairness controls need the durable ledger.
+- The evaluation golden set is synthetic; live model output quality is
+  unmeasured while the gateway stays disabled. Enable only behind the
+  deterministic fallback and fact-preservation checks, with candidate
+  review of every suggestion.
 - Prices are operator-configured; if they understate the model's real
   price, settlement records the honest higher cost and blocks further
   calls at the cap, but a single call could exceed its reservation. Keep

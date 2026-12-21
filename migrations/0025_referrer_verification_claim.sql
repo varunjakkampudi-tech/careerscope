@@ -1,0 +1,2 @@
+ALTER TABLE "referrer_profiles" ADD COLUMN "work_email_domain" text;--> statement-breakpoint
+ALTER TABLE "referrer_profiles" ADD CONSTRAINT "referrer_profiles_work_email_domain_bounded" CHECK ("referrer_profiles"."work_email_domain" IS NULL OR length(btrim("referrer_profiles"."work_email_domain")) BETWEEN 3 AND 253);

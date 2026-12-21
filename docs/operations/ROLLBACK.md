@@ -125,3 +125,29 @@ curl -sS https://careerscope.tech/api/health
 bash checks/check-live-origin.sh                 # cookie, CSRF, proxy headers
 PURGE_EMAIL_DOMAIN=<verification-domain> bash host/purge-verification-accounts.sh  # clean up the throwaway account
 ```
+
+---
+
+## Checking compatibility before a rollback
+
+Before rolling code back across a migration, run the compatibility
+checker with the running (`--from-*`) and target (`--to-*`) version and
+migration, classifying every migration the rollback crosses:
+
+```bash
+npm run release:rollback-check -- --from-version 3.1.0 --to-version 3.0.0 \
+  --from-migration 0028 --to-migration 0027 \
+  --migration-class 0028=additive
+```
+
+Same migration on both sides: compatible. Additive migrations only:
+compatible with a schema-ahead warning — leave the schema alone.
+Destructive, constraint-changing, unknown or unclassified migrations
+crossed: **BLOCKED** (exit 1) — stop and assess, as in the table above.
+A target ahead of the running release is a roll-forward, not a
+rollback, and is refused. The checker only reports; it creates nothing
+and runs no network, Docker or SSH command, and the migration classes
+are operator-supplied, not verified against the migration SQL. No live
+rollback has been exercised and there is no running server today, so
+this remains a documented, locally checked procedure. See
+[RELEASE](RELEASE.md) for the full command reference.

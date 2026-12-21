@@ -68,3 +68,12 @@ owner explicitly approves the CASA cost and annual renewal. Items 12.12,
 12.14, 12.15 stay partial/not-started with this blocker recorded (B-08).
 Outlook (12.13) is evaluated separately; Microsoft verification has no
 CASA equivalent but still needs publisher verification and legal URLs.
+Batch 73 added an offline, fixture-tested Outlook job-alert parser for the
+Microsoft Graph message shape (shared card extraction with Gmail, sender
+allowlist, bounded HTML bodies, attachments never read). The registered
+provider is always unavailable, accepts no credentials and makes no
+network request, so no mailbox access or permitted-use claim exists;
+12.13 moved from not-started to partial on that basis only. Activation
+still needs publisher verification, approved legal pages, consent and
+token lifecycle, read-only sync design and recorded permitted-use
+evidence before any mailbox is touched.
