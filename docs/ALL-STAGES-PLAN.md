@@ -3960,3 +3960,147 @@ failed only in the browser step (Quality gates green), and Batch
   is the recovery path a user actually takes. No product code
   changed. Still partial: complete error-journey set on the exact
   candidate, exact-head CI and owner acceptance.
+
+## Batch 107 (2026-12-21, local pending CI; every-route working-flow journey)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Exact-head CI #1275 on Batch
+105 head `989d7c1` failed only in the browser step (Quality gates
+green) — the same error-journey defect Batch 106 fixes, which that
+head predates; CI #1276 on Batch 106 head `3f19f39` is the exact-head
+verdict and was in progress when this batch started, so no promotion
+is claimed here.
+
+- Batch 107 implementation (20.12 stays partial): an every-route
+  working-flow browser journey with the network boundary mocked
+  (authenticated session, every other read an explicit 404). All 16
+  signed-in routes — including the direct-only invitations, recruiter
+  and referrals routes with no navigation entry while flagged off —
+  render their own heading with no horizontal overflow at 390, 768
+  and 1440px; sidebar links navigate by click; the six public routes
+  render signed out; registration stays closed (no create-account
+  control on the sign-in screen); no unhandled rejections. The audit
+  found and fixed one defect: a published-guide URL with no slug
+  showed "Loading the guide…" forever because the disabled query
+  stays pending; missing and unknown slugs now show the same honest
+  not-available state. Still partial: complete error-journey set on
+  the exact candidate, exact-head CI and owner acceptance.
+  Registration stays closed, no auto-apply, photos stay owner-only.
+
+## Batch 108 (2026-12-21, local pending CI; match reason localisation)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Exact-head CI #1276 on Batch
+106 head `3f19f39` failed in the browser step only (Quality gates
+green); job logs need repository admin rights, so the failing
+assertion is not yet identified and no promotion is claimed here.
+Batch 107 is committed locally on top of `3f19f39`.
+
+- Batch 108 implementation (17.14/17.15 stay partial): match
+  dimension reasons are localised. Every scorer now emits a stable
+  `reasonCode` plus bounded `reasonParams` beside the English audit
+  `reason` (schema-optional, so breakdowns stored before codes
+  existed still parse and fall back to the audit text marked
+  language-undetermined). The web renders all 54 templates in
+  en/te/hi, including compensation suffixes for the stated
+  bonus/equity total and named benefits, so no English fragment leaks
+  into a Telugu or Hindi sentence; benefit, industry, education and
+  seniority labels stay as stated. Param text is constrained like
+  the reason itself. Still partial: native te/hi review, the
+  exclusion text remains English engine data, exact-head CI and
+  owner acceptance. Registration stays closed, no auto-apply, photos
+  stay owner-only.
+
+## Batch 109 (2026-12-21, local pending CI; spacing tokens, 17.02)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batches 107-108 are
+committed locally; push needs the owner's credential approval, so
+exact-head CI for them is still pending and no promotion is claimed.
+
+- Batch 109 implementation (17.02 stays partial): every in-shell CSS
+  module now reads spacing from the `--dash-space-*` scale. 230
+  literal margin/padding/gap values across 24 files (including the
+  dashboard shell itself) became tokens holding the identical pixel
+  value, so nothing moves in either theme; the design-system
+  document records the new state. Remaining literal spacing is
+  off-scale values and the public/auth surfaces outside the shell
+  tokens. Still partial: two button systems with local control
+  styles on some screens, literal colours used once, exact-head CI
+  and owner acceptance. Clean Light Navy and Mobile 1 preserved;
+  registration stays closed, no auto-apply, photos stay owner-only.
+
+## Batch 110 (2026-12-21, local pending CI; rollback SQL classifier, 21.14)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batches 107-109 are
+committed locally; push still needs the owner's credential
+approval, so no promotion is claimed.
+
+- Batch 110 implementation (21.14 stays partial): the rollback
+  compatibility checker can now derive each crossed migration's
+  class from its SQL (`--migrations-dir migrations`) with a
+  conservative statement classifier — destructive (drop/rename/
+  truncate/delete), constraint (added constraints, unique indexes,
+  NOT NULL without default, column tightening), additive (new
+  tables/columns, constraints on tables created in the same
+  migration), unknown for anything unrecognised, worst statement
+  wins. A derived class fills a missing operator class, and an
+  operator class that disagrees with the SQL is BLOCKED as a
+  misclassification instead of being trusted. All 35 current
+  migrations classify with no unknowns. Still partial: the
+  classifier reads statements, it does not execute the migration;
+  no live rollback has been exercised, there is no running server,
+  exact-head CI and owner acceptance pending.
+
+## Batch 111 (2026-12-21, local pending CI; salary-disjoint dedupe, 5.09/5.11)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batches 107-110 are
+committed locally; push still needs the owner's credential
+approval, so no promotion is claimed.
+
+- Batch 111 implementation (5.09/5.11 stay partial): cross-source
+  deduplication now treats strongly disjoint annual salary ranges in
+  one currency as conflicting role details — the lower range topping
+  out below 70% of where the higher starts keeps the postings apart
+  as different requisitions, while merely disjoint ranges (base
+  versus total reporting variance) and cross-currency ranges still
+  merge. Partitioning respects the same rule, so a compatible third
+  copy joins its own band. Provenance stability is pinned by test:
+  the merged fingerprint is identical when provider coverage shrinks
+  from three sources to two, and the member list shrinks with
+  coverage while identity does not move. Still partial: ambiguous
+  postings with no contradictory details can still merge, no
+  universal requisition identifier or measured quality gate,
+  end-to-end provenance acceptance for every launch-eligible
+  provider, exact-head CI and owner acceptance. Registration stays
+  closed, no auto-apply, photos stay owner-only.
+
+## Batch 112 (2026-12-21, local pending CI; consent receipt + possibly-closed notice, 12.17/18.13)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batches 107-111 are
+committed locally; push still needs the owner's credential
+approval, so no promotion is claimed.
+
+- Batch 112 implementation (12.17/18.13 stay partial): the owner
+  can download a dated consent evidence receipt
+  (`GET /api/account/consents/receipt`, JSON attachment, OpenAPI
+  documented) carrying the same stored states, recorded times and
+  revocation paths as the registry read and no other account data,
+  from a download control in the Settings consent panel en/te/hi.
+  Search results whose posting has not been observed for over 45
+  days now say it may have closed and to check the original posting
+  before applying, en/te/hi; stale signals are never presented as
+  closure and the result is not hidden. Still partial: no mailbox
+  consent flow, recruiter withdrawal flagged off, deletion remains
+  admin-reviewed, no public job pages for a 410/redirect, provider
+  closure verification, exact-head CI and owner acceptance.
+  Registration stays closed, no auto-apply, photos stay owner-only.

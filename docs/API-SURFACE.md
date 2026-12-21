@@ -209,6 +209,7 @@ route unauthenticated and cross-origin, and checks the OpenAPI document declares
 | GET    | `/api/account/marketing-consent`      | yes  | no   | `200 { optedIn, version }`                                                                                                                                                                                      |
 | POST   | `/api/account/marketing-consent`      | yes  | yes  | `200 { optedIn }`                                                                                                                                                                                               |
 | GET    | `/api/account/consents`               | yes  | no   | `200 { consents: [{ id, state, recordedAt, version, channels, revoke }], deletion }`                                                                                                                            |
+| GET    | `/api/account/consents/receipt`       | yes  | no   | `200` JSON attachment `{ schemaVersion, generatedAt, consents, deletion, note }` — dated consent evidence receipt (12.17)                                                                                       |
 | POST   | `/api/account/email-classification`   | yes  | yes  | `200 { category, confidence, signals, scores, detectedEvents, dates, times, linkHosts, actionRequired, deadlineMentioned, suggestedLeadStatus, requiresCandidateConfirmation, needsReview, textStored: false }` |
 
 `GET /api/account/consents` is the consent registry (12.17): the owner's
@@ -221,7 +222,8 @@ integration is `not_available` because no such consent exists, and
 `deletion` names the existing erasure-request route. Recruiter-consent
 revocation is unavailable while the recruiter portal flag is off. The
 Settings screen shows the registry in en/te/hi with withdraw controls wired
-to those endpoints.
+to those endpoints. `GET /api/account/consents/receipt` downloads the same
+registry as a dated JSON evidence receipt with no other account data.
 
 `POST /api/account/email-classification` is application email
 classification (12.14) and interview/rejection/offer detection (12.15)

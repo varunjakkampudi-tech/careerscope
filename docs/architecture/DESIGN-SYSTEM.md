@@ -169,8 +169,9 @@ Found and left as is, with the reason:
   colours as `--warning-text`, `--flag-text`, `--excluded-text`/`--excluded-surface` and
   `--failed-text` with dark-theme values, and replaced the dashboard Lucide `color` prop with a
   `goodIcon` class following `--good` in both themes.)
-- `--dash-space-8`, `-10` and `-12` are defined but no CSS reads them yet. They stay as the top of the
-  documented scale.
-- Spacing is still mostly literal pixels (about 820 occurrences) alongside `--dash-space-*`.
-  Batch 93 converted the five pill modules (77 values) to the scale; converting the rest is a
-  large diff with no visible effect and proceeds module by module.
+- Spacing inside the dashboard shell reads from `--dash-space-*`: Batch 93 converted the five
+  pill modules (77 values) and Batch 109 converted every remaining in-shell module (230 values
+  across 24 files, including the shell itself), each token holding the same pixel value it
+  replaced, so nothing moves. The literal spacing that remains is off-scale values (for example
+  6px, 10px, 14px, 18px, 22px) and the public/auth surfaces in `globals.css` and
+  `public-page.module.css`, which sit outside the shell tokens.

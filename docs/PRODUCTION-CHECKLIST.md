@@ -11,7 +11,7 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-21 (develop, Batch 106 local pending CI; Batch 105 pushed `989d7c1`, Batch 104 CI #1274 browser-step failure, Batch 103 CI #1273 green, Batch 102 CI #1272 green)
+## Status at 2026-12-21 (develop, Batch 112 local pending CI; Batch 106 pushed `3f19f39` CI #1276 browser-step failure (Quality gates green, failing assertion unidentified without admin log access), Batch 105 CI #1275 browser-step failure predating the Batch 106 fix, Batch 103 CI #1273 green, Batch 102 CI #1272 green)
 
 - Verified: **167/328 (50.9%)** · Partial: 148 · Gated: 12 · Not started: 1
 - Batches 34-85 are pushed to remote `develop`; exact-head CI #1226
@@ -24,7 +24,13 @@ separate from the percentage.
   Every other candidate stays partial or gated for the recorded
   external reasons (B-03/B-05/B-06/B-08, native/AT sign-off, live
   or paid activation, real moderator loop, release candidate).
-- Batch 106 (local, pending exact-head CI): error-journey session-retry fix for CI #1274 browser failure (20.12 stays partial).
+- Batch 112 (local, pending exact-head CI): downloadable consent evidence receipt and possibly-closed notice for postings not observed in over 45 days, en/te/hi (12.17/18.13 stay partial).
+- Batch 111 (local, pending exact-head CI): strongly disjoint same-currency salary ranges keep postings apart in dedupe; merged fingerprint stable as provider coverage shrinks (5.09/5.11 stay partial).
+- Batch 110 (local, pending exact-head CI): rollback checker derives migration classes from SQL (`--migrations-dir`) and blocks operator misclassification (21.14 stays partial).
+- Batch 109 (local, pending exact-head CI): all in-shell spacing tokenised to `--dash-space-*` (230 values, 24 files, no visible change; 17.02 stays partial).
+- Batch 108 (local, pending exact-head CI): match dimension reasons localised via stable reason codes + bounded params rendered en/te/hi, legacy breakdowns fall back to English audit text (17.14/17.15 stay partial).
+- Batch 107 (local, pending exact-head CI): every-route working-flow browser journey (16 signed-in routes incl. direct-only invitations/recruiter/referrals, public routes, sidebar click navigation, registration-closed sign-in, 390/768/1440px, no overflow/rejections) and published-guide missing-slug loading-forever fix (20.12 stays partial).
+- Batch 106 (pushed `3f19f39`, CI #1276 in progress): error-journey session-retry fix for CI #1274 browser failure (20.12 stays partial).
 - Batch 105 (pushed `989d7c1`, pending exact-head CI): total-compensation/benefits/currency policy in compensation fit (7.07 stays partial); promotes 8.09 on CI #1272 green, owner acceptance outstanding as recorded limit.
 - Batch 104 (pushed `745e40e`, CI #1274 failed in browser step only): registration flip-readiness configuration matrix, exact legal flip pack, browser error/failure journey; registration stays closed (2.05 gated, 20.12 stays partial).
 - Batch 103 (pushed `a1998bb`, CI #1273 green): distance/commute location grading from a deterministic city-coordinate table, approximate distance in match reasons, no geocoding (7.05 stays partial).
