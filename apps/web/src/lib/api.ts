@@ -313,6 +313,14 @@ export function previewResponse(path: string, method: string, body?: unknown): u
   // refuses it and invents no candidate claim.
   if (route === '/admin/candidates' || route.startsWith('/admin/candidates/'))
     throw new ApiError(403, 'Candidate claim review is not available');
+  // The content editor is an administrator surface; preview refuses it and
+  // invents no entry. Published guides need the database, so preview
+  // honestly lists none and the built-in static guides remain.
+  if (route === '/admin/content' || route.startsWith('/admin/content/'))
+    throw new ApiError(403, 'Content management is not available');
+  if (route === '/content/guides' && method === 'GET') return { guides: [] };
+  if (route.startsWith('/content/guides/') && method === 'GET')
+    throw new ApiError(404, 'Guide not found');
   // Applicant review, company profile, employer registration,
   // verification requests, candidate invitations and their decisions,
   // invitation messages, interview schedules, team members and audit history are flagged

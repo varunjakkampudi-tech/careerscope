@@ -29,6 +29,7 @@ import type { z } from 'zod';
 import type { parsedResumeSchema } from './resume-parser.js';
 import type { ApplicationEvidence, Withdrawal } from './leads.js';
 import type { OfferComponents } from '@careerscope/shared';
+import type { ContentSection } from './content-cms.js';
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
 
@@ -2120,5 +2121,80 @@ export const aiUsageLedger = pgTable(
       sql`${table.costSource} IN ('provider', 'estimate', 'mixed', 'none')`,
     ),
     index('ai_usage_ledger_created_idx').on(table.createdAt),
+  ],
+);
+
+/**
+ * Content management entries (16.11). The plain columns are the editable
+ * working copy; the `published_*` columns are the snapshot readers see.
+ * Publishing copies the working copy into the snapshot in one transaction,
+ * so a draft or in-review revision never changes public content, and
+ * archiving withdraws the snapshot from public reads without deleting it.
+ * Author and editor references null out if that administrator's account is
+ * erased; the entry itself is platform content, not personal data.
+ */
+export const contentEntries = pgTable(
+  'content_entries',
+  {
+    id: uuid('id').primaryKey(),
+    slug: text('slug').notNull(),
+    status: text('status').notNull().default('draft'),
+    title: text('title').notNull(),
+    summary: text('summary').notNull(),
+    metaTitle: text('meta_title').notNull(),
+    metaDescription: text('meta_description').notNull(),
+    sections: jsonb('sections').$type<ContentSection[]>().notNull(),
+    publishedTitle: text('published_title'),
+    publishedSummary: text('published_summary'),
+    publishedMetaTitle: text('published_meta_title'),
+    publishedMetaDescription: text('published_meta_description'),
+    publishedSections: jsonb('published_sections').$type<ContentSection[]>(),
+    publishedVersion: integer('published_version').notNull().default(0),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
+    updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('content_entries_slug_unique').on(table.slug),
+    check(
+      'content_entries_slug_valid',
+      sql`${table.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND length(${table.slug}) <= 80`,
+    ),
+    check(
+      'content_entries_status_valid',
+      sql`${table.status} IN ('draft', 'in_review', 'published', 'archived')`,
+    ),
+    check('content_entries_title_bounded', sql`length(btrim(${table.title})) BETWEEN 1 AND 160`),
+    check(
+      'content_entries_summary_bounded',
+      sql`length(btrim(${table.summary})) BETWEEN 1 AND 400`,
+    ),
+    check(
+      'content_entries_meta_bounded',
+      sql`length(btrim(${table.metaTitle})) BETWEEN 1 AND 70
+        AND length(btrim(${table.metaDescription})) BETWEEN 1 AND 200`,
+    ),
+    check(
+      'content_entries_sections_bounded',
+      sql`jsonb_typeof(${table.sections}) = 'array'
+        AND jsonb_array_length(${table.sections}) BETWEEN 1 AND 20
+        AND octet_length(${table.sections}::text) <= 262144`,
+    ),
+    check(
+      'content_entries_snapshot_consistent',
+      sql`(${table.publishedVersion} = 0 AND ${table.publishedAt} IS NULL
+          AND ${table.publishedTitle} IS NULL AND ${table.publishedSummary} IS NULL
+          AND ${table.publishedMetaTitle} IS NULL AND ${table.publishedMetaDescription} IS NULL
+          AND ${table.publishedSections} IS NULL)
+        OR (${table.publishedVersion} >= 1 AND ${table.publishedAt} IS NOT NULL
+          AND ${table.publishedTitle} IS NOT NULL AND ${table.publishedSummary} IS NOT NULL
+          AND ${table.publishedMetaTitle} IS NOT NULL
+          AND ${table.publishedMetaDescription} IS NOT NULL
+          AND ${table.publishedSections} IS NOT NULL
+          AND jsonb_typeof(${table.publishedSections}) = 'array')`,
+    ),
+    index('content_entries_status_updated_idx').on(table.status, table.updatedAt),
   ],
 );

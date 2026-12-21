@@ -73,6 +73,7 @@ const tableDisclosures: Record<string, string> = {
   recruiter_messages: 'messages between you and the employer team',
   ai_usage_ledger: 'ai usage ledger records',
   candidate_verifications: 'optional candidate attestation that your profile details are your own',
+  content_entries: 'content guides written by administrators',
 };
 
 test('every database table is disclosed in the privacy notice draft', () => {

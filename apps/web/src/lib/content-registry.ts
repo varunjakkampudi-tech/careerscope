@@ -7,11 +7,11 @@
  * Transitions are explicit (draft -> in_review -> published -> archived,
  * with a return to draft for rework) so nothing reaches readers by accident.
  * Validation refuses placeholder copy, duplicate slugs and missing metadata
- * before an entry can be published. There is no database-backed editor,
- * scheduling or per-entry author yet — publishing still means a reviewed
- * code change, and no author or date is claimed for any entry. Batch 74
- * adds a read-only admin registry view over `contentAdminSummary`; it
- * changes nothing about how content is published.
+ * before an entry can be published. These built-in guides stay
+ * code-reviewed, and no author or date is claimed for any of them;
+ * guides written in the database-backed editor (16.11) live beside this
+ * registry, may not reuse these slugs, and reach readers only through
+ * their published snapshot.
  */
 import { resourceGuides, type ResourceGuide } from './resource-guides';
 
@@ -99,10 +99,10 @@ export interface ContentAdminSummaryEntry extends ContentEntry {
 }
 
 /**
- * Read-only admin summary of the registry (16.11): each entry with the
+ * Admin summary of the built-in registry (16.11): each entry with the
  * transitions allowed from its current status and its validation
- * problems, so an administrator can see the editorial state without an
- * editor. Duplicate slugs and invalid published entries still throw,
+ * problems, shown beside the database-backed editor. Duplicate slugs
+ * and invalid published entries still throw,
  * exactly as `contentRegistry` does, so the view never lists content
  * the public routes would refuse to serve.
  */

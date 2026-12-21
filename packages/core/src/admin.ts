@@ -46,6 +46,10 @@ export const permissions = [
   // attestation review; no identity documents exist behind these grants.
   'candidates:read',
   'candidates:decide',
+  // Content management (16.11): admin and above. Drafts and review state
+  // are administrator-only; only a published snapshot is public.
+  'content:read',
+  'content:write',
   // Super admin only: changing who holds which role.
   'roles:assign',
 ] as const;
@@ -71,6 +75,8 @@ const rolePermissions: Record<AccountRole, readonly Permission[]> = {
     'referrers:decide',
     'candidates:read',
     'candidates:decide',
+    'content:read',
+    'content:write',
   ],
   super_admin: ['roles:assign'],
 };

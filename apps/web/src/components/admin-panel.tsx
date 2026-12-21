@@ -3,12 +3,14 @@
 /**
  * Administration (16.03): moderation queue, privacy (DSAR) queue with
  * execution, employer (16.06), referrer (14.02) and candidate claim
- * (16.05, claims-only) verification queues, the read-only content
- * registry (16.11), audit log and super-admin role assignment. Sections render only
+ * (16.05, claims-only) verification queues, content management (16.11:
+ * built-in guide registry plus the database-backed draft/review/publish
+ * editor), audit log and super-admin role assignment. Sections render only
  * for permissions the API confirms for this account; every decision is
  * audited server-side in the same transaction.
  */
 import { useState } from 'react';
+import { Archive, BookOpen, Pencil, Plus, RotateCcw, Save, Send, Trash2, X } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiJson, apiParsed } from '@/lib/api';
 import {
@@ -20,6 +22,9 @@ import {
   parseAdminReferrers,
   parseAdminCandidateDecision,
   parseAdminCandidates,
+  parseAdminContent,
+  parseAdminContentEntry,
+  type AdminContentEntry,
   type CandidateClaimStatus,
   parseAdminMe,
   parseAdminProviders,
@@ -175,6 +180,303 @@ function AddEvidence({
   );
 }
 
+/** One editable section in the content editor: heading plus body text. */
+type ContentSectionDraft = { heading: string; body: string };
+
+/**
+ * Serialise editor sections for the API: blank lines separate paragraphs
+ * and lines starting with "- " become bullets, matching how a stored
+ * entry is loaded back into the editor below.
+ */
+function contentSectionsPayload(sections: ContentSectionDraft[]) {
+  return sections.map((section) => {
+    const paragraphs: string[] = [];
+    const bullets: string[] = [];
+    for (const block of section.body.split(/\n\s*\n/)) {
+      const lines = block
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+      const bulletLines = lines.filter((line) => line.startsWith('- '));
+      if (lines.length > 0 && bulletLines.length === lines.length)
+        bullets.push(...lines.map((line) => line.slice(2).trim()));
+      else if (lines.length > 0) paragraphs.push(lines.join(' '));
+    }
+    return {
+      heading: section.heading.trim(),
+      paragraphs,
+      ...(bullets.length > 0 ? { bullets } : {}),
+    };
+  });
+}
+
+function contentSectionDrafts(entry: AdminContentEntry): ContentSectionDraft[] {
+  return entry.sections.map((section) => ({
+    heading: section.heading,
+    body: [
+      ...section.paragraphs,
+      ...(section.bullets && section.bullets.length > 0
+        ? [section.bullets.map((bullet) => `- ${bullet}`).join('\n')]
+        : []),
+    ].join('\n\n'),
+  }));
+}
+
+/**
+ * Database-backed content editor (16.11). Drafts stay private, review
+ * freezes the working copy, and publishing is the only step that changes
+ * what readers see; the server enforces every transition and audits it.
+ */
+function ContentEditor({
+  entries,
+  pending,
+  onCreate,
+  onSave,
+  onTransition,
+}: {
+  entries: AdminContentEntry[];
+  pending: boolean;
+  onCreate: (payload: unknown) => void;
+  onSave: (id: string, payload: unknown) => void;
+  onTransition: (id: string, to: ContentStatus) => void;
+}) {
+  const locale = useInterfaceLocale();
+  const t = (key: LocaleKey) => localizedText(locale, key);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [slug, setSlug] = useState('');
+  const [title, setTitle] = useState('');
+  const [summary, setSummary] = useState('');
+  const [metaTitle, setMetaTitle] = useState('');
+  const [metaDescription, setMetaDescription] = useState('');
+  const [sections, setSections] = useState<ContentSectionDraft[]>([{ heading: '', body: '' }]);
+
+  const reset = () => {
+    setEditingId(null);
+    setSlug('');
+    setTitle('');
+    setSummary('');
+    setMetaTitle('');
+    setMetaDescription('');
+    setSections([{ heading: '', body: '' }]);
+  };
+  const startEdit = (entry: AdminContentEntry) => {
+    setEditingId(entry.id);
+    setSlug(entry.slug);
+    setTitle(entry.title);
+    setSummary(entry.summary);
+    setMetaTitle(entry.metaTitle);
+    setMetaDescription(entry.metaDescription);
+    setSections(contentSectionDrafts(entry));
+  };
+  const payload = {
+    title: title.trim(),
+    summary: summary.trim(),
+    metaTitle: metaTitle.trim(),
+    metaDescription: metaDescription.trim(),
+    sections: contentSectionsPayload(sections),
+  };
+  const formReady =
+    (editingId !== null || slug.trim().length > 0) &&
+    payload.title.length > 0 &&
+    payload.summary.length > 0 &&
+    payload.metaTitle.length > 0 &&
+    payload.metaDescription.length > 0 &&
+    payload.sections.every(
+      (section) => section.heading.length > 0 && section.paragraphs.length > 0,
+    );
+  const transitionLabel = (entry: AdminContentEntry, to: ContentStatus) =>
+    to === 'in_review'
+      ? t('adminContentSendReview')
+      : to === 'published'
+        ? t('adminContentPublish')
+        : to === 'archived'
+          ? t('adminContentArchive')
+          : entry.status === 'archived'
+            ? t('adminContentRestoreDraft')
+            : t('adminContentReturnDraft');
+  const transitionIcon = (to: ContentStatus) =>
+    to === 'in_review' ? (
+      <Send size={16} aria-hidden="true" />
+    ) : to === 'published' ? (
+      <BookOpen size={16} aria-hidden="true" />
+    ) : to === 'archived' ? (
+      <Archive size={16} aria-hidden="true" />
+    ) : (
+      <RotateCcw size={16} aria-hidden="true" />
+    );
+
+  return (
+    <>
+      {entries.length === 0 && <p className={styles.muted}>{t('adminContentEmpty')}</p>}
+      <ul className={styles.list}>
+        {entries.map((entry) => (
+          <li key={entry.id}>
+            <div className={styles.row}>
+              <span>
+                <strong>{entry.title}</strong> · {entry.slug}
+              </span>
+              <span className={styles.badge}>{t(contentStatusKeys[entry.status])}</span>
+            </div>
+            <p className={styles.muted}>
+              {entry.hasPublishedSnapshot
+                ? `${t('adminContentLiveVersion')} ${entry.publishedVersion}`
+                : t('adminContentNotLive')}{' '}
+              ·{' '}
+              {entry.problems.length === 0
+                ? t('adminContentValid')
+                : `${t('adminContentProblems')}: ${entry.problems.join('; ')}`}
+            </p>
+            <div className={styles.actions}>
+              {entry.status === 'draft' && (
+                <button type="button" disabled={pending} onClick={() => startEdit(entry)}>
+                  <Pencil size={16} aria-hidden="true" /> {t('adminContentEdit')}
+                </button>
+              )}
+              {entry.nextStatuses.map((to) => (
+                <button
+                  key={to}
+                  type="button"
+                  disabled={pending}
+                  onClick={() => onTransition(entry.id, to)}
+                >
+                  {transitionIcon(to)} {transitionLabel(entry, to)}
+                </button>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <h3>{editingId ? t('adminContentEdit') : t('adminContentNew')}</h3>
+      <div className={styles.field}>
+        <label htmlFor="admin-content-slug">{t('adminContentSlug')}</label>
+        <input
+          id="admin-content-slug"
+          value={slug}
+          disabled={editingId !== null}
+          maxLength={80}
+          onChange={(event) => setSlug(event.target.value)}
+        />
+      </div>
+      <div className={styles.field}>
+        <label htmlFor="admin-content-title">{t('adminContentGuideTitle')}</label>
+        <input
+          id="admin-content-title"
+          value={title}
+          maxLength={160}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+      </div>
+      <div className={styles.field}>
+        <label htmlFor="admin-content-summary">{t('adminContentSummary')}</label>
+        <textarea
+          id="admin-content-summary"
+          value={summary}
+          maxLength={400}
+          rows={3}
+          onChange={(event) => setSummary(event.target.value)}
+        />
+      </div>
+      <div className={styles.field}>
+        <label htmlFor="admin-content-meta-title">{t('adminContentMetaTitle')}</label>
+        <input
+          id="admin-content-meta-title"
+          value={metaTitle}
+          maxLength={70}
+          onChange={(event) => setMetaTitle(event.target.value)}
+        />
+      </div>
+      <div className={styles.field}>
+        <label htmlFor="admin-content-meta-description">{t('adminContentMetaDescription')}</label>
+        <textarea
+          id="admin-content-meta-description"
+          value={metaDescription}
+          maxLength={200}
+          rows={3}
+          onChange={(event) => setMetaDescription(event.target.value)}
+        />
+      </div>
+      {sections.map((section, index) => (
+        <div key={index}>
+          <div className={styles.field}>
+            <label htmlFor={`admin-content-heading-${index}`}>
+              {t('adminContentSectionHeading')} {index + 1}
+            </label>
+            <input
+              id={`admin-content-heading-${index}`}
+              value={section.heading}
+              maxLength={160}
+              onChange={(event) =>
+                setSections((current) =>
+                  current.map((item, itemIndex) =>
+                    itemIndex === index ? { ...item, heading: event.target.value } : item,
+                  ),
+                )
+              }
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor={`admin-content-body-${index}`}>
+              {t('adminContentSectionBody')} {index + 1}
+            </label>
+            <textarea
+              id={`admin-content-body-${index}`}
+              value={section.body}
+              maxLength={20000}
+              rows={6}
+              onChange={(event) =>
+                setSections((current) =>
+                  current.map((item, itemIndex) =>
+                    itemIndex === index ? { ...item, body: event.target.value } : item,
+                  ),
+                )
+              }
+            />
+          </div>
+          {sections.length > 1 && (
+            <div className={styles.actions}>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  setSections((current) => current.filter((_, itemIndex) => itemIndex !== index))
+                }
+              >
+                <Trash2 size={16} aria-hidden="true" /> {t('adminContentRemoveSection')}
+              </button>
+            </div>
+          )}
+        </div>
+      ))}
+      <div className={styles.actions}>
+        <button
+          type="button"
+          disabled={pending || sections.length >= 20}
+          onClick={() => setSections((current) => [...current, { heading: '', body: '' }])}
+        >
+          <Plus size={16} aria-hidden="true" /> {t('adminContentAddSection')}
+        </button>
+        <button
+          type="button"
+          disabled={pending || !formReady}
+          onClick={() => {
+            if (editingId) onSave(editingId, payload);
+            else onCreate({ slug: slug.trim(), ...payload });
+            reset();
+          }}
+        >
+          <Save size={16} aria-hidden="true" />{' '}
+          {editingId ? t('adminContentSaveDraft') : t('adminContentCreateDraft')}
+        </button>
+        {editingId && (
+          <button type="button" disabled={pending} onClick={reset}>
+            <X size={16} aria-hidden="true" /> {t('adminContentCancelEdit')}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
 export default function AdminPanel() {
   const locale = useInterfaceLocale();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
@@ -312,6 +614,26 @@ export default function AdminPanel() {
     retry: (failureCount, error) =>
       !(error instanceof ApiError && error.status === 403) && failureCount < 1,
   });
+  const content = useQuery({
+    queryKey: ownerKey(owner, 'admin-content'),
+    enabled: !!owner && permissions.has('content:read'),
+    queryFn: ({ signal }) => apiParsed('/admin/content', parseAdminContent, { signal }),
+    retry: (failureCount, error) =>
+      !(error instanceof ApiError && error.status === 403) && failureCount < 1,
+  });
+  const contentWrite = useMutation({
+    mutationFn: (input: { path: string; method: 'POST' | 'PATCH'; body: unknown }) =>
+      apiParsed(input.path, parseAdminContentEntry, {
+        method: input.method,
+        body: JSON.stringify(input.body),
+      }),
+    onSuccess: async () => {
+      setNotice(t('adminSaved'));
+      await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'admin-content') });
+      await queryClient.invalidateQueries({ queryKey: ownerKey(owner, 'admin-audit') });
+    },
+    onError: () => setNotice(t('adminContentError')),
+  });
   const decide = useMutation({
     mutationFn: (input: { path: string; body: unknown }) => post(input.path, input.body),
     onSuccess: async () => {
@@ -376,11 +698,9 @@ export default function AdminPanel() {
     new Intl.DateTimeFormat(locale === 'en' ? 'en-IN' : locale, { dateStyle: 'medium' }).format(
       new Date(value),
     );
-  // Read-only content registry (16.11): static registry entries, shown
-  // only with the same permission as the other read-only admin sections.
-  // Publishing still means a reviewed code change; nothing here edits,
-  // schedules or attributes content.
-  const contentEntries = permissions.has('analytics:read') ? contentAdminSummary() : [];
+  // Built-in content registry (16.11): the code-reviewed static guides,
+  // shown beside the database-backed editor below.
+  const contentEntries = permissions.has('content:read') ? contentAdminSummary() : [];
 
   return (
     <div className={styles.page} lang={locale}>
@@ -1164,7 +1484,7 @@ export default function AdminPanel() {
           </ul>
         </section>
       )}
-      {permissions.has('analytics:read') && (
+      {permissions.has('content:read') && (
         <section className={styles.card} aria-labelledby="admin-content">
           <h2 id="admin-content">{t('adminContentTitle')}</h2>
           <p className={styles.muted}>{t('adminContentNote')}</p>
@@ -1187,6 +1507,40 @@ export default function AdminPanel() {
               </li>
             ))}
           </ul>
+          {content.isPending && <LoadingState variant="inline" message={t('adminContentTitle')} />}
+          {content.error && (
+            <NoticeState
+              tone="alert"
+              message={t(
+                content.error instanceof ApiError && content.error.status === 403
+                  ? 'adminContentUnavailable'
+                  : 'adminLoadError',
+              )}
+            />
+          )}
+          {content.data && permissions.has('content:write') && (
+            <ContentEditor
+              entries={content.data.entries}
+              pending={contentWrite.isPending}
+              onCreate={(payload) =>
+                contentWrite.mutate({ path: '/admin/content', method: 'POST', body: payload })
+              }
+              onSave={(id, payload) =>
+                contentWrite.mutate({
+                  path: `/admin/content/${id}`,
+                  method: 'PATCH',
+                  body: payload,
+                })
+              }
+              onTransition={(id, to) =>
+                contentWrite.mutate({
+                  path: `/admin/content/${id}/transition`,
+                  method: 'POST',
+                  body: { to },
+                })
+              }
+            />
+          )}
         </section>
       )}
       {permissions.has('employers:read') && (

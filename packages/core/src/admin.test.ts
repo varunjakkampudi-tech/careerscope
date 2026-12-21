@@ -55,6 +55,8 @@ test('the permission matrix is a strict hierarchy with least privilege per role'
       'referrers:decide',
       'candidates:read',
       'candidates:decide',
+      'content:read',
+      'content:write',
     ],
     super_admin: [...permissions],
   };
@@ -71,6 +73,8 @@ test('the permission matrix is a strict hierarchy with least privilege per role'
   assert.equal(can('candidate', 'moderation:read'), false);
   assert.equal(can('moderator', 'audit:read'), false);
   assert.equal(can('moderator', 'privacy:read'), false);
+  assert.equal(can('moderator', 'content:write'), false);
+  assert.equal(can('admin', 'content:write'), true);
   assert.equal(can('admin', 'roles:assign'), false);
   assert.equal(can('super_admin', 'roles:assign'), true);
 });

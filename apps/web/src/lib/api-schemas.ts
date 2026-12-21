@@ -1556,9 +1556,59 @@ export const parseAdminCandidates = parser(adminCandidatesSchema);
 export const parseAdminCandidateDecision = parser(
   z.object({
     ownerId: z.string(),
-    status: z.enum(['verified_claim', 'rejected', 'suspended']),
+    status: z.enum(['verified_claim', 'rejected', 'suspended', 'pending']),
   }),
 );
+
+/**
+ * Content management (16.11): the administrator editor reads working
+ * copies with their validation problems; public guide reads carry the
+ * published snapshot only. Unknown fields are dropped either way.
+ */
+const contentSectionSchema = z.object({
+  heading: z.string(),
+  paragraphs: z.array(z.string()),
+  bullets: z.array(z.string()).optional(),
+});
+export type ContentSectionView = z.infer<typeof contentSectionSchema>;
+const contentEntrySchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  status: z.enum(['draft', 'in_review', 'published', 'archived']),
+  title: z.string(),
+  summary: z.string(),
+  metaTitle: z.string(),
+  metaDescription: z.string(),
+  sections: z.array(contentSectionSchema),
+  publishedVersion: z.number(),
+  publishedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  problems: z.array(z.string()),
+  nextStatuses: z.array(z.enum(['draft', 'in_review', 'published', 'archived'])),
+  hasPublishedSnapshot: z.boolean(),
+});
+export type AdminContentEntry = z.infer<typeof contentEntrySchema>;
+export const parseAdminContent = parser(z.object({ entries: z.array(contentEntrySchema) }));
+export const parseAdminContentEntry = parser(z.object({ entry: contentEntrySchema }));
+const publishedGuideSummarySchema = z.object({
+  slug: z.string(),
+  title: z.string(),
+  summary: z.string(),
+  publishedVersion: z.number(),
+  publishedAt: z.string(),
+});
+export type PublishedGuideSummary = z.infer<typeof publishedGuideSummarySchema>;
+export const parsePublishedGuides = parser(
+  z.object({ guides: z.array(publishedGuideSummarySchema) }),
+);
+const publishedGuideSchema = publishedGuideSummarySchema.extend({
+  metaTitle: z.string(),
+  metaDescription: z.string(),
+  sections: z.array(contentSectionSchema),
+});
+export type PublishedGuide = z.infer<typeof publishedGuideSchema>;
+export const parsePublishedGuide = parser(z.object({ guide: publishedGuideSchema }));
 
 /** Candidate-owned skill study plan entry (15.11); no generated content. */
 const skillStudyPlanSchema = z.object({

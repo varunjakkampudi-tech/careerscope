@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -12,6 +12,9 @@ function withSecret(content: string, run: (path: string) => void) {
   try {
     const path = join(directory, 'database-password');
     writeFileSync(path, content);
+    // The resolver refuses group/other-writable secret files; pin the mode
+    // so the test does not depend on the runner's umask.
+    chmodSync(path, 0o600);
     run(path);
   } finally {
     rmSync(directory, { recursive: true, force: true });

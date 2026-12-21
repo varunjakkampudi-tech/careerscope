@@ -225,6 +225,13 @@
       "when": 1797843502029,
       "tag": "0031_custom_application_stages",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797849524672,
+      "tag": "0032_content_cms",
+      "breakpoints": true
     }
   ]
 }
