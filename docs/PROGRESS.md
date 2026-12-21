@@ -3044,3 +3044,21 @@ CI #1233 green.
   gains the stage manager and assign control, en/te/hi (native review
   outstanding). Registration stays closed, no auto-apply, photos stay
   owner-only.
+
+## Batch 96 (2026-12-21, local pending CI; no promotion)
+
+Verified **165/328 (50.3%)** unchanged; partial 150, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 90 is pushed to remote
+`develop` `55ba50e` (tree identical to local `c554499`) with exact-head
+CI #1233 green.
+
+- Batch 96 implementation (8.08, stays partial pending exact-head
+  CI and owner acceptance): replay beyond the retained event window now carries a snapshot:
+  a reconnect cursor predating retention receives the existing `reset`
+  event, then a `snapshot` event naming the run status and the retained
+  window bounds (`retainedFrom`/`latestCursor`), then the retained
+  events replay from the start so the client resynchronises honestly
+  instead of guessing what it missed. The web client parses and
+  validates the snapshot payload (malformed reads as unknown) and
+  resyncs from run detail either way. Invalid and future cursors remain 400. Registration stays closed, no auto-apply, photos stay owner-only.
