@@ -61,7 +61,7 @@ export const REPORTS = [
     manualGaps: [
       'No final engineering review of the complete application at a release candidate has happened.',
       'No release candidate has been cut: no RC tag and no GitHub Release exist.',
-      'Batches 34-88 are pushed to remote develop 8d9759a with exact-head CI #1231 pending; Batch 89 is local pending exact-head CI, no release candidate has been cut and owner acceptance is outstanding.',
+      'Batches 34-89 are pushed to remote develop c91c94d with exact-head CI #1232 pending; Batch 90 is local pending exact-head CI, no release candidate has been cut and owner acceptance is outstanding.',
       'Earlier stages remain partial, gated or not started; see the inventory summary.',
     ],
   },
@@ -86,7 +86,7 @@ export const REPORTS = [
     manualGaps: [
       'No independent quality review of the complete application at a release candidate exists.',
       'No exact-candidate browser, device or screen-reader acceptance has been recorded.',
-      'Batches 34-88 are pushed to remote develop 8d9759a with exact-head CI #1231 pending; Batch 89 is local pending exact-head CI, no release candidate has been cut and owner acceptance is outstanding.',
+      'Batches 34-89 are pushed to remote develop c91c94d with exact-head CI #1232 pending; Batch 90 is local pending exact-head CI, no release candidate has been cut and owner acceptance is outstanding.',
       'Recruiter and referral surfaces stay flagged off and are outside this review.',
     ],
   },

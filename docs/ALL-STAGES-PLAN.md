@@ -3547,3 +3547,26 @@ estimate unchanged **~82%** (estimate). Batch 88 is pushed to remote
   audit export exists and referral audit entries remain not
   employer-visible. Registration stays closed, recruiter/referral
   surfaces stay flagged off, no auto-apply, photos stay owner-only.
+
+## Batch 90 (2026-12-21, local pending CI; no promotion)
+
+Verified **165/328 (50.3%)** unchanged; partial 150, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 89 is pushed to remote
+`develop` `c91c94d` (tree identical to local) with exact-head CI
+#1232 pending at the time of writing.
+
+- Batch 90 implementation (17.02, stays partial pending exact-head
+  CI and owner acceptance): the two button systems are unified into
+  `styles/button.module.css` (`btn`/`btnPrimary`/`btnSecondary`,
+  44px targets, token colours, AA disabled states, shared focus
+  ring) composed by saved-leads and the interview organizer, pinned
+  by the design-system test. A stale-gap audit also corrected the
+  traceability record where later batches had already closed the
+  noted gap: posting field editing (13.05, Batch 52), expiry-date
+  setting (13.06), the invitation-creation route (13.14, Batches
+  47/58) and referrals-panel UI for consent/abuse/revocation
+  (14.05/14.08/14.10); those items stay partial for the flagged-off
+  surfaces, B-03 legal/consent launch approval and native te/hi
+  review. Registration stays closed, no auto-apply, photos stay
+  owner-only.

@@ -200,43 +200,19 @@
   flex: 1;
 }
 
-.primaryButton,
-.secondaryButton,
-.iconButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--dash-control-border);
-  border-radius: 8px;
-  background: var(--dash-surface);
-  color: var(--dash-ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
+/* Shared button system: styles/button.module.css (17.02). */
 .primaryButton {
-  background: var(--dash-accent);
-  border-color: var(--dash-accent);
-  color: var(--on-solid);
+  composes: btnPrimary from '../styles/button.module.css';
+}
+
+.secondaryButton {
+  composes: btnSecondary from '../styles/button.module.css';
 }
 
 .iconButton {
+  composes: btnSecondary from '../styles/button.module.css';
   width: 44px;
   padding: 8px;
-}
-
-.primaryButton:disabled,
-.secondaryButton:disabled,
-.iconButton:disabled {
-  /* Explicit AA colours instead of opacity dimming (axe CI #1151). */
-  cursor: not-allowed;
-  color: var(--dash-muted);
-  background: var(--dash-surface-subtle);
-  border-color: var(--dash-border);
 }
 
 @media (max-width: 680px) {

@@ -161,61 +161,18 @@
   background: currentColor;
 }
 
+/* Shared button system: styles/button.module.css (17.02). */
 .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--dash-space-2);
-  min-height: 44px;
-  padding: 10px 16px;
-  border-radius: 8px;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid transparent;
-  /* Border only: animating background-color makes the secondary button
-     (surface/ink swap on theme toggle) pass through ~1:1 contrast
-     mid-flight, which axe flags as color-contrast. Theme changes land
-     instantly; see globals.css button rule. */
-  transition: border-color 120ms;
-}
-.btn:disabled {
-  /* Explicit AA colours instead of opacity dimming (axe CI #1151). */
-  color: var(--dash-muted);
-  background: var(--dash-surface-subtle);
-  cursor: not-allowed;
-}
-.btnPrimary:disabled {
-  color: var(--dash-on-accent);
-  background: #41597a;
+  composes: btn from '../styles/button.module.css';
 }
 .btnPrimary {
-  composes: btn;
-  background: var(--dash-accent);
-  color: var(--dash-on-accent);
-}
-.btnPrimary:hover:not(:disabled) {
-  background: var(--dash-accent-hover);
+  composes: btnPrimary from '../styles/button.module.css';
 }
 .btnSecondary {
-  composes: btn;
-  background: var(--dash-surface);
-  color: var(--dash-ink);
-  border-color: var(--dash-control-border);
+  composes: btnSecondary from '../styles/button.module.css';
 }
 .btnFullWidth {
   width: 100%;
-}
-.btn:focus-visible {
-  outline: 3px solid var(--dash-focus);
-  outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .btn {
-    transition: none;
-  }
 }
 
 /* Three-column grid: Job Details / Application Timeline / Application Actions */

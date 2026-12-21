@@ -408,8 +408,8 @@ production-like load test has been performed, no server is running,
 the isolated performance/soak scripts are workflow_dispatch only and
 assert regression limits rather than production load targets, no
 exact-candidate final CI evidence exists for a release (batches
-34-88 are pushed to remote develop 8d9759a with exact-head CI
-#1231 pending and Batch 89 is local pending exact-head CI, but
+34-89 are pushed to remote develop c91c94d with exact-head CI
+#1232 pending and Batch 90 is local pending exact-head CI, but
 that is not release-candidate evidence),
 hosted scheduled-run execution evidence is pending, workflow
 files are not edited by the generator, recruiter and referral
@@ -451,9 +451,9 @@ way. On the current inventory it reports 165/328 verified (50.3%),
 partial 150, gated 12, not-started 1 and active blockers
 B-03/B-05/B-06/B-07/B-08, so NOT READY. The declared manual gaps stay
 in the report until the evidence exists: no release candidate has
-been cut (no RC tag, no GitHub Release), batches 34-88 are pushed
-to remote develop 8d9759a with exact-head CI #1231 pending, Batch
-89 is local pending exact-head CI, and no release candidate exists,
+been cut (no RC tag, no GitHub Release), batches 34-89 are pushed
+to remote develop c91c94d with exact-head CI #1232 pending, Batch
+90 is local pending exact-head CI, and no release candidate exists,
 legal gate B-03, provider gate B-06 and server gate B-05 remain open,
 and owner approval is required before any tag, GitHub Release or main
 sync. A malformed inventory, duplicate item ids, an unknown status, a
@@ -497,9 +497,9 @@ every reason listed and sorted, and registration closed stated either
 way. The declared manual gaps stay in the reports until the evidence
 exists: no final engineering review or independent quality review of
 the complete application at a release candidate has happened, no
-release candidate has been cut; batches 34-88 are pushed to
-remote develop 8d9759a with exact-head CI #1231 pending and Batch
-89 is local pending exact-head CI, which is not a final review at
+release candidate has been cut; batches 34-89 are pushed to
+remote develop c91c94d with exact-head CI #1232 pending and Batch
+90 is local pending exact-head CI, which is not a final review at
 a release candidate. A
 malformed inventory, duplicate item ids, an unknown status or a
 review area referencing a missing traceability item exits non-zero

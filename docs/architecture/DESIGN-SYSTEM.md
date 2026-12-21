@@ -154,9 +154,9 @@ Found and left as is, with the reason:
   plus `ariaLabel`/`style` passthrough and migrated the last nine sites (route-level cards, live
   regions containing retry/refresh controls, inline span badges), markup, copy and live-region
   behaviour unchanged throughout; the zero baseline is pinned in design-system-doc.test.ts.
-- Two button systems (`.btn` in `saved-leads.module.css`, `.primaryButton` in
-  `interview-organizer.module.css`) and two retry button styles. Their sizes, radii and focus rules
-  differ, so merging them is a visible change.
+- Buttons: one shared system in `styles/button.module.css` (`btn`/`btnPrimary`/`btnSecondary`,
+  44px targets, token colours, AA disabled states) composed by saved-leads and the interview
+  organizer since Batch 90; other screens still style some controls locally.
 - Status pills: `.statusBadge` (lead status, tokenised), `.status` in the interview organizer and the
   `.status`, `.count` and chip rules in `globals.css`. They look different by design today.
 - Literal colours for the non-blue stat icon tones and the hero gradient stops in

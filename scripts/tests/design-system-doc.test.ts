@@ -218,3 +218,16 @@ test('status colours are tokens with dark values, no literal icon colour (17.02)
   assert.doesNotMatch(dashboard, /color="#[0-9a-f]{6}"/i);
   assert.match(dashboard, /styles\.goodIcon/);
 });
+
+test('one shared button system composed by saved-leads and interview organizer (17.02)', () => {
+  const button = read(join(web, 'styles/button.module.css'));
+  for (const rule of ['.btn {', '.btnPrimary {', '.btnSecondary {', 'min-height: 44px'])
+    assert.ok(button.includes(rule), `shared button system missing ${rule}`);
+  for (const file of [
+    'components/saved-leads.module.css',
+    'components/interview-organizer.module.css',
+  ]) {
+    const css = read(join(web, file));
+    assert.match(css, /composes: btn(?:Primary|Secondary)? from '..\/styles\/button\.module\.css'/);
+  }
+});
