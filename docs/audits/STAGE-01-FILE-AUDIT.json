@@ -211,10 +211,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete file. Ignores dependencies, build outputs, local runtime data while retaining data/.gitkeep, auth/browser output, environment files, logs, editor state, generated archives, and design scratch. No finding.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "d6e224ac6261749a2c80dc0b7dc5de63bd1c57a03c558a30da5ff8a2bc5deaf7"
+      "observations": "Batch 118 change reviewed 2026-12-21: .gitignore (dashboard baselines tracked as base64 twins only); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 118.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 118 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 118, local review)",
+      "sha256": "d5d975bfa114854ab4b1e7cd516dabfbd12cf040998dd79a81e2a3577f8918b2",
+      "history": [
+        {
+          "observations": "Read the complete file. Ignores dependencies, build outputs, local runtime data while retaining data/.gitkeep, auth/browser output, environment files, logs, editor state, generated archives, and design scratch. No finding.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "d6e224ac6261749a2c80dc0b7dc5de63bd1c57a03c558a30da5ff8a2bc5deaf7"
+        }
+      ]
     },
     {
       "path": ".husky/commit-msg",
@@ -6893,10 +6901,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 116 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (dashboard baseline base64 twins and decode fallback); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 116.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 116 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 116, local review)",
-      "sha256": "b68adcd706acf1076d73a6785a6a54b809c192e11c8fd9d25622adfe98558ef5",
+      "observations": "Batch 118 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (dashboard baselines tracked as base64 twins only); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 118.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 118 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 118, local review)",
+      "sha256": "da4ffd7879c1e40c87792cf4f7728c5a6927fa0c6c7f25ded5361a83a6886fd3",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -7269,6 +7277,18 @@
           "evidence": "Batch 115 signed-in error journey in the browser suite; verified standalone in Chromium and Firefox against the local production web build; exact-head CI pending.",
           "reviewer": "Muse (Batch 115, local)",
           "sha256": "24201b8c6e5b25b37dc0be41647a1f4ad8ce8b7f6f15f62acdc6139d3b182d97"
+        },
+        {
+          "observations": "Batch 116 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (dashboard baseline base64 twins and decode fallback); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 116.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 116 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 116, local review)",
+          "sha256": "b68adcd706acf1076d73a6785a6a54b809c192e11c8fd9d25622adfe98558ef5"
+        },
+        {
+          "observations": "Batch 117 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (429 and offline signed-in error journey phases); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 117.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 117 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 117, local review)",
+          "sha256": "973fd9f3135a525b615d9ddbc67a7c906b8d820ed9406f6b08b89d925ae3d02f"
         }
       ]
     },
@@ -8081,10 +8101,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 116 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (dashboard baseline base64 twins and decode fallback); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 116.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 116 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 116, local review)",
-      "sha256": "e80e174e26d9b0ba008ea984a1b884f963bf1384462a8e77298a906fc744d654",
+      "observations": "Batch 118 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (dashboard baselines tracked as base64 twins only); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 118.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 118 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 118, local review)",
+      "sha256": "123fad68d74e89272eb3269457bbb544dd0e6a2df7545302cc30bf5da23a62c7",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -8463,6 +8483,18 @@
           "evidence": "Batch 115 signed-in error journey in the browser suite; verified standalone in Chromium and Firefox against the local production web build; exact-head CI pending.",
           "reviewer": "Muse (Batch 115, local)",
           "sha256": "799affbe7bca16319a78f71f389a3cdf7d08dbab5a1240bbf824dc1980647ad2"
+        },
+        {
+          "observations": "Batch 116 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (dashboard baseline base64 twins and decode fallback); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 116.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 116 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 116, local review)",
+          "sha256": "e80e174e26d9b0ba008ea984a1b884f963bf1384462a8e77298a906fc744d654"
+        },
+        {
+          "observations": "Batch 117 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (429 and offline signed-in error journey phases); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 117.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 117 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 117, local review)",
+          "sha256": "b1b2fb129a5d90b90176cce7358148b623a0c8b86c48bf8f8812ff1ecc0c6844"
         }
       ]
     },
@@ -8473,10 +8505,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 116 change reviewed 2026-12-21: docs/PROGRESS.md (dashboard baseline base64 twins and decode fallback); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 116.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 116 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 116, local review)",
-      "sha256": "e8779de8a5cfd4f05fbb841edce4d7a82d0f8d610647a701af3840263cf4c23e",
+      "observations": "Batch 118 change reviewed 2026-12-21: docs/PROGRESS.md (dashboard baselines tracked as base64 twins only); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 118.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 118 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 118, local review)",
+      "sha256": "d6dab760a9849fbe1fba1e817753f2b0c04c888a1e876c1d63adf6c78eb7bfd4",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PROGRESS.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -9135,6 +9167,18 @@
           "evidence": "Batch 115 signed-in error journey in the browser suite; verified standalone in Chromium and Firefox against the local production web build; exact-head CI pending.",
           "reviewer": "Muse (Batch 115, local)",
           "sha256": "4bf64d4985073eb03c2ab384716bb20c14259f5a46b02e0b5d2c2f6add204339"
+        },
+        {
+          "observations": "Batch 116 change reviewed 2026-12-21: docs/PROGRESS.md (dashboard baseline base64 twins and decode fallback); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 116.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 116 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 116, local review)",
+          "sha256": "e8779de8a5cfd4f05fbb841edce4d7a82d0f8d610647a701af3840263cf4c23e"
+        },
+        {
+          "observations": "Batch 117 change reviewed 2026-12-21: docs/PROGRESS.md (429 and offline signed-in error journey phases); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 117.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 117 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 117, local review)",
+          "sha256": "649717e7cb3d85ac0e4766adaa7f4e0019f39c3f6cebf9ee3c8310a86c06c063"
         }
       ]
     },
@@ -19937,9 +19981,9 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Batch 113 change reviewed 2026-12-21: scripts/tests/check-ui.ts (error-journey Firefox alert scope); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 113.",
-      "reviewer": "Muse (Batch 115, local)",
-      "sha256": "260345a7221fc174b8c4e9c9abc324cb45454b666ef3a68172abc7108aa66083",
+      "observations": "Batch 117 change reviewed 2026-12-21: scripts/tests/check-ui.ts (429 and offline signed-in error journey phases); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 117.",
+      "reviewer": "Muse (Batch 117, local review)",
+      "sha256": "4c04d84578ba2c336a267d4a46f3f864ec5f2373cca16c9ec3ae05c6391c6428",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/tests/check-ui.ts (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -20453,9 +20497,15 @@
           "reviewer": "Muse (Batch 107, local review)",
           "sha256": "4a8e371e4f874496cca0061bc60c47fa8e08b67e5cffe0d1f20f3ce4882fffea"
         },
-        "2026-12-21 Batch 115 review refresh"
+        "2026-12-21 Batch 115 review refresh",
+        {
+          "observations": "Batch 113 change reviewed 2026-12-21: scripts/tests/check-ui.ts (error-journey Firefox alert scope); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 113.",
+          "evidence": "Batch 115 signed-in error journey in the browser suite; verified standalone in Chromium and Firefox against the local production web build; exact-head CI pending.",
+          "reviewer": "Muse (Batch 115, local)",
+          "sha256": "260345a7221fc174b8c4e9c9abc324cb45454b666ef3a68172abc7108aa66083"
+        }
       ],
-      "evidence": "Batch 115 signed-in error journey in the browser suite; verified standalone in Chromium and Firefox against the local production web build; exact-head CI pending."
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 117 recorded in docs/PROGRESS.md; exact-head CI pending."
     },
     {
       "path": "scripts/tests/design-system-doc.test.ts",
@@ -20711,18 +20761,6 @@
       ]
     },
     {
-      "path": "scripts/tests/visual-baselines/dashboard-dark-desktop.png",
-      "category": "binary-asset",
-      "reviewMethod": "classification-only",
-      "state": "not-applicable-source",
-      "concerns": [],
-      "findings": [],
-      "observations": "Binary asset: reviewed by path, type and reference only, not as source text.",
-      "evidence": "",
-      "reviewer": "",
-      "sha256": ""
-    },
-    {
       "path": "scripts/tests/visual-baselines/dashboard-dark-desktop.png.b64",
       "category": "binary-asset",
       "reviewMethod": "classification-only",
@@ -20733,18 +20771,6 @@
       "evidence": "",
       "reviewer": "",
       "sha256": "09cc2b7dd31ba277dc78e10e1e108c77338edaff8a1ad566cd3c240b0a4655a0"
-    },
-    {
-      "path": "scripts/tests/visual-baselines/dashboard-dark-mobile.png",
-      "category": "binary-asset",
-      "reviewMethod": "classification-only",
-      "state": "not-applicable-source",
-      "concerns": [],
-      "findings": [],
-      "observations": "Binary asset: reviewed by path, type and reference only, not as source text.",
-      "evidence": "",
-      "reviewer": "",
-      "sha256": ""
     },
     {
       "path": "scripts/tests/visual-baselines/dashboard-dark-mobile.png.b64",
@@ -20759,18 +20785,6 @@
       "sha256": "7d5fcdf42250d173356afe52fd5bdee83cde4109d01173b4f1184cdd9156d0ea"
     },
     {
-      "path": "scripts/tests/visual-baselines/dashboard-desktop.png",
-      "category": "binary-asset",
-      "reviewMethod": "classification-only",
-      "state": "not-applicable-source",
-      "concerns": [],
-      "findings": [],
-      "observations": "Binary asset: reviewed by path, type and reference only, not as source text.",
-      "evidence": "",
-      "reviewer": "",
-      "sha256": ""
-    },
-    {
       "path": "scripts/tests/visual-baselines/dashboard-desktop.png.b64",
       "category": "binary-asset",
       "reviewMethod": "classification-only",
@@ -20781,18 +20795,6 @@
       "evidence": "",
       "reviewer": "",
       "sha256": "1d441e01e55dc979b903482b592aa7890f6f8f6946484b4941fc3fef851e64e5"
-    },
-    {
-      "path": "scripts/tests/visual-baselines/dashboard-mobile.png",
-      "category": "binary-asset",
-      "reviewMethod": "classification-only",
-      "state": "not-applicable-source",
-      "concerns": [],
-      "findings": [],
-      "observations": "Binary asset: reviewed by path, type and reference only, not as source text.",
-      "evidence": "",
-      "reviewer": "",
-      "sha256": ""
     },
     {
       "path": "scripts/tests/visual-baselines/dashboard-mobile.png.b64",
