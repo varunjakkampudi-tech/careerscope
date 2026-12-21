@@ -12,6 +12,7 @@ import {
   candidateClaimStatementMaxLength,
   candidateClaimStatuses,
   consentIds,
+  contentEntryStatuses,
   employerTeamRoles,
   teamInvitationStatuses,
   employerVerificationStatuses,
@@ -88,6 +89,50 @@ const savedSearchPatch = object(
     query: text({ maxLength: 200 }),
     schedule: text({ enum: [...savedSearchSchedules] }),
     alertEnabled: bool,
+  },
+  [],
+);
+/** Content management guide section (16.11): plain text only, never HTML. */
+const contentSection = object(
+  {
+    heading: text({ maxLength: 160 }),
+    paragraphs: array(text({ maxLength: 4000 }), { minItems: 1, maxItems: 20 }),
+    bullets: array(text({ maxLength: 500 }), { maxItems: 20 }),
+  },
+  ['heading', 'paragraphs'],
+);
+const contentEntry = object({
+  id: uuid,
+  slug: text({ maxLength: 80 }),
+  status: text({ enum: [...contentEntryStatuses] }),
+  title: text({ maxLength: 160 }),
+  summary: text({ maxLength: 400 }),
+  metaTitle: text({ maxLength: 70 }),
+  metaDescription: text({ maxLength: 200 }),
+  sections: array(contentSection, { minItems: 1, maxItems: 20 }),
+  publishedVersion: integer({ minimum: 0 }),
+  publishedAt: nullable(timestamp),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  problems: array(text()),
+  nextStatuses: array(text({ enum: [...contentEntryStatuses] })),
+  hasPublishedSnapshot: bool,
+});
+const contentEntryInput = object({
+  slug: text({ maxLength: 80 }),
+  title: text({ maxLength: 160 }),
+  summary: text({ maxLength: 400 }),
+  metaTitle: text({ maxLength: 70 }),
+  metaDescription: text({ maxLength: 200 }),
+  sections: array(contentSection, { minItems: 1, maxItems: 20 }),
+});
+const contentEntryPatch = object(
+  {
+    title: text({ maxLength: 160 }),
+    summary: text({ maxLength: 400 }),
+    metaTitle: text({ maxLength: 70 }),
+    metaDescription: text({ maxLength: 200 }),
+    sections: array(contentSection, { minItems: 1, maxItems: 20 }),
   },
   [],
 );
@@ -3991,6 +4036,92 @@ function contracts(options: {
         failures: [400, 403, 404, 409, 429],
         description:
           'Requires the candidates:decide permission. Legal moves: pending to verified_claim or rejected, verified_claim to suspended; anything else is 409. verified_claim records that the claim was reviewed only — identity is not verified and no document proof exists. Records a candidate.verification.decision audit entry in the same transaction, with state only.',
+      },
+    ),
+    'GET /api/content/guides': operation(
+      'Published content guides (public, published snapshot only)',
+      object({
+        guides: array(
+          object({
+            slug: text({ maxLength: 80 }),
+            title: text({ maxLength: 160 }),
+            summary: text({ maxLength: 400 }),
+            publishedVersion: integer({ minimum: 1 }),
+            publishedAt: timestamp,
+          }),
+          { maxItems: 100 },
+        ),
+      }),
+      {
+        failures: [429],
+        description:
+          'No account needed. Only the published snapshot of non-archived entries is listed; drafts and in-review revisions are never exposed.',
+      },
+    ),
+    'GET /api/content/guides/:slug': operation(
+      'One published content guide (public, published snapshot only)',
+      object({
+        guide: object({
+          slug: text({ maxLength: 80 }),
+          title: text({ maxLength: 160 }),
+          summary: text({ maxLength: 400 }),
+          metaTitle: text({ maxLength: 70 }),
+          metaDescription: text({ maxLength: 200 }),
+          sections: array(contentSection, { minItems: 1, maxItems: 20 }),
+          publishedVersion: integer({ minimum: 1 }),
+          publishedAt: timestamp,
+        }),
+      }),
+      {
+        failures: [400, 404, 429],
+        description:
+          'No account needed. An unpublished, archived or unknown slug is a plain 404, indistinguishable from a guide that never existed.',
+      },
+    ),
+    'GET /api/admin/content': operation(
+      'Content entries with editorial state (admin and above)',
+      object({ entries: array(contentEntry, { maxItems: 100 }) }),
+      {
+        querystring: object(
+          {
+            status: text({ enum: [...contentEntryStatuses] }),
+            limit: integer({ minimum: 1, maximum: 100, default: 50 }),
+          },
+          [],
+        ),
+        failures: [400, 403, 429],
+        description:
+          'Requires the content:read permission. Each entry carries its validation problems and allowed next transitions.',
+      },
+    ),
+    'POST /api/admin/content': operation(
+      'Create a draft content entry (admin and above)',
+      object({ entry: contentEntry }),
+      {
+        body: contentEntryInput,
+        failures: [400, 403, 409, 429],
+        description:
+          'Requires the content:write permission. Creates a draft only; nothing becomes public. A slug already in use is 409. Records a content.entry.create audit entry in the same transaction, with slug and state only.',
+      },
+    ),
+    'PATCH /api/admin/content/:id': operation(
+      'Edit a draft content entry (admin and above)',
+      object({ entry: contentEntry }),
+      {
+        body: contentEntryPatch,
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Requires the content:write permission. Only a draft working copy can be edited; any other state is 409. The published snapshot is untouched. Records a content.entry.update audit entry in the same transaction, with slug and field names only.',
+      },
+    ),
+    'POST /api/admin/content/:id/transition': operation(
+      'Move a content entry through review and publishing (admin and above)',
+      object({ entry: contentEntry }),
+      {
+        body: object({ to: text({ enum: [...contentEntryStatuses] }) }, ['to']),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Requires the content:write permission. Legal moves: draft to in_review or archived, in_review to published or draft, published to draft (new revision; snapshot stays live) or archived (snapshot withdrawn), archived to draft. Entering review or publishing requires a complete, placeholder-free entry. Publishing copies the working copy into the public snapshot and bumps its version. Records a content.entry.transition audit entry in the same transaction, with slug, state and version only.',
       },
     ),
     'PUT /api/referrals/profile/availability': operation(

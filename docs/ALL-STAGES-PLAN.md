@@ -3718,3 +3718,27 @@ CI #1233 green.
   (native review outstanding). Another owner's request is a plain 404.
   Deletion itself remains the admin-reviewed erasure flow; no
   self-service deletion is claimed. Registration stays closed.
+
+## Batch 98 (2026-12-21, local pending CI; no promotion)
+
+Verified **165/328 (50.3%)** unchanged; partial 150, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batches through 97 are pushed
+to remote `develop` `befd2c3` with exact-head CI #1250 green.
+
+- Batch 98 implementation (16.11, stays partial pending exact-head
+  CI and owner acceptance): database-backed content editor
+  (`content_entries`, migration 0032). An administrator
+  (`content:read`/`content:write`, admin and above) creates a guide as
+  a draft, edits only while it is a draft, sends it for review
+  (complete, placeholder-free copy required), and publishes it;
+  publishing copies the working copy into a separate published
+  snapshot in the same transaction as the audit row, and the public
+  `GET /api/content/guides` routes serve that snapshot only, so a
+  draft or in-review revision changes nothing a reader sees and
+  archiving withdraws the guide. Built-in guide slugs are reserved,
+  audit metadata carries slug/state/version only, and the admin
+  editor plus the resources index and guide shell are en/te/hi
+  (native review outstanding). Registration stays closed, recruiter
+  and referral surfaces stay flagged off, no auto-apply, photos stay
+  owner-only.
