@@ -646,7 +646,7 @@ function DashboardContent() {
                   {checks.map((check) => (
                     <li key={check.label}>
                       {check.done ? (
-                        <Check size={15} aria-hidden="true" color="#157539" />
+                        <Check size={15} aria-hidden="true" className={styles.goodIcon} />
                       ) : (
                         <Circle size={15} aria-hidden="true" />
                       )}
@@ -711,7 +711,7 @@ function DashboardContent() {
                   {completenessChecks.map((check) => (
                     <li key={check.id}>
                       {check.done ? (
-                        <Check size={15} aria-hidden="true" color="#157539" />
+                        <Check size={15} aria-hidden="true" className={styles.goodIcon} />
                       ) : (
                         <Circle size={15} aria-hidden="true" />
                       )}

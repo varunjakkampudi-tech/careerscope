@@ -3504,3 +3504,27 @@ Deployment-readiness estimate unchanged **~82%** (estimate).
   so the lag cannot silently return. Registration stays closed,
   recruiter/referral surfaces stay flagged off, no auto-apply,
   photos stay owner-only.
+
+## Batch 88 (2026-12-21, local pending CI; no promotion)
+
+Verified **165/328 (50.3%)** unchanged; partial 150, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 87 is pushed to remote
+`develop` `bb2a28b` (tree identical to local) with exact-head CI
+#1230 pending at the time of writing; the release-gate workflow is a
+ready pack at `infra/release-gate.workflow.yml` because the
+snapshot-push GitHub App has no workflows permission.
+
+- Batch 88 implementation (17.02/16.05, stays partial pending
+  exact-head CI and owner acceptance): match/run status colours are
+  design tokens with dark-theme values (`--warning-text`,
+  `--flag-text`, `--excluded-text`/`--excluded-surface`,
+  `--failed-text`, pinned by the design-system test) and the
+  dashboard success icon follows `--good` through a class instead of
+  a literal colour prop, so dark theme no longer inherits light-only
+  status colours. A suspended candidate claim can now be reinstated
+  to pending review by an administrator only (audited decision,
+  admin UI en/te/hi); the candidate still cannot clear a suspension
+  by re-attesting and reinstatement is not a reviewed claim.
+  Registration stays closed, recruiter/referral surfaces stay
+  flagged off, no auto-apply, photos stay owner-only.

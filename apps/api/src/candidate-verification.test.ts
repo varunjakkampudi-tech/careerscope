@@ -235,10 +235,30 @@ test('submit, admin review to verified_claim, suspend; resubmission cannot clear
     });
     assert.equal(withdraw.statusCode, 409);
 
+    // Only an administrator can reinstate a suspended claim to pending
+    // review; reinstatement is not a reviewed claim.
+    state.role = 'admin';
+    const reinstated = await app.inject({
+      method: 'POST',
+      url: `/api/admin/candidates/${ownerId}/verification`,
+      headers,
+      payload: { decision: 'pending' },
+    });
+    assert.equal(reinstated.statusCode, 200);
+    assert.equal(reinstated.json().status, 'pending');
+    const reinstateAgain = await app.inject({
+      method: 'POST',
+      url: `/api/admin/candidates/${ownerId}/verification`,
+      headers,
+      payload: { decision: 'pending' },
+    });
+    assert.equal(reinstateAgain.statusCode, 409);
+
     assert.deepEqual(
       state.audit.map((entry) => entry.action),
       [
         'candidate.verification.request',
+        'candidate.verification.decision',
         'candidate.verification.decision',
         'candidate.verification.decision',
       ],

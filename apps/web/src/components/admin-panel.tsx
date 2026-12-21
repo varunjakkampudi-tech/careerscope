@@ -87,7 +87,7 @@ function verificationDecisions(status: VerificationStatus): VerificationDecision
  * reviewed claim may be suspended, and every other state waits on the
  * candidate. Mirrors the server transition table.
  */
-type CandidateClaimDecision = 'verified_claim' | 'rejected' | 'suspended';
+type CandidateClaimDecision = 'verified_claim' | 'rejected' | 'suspended' | 'pending';
 const candidateClaimStatuses: Array<Exclude<CandidateClaimStatus, 'none'>> = [
   'pending',
   'verified_claim',
@@ -105,6 +105,7 @@ const candidateClaimStatusKeys: Record<Exclude<CandidateClaimStatus, 'none'>, Lo
 function candidateClaimDecisions(status: CandidateClaimStatus): CandidateClaimDecision[] {
   if (status === 'pending') return ['verified_claim', 'rejected'];
   if (status === 'verified_claim') return ['suspended'];
+  if (status === 'suspended') return ['pending'];
   return [];
 }
 
@@ -1417,7 +1418,9 @@ export default function AdminPanel() {
                               ? 'adminCandidateMarkReviewed'
                               : decision === 'rejected'
                                 ? 'adminReject'
-                                : 'adminSuspend',
+                                : decision === 'pending'
+                                  ? 'adminCandidateReinstate'
+                                  : 'adminSuspend',
                           )}
                         </button>
                       ))}

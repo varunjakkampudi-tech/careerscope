@@ -661,6 +661,7 @@ const messages = {
     adminCandidatesNote:
       'Attestation claims only. No identity documents are collected, and marking a claim reviewed does not verify identity.',
     adminCandidateMarkReviewed: 'Mark claim reviewed',
+    adminCandidateReinstate: 'Reinstate claim to pending review',
     adminCandidateStatement: 'Statement',
     builderSavedVersions: 'Saved versions',
     builderSaveVersion: 'Save version',
@@ -2855,6 +2856,7 @@ const messages = {
     adminCandidatesNote:
       'ధృవీకరణ క్లెయిమ్‌లు మాత్రమే. గుర్తింపు పత్రాలు సేకరించబడవు, క్లెయిమ్ సమీక్షించినట్లు గుర్తించడం గుర్తింపును ధృవీకరించదు.',
     adminCandidateMarkReviewed: 'క్లెయిమ్ సమీక్షించినట్లు గుర్తించండి',
+    adminCandidateReinstate: 'క్లెయిమ్‌ను పెండింగ్ సమీక్షకు పునరుద్ధరించండి',
     adminCandidateStatement: 'ప్రకటన',
     builderSavedVersions: 'సేవ్ చేసిన వెర్షన్లు',
     builderSaveVersion: 'వెర్షన్ సేవ్ చేయండి',
@@ -5069,6 +5071,7 @@ const messages = {
     adminCandidatesNote:
       'केवल अभिप्रमाणन दावे। कोई पहचान दस्तावेज़ नहीं लिया जाता, और दावे को समीक्षित चिह्नित करना पहचान सत्यापित नहीं करता।',
     adminCandidateMarkReviewed: 'दावे को समीक्षित चिह्नित करें',
+    adminCandidateReinstate: 'दावे को लंबित समीक्षा में बहाल करें',
     adminCandidateStatement: 'कथन',
     builderSavedVersions: 'सहेजे संस्करण',
     builderSaveVersion: 'संस्करण सहेजें',

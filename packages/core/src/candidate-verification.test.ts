@@ -27,16 +27,21 @@ test('candidate can withdraw only a pending or reviewed claim', () => {
   assert.equal(canWithdrawCandidateClaim('withdrawn'), false);
 });
 
-test('admin decisions: pending to verified_claim/rejected, verified_claim to suspended only', () => {
+test('admin decisions: review, suspend, and administrator-only reinstatement to pending', () => {
   assert.equal(candidateClaimDecisionTransition('pending', 'verified_claim'), true);
   assert.equal(candidateClaimDecisionTransition('pending', 'rejected'), true);
   assert.equal(candidateClaimDecisionTransition('pending', 'suspended'), false);
   assert.equal(candidateClaimDecisionTransition('verified_claim', 'suspended'), true);
   assert.equal(candidateClaimDecisionTransition('verified_claim', 'verified_claim'), false);
   assert.equal(candidateClaimDecisionTransition('verified_claim', 'rejected'), false);
-  for (const status of ['rejected', 'suspended', 'withdrawn'] as const)
-    for (const decision of ['verified_claim', 'rejected', 'suspended'] as const)
+  assert.equal(candidateClaimDecisionTransition('suspended', 'pending'), true);
+  assert.equal(candidateClaimDecisionTransition('pending', 'pending'), false);
+  assert.equal(candidateClaimDecisionTransition('verified_claim', 'pending'), false);
+  for (const status of ['rejected', 'withdrawn'] as const)
+    for (const decision of ['verified_claim', 'rejected', 'suspended', 'pending'] as const)
       assert.equal(candidateClaimDecisionTransition(status, decision), false);
+  for (const decision of ['verified_claim', 'rejected', 'suspended'] as const)
+    assert.equal(candidateClaimDecisionTransition('suspended', decision), false);
 });
 
 test('attestation statement is trimmed and bounded, never silently truncated', () => {

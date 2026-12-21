@@ -159,12 +159,12 @@ Found and left as is, with the reason:
   differ, so merging them is a visible change.
 - Status pills: `.statusBadge` (lead status, tokenised), `.status` in the interview organizer and the
   `.status`, `.count` and chip rules in `globals.css`. They look different by design today.
-- Literal colours in `globals.css` for the match and run status text (`#a62424`, `#8a4b00`, `#9c2b22`,
-  `#914309`), the non-blue stat icon tones and the hero gradient stops in
+- Literal colours for the non-blue stat icon tones and the hero gradient stops in
   `dashboard-shell.module.css`, and the SVG colours in `hero-illustration.tsx`. Each is used once;
-  they become tokens when a second use appears.
-- A `color="#157539"` prop on a Lucide icon in the dashboard page. It is an SVG presentation
-  attribute; replacing it with a token needs a class and was left.
+  they become tokens when a second use appears. (Batch 88 tokenised the match/run status text
+  colours as `--warning-text`, `--flag-text`, `--excluded-text`/`--excluded-surface` and
+  `--failed-text` with dark-theme values, and replaced the dashboard Lucide `color` prop with a
+  `goodIcon` class following `--good` in both themes.)
 - `--dash-space-8`, `-10` and `-12` are defined but no CSS reads them yet. They stay as the top of the
   documented scale.
 - Spacing is mostly literal pixels (about 900 occurrences) alongside `--dash-space-*`. Converting them

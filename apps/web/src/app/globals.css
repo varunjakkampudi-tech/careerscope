@@ -25,6 +25,11 @@
   --good: #157539;
   /* Semantic tokens shared by the CSS modules. The dark values apply under [data-theme='dark']. */
   --danger-text: #b3261e;
+  --warning-text: #8a4b00;
+  --flag-text: #914309;
+  --excluded-text: #9c2b22;
+  --excluded-surface: #fde8e6;
+  --failed-text: #a62424;
   --danger-solid: #b42318;
   --on-solid: #fff;
   --shadow-card: 0 1px 2px rgb(10 31 68 / 4%), 0 8px 24px rgb(10 31 68 / 4%);
@@ -44,6 +49,11 @@ html {
   --accent-hover: #a8c8ff;
   --good: #5fd68f;
   --danger-text: #f6b3bf;
+  --warning-text: #f2c14e;
+  --flag-text: #f2c14e;
+  --excluded-text: #f6b3bf;
+  --excluded-surface: #3a1620;
+  --failed-text: #f6b3bf;
   --shadow-card: none;
   --shadow-popover: 0 12px 32px rgb(0 0 0 / 45%);
 }
@@ -336,8 +346,8 @@ html {
   margin: 0 0 12px;
   padding: 8px 12px;
   border-radius: 6px;
-  background: #fde8e6;
-  color: #9c2b22;
+  background: var(--excluded-surface);
+  color: var(--excluded-text);
   font-size: 13px;
   font-weight: 600;
 }
@@ -346,7 +356,7 @@ html {
   flex-wrap: wrap;
   gap: 12px;
   font-size: 12px;
-  color: #914309;
+  color: var(--flag-text);
 }
 .match-dimensions {
   display: grid;
@@ -714,7 +724,7 @@ h3 {
   color: var(--good);
 }
 .status.partial {
-  color: #8a4b00;
+  color: var(--warning-text);
 }
 .source-outcomes {
   padding-left: 20px;
@@ -726,11 +736,7 @@ h3 {
 }
 .status.failed,
 [role='alert'] {
-  color: #a62424;
-}
-[data-theme='dark'] .status.failed,
-[data-theme='dark'] [role='alert'] {
-  color: #f6b3bf;
+  color: var(--failed-text);
 }
 .progress {
   display: flex;

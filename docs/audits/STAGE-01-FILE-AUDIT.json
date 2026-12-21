@@ -896,7 +896,7 @@
       "observations": "Batch 60 change reviewed 2026-12-21: apps/api/src/candidate-verification.test.ts (16.05 candidate attestation claims-only; 19.18 scheduled-checks validator); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 60.",
       "evidence": "Focused tests pass (88: candidate-verification core/API submit-decide-suspend-reject-resubmit-withdraw, admin permission matrix + DSAR export, api parsers identity-drop, locale, scheduled-checks fixtures, privacy-notice coverage), full unit 795/795 (umask 022) incl. isolation scan of 197 test files, domain 1067/1067, build:core, typecheck incl. 149 test files, lint 0 errors (1 known warning), format/traceability/localization (299 baseline)/scheduled-checks/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending for Batch 60.",
       "reviewer": "Muse (Batch 60, local only)",
-      "sha256": "36f794beffe28fff2236253a1beb5841712a7ae9cbbf46f7378b778d325f2736"
+      "sha256": "bc6871432e6594fdee13338a9c2db15a7a92147b7c1aaa6e380d21a507480994"
     },
     {
       "path": "apps/api/src/email-classification.test.ts",
@@ -1823,7 +1823,7 @@
       "observations": "Batch 77 change reviewed 2026-12-21: apps/web/src/app/(app)/dashboard/page.tsx (17.13/17.14/17.15 dashboard localization); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 77.",
       "evidence": "Focused tests pass (70: locale catalogue incl. new dashboard keys en/te/hi, unchanged English and slot interpolation, dashboard-state, profile-completeness, localization-coverage, release generators at batches 34-77), build:core, full unit suite 889/889 (umask 022, incl. isolation scan of 210 test files + secrets check of 815 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (254 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 821 tracked; contract:check needs explicit --base/--head inputs and no route/OpenAPI surface changed; exact-head CI pending for Batch 77.",
       "reviewer": "Muse (Batch 77, local review)",
-      "sha256": "2f5f3b4748b310edfccbaa820c2c0e8974c633668d917a22f3622503777ad91d",
+      "sha256": "5950b131fc6cecca9a1a86002ef92538c468f55620a2945f24f811c64ed52d8e",
       "history": [
         {
           "observations": "Reviewed the full dashboard page and item 3.16 diff. Profile completeness is separate from activity-based Career Progress, derives only from the authenticated owner-scoped profile response, distinguishes loading/error/success, has accessible error recovery and progress semantics, and labels candidate background as unverified. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
@@ -2158,7 +2158,7 @@
       "observations": "Batch 75 change reviewed 2026-12-21: apps/web/src/app/globals.css (17.11 OS reduced-motion guard; 17.12 NoticeState live-region passthrough + migrations; 17.02 design system record); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 75.",
       "evidence": "Focused tests pass (34: design-system incl. bare-role baseline 9, NoticeState ariaLive/ariaAtomic/lang passthrough and OS + in-app reduced-motion guard parity, release generators at batches 34-75 with test evidence 313/328), build:core, full unit suite 887/887 (umask 022, incl. isolation scan of 210 test files + secrets check of 815 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors, format:check, traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 821 tracked; contract:check needs explicit --base/--head inputs and no route/OpenAPI surface changed; exact-head CI pending for Batch 75.",
       "reviewer": "Muse (Batch 75, local review)",
-      "sha256": "16388d88d959929856fdaba6c4a6a83642ddfa2458b3aba35574d8053b6b406d",
+      "sha256": "7ac270e22bcfcb76680c44c02235cc2be9df0165133bc57b4e43f48fdcc24779",
       "history": [
         {
           "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
@@ -2426,7 +2426,7 @@
       "observations": "Batch 74 change reviewed 2026-12-21: apps/web/src/components/admin-panel.tsx (16.11 CMS admin registry view; 17.12 NoticeState children migration); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 74.",
       "evidence": "Focused tests pass (31: content-registry admin summary/transitions/problems/refusals, design-system bare-role baseline 15, locale parity incl. new admin content keys en/te/hi), build:core, full unit suite 886/886 (umask 022, incl. isolation scan of 210 test files + secrets check of 815 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 821 tracked; exact-head CI pending for Batch 74.",
       "reviewer": "Muse (Batch 74, local review)",
-      "sha256": "24263fe4a072d01a34201ba59f2721bfc19cdd296e711c4875d5f5266941a2d5",
+      "sha256": "5c5d64cec74645ccd38ce2e1f823344b8085f09bf8ddbeb3e23bdba8565be9a7",
       "history": [
         {
           "observations": "Batch 60 change reviewed 2026-12-21: apps/web/src/components/admin-panel.tsx (16.05 candidate attestation claims-only; 19.18 scheduled-checks validator); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 60.",
@@ -2618,7 +2618,7 @@
       "observations": "Batch 83 change reviewed 2026-12-21: apps/web/src/components/dashboard-shell.module.css (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
       "evidence": "Focused tests pass (66: locale catalogue incl. new skills/assistant keys en/te/hi and honest AI-off copy, api preview inventing no skills data/refusing study-plan writes/reporting AI off, command palette; 56: release generators at batches 34-83, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 210 test files + secrets check of 820 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 826 tracked; contract:check needs explicit --base/--head inputs and no route/OpenAPI surface changed; exact-head CI pending for Batch 83.",
       "reviewer": "Muse (Batch 83, local review)",
-      "sha256": "3aa89cdb78693eef802853580c3213c79650903cfe7594bd8cef5c7834bdc89b",
+      "sha256": "f0e3ad0f2b3e1fde09360d0b2925fd01b301d2f2130b0ff11c52a24bee60f035",
       "history": [
         {
           "observations": "CI #1167 axe contrast fix: dark shell defines --dash-accent-hover #a8c8ff so accent-hover text stays AA on dark surfaces.",
@@ -4917,7 +4917,7 @@
       "observations": "Batch 84 change reviewed 2026-12-21: apps/web/src/lib/locale.ts (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
       "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
       "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "e1c32a89df48aab7f6f2a7bdb300f11d47e5e7e0818b9980aebcdc69ffd597ef",
+      "sha256": "230f6d1cbf9208098ded478992822160f48040cba6d522fe6bd41ea82fd3fea2",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: apps/web/src/lib/locale.ts (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -5999,7 +5999,7 @@
       "observations": "Batch 84 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
       "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
       "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "ab75f5bdc26425167b93dc9107b6a23a72db60d12b7c6fb2408fcd6d21dc80d8",
+      "sha256": "fc93ce235d601027a74f19eb857efcf7c022ceb45150f5ffd299950af398469f",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -6909,7 +6909,7 @@
       "observations": "Batch 84 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
       "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
       "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "826a43034f082e11f9e2f344a585304f4d4e60cc8ad87b76d405a14f4e952a60",
+      "sha256": "d9950a9b2979d46ebca7d8542830cd19132264e045c15cafc123a2729cf3d39d",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -7107,7 +7107,7 @@
       "observations": "Batch 84 change reviewed 2026-12-21: docs/PROGRESS.md (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
       "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
       "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "667f62f84c250c717378dcb92c0255a29022f361d0ca94d898eaede8b27beff7",
+      "sha256": "bbff8143d994ade977812d77a25e11bddca2f8af40cf8953639b6a56660c3742",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PROGRESS.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -8173,7 +8173,7 @@
       "observations": "Batch 75 change reviewed 2026-12-21: docs/architecture/DESIGN-SYSTEM.md (17.11 OS reduced-motion guard; 17.12 NoticeState live-region passthrough + migrations; 17.02 design system record); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 75.",
       "evidence": "Focused tests pass (34: design-system incl. bare-role baseline 9, NoticeState ariaLive/ariaAtomic/lang passthrough and OS + in-app reduced-motion guard parity, release generators at batches 34-75 with test evidence 313/328), build:core, full unit suite 887/887 (umask 022, incl. isolation scan of 210 test files + secrets check of 815 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors, format:check, traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 821 tracked; contract:check needs explicit --base/--head inputs and no route/OpenAPI surface changed; exact-head CI pending for Batch 75.",
       "reviewer": "Muse (Batch 75, local review)",
-      "sha256": "76c3fd05da5ce7f3cf5a58088cf90d76eebe108267bbf31dabeffe8f6c8f0cc4",
+      "sha256": "2334be997deebd2770a42ceb84770a7b034f9c9bd7813eb66c65280a56d5e50b",
       "history": [
         {
           "observations": "Batch 37 change reviewed 2026-12-21: shared NoticeState migration (17.12, 36 bare sites, markup/copy unchanged) and failed-release blocking gate (21.10); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending, local only not pushed.",
@@ -8633,7 +8633,7 @@
       "observations": "Batch 84 change reviewed 2026-12-21: docs/operations/RELEASE.md (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
       "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
       "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "6edf204aab8ad90e68c211f55f331780214537449e7f743b98791cdf8ff73afc",
+      "sha256": "6c24cedcdb388021b82987f9e0ad7fbc37ab7fd17714cfad17ab5998e68e6e57",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/operations/RELEASE.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -8903,7 +8903,7 @@
       "observations": "Batch 84 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
       "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
       "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "8fbcf9c22c5e1412cc4b33b814ffa393a5411315762057284dac40d222e5902f",
+      "sha256": "cb4bfd12bbcf49c68db5a7d98bad04e3562ccf9ecdc85efa2abcefc40ef8544d",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -11707,7 +11707,7 @@
       "observations": "Batch 60 change reviewed 2026-12-21: packages/core/src/candidate-verification.test.ts (16.05 candidate attestation claims-only; 19.18 scheduled-checks validator); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 60.",
       "evidence": "Focused tests pass (88: candidate-verification core/API submit-decide-suspend-reject-resubmit-withdraw, admin permission matrix + DSAR export, api parsers identity-drop, locale, scheduled-checks fixtures, privacy-notice coverage), full unit 795/795 (umask 022) incl. isolation scan of 197 test files, domain 1067/1067, build:core, typecheck incl. 149 test files, lint 0 errors (1 known warning), format/traceability/localization (299 baseline)/scheduled-checks/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending for Batch 60.",
       "reviewer": "Muse (Batch 60, local only)",
-      "sha256": "3237807d99802b9fbf4ed36a74dc576094b47d1464e4fe20849b34e43defa09c"
+      "sha256": "156910b5c7fa7bc27b2d5c89642fc44691fee833d6d169d0f005991aaf2d8d12"
     },
     {
       "path": "packages/core/src/candidate-verification.ts",
@@ -11719,7 +11719,7 @@
       "observations": "Batch 60 change reviewed 2026-12-21: packages/core/src/candidate-verification.ts (16.05 candidate attestation claims-only; 19.18 scheduled-checks validator); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 60.",
       "evidence": "Focused tests pass (88: candidate-verification core/API submit-decide-suspend-reject-resubmit-withdraw, admin permission matrix + DSAR export, api parsers identity-drop, locale, scheduled-checks fixtures, privacy-notice coverage), full unit 795/795 (umask 022) incl. isolation scan of 197 test files, domain 1067/1067, build:core, typecheck incl. 149 test files, lint 0 errors (1 known warning), format/traceability/localization (299 baseline)/scheduled-checks/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending for Batch 60.",
       "reviewer": "Muse (Batch 60, local only)",
-      "sha256": "93ca87bec7194a17f88ed83fb30754ca0f34c8ed91e6c0b74689d25c1431962b"
+      "sha256": "6e431354f066e6d8a0d1ca1bd3f1a402f4a458c6ed8c24022f8312e8814a66d5"
     },
     {
       "path": "packages/core/src/commands.test.ts",
@@ -16475,7 +16475,7 @@
       "observations": "Batch 84 change reviewed 2026-12-21: scripts/release/generate-assurance-reports.mjs (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
       "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
       "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "035d5bea88a50d5a7855a4b75503c1354ebf9fc5b01a9866a5b5769394b27aea"
+      "sha256": "990fbae0cda51c9ff4e9a37fe07f37c833f2cc4be38ab9aa3ecc04eef7969ef5"
     },
     {
       "path": "scripts/release/generate-assurance-reports.test.mjs",
@@ -16556,7 +16556,7 @@
       "observations": "Batch 84 change reviewed 2026-12-21: scripts/release/generate-assurance-reports.test.mjs (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
       "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
       "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "4d9bbe058aba446b63a5a934bf1564ba7b1ecc9068ba08ec996215740abf411e"
+      "sha256": "cae9c91c5f3bbf77c659380f185f8671ee55ed823259e772f93023355221933e"
     },
     {
       "path": "scripts/release/generate-blocker-report.mjs",
@@ -16618,7 +16618,7 @@
       "observations": "Batch 84 change reviewed 2026-12-21: scripts/release/generate-engineering-review-reports.mjs (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
       "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
       "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "01bfef5f574ef6a682757936253947ae7f2d0e08a962537308afd32248dcb4ae",
+      "sha256": "468dc85c7c806a881dae96d42c9a9d63d01367c6e8aff3f17a98dc8a1edb53b9",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/release/generate-engineering-review-reports.mjs (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -16697,7 +16697,7 @@
       "observations": "Batch 84 change reviewed 2026-12-21: scripts/release/generate-engineering-review-reports.test.mjs (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
       "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
       "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "428fa19252512510d58aceb5fd54f1c53fa53083a752cf3e99d1e365900ef1fa",
+      "sha256": "753ac46ae6024e5e2aa203280ef725e84e1da556e9f7db16df0103405322cadb",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/release/generate-engineering-review-reports.test.mjs (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -16802,7 +16802,7 @@
       "observations": "Batch 84 change reviewed 2026-12-21: scripts/release/generate-final-readiness-report.mjs (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
       "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
       "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "76b0521d55229b41ab8e455262223b148b15d2d497b33fec9cfd9cb243697b80",
+      "sha256": "b5668d19944afd7118a09022d0433b3914b0051da9f01dd81ee6883a98ed7612",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/release/generate-final-readiness-report.mjs (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -16882,7 +16882,7 @@
       "observations": "Batch 84 change reviewed 2026-12-21: scripts/release/generate-final-readiness-report.test.mjs (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
       "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
       "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "b9644a6d349eef29d3145f4a98269bcf73353d6c63370b704fa64b6db5faec71",
+      "sha256": "63b1c449a14aa04080e5fee808f3ef3dafc1ecbdeb33e68416dff8fbc59cc226",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/release/generate-final-readiness-report.test.mjs (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -17662,7 +17662,7 @@
       "observations": "Batch 75 change reviewed 2026-12-21: scripts/tests/design-system-doc.test.ts (17.11 OS reduced-motion guard; 17.12 NoticeState live-region passthrough + migrations; 17.02 design system record); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 75.",
       "evidence": "Focused tests pass (34: design-system incl. bare-role baseline 9, NoticeState ariaLive/ariaAtomic/lang passthrough and OS + in-app reduced-motion guard parity, release generators at batches 34-75 with test evidence 313/328), build:core, full unit suite 887/887 (umask 022, incl. isolation scan of 210 test files + secrets check of 815 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors, format:check, traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 821 tracked; contract:check needs explicit --base/--head inputs and no route/OpenAPI surface changed; exact-head CI pending for Batch 75.",
       "reviewer": "Muse (Batch 75, local review)",
-      "sha256": "f51211522dc0d40229011488a9494d9b12877b759e3141921b60dedb3d81121e",
+      "sha256": "87374a332c01475e3db1906c9a1e9b600bb1041236d172eefc86cb40e91ad4f1",
       "history": [
         {
           "observations": "Batch 37 change reviewed 2026-12-21: shared NoticeState migration (17.12, 36 bare sites, markup/copy unchanged) and failed-release blocking gate (21.10); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending, local only not pushed.",

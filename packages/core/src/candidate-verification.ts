@@ -24,7 +24,12 @@ export type CandidateClaimStatus = (typeof candidateClaimStatuses)[number];
 export type CandidateClaimViewStatus = CandidateClaimStatus | 'none';
 
 /** Administrator decisions. `verified_claim` is a reviewed claim, not identity proof. */
-export const candidateClaimDecisions = ['verified_claim', 'rejected', 'suspended'] as const;
+export const candidateClaimDecisions = [
+  'verified_claim',
+  'rejected',
+  'suspended',
+  'pending',
+] as const;
 export type CandidateClaimDecision = (typeof candidateClaimDecisions)[number];
 
 /** Longest optional attestation statement, mirrored by the database check. */
@@ -49,7 +54,10 @@ const decisionTransitions: Record<CandidateClaimStatus, readonly CandidateClaimD
   pending: ['verified_claim', 'rejected'],
   verified_claim: ['suspended'],
   rejected: [],
-  suspended: [],
+  // Reinstatement: only an administrator may return a suspended claim to
+  // pending review; the candidate still cannot clear a suspension by
+  // re-attesting, and reinstatement is not a reviewed claim.
+  suspended: ['pending'],
   withdrawn: [],
 };
 

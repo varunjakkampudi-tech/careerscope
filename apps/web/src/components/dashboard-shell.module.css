@@ -1577,3 +1577,9 @@
 .jobCardMeta {
   overflow-wrap: anywhere;
 }
+
+/* Token-coloured success icon (17.02): follows --good in both themes
+   instead of a literal SVG colour prop. */
+.goodIcon {
+  color: var(--good);
+}

@@ -200,3 +200,21 @@ test('reduced motion is honoured globally for the OS preference and the in-app s
   );
   assert.ok(motionFiles.length >= 5, 'expected the known motion stylesheets to still exist');
 });
+
+test('status colours are tokens with dark values, no literal icon colour (17.02)', () => {
+  const globals = read(join(web, 'app/globals.css'));
+  for (const token of [
+    '--warning-text',
+    '--flag-text',
+    '--excluded-text',
+    '--excluded-surface',
+    '--failed-text',
+  ]) {
+    const definitions = [...globals.matchAll(new RegExp(`${token}:`, 'g'))].length;
+    assert.equal(definitions, 2, `${token} needs a light and a dark value`);
+    assert.ok(globals.includes(`var(${token})`), `${token} is defined but never used`);
+  }
+  const dashboard = read(join(web, 'app/(app)/dashboard/page.tsx'));
+  assert.doesNotMatch(dashboard, /color="#[0-9a-f]{6}"/i);
+  assert.match(dashboard, /styles\.goodIcon/);
+});

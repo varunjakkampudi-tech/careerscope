@@ -11,7 +11,7 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-21 (develop, Batch 87 local pending CI; 17.12 promoted on CI #1227 green)
+## Status at 2026-12-21 (develop, Batch 88 local pending CI; Batch 87 pushed, CI #1230 pending)
 
 - Verified: **165/328 (50.3%)** · Partial: 150 · Gated: 12 · Not started: 1
 - Batches 34-85 are pushed to remote `develop`; exact-head CI #1226
@@ -24,7 +24,11 @@ separate from the percentage.
   Every other candidate stays partial or gated for the recorded
   external reasons (B-03/B-05/B-06/B-08, native/AT sign-off, live
   or paid activation, real moderator loop, release candidate).
-- Batch 87 (local, pending exact-head CI): release-gate workflow ready pack at
+- Batch 88 (local, pending exact-head CI): status-colour design
+  tokens with dark values and administrator reinstatement of a
+  suspended candidate claim to pending review (17.02/16.05 stay
+  partial).
+- Batch 87 (pushed bb2a28b, CI #1230 pending): release-gate workflow ready pack at
   infra/ (dispatch only; copy to .github/workflows via web UI,
   the push App lacks workflows permission) and
   RELEASE-READINESS counts synced and test-pinned (21.10/22.12 stay
