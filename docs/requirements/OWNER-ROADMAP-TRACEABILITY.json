@@ -2367,7 +2367,7 @@
         "scripts/tests/check-ui.ts"
       ],
       "externalEvidence": [],
-      "gap": "Search cancellation exists in UI and API, marks the run cancelled so settlement cannot overwrite it, and worker collection honours abort signals; collect tests reran locally on 2026-12-17 (all passing). Missing: database/browser cancellation suites were not rerun in this bundle, and in-flight provider requests are bounded by timeouts rather than instantly stopped.",
+      "gap": "Search cancellation exists in UI and API, marks the run cancelled so settlement cannot overwrite it, and worker collection honours abort signals; collect tests reran locally on 2026-12-17 (all passing). Missing: database/browser cancellation suites were not rerun in this bundle, and in-flight provider requests are bounded by timeouts rather than instantly stopped. Batch 101 (local only, exact-head CI pending) closes the in-flight gap: the search worker polls an owner-scoped isSearchCancelled probe every 2 seconds while collecting and aborts the combined collection signal as soon as the run reads cancelled, so provider HTTP requests stop promptly instead of waiting out source timeouts; the probe is fail-open, a cancelled run settles nothing and requests no retry, and queue/lease aborts still propagate. Still partial: database/browser cancellation suites, exact-head CI and owner acceptance pending.",
       "scopeDisposition": "in-scope"
     },
     {

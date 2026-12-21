@@ -3804,3 +3804,27 @@ estimate unchanged **~82%** (estimate). Batch 98 exact-head CI
   no live/paid activation or owner approval to enable, provider-
   side US$1 key limit remains the cross-process backstop, te/hi
   native review, exact-head CI and owner acceptance pending.
+
+## Batch 101 (2026-12-21, local pending CI; cancellation aborts in-flight work)
+
+Verified unchanged **166/328 (50.6%)**; partial 149, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 98 exact-head CI
+#1257 was cancelled by the concurrency group when newer `develop`
+heads were pushed; Batch 99 (`12f86a4`) and Batch 100 (`307fb59`)
+are pushed and their exact-head CI is pending, so no promotion is
+claimed here.
+
+- Batch 101 implementation (8.09, stays partial): candidate
+  cancellation now aborts in-flight provider requests promptly.
+  The search worker polls a lightweight owner-scoped
+  `isSearchCancelled` probe every 2 seconds while collecting and
+  aborts the combined collection signal the moment the run reads
+  cancelled; the provider HTTP client already honours that signal,
+  so requests stop instead of running to their source timeout.
+  The probe is fail-open (a read error never cancels a live
+  search), a cancelled run settles nothing and requests no retry
+  (the database already settled it as cancelled and bumped the
+  fence), and queue/lease aborts still propagate as before.
+  Still partial: database/browser cancellation suites and
+  exact-head CI plus owner acceptance pending.
