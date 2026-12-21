@@ -19,6 +19,8 @@ const columns = [
   'Candidate-reported confirmation',
   'Candidate-reported confidence',
   'Candidate-reported source',
+  'Candidate-reported withdrawal reason',
+  'Candidate-reported withdrawal note',
   'Tags',
   'Notes',
 ] as const;
@@ -58,6 +60,8 @@ export function applicationsCsv(records: readonly LeadRecord[]): string {
       evidence?.confirmation ?? null,
       evidence?.confidence ?? null,
       evidence?.source ?? null,
+      record.withdrawal?.reason ?? null,
+      record.withdrawal?.note ?? null,
       record.tags.join('; '),
       record.notes,
     ] as const;

@@ -11,6 +11,7 @@ import {
   localizedText,
   useInterfaceLocale,
 } from '../lib/locale';
+import { NoticeState } from './ui-states';
 
 /** Sets, confirms and removes the recovery address used for lost-email sign-in (2.17). */
 export default function RecoveryEmailSection({ csrf }: { csrf: string }) {
@@ -100,7 +101,10 @@ export default function RecoveryEmailSection({ csrf }: { csrf: string }) {
     <section aria-labelledby="recovery-email-heading" lang={locale}>
       <h2 id="recovery-email-heading">{t('recoverySetupTitle')}</h2>
       <p>{t('recoverySetupIntro')}</p>
-      <p role="status">{configured ? t('recoveryConfigured') : t('recoveryNotConfigured')}</p>
+      <NoticeState
+        tone="status"
+        message={configured ? t('recoveryConfigured') : t('recoveryNotConfigured')}
+      />
       {configured && status.data?.available === false && <p>{t('recoveryCooldown')}</p>}
       {!configured && !codeSent && (
         <form onSubmit={requestCode}>
@@ -143,8 +147,8 @@ export default function RecoveryEmailSection({ csrf }: { csrf: string }) {
           {t('recoveryRemove')}
         </button>
       )}
-      {message && <p role="status">{message}</p>}
-      {error && <p role="alert">{error}</p>}
+      {message && <NoticeState tone="status" message={message} />}
+      {error && <NoticeState tone="alert" message={error} />}
     </section>
   );
 }

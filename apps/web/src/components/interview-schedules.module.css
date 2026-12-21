@@ -1,0 +1,91 @@
+/* Interview schedules: Clean Light Navy / Mobile 1 tokens, matching invitations. */
+.muted {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+.row strong {
+  overflow-wrap: anywhere;
+}
+.badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--dash-surface-subtle, #eef3fb);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.details {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.form {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field label {
+  font-weight: 600;
+  font-size: 14px;
+}
+.field input,
+.field select,
+.field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--dash-control-border, #7186a3);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.actions button {
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  border: 1px solid var(--dash-control-border, #7186a3);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+.actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

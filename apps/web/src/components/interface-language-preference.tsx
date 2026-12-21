@@ -9,6 +9,7 @@ import {
   type InterfaceMessage,
 } from '@/lib/locale';
 import styles from './interface-language-preference.module.css';
+import { NoticeState } from './ui-states';
 
 export default function InterfaceLanguagePreference() {
   const locale = useInterfaceLocale();
@@ -37,8 +38,8 @@ export default function InterfaceLanguagePreference() {
         <option value="hi">{t('hindi')}</option>
       </select>
       <p id="interface-language-help">{t('languageHelp')}</p>
-      {saveState === 'device' && <p role="status">{t('languageSaved')}</p>}
-      {saveState === 'page' && <p role="status">{t('languageSavedThisPage')}</p>}
+      {saveState === 'device' && <NoticeState tone="status" message={t('languageSaved')} />}
+      {saveState === 'page' && <NoticeState tone="status" message={t('languageSavedThisPage')} />}
     </section>
   );
 }

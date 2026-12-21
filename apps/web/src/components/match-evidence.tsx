@@ -1,62 +1,79 @@
 import '../lib/zod-config';
-import {
-  MATCH_DIMENSION_LABELS,
-  type CollectedJob,
-  type MatchDimension,
-} from '@careerscope/shared';
+import type { CollectedJob, MatchDimension } from '@careerscope/shared';
 import Link from 'next/link';
-import { localizedText, useInterfaceLocale } from '@/lib/locale';
+import { localizedText, useInterfaceLocale, type InterfaceMessage } from '@/lib/locale';
+import { NoticeState } from './ui-states';
+
+// Dimension labels are keyed by the stable dimension id the matching
+// engine returns, so they follow the interface language. The per-job
+// reason and exclusion text still arrive as English engine data and are
+// marked language-undetermined rather than presented as localized copy.
+const dimensionLabelKeys: Record<MatchDimension, InterfaceMessage> = {
+  skills: 'matchDimension_skills',
+  title: 'matchDimension_title',
+  seniority: 'matchDimension_seniority',
+  experience: 'matchDimension_experience',
+  education: 'matchDimension_education',
+  location: 'matchDimension_location',
+  industry: 'matchDimension_industry',
+  compensation: 'matchDimension_compensation',
+  recency: 'matchDimension_recency',
+};
 
 export default function MatchEvidence({ match }: { match: NonNullable<CollectedJob['match']> }) {
   const locale = useInterfaceLocale();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   return (
-    <section className="match-evidence" aria-label="Match evidence">
+    <section className="match-evidence" aria-label={t('matchEvidenceLabel')} lang={locale}>
       {/* A visually-styled label, not a heading: this widget is embedded at
           different heading depths across the app (a job-list accordion vs a
           saved-lead detail panel), and a fixed <h#> here would be correct in
           one context and skip a level in the other. The section already has
           its own accessible name via aria-label. */}
-      <p className="match-evidence-title">Match Breakdown</p>
+      <p className="match-evidence-title">{t('matchBreakdown')}</p>
       {/* CS-18: a hard exclusion must say which rule excluded the listing,
           never just present a low-looking number with no explanation. */}
       {match.excludedReason && (
-        <p className="match-excluded" role="alert">
-          Excluded: {match.excludedReason}
-        </p>
+        <NoticeState tone="alert" className="match-excluded">
+          {t('matchExcludedPrefix')}: <span lang="und">{match.excludedReason}</span>
+        </NoticeState>
       )}
       <div className="match-flags">
-        {match.confidence === 'low' && (
-          <span>Limited description — score capped, treat as low-confidence</span>
-        )}
-        {match.flaggedCompany && <span>Do Not Apply</span>}
+        {match.confidence === 'low' && <span>{t('matchLimitedDescription')}</span>}
+        {match.flaggedCompany && <span>{t('matchDoNotApply')}</span>}
       </div>
       <dl className="match-dimensions">
-        {Object.entries(match.dimensions).map(([name, dimension]) => (
-          <div key={name}>
-            <dt>
-              {MATCH_DIMENSION_LABELS[name as MatchDimension] ?? name}
-              <strong>{Math.round(dimension.score * 100)}%</strong>
-            </dt>
-            <dd>
-              <span
-                className="match-bar"
-                role="meter"
-                aria-label={MATCH_DIMENSION_LABELS[name as MatchDimension] ?? name}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(dimension.score * 100)}
-              >
-                <span style={{ width: `${Math.min(100, Math.max(0, dimension.score * 100))}%` }} />
-              </span>
-              {dimension.reason}
-            </dd>
-          </div>
-        ))}
+        {Object.entries(match.dimensions).map(([name, dimension]) => {
+          const labelKey = dimensionLabelKeys[name as MatchDimension];
+          const label = labelKey ? t(labelKey) : name;
+          return (
+            <div key={name}>
+              <dt>
+                {labelKey ? label : <span lang="und">{label}</span>}
+                <strong>{Math.round(dimension.score * 100)}%</strong>
+              </dt>
+              <dd>
+                <span
+                  className="match-bar"
+                  role="meter"
+                  aria-label={label}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(dimension.score * 100)}
+                >
+                  <span
+                    style={{ width: `${Math.min(100, Math.max(0, dimension.score * 100))}%` }}
+                  />
+                </span>
+                <span lang="und">{dimension.reason}</span>
+              </dd>
+            </div>
+          );
+        })}
       </dl>
       <dl className="match-skills">
         <div>
-          <dt>Matched Skills</dt>
+          <dt>{t('matchMatchedSkills')}</dt>
           <dd>
             {match.matchedRequiredSkills.length > 0 && (
               <>
@@ -70,11 +87,11 @@ export default function MatchEvidence({ match }: { match: NonNullable<CollectedJ
             )}
             {match.matchedRequiredSkills.length === 0 &&
               match.matchedPreferredSkills.length === 0 &&
-              (match.matchedSkills.join(', ') || 'None identified')}
+              (match.matchedSkills.join(', ') || t('matchNoneIdentified'))}
           </dd>
         </div>
         <div>
-          <dt>Missing Skills</dt>
+          <dt>{t('matchMissingSkills')}</dt>
           <dd>
             {match.missingRequiredSkills.length > 0 && (
               <>
@@ -88,26 +105,42 @@ export default function MatchEvidence({ match }: { match: NonNullable<CollectedJ
             )}
             {match.missingRequiredSkills.length === 0 &&
               match.missingPreferredSkills.length === 0 &&
-              (match.missingSkills.join(', ') || 'None identified')}
+              (match.missingSkills.join(', ') || t('matchNoneIdentified'))}
             {match.missingRequiredSkills.length > 0 && <> {t('matchMissingGuidance')}</>}
           </dd>
         </div>
         <div>
-          <dt>Resume</dt>
+          <dt>{t('resume')}</dt>
           {/* resumeConsidered=false must read as "no resume on file", never as
               "resume matched nothing" - a candidate with no resume and one
               whose resume simply didn't match this listing look different. */}
           <dd>
             {!match.resumeConsidered
-              ? 'No resume on file — scored from your saved profile only'
+              ? t('matchNoResumeOnFile')
               : match.resumeSkills.length > 0
-                ? `Resume contributed: ${match.resumeSkills.join(', ')}`
-                : 'Resume on file — none of its skills matched this listing'}
+                ? `${t('matchResumeContributed')}: ${match.resumeSkills.join(', ')}`
+                : t('matchResumeNoSkillMatch')}
           </dd>
         </div>
       </dl>
+      {match.ranking && (
+        <dl className="match-skills">
+          <div>
+            <dt>{t('matchRankingLabel')}</dt>
+            <dd>
+              {t('matchRankingNote')}
+              {match.ranking.sharedTerms.length > 0 && (
+                <>
+                  {' '}
+                  {t('matchRankingSharedTerms')}: {match.ranking.sharedTerms.join(', ')}
+                </>
+              )}
+            </dd>
+          </div>
+        </dl>
+      )}
       <Link className="match-transparency-link" href="/matching">
-        How matching works
+        {t('matchHowMatchingWorks')}
       </Link>
     </section>
   );

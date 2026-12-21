@@ -185,10 +185,16 @@
 }
 
 .results {
+  display: grid;
+  gap: 12px;
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-subtle);
+}
+
+.results h3 {
+  margin: 0;
 }
 
 .checks {

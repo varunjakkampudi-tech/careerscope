@@ -11,38 +11,47 @@ import {
 } from '@careerscope/shared';
 import { apiJson, apiParsed, offersDiscardAndReload } from '../lib/api';
 import { parseProfileResponse, type ProfileResponse } from '../lib/api-schemas';
-import { localizedText, useInterfaceLocale } from '../lib/locale';
+import {
+  localizedText,
+  localizedValue,
+  localizedValues,
+  useInterfaceLocale,
+  type InterfaceMessage,
+} from '../lib/locale';
 import { PROFILE_PHOTO_UPDATED_EVENT } from '../lib/profile-photo';
 import { useOwner, ownerKey } from '../lib/session';
 import styles from './profile-editor.module.css';
 import ProfilePrivacyClaims from './profile-privacy-claims';
 import ResumePanel, { type ResumeProposal } from './resume-panel';
 import ResumeProposalReview, { type AcceptedResumeProposal } from './resume-proposal-review';
-import { ErrorState, LoadingState } from './ui-states';
+import { ErrorState, LoadingState, NoticeState } from './ui-states';
 
 const maximumProfilePhotoUploadBytes = 5 * 1024 * 1024;
 const profilePhotoTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 const employmentOptions = [
-  ['fulltime', 'Full-time'],
-  ['parttime', 'Part-time'],
-  ['contract', 'Contract'],
-  ['internship', 'Internship'],
-  ['temporary', 'Temporary'],
-] as const;
+  ['fulltime', 'employment_fulltime'],
+  ['parttime', 'employment_parttime'],
+  ['contract', 'employment_contract'],
+  ['internship', 'employment_internship'],
+  ['temporary', 'employment_temporary'],
+] as const satisfies ReadonlyArray<readonly [string, InterfaceMessage]>;
 const careerSegments = [
-  ['student', 'Student'],
-  ['fresher', 'Fresher'],
-  ['experienced', 'Experienced'],
-] as const;
+  ['student', 'profileSegmentStudent'],
+  ['fresher', 'profileSegmentFresher'],
+  ['experienced', 'profileSegmentExperienced'],
+] as const satisfies ReadonlyArray<readonly [string, InterfaceMessage]>;
 
 const onboardingSteps = [
-  { title: 'Contact', description: 'Start with the details you want employers to use.' },
-  { title: 'Your background', description: 'Choose what best describes your career stage.' },
-  { title: 'Job preferences', description: 'Tell us what work you want to find.' },
-  { title: 'Application details', description: 'Add optional details that help you prepare.' },
-  { title: 'Accessibility', description: 'Set a workspace preference, then save your profile.' },
-] as const;
+  { title: 'profileStepContact', description: 'profileStepContactDescription' },
+  { title: 'profileStepBackground', description: 'profileStepBackgroundDescription' },
+  { title: 'profileStepPreferences', description: 'profileStepPreferencesDescription' },
+  { title: 'profileStepApplication', description: 'profileStepApplicationDescription' },
+  { title: 'profileStepAccessibility', description: 'profileStepAccessibilityDescription' },
+] as const satisfies ReadonlyArray<{
+  title: InterfaceMessage;
+  description: InterfaceMessage;
+}>;
 
 function ProfileForm({
   record,
@@ -92,14 +101,14 @@ function ProfileForm({
         body: file,
       }),
     onSuccess: () => {
-      setPhotoMessage('Profile picture saved.');
+      setPhotoMessage(localizedText(locale, 'profilePictureSaved'));
       window.dispatchEvent(new Event(PROFILE_PHOTO_UPDATED_EVENT));
     },
   });
   const photoDelete = useMutation({
     mutationFn: () => apiJson('/profile/photo', { method: 'DELETE' }),
     onSuccess: () => {
-      setPhotoMessage('Profile picture removed.');
+      setPhotoMessage(localizedText(locale, 'profilePictureRemoved'));
       window.dispatchEvent(new Event(PROFILE_PHOTO_UPDATED_EVENT));
     },
   });
@@ -150,7 +159,7 @@ function ProfileForm({
         (control) => control instanceof HTMLInputElement && control.name.startsWith('employment:'),
       ) as HTMLInputElement[];
       if (employment.length && !employment.some((control) => control.checked)) {
-        employment[0]!.setCustomValidity('Select at least one employment type.');
+        employment[0]!.setCustomValidity(localizedText(locale, 'profileSelectEmploymentType'));
         return employment[0]!;
       }
     }
@@ -251,7 +260,7 @@ function ProfileForm({
       const limit = listLimits[name];
       if (list(name).length > limit) {
         const field = form.elements.namedItem(name) as HTMLTextAreaElement;
-        field.setCustomValidity(`Enter no more than ${limit} values.`);
+        field.setCustomValidity(localizedValue(locale, 'profileMaxValues', limit));
         field.reportValidity();
         return;
       }
@@ -260,12 +269,12 @@ function ProfileForm({
       const entries = lines(name);
       const field = form.elements.namedItem(name) as HTMLTextAreaElement;
       if (entries.length > 20) {
-        field.setCustomValidity('Enter no more than 20 entries.');
+        field.setCustomValidity(localizedText(locale, 'profileMaxEntries'));
         field.reportValidity();
         return;
       }
       if (entries.some((entry) => entry.length > 200)) {
-        field.setCustomValidity('Each entry must be 200 characters or fewer.');
+        field.setCustomValidity(localizedText(locale, 'profileEntryTooLong'));
         field.reportValidity();
         return;
       }
@@ -280,14 +289,14 @@ function ProfileForm({
     const graduationYear = text('graduationYear');
     if (!employmentTypes.length) {
       const field = form.elements.namedItem('employment:fulltime') as HTMLInputElement;
-      field.setCustomValidity('Select at least one employment type.');
+      field.setCustomValidity(localizedText(locale, 'profileSelectEmploymentType'));
       field.reportValidity();
       return;
     }
     const salaryCurrency = text('minSalaryCurrency').trim();
     if (text('minSalary') && salaryCurrency && !/^[A-Za-z]{3}$/.test(salaryCurrency)) {
       const field = form.elements.namedItem('minSalaryCurrency') as HTMLInputElement;
-      field.setCustomValidity('Use a three-letter currency code.');
+      field.setCustomValidity(localizedText(locale, 'profileCurrencyCodeInvalid'));
       field.reportValidity();
       return;
     }
@@ -349,6 +358,7 @@ function ProfileForm({
     <form
       ref={formElement}
       className="profile-form"
+      lang={locale}
       noValidate={guided}
       onSubmit={submit}
       onChange={(event) => {
@@ -362,7 +372,7 @@ function ProfileForm({
     >
       {guided && (
         <div className={styles.onboarding}>
-          <nav aria-label="Profile setup progress">
+          <nav aria-label={localizedText(locale, 'profileSetupProgress')}>
             <ol className={styles.progressList}>
               {onboardingSteps.map(({ title }, index) => (
                 <li key={title}>
@@ -372,25 +382,26 @@ function ProfileForm({
                       onClick={() => formElement.current && moveToStep(index, formElement.current)}
                     >
                       <span className={styles.stepNumber}>{index + 1}</span>
-                      <span className={styles.stepLabel}>{title}</span>
+                      <span className={styles.stepLabel}>{localizedText(locale, title)}</span>
                     </button>
                   ) : (
                     <span aria-current={index === step ? 'step' : undefined}>
                       <span className={styles.stepNumber}>{index + 1}</span>
-                      <span className={styles.stepLabel}>{title}</span>
+                      <span className={styles.stepLabel}>{localizedText(locale, title)}</span>
                     </span>
                   )}
                 </li>
               ))}
             </ol>
           </nav>
-          <p className={styles.stepStatus} role="status" aria-live="polite">
-            Step {step + 1} of {onboardingSteps.length}: {onboardingSteps[step]!.title}
-          </p>
-          <p className={styles.saveNotice}>
-            Your answers are saved together when you finish. You can return to earlier steps before
-            saving.
-          </p>
+          <NoticeState className={styles.stepStatus} tone="status" ariaLive="polite">
+            {localizedValues(locale, 'profileStepStatus', [
+              step + 1,
+              onboardingSteps.length,
+              localizedText(locale, onboardingSteps[step]!.title),
+            ])}
+          </NoticeState>
+          <p className={styles.saveNotice}>{localizedText(locale, 'profileSaveTogetherNotice')}</p>
         </div>
       )}
       <fieldset
@@ -400,10 +411,10 @@ function ProfileForm({
         hidden={guided && step !== 0}
         disabled={save.isPending}
       >
-        <legend>Contact</legend>
+        <legend>{localizedText(locale, 'profileStepContact')}</legend>
         <div className="field-grid">
           <label>
-            Full Name
+            {localizedText(locale, 'resumeReviewField_fullName')}
             <input
               name="fullName"
               autoComplete="name"
@@ -413,7 +424,7 @@ function ProfileForm({
             />
           </label>
           <label>
-            Email
+            {localizedText(locale, 'resumeReviewField_email')}
             <input
               name="email"
               type="email"
@@ -424,7 +435,7 @@ function ProfileForm({
             />
           </label>
           <label>
-            Phone
+            {localizedText(locale, 'resumeReviewField_phone')}
             <input
               name="phone"
               type="tel"
@@ -434,7 +445,7 @@ function ProfileForm({
             />
           </label>
           <label>
-            Location
+            {localizedText(locale, 'resumeReviewField_location')}
             <input
               name="location"
               autoComplete="address-level2"
@@ -445,19 +456,18 @@ function ProfileForm({
           </label>
         </div>
         <section className={styles.photoField} aria-labelledby="profile-photo-heading">
-          <h3 id="profile-photo-heading">Profile picture</h3>
-          <p id="profile-photo-help">
-            Optional. JPEG, PNG, or WebP up to 5 MB. Only you can view this picture; it is not
-            exposed in recruiter views.
-          </p>
+          <h3 id="profile-photo-heading">{localizedText(locale, 'profilePicture')}</h3>
+          <p id="profile-photo-help">{localizedText(locale, 'profilePictureHelp')}</p>
           <div className={styles.photoActions}>
             <label className="button-secondary">
               <ImagePlus size={16} aria-hidden="true" />
-              {photoUpload.isPending ? 'Uploading…' : 'Upload picture'}
+              {photoUpload.isPending
+                ? localizedText(locale, 'profileUploading')
+                : localizedText(locale, 'profileUploadPicture')}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                aria-label="Upload picture"
+                aria-label={localizedText(locale, 'profileUploadPicture')}
                 aria-describedby="profile-photo-help"
                 disabled={photoUpload.isPending || photoDelete.isPending}
                 onChange={(event) => {
@@ -469,11 +479,11 @@ function ProfileForm({
                     photoDelete.reset();
                     photoUpload.reset();
                     if (!profilePhotoTypes.has(file.type)) {
-                      setPhotoValidationError('Choose a JPEG, PNG, or WebP image.');
+                      setPhotoValidationError(localizedText(locale, 'profilePhotoTypeError'));
                       return;
                     }
                     if (file.size > maximumProfilePhotoUploadBytes) {
-                      setPhotoValidationError('Choose an image no larger than 5 MB.');
+                      setPhotoValidationError(localizedText(locale, 'profilePhotoSizeError'));
                       return;
                     }
                     photoUpload.mutate(file);
@@ -493,19 +503,21 @@ function ProfileForm({
               disabled={photoUpload.isPending || photoDelete.isPending}
             >
               <Trash2 size={16} aria-hidden="true" />
-              {photoDelete.isPending ? 'Removing…' : 'Remove picture'}
+              {photoDelete.isPending
+                ? localizedText(locale, 'profileRemoving')
+                : localizedText(locale, 'profileRemovePicture')}
             </button>
           </div>
           {(photoValidationError || photoUpload.error || photoDelete.error) && (
-            <p className={styles.photoError} role="alert">
+            <NoticeState tone="alert" className={styles.photoError}>
               {(photoValidationError || (photoUpload.error ?? photoDelete.error)?.message) ??
-                'Could not update your picture.'}
-            </p>
+                localizedText(locale, 'profilePhotoUpdateError')}
+            </NoticeState>
           )}
           {photoMessage && (
-            <p className={styles.photoStatus} role="status">
+            <NoticeState tone="status" className={styles.photoStatus}>
               {photoMessage}
-            </p>
+            </NoticeState>
           )}
         </section>
       </fieldset>
@@ -516,26 +528,30 @@ function ProfileForm({
         hidden={guided && step !== 1}
         disabled={save.isPending}
       >
-        <legend>Your background</legend>
-        {guided && <p className={styles.stepDescription}>{onboardingSteps[1].description}</p>}
+        <legend>{localizedText(locale, 'profileStepBackground')}</legend>
+        {guided && (
+          <p className={styles.stepDescription}>
+            {localizedText(locale, onboardingSteps[1].description)}
+          </p>
+        )}
         <div className="field-grid">
           <label>
-            Career stage
+            {localizedText(locale, 'profileCareerStage')}
             <select
               name="segment"
               defaultValue={candidate?.segment ?? ''}
               onChange={(event) => setCareerSegment(event.currentTarget.value)}
             >
-              <option value="">Choose a stage</option>
+              <option value="">{localizedText(locale, 'profileChooseStage')}</option>
               {careerSegments.map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {localizedText(locale, label)}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Graduation Year
+            {localizedText(locale, 'profileGraduationYear')}
             <input
               name="graduationYear"
               type="number"
@@ -546,7 +562,7 @@ function ProfileForm({
             />
           </label>
           <label>
-            <span id="education-label">Education</span>
+            <span id="education-label">{localizedText(locale, 'builderEducation')}</span>
             <textarea
               name="education"
               rows={3}
@@ -555,13 +571,10 @@ function ProfileForm({
               aria-describedby="education-help"
               defaultValue={candidate?.education?.join('\n') ?? ''}
             />
-            <span id="education-help">
-              Add up to 20 schools, qualifications, or courses; each line is limited to 200
-              characters.
-            </span>
+            <span id="education-help">{localizedText(locale, 'profileEducationHelp')}</span>
           </label>
           <label>
-            <span id="experience-label">Work Experience</span>
+            <span id="experience-label">{localizedText(locale, 'profileWorkExperience')}</span>
             <textarea
               name="experience"
               rows={3}
@@ -570,13 +583,10 @@ function ProfileForm({
               aria-describedby="experience-help"
               defaultValue={candidate?.experience?.join('\n') ?? ''}
             />
-            <span id="experience-help">
-              Add up to 20 role summaries; each line is limited to 200 characters. These are
-              candidate-provided claims and are not independently verified.
-            </span>
+            <span id="experience-help">{localizedText(locale, 'profileExperienceHelp')}</span>
           </label>
           <label>
-            <span id="projects-label">Projects</span>
+            <span id="projects-label">{localizedText(locale, 'builderProjects')}</span>
             <textarea
               name="projects"
               rows={3}
@@ -585,13 +595,18 @@ function ProfileForm({
               aria-describedby="projects-help"
               defaultValue={candidate?.projects?.join('\n') ?? ''}
             />
-            <span id="projects-help">
-              Add up to 20 project summaries; each line is limited to 200 characters.
-            </span>
+            <span id="projects-help">{localizedText(locale, 'profileProjectsHelp')}</span>
           </label>
           {(['linkedin', 'github', 'portfolio'] as const).map((name) => (
             <label key={name}>
-              {name === 'linkedin' ? 'LinkedIn' : name === 'github' ? 'GitHub' : 'Portfolio'}
+              {localizedText(
+                locale,
+                name === 'linkedin'
+                  ? 'resumeReviewField_linkedin'
+                  : name === 'github'
+                    ? 'resumeReviewField_github'
+                    : 'resumeReviewField_portfolio',
+              )}
               <input
                 name={name}
                 type="url"
@@ -604,13 +619,16 @@ function ProfileForm({
         </div>
         {guided && (
           <p className={styles.stepDescription}>
-            {careerSegment === 'student'
-              ? 'Include courses, projects, and skills you have actually used.'
-              : careerSegment === 'fresher'
-                ? 'Internships, coursework, and projects can help show your strengths.'
-                : careerSegment === 'experienced'
-                  ? 'If you are changing careers, list transferable skills here and the roles you want in the next step.'
-                  : 'Choose a stage if it feels useful. Career stage is self-reported and is not inferred or verified.'}
+            {localizedText(
+              locale,
+              careerSegment === 'student'
+                ? 'profileSegmentStudentHint'
+                : careerSegment === 'fresher'
+                  ? 'profileSegmentFresherHint'
+                  : careerSegment === 'experienced'
+                    ? 'profileSegmentExperiencedHint'
+                    : 'profileSegmentHint',
+            )}
           </p>
         )}
       </fieldset>
@@ -621,11 +639,15 @@ function ProfileForm({
         hidden={guided && step !== 2}
         disabled={save.isPending}
       >
-        <legend>Job Preferences</legend>
-        {guided && <p className={styles.stepDescription}>{onboardingSteps[2].description}</p>}
+        <legend>{localizedText(locale, 'profileJobPreferences')}</legend>
+        {guided && (
+          <p className={styles.stepDescription}>
+            {localizedText(locale, onboardingSteps[2].description)}
+          </p>
+        )}
         <div className="field-grid">
           <label>
-            Target Roles
+            {localizedText(locale, 'profileTargetRoles')}
             <textarea
               name="titles"
               required
@@ -635,7 +657,7 @@ function ProfileForm({
             />
           </label>
           <label>
-            Skills
+            {localizedText(locale, 'skills')}
             <textarea
               name="techStack"
               required
@@ -645,7 +667,7 @@ function ProfileForm({
             />
           </label>
           <label>
-            Preferred Locations
+            {localizedText(locale, 'profilePreferredLocations')}
             <textarea
               name="locations"
               rows={3}
@@ -655,7 +677,7 @@ function ProfileForm({
           </label>
           <div className="field-with-hint">
             <label>
-              Minimum Annual Salary
+              {localizedText(locale, 'profileMinimumSalary')}
               <input
                 name="minSalary"
                 type="number"
@@ -665,7 +687,9 @@ function ProfileForm({
                 aria-describedby="minSalary-help"
               />
             </label>
-            <label htmlFor="minSalaryCurrency">Currency code</label>
+            <label htmlFor="minSalaryCurrency">
+              {localizedText(locale, 'profileCurrencyCode')}
+            </label>
             <input
               id="minSalaryCurrency"
               name="minSalaryCurrency"
@@ -673,17 +697,14 @@ function ProfileForm({
               maxLength={3}
               pattern="[A-Za-z]{3}"
               autoCapitalize="characters"
-              placeholder="INR"
+              placeholder={localizedText(locale, 'profileCurrencyPlaceholder')}
               defaultValue={preferences?.minSalaryCurrency ?? ''}
               aria-describedby="minSalary-help"
             />
-            <small id="minSalary-help">
-              Optional annual floor for salary matching. The three-letter currency code is optional;
-              known mismatches are not compared.
-            </small>
+            <small id="minSalary-help">{localizedText(locale, 'profileSalaryHelp')}</small>
           </div>
           <label>
-            Excluded Keywords
+            {localizedText(locale, 'profileExcludedKeywords')}
             <textarea
               name="excludeKeywords"
               rows={3}
@@ -692,7 +713,7 @@ function ProfileForm({
             />
           </label>
           <label>
-            Excluded Companies
+            {localizedText(locale, 'profileExcludedCompanies')}
             <textarea
               name="excludeCompanies"
               rows={3}
@@ -708,11 +729,11 @@ function ProfileForm({
               type="checkbox"
               defaultChecked={preferences?.remoteOnly ?? false}
             />
-            Remote Only
+            {localizedText(locale, 'profileRemoteOnly')}
           </label>
         </div>
         <fieldset className="employment">
-          <legend>Employment Types</legend>
+          <legend>{localizedText(locale, 'profileEmploymentTypes')}</legend>
           <div className="check-row">
             {employmentOptions.map(([value, label]) => (
               <label key={value}>
@@ -721,12 +742,12 @@ function ProfileForm({
                   type="checkbox"
                   defaultChecked={(preferences?.employmentTypes ?? ['fulltime']).includes(value)}
                 />
-                {label}
+                {localizedText(locale, label)}
               </label>
             ))}
           </div>
         </fieldset>
-        <fieldset className="employment" lang={locale}>
+        <fieldset className="employment">
           <legend>{localizedText(locale, 'preferredIndustriesHeading')}</legend>
           <p>{localizedText(locale, 'preferredIndustriesHelp')}</p>
           <div className="check-row">
@@ -762,19 +783,20 @@ function ProfileForm({
         hidden={guided && step !== 3}
         disabled={save.isPending}
       >
-        <legend>Application Details</legend>
-        {guided && <p className={styles.stepDescription}>{onboardingSteps[3].description}</p>}
-        <p>
-          Availability and preferred contact are kept in your profile and are not used for job
-          matching.
-        </p>
+        <legend>{localizedText(locale, 'profileApplicationDetails')}</legend>
+        {guided && (
+          <p className={styles.stepDescription}>
+            {localizedText(locale, onboardingSteps[3].description)}
+          </p>
+        )}
+        <p>{localizedText(locale, 'profileApplicationNote')}</p>
         <div className="field-grid">
           <label>
-            Current Compensation
+            {localizedText(locale, 'profileCurrentCompensation')}
             <input name="currentCtc" maxLength={40} defaultValue={application?.currentCtc ?? ''} />
           </label>
           <label>
-            Expected Compensation
+            {localizedText(locale, 'profileExpectedCompensation')}
             <input
               name="expectedCtc"
               maxLength={40}
@@ -782,7 +804,7 @@ function ProfileForm({
             />
           </label>
           <label>
-            Availability
+            {localizedText(locale, 'profileAvailability')}
             <select
               name="availabilityStatus"
               value={availabilityStatus}
@@ -792,13 +814,19 @@ function ProfileForm({
                 )
               }
             >
-              <option value="immediate">Immediately available</option>
-              <option value="notice_period">Serving a notice period</option>
-              <option value="not_specified">Prefer not to say</option>
+              <option value="immediate">
+                {localizedText(locale, 'profileAvailabilityImmediate')}
+              </option>
+              <option value="notice_period">
+                {localizedText(locale, 'profileAvailabilityNotice')}
+              </option>
+              <option value="not_specified">
+                {localizedText(locale, 'profilePreferNotToSay')}
+              </option>
             </select>
           </label>
           <label hidden={availabilityStatus !== 'notice_period'}>
-            Notice Period (Days)
+            {localizedText(locale, 'profileNoticePeriod')}
             <input
               name="noticePeriodDays"
               type="number"
@@ -810,19 +838,21 @@ function ProfileForm({
               defaultValue={application?.noticePeriodDays || ''}
               aria-describedby="noticePeriodDays-help"
             />
-            <small id="noticePeriodDays-help">Enter a value from 1 to 365 days.</small>
+            <small id="noticePeriodDays-help">
+              {localizedText(locale, 'profileNoticePeriodHelp')}
+            </small>
           </label>
           <label>
-            Preferred Contact Method
+            {localizedText(locale, 'profilePreferredContact')}
             <select name="preferredContactMethod" defaultValue={application.preferredContactMethod}>
-              <option value="no_preference">No preference</option>
-              <option value="email">Email</option>
-              <option value="phone">Phone</option>
+              <option value="no_preference">{localizedText(locale, 'profileNoPreference')}</option>
+              <option value="email">{localizedText(locale, 'resumeReviewField_email')}</option>
+              <option value="phone">{localizedText(locale, 'resumeReviewField_phone')}</option>
             </select>
           </label>
           <div className="field-with-hint">
             <label>
-              Years of Experience
+              {localizedText(locale, 'profileYearsExperience')}
               <input
                 name="yearsOfExperience"
                 type="number"
@@ -834,7 +864,7 @@ function ProfileForm({
               />
             </label>
             <small id="yearsOfExperience-help">
-              Leave blank if you do not know or prefer not to say.
+              {localizedText(locale, 'profileYearsExperienceHelp')}
             </small>
           </div>
         </div>
@@ -845,7 +875,7 @@ function ProfileForm({
               type="checkbox"
               defaultChecked={application?.willingToRelocate ?? true}
             />
-            Willing to Relocate
+            {localizedText(locale, 'profileWillingToRelocate')}
           </label>
         </div>
       </fieldset>
@@ -856,7 +886,7 @@ function ProfileForm({
         hidden={guided && step !== 4}
         disabled={save.isPending}
       >
-        <legend>Accessibility</legend>
+        <legend>{localizedText(locale, 'profileStepAccessibility')}</legend>
         <div className="check-row">
           <label>
             <input
@@ -864,16 +894,16 @@ function ProfileForm({
               type="checkbox"
               defaultChecked={record.profile?.accessibility?.reducedMotion ?? false}
             />
-            Reduce non-essential motion
+            {localizedText(locale, 'profileReduceMotion')}
           </label>
         </div>
-        <p>CareerScope will minimize animation and scrolling motion across your workspace.</p>
+        <p>{localizedText(locale, 'profileReduceMotionHelp')}</p>
       </fieldset>
       {guided && (
         <div className={styles.stepActions}>
           {step > 0 && (
             <button type="button" onClick={() => setStep((current) => current - 1)}>
-              Back
+              {localizedText(locale, 'profileBack')}
             </button>
           )}
           {step < onboardingSteps.length - 1 ? (
@@ -887,17 +917,18 @@ function ProfileForm({
                 if (form) moveToStep(step + 1, form);
               }}
             >
-              Continue
+              {localizedText(locale, 'profileContinue')}
             </button>
           ) : (
             <button key="finish" className="primary" type="submit" disabled={save.isPending}>
               {save.isPending ? (
                 <>
-                  <LoaderCircle className="spin" size={18} aria-hidden="true" /> Saving profile
+                  <LoaderCircle className="spin" size={18} aria-hidden="true" />{' '}
+                  {localizedText(locale, 'profileSaving')}
                 </>
               ) : (
                 <>
-                  <Save size={18} aria-hidden="true" /> Save and finish
+                  <Save size={18} aria-hidden="true" /> {localizedText(locale, 'profileSaveFinish')}
                 </>
               )}
             </button>
@@ -907,8 +938,8 @@ function ProfileForm({
       <div className="profile-actions">
         {!guided && (
           <button className="primary" disabled={save.isPending}>
-            {save.isPending ? <LoaderCircle className="spin" size={18} /> : <Save size={18} />}Save
-            Profile
+            {save.isPending ? <LoaderCircle className="spin" size={18} /> : <Save size={18} />}
+            {localizedText(locale, 'profileSave')}
           </button>
         )}
         {/* CS-35: only a revision conflict is repaired by reloading. Offering
@@ -917,14 +948,14 @@ function ProfileForm({
         {offersDiscardAndReload(save.error) && (
           <button type="button" onClick={onReload}>
             <RefreshCw size={16} />
-            Discard Edits and Reload
+            {localizedText(locale, 'profileDiscardReload')}
           </button>
         )}
       </div>
       {save.error && (
         <ErrorState
           variant="inline"
-          what="Could not save your profile."
+          what={localizedText(locale, 'profileSaveError')}
           detail={save.error.message}
         />
       )}
@@ -998,22 +1029,22 @@ export default function ProfileEditor({
   }
   return (
     <section className="results profile-page">
-      <div className="section-heading">
-        <h1>Candidate Profile</h1>
+      <div className="section-heading" lang={locale}>
+        <h1>{localizedText(locale, 'profileHeading')}</h1>
         <button
           type="button"
           onClick={() => {
-            if (!dirty || window.confirm('Discard unsaved profile changes?')) onBack();
+            if (!dirty || window.confirm(localizedText(locale, 'profileDiscardConfirm'))) onBack();
           }}
         >
           <ArrowLeft size={17} />
-          Back to Search
+          {localizedText(locale, 'profileBackToSearch')}
         </button>
       </div>
       <ResumePanel
         csrf={csrf}
         onReviewDraft={(derived) => {
-          if (dirty && !window.confirm('Replace unsaved edits with the resume draft?')) return;
+          if (dirty && !window.confirm(localizedText(locale, 'profileReplaceDraftConfirm'))) return;
           setProposalForReview(undefined);
           setProposalResumeId(undefined);
           setProposalResumeName('');
@@ -1026,7 +1057,7 @@ export default function ProfileEditor({
           setSaved(false);
         }}
         onReview={(derived, resumeId, resumeName) => {
-          if (dirty && !window.confirm('Replace unsaved edits with the resume draft?')) return;
+          if (dirty && !window.confirm(localizedText(locale, 'profileReplaceDraftConfirm'))) return;
           setProposal(undefined);
           setAcceptedResumeImport(undefined);
           setReviewBaseline(profile.data);
@@ -1040,13 +1071,16 @@ export default function ProfileEditor({
         }}
       />
       {profile.isPending ? (
-        <LoadingState variant="inline" message="Loading profile..." />
+        <LoadingState variant="inline" message={localizedText(locale, 'profileLoading')} />
       ) : profile.isError ? (
-        <div role="alert">
-          <p>Could not load your profile. {profile.error.message}</p>
+        <div role="alert" lang={locale}>
+          <p>
+            {localizedText(locale, 'profileLoadError')}{' '}
+            <span lang="und">{profile.error.message}</span>
+          </p>
           <button onClick={reload}>
             <RefreshCw size={16} />
-            Retry
+            {localizedText(locale, 'retry')}
           </button>
         </div>
       ) : proposalForReview ? (
@@ -1118,9 +1152,9 @@ export default function ProfileEditor({
         />
       )}
       {saved && (
-        <p className="saved" role="status">
-          Profile saved.
-        </p>
+        <NoticeState tone="status" className="saved">
+          <span lang={locale}>{localizedText(locale, 'profileSaved')}</span>
+        </NoticeState>
       )}
       {profile.data && profile.data.profile !== null && !proposalForReview && (
         <ProfilePrivacyClaims csrf={csrf} />

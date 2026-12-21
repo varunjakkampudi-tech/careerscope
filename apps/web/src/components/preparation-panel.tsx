@@ -1,12 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Briefcase, LoaderCircle, RefreshCw, UserRound } from 'lucide-react';
+import {
+  Briefcase,
+  LoaderCircle,
+  MessagesSquare,
+  Mic,
+  RefreshCw,
+  Square,
+  UserRound,
+  Volume2,
+} from 'lucide-react';
 import { apiJson, apiParsed, ApiError } from '../lib/api';
 import {
   parseAnswerDraft,
   parseBehavioralQuestions,
   parseJobInterviewQuestions,
   parseLeadPage,
+  parseMockInterviewReview,
+  parseMockInterviewSession,
   parsePreparationReport,
   parsePreparationReview,
   parseTechnicalExercises,
@@ -14,11 +25,23 @@ import {
   parseSystemDesignReview,
   type PreparationReport,
 } from '../lib/api-schemas';
-import { localizedText, useInterfaceLocale } from '../lib/locale';
+import { localizedText, localizedValue, useInterfaceLocale } from '../lib/locale';
+import {
+  appendDictation,
+  nextVoiceActivity,
+  speechRecognitionConstructor,
+  voiceCapabilities,
+  voiceLanguage,
+  type SpeechRecognitionLike,
+  type VoiceActivity,
+  type VoiceCapabilities,
+} from '../lib/voice-practice';
 import { ownerKey, useSession } from '../lib/session';
-import { EmptyState, ErrorState, LoadingState } from './ui-states';
+import { EmptyState, ErrorState, LoadingState, NoticeState } from './ui-states';
 
 export default function PreparationPanel({ onProfile }: { onProfile: () => void }) {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   const cache = useQueryClient();
   const session = useSession();
   // CS-61: present exactly when authenticated.
@@ -46,31 +69,31 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
   }, [cache, expired]);
   return (
     <section className="workspace-overview preparation" aria-labelledby="preparation-heading">
-      <p className="eyebrow">Career preparation</p>
+      <p className="eyebrow">{t('preparationEyebrow')}</p>
       <h1 id="preparation-heading" className="preparation-heading">
-        Resume &amp; Interview Prep
+        {t('preparationHeading')}
       </h1>
       <div className="overview-actions">
         <button type="button" onClick={onProfile}>
           <UserRound size={17} />
-          Edit profile
+          {t('preparationEditProfile')}
         </button>
         <button type="button" onClick={() => void report.refetch()} disabled={report.isFetching}>
           <RefreshCw size={17} className={report.isFetching ? 'spin' : undefined} />
-          Refresh
+          {t('dashboardRefresh')}
         </button>
       </div>
       {report.isPending ? (
         <LoadingState
           variant="inline"
-          message="Preparing review..."
+          message={t('preparationPreparing')}
           icon={<LoaderCircle size={18} className="spin" />}
         />
       ) : report.isError && !retainLastReport ? (
         <ErrorState
           variant="inline"
-          what="Could not prepare your review."
-          detail={`${report.error.message} Use Refresh above to try again.`}
+          what={t('preparationPrepareError')}
+          detail={localizedValue(locale, 'preparationPrepareErrorDetail', report.error.message)}
         />
       ) : (
         report.data && (
@@ -78,14 +101,14 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
             {retainLastReport && (
               <ErrorState
                 variant="inline"
-                what="Could not prepare your review."
-                detail="Showing the last available review. Use Refresh above to try again."
+                what={t('preparationPrepareError')}
+                detail={t('preparationRetainDetail')}
               />
             )}
             <p className="muted">
               {report.data.status === 'profile-required'
-                ? 'Rules-based review | No saved profile yet'
-                : `Rules-based review | Saved profile revision ${report.data.profileRevision}`}
+                ? t('preparationRulesNoProfile')
+                : localizedValue(locale, 'preparationRulesRevision', report.data.profileRevision)}
             </p>
             {report.data.status === 'profile-required' ? (
               // Not a filtered empty: this report has no filter at all, so
@@ -95,37 +118,41 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
                 variant="inline"
                 announce
                 reason="awaiting-input"
-                message="Save a profile to prepare your review and practice questions."
+                message={t('preparationSaveProfileEmpty')}
               />
             ) : (
               <>
-                <h2>Review Checklist</h2>
+                <h2>{t('preparationReviewChecklist')}</h2>
                 <ul className="preparation-list">
                   {report.data.checks.map((check) => (
                     <li key={check.id}>
                       <h3>{check.title}</h3>
                       <span className="muted">
-                        {check.state === 'not-assessed' ? 'Not assessed' : 'Needs your review'}
+                        {t(
+                          check.state === 'not-assessed'
+                            ? 'preparationNotAssessed'
+                            : 'preparationNeedsReview',
+                        )}
                       </span>
                       <p>{check.detail}</p>
                       <Evidence items={check.evidence} />
                     </li>
                   ))}
                 </ul>
-                <h2>Clarify Your Profile</h2>
+                <h2>{t('preparationClarifyProfile')}</h2>
                 <Questions
                   items={report.data.questions.filter(
                     (question) => question.kind === 'clarification',
                   )}
                 />
-                <h2>Interview Practice</h2>
+                <h2>{t('preparationInterviewPractice')}</h2>
                 <Questions
                   items={report.data.questions.filter((question) => question.kind === 'practice')}
                 />
               </>
             )}
-            <aside aria-label="Assessment limits" className="preparation-limits">
-              <h2>Assessment Limits</h2>
+            <aside aria-label={t('preparationAssessmentLimits')} className="preparation-limits">
+              <h2>{t('preparationAssessmentLimits')}</h2>
               <ul>
                 {report.data.limitations.map((limit) => (
                   <li key={limit}>{limit}</li>
@@ -136,6 +163,7 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
         )
       )}
       <JobSpecificPractice owner={owner} />
+      <MockPractice owner={owner} />
       <TechnicalPractice owner={owner} />
       <BehavioralPractice owner={owner} />
       <SystemDesignPractice owner={owner} />
@@ -145,9 +173,13 @@ export default function PreparationPanel({ onProfile }: { onProfile: () => void 
 }
 
 function Evidence({ items }: { items: PreparationReport['questions'][number]['evidence'] }) {
+  const locale = useInterfaceLocale();
   if (!items.length) return null;
   return (
-    <ul className="preparation-evidence" aria-label="Saved profile evidence">
+    <ul
+      className="preparation-evidence"
+      aria-label={localizedText(locale, 'preparationEvidenceLabel')}
+    >
       {items.map((item, index) => (
         <li key={`${item.field}-${index}`}>
           <span>{item.field}</span>: <q>{item.value}</q>
@@ -225,7 +257,7 @@ function JobSpecificPractice({ owner }: { owner: string | undefined }) {
           </select>
         </div>
       )}
-      {questions.isError && <p role="alert">{t('jobPrepError')}</p>}
+      {questions.isError && <NoticeState tone="alert" message={t('jobPrepError')} />}
       {questions.data && (
         <>
           <p className="muted">{questions.data.sourceLabel}</p>
@@ -253,6 +285,319 @@ function JobSpecificPractice({ owner }: { owner: string | undefined }) {
         </>
       )}
     </section>
+  );
+}
+
+/** Mock interview practice (11.10): ordered session from a saved job or the
+ * general set; written answers get practice-coverage feedback and are not
+ * stored. */
+function MockPractice({ owner }: { owner: string | undefined }) {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
+  const [leadId, setLeadId] = useState('');
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const leads = useQuery({
+    queryKey: ownerKey(owner, 'job-prep-leads'),
+    enabled: !!owner,
+    queryFn: async ({ signal }) => {
+      const pages = await Promise.all(
+        ['saved', 'applied', 'interviewing', 'offer'].map((status) =>
+          apiParsed(`/leads?status=${status}&limit=50`, parseLeadPage, { signal }),
+        ),
+      );
+      const byId = new Map(pages.flatMap((page) => page.items).map((lead) => [lead.id, lead]));
+      return [...byId.values()];
+    },
+    retry: false,
+    gcTime: 0,
+  });
+  const session = useQuery({
+    queryKey: ownerKey(owner, 'mock-interview', leadId),
+    enabled: !!owner,
+    queryFn: ({ signal }) =>
+      apiParsed(
+        `/preparation/mock-interview${leadId ? `?leadId=${leadId}` : ''}`,
+        parseMockInterviewSession,
+        { signal },
+      ),
+    retry: false,
+    gcTime: 0,
+  });
+  const review = useMutation({
+    mutationFn: async () =>
+      parseMockInterviewReview(
+        await apiJson('/preparation/mock-interview/review', {
+          method: 'POST',
+          body: JSON.stringify({
+            leadId: leadId || undefined,
+            answers: (session.data?.questions ?? []).map((item) => ({
+              questionId: item.id,
+              answer: answers[item.id] ?? '',
+            })),
+          }),
+        }),
+      ),
+  });
+  return (
+    <section aria-labelledby="mock-interview-heading">
+      <h2 id="mock-interview-heading">
+        <MessagesSquare size={18} aria-hidden="true" /> {t('mockTitle')}
+      </h2>
+      <p className="muted">{t('mockIntro')}</p>
+      <p className="muted">{t('voiceNote')}</p>
+      <div>
+        <label htmlFor="mock-interview-source">{t('mockSource')}</label>
+        <select
+          id="mock-interview-source"
+          value={leadId}
+          onChange={(event) => {
+            setLeadId(event.target.value);
+            setAnswers({});
+          }}
+        >
+          <option value="">{t('mockGeneric')}</option>
+          {(leads.data ?? []).map((lead) => (
+            <option key={lead.id} value={lead.id}>
+              {lead.data.title} — {lead.data.company}
+            </option>
+          ))}
+        </select>
+      </div>
+      {session.isError && <NoticeState tone="alert" message={t('mockError')} />}
+      {session.data && (
+        <>
+          <ol className="preparation-list">
+            {session.data.questions.map((item) => (
+              <li key={item.id}>
+                <p>{item.question}</p>
+                <ol>
+                  {item.guidance.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+                <VoicePractice
+                  question={item.question}
+                  answer={answers[item.id] ?? ''}
+                  onAnswerChange={(answer) =>
+                    setAnswers((current) => ({ ...current, [item.id]: answer }))
+                  }
+                />
+                <div>
+                  <label htmlFor={`mock-answer-${item.id}`}>{t('mockAnswer')}</label>
+                  <textarea
+                    id={`mock-answer-${item.id}`}
+                    value={answers[item.id] ?? ''}
+                    maxLength={5000}
+                    rows={5}
+                    onChange={(event) =>
+                      setAnswers((current) => ({ ...current, [item.id]: event.target.value }))
+                    }
+                  />
+                </div>
+              </li>
+            ))}
+          </ol>
+          <button
+            type="button"
+            disabled={session.data.questions.length === 0 || review.isPending}
+            onClick={() => review.mutate()}
+          >
+            {t('mockReview')}
+          </button>
+          {review.data && (
+            <>
+              <p>
+                {t('mockCoverage')}: {review.data.practiceCoverage.covered}/
+                {review.data.practiceCoverage.total} ({review.data.practiceCoverage.percent}%)
+                {' · '}
+                {t('mockAnswered')}: {review.data.answeredQuestions}/{review.data.totalQuestions}
+              </p>
+              <ul>
+                {review.data.perQuestion.map((item) => (
+                  <li key={item.questionId}>
+                    {item.covered.map((covered) => covered.label).join('; ')}
+                    {item.missing.length > 0
+                      ? ` — ${t('systemDesignMissing')}: ${item.missing
+                          .map((missing) => missing.hint)
+                          .join(' ')}`
+                      : ''}
+                  </li>
+                ))}
+              </ul>
+              <ul>
+                {review.data.limitations.map((limit) => (
+                  <li key={limit}>{limit}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+// Browser voice support never changes during a session, so the snapshot
+// is computed once and cached for useSyncExternalStore; the server
+// snapshot is null (unknown until the browser is asked).
+let cachedVoiceCapabilities: VoiceCapabilities | null = null;
+function subscribeVoiceCapabilities(): () => void {
+  return () => {};
+}
+function voiceCapabilitiesSnapshot(): VoiceCapabilities {
+  cachedVoiceCapabilities ??= voiceCapabilities(window);
+  return cachedVoiceCapabilities;
+}
+function voiceCapabilitiesServerSnapshot(): null {
+  return null;
+}
+
+/**
+ * Optional voice practice (11.11) for one mock question: read the
+ * question aloud and/or dictate into the answer box, using only the
+ * browser's own speech features. Audio and transcripts are never
+ * uploaded or stored — dictated text lands in the local answer state
+ * for editing, exactly like typing. Unsupported browsers get an honest
+ * unavailable note and typing always works. Speaking/listening stop on
+ * unmount and whenever the question changes.
+ */
+function VoicePractice({
+  question,
+  answer,
+  onAnswerChange,
+}: {
+  question: string;
+  answer: string;
+  onAnswerChange: (answer: string) => void;
+}) {
+  const locale = useInterfaceLocale();
+  const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
+  const capabilities = useSyncExternalStore(
+    subscribeVoiceCapabilities,
+    voiceCapabilitiesSnapshot,
+    voiceCapabilitiesServerSnapshot,
+  );
+  const [activity, setActivity] = useState<VoiceActivity>('idle');
+  const [failed, setFailed] = useState(false);
+  const recognition = useRef<SpeechRecognitionLike | null>(null);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const answerRef = useRef(answer);
+  const changeRef = useRef(onAnswerChange);
+  useEffect(() => {
+    answerRef.current = answer;
+    changeRef.current = onAnswerChange;
+  }, [answer, onAnswerChange]);
+
+  const stopAll = useCallback(() => {
+    // Detach handlers first so a deliberate stop never reads as a failure.
+    if (recognition.current) {
+      recognition.current.onresult = null;
+      recognition.current.onerror = null;
+      recognition.current.onend = null;
+      recognition.current.abort();
+      recognition.current = null;
+    }
+    if (utteranceRef.current) {
+      utteranceRef.current.onend = null;
+      utteranceRef.current.onerror = null;
+      utteranceRef.current = null;
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setActivity('idle');
+  }, []);
+
+  // Cleanup on unmount and on question change (new practice set).
+  useEffect(() => stopAll, [question, stopAll]);
+
+  const speak = () => {
+    if (nextVoiceActivity(activity, 'speak') === 'idle') {
+      stopAll();
+      return;
+    }
+    stopAll();
+    setFailed(false);
+    const utterance = new SpeechSynthesisUtterance(question);
+    utterance.lang = voiceLanguage(locale);
+    utterance.onend = () => setActivity('idle');
+    utterance.onerror = () => {
+      setActivity('idle');
+      setFailed(true);
+    };
+    utteranceRef.current = utterance;
+    setActivity('speaking');
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const dictate = () => {
+    if (nextVoiceActivity(activity, 'dictate') === 'idle') {
+      stopAll();
+      return;
+    }
+    const Recognition = speechRecognitionConstructor(window);
+    if (!Recognition) return;
+    stopAll();
+    setFailed(false);
+    const session = new Recognition();
+    session.lang = voiceLanguage(locale);
+    session.interimResults = false;
+    session.continuous = true;
+    session.onresult = (event) => changeRef.current(appendDictation(answerRef.current, event));
+    session.onerror = () => {
+      recognition.current = null;
+      setActivity('idle');
+      setFailed(true);
+    };
+    session.onend = () => {
+      recognition.current = null;
+      setActivity((current) => (current === 'listening' ? 'idle' : current));
+    };
+    recognition.current = session;
+    setActivity('listening');
+    try {
+      session.start();
+    } catch {
+      recognition.current = null;
+      setActivity('idle');
+      setFailed(true);
+    }
+  };
+
+  if (!capabilities) return null;
+  if (!capabilities.canSpeak && !capabilities.canDictate)
+    return <p className="muted">{t('voiceUnavailable')}</p>;
+  return (
+    <div>
+      {capabilities.canSpeak && (
+        <button type="button" onClick={speak} aria-pressed={activity === 'speaking'}>
+          {activity === 'speaking' ? (
+            <Square size={16} aria-hidden="true" />
+          ) : (
+            <Volume2 size={16} aria-hidden="true" />
+          )}{' '}
+          {activity === 'speaking' ? t('voiceStopSpeaking') : t('voiceListen')}
+        </button>
+      )}
+      {capabilities.canDictate && (
+        <button type="button" onClick={dictate} aria-pressed={activity === 'listening'}>
+          {activity === 'listening' ? (
+            <Square size={16} aria-hidden="true" />
+          ) : (
+            <Mic size={16} aria-hidden="true" />
+          )}{' '}
+          {activity === 'listening' ? t('voiceStopDictating') : t('voiceDictate')}
+        </button>
+      )}
+      {activity !== 'idle' && (
+        <NoticeState
+          tone="status"
+          className="muted"
+          message={activity === 'speaking' ? t('voiceSpeaking') : t('voiceListening')}
+        />
+      )}
+      {failed && activity === 'idle' && (
+        <NoticeState tone="alert" className="muted" message={t('voiceError')} />
+      )}
+    </div>
   );
 }
 
@@ -519,6 +864,14 @@ const answerKinds = [
   'strengths',
 ] as const;
 
+const answerKindKeys = {
+  'why-this-role': 'preparationAnswerKindWhyThisRole',
+  'relevant-experience': 'preparationAnswerKindRelevantExperience',
+  'notice-period': 'preparationAnswerKindNoticePeriod',
+  'salary-expectation': 'preparationAnswerKindSalaryExpectation',
+  strengths: 'preparationAnswerKindStrengths',
+} as const;
+
 function AnswerDrafts() {
   const locale = useInterfaceLocale();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
@@ -549,7 +902,7 @@ function AnswerDrafts() {
         <select id="answer-kind" value={kind} onChange={(event) => setKind(event.target.value)}>
           {answerKinds.map((item) => (
             <option key={item} value={item}>
-              {item}
+              {t(answerKindKeys[item])}
             </option>
           ))}
         </select>

@@ -23,7 +23,7 @@ import {
   LAUNCH_JOB_SOURCE_CANDIDATES,
   SOURCE_LABELS,
   assessJobTrust,
-  compensationBreakdown,
+  compensationBreakdownLabel,
   formatSalaryLabel,
   salaryFreshness,
   jobFeedbackReasons,
@@ -55,7 +55,7 @@ import {
 import { ownerKey, useSession } from '@/lib/session';
 import { SaveJob } from '@/components/saved-leads';
 import MatchEvidence from '@/components/match-evidence';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui-states';
+import { EmptyState, ErrorState, LoadingState, NoticeState } from '@/components/ui-states';
 import styles from './job-search-view.module.css';
 
 const sourceNames = {
@@ -74,6 +74,21 @@ const feedbackLabelKeys = {
   unavailable: 'feedbackUnavailable',
   suspicious: 'feedbackSuspicious',
 } as const satisfies Record<JobFeedbackReason, Parameters<typeof localizedText>[1]>;
+
+// Known run statuses are localized by their stable id; an unknown status
+// renders exactly as received rather than being guessed at.
+const runStatusLabelKeys: Record<string, Parameters<typeof localizedText>[1]> = {
+  queued: 'searchRunStatus_queued',
+  running: 'searchRunStatus_running',
+  completed: 'searchRunStatus_completed',
+  partial: 'searchRunStatus_partial',
+  failed: 'searchRunStatus_failed',
+  cancelled: 'searchRunStatus_cancelled',
+};
+function runStatusLabel(locale: 'en' | 'te' | 'hi', status: string): string {
+  const key = runStatusLabelKeys[status];
+  return key ? localizedText(locale, key) : status;
+}
 
 function relativeTime(iso: string | null, locale: 'en' | 'te' | 'hi'): string | null {
   if (!iso) return null;
@@ -160,12 +175,12 @@ function JobFeedback({
             ? t('updateFeedback')
             : t('sendFeedback')}
       </button>
-      {feedback.error && <p role="alert">{t('feedbackSaveError')}</p>}
-      <p role="status" aria-atomic="true">
+      {feedback.error && <NoticeState tone="alert" message={t('feedbackSaveError')} />}
+      <NoticeState tone="status" ariaAtomic>
         {savedReason && draftReason === null && !feedback.isPending && !feedback.error
-          ? t('feedbackRecorded')
+          ? t(savedReason === 'suspicious' ? 'feedbackReportedForReview' : 'feedbackRecorded')
           : ''}
-      </p>
+      </NoticeState>
     </form>
   );
 }
@@ -428,6 +443,9 @@ function JobSearchWorkspace() {
     const data = new FormData(event.currentTarget);
     if (sources.length)
       search.mutate({
+        // Stored run label sent to the API as data, not interface copy:
+        // it stays in English so source queries never change with the
+        // interface language.
         query: useProfileTitles ? 'Saved target roles' : String(data.get('query')),
         sources,
         origin: 'manual',
@@ -455,7 +473,11 @@ function JobSearchWorkspace() {
   const filteredResults = filterSearchResults(
     (detail.data?.jobs ?? []).map((job) => ({
       ...job,
-      data: { ...job.data, matchScore: job.data.match?.score ?? null },
+      data: {
+        ...job.data,
+        matchScore: job.data.match?.score ?? null,
+        rankingScore: job.data.match?.ranking?.hybridScore ?? null,
+      },
     })),
     filters,
     resultSort,
@@ -554,7 +576,7 @@ function JobSearchWorkspace() {
                   <option value="all">{t('searchHistoryStatusAll')}</option>
                   {[...new Set(runs.data.items.map((run) => run.status))].map((status) => (
                     <option key={status} value={status}>
-                      {status}
+                      {runStatusLabel(locale, status)}
                     </option>
                   ))}
                 </select>
@@ -591,7 +613,7 @@ function JobSearchWorkspace() {
                     >
                       <strong lang="und">{run.request.query}</strong>
                       <span>
-                        <span lang="en">{run.status}</span> &middot;{' '}
+                        <span>{runStatusLabel(locale, run.status)}</span> &middot;{' '}
                         {new Date(run.createdAt).toLocaleDateString(
                           locale === 'en' ? 'en-IN' : locale === 'te' ? 'te-IN' : 'hi-IN',
                         )}
@@ -640,9 +662,9 @@ function JobSearchWorkspace() {
               </button>
             )}
             {historyMessage && (
-              <p role="status" className={styles.historyStatus}>
+              <NoticeState tone="status" className={styles.historyStatus}>
                 {historyMessage}
-              </p>
+              </NoticeState>
             )}
             {(deleteRun.error || clearHistory.error) && (
               <ErrorState
@@ -775,7 +797,7 @@ function JobSearchWorkspace() {
             );
           })}
         </fieldset>
-        <p id="source-availability" role="status" aria-live="polite" lang={locale}>
+        <NoticeState id="source-availability" tone="status" ariaLive="polite" lang={locale}>
           {sourceCatalog.isPending
             ? t('checkingApprovedSources')
             : sourceCatalog.error
@@ -785,7 +807,7 @@ function JobSearchWorkspace() {
                 : availableSources.size === 0
                   ? t('noApprovedSources')
                   : undefined}
-        </p>
+        </NoticeState>
         {sourceCatalog.error && (
           <div lang={locale}>
             <ErrorState
@@ -878,23 +900,25 @@ function JobSearchWorkspace() {
         ) : (
           detail.data && (
             <>
-              <p className="source-label" aria-label="Search sources" lang="en">
-                {detail.data.request.sources.map((source) => sourceNames[source]).join(' + ')}
+              <p className="source-label" aria-label={t('searchSourcesLabel')} lang={locale}>
+                <span lang="en">
+                  {detail.data.request.sources.map((source) => sourceNames[source]).join(' + ')}
+                </span>
               </p>
-              <div className="result-toolbar" lang="en">
+              <div className="result-toolbar" lang={locale}>
                 <h2>
                   <span lang="und">{detail.data.request.query}</span>
                   <span className="count">{detail.data.jobs.length}</span>
                 </h2>
                 <span className={`status ${detail.data.status}`} role="status">
-                  {detail.data.status}
+                  {runStatusLabel(locale, detail.data.status)}
                 </span>
                 {['completed', 'partial'].includes(detail.data.status) && (
                   <button
                     className="icon-button"
                     type="button"
-                    title="Download all results as JSON"
-                    aria-label="Download all results as JSON"
+                    title={t('searchDownloadJson')}
+                    aria-label={t('searchDownloadJson')}
                     disabled={exportSearch.isPending}
                     onClick={() => exportSearch.mutate(detail.data!.runId)}
                   >
@@ -909,11 +933,12 @@ function JobSearchWorkspace() {
                   <button
                     className="icon-button"
                     type="button"
-                    title="Cancel search"
-                    aria-label="Cancel search"
+                    title={t('searchCancel')}
+                    aria-label={t('searchCancel')}
                     disabled={cancel.isPending}
                     onClick={() => {
-                      if (window.confirm('Cancel this search?')) cancel.mutate(detail.data!.runId);
+                      if (window.confirm(t('searchCancelConfirm')))
+                        cancel.mutate(detail.data!.runId);
                     }}
                   >
                     {cancel.isPending ? (
@@ -944,21 +969,25 @@ function JobSearchWorkspace() {
                 </div>
               )}
               {exportSearch.variables === detail.data.runId && exportSearch.error && (
-                <ErrorState
-                  variant="inline"
-                  what="Could not export this search."
-                  detail={exportSearch.error.message}
-                />
+                <div lang={locale}>
+                  <ErrorState
+                    variant="inline"
+                    what={t('searchExportError')}
+                    detail={locale === 'en' ? exportSearch.error.message : ''}
+                  />
+                </div>
               )}
               {exportSearch.variables === detail.data.runId && exportSearch.isSuccess && (
-                <p role="status">Download started.</p>
+                <NoticeState tone="status" lang={locale}>
+                  {t('searchDownloadStarted')}
+                </NoticeState>
               )}
               {['queued', 'running'].includes(detail.data.status) && (
                 <>
-                  <p className="progress" role="status">
+                  <NoticeState tone="status" className="progress" lang={locale}>
                     <LoaderCircle className="spin" size={16} />
-                    Search in progress
-                  </p>
+                    {t('searchInProgress')}
+                  </NoticeState>
                   <div lang={locale}>
                     <h3>{t('searchSourceProgressHeading')}</h3>
                     <ul className="source-outcomes" aria-label={t('searchSourceProgressHeading')}>
@@ -995,35 +1024,46 @@ function JobSearchWorkspace() {
                 </>
               )}
               {detail.data.status === 'failed' && (
-                <ErrorState
-                  variant="inline"
-                  what="This search failed."
-                  detail="Start a new search to try again."
-                />
+                <div lang={locale}>
+                  <ErrorState
+                    variant="inline"
+                    what={t('searchFailed')}
+                    detail={t('searchFailedDetail')}
+                  />
+                </div>
               )}
               {detail.data.status === 'partial' && (
-                <p role="status">Partial results. Some sources did not finish.</p>
+                <NoticeState tone="status" lang={locale}>
+                  {t('searchPartialResults')}
+                </NoticeState>
               )}
               {detail.data.sourceOutcomes && (
-                <ul className="source-outcomes" aria-label="Source outcomes" lang="en">
+                <ul
+                  className="source-outcomes"
+                  aria-label={t('searchSourceOutcomesLabel')}
+                  lang={locale}
+                >
                   {detail.data.sourceOutcomes.map((outcome) => (
                     <li key={outcome.source}>
-                      <strong>{sourceNames[outcome.source]}</strong>: {outcome.accepted} accepted
+                      <strong lang="en">{sourceNames[outcome.source]}</strong>:{' '}
+                      {localizedValue(locale, 'searchOutcomeAccepted', outcome.accepted)}
                       {'; '}
-                      {outcome.status === 'completed'
-                        ? 'complete'
-                        : outcome.status === 'empty'
-                          ? 'no results'
-                          : outcome.errorCode === 'source_timeout'
-                            ? 'timed out'
-                            : outcome.errorCode === 'invalid_response'
-                              ? 'invalid response'
-                              : outcome.errorCode === 'source_permission_pending'
-                                ? 'permission review pending'
-                                : outcome.errorCode === 'source_suspended'
-                                  ? 'temporarily paused after repeated failures'
-                                  : 'source failed'}
-                      {outcome.limited ? '; collection limit reached' : ''}
+                      {t(
+                        outcome.status === 'completed'
+                          ? 'searchOutcomeComplete'
+                          : outcome.status === 'empty'
+                            ? 'searchOutcomeEmpty'
+                            : outcome.errorCode === 'source_timeout'
+                              ? 'searchOutcomeTimeout'
+                              : outcome.errorCode === 'invalid_response'
+                                ? 'searchOutcomeInvalidResponse'
+                                : outcome.errorCode === 'source_permission_pending'
+                                  ? 'searchOutcomePermissionPending'
+                                  : outcome.errorCode === 'source_suspended'
+                                    ? 'searchOutcomeSuspended'
+                                    : 'searchOutcomeFailed',
+                      )}
+                      {outcome.limited ? `; ${t('searchOutcomeLimited')}` : ''}
                     </li>
                   ))}
                 </ul>
@@ -1036,6 +1076,7 @@ function JobSearchWorkspace() {
               ) && (
                 <button
                   type="button"
+                  lang={locale}
                   disabled={search.isPending}
                   onClick={() =>
                     search.mutate({
@@ -1053,16 +1094,16 @@ function JobSearchWorkspace() {
                   }
                 >
                   <RefreshCw size={16} />
-                  Retry failed sources
+                  {t('searchRetryFailedSources')}
                 </button>
               )}
               {detail.data.jobs.length > 0 && (
                 <div lang={locale}>
                   <label className="filter">
-                    <span className="sr-only">Filter results</span>
+                    <span className="sr-only">{t('searchFilterResults')}</span>
                     <input
                       ref={filterInputRef}
-                      placeholder="Filter results"
+                      placeholder={t('searchFilterResults')}
                       value={filter}
                       onChange={(event) => updateFilters({ text: event.target.value })}
                     />
@@ -1353,17 +1394,21 @@ function JobSearchWorkspace() {
                           </div>
                         )}
                       </div>
-                      <div className="job-match" lang="en">
+                      <div className="job-match" lang={locale}>
                         <span>
                           {data.match
-                            ? `${Math.round(data.match.score * 100)}% match`
-                            : 'Not scored'}
+                            ? localizedValue(
+                                locale,
+                                'searchMatchPercent',
+                                Math.round(data.match.score * 100),
+                              )
+                            : t('searchNotScored')}
                         </span>
                         <ChevronDown size={20} aria-hidden="true" />
                       </div>
                     </summary>
                     <div className="job-body">
-                      <div lang="en">
+                      <div>
                         <SaveJob
                           jobId={id}
                           csrf={session.data?.csrf ?? ''}
@@ -1389,8 +1434,13 @@ function JobSearchWorkspace() {
                             {sourceNames[link.source]} <ExternalLink size={14} />
                           </a>
                         ))}
-                        <a href={data.applyUrl} target="_blank" rel="noopener noreferrer">
-                          Open Posting <ExternalLink size={14} />
+                        <a
+                          href={data.applyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          lang={locale}
+                        >
+                          {t('searchOpenPosting')} <ExternalLink size={14} />
                         </a>
                       </div>
                       {similarGroups.get(id) && <p lang={locale}>{t('duplicateSimilarNote')}</p>}
@@ -1421,12 +1471,17 @@ function JobSearchWorkspace() {
                           {data.salary.components?.length ? (
                             <>
                               {' · '}
-                              {compensationBreakdown(data.salary.components)
-                                .rows.map(
-                                  (r) =>
-                                    `${r.kind}: ${r.annualMin ?? r.annualMax ?? 'not quantified'}${r.currency ? ` ${r.currency}` : ''}${r.annualMin !== null || r.annualMax !== null ? '/year' : ''}`,
-                                )
-                                .join(' · ')}
+                              <span lang={locale}>
+                                {compensationBreakdownLabel(data.salary.components, {
+                                  base: t('compensationBase'),
+                                  bonus: t('compensationBonus'),
+                                  equity: t('compensationEquity'),
+                                  other: t('compensationOther'),
+                                  notQuantified: t('compensationNotQuantified'),
+                                  perYear: t('compensationPerYear'),
+                                  total: t('compensationTotal'),
+                                })}
+                              </span>
                             </>
                           ) : null}
                         </p>

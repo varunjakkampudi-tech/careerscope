@@ -11,8 +11,13 @@ import {
   type InterviewRound as Round,
 } from '../lib/api-schemas';
 import { ownerKey, useOwner } from '../lib/session';
-import { interfaceLocaleTag, localizedText, useInterfaceLocale } from '../lib/locale';
-import { ErrorState, LoadingState } from './ui-states';
+import {
+  interfaceLocaleTag,
+  localizedText,
+  localizedValue,
+  useInterfaceLocale,
+} from '../lib/locale';
+import { ErrorState, LoadingState, NoticeState } from './ui-states';
 import styles from './interview-organizer.module.css';
 
 type Draft = Omit<
@@ -37,6 +42,29 @@ const feedbackOutcomeKeys = {
   no_decision: 'interviewFeedbackOutcomeNoDecision',
 } as const;
 
+const formatValueKeys = {
+  video: 'interviewFormatVideoValue',
+  phone: 'interviewFormatPhoneValue',
+  onsite: 'interviewFormatOnsiteValue',
+  other: 'interviewFormatOtherValue',
+} as const;
+const formatOptionKeys = {
+  video: 'interviewFormatVideo',
+  phone: 'interviewFormatPhone',
+  onsite: 'interviewFormatOnsite',
+  other: 'interviewFormatOther',
+} as const;
+const statusValueKeys = {
+  scheduled: 'interviewStatusScheduledValue',
+  completed: 'interviewStatusCompletedValue',
+  cancelled: 'interviewStatusCancelledValue',
+} as const;
+const statusOptionKeys = {
+  scheduled: 'interviewStatusScheduled',
+  completed: 'interviewStatusCompleted',
+  cancelled: 'interviewStatusCancelled',
+} as const;
+
 function localTimeInZone(value: string, timeZone: string): string {
   const instant = new Date(value);
   const fields = new Intl.DateTimeFormat('en-CA', {
@@ -52,14 +80,16 @@ function localTimeInZone(value: string, timeZone: string): string {
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
 }
 
-function instantForTimeZone(value: string, timeZone: string): string {
+type TimeZoneErrors = { invalid: string; invalidCalendar: string; missing: string; twice: string };
+
+function instantForTimeZone(value: string, timeZone: string, errors: TimeZoneErrors): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
-  if (!match) throw new Error('Enter a valid date and time.');
+  if (!match) throw new Error(errors.invalid);
   const [, year, month, day, hour, minute] = match;
   const expected = [Number(year), Number(month), Number(day), Number(hour), Number(minute)];
   const target = Date.UTC(expected[0]!, expected[1]! - 1, expected[2]!, expected[3]!, expected[4]!);
   if (new Date(target).toISOString().slice(0, 16) !== value)
-    throw new Error('Enter a valid calendar date and time.');
+    throw new Error(errors.invalidCalendar);
 
   const formatter = new Intl.DateTimeFormat('en-CA', {
     timeZone,
@@ -97,12 +127,7 @@ function instantForTimeZone(value: string, timeZone: string): string {
     )
       candidates.add(candidate);
   }
-  if (candidates.size !== 1)
-    throw new Error(
-      candidates.size === 0
-        ? 'That local time does not exist in the selected time zone. Choose another time.'
-        : 'That local time occurs twice in the selected time zone. Choose a different time.',
-    );
+  if (candidates.size !== 1) throw new Error(candidates.size === 0 ? errors.missing : errors.twice);
   return new Date([...candidates][0]!).toISOString();
 }
 
@@ -226,14 +251,20 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
     if (roundChanged) return;
     setFormError(null);
     try {
-      const startsAt = instantForTimeZone(draft.startsAtLocal, draft.timeZone);
+      const timeZoneErrors = {
+        invalid: localizedText(locale, 'interviewInvalidDateTime'),
+        invalidCalendar: localizedText(locale, 'interviewInvalidCalendarDateTime'),
+        missing: localizedText(locale, 'interviewLocalTimeMissing'),
+        twice: localizedText(locale, 'interviewLocalTimeTwice'),
+      };
+      const startsAt = instantForTimeZone(draft.startsAtLocal, draft.timeZone, timeZoneErrors);
       const reminderAt = draft.reminderAtLocal
-        ? instantForTimeZone(draft.reminderAtLocal, draft.timeZone)
+        ? instantForTimeZone(draft.reminderAtLocal, draft.timeZone, timeZoneErrors)
         : null;
       if (reminderAt && Date.parse(reminderAt) >= Date.parse(startsAt))
-        throw new Error('Reminder time must be before the interview.');
+        throw new Error(localizedText(locale, 'interviewReminderBefore'));
       if (draft.feedbackFollowUpDateLocal && !draft.feedbackFollowUpAction.trim())
-        throw new Error('Add a follow-up action for the follow-up date.');
+        throw new Error(localizedText(locale, 'interviewFollowUpActionNeeded'));
       mutation.mutate({
         feedbackOutcome: draft.feedbackOutcome,
         feedbackOutcomeReason: draft.feedbackOutcomeReason,
@@ -241,7 +272,11 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
         feedbackImprovements: draft.feedbackImprovements,
         feedbackFollowUpAction: draft.feedbackFollowUpAction,
         feedbackFollowUpAt: draft.feedbackFollowUpDateLocal
-          ? instantForTimeZone(`${draft.feedbackFollowUpDateLocal}T09:00`, draft.timeZone)
+          ? instantForTimeZone(
+              `${draft.feedbackFollowUpDateLocal}T09:00`,
+              draft.timeZone,
+              timeZoneErrors,
+            )
           : null,
         title: draft.title,
         startsAt,
@@ -255,16 +290,18 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
         contacts: draft.contacts.filter((contact) => contact.name.trim()),
       });
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Check the interview details.');
+      setFormError(
+        error instanceof Error ? error.message : localizedText(locale, 'interviewCheckDetails'),
+      );
     }
   }
 
   return (
-    <section className={styles.panel} aria-label="Interview organizer">
+    <section className={styles.panel} aria-label={localizedText(locale, 'interviewOrganizerLabel')}>
       <div className={styles.heading}>
         <div>
-          <h2>Interview rounds</h2>
-          <p>Plan interview details and preparation for this application.</p>
+          <h2>{localizedText(locale, 'interviewDrawerOpen')}</h2>
+          <p>{localizedText(locale, 'interviewOrganizerIntro')}</p>
         </div>
         <button
           type="button"
@@ -292,7 +329,7 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
               setEditing('new');
             }}
           >
-            <Plus size={16} aria-hidden="true" /> Add round
+            <Plus size={16} aria-hidden="true" /> {localizedText(locale, 'interviewAddRound')}
           </button>
         )}
       </div>
@@ -302,8 +339,8 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
           variant="inline"
           what={
             rounds.data
-              ? 'Could not refresh interview rounds. Showing previously loaded rounds.'
-              : 'Could not load interview rounds.'
+              ? localizedText(locale, 'interviewRoundsRefreshError')
+              : localizedText(locale, 'interviewRoundsLoadError')
           }
           detail={rounds.error.message}
           action={
@@ -315,14 +352,16 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
                 disabled={rounds.isFetching}
                 onClick={() => void rounds.refetch()}
               >
-                {rounds.isFetching ? 'Retrying…' : 'Retry interview rounds'}
+                {rounds.isFetching
+                  ? localizedText(locale, 'retrying')
+                  : localizedText(locale, 'interviewRetryRounds')}
               </button>
             </>
           }
         />
       )}
       {rounds.isPending ? (
-        <LoadingState variant="inline" message="Loading interview rounds…" />
+        <LoadingState variant="inline" message={localizedText(locale, 'interviewLoadingRounds')} />
       ) : rounds.data?.items.length ? (
         <ol className={styles.roundList}>
           {rounds.data.items.map((round) => (
@@ -332,27 +371,30 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
                   <h3>{round.title}</h3>
                   <p>
                     {displayDate(round.startsAt, round.timeZone, localeTag)} · {round.timeZone} ·{' '}
-                    {round.format}
+                    {localizedText(locale, formatValueKeys[round.format])}
                   </p>
                 </div>
                 <span className={styles.status} data-status={round.status}>
-                  {round.status}
+                  {localizedText(locale, statusValueKeys[round.status])}
                 </span>
               </div>
               {round.contacts.length > 0 && (
                 <p className={styles.detailLine}>
-                  Interviewer{round.contacts.length > 1 ? 's' : ''}:{' '}
+                  {localizedText(locale, 'interviewInterviewer', round.contacts.length)}:{' '}
                   {round.contacts.map((contact) => contact.name).join(', ')}
                 </p>
               )}
               {round.checklist.length > 0 && (
                 <ul
                   className={styles.checklist}
-                  aria-label={`${round.title} preparation checklist`}
+                  aria-label={localizedValue(locale, 'interviewChecklistLabel', round.title)}
                 >
                   {round.checklist.map((item) => (
                     <li key={item.id}>
-                      {item.completed ? 'Done: ' : 'To do: '}
+                      {`${localizedText(
+                        locale,
+                        item.completed ? 'interviewChecklistDone' : 'interviewChecklistToDo',
+                      )} `}
                       {item.label}
                     </li>
                   ))}
@@ -377,14 +419,16 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
               )}
               {round.reminderAt && (
                 <p className={styles.notice}>
-                  Reminder time saved for {displayDate(round.reminderAt, round.timeZone, localeTag)}
-                  . The reminder appears in CareerScope notifications at that time, and by email if
-                  you enabled interview reminder email in Settings. Push notifications are not sent.
+                  {localizedValue(
+                    locale,
+                    'interviewReminderSaved',
+                    displayDate(round.reminderAt, round.timeZone, localeTag),
+                  )}
                 </p>
               )}
               {round.resumeUploadIds.length > 0 && (
                 <p className={styles.detailLine}>
-                  {round.resumeUploadIds.length} resume document attached
+                  {localizedValue(locale, 'interviewResumeAttached', round.resumeUploadIds.length)}
                 </p>
               )}
               <button
@@ -392,20 +436,25 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
                 className={styles.secondaryButton}
                 onClick={() => beginEdit(round)}
               >
-                Edit round
+                {localizedText(locale, 'interviewEditRound')}
               </button>
             </li>
           ))}
         </ol>
       ) : rounds.data && !rounds.error ? (
-        <p className={styles.empty}>No interview rounds added yet.</p>
+        <p className={styles.empty}>{localizedText(locale, 'interviewRoundsEmpty')}</p>
       ) : null}
 
       {editing && (
         <form className={styles.form} onSubmit={submit}>
-          <h3>{editing === 'new' ? 'Add interview round' : 'Edit interview round'}</h3>
+          <h3>
+            {localizedText(
+              locale,
+              editing === 'new' ? 'interviewAddRoundTitle' : 'interviewEditRoundTitle',
+            )}
+          </h3>
           <label>
-            Round name
+            {localizedText(locale, 'interviewRoundName')}
             <input
               required
               maxLength={120}
@@ -414,7 +463,7 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
             />
           </label>
           <label>
-            Date and time
+            {localizedText(locale, 'interviewDateTime')}
             <input
               required
               type="datetime-local"
@@ -423,7 +472,7 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
             />
           </label>
           <label>
-            Time zone (IANA)
+            {localizedText(locale, 'interviewTimeZone')}
             <input
               required
               maxLength={128}
@@ -432,38 +481,45 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
             />
           </label>
           <label>
-            Format
+            {localizedText(locale, 'interviewFormat')}
             <select
               value={draft.format}
               onChange={(event) =>
                 setDraft({ ...draft, format: event.target.value as Draft['format'] })
               }
             >
-              <option value="video">Video</option>
-              <option value="phone">Phone</option>
-              <option value="onsite">On-site</option>
-              <option value="other">Other</option>
+              {(Object.keys(formatOptionKeys) as Array<keyof typeof formatOptionKeys>).map(
+                (format) => (
+                  <option key={format} value={format}>
+                    {localizedText(locale, formatOptionKeys[format])}
+                  </option>
+                ),
+              )}
             </select>
           </label>
           <label>
-            Status
+            {localizedText(locale, 'interviewStatus')}
             <select
               value={draft.status}
               onChange={(event) =>
                 setDraft({ ...draft, status: event.target.value as Draft['status'] })
               }
             >
-              <option value="scheduled">Scheduled</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
+              {(Object.keys(statusOptionKeys) as Array<keyof typeof statusOptionKeys>).map(
+                (status) => (
+                  <option key={status} value={status}>
+                    {localizedText(locale, statusOptionKeys[status])}
+                  </option>
+                ),
+              )}
             </select>
           </label>
           <fieldset>
-            <legend>Interview contacts</legend>
+            <legend>{localizedText(locale, 'interviewContacts')}</legend>
             {draft.contacts.map((contact, index) => (
               <div className={styles.contact} key={index}>
                 <label>
-                  Name
+                  {localizedText(locale, 'interviewContactName')}
                   <input
                     maxLength={120}
                     value={contact.name}
@@ -478,7 +534,7 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
                   />
                 </label>
                 <label>
-                  Role
+                  {localizedText(locale, 'interviewContactRole')}
                   <input
                     maxLength={120}
                     value={contact.role ?? ''}
@@ -495,7 +551,7 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
                   />
                 </label>
                 <label>
-                  Email
+                  {localizedText(locale, 'interviewContactEmail')}
                   <input
                     type="email"
                     maxLength={254}
@@ -515,7 +571,7 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
                 <button
                   type="button"
                   className={styles.iconButton}
-                  aria-label={`Remove contact ${index + 1}`}
+                  aria-label={localizedValue(locale, 'interviewRemoveContact', index + 1)}
                   onClick={() =>
                     setDraft({
                       ...draft,
@@ -538,12 +594,12 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
                   })
                 }
               >
-                <Plus size={16} aria-hidden="true" /> Add contact
+                <Plus size={16} aria-hidden="true" /> {localizedText(locale, 'interviewAddContact')}
               </button>
             )}
           </fieldset>
           <fieldset>
-            <legend>Preparation checklist</legend>
+            <legend>{localizedText(locale, 'interviewChecklist')}</legend>
             {draft.checklist.map((item) => (
               <div className={styles.checkItem} key={item.id}>
                 <input
@@ -559,13 +615,13 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
                       ),
                     })
                   }
-                  aria-label={`Completed: ${item.label}`}
+                  aria-label={localizedValue(locale, 'interviewCompletedItem', item.label)}
                 />
                 <span>{item.label}</span>
                 <button
                   type="button"
                   className={styles.iconButton}
-                  aria-label={`Remove ${item.label}`}
+                  aria-label={localizedValue(locale, 'interviewRemoveItem', item.label)}
                   onClick={() =>
                     setDraft({
                       ...draft,
@@ -579,7 +635,7 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
             ))}
             <div className={styles.inlineAdd}>
               <label className="sr-only" htmlFor={`new-check-${leadId}`}>
-                New preparation item
+                {localizedText(locale, 'interviewNewItem')}
               </label>
               <input
                 id={`new-check-${leadId}`}
@@ -602,25 +658,22 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
                   setNewChecklistItem('');
                 }}
               >
-                <Plus size={16} aria-hidden="true" /> Add item
+                <Plus size={16} aria-hidden="true" /> {localizedText(locale, 'interviewAddItem')}
               </button>
             </div>
           </fieldset>
           <label>
-            Reminder time (optional)
+            {localizedText(locale, 'interviewReminderOptional')}
             <input
               type="datetime-local"
               value={draft.reminderAtLocal}
               onChange={(event) => setDraft({ ...draft, reminderAtLocal: event.target.value })}
             />
           </label>
-          <p className={styles.notice}>
-            Reminders appear in CareerScope notifications at the selected time, and by email if you
-            enabled interview reminder email in Settings. Push notifications are not sent.
-          </p>
+          <p className={styles.notice}>{localizedText(locale, 'interviewReminderNote')}</p>
           {parsedResumes.length > 0 && (
             <label>
-              Attach parsed resume documents
+              {localizedText(locale, 'interviewAttachResumes')}
               <select
                 multiple
                 value={draft.resumeUploadIds}
@@ -636,15 +689,20 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
               >
                 {parsedResumes.map((resume) => (
                   <option key={resume.id} value={resume.id}>
-                    {resume.contentType.includes('pdf') ? 'PDF resume' : 'DOCX resume'} ·{' '}
-                    {displayDate(resume.createdAt, draft.timeZone || 'UTC', localeTag)}
+                    {localizedText(
+                      locale,
+                      resume.contentType.includes('pdf')
+                        ? 'interviewPdfResume'
+                        : 'interviewDocxResume',
+                    )}{' '}
+                    · {displayDate(resume.createdAt, draft.timeZone || 'UTC', localeTag)}
                   </option>
                 ))}
               </select>
             </label>
           )}
           <label>
-            Notes
+            {localizedText(locale, 'interviewNotes')}
             <textarea
               maxLength={10000}
               rows={4}
@@ -728,15 +786,14 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
             </label>
           </fieldset>
           {roundChanged && (
-            <p role="status" className={styles.notice}>
-              This round changed while you were editing. Copy any unsaved changes, then cancel and
-              reopen the round before saving.
-            </p>
+            <NoticeState tone="status" className={styles.notice}>
+              {localizedText(locale, 'interviewRoundChanged')}
+            </NoticeState>
           )}
           {(formError || mutation.error) && (
             <ErrorState
               variant="inline"
-              what="Could not save this interview round."
+              what={localizedText(locale, 'interviewSaveError')}
               detail={formError ?? mutation.error?.message ?? ''}
             />
           )}
@@ -747,7 +804,7 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
               disabled={mutation.isPending || roundChanged}
             >
               <Save size={16} aria-hidden="true" />
-              {mutation.isPending ? 'Saving…' : 'Save round'}
+              {localizedText(locale, mutation.isPending ? 'interviewSaving' : 'interviewSaveRound')}
             </button>
             <button
               type="button"
@@ -758,7 +815,7 @@ export default function InterviewOrganizer({ leadId, csrf }: { leadId: string; c
                 setFormError(null);
               }}
             >
-              Cancel
+              {localizedText(locale, 'interviewCancel')}
             </button>
           </div>
         </form>

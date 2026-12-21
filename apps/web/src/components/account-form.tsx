@@ -12,6 +12,7 @@ import {
   localizedValue,
   useInterfaceLocale,
 } from '../lib/locale';
+import { NoticeState } from './ui-states';
 
 type Account = { email: string; role: 'candidate' | 'admin' };
 
@@ -182,8 +183,10 @@ export default function AccountForm({
         <>
           <h1 id="account-heading">{t('selectTestAccount')}</h1>
           <p style={{ marginBottom: '1.5rem' }}>{t('chooseRoleToEnter')}</p>
-          {(error || expired) && <p role="alert">{error || t('sessionExpiredUnsaved')}</p>}
-          {notice && <p role="status">{notice}</p>}
+          {(error || expired) && (
+            <NoticeState tone="alert" message={error || t('sessionExpiredUnsaved')} />
+          )}
+          {notice && <NoticeState tone="status" message={notice} />}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {accounts.map((account) => {
               const Icon = account.role === 'admin' ? ShieldCheck : User;
@@ -232,13 +235,15 @@ export default function AccountForm({
           <p style={{ marginBottom: '1.5rem' }}>
             {intent === 'sign-up' ? t('verifyEmailSignUp') : t('verifyEmailSignIn')}
           </p>
-          {(error || expired) && <p role="alert">{error || t('sessionExpiredUnsaved')}</p>}
-          {notice && <p role="status">{notice}</p>}
+          {(error || expired) && (
+            <NoticeState tone="alert" message={error || t('sessionExpiredUnsaved')} />
+          )}
+          {notice && <NoticeState tone="status" message={notice} />}
           {codeSent ? (
             <form onSubmit={verifyCode}>
-              <p role="status" aria-live="polite">
+              <NoticeState tone="status" ariaLive="polite">
                 {t('checkInboxForCode')}
-              </p>
+              </NoticeState>
               <label htmlFor="otp-email">{t('emailAddress')}</label>
               <input id="otp-email" type="email" value={email} readOnly autoComplete="email" />
               <label htmlFor="otp-code">{t('sixDigitVerificationCode')}</label>
@@ -390,8 +395,10 @@ export default function AccountForm({
       ) : (
         <>
           <h1 id="account-heading">{t('signInUnavailable')}</h1>
-          <p role="status">{t('noSignInMethod')}</p>
-          {(error || expired) && <p role="alert">{error || t('sessionExpiredUnsaved')}</p>}
+          <NoticeState tone="status" message={t('noSignInMethod')} />
+          {(error || expired) && (
+            <NoticeState tone="alert" message={error || t('sessionExpiredUnsaved')} />
+          )}
         </>
       )}
     </section>

@@ -31,7 +31,7 @@ interface OfferRow {
 }
 
 function offersDatabase() {
-  let row: OfferRow | null = null;
+  const rows = new Map<string, OfferRow>();
   return {
     pool: {
       query: async (sql: string, params: unknown[] = []) => {
@@ -44,7 +44,7 @@ function offersDatabase() {
           return { rows: owned ? [{ '?column?': 1 }] : [], rowCount: owned ? 1 : 0 };
         }
         if (sql.includes('INSERT INTO offers')) {
-          row = {
+          const row: OfferRow = {
             id: params[0] as string,
             label: params[2] as string,
             currency: params[3] as string,
@@ -56,17 +56,23 @@ function offersDatabase() {
             createdAt: new Date('2026-12-20T00:00:00Z'),
             updatedAt: new Date('2026-12-20T00:00:00Z'),
           };
+          rows.set(row.id, row);
           return { rows: [row], rowCount: 1 };
         }
         if (sql.includes('UPDATE offers')) {
-          if (!row || params[1] !== row.id) return { rows: [], rowCount: 0 };
+          const row = rows.get(params[1] as string);
+          if (!row) return { rows: [], rowCount: 0 };
           if (params[5]) row.leadId = params[6] as string | null;
           if (params[7]) row.decisionStatus = params[7] as string;
           if (params[8]) row.decisionDeadline = params[9] as string | null;
           if (params[10] !== null) row.negotiationNote = params[10] as string;
           return { rows: [row], rowCount: 1 };
         }
-        if (sql.includes('FROM offers')) return { rows: row ? [row] : [], rowCount: row ? 1 : 0 };
+        if (sql.includes('FROM offers')) {
+          const found = params.length >= 2 ? rows.get(params[1] as string) : undefined;
+          const selected = params.length >= 2 ? (found ? [found] : []) : [...rows.values()];
+          return { rows: selected, rowCount: selected.length };
+        }
         return { rows: [], rowCount: 0 };
       },
     },
@@ -174,6 +180,71 @@ test('offer patch updates the decision and explicit null clears deadline and lea
     assert.equal(cleared.json().decisionDeadline, null);
     assert.equal(cleared.json().leadId, null);
     assert.equal(cleared.json().deadlineState, 'none');
+  } finally {
+    await app.close();
+  }
+});
+
+test('offer compare converts cross-currency only with explicit dated FX (15.02)', async () => {
+  const { app, headers } = await authedApp();
+  try {
+    const create = async (label: string, currency: string, baseSalary: number) => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/offers',
+        headers,
+        payload: { label, currency, components: { baseSalary } },
+      });
+      assert.equal(response.statusCode, 201);
+      return response.json().id as string;
+    };
+    const inr = await create('Example INR', 'INR', 900_000);
+    const usd = await create('Example USD', 'USD', 10_000);
+    const inrTwo = await create('Example INR Two', 'INR', 1_100_000);
+    const compare = (query: string) =>
+      app.inject({ method: 'GET', url: `/api/offers/compare?${query}`, headers });
+
+    // No FX: cross-currency stays refused, never an invented rate.
+    assert.equal((await compare(`a=${inr}&b=${usd}`)).statusCode, 422);
+
+    // Valid explicit FX: 1 USD = 80 INR, so B converts to 800,000 INR and
+    // the original USD offer is preserved untouched in the response.
+    const converted = await compare(
+      `a=${inr}&b=${usd}&fxRate=80&fxDate=2026-12-01&fxSource=Candidate%20note`,
+    );
+    assert.equal(converted.statusCode, 200);
+    const body = converted.json();
+    assert.equal(body.b.currency, 'USD');
+    assert.equal(body.b.breakdown.totalCtc, 10_000);
+    assert.equal(body.comparison.b.currency, 'INR');
+    assert.equal(body.comparison.b.totalCtc, 800_000);
+    assert.equal(body.comparison.ctcDelta, -100_000);
+    assert.deepEqual(body.conversion, {
+      fromCurrency: 'USD',
+      toCurrency: 'INR',
+      rate: 80,
+      date: '2026-12-01',
+      source: 'Candidate note',
+      suppliedBy: 'candidate',
+    });
+
+    // Same currency without FX still compares, with no conversion.
+    const same = await compare(`a=${inr}&b=${inrTwo}`);
+    assert.equal(same.statusCode, 200);
+    assert.equal(same.json().conversion, null);
+
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    for (const query of [
+      `a=${inr}&b=${usd}&fxRate=80`,
+      `a=${inr}&b=${usd}&fxRate=80&fxDate=2026-12-01`,
+      `a=${inr}&b=${usd}&fxRate=0&fxDate=2026-12-01&fxSource=Note`,
+      `a=${inr}&b=${usd}&fxRate=-80&fxDate=2026-12-01&fxSource=Note`,
+      `a=${inr}&b=${usd}&fxRate=80&fxDate=${tomorrow}&fxSource=Note`,
+      // Same currency plus FX is a needless conversion: refused, not ignored.
+      `a=${inr}&b=${inrTwo}&fxRate=80&fxDate=2026-12-01&fxSource=Note`,
+    ]) {
+      assert.equal((await compare(query)).statusCode, 400, query);
+    }
   } finally {
     await app.close();
   }

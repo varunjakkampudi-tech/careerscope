@@ -147,6 +147,53 @@ test(
       });
       assert.equal(foreignLead.statusCode, 404);
 
+      // 9.07 withdrawal: a reason is required to enter withdrawn, is stored
+      // candidate-reported, appears in history/CSV, and clears on leaving.
+      const csrf = auth.csrfForAccessToken(credentials.accessToken);
+      const putLead = (payload: Record<string, unknown>) =>
+        app!.inject({
+          method: 'PUT',
+          url: `/api/leads/${candidateOnlyApplicationId}`,
+          headers: { cookie, 'x-csrf-token': csrf, origin },
+          payload,
+        });
+      const claimRevision = candidateOnlyClaim.json().revision as number;
+      const noReason = await putLead({
+        revision: claimRevision,
+        notes: 'Candidate-only application claim',
+        status: 'withdrawn',
+      });
+      assert.equal(noReason.statusCode, 400, noReason.body);
+      const reasonWrongStatus = await putLead({
+        revision: claimRevision,
+        notes: 'Candidate-only application claim',
+        status: 'applied',
+        withdrawal: { reason: 'compensation', note: '' },
+      });
+      assert.equal(reasonWrongStatus.statusCode, 400, reasonWrongStatus.body);
+      const withdrawn = await putLead({
+        revision: claimRevision,
+        notes: 'Candidate-only application claim',
+        status: 'withdrawn',
+        withdrawal: { reason: 'accepted_other_offer', note: 'Signed elsewhere' },
+      });
+      assert.equal(withdrawn.statusCode, 200, withdrawn.body);
+      assert.deepEqual(withdrawn.json().withdrawal, {
+        reason: 'accepted_other_offer',
+        note: 'Signed elsewhere',
+      });
+      const history = await app.inject({
+        url: `/api/leads/${candidateOnlyApplicationId}/history`,
+        headers: { cookie },
+      });
+      assert.equal(history.statusCode, 200, history.body);
+      assert.equal(history.json().items[0].status, 'withdrawn');
+      assert.equal(history.json().items[0].withdrawalChanged, true);
+      assert.deepEqual(history.json().items[0].withdrawal, {
+        reason: 'accepted_other_offer',
+        note: 'Signed elsewhere',
+      });
+
       const exported = await app.inject({
         url: '/api/applications/export',
         headers: { cookie },
@@ -162,6 +209,7 @@ test(
       assert.match(exported.body, /"Candidate-reported applied at \(UTC\)"/);
       assert.match(exported.body, /"Employer website","received","medium","Candidate entry"/);
       assert.match(exported.body, /"Candidate-owned note"/);
+      assert.match(exported.body, /"accepted_other_offer","Signed elsewhere"/);
       assert.doesNotMatch(
         exported.body,
         /Foreign-owner secret|Foreign Secret Role|Saved Only Role|Must never appear|applicationId|ownerId/,
@@ -185,6 +233,14 @@ test(
         headers: { cookie },
       });
       assert.equal(badScope.statusCode, 400, badScope.body);
+
+      const restored = await putLead({
+        revision: withdrawn.json().revision,
+        notes: 'Candidate-only application claim',
+        status: 'applied',
+      });
+      assert.equal(restored.statusCode, 200, restored.body);
+      assert.equal(restored.json().withdrawal, null);
 
       const docs = await app.inject({ url: '/api/docs/json', headers: { cookie } });
       assert.equal(docs.statusCode, 200);

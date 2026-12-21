@@ -32,6 +32,7 @@ import { ownerKey, useOwner } from '@/lib/session';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
 import { notificationLeadHref } from '@/lib/notification-link';
 import styles from './dashboard-shell.module.css';
+import { NoticeState } from './ui-states';
 
 function NotificationCenter() {
   const locale = useInterfaceLocale();
@@ -144,7 +145,7 @@ function NotificationCenter() {
         <h2>{t('notifications')}</h2>
         <p className={styles.notificationPrivacy}>{t('reminderPrivacy')}</p>
         <div aria-live="polite" aria-busy={loading}>
-          {loading && <p role="status">{t('loadingNotifications')}</p>}
+          {loading && <NoticeState tone="status" message={t('loadingNotifications')} />}
           {!loading && error && (
             <div role="alert">
               <p>{t('notificationsError')}</p>
@@ -169,11 +170,13 @@ function NotificationCenter() {
                         }`
                       : item.kind === 'application'
                         ? t('notificationApplicationReminder')
-                        : item.kind === 'security'
-                          ? t('notificationSecurity')
-                          : item.kind === 'digest'
-                            ? t('notificationDigestItem')
-                            : t('notificationGeneric');
+                        : item.kind === 'recruiter'
+                          ? t('notificationRecruiterUpdate')
+                          : item.kind === 'security'
+                            ? t('notificationSecurity')
+                            : item.kind === 'digest'
+                              ? t('notificationDigestItem')
+                              : t('notificationGeneric');
                 return (
                   <li key={item.id} data-read={item.readAt !== null}>
                     <span>{label}</span>
@@ -200,7 +203,9 @@ function NotificationCenter() {
                         </button>
                       )}
                     </div>
-                    {markError === item.id && <p role="alert">{t('pleaseTryAgain')}</p>}
+                    {markError === item.id && (
+                      <NoticeState tone="alert" message={t('pleaseTryAgain')} />
+                    )}
                   </li>
                 );
               })}
@@ -215,18 +220,16 @@ function NotificationCenter() {
 // Every entry here was seen consistently across the approved design handoff
 // under design/, in this order, plus "Preparation" (real existing
 // functionality with no design mockup and no exact match to any design nav
-// label — added as its own honestly-labelled item rather than folded into
-// "Skills", which is a distinct, still-unbuilt concept). `href: null` marks a
-// nav item the design shows but that has no real destination in CareerScope
-// today — rendered disabled with a "Not yet available" tag rather than as a
-// dead or fake-functional link. Every other entry is now a real, dedicated
-// Next.js route (CS-6) rather than a `?view=` deep-link into one shared page
-// — a label must reach the screen it names. See
-// docs/FRONTEND-ADMIN-ROADMAP.md for the full per-item disposition.
-// "Preparation" is placed last, after every item the design mockups show,
-// rather than inserted in the middle — inserting it earlier would shift
-// every item below it down by one row and out of the position the design
-// puts it at, for a page the design never depicted in the first place.
+// label — added as its own honestly-labelled item). Every entry is a real,
+// dedicated Next.js route rather than a `?view=` deep-link into one shared
+// page — a label must reach the screen it names. "Skills" reaches the
+// candidate's own missing skills and study plan; "AI Assistant" reaches an
+// honest AI-status page linking the tools that already exist, with no chat
+// or model claim. "Preparation" is placed last, after every item the design
+// mockups show, rather than inserted in the middle — inserting it earlier
+// would shift every item below it down by one row and out of the position
+// the design puts it at, for a page the design never depicted in the first
+// place.
 // Mobile 1 (selected mobile dashboard) icon set, used identically on
 // desktop, tablet and mobile: home, briefcase, clipboard, bookmark, file,
 // trend, chart, sparkles, graduation cap, profile and prep check.
@@ -236,9 +239,9 @@ const navItems = [
   { key: 'applications', message: 'applications', icon: ClipboardList, href: '/applications' },
   { key: 'saved', message: 'saved', icon: Bookmark, href: '/saved' },
   { key: 'resume', message: 'resume', icon: FileText, href: '/resume' },
-  { key: 'skills', message: 'skills', icon: TrendingUp, href: null },
+  { key: 'skills', message: 'skills', icon: TrendingUp, href: '/skills' },
   { key: 'insights', message: 'insights', icon: BarChart3, href: '/insights' },
-  { key: 'ai-assistant', message: 'aiAssistant', icon: Sparkles, href: null },
+  { key: 'ai-assistant', message: 'aiAssistant', icon: Sparkles, href: '/ai-assistant' },
   {
     key: 'career-resources',
     message: 'careerResources',
@@ -273,6 +276,7 @@ function initialsFrom(identity: string | undefined) {
 }
 
 function ProfileAvatar({ identity }: { identity: string | undefined }) {
+  const locale = useInterfaceLocale();
   const owner = useOwner();
   const queryClient = useQueryClient();
   const [photoVersion, setPhotoVersion] = useState(0);
@@ -313,7 +317,11 @@ function ProfileAvatar({ identity }: { identity: string | undefined }) {
   }, [owner, queryClient]);
   const photoDataUrl = photo.data ?? null;
   return (
-    <span className={styles.avatar} aria-hidden="true" title={identity ?? 'Signed in'}>
+    <span
+      className={styles.avatar}
+      aria-hidden="true"
+      title={identity ?? localizedText(locale, 'signedIn')}
+    >
       {photoDataUrl ? (
         <Image
           src={photoDataUrl}
@@ -340,7 +348,7 @@ export function DashboardSidebar({
   const locale = useInterfaceLocale();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   return (
-    <nav className={styles.sidebar} aria-label="CareerScope" lang="en">
+    <nav className={styles.sidebar} aria-label={t('brandName')} lang="en">
       <div className={styles.brandRow}>
         <BrandLogo compact />
         <div>
@@ -353,32 +361,19 @@ export function DashboardSidebar({
           order; the links inside are already tabbable, so the container
           itself must not become an extra, unlabelled tab stop. */}
       <div className={styles.nav} lang={locale} tabIndex={-1}>
-        {navItems.map(({ key, message, icon: Icon, href }) =>
-          href ? (
-            <Link
-              key={key}
-              href={href}
-              prefetch={false}
-              tabIndex={0}
-              className={styles.navItem}
-              aria-current={key === active ? 'page' : undefined}
-            >
-              <Icon size={16} aria-hidden="true" />
-              {t(message)}
-            </Link>
-          ) : (
-            <span
-              key={key}
-              className={styles.navItemDisabled}
-              aria-disabled="true"
-              title={t('unavailable')}
-            >
-              <Icon size={16} aria-hidden="true" />
-              {t(message)}
-              <span className={styles.navSoon}>{t('soon')}</span>
-            </span>
-          ),
-        )}
+        {navItems.map(({ key, message, icon: Icon, href }) => (
+          <Link
+            key={key}
+            href={href}
+            prefetch={false}
+            tabIndex={0}
+            className={styles.navItem}
+            aria-current={key === active ? 'page' : undefined}
+          >
+            <Icon size={16} aria-hidden="true" />
+            {t(message)}
+          </Link>
+        ))}
       </div>
       {/* Purely decorative motivational copy — not a data claim, so it stays
           even though CareerScope has no billing/plan concept to attach it to
@@ -414,33 +409,25 @@ export function DashboardMobileNav({ active }: { active: (typeof navItems)[numbe
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   return (
     <div className={styles.mobileNavFade}>
-      <nav className={styles.mobileNav} aria-label="CareerScope, compact" lang="en" tabIndex={-1}>
-        {navItems.map(({ key, message, icon: Icon, href }) =>
-          href ? (
-            <Link
-              key={key}
-              href={href}
-              prefetch={false}
-              className={styles.mobileNavItem}
-              lang={locale}
-              aria-current={key === active ? 'page' : undefined}
-            >
-              <Icon size={20} aria-hidden="true" />
-              {t(message)}
-            </Link>
-          ) : (
-            <span
-              key={key}
-              className={styles.mobileNavItemDisabled}
-              aria-disabled="true"
-              lang={locale}
-              title={t('unavailable')}
-            >
-              <Icon size={20} aria-hidden="true" />
-              {t(message)}
-            </span>
-          ),
-        )}
+      <nav
+        className={styles.mobileNav}
+        aria-label={t('brandNavCompactLabel')}
+        lang={locale}
+        tabIndex={-1}
+      >
+        {navItems.map(({ key, message, icon: Icon, href }) => (
+          <Link
+            key={key}
+            href={href}
+            prefetch={false}
+            className={styles.mobileNavItem}
+            lang={locale}
+            aria-current={key === active ? 'page' : undefined}
+          >
+            <Icon size={20} aria-hidden="true" />
+            {t(message)}
+          </Link>
+        ))}
       </nav>
     </div>
   );

@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import AccountForm from '@/components/account-form';
 import BrandLogo from '@/components/brand-logo';
-import { LoadingState } from '@/components/ui-states';
+import { LoadingState, NoticeState } from '@/components/ui-states';
 import { useSession } from '@/lib/session';
 import { clearAuthQueryCache } from '@/lib/query-cache';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
@@ -52,7 +52,7 @@ function SignIn() {
         ) : session.isError ? (
           <div className="state">
             <h1>{t('workspaceUnavailable')}</h1>
-            <p role="alert">{t('localServiceError')}</p>
+            <NoticeState tone="alert" message={t('localServiceError')} />
             <button onClick={() => session.refetch()}>
               <RefreshCw size={16} />
               {t('retry')}

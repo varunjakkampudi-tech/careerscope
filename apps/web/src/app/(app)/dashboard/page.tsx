@@ -56,22 +56,24 @@ function jobCountLabel(jobs: Job[] | undefined) {
   return jobs.length >= 100 ? '100+' : String(jobs.length);
 }
 
-function greeting() {
+type Translate = (key: Parameters<typeof localizedText>[1]) => string;
+
+function greeting(t: Translate) {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning!';
-  if (hour < 18) return 'Good afternoon!';
-  return 'Good evening!';
+  if (hour < 12) return t('dashboardGreetingMorning');
+  if (hour < 18) return t('dashboardGreetingAfternoon');
+  return t('dashboardGreetingEvening');
 }
 
 // CS-38: a plain, honest relative-time label computed once per render from
 // a real dataUpdatedAt timestamp - never a ticking clock/interval.
-function freshnessLabel(updatedAt: number): string {
+function freshnessLabel(updatedAt: number, t: Translate): string {
   const seconds = Math.max(0, Math.round((Date.now() - updatedAt) / 1000));
-  if (seconds < 60) return 'Updated just now';
+  if (seconds < 60) return t('dashboardUpdatedJustNow');
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `Updated ${minutes}m ago`;
+  if (minutes < 60) return t('dashboardUpdatedMinutesAgo').replace('{value}', String(minutes));
   const hours = Math.round(minutes / 60);
-  return `Updated ${hours}h ago`;
+  return t('dashboardUpdatedHoursAgo').replace('{value}', String(hours));
 }
 
 function DashboardContent() {
@@ -160,7 +162,9 @@ function DashboardContent() {
     for (const run of runs.data?.items.slice(0, 3) ?? []) {
       entries.push({
         key: `run-${run.id}`,
-        text: `Searched for "${run.request.query}"`,
+        // Fill the slot with a function so a query containing "{value}"
+        // is never mistaken for the slot itself.
+        text: t('dashboardActivitySearched').replace('{value}', () => run.request.query),
         at: run.createdAt,
         kind: 'search',
       });
@@ -168,7 +172,11 @@ function DashboardContent() {
     for (const lead of savedLeads.data?.items.slice(0, 3) ?? []) {
       entries.push({
         key: `lead-${lead.id}`,
-        text: `Saved ${lead.data.title} at ${lead.data.company}`,
+        // Two slots: fill the company first, then the title through a
+        // function, so user-entered text can never fill the wrong slot.
+        text: t('dashboardActivitySaved')
+          .replace('{count}', () => lead.data.company)
+          .replace('{value}', () => lead.data.title),
         at: lead.createdAt,
         kind: 'saved',
       });
@@ -180,33 +188,35 @@ function DashboardContent() {
     if (latestResume) {
       entries.push({
         key: `resume-${latestResume.id}`,
-        text: 'Updated your resume',
+        text: t('dashboardActivityUpdatedResume'),
         at: latestResume.createdAt,
         kind: 'resume',
       });
     }
     return entries.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()).slice(0, 5);
-  }, [runs.data, savedLeads.data, resumes.data]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t follows locale
+  }, [runs.data, savedLeads.data, resumes.data, locale]);
 
   // Career progress reflects activity; profile completeness below is derived only
   // from saved profile fields and never from resume, application, or engagement data.
   const checks = useMemo(
     () => [
       {
-        label: 'Resume uploaded',
+        label: t('dashboardCheckResumeUploaded'),
         done: (resumes.data?.items ?? []).some((item) => item.status === 'parsed'),
       },
       {
-        label: 'Skills added',
+        label: t('dashboardCheckSkillsAdded'),
         done: (profile.data?.profile?.preferences.techStack.length ?? 0) > 0,
       },
       {
-        label: 'Preferences set',
+        label: t('dashboardCheckPreferencesSet'),
         done: profile.data?.profile !== null && profile.data?.profile !== undefined,
       },
-      { label: 'Applied to a role', done: (appliedLeads.data?.items.length ?? 0) > 0 },
+      { label: t('dashboardCheckAppliedRole'), done: (appliedLeads.data?.items.length ?? 0) > 0 },
     ],
-    [resumes.data, profile.data, appliedLeads.data],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t follows locale
+    [resumes.data, profile.data, appliedLeads.data, locale],
   );
   const progressLoaded = resumes.isSuccess && profile.isSuccess && appliedLeads.isSuccess;
   const progressPercent = Math.round(
@@ -215,6 +225,21 @@ function DashboardContent() {
   const completenessChecks = profileCompletenessChecks(profile.data?.profile);
   const completenessLoaded = profile.isSuccess;
   const completenessPercent = profileCompletenessPercent(completenessChecks);
+  const completenessLabels: Record<string, Parameters<typeof localizedText>[1]> = {
+    contact: 'dashboardCompletenessContact',
+    location: 'dashboardCompletenessLocation',
+    background: 'dashboardCompletenessBackground',
+    'target-role': 'dashboardCompletenessTargetRole',
+    skills: 'dashboardCompletenessSkills',
+  };
+  const runStatusLabels: Record<string, Parameters<typeof localizedText>[1]> = {
+    completed: 'dashboardRunStatusCompleted',
+    partial: 'dashboardRunStatusPartial',
+    failed: 'dashboardRunStatusFailed',
+    cancelled: 'dashboardRunStatusCancelled',
+    running: 'dashboardRunStatusRunning',
+    queued: 'dashboardRunStatusQueued',
+  };
 
   // CS-38: "freshness semantics" - an honest "as of" indicator for the
   // owner-scoped data on this page, computed only from each query's own
@@ -246,7 +271,7 @@ function DashboardContent() {
         <div className={styles.leftColumn}>
           {lastUpdatedAt !== null && (
             <div className={styles.freshnessRow} role="status">
-              <span>{freshnessLabel(lastUpdatedAt)}</span>
+              <span>{freshnessLabel(lastUpdatedAt, t)}</span>
               <button
                 type="button"
                 onClick={refreshAll}
@@ -258,7 +283,7 @@ function DashboardContent() {
                   aria-hidden="true"
                   className={refreshing ? 'spin' : undefined}
                 />
-                {refreshing ? 'Refreshing…' : 'Refresh'}
+                {refreshing ? t('dashboardRefreshing') : t('dashboardRefresh')}
               </button>
             </div>
           )}
@@ -266,21 +291,16 @@ function DashboardContent() {
             <div className={styles.heroIllustration}>
               <HeroIllustration />
             </div>
-            <span className={styles.heroEyebrow}>Your private workspace</span>
-            <h1>{greeting()}</h1>
-            <p className={styles.heroSubtext}>
-              Find roles that fit, save the ones worth your time, and track every application
-              yourself.
-            </p>
-            <p className={styles.heroSubtextSecondary}>
-              Nothing is sent or shared on your behalf — you decide what to apply to, and when.
-            </p>
+            <span className={styles.heroEyebrow}>{t('dashboardHeroEyebrow')}</span>
+            <h1>{greeting(t)}</h1>
+            <p className={styles.heroSubtext}>{t('dashboardHeroSubtext')}</p>
+            <p className={styles.heroSubtextSecondary}>{t('dashboardHeroSubtextSecondary')}</p>
             <div className={styles.heroActions}>
               <Link href="/jobs" prefetch={false} data-primary="">
-                <Search size={15} aria-hidden="true" /> Find jobs
+                <Search size={15} aria-hidden="true" /> {t('findJobs')}
               </Link>
               <Link href="/resume" prefetch={false} data-secondary="">
-                <UserRound size={15} aria-hidden="true" /> Update your resume
+                <UserRound size={15} aria-hidden="true" /> {t('dashboardUpdateResume')}
               </Link>
             </div>
           </section>
@@ -297,10 +317,10 @@ function DashboardContent() {
               >
                 {savedStat.value}
               </span>
-              <span className={styles.statLabel}>Saved jobs</span>
+              <span className={styles.statLabel}>{t('dashboardSavedJobs')}</span>
               {savedStat.hint && (
                 <span id="dashboard-saved-hint" className={styles.statHint}>
-                  {savedStat.hint}
+                  {t('dashboardStatCouldNotLoad')}
                 </span>
               )}
             </div>
@@ -314,10 +334,10 @@ function DashboardContent() {
               >
                 {appliedStat.value}
               </span>
-              <span className={styles.statLabel}>Applied</span>
+              <span className={styles.statLabel}>{t('dashboardApplied')}</span>
               {appliedStat.hint && (
                 <span id="dashboard-applied-hint" className={styles.statHint}>
-                  {appliedStat.hint}
+                  {t('dashboardStatCouldNotLoad')}
                 </span>
               )}
             </div>
@@ -328,9 +348,9 @@ function DashboardContent() {
               <span className={styles.statValue}>
                 {!latestUsableRun ? '—' : (jobCountLabel(latestDetail.data?.jobs) ?? '—')}
               </span>
-              <span className={styles.statLabel}>Jobs in last search</span>
+              <span className={styles.statLabel}>{t('dashboardJobsInLastSearch')}</span>
               {!latestUsableRun && (
-                <span className={styles.statHint}>Run a search to see this</span>
+                <span className={styles.statHint}>{t('dashboardRunSearchHint')}</span>
               )}
             </div>
             <div className={styles.statCard}>
@@ -340,16 +360,18 @@ function DashboardContent() {
               <span className={styles.statValue}>
                 {recommended[0] ? `${Math.round(recommended[0].data.match!.score * 100)}%` : '—'}
               </span>
-              <span className={styles.statLabel}>Best match this search</span>
-              {!recommended[0] && <span className={styles.statHint}>Run a search to see this</span>}
+              <span className={styles.statLabel}>{t('dashboardBestMatch')}</span>
+              {!recommended[0] && (
+                <span className={styles.statHint}>{t('dashboardRunSearchHint')}</span>
+              )}
             </div>
           </div>
 
           <section className={styles.panel}>
             <div className={styles.panelHeaderRow}>
-              <h2>Recommended jobs for you</h2>
+              <h2>{t('dashboardRecommendedTitle')}</h2>
               <Link href="/jobs" prefetch={false} className={styles.viewAllLink}>
-                View all jobs
+                {t('dashboardViewAllJobs')}
                 <ChevronRight size={14} aria-hidden="true" />
               </Link>
             </div>
@@ -357,18 +379,22 @@ function DashboardContent() {
               <EmptyState
                 variant="inline"
                 className={styles.stateNotice}
-                message="Run a search to see recommended jobs."
+                message={t('dashboardRecommendedEmpty')}
                 reason="awaiting-input"
               />
             )}
             {latestUsableRun && latestDetail.isPending && (
-              <LoadingState variant="inline" className={styles.stateNotice} message="Loading…" />
+              <LoadingState
+                variant="inline"
+                className={styles.stateNotice}
+                message={t('loading')}
+              />
             )}
             {latestUsableRun && latestDetail.isError && (
               <ErrorState
                 variant="inline"
                 className={styles.stateNotice}
-                what="Could not load your recommended jobs."
+                what={t('dashboardRecommendedError')}
                 detail={t('pleaseTryAgain')}
                 action={
                   <button
@@ -385,7 +411,7 @@ function DashboardContent() {
               <EmptyState
                 variant="inline"
                 className={styles.stateNotice}
-                message="Your last search has no scored results yet."
+                message={t('dashboardRecommendedNoScored')}
                 reason="nothing-yet"
               />
             )}
@@ -401,7 +427,10 @@ function DashboardContent() {
                         <div className={styles.jobCardTop}>
                           <span className={styles.jobCardTitle}>{job.data.title}</span>
                           <span className={styles.matchBadge}>
-                            {Math.round(job.data.match!.score * 100)}% match
+                            {t('dashboardMatchPercent').replace(
+                              '{value}',
+                              String(Math.round(job.data.match!.score * 100)),
+                            )}
                           </span>
                         </div>
                         <span className={styles.jobCardMeta}>
@@ -428,7 +457,7 @@ function DashboardContent() {
                     )}
                     <div className={styles.jobCardFooter}>
                       <a href={job.data.sourceUrl} target="_blank" rel="noreferrer">
-                        View details <ChevronRight size={13} aria-hidden="true" />
+                        {t('dashboardViewDetails')} <ChevronRight size={13} aria-hidden="true" />
                       </a>
                     </div>
                   </div>
@@ -439,12 +468,12 @@ function DashboardContent() {
 
           <div className={styles.splitPanels}>
             <section className={styles.panel}>
-              <h2>Recent activity</h2>
+              <h2>{t('dashboardRecentActivity')}</h2>
               {activityStatus === 'error' ? (
                 <ErrorState
                   variant="inline"
                   className={styles.stateNotice}
-                  what="Could not load your recent activity."
+                  what={t('dashboardActivityError')}
                   detail={t('pleaseTryAgain')}
                   action={
                     <button type="button" className={styles.retryButton} onClick={retryActivity}>
@@ -453,12 +482,16 @@ function DashboardContent() {
                   }
                 />
               ) : activityStatus === 'loading' ? (
-                <LoadingState variant="inline" className={styles.stateNotice} message="Loading…" />
+                <LoadingState
+                  variant="inline"
+                  className={styles.stateNotice}
+                  message={t('loading')}
+                />
               ) : activity.length === 0 ? (
                 <EmptyState
                   variant="inline"
                   className={styles.stateNotice}
-                  message="No activity yet."
+                  message={t('dashboardActivityEmpty')}
                   reason="nothing-yet"
                 />
               ) : (
@@ -487,12 +520,12 @@ function DashboardContent() {
             </section>
 
             <section className={styles.panel}>
-              <h2>Top skills in your last search</h2>
+              <h2>{t('dashboardTopSkillsTitle')}</h2>
               {!latestUsableRun && (
                 <EmptyState
                   variant="inline"
                   className={styles.stateNotice}
-                  message="Run a search to see this."
+                  message={t('dashboardTopSkillsEmptyRun')}
                   reason="awaiting-input"
                 />
               )}
@@ -500,7 +533,7 @@ function DashboardContent() {
                 <ErrorState
                   variant="inline"
                   className={styles.stateNotice}
-                  what="Could not load your top skills."
+                  what={t('dashboardTopSkillsError')}
                   detail={t('pleaseTryAgain')}
                   action={
                     <button
@@ -517,7 +550,7 @@ function DashboardContent() {
                 <EmptyState
                   variant="inline"
                   className={styles.stateNotice}
-                  message="No matched skills recorded for that search."
+                  message={t('dashboardTopSkillsNone')}
                   reason="nothing-yet"
                 />
               )}
@@ -537,20 +570,20 @@ function DashboardContent() {
           </div>
 
           <section className={styles.panel}>
-            <h2>Recent searches</h2>
+            <h2>{t('dashboardRecentSearches')}</h2>
             {runs.isPending && (
               <LoadingState
                 variant="inline"
                 className={styles.stateNotice}
-                message="Loading searches…"
+                message={t('loadingSearchHistory')}
               />
             )}
             {runs.isError && (
               <ErrorState
                 variant="inline"
                 className={styles.stateNotice}
-                what="Could not load your recent searches."
-                detail="Refresh the page to try again."
+                what={t('dashboardRecentSearchesError')}
+                detail={t('dashboardRecentSearchesErrorDetail')}
                 action={
                   <button className={styles.retryButton} onClick={() => runs.refetch()}>
                     <RefreshCw size={13} aria-hidden="true" /> {t('retry')}
@@ -562,7 +595,7 @@ function DashboardContent() {
               <EmptyState
                 variant="inline"
                 className={styles.stateNotice}
-                message="No searches yet."
+                message={t('dashboardRecentSearchesEmpty')}
                 reason="nothing-yet"
               />
             )}
@@ -579,7 +612,9 @@ function DashboardContent() {
                           {new Date(run.createdAt).toLocaleDateString(interfaceLocaleTag(locale))}
                         </small>
                       </span>
-                      <span>{run.status}</span>
+                      <span>
+                        {runStatusLabels[run.status] ? t(runStatusLabels[run.status]!) : run.status}
+                      </span>
                     </Link>
                   </li>
                 ))}
@@ -589,10 +624,16 @@ function DashboardContent() {
         </div>
 
         <div className={styles.rightColumn}>
-          <section className={styles.panel} aria-label="Your career progress">
-            <h2>Your career progress {progressLoaded ? `${progressPercent}%` : ''}</h2>
+          <section className={styles.panel} aria-label={t('dashboardCareerProgress')}>
+            <h2>
+              {t('dashboardCareerProgress')} {progressLoaded ? `${progressPercent}%` : ''}
+            </h2>
             {!progressLoaded ? (
-              <LoadingState variant="inline" className={styles.stateNotice} message="Loading…" />
+              <LoadingState
+                variant="inline"
+                className={styles.stateNotice}
+                message={t('loading')}
+              />
             ) : (
               <>
                 <div className={styles.progressBarTrack}>
@@ -616,23 +657,23 @@ function DashboardContent() {
               </>
             )}
             <Link href="/resume" prefetch={false} className={styles.ctaLink}>
-              Improve My Profile
+              {t('dashboardImproveProfile')}
               <ChevronRight size={14} aria-hidden="true" />
             </Link>
           </section>
 
-          <section className={styles.panel} aria-label="Profile completeness">
-            <h2>Profile completeness {completenessLoaded ? `${completenessPercent}%` : ''}</h2>
-            <p className={styles.stateNotice}>
-              Based on saved profile details. Optional contact details, links, and resume are not
-              required.
-            </p>
+          <section className={styles.panel} aria-label={t('dashboardProfileCompleteness')}>
+            <h2>
+              {t('dashboardProfileCompleteness')}{' '}
+              {completenessLoaded ? `${completenessPercent}%` : ''}
+            </h2>
+            <p className={styles.stateNotice}>{t('dashboardCompletenessBasis')}</p>
             {!completenessLoaded ? (
               profile.isError ? (
                 <ErrorState
                   variant="inline"
                   className={styles.stateNotice}
-                  what="Could not load your profile completeness."
+                  what={t('dashboardCompletenessError')}
                   detail={t('pleaseTryAgain')}
                   action={
                     <button
@@ -645,14 +686,18 @@ function DashboardContent() {
                   }
                 />
               ) : (
-                <LoadingState variant="inline" className={styles.stateNotice} message="Loading…" />
+                <LoadingState
+                  variant="inline"
+                  className={styles.stateNotice}
+                  message={t('loading')}
+                />
               )
             ) : (
               <>
                 <div
                   className={styles.progressBarTrack}
                   role="progressbar"
-                  aria-label="Profile completeness"
+                  aria-label={t('dashboardProfileCompleteness')}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={completenessPercent}
@@ -670,23 +715,24 @@ function DashboardContent() {
                       ) : (
                         <Circle size={15} aria-hidden="true" />
                       )}
-                      <span data-done={check.done}>{check.label}</span>
+                      <span data-done={check.done}>
+                        {completenessLabels[check.id]
+                          ? t(completenessLabels[check.id]!)
+                          : check.label}
+                      </span>
                     </li>
                   ))}
                 </ul>
-                <p className={styles.stateNotice}>
-                  Education, experience, or projects can describe your background; we don&apos;t
-                  verify these candidate-entered claims.
-                </p>
+                <p className={styles.stateNotice}>{t('dashboardCompletenessNote')}</p>
               </>
             )}
             <Link href="/resume" prefetch={false} className={styles.ctaLink}>
-              Complete your profile
+              {t('dashboardCompleteProfile')}
               <ChevronRight size={14} aria-hidden="true" />
             </Link>
           </section>
 
-          <section className={styles.aiPanel} aria-label="AI career assistant">
+          <section className={styles.aiPanel} aria-label={t('dashboardAssistantLabel')}>
             <div className={styles.aiPanelHeader}>
               <h2
                 style={{
@@ -697,53 +743,49 @@ function DashboardContent() {
                   gap: 6,
                 }}
               >
-                <Sparkles size={16} aria-hidden="true" /> AI Career Assistant
+                <Sparkles size={16} aria-hidden="true" /> {t('dashboardAssistantTitle')}
               </h2>
-              <span className={styles.aiBadge}>Not available yet</span>
+              <span className={styles.aiBadge}>{t('dashboardAssistantNotAvailable')}</span>
             </div>
-            <p className={styles.stateNotice}>
-              CareerScope&apos;s AI features are not enabled in this build. When available, this
-              will use only the deterministic evidence already shown on this page — never a
-              replacement for it.
-            </p>
+            <p className={styles.stateNotice}>{t('dashboardAssistantBody')}</p>
           </section>
 
-          <section className={styles.panel} aria-label="Quick actions">
-            <h2>Quick actions</h2>
+          <section className={styles.panel} aria-label={t('dashboardQuickActions')}>
+            <h2>{t('dashboardQuickActions')}</h2>
             <div className={styles.quickActions}>
               <Link href="/jobs" prefetch={false}>
                 <span className={styles.statIcon} data-tone="blue">
                   <Search size={15} aria-hidden="true" />
                 </span>
-                Search jobs
+                {t('dashboardSearchJobs')}
                 <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
               </Link>
               <Link href="/resume" prefetch={false}>
                 <span className={styles.statIcon} data-tone="purple">
                   <UserRound size={15} aria-hidden="true" />
                 </span>
-                Update your resume
+                {t('dashboardUpdateResume')}
                 <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
               </Link>
               <Link href="/saved" prefetch={false}>
                 <span className={styles.statIcon} data-tone="green">
                   <Bookmark size={15} aria-hidden="true" />
                 </span>
-                View saved jobs
+                {t('dashboardViewSavedJobs')}
                 <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
               </Link>
               <Link href="/applications" prefetch={false}>
                 <span className={styles.statIcon} data-tone="purple">
                   <ClipboardCheck size={15} aria-hidden="true" />
                 </span>
-                Track Applications
+                {t('dashboardTrackApplications')}
                 <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
               </Link>
               <Link href="/career-resources" prefetch={false}>
                 <span className={styles.statIcon} data-tone="orange">
                   <TrendingUp size={15} aria-hidden="true" />
                 </span>
-                Explore Career Resources
+                {t('dashboardExploreResources')}
                 <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
               </Link>
             </div>
@@ -753,15 +795,14 @@ function DashboardContent() {
 
       <div className={styles.proTip}>
         <span>
-          <strong>Pro Tip:</strong> Complete your profile and add skills to improve your job
-          matches.
+          <strong>{t('dashboardProTipLabel')}</strong> {t('dashboardProTipBody')}
         </span>
         <Link href="/resume" prefetch={false} className={styles.ctaLink}>
-          Complete Profile
+          {t('dashboardCompleteProfileShort')}
           <ChevronRight size={14} aria-hidden="true" />
         </Link>
       </div>
-      <p className={styles.footerQuote}>&quot;A smarter way to a brighter future.&quot;</p>
+      <p className={styles.footerQuote}>{t('dashboardFooterQuote')}</p>
     </>
   );
 }

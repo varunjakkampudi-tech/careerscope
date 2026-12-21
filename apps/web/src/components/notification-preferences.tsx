@@ -6,7 +6,7 @@ import { apiParsed } from '@/lib/api';
 import { parseNotificationPreferences, type NotificationPreferences } from '@/lib/api-schemas';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
 import { NO_OWNER, useSession } from '@/lib/session';
-import { ErrorState, LoadingState } from './ui-states';
+import { ErrorState, LoadingState, NoticeState } from './ui-states';
 import styles from './notification-preferences.module.css';
 
 type KindKey = keyof NotificationPreferences['kinds'];
@@ -16,6 +16,7 @@ const kindLabelKeys = {
   interview: 'notificationKindInterview',
   jobMatch: 'notificationKindJobMatch',
   application: 'notificationKindApplication',
+  recruiter: 'notificationKindRecruiter',
 } as const;
 
 /** IANA zones offered for quiet hours/digests; the saved zone is always included. */
@@ -161,7 +162,7 @@ export default function NotificationPreferences() {
       )}
       {data && !preferences.isError && !preferenceUnconfirmed && (
         <div className={styles.control}>
-          {(['interview', 'jobMatch', 'application'] as const).map(kindFieldset)}
+          {(['interview', 'jobMatch', 'application', 'recruiter'] as const).map(kindFieldset)}
           <p className={styles.note}>{t('notificationEmailNote')}</p>
           <p className={styles.note}>{t('notificationSecurityNote')}</p>
           <div className={styles.fieldRow}>
@@ -292,9 +293,11 @@ export default function NotificationPreferences() {
           <p className={styles.note} id="notification-threshold-help">
             {t('notificationThresholdHelp')}
           </p>
-          {saving && <p role="status">{t('notificationPreferenceSaving')}</p>}
-          {saved && <p role="status">{t('notificationPreferenceSaved')}</p>}
-          {refreshedAfterSave && <p role="status">{t('notificationPreferenceReloaded')}</p>}
+          {saving && <NoticeState tone="status" message={t('notificationPreferenceSaving')} />}
+          {saved && <NoticeState tone="status" message={t('notificationPreferenceSaved')} />}
+          {refreshedAfterSave && (
+            <NoticeState tone="status" message={t('notificationPreferenceReloaded')} />
+          )}
         </div>
       )}
     </section>

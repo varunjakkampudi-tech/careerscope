@@ -12,6 +12,7 @@ import { parseModerationCases, parsePrivacyRequests } from '@/lib/api-schemas';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
 import styles from './insights-admin.module.css';
+import { NoticeState } from './ui-states';
 
 export default function PrivacyPanel() {
   const locale = useInterfaceLocale();
@@ -61,7 +62,7 @@ export default function PrivacyPanel() {
     <section className={styles.card} aria-labelledby="privacy-title" lang={locale}>
       <h2 id="privacy-title">{t('privacyTitle')}</h2>
       <p className={styles.muted}>{t('privacyIntro')}</p>
-      {notice && <p role="status">{notice}</p>}
+      {notice && <NoticeState tone="status" message={notice} />}
       <div className={styles.field}>
         <label htmlFor="privacy-type">{t('privacyTitle')}</label>
         <select id="privacy-type" value={type} onChange={(event) => setType(event.target.value)}>

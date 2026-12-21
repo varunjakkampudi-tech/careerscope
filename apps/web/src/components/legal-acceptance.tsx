@@ -7,6 +7,7 @@ import { parseLegalStatus } from '../lib/api-schemas';
 import { NO_OWNER, useSession } from '../lib/session';
 import { localizedApiErrorMessage, localizedText, useInterfaceLocale } from '../lib/locale';
 import styles from './legal-acceptance.module.css';
+import { NoticeState } from './ui-states';
 
 /**
  * Blocks the signed-in app until the account accepts changed terms or privacy versions (2.11). The
@@ -87,7 +88,7 @@ export default function LegalAcceptance() {
           />
           <span>{t('legalAcceptCheckbox')}</span>
         </label>
-        {error && <p role="alert">{error}</p>}
+        {error && <NoticeState tone="alert" message={error} />}
         <button className="primary" type="submit" disabled={!confirmed || pending}>
           {t('legalAcceptButton')}
         </button>

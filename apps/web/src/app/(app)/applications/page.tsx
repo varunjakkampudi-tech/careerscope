@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import SavedLeads from '@/components/saved-leads';
 import ApplicationAnalytics from '@/components/application-analytics';
+import EmailClassifier from '@/components/email-classifier';
 import { useSession } from '@/lib/session';
 import { setHasUnsavedChanges } from '@/lib/unsaved-changes';
 
@@ -19,6 +20,7 @@ function ApplicationsWorkspace() {
   return (
     <>
       <ApplicationAnalytics />
+      <EmailClassifier />
       <SavedLeads
         scope="applications"
         csrf={session.data?.csrf ?? ''}

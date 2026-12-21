@@ -8,7 +8,8 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react';
 import PublicPage from './public-page';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
-import { resourceGuideRoute, resourceGuides, type ResourceGuide } from '@/lib/resource-guides';
+import { publishedGuides } from '@/lib/content-registry';
+import { resourceGuideRoute, type ResourceGuide } from '@/lib/resource-guides';
 import styles from './public-page.module.css';
 
 export function ResourcesIndex() {
@@ -17,7 +18,7 @@ export function ResourcesIndex() {
   return (
     <PublicPage titleKey="publicResources" bodyKey="publicResourcesBody">
       <div className={styles.cards}>
-        {resourceGuides.map((guide) => (
+        {publishedGuides().map((guide) => (
           <section key={guide.slug} className={styles.card}>
             <h2>{t(guide.titleKey)}</h2>
             <p>{t(guide.summaryKey)}</p>

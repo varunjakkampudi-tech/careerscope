@@ -29,6 +29,7 @@ test('application CSV exports candidate claims and escapes spreadsheet formulas'
     },
     livenessStatus: 'unknown',
     livenessCheckedAt: null,
+    withdrawal: { reason: 'role_not_fit', note: '=not a formula' },
     employerAcknowledgement: null,
     tags: ['remote', 'priority'],
     revision: 2,
@@ -44,7 +45,11 @@ test('application CSV exports candidate claims and escapes spreadsheet formulas'
   assert.match(csv, /"Bengaluru\nIndia"/);
   assert.match(csv, /"' \+SUM\(1,1\)\r\nCandidate note"/);
   assert.match(csv, /"Candidate-reported confirmation"/);
-  assert.match(csv, /"Tags","Notes"/);
+  assert.match(
+    csv,
+    /"Candidate-reported withdrawal reason","Candidate-reported withdrawal note","Tags","Notes"/,
+  );
+  assert.match(csv, /"role_not_fit","'=not a formula"/);
   assert.match(csv, /"remote; priority"/);
   assert.match(csv, /"unknown","medium","Candidate entry"/);
   assert.doesNotMatch(csv, /Private source description|application-id|job-fingerprint/);

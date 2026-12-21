@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ResourceGuideView } from '@/components/resource-guides';
 import { publicUrl, type PublicRoute } from '@/lib/public-routes';
-import { resourceGuideBySlug, resourceGuideRoute, resourceGuides } from '@/lib/resource-guides';
+import { publishedGuides } from '@/lib/content-registry';
+import { resourceGuideBySlug, resourceGuideRoute } from '@/lib/resource-guides';
 
 /** Static public guide articles (18.06). No author/date is claimed. */
 export const dynamic = 'force-static';
 
 export function generateStaticParams() {
-  return resourceGuides.map((guide) => ({ slug: guide.slug }));
+  return publishedGuides().map((guide) => ({ slug: guide.slug }));
 }
 
 export async function generateMetadata({

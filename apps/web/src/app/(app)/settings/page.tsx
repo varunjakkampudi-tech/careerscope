@@ -12,6 +12,8 @@ import styles from './page.module.css';
 const AccountSecurity = lazy(() => import('@/components/account-security'));
 const NotificationPreferences = lazy(() => import('@/components/notification-preferences'));
 const PrivacyPanel = lazy(() => import('@/components/privacy-panel'));
+const CandidateVerification = lazy(() => import('@/components/candidate-verification'));
+const ConsentRegistry = lazy(() => import('@/components/consent-registry'));
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -34,6 +36,12 @@ export default function SettingsPage() {
       </Suspense>
       <Suspense fallback={<LoadingState message="Loading notification preferences…" />}>
         <NotificationPreferences />
+      </Suspense>
+      <Suspense fallback={<LoadingState message="Loading consents…" />}>
+        <ConsentRegistry />
+      </Suspense>
+      <Suspense fallback={<LoadingState message="Loading profile claim review…" />}>
+        <CandidateVerification />
       </Suspense>
       <Suspense fallback={<LoadingState message="Loading privacy…" />}>
         <PrivacyPanel />

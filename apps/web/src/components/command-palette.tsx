@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
 import { filterCommands, isPaletteShortcut, nextPaletteIndex } from '@/lib/command-palette';
 import styles from './command-palette.module.css';
+import { NoticeState } from './ui-states';
 
 /** Ctrl/Cmd+K palette over real workspace routes only (17.07), with shortcut help (17.08). */
 export default function CommandPalette() {
@@ -24,6 +25,8 @@ export default function CommandPalette() {
       { href: '/applications', label: t('applications'), keywords: 'pipeline track' },
       { href: '/saved', label: t('saved'), keywords: 'bookmark' },
       { href: '/resume', label: t('resume'), keywords: 'cv builder' },
+      { href: '/skills', label: t('skills'), keywords: 'skill gaps study plan learning' },
+      { href: '/ai-assistant', label: t('aiAssistant'), keywords: 'ai status tools help' },
       { href: '/matching', label: t('publicHow'), keywords: 'match score' },
       { href: '/preparation', label: t('preparation'), keywords: 'interview' },
       { href: '/career-resources', label: t('careerResources'), keywords: 'guides' },
@@ -112,7 +115,7 @@ export default function CommandPalette() {
             </li>
           ))}
         </ul>
-        {results.length === 0 && <p role="status">{t('paletteEmpty')}</p>}
+        {results.length === 0 && <NoticeState tone="status" message={t('paletteEmpty')} />}
         <p className={styles.hint}>
           {t('shortcutsTitle')}: {t('shortcutsCatalogue')} · {t('paletteHint')}
         </p>

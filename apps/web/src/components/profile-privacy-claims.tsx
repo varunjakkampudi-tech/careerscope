@@ -8,17 +8,19 @@ import {
   parseVerificationClaims,
   type VerificationClaim,
 } from '../lib/api-schemas';
+import { localizedText, useInterfaceLocale, type InterfaceMessage } from '../lib/locale';
 import { useOwner, ownerKey } from '../lib/session';
 import styles from './profile-editor.module.css';
+import { ErrorState, NoticeState } from './ui-states';
 
 const claimTypes = [
-  ['education', 'Education'],
-  ['employment', 'Employment'],
-  ['certification', 'Certification'],
-  ['identity-document', 'Identity document'],
-  ['profile-link', 'Profile link'],
-  ['other', 'Other'],
-] as const;
+  ['education', 'privacyClaimTypeEducation'],
+  ['employment', 'privacyClaimTypeEmployment'],
+  ['certification', 'privacyClaimTypeCertification'],
+  ['identity-document', 'privacyClaimTypeIdentityDocument'],
+  ['profile-link', 'privacyClaimTypeProfileLink'],
+  ['other', 'privacyClaimTypeOther'],
+] as const satisfies readonly (readonly [string, InterfaceMessage])[];
 
 type ClaimDraft = { type: string; issuer: string; reference: string; date: string };
 const emptyDraft: ClaimDraft = { type: 'education', issuer: '', reference: '', date: '' };
@@ -32,11 +34,12 @@ const emptyDraft: ClaimDraft = { type: 'education', issuer: '', reference: '', d
  * the limitation is explicit rather than hidden.
  */
 export default function ProfilePrivacyClaims({ csrf }: { csrf: string }) {
+  const locale = useInterfaceLocale();
   const owner = useOwner();
   const cache = useQueryClient();
   const [draft, setDraft] = useState<ClaimDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<InterfaceMessage | ''>('');
 
   const claims = useQuery({
     queryKey: ownerKey(owner, 'profile-verification-claims'),
@@ -74,14 +77,18 @@ export default function ProfilePrivacyClaims({ csrf }: { csrf: string }) {
     onSuccess: () => {
       setDraft(emptyDraft);
       setEditingId(null);
-      setMessage(editingId ? 'Claim updated.' : 'Claim added.');
+      setMessage(editingId ? 'privacyClaimUpdated' : 'privacyClaimAdded');
       refresh();
     },
   });
   const deleteClaim = useMutation({
-    mutationFn: (id: string) => apiJson(`/profile/verification-claims/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) =>
+      apiJson(`/profile/verification-claims/${id}`, {
+        method: 'DELETE',
+        headers: { 'x-csrf-token': csrf },
+      }),
     onSuccess: () => {
-      setMessage('Claim removed.');
+      setMessage('privacyClaimRemoved');
       refresh();
     },
   });
@@ -93,7 +100,7 @@ export default function ProfilePrivacyClaims({ csrf }: { csrf: string }) {
         body: JSON.stringify({ visibility: 'private' }),
       }),
     onSuccess: () => {
-      setMessage('Visibility saved as private.');
+      setMessage('privacyVisibilitySaved');
       refresh();
     },
   });
@@ -117,12 +124,9 @@ export default function ProfilePrivacyClaims({ csrf }: { csrf: string }) {
   const error = saveClaim.error ?? deleteClaim.error ?? saveVisibility.error;
   return (
     <>
-      <section aria-labelledby="profile-visibility-heading">
-        <h2 id="profile-visibility-heading">Profile visibility</h2>
-        <p>
-          Your profile is private. Only you can see it. Public and recruiter visibility are not
-          available, so nobody else can view your profile through CareerScope.
-        </p>
+      <section aria-labelledby="profile-visibility-heading" lang={locale}>
+        <h2 id="profile-visibility-heading">{localizedText(locale, 'privacyVisibilityHeading')}</h2>
+        <p>{localizedText(locale, 'privacyVisibilityIntro')}</p>
         <div className="check-row" role="radiogroup" aria-labelledby="profile-visibility-heading">
           <label>
             <input
@@ -133,49 +137,53 @@ export default function ProfilePrivacyClaims({ csrf }: { csrf: string }) {
               onChange={() => saveVisibility.mutate()}
               disabled={saveVisibility.isPending}
             />
-            Private — only me
+            {localizedText(locale, 'privacyVisibilityPrivate')}
           </label>
           <label>
             <input type="radio" name="profile-visibility" value="recruiters" disabled />
-            Visible to recruiters (not available yet)
+            {localizedText(locale, 'privacyVisibilityRecruiters')}
           </label>
           <label>
             <input type="radio" name="profile-visibility" value="public" disabled />
-            Public (not available yet)
+            {localizedText(locale, 'privacyVisibilityPublic')}
           </label>
         </div>
       </section>
-      <section aria-labelledby="verification-claims-heading">
-        <h2 id="verification-claims-heading">Verification claims</h2>
-        <p>
-          Record qualifications you want to keep track of, such as a degree or certificate. These
-          are your own claims: CareerScope has not checked them, and they are never shown as
-          verified. Only you can see this list.
-        </p>
+      <section aria-labelledby="verification-claims-heading" lang={locale}>
+        <h2 id="verification-claims-heading">{localizedText(locale, 'privacyClaimsHeading')}</h2>
+        <p>{localizedText(locale, 'privacyClaimsIntro')}</p>
         {claims.isPending ? (
-          <p role="status">Loading claims…</p>
+          <NoticeState tone="status">{localizedText(locale, 'privacyClaimsLoading')}</NoticeState>
         ) : claims.isError ? (
-          <p role="alert">Could not load your claims. {claims.error.message}</p>
+          <ErrorState
+            variant="inline"
+            what={localizedText(locale, 'privacyClaimsLoadError')}
+            detail={claims.error.message}
+          />
         ) : claims.data.claims.length === 0 ? (
-          <p>No claims recorded yet.</p>
+          <p>{localizedText(locale, 'privacyClaimsNone')}</p>
         ) : (
           <ul>
             {claims.data.claims.map((claim) => (
               <li key={claim.id}>
                 <strong>
-                  {claimTypes.find(([value]) => value === claim.type)?.[1] ?? claim.type}
+                  {(() => {
+                    const typeKey = claimTypes.find(([value]) => value === claim.type)?.[1];
+                    return typeKey ? localizedText(locale, typeKey) : claim.type;
+                  })()}
                 </strong>{' '}
                 — {claim.issuer}, {claim.reference}, {claim.date}.{' '}
-                <span>Claimed — not verified</span>{' '}
+                <span>{localizedText(locale, 'privacyClaimNotVerified')}</span>{' '}
                 <button type="button" onClick={() => startEdit(claim)}>
-                  Edit claim
+                  {localizedText(locale, 'privacyClaimEdit')}
                 </button>{' '}
                 <button
                   type="button"
                   onClick={() => deleteClaim.mutate(claim.id)}
                   disabled={deleteClaim.isPending}
                 >
-                  <Trash2 size={16} aria-hidden="true" /> Delete claim
+                  <Trash2 size={16} aria-hidden="true" />{' '}
+                  {localizedText(locale, 'privacyClaimDelete')}
                 </button>
               </li>
             ))}
@@ -184,40 +192,40 @@ export default function ProfilePrivacyClaims({ csrf }: { csrf: string }) {
         <form onSubmit={submitClaim}>
           <div className="field-grid">
             <label>
-              Claim type
+              {localizedText(locale, 'privacyClaimTypeLabel')}
               <select
                 value={draft.type}
                 onChange={(event) => setDraft({ ...draft, type: event.currentTarget.value })}
               >
-                {claimTypes.map(([value, label]) => (
+                {claimTypes.map(([value, labelKey]) => (
                   <option key={value} value={value}>
-                    {label}
+                    {localizedText(locale, labelKey)}
                   </option>
                 ))}
               </select>
             </label>
             <label>
-              Issuer
+              {localizedText(locale, 'privacyClaimIssuer')}
               <input
                 required
                 maxLength={120}
-                placeholder="Issuing organisation"
+                placeholder={localizedText(locale, 'privacyClaimIssuerPlaceholder')}
                 value={draft.issuer}
                 onChange={(event) => setDraft({ ...draft, issuer: event.currentTarget.value })}
               />
             </label>
             <label>
-              Reference or link
+              {localizedText(locale, 'privacyClaimReference')}
               <input
                 required
                 maxLength={300}
-                placeholder="Certificate number or https link"
+                placeholder={localizedText(locale, 'privacyClaimReferencePlaceholder')}
                 value={draft.reference}
                 onChange={(event) => setDraft({ ...draft, reference: event.currentTarget.value })}
               />
             </label>
             <label>
-              Date
+              {localizedText(locale, 'privacyClaimDate')}
               <input
                 type="date"
                 required
@@ -230,7 +238,7 @@ export default function ProfilePrivacyClaims({ csrf }: { csrf: string }) {
             {saveClaim.isPending ? (
               <LoaderCircle className="spin" size={18} aria-hidden="true" />
             ) : null}
-            {editingId ? 'Save claim' : 'Add claim'}
+            {localizedText(locale, editingId ? 'privacyClaimSave' : 'privacyClaimAdd')}
           </button>
           {editingId && (
             <button
@@ -240,19 +248,19 @@ export default function ProfilePrivacyClaims({ csrf }: { csrf: string }) {
                 setDraft(emptyDraft);
               }}
             >
-              Cancel edit
+              {localizedText(locale, 'privacyClaimCancelEdit')}
             </button>
           )}
         </form>
         {error && (
-          <p className={styles.photoError} role="alert">
+          <NoticeState tone="alert" className={styles.photoError}>
             {error.message}
-          </p>
+          </NoticeState>
         )}
         {message && (
-          <p className={styles.photoStatus} role="status">
-            {message}
-          </p>
+          <NoticeState tone="status" className={styles.photoStatus}>
+            {localizedText(locale, message)}
+          </NoticeState>
         )}
       </section>
     </>

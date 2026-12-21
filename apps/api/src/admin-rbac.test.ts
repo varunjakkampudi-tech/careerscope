@@ -48,6 +48,7 @@ function fakeDatabase() {
     deletedTables: [] as string[],
     profilePatch: null as unknown,
     hidden: new Set<string>(),
+    investigations: new Map<string, Record<string, unknown>>(),
   };
   const query = async (sql: string, params: unknown[] = []) => {
     if (sql.includes('access_expires_at > now()'))
@@ -108,7 +109,13 @@ function fakeDatabase() {
       sql.includes('FROM notification_preferences') ||
       sql.includes('FROM saved_searches') ||
       sql.includes('FROM offers') ||
-      sql.includes('FROM interview_rounds')
+      sql.includes('FROM interview_rounds') ||
+      sql.includes('FROM lead_status_proposals') ||
+      sql.includes('FROM skill_study_plans') ||
+      sql.includes('FROM referral_messages') ||
+      sql.includes('FROM recruiter_interview_schedules') ||
+      sql.includes('FROM recruiter_messages') ||
+      sql.includes('FROM candidate_verifications')
     )
       return { rows: [], rowCount: 0 };
     if (sql.includes('UPDATE candidate_profiles')) {
@@ -200,6 +207,93 @@ function fakeDatabase() {
         row.decidedAt = new Date();
       }
       return { rows: [], rowCount: 1 };
+    }
+    // Fraud investigations (16.08): checked before the generic moderation
+    // reads because the investigation columns embed an evidence subquery.
+    if (sql.includes('SELECT id FROM moderation_cases WHERE id = $1 FOR UPDATE')) {
+      const row = state.cases.get(params[0] as string);
+      return { rows: row ? [{ id: row.id }] : [], rowCount: row ? 1 : 0 };
+    }
+    if (sql.includes('FROM fraud_investigations') && sql.includes('moderation_case_id = $1')) {
+      const rows = [...state.investigations.values()].filter(
+        (row) =>
+          row.moderationCaseId === params[0] &&
+          ['open', 'in_progress'].includes(row.status as string),
+      );
+      return { rows: rows.map((row) => ({ id: row.id })), rowCount: rows.length };
+    }
+    if (sql.includes('INSERT INTO fraud_investigations')) {
+      const row: Record<string, unknown> = {
+        id: params[0],
+        moderationCaseId: params[1],
+        status: 'open',
+        summary: params[2],
+        openedBy: params[3],
+        outcome: null,
+        decisionNote: null,
+        decidedBy: null,
+        decidedAt: null,
+        closedAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        evidence: [] as Array<Record<string, unknown>>,
+      };
+      state.investigations.set(row.id as string, row);
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes('SELECT status FROM fraud_investigations')) {
+      const row = state.investigations.get(params[0] as string);
+      return { rows: row ? [{ status: row.status }] : [], rowCount: row ? 1 : 0 };
+    }
+    if (sql.includes('INSERT INTO fraud_investigation_evidence')) {
+      const row = state.investigations.get(params[1] as string)!;
+      (row.evidence as Array<Record<string, unknown>>).push({
+        id: params[0],
+        note: params[3],
+        authorId: params[2],
+        createdAt: new Date(),
+      });
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes('count(*)::int AS count FROM fraud_investigation_evidence')) {
+      const row = state.investigations.get(params[0] as string);
+      const count = row ? (row.evidence as unknown[]).length : 0;
+      return { rows: [{ count }], rowCount: 1 };
+    }
+    if (sql.includes('UPDATE fraud_investigations')) {
+      const row = state.investigations.get(params[0] as string)!;
+      if (sql.includes("status = 'decided'")) {
+        row.status = 'decided';
+        row.outcome = params[1];
+        row.decisionNote = params[2];
+        row.decidedBy = params[3];
+        row.decidedAt = new Date();
+        row.closedAt = null;
+      } else if (sql.includes("status = 'closed'")) {
+        row.status = 'closed';
+        row.closedAt = new Date();
+      } else if (sql.includes('outcome = NULL')) {
+        row.status = 'in_progress';
+        row.outcome = null;
+        row.decisionNote = null;
+        row.decidedBy = null;
+        row.decidedAt = null;
+        row.closedAt = null;
+      } else if (sql.includes("status = 'in_progress'")) {
+        row.status = 'in_progress';
+      }
+      row.updatedAt = new Date();
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes('FROM fraud_investigations inv')) {
+      if (sql.includes('WHERE inv.id = $1')) {
+        const row = state.investigations.get(params[0] as string);
+        return { rows: row ? [row] : [], rowCount: row ? 1 : 0 };
+      }
+      const rows = [...state.investigations.values()].filter(
+        (row) => params[0] === null || row.status === params[0],
+      );
+      return { rows: rows.slice(0, params[1] as number), rowCount: rows.length };
     }
     if (sql.includes('INSERT INTO audit_logs')) {
       state.audit.push({
@@ -591,7 +685,11 @@ test('admin surface: me, own reports, role assignment guards and audit', async (
     const me = await app.inject({ method: 'GET', url: '/api/admin/me', headers: { cookie } });
     assert.equal(me.statusCode, 200);
     assert.equal(me.json().role, 'candidate');
-    assert.deepEqual(me.json().permissions, ['moderation:report', 'privacy:request']);
+    assert.deepEqual(me.json().permissions, [
+      'moderation:report',
+      'privacy:request',
+      'verification:request',
+    ]);
     const own = await app.inject({
       method: 'GET',
       url: '/api/moderation/reports',
@@ -732,6 +830,11 @@ test('DSAR execution: withdraw, instant export, rectification patch, erasure gua
     assert.equal('passwordHash' in exported.json().account, false);
     assert.deepEqual(exported.json().offers, []);
     assert.deepEqual(exported.json().interviewRounds, []);
+    assert.deepEqual(exported.json().statusProposals, []);
+    assert.deepEqual(exported.json().skillStudyPlans, []);
+    assert.deepEqual(exported.json().referralMessagesSent, []);
+    assert.deepEqual(exported.json().recruiterInterviewSchedules, []);
+    assert.deepEqual(exported.json().recruiterMessagesSent, []);
 
     state.role = 'admin';
     const completeEarly = await app.inject({
@@ -808,6 +911,130 @@ test('DSAR execution: withdraw, instant export, rectification patch, erasure gua
     });
     assert.equal(withdrawn.statusCode, 200);
     assert.equal(withdrawn.json().status, 'withdrawn');
+  } finally {
+    await app.close();
+  }
+});
+
+test('fraud investigation workflow: RBAC, evidence gate, decision, audit (16.08)', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    await app.inject({ method: 'POST', url: '/api/moderation/reports', headers, payload: report });
+    const id = [...state.cases.keys()][0]!;
+
+    // A candidate reaches no investigation surface.
+    const forbidden = await app.inject({
+      method: 'POST',
+      url: `/api/admin/moderation/${id}/investigations`,
+      headers,
+      payload: { summary: 'Deposit requests' },
+    });
+    assert.equal(forbidden.statusCode, 403);
+    const forbiddenList = await app.inject({
+      method: 'GET',
+      url: '/api/admin/investigations',
+      headers: { cookie },
+    });
+    assert.equal(forbiddenList.statusCode, 403);
+
+    state.role = 'moderator';
+    // Secret-shaped summary text is refused and stores nothing.
+    const secret = await app.inject({
+      method: 'POST',
+      url: `/api/admin/moderation/${id}/investigations`,
+      headers,
+      payload: { summary: 'token: abc123secret' },
+    });
+    assert.equal(secret.statusCode, 400);
+    assert.equal(state.investigations.size, 0);
+
+    const opened = await app.inject({
+      method: 'POST',
+      url: `/api/admin/moderation/${id}/investigations`,
+      headers,
+      payload: { summary: 'Deposit requests reported by two candidates' },
+    });
+    assert.equal(opened.statusCode, 201);
+    assert.equal(opened.json().status, 'open');
+    assert.deepEqual(opened.json().evidence, []);
+    const investigationId = opened.json().id as string;
+
+    // One active investigation per case.
+    const second = await app.inject({
+      method: 'POST',
+      url: `/api/admin/moderation/${id}/investigations`,
+      headers,
+      payload: { summary: 'Another look' },
+    });
+    assert.equal(second.statusCode, 409);
+
+    // Deciding before any evidence is refused.
+    const earlyDecision = await app.inject({
+      method: 'POST',
+      url: `/api/admin/investigations/${investigationId}/transition`,
+      headers,
+      payload: { action: 'decide', outcome: 'confirmed_fraud' },
+    });
+    assert.equal(earlyDecision.statusCode, 409);
+
+    const evidence = await app.inject({
+      method: 'POST',
+      url: `/api/admin/investigations/${investigationId}/evidence`,
+      headers,
+      payload: { note: 'Posting asks for a refundable deposit before interview' },
+    });
+    assert.equal(evidence.statusCode, 201);
+    assert.equal(evidence.json().evidence.length, 1);
+
+    const decided = await app.inject({
+      method: 'POST',
+      url: `/api/admin/investigations/${investigationId}/transition`,
+      headers,
+      payload: { action: 'decide', outcome: 'confirmed_fraud', note: 'Pattern matches reports' },
+    });
+    assert.equal(decided.statusCode, 200);
+    assert.equal(decided.json().status, 'decided');
+    assert.equal(decided.json().outcome, 'confirmed_fraud');
+    assert.ok(decided.json().decidedAt);
+
+    // Evidence is closed once decided; closing then reopening clears the outcome.
+    const lateEvidence = await app.inject({
+      method: 'POST',
+      url: `/api/admin/investigations/${investigationId}/evidence`,
+      headers,
+      payload: { note: 'Late note' },
+    });
+    assert.equal(lateEvidence.statusCode, 409);
+    const closed = await app.inject({
+      method: 'POST',
+      url: `/api/admin/investigations/${investigationId}/transition`,
+      headers,
+      payload: { action: 'close' },
+    });
+    assert.equal(closed.json().status, 'closed');
+    assert.ok(closed.json().closedAt);
+    const reopened = await app.inject({
+      method: 'POST',
+      url: `/api/admin/investigations/${investigationId}/transition`,
+      headers,
+      payload: { action: 'reopen' },
+    });
+    assert.equal(reopened.json().status, 'in_progress');
+    assert.equal(reopened.json().outcome, null);
+
+    // Every write was audited; free text never reached audit metadata.
+    const investigationAudit = state.audit.filter(
+      (entry) => entry.action === 'moderation.investigation',
+    );
+    assert.deepEqual(
+      investigationAudit.map((entry) => (entry.metadata as { event: string }).event),
+      ['opened', 'evidence_added', 'decide', 'close', 'reopen'],
+    );
+    assert.equal(JSON.stringify(state.audit).includes('refundable deposit'), false);
+    assert.equal(JSON.stringify(state.audit).includes('Pattern matches'), false);
+    // The investigation never decided or hid anything by itself.
+    assert.equal(state.cases.get(id)?.status, 'open');
+    assert.equal(state.hidden.size, 0);
   } finally {
     await app.close();
   }

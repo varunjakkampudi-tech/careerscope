@@ -5,6 +5,7 @@
  */
 
 import {
+  createAiGatewayFromEnv,
   Database,
   NotificationOutbox,
   ResendNotificationTransport,
@@ -83,6 +84,13 @@ try {
     const openLimiter = limiter;
     resumeStorage = await configuredFileResumeStorage();
     shutdown.signal.throwIfAborted();
+    // AI gateway singleton (10.07/10.14), built once from the environment
+    // and shared by the bullet-rewrite route and the admin AI usage registry
+    // (16.17) so both see the same in-process budget ledger. Building it
+    // makes no call; it stays disabled unless configuration explicitly
+    // enables it (US$1 hard cap, zero-data-retention routing), and a present
+    // provider key alone never enables anything.
+    const aiGateway = createAiGatewayFromEnv(process.env);
     app = await createApp(database, env.APP_ORIGIN, openLimiter.consume, {
       registrationEnabled: env.REGISTRATION_ENABLED === 'true',
       recruiterPortalEnabled: env.RECRUITER_PORTAL_ENABLED === 'true',
@@ -113,6 +121,8 @@ try {
           process.env.GMAIL_REFRESH_TOKEN?.trim(),
         ),
       },
+      aiGateway,
+      aiCredentialConfigured: Boolean(process.env.OPENROUTER_API_KEY?.trim()),
       testAccess: testAccessConfiguration(process.env, env.APP_ORIGIN),
       emailOtp,
       readiness: async () => {

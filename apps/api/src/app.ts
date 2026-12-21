@@ -24,6 +24,7 @@ import {
   SOURCE_LABELS,
   isJobSourcePermittedForCandidateDiscovery,
   careerInsights,
+  jobFeedbackOpensModerationCase,
   jobFeedbackReasonSchema,
   skillGapSummary,
   resumeFieldCorrectionsSchema,
@@ -62,6 +63,15 @@ import {
   moderationSubjectTypes,
   moderationQualitySummary,
   moderationTransition,
+  investigationActions,
+  investigationDecisionNoteMaxLength,
+  investigationEvidenceMaxLength,
+  investigationOutcomes,
+  investigationStatuses,
+  investigationSummaryMaxLength,
+  investigationText,
+  investigationTransition,
+  type InvestigationStatus,
   permissionsFor,
   privacyTransition,
   privacyRequestDueAt,
@@ -117,14 +127,30 @@ import {
   buildReleaseStatus,
   buildSystemHealth,
   buildAdminProviders,
+  buildAdminAiUsage,
+  buildMockInterviewSession,
+  buildConsentRegistry,
+  classifyApplicationEmail,
+  classifyEmailSchema,
+  reviewMockInterview,
+  AI_GATEWAY_HARD_CAP_MICRO_USD,
+  createAiGatewayFromEnv,
+  suggestBulletRewrite,
+  type AiGateway,
+  type AiGatewayStatus,
   jobInterviewQuestions,
   compareStoredOffers,
+  offerFxQuerySchema,
   negotiationGuidance,
   offerCreateSchema,
   offerPatchSchema,
   offerWithBreakdown,
   type StoredOffer,
+  SkillStudyPlanRepository,
+  skillStudyPlanCreateSchema,
+  skillStudyPlanPatchSchema,
   InAppNotificationRepository,
+  enqueueNotification,
   isValidTimeZone,
   type NotificationPreferences,
   ResumeUploadRepository,
@@ -144,17 +170,49 @@ import {
   resumeDocumentSchema,
   resumeTemplateIdSchema,
   canIntroduce,
+  canMessageReferral,
+  canScheduleRecruiterInterview,
+  isPaidReferralSolicitation,
+  recruiterScheduleFormats,
+  recruiterScheduleTransition,
   canPublishPosting,
   canSignalAvailability,
+  companyAssociationVerified,
+  normalizeCompanyDomain,
+  referrerVerificationStatuses,
+  referrerVerificationTransition,
+  canSubmitCandidateClaim,
+  canWithdrawCandidateClaim,
+  candidateClaimDecisions,
+  candidateClaimDecisionTransition,
+  candidateClaimStatementMaxLength,
+  candidateClaimStatuses,
+  normalizeCandidateClaimStatement,
+  type CandidateClaimStatus,
+  type CandidateClaimViewStatus,
+  type ReferrerVerificationStatus,
   employerCan,
+  employerTeamRoles,
+  employerVerificationStatuses,
+  employerVerificationTransition,
+  invitationTransition,
+  pipelineStages,
+  pipelineTransition,
   postingActions,
+  rankConsentingCandidates,
   postingTransition,
+  recruitingAnalytics,
+  referralOutcomeTransition,
   referralRequestAllowed,
   referralTransition,
   type EmployerTeamRole,
   type EmployerVerificationStatus,
+  type InvitationStatus,
+  type PipelineStage,
   type PostingStatus,
+  type ReferralOutcome,
   type ReferralRequestStatus,
+  type RecruiterScheduleStatus,
   type UploadStorage,
   type ParsedContentCipher,
   type EmailOtpProvider,
@@ -271,6 +329,7 @@ const notificationPreferencesUpdateSchema = z
         interview: notificationKindPreferencesSchema.optional(),
         jobMatch: notificationKindPreferencesSchema.optional(),
         application: notificationKindPreferencesSchema.optional(),
+        recruiter: notificationKindPreferencesSchema.optional(),
       })
       .strict()
       .refine((value) => Object.keys(value).length > 0)
@@ -319,6 +378,18 @@ const moderationDecisionSchema = z
 const listLimitSchema = z.coerce.number().int().min(1).max(100).default(50);
 const moderationListQuerySchema = z
   .object({ status: z.enum(moderationStatuses).optional(), limit: listLimitSchema })
+  .strict();
+const investigationOpenSchema = z.object({ summary: z.string().max(4000) }).strict();
+const investigationEvidenceSchema = z.object({ note: z.string().max(4000) }).strict();
+const investigationTransitionSchema = z
+  .object({
+    action: z.enum(investigationActions),
+    outcome: z.enum(investigationOutcomes).optional(),
+    note: z.string().max(4000).optional(),
+  })
+  .strict();
+const investigationListQuerySchema = z
+  .object({ status: z.enum(investigationStatuses).optional(), limit: listLimitSchema })
   .strict();
 const auditListQuerySchema = z
   .object({
@@ -373,6 +444,24 @@ const privacyDecisionSchema = z
       .refine((value) => Object.keys(value).length > 0)
       .optional(),
   })
+  .strict();
+/**
+ * Candidate attestation (16.05), claims-only: both confirmations must be
+ * literally true and the optional statement is bounded. Strict, so any
+ * identity-document or KYC field is rejected, never stored.
+ */
+const candidateClaimSubmitSchema = z
+  .object({
+    confirmsOwnProfile: z.literal(true),
+    confirmsAccurate: z.literal(true),
+    statement: z.string().trim().max(candidateClaimStatementMaxLength).optional(),
+  })
+  .strict();
+const candidateClaimListQuerySchema = z
+  .object({ status: z.enum(candidateClaimStatuses).optional(), limit: listLimitSchema })
+  .strict();
+const candidateClaimDecisionSchema = z
+  .object({ decision: z.enum(candidateClaimDecisions) })
   .strict();
 const roleAssignSchema = z
   .object({ role: z.enum(['candidate', 'moderator', 'admin', 'super_admin']) })
@@ -469,6 +558,12 @@ const resumeBuilderCoverLetterSchema = z
     jobText: z.string().trim().max(20000).optional(),
   })
   .strict();
+/** Bullet rewrite (10.07): one bullet only, bounded to the core library limit. */
+const bulletRewriteSchema = z
+  .object({
+    bullet: z.string().trim().min(1).max(600),
+  })
+  .strict();
 const resumeBuilderSaveSchema = z
   .object({
     title: z.string().trim().min(1).max(160).optional(),
@@ -482,6 +577,8 @@ const resumeBuilderSaveSchema = z
  * and the credential names it needs. Names only — credential values never
  * enter the API response; the caller reports configured/not as a boolean.
  * `foundit`/`cutshort` are vocabulary without a provider implementation.
+ * `outlook` has an offline alert parser only: no credentials are accepted
+ * and no mailbox access exists until the approval gates clear.
  */
 const providerCredentialNames: Partial<Record<SourceId, readonly string[]>> = {
   adzuna: ['ADZUNA_APP_ID', 'ADZUNA_APP_KEY'],
@@ -563,6 +660,23 @@ export async function createApp(
      * only (16.13). Credential values must never be passed here.
      */
     providerCredentialConfigured?: Partial<Record<SourceId, boolean>>;
+    /**
+     * Secret-free AI gateway status for the admin usage registry (16.17).
+     * Absent means no gateway is wired in this process (reported as such);
+     * credential values must never be passed here.
+     */
+    aiGatewayStatus?: () => AiGatewayStatus;
+    /**
+     * The process-wide AI gateway singleton (10.07/10.14), built from the
+     * environment once in main.ts and shared by the bullet-rewrite route and
+     * the admin usage registry, so its in-process budget ledger is the same
+     * one both report. Absent means a disabled gateway: the environment is
+     * never read here, so tests and other embedders cannot enable paid calls
+     * by inheriting a key.
+     */
+    aiGateway?: AiGateway;
+    /** Whether the AI provider credential is configured, boolean only. */
+    aiCredentialConfigured?: boolean;
     resumeStorage?: UploadStorage & {
       /** Cipher for parsed resume text at rest; production wiring always supplies it with storage. */
       parsedContentCipher?: () => ParsedContentCipher;
@@ -579,6 +693,9 @@ export async function createApp(
   } = {},
 ) {
   const auth = new Auth(database);
+  // Disabled by default; main.ts injects the env-built singleton when running
+  // as the API process. Building it makes no provider call.
+  const aiGateway = options.aiGateway ?? createAiGatewayFromEnv({});
   // Fails closed: if the rate limiter is unreachable the request is rejected with 503, not allowed through.
   const consumeRateLimit = async (
     request: FastifyRequest,
@@ -814,6 +931,12 @@ export async function createApp(
     ACKNOWLEDGEMENT_REQUIRES_APPLICATION:
       'Record the application before recording an employer acknowledgement',
     SEARCH_STILL_ACTIVE: 'Cancel the search before deleting it',
+    STATUS_PROPOSAL_UNCLEAR:
+      'No clear status update was found in that text. Check the text or update the status yourself.',
+    STATUS_PROPOSAL_SAME_STATUS: 'That text matches the status already recorded.',
+    STATUS_PROPOSAL_DECIDED: 'This suggestion was already decided.',
+    STATUS_PROPOSAL_STALE:
+      'This application changed since the suggestion was made. Paste the text again.',
   };
   app.setErrorHandler((error, request, reply) => {
     const frameworkStatus =
@@ -946,7 +1069,7 @@ export async function createApp(
       // users. It is not derived from the session token: a per-session value
       // would clear the cache on every sign-in with no extra isolation.
       owner: createHash('sha256').update(`owner:${session.ownerId}`).digest('hex'),
-      aiEnabled: false,
+      aiEnabled: aiGateway.status().enabled,
     };
   });
   app.post('/api/otp/request', async (request, reply) => {
@@ -1862,6 +1985,118 @@ export async function createApp(
       client.release();
     }
   });
+  // Consent registry (12.17): the owner's actual stored consent states in one
+  // read — latest marketing event, recruiter discoverability, scheduled
+  // discovery and saved notification switches — each with the existing
+  // endpoint that revokes it. Missing records stay not_recorded; mailbox
+  // integration is not_available because no such consent exists. Owner comes
+  // only from the session; every query below is scoped to that owner.
+  app.get('/api/account/consents', async (request) => {
+    if (!(await consumeRateLimit(request, `consents-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const ownerId = request.ownerId!;
+    const [marketing, recruiter, profile, preferences] = await Promise.all([
+      database.pool.query<{ accepted: boolean; version: string; recordedAt: Date | string }>(
+        `SELECT accepted, version, recorded_at AS "recordedAt" FROM account_acceptances
+         WHERE owner_id = $1 AND document = 'marketing'
+         ORDER BY sequence DESC LIMIT 1`,
+        [ownerId],
+      ),
+      database.pool.query<{
+        discoverable: boolean;
+        withdrawnAt: Date | string | null;
+        updatedAt: Date | string;
+      }>(
+        `SELECT discoverable, withdrawn_at AS "withdrawnAt", updated_at AS "updatedAt"
+         FROM candidate_consents WHERE owner_id = $1`,
+        [ownerId],
+      ),
+      database.pool.query<{ scheduledDiscoveryEnabled: boolean }>(
+        `SELECT scheduled_discovery_enabled AS "scheduledDiscoveryEnabled"
+         FROM candidate_profiles WHERE owner_id = $1`,
+        [ownerId],
+      ),
+      database.pool.query<{
+        interviewInApp: boolean;
+        interviewEmail: boolean;
+        jobMatchInApp: boolean;
+        jobMatchEmail: boolean;
+        applicationInApp: boolean;
+        applicationEmail: boolean;
+        recruiterInApp: boolean;
+        recruiterEmail: boolean;
+        updatedAt: Date | string;
+      }>(
+        `SELECT interview_reminders_in_app_enabled AS "interviewInApp",
+                interview_email_enabled AS "interviewEmail",
+                job_match_in_app_enabled AS "jobMatchInApp",
+                job_match_email_enabled AS "jobMatchEmail",
+                application_in_app_enabled AS "applicationInApp",
+                application_email_enabled AS "applicationEmail",
+                recruiter_in_app_enabled AS "recruiterInApp",
+                recruiter_email_enabled AS "recruiterEmail",
+                updated_at AS "updatedAt"
+         FROM notification_preferences WHERE owner_id = $1`,
+        [ownerId],
+      ),
+    ]);
+    const marketingRow = marketing.rows[0];
+    const recruiterRow = recruiter.rows[0];
+    const profileRow = profile.rows[0];
+    const preferencesRow = preferences.rows[0];
+    return buildConsentRegistry({
+      marketing: marketingRow
+        ? {
+            accepted: marketingRow.accepted,
+            version: marketingRow.version,
+            recordedAt: new Date(marketingRow.recordedAt),
+          }
+        : null,
+      recruiter: recruiterRow
+        ? {
+            discoverable: recruiterRow.discoverable,
+            withdrawnAt: recruiterRow.withdrawnAt ? new Date(recruiterRow.withdrawnAt) : null,
+            updatedAt: new Date(recruiterRow.updatedAt),
+          }
+        : null,
+      recruiterPortalEnabled: options.recruiterPortalEnabled === true,
+      scheduledDiscovery: profileRow ? { enabled: profileRow.scheduledDiscoveryEnabled } : null,
+      notifications: preferencesRow
+        ? {
+            channels: {
+              interview: {
+                inApp: preferencesRow.interviewInApp,
+                email: preferencesRow.interviewEmail,
+              },
+              jobMatch: {
+                inApp: preferencesRow.jobMatchInApp,
+                email: preferencesRow.jobMatchEmail,
+              },
+              application: {
+                inApp: preferencesRow.applicationInApp,
+                email: preferencesRow.applicationEmail,
+              },
+              recruiter: {
+                inApp: preferencesRow.recruiterInApp,
+                email: preferencesRow.recruiterEmail,
+              },
+            },
+            updatedAt: new Date(preferencesRow.updatedAt),
+          }
+        : null,
+    });
+  });
+  // Application email classification (12.14) and interview/rejection/offer
+  // detection (12.15) over text the candidate pastes. No mailbox is read,
+  // the text is classified in memory and never stored or logged, and a
+  // suggested status changes nothing until the candidate approves it on
+  // the lead through the candidate-approved proposal flow (12.16).
+  app.post('/api/account/email-classification', async (request) => {
+    const input = classifyEmailSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `email-classification:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many classification requests');
+    return classifyApplicationEmail(input.text);
+  });
   await app.register(async (photos) => {
     photos.addContentTypeParser(
       [...profilePhotoContentTypes],
@@ -2248,6 +2483,59 @@ export async function createApp(
     if (!question) throw new HttpError(404, 'Question not found');
     return reviewBehavioralAnswer(question, input.answer);
   });
+  // Mock interview practice (11.10): deterministic ordered session from the
+  // caller's own saved posting (owner-scoped, foreign lead is 404) or the
+  // generic catalogue. No model call — the gateway stays disabled and an
+  // AI-generated mock remains gated; answers are reviewed in memory only
+  // and never stored. Practice coverage only, no employer prediction.
+  const mockSessionFor = async (ownerId: string, leadId: string | undefined) => {
+    if (!leadId) return buildMockInterviewSession(null);
+    const lead = await leads.get(ownerId, leadId);
+    if (!lead) throw new HttpError(404, 'Lead not found');
+    const match = lead.data.match;
+    return buildMockInterviewSession({
+      leadId: lead.id,
+      title: lead.data.title,
+      company: lead.data.company,
+      skillsAvailable: match !== null && match !== undefined,
+      matchedSkills: match?.matchedSkills ?? [],
+      missingSkills: match?.missingSkills ?? [],
+      missingRequiredSkills: match?.missingRequiredSkills ?? [],
+      missingPreferredSkills: match?.missingPreferredSkills ?? [],
+    });
+  };
+  app.get('/api/preparation/mock-interview', async (request) => {
+    const query = z.object({ leadId: z.string().uuid().optional() }).strict().parse(request.query);
+    if (!(await consumeRateLimit(request, `mock-interview:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many preparation requests');
+    return mockSessionFor(request.ownerId!, query.leadId);
+  });
+  app.post('/api/preparation/mock-interview/review', async (request) => {
+    const input = z
+      .object({
+        leadId: z.string().uuid().optional(),
+        answers: z
+          .array(
+            z
+              .object({
+                questionId: z.string().trim().min(1).max(60),
+                answer: z.string().max(5000),
+              })
+              .strict(),
+          )
+          .max(8),
+      })
+      .strict()
+      .parse(request.body);
+    if (!(await consumeRateLimit(request, `mock-interview-review:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many preparation requests');
+    const session = await mockSessionFor(request.ownerId!, input.leadId);
+    try {
+      return reviewMockInterview(session, input.answers);
+    } catch {
+      throw new HttpError(400, 'Answers must match the practice session questions');
+    }
+  });
   app.post('/api/application-answers/draft', async (request) => {
     const input = z
       .object({
@@ -2318,6 +2606,43 @@ export async function createApp(
       request.body,
     );
     return buildCoverLetter(document, { role, organization, jobText });
+  });
+  // Bullet rewrite suggestion (10.07) with AI quota/cost status (10.14).
+  // Authenticated + CSRF via the shared hook, rate-limited per candidate.
+  // The gateway is disabled unless the API process was explicitly configured
+  // (US$1 hard cap, zero-data-retention routing, deterministic fallback and
+  // anti-invention checks live in @careerscope/core); with AI off this route
+  // makes no provider call and returns the deterministic suggestion. The
+  // bullet is processed in memory and never stored or logged, nothing in the
+  // candidate's resume changes, and the response carries quota/cost status
+  // only — no credential, model or config-issue details.
+  app.post('/api/resume-builder/bullet-rewrite', async (request) => {
+    const input = bulletRewriteSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `bullet-rewrite:${request.ownerId!}`, 30, 60)))
+      throw new HttpError(429, 'Too many bullet rewrite requests');
+    const result = await suggestBulletRewrite(input.bullet, aiGateway);
+    const status = aiGateway.status();
+    return {
+      suggestion: result.suggestion,
+      source: result.source,
+      fallbackReason: result.fallbackReason ?? null,
+      changes: result.changes,
+      requiresCandidateConfirmation: true,
+      textStored: false,
+      ai: {
+        enabled: status.enabled,
+        state: status.enabled ? 'enabled' : status.reason,
+        requestCostMicroUsd: result.costMicroUsd,
+        quota: {
+          hardCapMicroUsd: AI_GATEWAY_HARD_CAP_MICRO_USD,
+          configuredCapMicroUsd: status.budget?.capMicroUsd ?? null,
+          spentMicroUsd: status.budget?.spentMicroUsd ?? null,
+          remainingMicroUsd: status.budget?.remainingMicroUsd ?? null,
+          scope: 'in-process',
+          zeroDataRetentionRequired: true,
+        },
+      },
+    };
   });
   // Direct role-variant PDF export (10.11): builds the same facts-only
   // job variant as /variant (existing facts reordered, nothing invented)
@@ -2587,6 +2912,15 @@ export async function createApp(
     return market.trends(request.ownerId!, { weeks: query.weeks });
   });
 
+  // Workspace-only salary summary (15.09): disclosed annual figures from
+  // the caller's own saved leads and search-collected postings, grouped
+  // per currency with small groups suppressed. Labelled workspace-only;
+  // never a market benchmark, never converted, never estimated.
+  app.get('/api/market/benchmarks', async (request) => {
+    await readBudget(request, 'market-read', 120);
+    return market.salaryBenchmarks(request.ownerId!);
+  });
+
   app.get('/api/market/companies', async (request) => {
     await readBudget(request, 'market-read', 120);
     const query = request.query as Record<string, unknown>;
@@ -2696,6 +3030,37 @@ export async function createApp(
     const lead = await leads.recordAcknowledgement(request.ownerId!, id, request.body);
     if (!lead) throw new HttpError(404, 'Lead not found');
     return lead;
+  });
+  // Candidate-approved status updates from pasted text (12.16): the
+  // candidate pastes application email text, a deterministic classifier
+  // proposes a status, and only the candidate's explicit approval moves
+  // the lead. No mailbox is read, nothing is applied anywhere, and the
+  // pasted text is never stored — only its classification, matched
+  // signals, hash and length.
+  app.post('/api/leads/:id/status-proposals', async (request, reply) => {
+    const { id } = identifier.parse(request.params);
+    if (!(await consumeRateLimit(request, `lead-status-proposals:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many status suggestions');
+    const proposal = await leads.createStatusProposal(request.ownerId!, id, request.body);
+    if (!proposal) throw new HttpError(404, 'Lead not found');
+    return reply.code(201).send(proposal);
+  });
+  app.get('/api/leads/:id/status-proposals', async (request) => {
+    await readBudget(request, 'leads-read', 240);
+    const { id } = identifier.parse(request.params);
+    const items = await leads.listStatusProposals(request.ownerId!, id);
+    if (!items) throw new HttpError(404, 'Lead not found');
+    return { items };
+  });
+  app.post('/api/leads/:id/status-proposals/:proposalId/decision', async (request) => {
+    const { id, proposalId } = z
+      .object({ id: z.string().uuid(), proposalId: z.string().uuid() })
+      .parse(request.params);
+    if (!(await consumeRateLimit(request, `lead-status-proposals:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many status suggestions');
+    const result = await leads.decideStatusProposal(request.ownerId!, id, proposalId, request.body);
+    if (!result) throw new HttpError(404, 'Lead not found');
+    return result;
   });
   // Job-specific interview questions (11.06): deterministic practice
   // questions from the caller's own saved posting only (title, company and
@@ -2839,16 +3204,57 @@ export async function createApp(
       throw new HttpError(429, 'Too many feedback updates');
     const { id } = identifier.parse(request.params);
     const { reason } = jobFeedbackSchema.parse(request.body);
-    const result = await database.pool.query<{ id: string; reason: string; updatedAt: Date }>(
-      `INSERT INTO job_feedback (id, owner_id, job_id, reason)
-       SELECT $1, owner_id, id, $3 FROM search_jobs WHERE owner_id = $2 AND id = $4
-       ON CONFLICT (owner_id, job_id) DO UPDATE
-       SET reason = EXCLUDED.reason, updated_at = now()
-       RETURNING id, reason, updated_at AS "updatedAt"`,
-      [randomUUID(), request.ownerId, reason, id],
-    );
-    if (!result.rowCount) throw new HttpError(404, 'Job not found');
-    return reply.code(200).send({ reason: result.rows[0]!.reason });
+    // Candidate reporting (6.10): a suspicious-posting report also opens a
+    // moderation case, in the same transaction as the feedback write, so a
+    // report can never be recorded without reaching the moderator queue
+    // (or the reverse). The case subject is the posting fingerprint, the
+    // identifier moderator hide/restore already filters on. One open case
+    // per reporter and posting: repeat reports are idempotent, while a
+    // report after a moderator decision opens a fresh case. A report alone
+    // never hides the posting or changes application status; only a
+    // moderator decision does. Other reasons stay personal signals.
+    const reportedForReview = jobFeedbackOpensModerationCase(reason);
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const result = await client.query<{ reason: string; fingerprint: string }>(
+        `WITH owned AS (
+           SELECT owner_id, id, fingerprint FROM search_jobs
+           WHERE owner_id = $2 AND id = $4
+         ), saved AS (
+           INSERT INTO job_feedback (id, owner_id, job_id, reason)
+           SELECT $1, owner_id, id, $3 FROM owned
+           ON CONFLICT (owner_id, job_id) DO UPDATE
+           SET reason = EXCLUDED.reason, updated_at = now()
+           RETURNING reason
+         )
+         SELECT saved.reason, owned.fingerprint FROM saved, owned`,
+        [randomUUID(), request.ownerId, reason, id],
+      );
+      if (!result.rowCount) throw new HttpError(404, 'Job not found');
+      if (reportedForReview) {
+        await client.query(
+          `INSERT INTO moderation_cases (id, reporter_id, subject_type, subject_id, reason, details)
+           SELECT $1, $2, 'job', $3, 'suspicious', ''
+           WHERE NOT EXISTS (
+             SELECT 1 FROM moderation_cases
+             WHERE reporter_id = $2 AND subject_type = 'job' AND subject_id = $3
+               AND reason = 'suspicious'
+               AND status IN ('open', 'in_review', 'appealed')
+           )`,
+          [randomUUID(), request.ownerId, result.rows[0]!.fingerprint],
+        );
+      }
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(200).send({ reason: result.rows[0]!.reason, reportedForReview });
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   });
   app.post('/api/searches/:id/cancel', async (request) => {
     const { id } = identifier.parse(request.params);
@@ -3180,7 +3586,8 @@ export async function createApp(
 
   // Stages 11.14 / 15.08: candidate-captured offers with deterministic
   // breakdowns computed on read. Private to the owner, never shared; a
-  // cross-currency comparison is refused instead of inventing a rate.
+  // cross-currency comparison is refused instead of inventing a rate,
+  // unless the candidate supplies an explicit dated rate (15.02).
   const offerColumns = `id, label, currency, components,
     lead_id AS "leadId", decision_status AS "decisionStatus",
     decision_deadline::text AS "decisionDeadline",
@@ -3286,20 +3693,43 @@ export async function createApp(
   });
   app.get('/api/offers/compare', async (request) => {
     await readBudget(request, 'offers-compare', 120);
-    const query = z
-      .object({ a: z.string().uuid(), b: z.string().uuid() })
+    // 15.02: optional explicit candidate-supplied dated FX. fxRate, fxDate
+    // and fxSource are required together or not at all (400 otherwise);
+    // 1 unit of the second offer's currency = fxRate units of the first.
+    // No rate is fetched or invented, and a rate for two offers already in
+    // the same currency is refused (400) rather than silently ignored.
+    const {
+      a: aId,
+      b: bId,
+      ...fxQuery
+    } = z
+      .object({
+        a: z.string().uuid(),
+        b: z.string().uuid(),
+        fxRate: z.string().optional(),
+        fxDate: z.string().optional(),
+        fxSource: z.string().optional(),
+      })
       .strict()
       .parse(request.query);
+    const fx = offerFxQuerySchema.parse(fxQuery);
     const [a, b] = await Promise.all([
-      readOffer(request.ownerId!, query.a),
-      readOffer(request.ownerId!, query.b),
+      readOffer(request.ownerId!, aId),
+      readOffer(request.ownerId!, bId),
     ]);
     if (!a || !b) throw new HttpError(404, 'Offer not found');
+    if (fx && a.currency === b.currency)
+      throw new HttpError(
+        400,
+        'Exchange-rate parameters are not needed when both offers use the same currency',
+      );
     try {
+      const { comparison, conversion } = compareStoredOffers(a, b, fx);
       return {
         a: offerWithBreakdown(a),
         b: offerWithBreakdown(b),
-        comparison: compareStoredOffers(a, b),
+        comparison,
+        conversion,
       };
     } catch (error) {
       if (error instanceof RangeError) throw new HttpError(422, error.message);
@@ -3343,6 +3773,46 @@ export async function createApp(
         competingTotalCtc,
       }),
     };
+  });
+
+  // Stage 15.11: the candidate's own skill study plan against the
+  // missing-skill summary. Candidate-owned only — no learning-path content
+  // is generated, recommended or stored, and nothing is shared.
+  const skillStudyPlans = new SkillStudyPlanRepository(database);
+  app.get('/api/skill-study-plans', async (request) => {
+    await readBudget(request, 'skill-study-plans-read', 120);
+    return { items: await skillStudyPlans.list(request.ownerId!) };
+  });
+  app.post('/api/skill-study-plans', async (request, reply) => {
+    if (!(await consumeRateLimit(request, `skill-study-plan-create:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many study plan changes. Try again later.');
+    const input = skillStudyPlanCreateSchema.parse(request.body);
+    const created = await skillStudyPlans.create(request.ownerId!, input);
+    if (created.outcome === 'conflict')
+      throw new HttpError(
+        409,
+        'Study plan limit reached (50) or that skill is already in your plan',
+      );
+    return reply.code(201).send(created.plan);
+  });
+  app.patch('/api/skill-study-plans/:id', async (request) => {
+    if (!(await consumeRateLimit(request, `skill-study-plan-update:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many updates. Try again later.');
+    const { id } = identifier.parse(request.params);
+    const input = skillStudyPlanPatchSchema.parse(request.body);
+    const updated = await skillStudyPlans.update(request.ownerId!, id, input);
+    if (updated === 'duplicate')
+      throw new HttpError(409, 'That skill is already in your study plan');
+    if (!updated) throw new HttpError(404, 'Study plan entry not found');
+    return updated;
+  });
+  app.delete('/api/skill-study-plans/:id', async (request, reply) => {
+    if (!(await consumeRateLimit(request, `skill-study-plan-delete:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many deletes. Try again later.');
+    const { id } = identifier.parse(request.params);
+    if (!(await skillStudyPlans.delete(request.ownerId!, id)))
+      throw new HttpError(404, 'Study plan entry not found');
+    return reply.code(204).send();
   });
 
   // Stage 16: RBAC, moderation, audit log and privacy (DSAR) requests. Authorisation is
@@ -3569,6 +4039,247 @@ export async function createApp(
       await client.query('COMMIT');
       committed = true;
       return { id, status: next, subjectHidden };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  // Fraud investigation case tooling (16.08), tied to a moderation case.
+  // Internal only: opening, evidence and decisions never hide a subject or
+  // decide the moderation case (that stays the decision route above), the
+  // free text is never shown to the reporter/subject and never copied into
+  // audit metadata, and secret-shaped text is refused. Every write is
+  // audited in the same transaction.
+  const investigationColumns = `inv.id, inv.moderation_case_id AS "moderationCaseId",
+    inv.status, inv.summary, inv.opened_by AS "openedBy", inv.outcome,
+    inv.decision_note AS "decisionNote", inv.decided_by AS "decidedBy",
+    inv.decided_at AS "decidedAt", inv.closed_at AS "closedAt",
+    inv.created_at AS "createdAt", inv.updated_at AS "updatedAt",
+    COALESCE((SELECT jsonb_agg(jsonb_build_object(
+        'id', ev.id, 'note', ev.note, 'authorId', ev.author_id,
+        'createdAt', ev.created_at) ORDER BY ev.created_at ASC, ev.id ASC)
+      FROM (SELECT * FROM fraud_investigation_evidence
+            WHERE investigation_id = inv.id
+            ORDER BY created_at ASC, id ASC LIMIT 50) ev), '[]'::jsonb) AS evidence`;
+  const investigationById = async (writer: Pick<Database['pool'], 'query'>, id: string) =>
+    (
+      await writer.query(
+        `SELECT ${investigationColumns} FROM fraud_investigations inv WHERE inv.id = $1`,
+        [id],
+      )
+    ).rows[0];
+  app.post('/api/admin/moderation/:id/investigations', async (request, reply) => {
+    const role = await requirePermission(request, 'moderation:decide');
+    const { id } = identifier.parse(request.params);
+    const input = investigationOpenSchema.parse(request.body);
+    const summary = investigationText(input.summary, investigationSummaryMaxLength, true);
+    if (!summary)
+      throw new HttpError(
+        400,
+        'Summary must be 1-1000 characters and must not contain credentials',
+      );
+    if (!(await consumeRateLimit(request, `admin-investigations:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many investigation updates');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query('SELECT id FROM moderation_cases WHERE id = $1 FOR UPDATE', [
+        id,
+      ]);
+      if (!found.rows[0]) throw new HttpError(404, 'Moderation case not found');
+      const active = await client.query(
+        `SELECT id FROM fraud_investigations
+         WHERE moderation_case_id = $1 AND status IN ('open', 'in_progress')`,
+        [id],
+      );
+      if (active.rows[0]) throw new HttpError(409, 'This case already has an active investigation');
+      const investigationId = randomUUID();
+      await client.query(
+        `INSERT INTO fraud_investigations (id, moderation_case_id, summary, opened_by)
+         VALUES ($1, $2, $3, $4)`,
+        [investigationId, id, summary, request.ownerId!],
+      );
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole: role,
+          action: 'moderation.investigation',
+          targetType: 'fraud_investigation',
+          targetId: investigationId,
+          metadata: { event: 'opened', moderationCaseId: id, summaryLength: summary.length },
+          requestId: request.id,
+        }),
+      );
+      const created = await investigationById(client, investigationId);
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(201).send(created);
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.get('/api/admin/investigations', async (request) => {
+    await requirePermission(request, 'moderation:read');
+    const query = investigationListQuerySchema.parse(request.query);
+    if (
+      !(await consumeRateLimit(request, `admin-investigations-read:${request.ownerId!}`, 120, 60))
+    )
+      throw new HttpError(429, 'Too many requests');
+    const result = await database.pool.query(
+      `SELECT ${investigationColumns} FROM fraud_investigations inv
+       WHERE ($1::text IS NULL OR inv.status = $1)
+       ORDER BY inv.created_at ASC, inv.id ASC LIMIT $2`,
+      [query.status ?? null, query.limit],
+    );
+    return { items: result.rows };
+  });
+  app.post('/api/admin/investigations/:id/evidence', async (request, reply) => {
+    const role = await requirePermission(request, 'moderation:decide');
+    const { id } = identifier.parse(request.params);
+    const input = investigationEvidenceSchema.parse(request.body);
+    const note = investigationText(input.note, investigationEvidenceMaxLength, true);
+    if (!note)
+      throw new HttpError(
+        400,
+        'Evidence note must be 1-2000 characters and must not contain credentials',
+      );
+    if (!(await consumeRateLimit(request, `admin-investigations:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many investigation updates');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{ status: InvestigationStatus }>(
+        'SELECT status FROM fraud_investigations WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      if (!found.rows[0]) throw new HttpError(404, 'Investigation not found');
+      if (found.rows[0].status !== 'open' && found.rows[0].status !== 'in_progress')
+        throw new HttpError(409, 'Evidence can only be added to an active investigation');
+      const evidenceId = randomUUID();
+      await client.query(
+        `INSERT INTO fraud_investigation_evidence (id, investigation_id, author_id, note)
+         VALUES ($1, $2, $3, $4)`,
+        [evidenceId, id, request.ownerId!, note],
+      );
+      await client.query('UPDATE fraud_investigations SET updated_at = now() WHERE id = $1', [id]);
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole: role,
+          action: 'moderation.investigation',
+          targetType: 'fraud_investigation',
+          targetId: id,
+          metadata: { event: 'evidence_added', evidenceId, noteLength: note.length },
+          requestId: request.id,
+        }),
+      );
+      const updated = await investigationById(client, id);
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(201).send(updated);
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.post('/api/admin/investigations/:id/transition', async (request) => {
+    const role = await requirePermission(request, 'moderation:decide');
+    const { id } = identifier.parse(request.params);
+    const input = investigationTransitionSchema.parse(request.body);
+    const note =
+      input.note === undefined
+        ? ''
+        : investigationText(input.note, investigationDecisionNoteMaxLength, false);
+    if (note === null)
+      throw new HttpError(
+        400,
+        'Decision note must be at most 2000 characters and must not contain credentials',
+      );
+    if (input.action === 'decide' && !input.outcome)
+      throw new HttpError(400, 'A decision outcome is required');
+    if (input.action !== 'decide' && input.outcome)
+      throw new HttpError(400, 'An outcome can only be recorded with a decision');
+    if (!(await consumeRateLimit(request, `admin-investigations:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many investigation updates');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{ status: InvestigationStatus }>(
+        'SELECT status FROM fraud_investigations WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      const current = found.rows[0];
+      if (!current) throw new HttpError(404, 'Investigation not found');
+      const next = investigationTransition(current.status, input.action);
+      if (!next) throw new HttpError(409, 'This investigation cannot move to that state');
+      if (input.action === 'decide') {
+        const evidence = await client.query<{ count: number }>(
+          'SELECT count(*)::int AS count FROM fraud_investigation_evidence WHERE investigation_id = $1',
+          [id],
+        );
+        if ((evidence.rows[0]?.count ?? 0) === 0)
+          throw new HttpError(409, 'Record at least one evidence note before deciding');
+        await client.query(
+          `UPDATE fraud_investigations
+           SET status = 'decided', outcome = $2, decision_note = $3, decided_by = $4,
+               decided_at = now(), closed_at = NULL, updated_at = now()
+           WHERE id = $1`,
+          [id, input.outcome!, note || null, request.ownerId!],
+        );
+      } else if (input.action === 'close') {
+        await client.query(
+          `UPDATE fraud_investigations
+           SET status = 'closed', closed_at = now(), updated_at = now() WHERE id = $1`,
+          [id],
+        );
+      } else if (input.action === 'reopen') {
+        await client.query(
+          `UPDATE fraud_investigations
+           SET status = 'in_progress', outcome = NULL, decision_note = NULL,
+               decided_by = NULL, decided_at = NULL, closed_at = NULL, updated_at = now()
+           WHERE id = $1`,
+          [id],
+        );
+      } else {
+        await client.query(
+          `UPDATE fraud_investigations SET status = 'in_progress', updated_at = now()
+           WHERE id = $1`,
+          [id],
+        );
+      }
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole: role,
+          action: 'moderation.investigation',
+          targetType: 'fraud_investigation',
+          targetId: id,
+          metadata: {
+            event: input.action,
+            from: current.status,
+            to: next,
+            ...(input.outcome ? { outcome: input.outcome } : {}),
+          },
+          requestId: request.id,
+        }),
+      );
+      const updated = await investigationById(client, id);
+      await client.query('COMMIT');
+      committed = true;
+      return updated;
     } catch (error) {
       if (!committed) await client.query('ROLLBACK').catch(() => undefined);
       throw error;
@@ -3833,6 +4544,22 @@ export async function createApp(
       }),
     );
   });
+  // Admin AI usage/billing registry (16.17), read-only, admin+ via
+  // analytics:read. Gateway posture from configuration only: provider/model
+  // identifiers only when configured, credential boolean (never values),
+  // recorded US$1 hard cap and zero-data-retention routing, in-process
+  // ledger when a gateway runs. Billing is not configured, no charges are
+  // made, and nothing here activates a provider or makes a paid call.
+  app.get('/api/admin/ai-usage', async (request) => {
+    await requirePermission(request, 'analytics:read');
+    z.object({}).strict().parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-ai-usage-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    return buildAdminAiUsage({
+      status: options.aiGatewayStatus ? options.aiGatewayStatus() : aiGateway.status(),
+      credentialConfigured: options.aiCredentialConfigured ?? null,
+    });
+  });
   app.get('/api/admin/me', async (request) => {
     const result = await database.pool.query<{ role: string }>(
       'SELECT role FROM users WHERE id = $1',
@@ -4058,6 +4785,12 @@ export async function createApp(
       savedSearchesList,
       offersList,
       interviewRoundsList,
+      statusProposalsList,
+      skillStudyPlansList,
+      referralMessagesList,
+      recruiterSchedulesList,
+      recruiterMessagesList,
+      candidateVerification,
     ] = await Promise.all([
       database.pool.query(
         `SELECT id, email, role, email_verified_at AS "emailVerifiedAt",
@@ -4136,6 +4869,68 @@ export async function createApp(
            ORDER BY starts_at, id LIMIT 500`,
         [ownerId],
       ),
+      // Status proposals (12.16): classification, signals, hash and length
+      // only — the pasted text was never stored, so none can be exported.
+      // Fraud-investigation notes are internal moderation work product and
+      // are not part of a reporter's export.
+      database.pool.query(
+        `SELECT id, lead_id AS "leadId", proposed_status AS "proposedStatus",
+                confidence, signals, snippet_hash AS "snippetHash",
+                snippet_length AS "snippetLength", base_status AS "baseStatus",
+                state, created_at AS "createdAt", decided_at AS "decidedAt"
+           FROM lead_status_proposals WHERE owner_id = $1
+           ORDER BY created_at DESC LIMIT 500`,
+        [ownerId],
+      ),
+      // Skill study plan (15.11): the candidate's own entries only; no
+      // learning-path content exists to export.
+      database.pool.query(
+        `SELECT id, skill, status, target_date::text AS "targetDate", note,
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM skill_study_plans WHERE owner_id = $1
+           ORDER BY created_at ASC, id ASC LIMIT 50`,
+        [ownerId],
+      ),
+      // Referral messages (14.06) the owner sent; messages received from the
+      // other participant are that person's data and are not exported here.
+      database.pool.query(
+        `SELECT id, request_id AS "requestId", body, created_at AS "createdAt"
+           FROM referral_messages WHERE sender_id = $1
+           ORDER BY created_at ASC, id ASC LIMIT 500`,
+        [ownerId],
+      ),
+      // Recruiter interview schedules (13.13) proposed to the owner as
+      // candidate, including participant-only details.
+      database.pool.query(
+        `SELECT id, invitation_id AS "invitationId", employer_id AS "employerId",
+                starts_at AS "startsAt", ends_at AS "endsAt",
+                time_zone AS "timeZone", format, details, status,
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM recruiter_interview_schedules WHERE candidate_id = $1
+           ORDER BY starts_at ASC, id ASC LIMIT 200`,
+        [ownerId],
+      ),
+      // Recruiter messages (13.11) the owner sent; messages received from
+      // the other participant are that person's data and are not exported
+      // here.
+      database.pool.query(
+        `SELECT id, invitation_id AS "invitationId", body, created_at AS "createdAt"
+           FROM recruiter_messages WHERE sender_id = $1
+           ORDER BY created_at ASC, id ASC LIMIT 500`,
+        [ownerId],
+      ),
+      // Candidate attestation (16.05): the owner's own claim and its review
+      // state. No identity documents exist, so none can be exported; the
+      // decider reference is an administrator identifier and is omitted.
+      database.pool.query(
+        `SELECT status, statement,
+                confirms_own_profile AS "confirmsOwnProfile",
+                confirms_accurate AS "confirmsAccurate",
+                submitted_at AS "submittedAt", decided_at AS "decidedAt",
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM candidate_verifications WHERE owner_id = $1`,
+        [ownerId],
+      ),
     ]);
     const bundle = {
       exportedAt: new Date().toISOString(),
@@ -4151,6 +4946,12 @@ export async function createApp(
       savedSearches: savedSearchesList.rows,
       offers: offersList.rows,
       interviewRounds: interviewRoundsList.rows,
+      statusProposals: statusProposalsList.rows,
+      skillStudyPlans: skillStudyPlansList.rows,
+      referralMessagesSent: referralMessagesList.rows,
+      recruiterInterviewSchedules: recruiterSchedulesList.rows,
+      recruiterMessagesSent: recruiterMessagesList.rows,
+      candidateVerification: candidateVerification.rows[0] ?? null,
       note: 'Resume file contents, profile photo bytes, passwords, authenticator secrets and session tokens are never included.',
     };
     return reply
@@ -4282,7 +5083,8 @@ export async function createApp(
         const targetId = locked.rows[0].ownerId;
         // Child rows without ON DELETE CASCADE are removed in dependency order;
         // cascading tables (photo, preferences, consents, builder documents,
-        // notifications, referrals) follow the user row. Moderation and privacy
+        // notifications, referrals, candidate attestation) follow the user
+        // row. Moderation and privacy
         // rows keep their history with the owner link nulled.
         const deletions: Array<[string, string]> = [
           ['interview_round_documents', 'owner_id'],
@@ -4292,6 +5094,7 @@ export async function createApp(
           ['job_feedback', 'owner_id'],
           ['saved_searches', 'owner_id'],
           ['offers', 'owner_id'],
+          ['skill_study_plans', 'owner_id'],
           ['saved_leads', 'owner_id'],
           ['run_events', 'owner_id'],
           ['search_jobs', 'owner_id'],
@@ -4333,6 +5136,215 @@ export async function createApp(
     }
   });
 
+  // Candidate verification (16.05), claims-only attestation. The candidate
+  // confirms the profile details are their own and accurate, with an
+  // optional bounded statement; an administrator reviews that claim
+  // (candidates:read / candidates:decide, admin and above). No identity
+  // documents are collected, no KYC happens, and `verified_claim` means
+  // only that the claim was reviewed — never that identity was verified,
+  // and no badge is exposed anywhere. Submission, withdrawal and decision
+  // are audited in the same transaction with state only (the statement is
+  // never copied into audit metadata). Registration stays closed (B-03);
+  // these routes need a live session like every other account route.
+  const candidateClaimColumns = `status, statement,
+    confirms_own_profile AS "confirmsOwnProfile",
+    confirms_accurate AS "confirmsAccurate",
+    submitted_at AS "submittedAt", decided_at AS "decidedAt",
+    updated_at AS "updatedAt"`;
+  type CandidateClaimRow = {
+    status: CandidateClaimStatus;
+    statement: string;
+    confirmsOwnProfile: boolean;
+    confirmsAccurate: boolean;
+    submittedAt: Date | null;
+    decidedAt: Date | null;
+    updatedAt: Date;
+  };
+  const candidateClaimView = (row: CandidateClaimRow | undefined) => ({
+    verification: row ?? {
+      status: 'none' as CandidateClaimViewStatus,
+      statement: '',
+      confirmsOwnProfile: false,
+      confirmsAccurate: false,
+      submittedAt: null,
+      decidedAt: null,
+      updatedAt: null,
+    },
+  });
+  app.get('/api/account/verification', async (request) => {
+    await requirePermission(request, 'verification:request');
+    const result = await database.pool.query<CandidateClaimRow>(
+      `SELECT ${candidateClaimColumns} FROM candidate_verifications WHERE owner_id = $1`,
+      [request.ownerId!],
+    );
+    return candidateClaimView(result.rows[0]);
+  });
+  app.post('/api/account/verification', async (request, reply) => {
+    const role = await requirePermission(request, 'verification:request');
+    const input = candidateClaimSubmitSchema.parse(request.body);
+    const statement = normalizeCandidateClaimStatement(input.statement);
+    if (statement === null) throw new HttpError(400, 'Statement is too long');
+    if (!(await consumeRateLimit(request, `candidate-verification:${request.ownerId!}`, 10, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{ status: CandidateClaimStatus }>(
+        'SELECT status FROM candidate_verifications WHERE owner_id = $1 FOR UPDATE',
+        [request.ownerId!],
+      );
+      const current: CandidateClaimViewStatus = found.rows[0]?.status ?? 'none';
+      if (!canSubmitCandidateClaim(current))
+        throw new HttpError(409, 'This claim cannot be submitted again right now');
+      const saved = await client.query<CandidateClaimRow>(
+        `INSERT INTO candidate_verifications
+           (owner_id, status, statement, confirms_own_profile, confirms_accurate,
+            submitted_at, decided_by, decided_at)
+         VALUES ($1, 'pending', $2, true, true, now(), NULL, NULL)
+         ON CONFLICT (owner_id) DO UPDATE SET
+           status = 'pending', statement = EXCLUDED.statement,
+           confirms_own_profile = true, confirms_accurate = true,
+           submitted_at = now(), decided_by = NULL, decided_at = NULL,
+           updated_at = now()
+         RETURNING ${candidateClaimColumns}`,
+        [request.ownerId!, statement],
+      );
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole: role,
+          action: 'candidate.verification.request',
+          targetType: 'candidate_verification',
+          targetId: request.ownerId!,
+          metadata: { from: current, to: 'pending' },
+          requestId: request.id,
+        }),
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(current === 'none' ? 201 : 200).send(candidateClaimView(saved.rows[0]));
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.post('/api/account/verification/withdraw', async (request) => {
+    const role = await requirePermission(request, 'verification:request');
+    if (
+      !(await consumeRateLimit(
+        request,
+        `candidate-verification-withdraw:${request.ownerId!}`,
+        20,
+        3600,
+      ))
+    )
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{ status: CandidateClaimStatus }>(
+        'SELECT status FROM candidate_verifications WHERE owner_id = $1 FOR UPDATE',
+        [request.ownerId!],
+      );
+      const current = found.rows[0]?.status;
+      if (!current) throw new HttpError(404, 'No claim to withdraw');
+      if (!canWithdrawCandidateClaim(current))
+        throw new HttpError(409, 'This claim cannot be withdrawn');
+      const saved = await client.query<CandidateClaimRow>(
+        `UPDATE candidate_verifications
+         SET status = 'withdrawn', statement = '', confirms_own_profile = false,
+             confirms_accurate = false, submitted_at = NULL, decided_by = NULL,
+             decided_at = NULL, updated_at = now()
+         WHERE owner_id = $1
+         RETURNING ${candidateClaimColumns}`,
+        [request.ownerId!],
+      );
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole: role,
+          action: 'candidate.verification.withdraw',
+          targetType: 'candidate_verification',
+          targetId: request.ownerId!,
+          metadata: { from: current, to: 'withdrawn' },
+          requestId: request.id,
+        }),
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return candidateClaimView(saved.rows[0]);
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.get('/api/admin/candidates', async (request) => {
+    await requirePermission(request, 'candidates:read');
+    const query = candidateClaimListQuerySchema.parse(request.query);
+    const result = await database.pool.query(
+      `SELECT owner_id AS "ownerId", ${candidateClaimColumns}
+       FROM candidate_verifications
+       WHERE ($1::text IS NULL OR status = $1)
+       ORDER BY submitted_at ASC NULLS LAST, updated_at ASC LIMIT $2`,
+      [query.status ?? null, query.limit],
+    );
+    return { candidates: result.rows };
+  });
+  app.post('/api/admin/candidates/:id/verification', async (request) => {
+    const role = await requirePermission(request, 'candidates:decide');
+    const { id } = identifier.parse(request.params);
+    const input = candidateClaimDecisionSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `admin-candidates-decide:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many verification decisions');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{ status: CandidateClaimStatus }>(
+        'SELECT status FROM candidate_verifications WHERE owner_id = $1 FOR UPDATE',
+        [id],
+      );
+      const current = found.rows[0];
+      if (!current) throw new HttpError(404, 'Candidate claim not found');
+      if (!candidateClaimDecisionTransition(current.status, input.decision))
+        throw new HttpError(409, 'This claim cannot move to that state');
+      await client.query(
+        `UPDATE candidate_verifications
+         SET status = $2, decided_by = $3, decided_at = now(), updated_at = now()
+         WHERE owner_id = $1`,
+        [id, input.decision, request.ownerId!],
+      );
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole: role,
+          action: 'candidate.verification.decision',
+          targetType: 'candidate_verification',
+          targetId: id,
+          metadata: { from: current.status, to: input.decision },
+          requestId: request.id,
+        }),
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return { ownerId: id, status: input.decision };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+
   // Stage 13/14: recruiter portal and verified referrals, feature-flagged OFF by default.
   // While a flag is off every route below refuses with 403 before touching the database,
   // so no recruiter/referral surface exists in production until the operator enables it
@@ -4358,7 +5370,49 @@ export async function createApp(
     })
     .strict();
   const postingActionSchema = z.object({ action: z.enum(postingActions) }).strict();
+  // Posting field editing (13.07): at least one field, same bounds as
+  // creation, and an expiry that is either cleared (null) or in the
+  // future. Which statuses may be edited is decided by the lifecycle
+  // transition table in the route, not by this schema.
+  const postingEditSchema = z
+    .object({
+      title: z.string().trim().min(1).max(200).optional(),
+      description: z.string().trim().max(20000).optional(),
+      expiresAt: z.string().datetime({ offset: true }).nullable().optional(),
+    })
+    .strict()
+    .refine(
+      (input) =>
+        input.title !== undefined ||
+        input.description !== undefined ||
+        input.expiresAt !== undefined,
+      { message: 'At least one field is required' },
+    )
+    .refine(
+      (input) =>
+        input.expiresAt === undefined ||
+        input.expiresAt === null ||
+        new Date(input.expiresAt).getTime() > Date.now(),
+      { message: 'Expiry must be in the future' },
+    );
   const consentSchema = z.object({ discoverable: z.boolean() }).strict();
+  // Employer verification (16.06): the request carries no body and collects no
+  // identity documents; the admin decision is on the claimed name/domain only.
+  const verificationRequestSchema = z.object({}).strict().optional();
+  const employerVerificationDecisionSchema = z
+    .object({ decision: z.enum(['verified', 'rejected', 'suspended']) })
+    .strict();
+  const employerListQuerySchema = z
+    .object({ status: z.enum(employerVerificationStatuses).optional(), limit: listLimitSchema })
+    .strict();
+  const candidateMatchSchema = z
+    .object({
+      employerId: z.string().uuid(),
+      requiredSkills: z.array(z.string().trim().min(1).max(80)).min(1).max(30),
+      preferredSkills: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
+      limit: z.number().int().min(1).max(50).optional(),
+    })
+    .strict();
   const referralCreateSchema = z
     .object({
       referrerId: z.string().uuid(),
@@ -4368,8 +5422,121 @@ export async function createApp(
   const referralDecisionSchema = z
     .object({ action: z.enum(['accept', 'decline', 'introduce', 'withdraw', 'revoke']) })
     .strict();
-  const employerMembership = async (employerId: string, userId: string) => {
-    const result = await database.pool.query<{
+  const recruiterAnalyticsQuerySchema = z.object({ employerId: z.string().uuid() }).strict();
+  // Company profile (13.03): bounded plain text, member-visible only and
+  // never a public page. At least one field is required; each field is
+  // nullable (null clears it, description clears to empty) or a bounded
+  // string, and a website must be an https URL — http, javascript: and
+  // every other scheme are refused before any database touch.
+  const employerProfileEditSchema = z
+    .object({
+      description: z.string().trim().max(2000).nullable().optional(),
+      industry: z.string().trim().max(120).nullable().optional(),
+      headquarters: z.string().trim().max(200).nullable().optional(),
+      website: z
+        .string()
+        .trim()
+        .max(500)
+        .refine((value) => {
+          try {
+            return new URL(value).protocol === 'https:';
+          } catch {
+            return false;
+          }
+        }, 'Website must be an https URL')
+        .nullable()
+        .optional(),
+    })
+    .strict()
+    .refine(
+      (input) =>
+        input.description !== undefined ||
+        input.industry !== undefined ||
+        input.headquarters !== undefined ||
+        input.website !== undefined,
+      { message: 'At least one field is required' },
+    );
+  // Invitation lifecycle (13.11) and talent pipeline (13.12): bodies carry
+  // identifiers and state only, except the message body on the messaging
+  // routes below. There is no contact or photo data anywhere in these
+  // routes. Pipeline moves are limited to the post-acceptance stages, so
+  // sourced/invited/withdrawn can never be set through the pipeline route.
+  const invitationCreateSchema = z
+    .object({ employerId: z.string().uuid(), candidateId: z.string().uuid() })
+    .strict();
+  const invitationDecisionSchema = z.object({ action: z.enum(['accept', 'decline']) }).strict();
+  const invitationWithdrawSchema = z.object({}).strict().optional();
+  const invitationPipelineSchema = z
+    .object({ stage: z.enum(['screening', 'interview', 'offer', 'hired', 'rejected']) })
+    .strict();
+  // Referral outcome (14.09) is candidate-confirmed only: the explicit
+  // confirmation flag is required, `unknown` is never a writable outcome,
+  // and nothing is inferred from silence or from the referrer.
+  const referralOutcomeSchema = z
+    .object({
+      outcome: z.enum(['applied', 'interviewing', 'offer', 'hired', 'not_progressed']),
+      confirmed: z.literal(true),
+    })
+    .strict();
+  // Recruiter interview scheduling (13.13): the employer proposes a future,
+  // bounded window for an accepted invitation and only the candidate can
+  // confirm or decline it. `details` (meeting link or place) is
+  // participant-only and never enters audit metadata.
+  const scheduleCreateSchema = z
+    .object({
+      startsAt: z.string().datetime({ offset: true }),
+      endsAt: z.string().datetime({ offset: true }),
+      timeZone: z.string().trim().min(1).max(128),
+      format: z.enum(recruiterScheduleFormats),
+      details: z.string().trim().max(500).optional(),
+    })
+    .strict();
+  const scheduleDecisionSchema = z
+    .object({ action: z.enum(['accept', 'decline', 'cancel']) })
+    .strict();
+  // Referral messaging (14.06): participants only, after acceptance and
+  // consent from both sides; paid-referral wording is refused, and
+  // revocation deletes the whole thread.
+  const referralMessageSchema = z.object({ body: z.string().trim().min(1).max(2000) }).strict();
+  // Recruiter messaging (13.11): participants of an accepted invitation
+  // only; the body is bounded and never enters audit metadata.
+  const recruiterMessageSchema = z.object({ body: z.string().trim().min(1).max(2000) }).strict();
+  // Team permissions management (13.15): identifiers and team roles only.
+  // No member name, contact or photo data is selected or returned, and
+  // adding a member never sends an invitation or message.
+  const maxEmployerMembers = 100;
+  const teamMemberParams = z.object({ id: z.string().uuid(), userId: z.string().uuid() });
+  const teamMemberAddSchema = z
+    .object({ userId: z.string().uuid(), teamRole: z.enum(employerTeamRoles) })
+    .strict();
+  const teamMemberRoleSchema = z.object({ teamRole: z.enum(employerTeamRoles) }).strict();
+  // Referral availability self-service (14.03): the owner flips only their
+  // own availability flag. Company and identity fields are not editable
+  // here; no verification flow exists yet to change them honestly.
+  const referralAvailabilitySchema = z.object({ available: z.boolean() }).strict();
+  // Referrer verification claim (14.01/14.02): claimed company plus a work
+  // email whose domain part only is stored. No identity documents are
+  // collected and no confirmation mail is sent; an admin decision on the
+  // claim is what moves it, exactly like employer verification (16.06).
+  const referralClaimSchema = z
+    .object({
+      companyName: z.string().trim().min(1).max(200),
+      companyDomain: z.string().trim().min(3).max(253),
+      workEmail: z.string().trim().email().max(254),
+    })
+    .strict();
+  const referrerListQuerySchema = z
+    .object({ status: z.enum(referrerVerificationStatuses).optional(), limit: listLimitSchema })
+    .strict();
+  const referrerDecisionSchema = z
+    .object({ decision: z.enum(['verified', 'rejected', 'suspended']) })
+    .strict();
+  const employerMembership = async (
+    employerId: string,
+    userId: string,
+    writer: Pick<Database['pool'], 'query'> = database.pool,
+  ) => {
+    const result = await writer.query<{
       teamRole: EmployerTeamRole;
       verificationStatus: EmployerVerificationStatus;
     }>(
@@ -4380,6 +5547,289 @@ export async function createApp(
     );
     return result.rows[0] ?? null;
   };
+  // Employer audit history (13.16): every employer, posting, consent and
+  // referral-outcome write below records an append-only audit entry in the
+  // same transaction as the change, through the same
+  // insertAuditEntry/buildAuditEntry path as Stage
+  // 16 (metadata secret-redacted there). Metadata carries identifiers and
+  // state only — never candidate contact details, photos, posting text or
+  // employer name/domain. The actor role is re-read from the database and an
+  // unknown stored role fails closed, as on the admin routes. While the
+  // portal flag is off, requireRecruiterPortal refuses before any of this.
+  const auditRecruiterAction = async (
+    writer: Pick<Database['pool'], 'query'>,
+    request: FastifyRequest,
+    action: string,
+    targetType: string,
+    targetId: string,
+    metadata: Record<string, unknown>,
+  ): Promise<void> => {
+    const result = await writer.query<{ role: string }>('SELECT role FROM users WHERE id = $1', [
+      request.ownerId!,
+    ]);
+    const role = result.rows[0]?.role;
+    if (!isAccountRole(role)) throw new HttpError(403, 'You do not have permission to do this');
+    await insertAuditEntry(
+      writer,
+      buildAuditEntry({
+        actorId: request.ownerId!,
+        actorRole: role,
+        action,
+        targetType,
+        targetId,
+        metadata,
+        requestId: request.id,
+      }),
+    );
+  };
+  app.get('/api/recruiter/dashboard', async (request) => {
+    requireRecruiterPortal();
+    // Membership-scoped summary only (13.04): employers the caller belongs to,
+    // with posting counts by the schema's actual statuses. No candidate,
+    // contact or photo data is selected here.
+    const result = await database.pool.query<{
+      id: string;
+      name: string;
+      domain: string;
+      verificationStatus: EmployerVerificationStatus;
+      teamRole: EmployerTeamRole;
+      totalPostings: number;
+      draft: number;
+      pendingApproval: number;
+      published: number;
+      paused: number;
+      expired: number;
+      rejected: number;
+    }>(
+      `SELECT e.id, e.name, e.domain,
+              e.verification_status AS "verificationStatus",
+              m.team_role AS "teamRole",
+              count(p.id)::int AS "totalPostings",
+              count(p.id) FILTER (WHERE p.status = 'draft')::int AS draft,
+              count(p.id) FILTER (WHERE p.status = 'pending_approval')::int AS "pendingApproval",
+              count(p.id) FILTER (WHERE p.status = 'published')::int AS published,
+              count(p.id) FILTER (WHERE p.status = 'paused')::int AS paused,
+              count(p.id) FILTER (WHERE p.status = 'expired')::int AS expired,
+              count(p.id) FILTER (WHERE p.status = 'rejected')::int AS rejected
+       FROM employer_members m
+       JOIN employers e ON e.id = m.employer_id
+       LEFT JOIN employer_postings p ON p.employer_id = e.id
+       WHERE m.user_id = $1
+       GROUP BY e.id, e.name, e.domain, e.verification_status, m.team_role
+       ORDER BY e.name, e.id
+       LIMIT 100`,
+      [request.ownerId!],
+    );
+    return {
+      employers: result.rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        domain: row.domain,
+        verificationStatus: row.verificationStatus,
+        teamRole: row.teamRole,
+        totalPostings: Number(row.totalPostings),
+        postingsByStatus: {
+          draft: Number(row.draft),
+          pendingApproval: Number(row.pendingApproval),
+          published: Number(row.published),
+          paused: Number(row.paused),
+          expired: Number(row.expired),
+          rejected: Number(row.rejected),
+        },
+      })),
+    };
+  });
+  app.get('/api/recruiter/analytics', async (request) => {
+    requireRecruiterPortal();
+    // Recruiting analytics (13.14): aggregate counts over this employer's
+    // own pipeline only, for a team member with candidates:search
+    // (recruiter and above; a viewer cannot read pipeline counts). Only
+    // pipeline_stage is selected — no candidate identity, contact or
+    // photo data — and an empty pipeline reports hireRate null (unknown),
+    // never 0%. While the portal flag is off the 403 above fires before
+    // any database query.
+    const query = recruiterAnalyticsQuerySchema.parse(request.query);
+    if (!(await consumeRateLimit(request, `recruiter-analytics:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const membership = await employerMembership(query.employerId, request.ownerId!);
+    if (!membership || !employerCan(membership.teamRole, 'candidates:search'))
+      throw new HttpError(403, 'You do not have permission to do this');
+    const result = await database.pool.query<{ stage: string; count: number }>(
+      `SELECT pipeline_stage AS stage, count(*)::int AS count
+       FROM recruiter_invitations
+       WHERE employer_id = $1
+       GROUP BY pipeline_stage`,
+      [query.employerId],
+    );
+    const knownStages = new Set<string>(pipelineStages);
+    const stages: PipelineStage[] = [];
+    for (const row of result.rows) {
+      if (!knownStages.has(row.stage)) continue;
+      for (let index = 0; index < Number(row.count); index += 1)
+        stages.push(row.stage as PipelineStage);
+    }
+    return { employerId: query.employerId, ...recruitingAnalytics(stages) };
+  });
+  app.get('/api/recruiter/employers/:id/applicants', async (request) => {
+    requireRecruiterPortal();
+    // Applicant review (13.08): this employer's invitations for a team
+    // member with candidates:search (recruiter and above; a viewer or
+    // non-member is refused before any pipeline query). Each row is the
+    // invitation id, the candidate reference id only, status, pipeline
+    // stage and timestamps. Skills come from the candidate's own profile
+    // preferences and are shown only while the candidate's recorded
+    // consent is discoverable and not withdrawn; consentState is derived
+    // from that recorded row (discoverable / withdrawn / not_recorded)
+    // and is never inferred from the invitation. Name, photo and contact
+    // details are never selected. While the portal flag is off the 403
+    // above fires before any database query.
+    const { id } = identifier.parse(request.params);
+    if (!(await consumeRateLimit(request, `recruiter-applicants:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const membership = await employerMembership(id, request.ownerId!);
+    if (!membership || !employerCan(membership.teamRole, 'candidates:search'))
+      throw new HttpError(403, 'You do not have permission to do this');
+    const result = await database.pool.query<{
+      id: string;
+      candidateId: string;
+      status: InvitationStatus;
+      pipelineStage: PipelineStage;
+      createdAt: Date;
+      updatedAt: Date;
+      discoverable: boolean | null;
+      withdrawnAt: Date | null;
+      skills: unknown;
+    }>(
+      `SELECT i.id, i.candidate_id AS "candidateId", i.status,
+              i.pipeline_stage AS "pipelineStage",
+              i.created_at AS "createdAt", i.updated_at AS "updatedAt",
+              c.discoverable, c.withdrawn_at AS "withdrawnAt",
+              COALESCE(p.data->'preferences'->'techStack', '[]'::jsonb) AS skills
+       FROM recruiter_invitations i
+       LEFT JOIN candidate_consents c ON c.owner_id = i.candidate_id
+       LEFT JOIN candidate_profiles p ON p.owner_id = i.candidate_id
+       WHERE i.employer_id = $1
+       ORDER BY i.updated_at DESC, i.id DESC
+       LIMIT 100`,
+      [id],
+    );
+    return {
+      employerId: id,
+      items: result.rows.map((row) => {
+        const consentState =
+          row.discoverable === null || row.discoverable === undefined
+            ? ('not_recorded' as const)
+            : row.withdrawnAt !== null || !row.discoverable
+              ? ('withdrawn' as const)
+              : ('discoverable' as const);
+        return {
+          id: row.id,
+          candidateId: row.candidateId,
+          status: row.status,
+          pipelineStage: row.pipelineStage,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+          consentState,
+          skills:
+            consentState === 'discoverable' && Array.isArray(row.skills)
+              ? row.skills.filter((skill): skill is string => typeof skill === 'string')
+              : [],
+        };
+      }),
+    };
+  });
+  // Company profile (13.03): membership-scoped read for any team member
+  // (viewer included); editing needs team:manage (admin and above, which
+  // includes the owner) rather than employer:manage alone, so an admin
+  // who runs the team day to day can keep the profile current. The
+  // profile is visible to members only — there is no public company
+  // page. Each edit records an employer.profile.update audit entry in
+  // the same transaction, with edited field names only, never the
+  // profile text. While the portal flag is off both routes refuse with
+  // 403 before any database touch.
+  const employerProfileSelect = `
+    SELECT id, name, domain, description, industry, headquarters, website,
+           verification_status AS "verificationStatus",
+           created_at AS "createdAt", updated_at AS "updatedAt"
+    FROM employers WHERE id = $1`;
+  app.get('/api/recruiter/employers/:id/profile', async (request) => {
+    requireRecruiterPortal();
+    const { id } = identifier.parse(request.params);
+    if (!(await consumeRateLimit(request, `recruiter-profile:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const membership = await employerMembership(id, request.ownerId!);
+    if (!membership) throw new HttpError(403, 'You do not have permission to do this');
+    const result = await database.pool.query(employerProfileSelect, [id]);
+    const profile = result.rows[0];
+    if (!profile) throw new HttpError(404, 'Employer not found');
+    return { ...profile, teamRole: membership.teamRole };
+  });
+  app.patch('/api/recruiter/employers/:id/profile', async (request) => {
+    requireRecruiterPortal();
+    const { id } = identifier.parse(request.params);
+    const input = employerProfileEditSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `recruiter-profile-edit:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const fields = (['description', 'industry', 'headquarters', 'website'] as const).filter(
+      (field) => input[field] !== undefined,
+    );
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const membership = await employerMembership(id, request.ownerId!, client);
+      if (!membership || !employerCan(membership.teamRole, 'team:manage'))
+        throw new HttpError(403, 'You do not have permission to do this');
+      const found = await client.query(`${employerProfileSelect} FOR UPDATE`, [id]);
+      const current = found.rows[0] as
+        | {
+            description: string;
+            industry: string | null;
+            headquarters: string | null;
+            website: string | null;
+          }
+        | undefined;
+      if (!current) throw new HttpError(404, 'Employer not found');
+      const next = {
+        description:
+          input.description === undefined ? current.description : (input.description ?? ''),
+        industry:
+          input.industry === undefined
+            ? current.industry
+            : input.industry === ''
+              ? null
+              : input.industry,
+        headquarters:
+          input.headquarters === undefined
+            ? current.headquarters
+            : input.headquarters === ''
+              ? null
+              : input.headquarters,
+        website: input.website === undefined ? current.website : input.website,
+      };
+      const updated = await client.query(
+        `UPDATE employers
+         SET description = $2, industry = $3, headquarters = $4, website = $5,
+             updated_at = now()
+         WHERE id = $1
+         RETURNING id, name, domain, description, industry, headquarters, website,
+                   verification_status AS "verificationStatus",
+                   created_at AS "createdAt", updated_at AS "updatedAt"`,
+        [id, next.description, next.industry, next.headquarters, next.website],
+      );
+      await auditRecruiterAction(client, request, 'employer.profile.update', 'employer', id, {
+        fields,
+      });
+      await client.query('COMMIT');
+      committed = true;
+      return { ...updated.rows[0], teamRole: membership.teamRole };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
   app.post('/api/recruiter/employers', async (request, reply) => {
     requireRecruiterPortal();
     const input = employerCreateSchema.parse(request.body);
@@ -4398,6 +5848,10 @@ export async function createApp(
         "INSERT INTO employer_members (employer_id, user_id, team_role) VALUES ($1, $2, 'owner')",
         [employerId, request.ownerId!],
       );
+      await auditRecruiterAction(client, request, 'employer.create', 'employer', employerId, {
+        verificationStatus: 'unverified',
+        teamRole: 'owner',
+      });
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -4407,70 +5861,456 @@ export async function createApp(
     }
     return reply.code(201).send({ id: employerId, verificationStatus: 'unverified' });
   });
+  // Employer verification (16.06): the employer owner asks for review, an
+  // administrator decides from the queue below. No identity documents are
+  // collected or stored; the decision is on the claimed name/domain only and
+  // proves no document or domain control. Every route here refuses with 403
+  // while the portal flag is off, before any database touch, so no
+  // verification or notification producer is reachable in production (B-03).
+  app.post('/api/recruiter/employers/:id/verification-request', async (request) => {
+    requireRecruiterPortal();
+    const { id } = identifier.parse(request.params);
+    verificationRequestSchema.parse(request.body);
+    if (
+      !(await consumeRateLimit(
+        request,
+        `recruiter-verification-request:${request.ownerId!}`,
+        10,
+        86400,
+      ))
+    )
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const membership = await employerMembership(id, request.ownerId!, client);
+      if (!membership || !employerCan(membership.teamRole, 'employer:manage'))
+        throw new HttpError(403, 'You do not have permission to do this');
+      const found = await client.query<{ verificationStatus: EmployerVerificationStatus }>(
+        'SELECT verification_status AS "verificationStatus" FROM employers WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      const current = found.rows[0];
+      if (!current) throw new HttpError(404, 'Employer not found');
+      if (!employerVerificationTransition(current.verificationStatus, 'pending'))
+        throw new HttpError(409, 'This employer cannot request verification now');
+      await client.query(
+        "UPDATE employers SET verification_status = 'pending', updated_at = now() WHERE id = $1",
+        [id],
+      );
+      await auditRecruiterAction(client, request, 'employer.verification.request', 'employer', id, {
+        from: current.verificationStatus,
+        to: 'pending',
+      });
+      await client.query('COMMIT');
+      committed = true;
+      return { id, verificationStatus: 'pending' as const };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.get('/api/admin/employers', async (request) => {
+    requireRecruiterPortal();
+    await requirePermission(request, 'employers:read');
+    const query = employerListQuerySchema.parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-employers-read:${request.ownerId!}`, 120, 60)))
+      throw new HttpError(429, 'Too many requests');
+    // Oldest first: this is a verification work queue, not a feed. Claimed
+    // name/domain only; no documents exist to show.
+    const result = await database.pool.query<{
+      id: string;
+      name: string;
+      domain: string;
+      verificationStatus: EmployerVerificationStatus;
+      createdAt: Date;
+      updatedAt: Date;
+    }>(
+      `SELECT id, name, domain, verification_status AS "verificationStatus",
+              created_at AS "createdAt", updated_at AS "updatedAt"
+       FROM employers
+       WHERE ($1::text IS NULL OR verification_status = $1)
+       ORDER BY created_at ASC, id ASC LIMIT $2`,
+      [query.status ?? null, query.limit],
+    );
+    return { items: result.rows };
+  });
+  app.post('/api/admin/employers/:id/verification', async (request) => {
+    requireRecruiterPortal();
+    const role = await requirePermission(request, 'employers:decide');
+    const { id } = identifier.parse(request.params);
+    const input = employerVerificationDecisionSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `admin-employers-decide:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many verification decisions');
+    const client = await database.pool.connect();
+    let committed = false;
+    let recipients: string[] = [];
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{ verificationStatus: EmployerVerificationStatus }>(
+        'SELECT verification_status AS "verificationStatus" FROM employers WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      const current = found.rows[0];
+      if (!current) throw new HttpError(404, 'Employer not found');
+      if (!employerVerificationTransition(current.verificationStatus, input.decision))
+        throw new HttpError(409, 'This employer cannot move to that verification state');
+      await client.query(
+        'UPDATE employers SET verification_status = $2, updated_at = now() WHERE id = $1',
+        [id, input.decision],
+      );
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole: role,
+          action: 'employer.verification.decision',
+          targetType: 'employer',
+          targetId: id,
+          metadata: { from: current.verificationStatus, to: input.decision },
+          requestId: request.id,
+        }),
+      );
+      // Recruiter notifications (12.06) go to the employer's owners and
+      // admins only, read inside this transaction so the recipient set
+      // matches the decision. Candidate data is never involved.
+      const members = await client.query<{ userId: string }>(
+        `SELECT user_id AS "userId" FROM employer_members
+         WHERE employer_id = $1 AND team_role IN ('owner', 'admin')
+         ORDER BY user_id ASC LIMIT 100`,
+        [id],
+      );
+      recipients = members.rows.map((row) => row.userId);
+      await client.query('COMMIT');
+      committed = true;
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+    // Enqueue after commit: enqueueNotification opens its own transaction and
+    // per-owner advisory lock (preferences, quiet hours and digest holding
+    // resolve there), and no in-transaction path is exported. A notification
+    // failure therefore cannot roll back the audited decision; it is logged
+    // with the request id only. The dedupe key is per employer and decision,
+    // so a repeated decision in a later cycle does not notify again.
+    for (const recipient of recipients) {
+      try {
+        await enqueueNotification(database, {
+          ownerId: recipient,
+          kind: 'recruiter',
+          template: 'recruiter_update',
+          payload: { employerId: id },
+          dedupeKey: `recruiter:employer:${id}:verification:${input.decision}`,
+        });
+      } catch {
+        request.log.error(
+          { requestId: request.id },
+          'Employer verification notification enqueue failed',
+        );
+      }
+    }
+    return { id, verificationStatus: input.decision };
+  });
+  app.get('/api/recruiter/employers/:id/postings', async (request) => {
+    requireRecruiterPortal();
+    // Posting list (13.05/13.06): membership-scoped read for the job
+    // creation and approval screens. Only this employer's postings are
+    // selected, with no candidate, contact or photo data; the submitter
+    // is exposed only as whether it was the caller, so the approval
+    // screen can explain the four-eyes rule without naming anyone.
+    // While the portal flag is off the 403 above fires before any
+    // database query.
+    const { id } = identifier.parse(request.params);
+    if (!(await consumeRateLimit(request, `recruiter-postings-list:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const membership = await employerMembership(id, request.ownerId!);
+    if (!membership || !employerCan(membership.teamRole, 'postings:read'))
+      throw new HttpError(403, 'You do not have permission to do this');
+    const result = await database.pool.query<{
+      id: string;
+      title: string;
+      description: string;
+      status: PostingStatus;
+      submittedBySelf: boolean;
+      expiresAt: Date | null;
+      createdAt: Date;
+      updatedAt: Date;
+    }>(
+      `SELECT id, title, description, status,
+              (submitted_by = $2) AS "submittedBySelf",
+              expires_at AS "expiresAt",
+              created_at AS "createdAt", updated_at AS "updatedAt"
+       FROM employer_postings
+       WHERE employer_id = $1
+       ORDER BY updated_at DESC, id ASC
+       LIMIT 100`,
+      [id, request.ownerId!],
+    );
+    return { employerId: id, items: result.rows };
+  });
   app.post('/api/recruiter/employers/:id/postings', async (request, reply) => {
     requireRecruiterPortal();
     const { id } = identifier.parse(request.params);
     const input = postingCreateSchema.parse(request.body);
-    const membership = await employerMembership(id, request.ownerId!);
-    if (!membership || !employerCan(membership.teamRole, 'postings:write'))
-      throw new HttpError(403, 'You do not have permission to do this');
-    const created = await database.pool.query<{ id: string; status: string }>(
-      `INSERT INTO employer_postings (id, employer_id, title, description)
-       VALUES ($1, $2, $3, $4) RETURNING id, status`,
-      [randomUUID(), id, input.title, input.description ?? ''],
-    );
-    return reply.code(201).send(created.rows[0]);
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const membership = await employerMembership(id, request.ownerId!, client);
+      if (!membership || !employerCan(membership.teamRole, 'postings:write'))
+        throw new HttpError(403, 'You do not have permission to do this');
+      const postingId = randomUUID();
+      const created = await client.query<{ id: string; status: string }>(
+        `INSERT INTO employer_postings (id, employer_id, title, description)
+         VALUES ($1, $2, $3, $4) RETURNING id, status`,
+        [postingId, id, input.title, input.description ?? ''],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'employer.posting.create',
+        'employer_posting',
+        postingId,
+        { employerId: id, status: 'draft' },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(201).send(created.rows[0]);
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   });
   app.post('/api/recruiter/postings/:id/action', async (request) => {
     requireRecruiterPortal();
     const { id } = identifier.parse(request.params);
     const input = postingActionSchema.parse(request.body);
-    const found = await database.pool.query<{
-      employerId: string;
-      status: PostingStatus;
-      submittedBy: string | null;
-    }>(
-      'SELECT employer_id AS "employerId", status, submitted_by AS "submittedBy" FROM employer_postings WHERE id = $1',
-      [id],
-    );
-    const posting = found.rows[0];
-    if (!posting) throw new HttpError(404, 'Posting not found');
-    const membership = await employerMembership(posting.employerId, request.ownerId!);
-    if (!membership || !employerCan(membership.teamRole, 'postings:write'))
-      throw new HttpError(403, 'You do not have permission to do this');
-    const next = postingTransition(posting.status, input.action);
-    if (!next) throw new HttpError(409, 'This posting cannot move to that state');
-    if (
-      input.action === 'approve' &&
-      !canPublishPosting({
-        verification: membership.verificationStatus,
-        role: membership.teamRole,
-        submittedBy: posting.submittedBy ?? '',
-        approverId: request.ownerId!,
-      })
-    )
-      throw new HttpError(403, 'Publishing needs a verified employer and a second approver');
-    await database.pool.query(
-      `UPDATE employer_postings SET status = $2,
-         submitted_by = CASE WHEN $3 = 'submit' THEN $4 ELSE submitted_by END,
-         approved_by = CASE WHEN $3 = 'approve' THEN $4 ELSE approved_by END,
-         updated_at = now() WHERE id = $1`,
-      [id, next, input.action, request.ownerId!],
-    );
-    return { id, status: next };
+    const client = await database.pool.connect();
+    let committed = false;
+    let recipients: string[] = [];
+    let employerId = '';
+    let decisionAt = '';
+    let nextStatus: PostingStatus | null = null;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{
+        employerId: string;
+        status: PostingStatus;
+        submittedBy: string | null;
+      }>(
+        'SELECT employer_id AS "employerId", status, submitted_by AS "submittedBy" FROM employer_postings WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      const posting = found.rows[0];
+      if (!posting) throw new HttpError(404, 'Posting not found');
+      const membership = await employerMembership(posting.employerId, request.ownerId!, client);
+      if (!membership || !employerCan(membership.teamRole, 'postings:write'))
+        throw new HttpError(403, 'You do not have permission to do this');
+      const next = postingTransition(posting.status, input.action);
+      if (!next) throw new HttpError(409, 'This posting cannot move to that state');
+      nextStatus = next;
+      if (
+        input.action === 'approve' &&
+        !canPublishPosting({
+          verification: membership.verificationStatus,
+          role: membership.teamRole,
+          submittedBy: posting.submittedBy ?? '',
+          approverId: request.ownerId!,
+        })
+      )
+        throw new HttpError(403, 'Publishing needs a verified employer and a second approver');
+      const updated = await client.query<{ updatedAt: Date }>(
+        `UPDATE employer_postings SET status = $2,
+           submitted_by = CASE WHEN $3 = 'submit' THEN $4 ELSE submitted_by END,
+           approved_by = CASE WHEN $3 = 'approve' THEN $4 ELSE approved_by END,
+           updated_at = now() WHERE id = $1
+         RETURNING updated_at AS "updatedAt"`,
+        [id, next, input.action, request.ownerId!],
+      );
+      if (!updated.rows[0]) throw new HttpError(404, 'Posting not found');
+      await auditRecruiterAction(
+        client,
+        request,
+        'employer.posting.action',
+        'employer_posting',
+        id,
+        { employerId: posting.employerId, action: input.action, from: posting.status, to: next },
+      );
+      // Recruiter notifications (12.06): an approve/reject decision
+      // notifies the employer's other owners and admins, read inside
+      // this transaction so the recipient set matches the decision.
+      // The actor is not notified about their own decision, recruiter
+      // and viewer members are not recipients, and candidate data is
+      // never involved. Other actions notify nobody.
+      if (input.action === 'approve' || input.action === 'reject') {
+        employerId = posting.employerId;
+        decisionAt = new Date(updated.rows[0].updatedAt).toISOString();
+        const members = await client.query<{ userId: string; teamRole: string }>(
+          `SELECT user_id AS "userId", team_role AS "teamRole" FROM employer_members
+           WHERE employer_id = $1 AND team_role IN ('owner', 'admin') AND user_id <> $2
+           ORDER BY user_id ASC LIMIT 100`,
+          [posting.employerId, request.ownerId!],
+        );
+        // Rechecked here so a widened query can never notify the actor
+        // or a recruiter/viewer member.
+        recipients = members.rows
+          .filter(
+            (row) =>
+              (row.teamRole === 'owner' || row.teamRole === 'admin') &&
+              row.userId !== request.ownerId,
+          )
+          .map((row) => row.userId);
+      }
+      await client.query('COMMIT');
+      committed = true;
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+    // Enqueue after commit, as with employer verification decisions:
+    // enqueueNotification opens its own transaction (preferences, quiet
+    // hours and digest holding resolve there), so a notification
+    // failure cannot roll back the audited decision; it is logged with
+    // the request id only. The dedupe key carries the decision time,
+    // so approving or rejecting the same posting again in a later
+    // cycle notifies again instead of being swallowed as a duplicate.
+    for (const recipient of recipients) {
+      try {
+        await enqueueNotification(database, {
+          ownerId: recipient,
+          kind: 'recruiter',
+          template: 'recruiter_update',
+          payload: { employerId, postingId: id },
+          dedupeKey: `recruiter:posting:${id}:${input.action}:${decisionAt}`,
+        });
+      } catch {
+        request.log.error(
+          { requestId: request.id },
+          'Posting decision notification enqueue failed',
+        );
+      }
+    }
+    return { id, status: nextStatus };
+  });
+  app.patch('/api/recruiter/postings/:id', async (request) => {
+    requireRecruiterPortal();
+    // Posting field editing (13.07): only draft, rejected and paused
+    // postings are editable, per the lifecycle transition table; editing
+    // a rejected or paused posting returns it to draft and clears the
+    // submitter/approver so approval starts fresh (four-eyes included).
+    // Published, pending-approval and expired postings are 409, so a
+    // live posting can never be silently changed. While the portal flag
+    // is off the 403 above fires before any database query. The audit
+    // entry carries identifiers, state and edited field names only —
+    // never the posting text.
+    const { id } = identifier.parse(request.params);
+    const input = postingEditSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `recruiter-posting-edit:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{
+        employerId: string;
+        title: string;
+        description: string;
+        status: PostingStatus;
+        expiresAt: Date | null;
+      }>(
+        `SELECT employer_id AS "employerId", title, description, status,
+                expires_at AS "expiresAt"
+         FROM employer_postings WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const posting = found.rows[0];
+      if (!posting) throw new HttpError(404, 'Posting not found');
+      const membership = await employerMembership(posting.employerId, request.ownerId!, client);
+      if (!membership || !employerCan(membership.teamRole, 'postings:write'))
+        throw new HttpError(403, 'You do not have permission to do this');
+      const next = postingTransition(posting.status, 'edit');
+      if (!next) throw new HttpError(409, 'This posting cannot be edited in its current state');
+      const title = input.title ?? posting.title;
+      const description = input.description ?? posting.description;
+      const expiresAt =
+        input.expiresAt === undefined
+          ? posting.expiresAt
+          : input.expiresAt === null
+            ? null
+            : new Date(input.expiresAt);
+      await client.query(
+        `UPDATE employer_postings
+         SET title = $2, description = $3, expires_at = $4, status = $5,
+             submitted_by = NULL, approved_by = NULL, updated_at = now()
+         WHERE id = $1`,
+        [id, title, description, expiresAt, next],
+      );
+      await auditRecruiterAction(client, request, 'employer.posting.edit', 'employer_posting', id, {
+        employerId: posting.employerId,
+        from: posting.status,
+        to: next,
+        fields: (['title', 'description', 'expiresAt'] as const).filter(
+          (field) => input[field] !== undefined,
+        ),
+      });
+      await client.query('COMMIT');
+      committed = true;
+      return {
+        id,
+        employerId: posting.employerId,
+        title,
+        description,
+        status: next,
+        expiresAt: expiresAt === null ? null : new Date(expiresAt).toISOString(),
+      };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   });
   app.put('/api/account/recruiter-consent', async (request) => {
     requireRecruiterPortal();
     const input = consentSchema.parse(request.body);
-    await database.pool.query(
-      `INSERT INTO candidate_consents (owner_id, discoverable, withdrawn_at)
-       VALUES ($1, $2, CASE WHEN $2 THEN NULL ELSE now() END)
-       ON CONFLICT (owner_id) DO UPDATE
-         SET discoverable = EXCLUDED.discoverable,
-             withdrawn_at = EXCLUDED.withdrawn_at, updated_at = now()`,
-      [request.ownerId!, input.discoverable],
-    );
-    return { discoverable: input.discoverable };
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `INSERT INTO candidate_consents (owner_id, discoverable, withdrawn_at)
+         VALUES ($1, $2, CASE WHEN $2 THEN NULL ELSE now() END)
+         ON CONFLICT (owner_id) DO UPDATE
+           SET discoverable = EXCLUDED.discoverable,
+               withdrawn_at = EXCLUDED.withdrawn_at, updated_at = now()`,
+        [request.ownerId!, input.discoverable],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'recruiter.consent.update',
+        'candidate_consent',
+        request.ownerId!,
+        { discoverable: input.discoverable },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return { discoverable: input.discoverable };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   });
   app.get('/api/recruiter/candidates', async (request) => {
     requireRecruiterPortal();
@@ -4481,6 +6321,534 @@ export async function createApp(
     );
     void request;
     return { items: result.rows };
+  });
+  app.post('/api/recruiter/candidates/match', async (request) => {
+    requireRecruiterPortal();
+    // Consent-gated candidate matching (13.10): only a verified employer's
+    // team member with candidates:search may rank, and only candidates with
+    // active, non-withdrawn discoverability consent are read. Skills come
+    // from the candidate's own profile preferences; name, photo and contact
+    // details are never selected, so identity cannot affect the ranking.
+    const input = candidateMatchSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `recruiter-match:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many requests. Please try again later.');
+    const membership = await employerMembership(input.employerId, request.ownerId!);
+    if (
+      !membership ||
+      membership.verificationStatus !== 'verified' ||
+      !employerCan(membership.teamRole, 'candidates:search')
+    )
+      throw new HttpError(403, 'You do not have permission to do this');
+    const result = await database.pool.query<{ candidateId: string; skills: unknown }>(
+      `SELECT c.owner_id AS "candidateId",
+              COALESCE(p.data->'preferences'->'techStack', '[]'::jsonb) AS skills
+       FROM candidate_consents c
+       LEFT JOIN candidate_profiles p ON p.owner_id = c.owner_id
+       WHERE c.discoverable = true AND c.withdrawn_at IS NULL
+       LIMIT 500`,
+    );
+    const items = rankConsentingCandidates({
+      requiredSkills: input.requiredSkills,
+      preferredSkills: input.preferredSkills,
+      limit: input.limit,
+      candidates: result.rows.map((row) => ({
+        candidateId: row.candidateId,
+        skills: Array.isArray(row.skills)
+          ? row.skills.filter((skill): skill is string => typeof skill === 'string')
+          : [],
+        consent: { discoverable: true, invitationAccepted: false, withdrawn: false },
+      })),
+    });
+    return { items };
+  });
+  app.get('/api/recruiter/invitations', async (request) => {
+    requireRecruiterPortal();
+    // Candidate-side invitations (13.11): only invitations addressed to
+    // the signed-in candidate, newest first and capped at 100. Each row
+    // carries the employer's claimed name and domain with its
+    // verification status, so a claim is never presented as verified
+    // fact, plus invitation status, pipeline stage and timestamps. No
+    // other candidate, recruiter identity, contact or photo data is
+    // selected or returned. While the portal flag is off the 403 above
+    // fires before any database query.
+    if (!(await consumeRateLimit(request, `recruiter-invitations:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const result = await database.pool.query<{
+      id: string;
+      employerId: string;
+      employerName: string;
+      employerDomain: string;
+      employerVerificationStatus: EmployerVerificationStatus;
+      status: InvitationStatus;
+      pipelineStage: PipelineStage;
+      createdAt: Date;
+      updatedAt: Date;
+    }>(
+      `SELECT i.id, i.employer_id AS "employerId",
+              e.name AS "employerName", e.domain AS "employerDomain",
+              e.verification_status AS "employerVerificationStatus",
+              i.status, i.pipeline_stage AS "pipelineStage",
+              i.created_at AS "createdAt", i.updated_at AS "updatedAt"
+       FROM recruiter_invitations i
+       JOIN employers e ON e.id = i.employer_id
+       WHERE i.candidate_id = $1
+       ORDER BY i.created_at DESC, i.id DESC
+       LIMIT 100`,
+      [request.ownerId!],
+    );
+    return {
+      items: result.rows.map((row) => ({
+        id: row.id,
+        employerId: row.employerId,
+        employerName: row.employerName,
+        employerDomain: row.employerDomain,
+        employerVerificationStatus: row.employerVerificationStatus,
+        status: row.status,
+        pipelineStage: row.pipelineStage,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+      })),
+    };
+  });
+  app.post('/api/recruiter/invitations', async (request, reply) => {
+    requireRecruiterPortal();
+    // Invitation creation (13.11): only a verified employer's team member
+    // with candidates:search may invite, and only a candidate whose
+    // recorded consent is discoverable and not withdrawn. A candidate who
+    // has not consented (or does not exist) is a plain 404, so consent
+    // state cannot be probed. No contact or photo data is selected or
+    // returned. The insert and its
+    // audit entry (identifiers and state only) commit in one transaction.
+    const input = invitationCreateSchema.parse(request.body);
+    if (input.candidateId === request.ownerId!)
+      throw new HttpError(400, 'You cannot invite yourself');
+    if (!(await consumeRateLimit(request, `recruiter-invitation:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const invitationId = randomUUID();
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const membership = await employerMembership(input.employerId, request.ownerId!, client);
+      if (
+        !membership ||
+        membership.verificationStatus !== 'verified' ||
+        !employerCan(membership.teamRole, 'candidates:search')
+      )
+        throw new HttpError(403, 'You do not have permission to do this');
+      const consent = await client.query<{ discoverable: boolean; withdrawnAt: Date | null }>(
+        'SELECT discoverable, withdrawn_at AS "withdrawnAt" FROM candidate_consents WHERE owner_id = $1',
+        [input.candidateId],
+      );
+      const consentRow = consent.rows[0];
+      if (!consentRow || !consentRow.discoverable || consentRow.withdrawnAt !== null)
+        throw new HttpError(404, 'Candidate not found');
+      const existing = await client.query(
+        'SELECT id FROM recruiter_invitations WHERE employer_id = $1 AND candidate_id = $2',
+        [input.employerId, input.candidateId],
+      );
+      if (existing.rows.length > 0)
+        throw new HttpError(409, 'This candidate already has an invitation from this employer');
+      await client.query(
+        `INSERT INTO recruiter_invitations (id, employer_id, candidate_id, status, pipeline_stage)
+         VALUES ($1, $2, $3, 'sent', 'invited')`,
+        [invitationId, input.employerId, input.candidateId],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'recruiter.invitation.create',
+        'recruiter_invitation',
+        invitationId,
+        {
+          employerId: input.employerId,
+          candidateId: input.candidateId,
+          status: 'sent',
+          pipelineStage: 'invited',
+        },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(201).send({
+        id: invitationId,
+        employerId: input.employerId,
+        candidateId: input.candidateId,
+        status: 'sent' as const,
+        pipelineStage: 'invited' as const,
+      });
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      // A concurrent create of the same employer/candidate pair loses the
+      // unique-index race as the same 409 the pre-check returns.
+      if ((error as { code?: string }).code === '23505')
+        throw new HttpError(409, 'This candidate already has an invitation from this employer');
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.post('/api/recruiter/invitations/:id/decision', async (request) => {
+    requireRecruiterPortal();
+    // Candidate decision (13.11): only the invited candidate may accept or
+    // decline; the employer and everyone else get a plain 404, so the
+    // invitation cannot be probed or decided by anyone else. Accepting
+    // moves the pipeline invited -> screening; declining moves it to
+    // withdrawn (the candidate withdrew), never rejected. Both moves are
+    // transition-validated and audited in the same transaction.
+    const { id } = identifier.parse(request.params);
+    const input = invitationDecisionSchema.parse(request.body);
+    if (
+      !(await consumeRateLimit(
+        request,
+        `recruiter-invitation-decision:${request.ownerId!}`,
+        60,
+        3600,
+      ))
+    )
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{
+        employerId: string;
+        candidateId: string;
+        status: InvitationStatus;
+        pipelineStage: PipelineStage;
+      }>(
+        `SELECT employer_id AS "employerId", candidate_id AS "candidateId", status,
+                pipeline_stage AS "pipelineStage"
+         FROM recruiter_invitations WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const invitation = found.rows[0];
+      if (!invitation || invitation.candidateId !== request.ownerId)
+        throw new HttpError(404, 'Invitation not found');
+      const target: InvitationStatus = input.action === 'accept' ? 'accepted' : 'declined';
+      const targetStage: PipelineStage = input.action === 'accept' ? 'screening' : 'withdrawn';
+      if (
+        !invitationTransition(invitation.status, target) ||
+        !pipelineTransition(invitation.pipelineStage, targetStage)
+      )
+        throw new HttpError(409, 'This invitation cannot move to that state');
+      await client.query(
+        'UPDATE recruiter_invitations SET status = $2, pipeline_stage = $3, updated_at = now() WHERE id = $1',
+        [id, target, targetStage],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'recruiter.invitation.decision',
+        'recruiter_invitation',
+        id,
+        {
+          employerId: invitation.employerId,
+          candidateId: invitation.candidateId,
+          action: input.action,
+          from: invitation.status,
+          to: target,
+          fromStage: invitation.pipelineStage,
+          toStage: targetStage,
+        },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return { id, status: target, pipelineStage: targetStage };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.post('/api/recruiter/invitations/:id/withdraw', async (request) => {
+    requireRecruiterPortal();
+    // Employer withdrawal (13.11): an employer team member with
+    // candidates:search may withdraw a sent or accepted invitation; the
+    // pipeline stage moves to withdrawn with it. Terminal invitations
+    // (declined, withdrawn, expired, or a hired/rejected pipeline) are
+    // 409. Audited in the same transaction, identifiers and state only.
+    const { id } = identifier.parse(request.params);
+    invitationWithdrawSchema.parse(request.body);
+    if (
+      !(await consumeRateLimit(
+        request,
+        `recruiter-invitation-withdraw:${request.ownerId!}`,
+        60,
+        3600,
+      ))
+    )
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{
+        employerId: string;
+        candidateId: string;
+        status: InvitationStatus;
+        pipelineStage: PipelineStage;
+      }>(
+        `SELECT employer_id AS "employerId", candidate_id AS "candidateId", status,
+                pipeline_stage AS "pipelineStage"
+         FROM recruiter_invitations WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const invitation = found.rows[0];
+      if (!invitation) throw new HttpError(404, 'Invitation not found');
+      const membership = await employerMembership(invitation.employerId, request.ownerId!, client);
+      if (!membership || !employerCan(membership.teamRole, 'candidates:search'))
+        throw new HttpError(403, 'You do not have permission to do this');
+      if (
+        !invitationTransition(invitation.status, 'withdrawn') ||
+        !pipelineTransition(invitation.pipelineStage, 'withdrawn')
+      )
+        throw new HttpError(409, 'This invitation cannot move to that state');
+      await client.query(
+        'UPDATE recruiter_invitations SET status = $2, pipeline_stage = $3, updated_at = now() WHERE id = $1',
+        [id, 'withdrawn', 'withdrawn'],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'recruiter.invitation.withdraw',
+        'recruiter_invitation',
+        id,
+        {
+          employerId: invitation.employerId,
+          candidateId: invitation.candidateId,
+          from: invitation.status,
+          to: 'withdrawn',
+          fromStage: invitation.pipelineStage,
+          toStage: 'withdrawn',
+        },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return { id, status: 'withdrawn' as const, pipelineStage: 'withdrawn' as const };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.post('/api/recruiter/invitations/:id/pipeline', async (request) => {
+    requireRecruiterPortal();
+    // Talent pipeline (13.12): an employer team member with
+    // candidates:search moves an accepted invitation through screening,
+    // interview, offer, hired or rejected, transition-validated with no
+    // skipped stages. Invitations that are not accepted cannot move, and
+    // sourced/invited/withdrawn are not settable here. Audited in the
+    // same transaction, identifiers and state only; no candidate contact
+    // or photo data is selected or returned.
+    const { id } = identifier.parse(request.params);
+    const input = invitationPipelineSchema.parse(request.body);
+    if (
+      !(await consumeRateLimit(
+        request,
+        `recruiter-invitation-pipeline:${request.ownerId!}`,
+        60,
+        3600,
+      ))
+    )
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{
+        employerId: string;
+        candidateId: string;
+        status: InvitationStatus;
+        pipelineStage: PipelineStage;
+      }>(
+        `SELECT employer_id AS "employerId", candidate_id AS "candidateId", status,
+                pipeline_stage AS "pipelineStage"
+         FROM recruiter_invitations WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const invitation = found.rows[0];
+      if (!invitation) throw new HttpError(404, 'Invitation not found');
+      const membership = await employerMembership(invitation.employerId, request.ownerId!, client);
+      if (!membership || !employerCan(membership.teamRole, 'candidates:search'))
+        throw new HttpError(403, 'You do not have permission to do this');
+      if (
+        invitation.status !== 'accepted' ||
+        !pipelineTransition(invitation.pipelineStage, input.stage)
+      )
+        throw new HttpError(409, 'This invitation cannot move to that pipeline stage');
+      await client.query(
+        'UPDATE recruiter_invitations SET pipeline_stage = $2, updated_at = now() WHERE id = $1',
+        [id, input.stage],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'recruiter.invitation.pipeline',
+        'recruiter_invitation',
+        id,
+        {
+          employerId: invitation.employerId,
+          candidateId: invitation.candidateId,
+          status: invitation.status,
+          fromStage: invitation.pipelineStage,
+          toStage: input.stage,
+        },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return { id, status: invitation.status, pipelineStage: input.stage };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.post('/api/recruiter/invitations/:id/messages', async (request, reply) => {
+    requireRecruiterPortal();
+    // Recruiter messaging (13.11): only the invited candidate or an
+    // employer team member with candidates:search may write, and only
+    // while the invitation is accepted; everyone else gets a plain 404
+    // and a non-accepted invitation is 409. The sender is exposed only
+    // as mine; no sender identifier, name, contact or photo data is
+    // selected or returned, and the body never enters audit metadata.
+    const { id } = identifier.parse(request.params);
+    const input = recruiterMessageSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `recruiter-message:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const messageId = randomUUID();
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{
+        employerId: string;
+        candidateId: string;
+        status: InvitationStatus;
+      }>(
+        `SELECT employer_id AS "employerId", candidate_id AS "candidateId", status
+         FROM recruiter_invitations WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const invitation = found.rows[0];
+      if (!invitation) throw new HttpError(404, 'Invitation not found');
+      const isCandidate = invitation.candidateId === request.ownerId;
+      if (!isCandidate) {
+        const membership = await employerMembership(
+          invitation.employerId,
+          request.ownerId!,
+          client,
+        );
+        if (!membership || !employerCan(membership.teamRole, 'candidates:search'))
+          throw new HttpError(404, 'Invitation not found');
+      }
+      if (invitation.status !== 'accepted')
+        throw new HttpError(409, 'Messaging is not open for this invitation');
+      const count = await client.query<{ count: string }>(
+        'SELECT count(*)::text AS count FROM recruiter_messages WHERE invitation_id = $1',
+        [id],
+      );
+      if (Number(count.rows[0]?.count ?? 0) >= 200)
+        throw new HttpError(409, 'This message thread is full');
+      await client.query(
+        'INSERT INTO recruiter_messages (id, invitation_id, sender_id, body) VALUES ($1, $2, $3, $4)',
+        [messageId, id, request.ownerId!, input.body],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'recruiter.message.create',
+        'recruiter_invitation',
+        id,
+        {
+          employerId: invitation.employerId,
+          candidateId: invitation.candidateId,
+          sender: isCandidate ? 'candidate' : 'employer',
+        },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return reply
+        .code(201)
+        .send({ id: messageId, invitationId: id, mine: true, body: input.body });
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.get('/api/recruiter/invitations/:id/messages', async (request) => {
+    requireRecruiterPortal();
+    // Thread read (13.11): participants only, and only while the
+    // invitation is accepted (a hired or rejected pipeline stage keeps
+    // the accepted status, so the thread stays readable then).
+    // Non-participants and non-accepted invitations are a plain 404.
+    const { id } = identifier.parse(request.params);
+    const found = await database.pool.query<{
+      employerId: string;
+      candidateId: string;
+      status: InvitationStatus;
+    }>(
+      `SELECT employer_id AS "employerId", candidate_id AS "candidateId", status
+       FROM recruiter_invitations WHERE id = $1`,
+      [id],
+    );
+    const invitation = found.rows[0];
+    if (!invitation || invitation.status !== 'accepted')
+      throw new HttpError(404, 'Invitation not found');
+    if (invitation.candidateId !== request.ownerId) {
+      const membership = await employerMembership(invitation.employerId, request.ownerId!);
+      if (!membership || !employerCan(membership.teamRole, 'candidates:search'))
+        throw new HttpError(404, 'Invitation not found');
+    }
+    const result = await database.pool.query(
+      `SELECT id, invitation_id AS "invitationId", (sender_id = $2) AS mine, body,
+              created_at AS "createdAt"
+       FROM recruiter_messages WHERE invitation_id = $1
+       ORDER BY created_at ASC, id ASC LIMIT 200`,
+      [id, request.ownerId],
+    );
+    return { items: result.rows };
+  });
+  app.get('/api/referrals/requests', async (request) => {
+    requireReferrals();
+    // Referral request list (14.04/14.07): only requests the signed-in
+    // account is part of, newest first and capped. The other participant
+    // is never identified: a candidate sees the referrer's claimed company
+    // name only, a referrer sees no candidate name, photo or contact data.
+    // The message is the candidate's own request text, shown to the two
+    // participants only; revocation has already erased it. While the
+    // referrals flag is off the 403 above fires before any database touch.
+    const found = await database.pool.query<{
+      id: string;
+      role: string;
+      status: ReferralRequestStatus;
+      outcome: ReferralOutcome;
+      message: string;
+      companyName: string | null;
+      candidateConsented: boolean;
+      referrerConsented: boolean;
+      createdAt: string;
+      updatedAt: string;
+    }>(
+      `SELECT r.id,
+              CASE WHEN r.candidate_id = $1 THEN 'candidate' ELSE 'referrer' END AS role,
+              r.status, r.outcome, r.message,
+              p.company_name AS "companyName",
+              r.candidate_consented AS "candidateConsented",
+              r.referrer_consented AS "referrerConsented",
+              r.created_at AS "createdAt", r.updated_at AS "updatedAt"
+       FROM referral_requests r
+       LEFT JOIN referrer_profiles p ON p.owner_id = r.referrer_id
+       WHERE r.candidate_id = $1 OR r.referrer_id = $1
+       ORDER BY r.created_at DESC, r.id DESC
+       LIMIT 100`,
+      [request.ownerId!],
+    );
+    return { items: found.rows };
   });
   app.post('/api/referrals/requests', async (request, reply) => {
     requireReferrals();
@@ -4580,13 +6948,27 @@ export async function createApp(
     )
       throw new HttpError(403, 'Introduction needs consent from both sides');
     if (target === 'revoked') {
-      // Revocation erases shared details and consent flags, keeping an audit stub.
-      await database.pool.query(
-        `UPDATE referral_requests SET status = 'revoked', message = '',
-           candidate_consented = false, referrer_consented = false,
-           revoked_at = now(), updated_at = now() WHERE id = $1`,
-        [id],
-      );
+      // Revocation erases shared details, consent flags and the whole
+      // message thread (14.06) in one transaction, keeping an audit stub.
+      const client = await database.pool.connect();
+      let committed = false;
+      try {
+        await client.query('BEGIN');
+        await client.query('DELETE FROM referral_messages WHERE request_id = $1', [id]);
+        await client.query(
+          `UPDATE referral_requests SET status = 'revoked', message = '',
+             candidate_consented = false, referrer_consented = false,
+             revoked_at = now(), updated_at = now() WHERE id = $1`,
+          [id],
+        );
+        await client.query('COMMIT');
+        committed = true;
+      } catch (error) {
+        if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
     } else {
       await database.pool.query(
         `UPDATE referral_requests SET status = $2,
@@ -4597,5 +6979,891 @@ export async function createApp(
     }
     return { id, status: target };
   });
+  app.post('/api/referrals/requests/:id/outcome', async (request) => {
+    requireReferrals();
+    // Referral outcome tracking (14.09): only the candidate who owns the
+    // request may confirm an outcome, explicitly (confirmed: true), and
+    // only forward through the coarse states — hired and not_progressed
+    // are terminal. The referrer and everyone else get a plain 404, so
+    // the outcome can never be set or probed by anyone else, and nothing
+    // is inferred from silence. While the referrals flag is off the 403
+    // above fires before any database touch. The update and its audit
+    // entry commit in one transaction, metadata state only.
+    const { id } = identifier.parse(request.params);
+    const input = referralOutcomeSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `referral-outcome:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{
+        candidateId: string;
+        status: ReferralRequestStatus;
+        outcome: ReferralOutcome;
+      }>(
+        `SELECT candidate_id AS "candidateId", status, outcome
+         FROM referral_requests WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const row = found.rows[0];
+      if (!row || row.candidateId !== request.ownerId)
+        throw new HttpError(404, 'Referral request not found');
+      if (row.status !== 'accepted' && row.status !== 'introduced' && row.status !== 'completed')
+        throw new HttpError(409, 'This request cannot record an outcome now');
+      if (!referralOutcomeTransition(row.outcome, input.outcome))
+        throw new HttpError(409, 'This outcome cannot move to that state');
+      await client.query(
+        'UPDATE referral_requests SET outcome = $2, updated_at = now() WHERE id = $1',
+        [id, input.outcome],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'referral.outcome.update',
+        'referral_request',
+        id,
+        {
+          from: row.outcome,
+          to: input.outcome,
+        },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return { id, status: row.status, outcome: input.outcome };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.post('/api/recruiter/invitations/:id/schedule', async (request, reply) => {
+    requireRecruiterPortal();
+    // Interview scheduling (13.13): a verified employer's team member with
+    // candidates:search proposes a future, bounded window only for an
+    // accepted invitation in screening/interview. The candidate alone
+    // confirms or declines (decision route below); proposing never books
+    // anything on the candidate's behalf. Details stay participant-only
+    // and out of audit metadata.
+    const { id } = identifier.parse(request.params);
+    const input = scheduleCreateSchema.parse(request.body);
+    const startsAt = new Date(input.startsAt);
+    const endsAt = new Date(input.endsAt);
+    if (!isValidTimeZone(input.timeZone)) throw new HttpError(400, 'Enter a valid time zone');
+    if (!(await consumeRateLimit(request, `recruiter-schedule:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const scheduleId = randomUUID();
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{
+        employerId: string;
+        candidateId: string;
+        status: InvitationStatus;
+        pipelineStage: PipelineStage;
+      }>(
+        `SELECT employer_id AS "employerId", candidate_id AS "candidateId", status,
+                pipeline_stage AS "pipelineStage"
+         FROM recruiter_invitations WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const invitation = found.rows[0];
+      if (!invitation) throw new HttpError(404, 'Invitation not found');
+      const membership = await employerMembership(invitation.employerId, request.ownerId!, client);
+      if (
+        !membership ||
+        membership.verificationStatus !== 'verified' ||
+        !employerCan(membership.teamRole, 'candidates:search')
+      )
+        throw new HttpError(403, 'You do not have permission to do this');
+      if (invitation.pipelineStage !== 'screening' && invitation.pipelineStage !== 'interview')
+        throw new HttpError(409, 'This invitation cannot be scheduled now');
+      if (
+        !canScheduleRecruiterInterview({
+          invitation: invitation.status,
+          startsAt,
+          endsAt,
+          now: new Date(),
+        })
+      )
+        throw new HttpError(400, 'Choose a future interview window of up to 8 hours');
+      const open = await client.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM recruiter_interview_schedules
+         WHERE invitation_id = $1 AND status IN ('proposed', 'confirmed')`,
+        [id],
+      );
+      if (Number(open.rows[0]?.count ?? 0) >= 10)
+        throw new HttpError(409, 'Too many open interview proposals for this invitation');
+      await client.query(
+        `INSERT INTO recruiter_interview_schedules
+           (id, invitation_id, employer_id, candidate_id, proposed_by,
+            starts_at, ends_at, time_zone, format, details, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'proposed')`,
+        [
+          scheduleId,
+          id,
+          invitation.employerId,
+          invitation.candidateId,
+          request.ownerId!,
+          startsAt.toISOString(),
+          endsAt.toISOString(),
+          input.timeZone,
+          input.format,
+          input.details ?? '',
+        ],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'recruiter.schedule.propose',
+        'recruiter_interview_schedule',
+        scheduleId,
+        {
+          employerId: invitation.employerId,
+          candidateId: invitation.candidateId,
+          invitationId: id,
+          status: 'proposed',
+          format: input.format,
+        },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(201).send({
+        id: scheduleId,
+        invitationId: id,
+        employerId: invitation.employerId,
+        candidateId: invitation.candidateId,
+        startsAt: startsAt.toISOString(),
+        endsAt: endsAt.toISOString(),
+        timeZone: input.timeZone,
+        format: input.format,
+        details: input.details ?? '',
+        status: 'proposed' as const,
+      });
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.get('/api/recruiter/invitations/:id/schedules', async (request) => {
+    requireRecruiterPortal();
+    // Schedule list (13.13): participants only — the invited candidate or
+    // an employer team member with candidates:search. Everyone else gets
+    // a plain 404, so proposals and their details cannot be probed.
+    const { id } = identifier.parse(request.params);
+    const found = await database.pool.query<{ employerId: string; candidateId: string }>(
+      `SELECT employer_id AS "employerId", candidate_id AS "candidateId"
+       FROM recruiter_invitations WHERE id = $1`,
+      [id],
+    );
+    const invitation = found.rows[0];
+    if (!invitation) throw new HttpError(404, 'Invitation not found');
+    if (invitation.candidateId !== request.ownerId) {
+      const membership = await employerMembership(invitation.employerId, request.ownerId!);
+      if (!membership || !employerCan(membership.teamRole, 'candidates:search'))
+        throw new HttpError(404, 'Invitation not found');
+    }
+    const result = await database.pool.query(
+      `SELECT id, invitation_id AS "invitationId", employer_id AS "employerId",
+              candidate_id AS "candidateId", starts_at AS "startsAt",
+              ends_at AS "endsAt", time_zone AS "timeZone", format, details,
+              status, created_at AS "createdAt", updated_at AS "updatedAt"
+       FROM recruiter_interview_schedules WHERE invitation_id = $1
+       ORDER BY starts_at ASC, id ASC LIMIT 100`,
+      [id],
+    );
+    return { items: result.rows };
+  });
+  app.post('/api/recruiter/schedules/:id/decision', async (request) => {
+    requireRecruiterPortal();
+    // Schedule decision (13.13): only the candidate confirms or declines;
+    // the candidate or an employer team member with candidates:search may
+    // cancel. Non-participants get a plain 404 and a schedule that has
+    // already started cannot change state.
+    const { id } = identifier.parse(request.params);
+    const input = scheduleDecisionSchema.parse(request.body);
+    if (
+      !(await consumeRateLimit(
+        request,
+        `recruiter-schedule-decision:${request.ownerId!}`,
+        60,
+        3600,
+      ))
+    )
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{
+        invitationId: string;
+        employerId: string;
+        candidateId: string;
+        status: RecruiterScheduleStatus;
+        startsAt: Date | string;
+      }>(
+        `SELECT invitation_id AS "invitationId", employer_id AS "employerId",
+                candidate_id AS "candidateId", status, starts_at AS "startsAt"
+         FROM recruiter_interview_schedules WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const schedule = found.rows[0];
+      if (!schedule) throw new HttpError(404, 'Interview schedule not found');
+      const isCandidate = schedule.candidateId === request.ownerId;
+      if (!isCandidate) {
+        const membership = await employerMembership(schedule.employerId, request.ownerId!, client);
+        if (!membership || !employerCan(membership.teamRole, 'candidates:search'))
+          throw new HttpError(404, 'Interview schedule not found');
+        if (input.action !== 'cancel')
+          throw new HttpError(403, 'Only the candidate can confirm or decline this interview');
+      }
+      const target: RecruiterScheduleStatus =
+        input.action === 'accept'
+          ? 'confirmed'
+          : input.action === 'decline'
+            ? 'declined'
+            : 'cancelled';
+      if (
+        new Date(schedule.startsAt).getTime() <= Date.now() ||
+        !recruiterScheduleTransition(schedule.status, target)
+      )
+        throw new HttpError(409, 'This interview schedule cannot move to that state');
+      await client.query(
+        'UPDATE recruiter_interview_schedules SET status = $2, updated_at = now() WHERE id = $1',
+        [id, target],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'recruiter.schedule.decision',
+        'recruiter_interview_schedule',
+        id,
+        {
+          employerId: schedule.employerId,
+          candidateId: schedule.candidateId,
+          invitationId: schedule.invitationId,
+          action: input.action,
+          from: schedule.status,
+          to: target,
+        },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return { id, status: target };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.post('/api/referrals/requests/:id/messages', async (request, reply) => {
+    requireReferrals();
+    // Referral messaging (14.06): only the two participants, only after
+    // acceptance with consent from both sides. Paid-referral wording is
+    // refused with a clear reason; the body never enters audit metadata,
+    // and revocation deletes the thread.
+    const { id } = identifier.parse(request.params);
+    const input = referralMessageSchema.parse(request.body);
+    if (isPaidReferralSolicitation(input.body))
+      throw new HttpError(403, 'Paid referrals are not allowed');
+    if (!(await consumeRateLimit(request, `referral-message:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const messageId = randomUUID();
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{
+        candidateId: string;
+        referrerId: string;
+        status: ReferralRequestStatus;
+        candidateConsented: boolean;
+        referrerConsented: boolean;
+      }>(
+        `SELECT candidate_id AS "candidateId", referrer_id AS "referrerId", status,
+                candidate_consented AS "candidateConsented",
+                referrer_consented AS "referrerConsented"
+         FROM referral_requests WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const row = found.rows[0];
+      if (!row || (row.candidateId !== request.ownerId && row.referrerId !== request.ownerId))
+        throw new HttpError(404, 'Referral request not found');
+      if (!canMessageReferral(row.status) || !row.candidateConsented || !row.referrerConsented)
+        throw new HttpError(409, 'Messaging is not open for this request');
+      const count = await client.query<{ count: string }>(
+        'SELECT count(*)::text AS count FROM referral_messages WHERE request_id = $1',
+        [id],
+      );
+      if (Number(count.rows[0]?.count ?? 0) >= 200)
+        throw new HttpError(409, 'This message thread is full');
+      await client.query(
+        'INSERT INTO referral_messages (id, request_id, sender_id, body) VALUES ($1, $2, $3, $4)',
+        [messageId, id, request.ownerId!, input.body],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'referral.message.create',
+        'referral_request',
+        id,
+        {
+          sender: row.candidateId === request.ownerId ? 'candidate' : 'referrer',
+        },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(201).send({ id: messageId, requestId: id, mine: true, body: input.body });
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.get('/api/referrals/requests/:id/messages', async (request) => {
+    requireReferrals();
+    // Thread read (14.06): participants only, and only while the request
+    // is accepted, introduced or completed. A revoked request (thread
+    // deleted) and non-participants are a plain 404.
+    const { id } = identifier.parse(request.params);
+    const found = await database.pool.query<{
+      candidateId: string;
+      referrerId: string;
+      status: ReferralRequestStatus;
+    }>(
+      `SELECT candidate_id AS "candidateId", referrer_id AS "referrerId", status
+       FROM referral_requests WHERE id = $1`,
+      [id],
+    );
+    const row = found.rows[0];
+    if (
+      !row ||
+      (row.candidateId !== request.ownerId && row.referrerId !== request.ownerId) ||
+      (row.status !== 'accepted' && row.status !== 'introduced' && row.status !== 'completed')
+    )
+      throw new HttpError(404, 'Referral request not found');
+    const result = await database.pool.query(
+      `SELECT id, request_id AS "requestId", (sender_id = $2) AS mine, body,
+              created_at AS "createdAt"
+       FROM referral_messages WHERE request_id = $1
+       ORDER BY created_at ASC, id ASC LIMIT 200`,
+      [id, request.ownerId],
+    );
+    return { items: result.rows };
+  });
+
+  // Team permissions management (13.15): a team member with team:manage
+  // (admin and above) lists, adds, re-roles and removes members of their
+  // own employer. Only an owner can grant, remove or demote the owner
+  // role, and the last owner can never be removed or demoted, so an
+  // employer always keeps an owner. Writes lock the employer row, which
+  // serialises the duplicate, cap and last-owner checks, and each write
+  // records its audit entry in the same transaction with identifiers and
+  // roles only. While the portal flag is off every route refuses with
+  // 403 before any database touch.
+  const requireTeamManager = async (
+    employerId: string,
+    userId: string,
+    writer: Pick<Database['pool'], 'query'> = database.pool,
+  ) => {
+    const membership = await employerMembership(employerId, userId, writer);
+    if (!membership || !employerCan(membership.teamRole, 'team:manage'))
+      throw new HttpError(403, 'You do not have permission to do this');
+    return membership;
+  };
+  const employerOwnerCount = async (
+    writer: Pick<Database['pool'], 'query'>,
+    employerId: string,
+  ): Promise<number> => {
+    const result = await writer.query<{ count: string }>(
+      `SELECT count(*)::text AS count FROM employer_members
+       WHERE employer_id = $1 AND team_role = 'owner'`,
+      [employerId],
+    );
+    return Number(result.rows[0]?.count ?? 0);
+  };
+  app.get('/api/recruiter/employers/:id/audit', async (request) => {
+    requireRecruiterPortal();
+    // Employer audit history (13.16): the read surface for the append-only
+    // entries every employer write already records. Only a member with
+    // audit:read (admin and above) may read, and only entries scoped to
+    // this employer — target employer rows plus rows whose metadata
+    // carries this employerId — with employer/recruiter actions only, so
+    // candidate consent and referral entries can never appear here. The
+    // actor identifier, request identifier and raw metadata are never
+    // returned; state fields are allowlisted so candidate and member
+    // identifiers stored in metadata stay out of the response.
+    const { id } = identifier.parse(request.params);
+    if (!(await consumeRateLimit(request, `recruiter-audit-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const membership = await employerMembership(id, request.ownerId!);
+    if (!membership || !employerCan(membership.teamRole, 'audit:read'))
+      throw new HttpError(403, 'You do not have permission to do this');
+    const result = await database.pool.query<{
+      id: string;
+      actorRole: string;
+      action: string;
+      targetType: string;
+      targetId: string | null;
+      metadata: Record<string, unknown>;
+      createdAt: Date;
+    }>(
+      `SELECT id, actor_role AS "actorRole", action,
+              target_type AS "targetType", target_id AS "targetId",
+              metadata, created_at AS "createdAt"
+       FROM audit_logs
+       WHERE (action LIKE 'employer.%' OR action LIKE 'recruiter.%')
+         AND action <> 'recruiter.consent.update'
+         AND ((target_type = 'employer' AND target_id = $1)
+              OR metadata->>'employerId' = $1)
+       ORDER BY sequence DESC LIMIT 100`,
+      [id],
+    );
+    const stateKeys = [
+      'action',
+      'fields',
+      'format',
+      'from',
+      'fromStage',
+      'sender',
+      'status',
+      'teamRole',
+      'to',
+      'toStage',
+      'verificationStatus',
+    ] as const;
+    return {
+      employerId: id,
+      items: result.rows.map((row) => ({
+        id: row.id,
+        actorRole: row.actorRole,
+        action: row.action,
+        targetType: row.targetType,
+        targetId: row.targetId,
+        state: Object.fromEntries(
+          stateKeys
+            .filter((key) => key in (row.metadata ?? {}))
+            .map((key) => [key, row.metadata[key]]),
+        ),
+        createdAt: row.createdAt,
+      })),
+    };
+  });
+  app.get('/api/recruiter/employers/:id/members', async (request) => {
+    requireRecruiterPortal();
+    const { id } = identifier.parse(request.params);
+    if (!(await consumeRateLimit(request, `recruiter-team-list:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    await requireTeamManager(id, request.ownerId!);
+    const result = await database.pool.query<{
+      userId: string;
+      teamRole: EmployerTeamRole;
+      createdAt: Date;
+    }>(
+      `SELECT user_id AS "userId", team_role AS "teamRole", created_at AS "createdAt"
+       FROM employer_members WHERE employer_id = $1
+       ORDER BY created_at ASC, user_id ASC LIMIT ${maxEmployerMembers}`,
+      [id],
+    );
+    return { employerId: id, items: result.rows };
+  });
+  app.post('/api/recruiter/employers/:id/members', async (request, reply) => {
+    requireRecruiterPortal();
+    const { id } = identifier.parse(request.params);
+    const input = teamMemberAddSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `recruiter-team-member:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT id FROM employers WHERE id = $1 FOR UPDATE', [id]);
+      const actor = await requireTeamManager(id, request.ownerId!, client);
+      if (input.teamRole === 'owner' && actor.teamRole !== 'owner')
+        throw new HttpError(403, 'Only an owner can grant the owner role');
+      const user = await client.query<{ id: string }>('SELECT id FROM users WHERE id = $1', [
+        input.userId,
+      ]);
+      if (!user.rows[0]) throw new HttpError(404, 'User not found');
+      const existing = await client.query<{ teamRole: EmployerTeamRole }>(
+        `SELECT team_role AS "teamRole" FROM employer_members
+         WHERE employer_id = $1 AND user_id = $2`,
+        [id, input.userId],
+      );
+      if (existing.rows[0]) throw new HttpError(409, 'This user is already a team member');
+      const count = await client.query<{ count: string }>(
+        'SELECT count(*)::text AS count FROM employer_members WHERE employer_id = $1',
+        [id],
+      );
+      if (Number(count.rows[0]?.count ?? 0) >= maxEmployerMembers)
+        throw new HttpError(409, 'This team is full');
+      await client.query(
+        'INSERT INTO employer_members (employer_id, user_id, team_role) VALUES ($1, $2, $3)',
+        [id, input.userId, input.teamRole],
+      );
+      await auditRecruiterAction(client, request, 'employer.member.add', 'employer', id, {
+        userId: input.userId,
+        teamRole: input.teamRole,
+      });
+      await client.query('COMMIT');
+      committed = true;
+      return reply
+        .code(201)
+        .send({ employerId: id, userId: input.userId, teamRole: input.teamRole });
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.patch('/api/recruiter/employers/:id/members/:userId', async (request) => {
+    requireRecruiterPortal();
+    const { id, userId } = teamMemberParams.parse(request.params);
+    const input = teamMemberRoleSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `recruiter-team-member:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT id FROM employers WHERE id = $1 FOR UPDATE', [id]);
+      const actor = await requireTeamManager(id, request.ownerId!, client);
+      const found = await client.query<{ teamRole: EmployerTeamRole }>(
+        `SELECT team_role AS "teamRole" FROM employer_members
+         WHERE employer_id = $1 AND user_id = $2`,
+        [id, userId],
+      );
+      const current = found.rows[0];
+      if (!current) throw new HttpError(404, 'Team member not found');
+      if (
+        (current.teamRole === 'owner' || input.teamRole === 'owner') &&
+        actor.teamRole !== 'owner'
+      )
+        throw new HttpError(403, 'Only an owner can change the owner role');
+      if (current.teamRole === input.teamRole) {
+        await client.query('COMMIT');
+        committed = true;
+        return { employerId: id, userId, teamRole: input.teamRole };
+      }
+      if (
+        current.teamRole === 'owner' &&
+        input.teamRole !== 'owner' &&
+        (await employerOwnerCount(client, id)) <= 1
+      )
+        throw new HttpError(409, 'The last owner cannot be demoted');
+      await client.query(
+        'UPDATE employer_members SET team_role = $3 WHERE employer_id = $1 AND user_id = $2',
+        [id, userId, input.teamRole],
+      );
+      await auditRecruiterAction(client, request, 'employer.member.role', 'employer', id, {
+        userId,
+        from: current.teamRole,
+        to: input.teamRole,
+      });
+      await client.query('COMMIT');
+      committed = true;
+      return { employerId: id, userId, teamRole: input.teamRole };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.delete('/api/recruiter/employers/:id/members/:userId', async (request) => {
+    requireRecruiterPortal();
+    const { id, userId } = teamMemberParams.parse(request.params);
+    if (!(await consumeRateLimit(request, `recruiter-team-member:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT id FROM employers WHERE id = $1 FOR UPDATE', [id]);
+      const actor = await requireTeamManager(id, request.ownerId!, client);
+      const found = await client.query<{ teamRole: EmployerTeamRole }>(
+        `SELECT team_role AS "teamRole" FROM employer_members
+         WHERE employer_id = $1 AND user_id = $2`,
+        [id, userId],
+      );
+      const current = found.rows[0];
+      if (!current) throw new HttpError(404, 'Team member not found');
+      if (current.teamRole === 'owner' && actor.teamRole !== 'owner')
+        throw new HttpError(403, 'Only an owner can remove an owner');
+      if (current.teamRole === 'owner' && (await employerOwnerCount(client, id)) <= 1)
+        throw new HttpError(409, 'The last owner cannot be removed');
+      await client.query('DELETE FROM employer_members WHERE employer_id = $1 AND user_id = $2', [
+        id,
+        userId,
+      ]);
+      await auditRecruiterAction(client, request, 'employer.member.remove', 'employer', id, {
+        userId,
+        teamRole: current.teamRole,
+      });
+      await client.query('COMMIT');
+      committed = true;
+      return { employerId: id, userId, removed: true as const };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  // Referral availability self-service (14.03): the owner reads their own
+  // referrer profile (or null when none exists) and flips only their own
+  // availability. Turning availability on requires a verified identity, a
+  // verified company association and open requests below the cap
+  // (canSignalAvailability, also enforced by the schema check); turning
+  // it off is always allowed. Company and identity fields cannot be
+  // edited here — no verification flow exists yet, so claiming them
+  // through this route would be unverified. While the referrals flag is
+  // off both routes refuse with 403 before any database touch.
+  type ReferrerProfileRow = {
+    ownerId: string;
+    companyName: string;
+    companyDomain: string;
+    workEmailDomain: string | null;
+    verificationStatus: string;
+    associationVerified: boolean;
+    available: boolean;
+    openRequests: string;
+    createdAt: Date;
+    updatedAt: Date;
+  };
+  const referrerProfileView = (row: ReferrerProfileRow, available = row.available) => ({
+    ownerId: row.ownerId,
+    companyName: row.companyName,
+    companyDomain: row.companyDomain,
+    workEmailDomain: row.workEmailDomain,
+    verificationStatus: row.verificationStatus,
+    associationVerified: row.associationVerified,
+    available,
+    openRequests: Number(row.openRequests),
+    canSignal: canSignalAvailability({
+      verification: row.verificationStatus as never,
+      associationVerified: row.associationVerified,
+      openRequests: Number(row.openRequests),
+    }),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  });
+  const referrerProfileSelect = (lock: boolean) => `
+    SELECT p.owner_id AS "ownerId", p.company_name AS "companyName",
+           p.company_domain AS "companyDomain", p.work_email_domain AS "workEmailDomain",
+           p.verification_status AS "verificationStatus",
+           p.association_verified AS "associationVerified", p.available,
+           (SELECT count(*) FROM referral_requests r
+            WHERE r.referrer_id = p.owner_id
+              AND r.status IN ('pending', 'accepted'))::text AS "openRequests",
+           p.created_at AS "createdAt", p.updated_at AS "updatedAt"
+    FROM referrer_profiles p WHERE p.owner_id = $1${lock ? ' FOR UPDATE OF p' : ''}`;
+  app.get('/api/referrals/profile', async (request) => {
+    requireReferrals();
+    if (!(await consumeRateLimit(request, `referral-profile:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const result = await database.pool.query<ReferrerProfileRow>(referrerProfileSelect(false), [
+      request.ownerId!,
+    ]);
+    const row = result.rows[0];
+    return { profile: row ? referrerProfileView(row) : null };
+  });
+  app.put('/api/referrals/profile/availability', async (request) => {
+    requireReferrals();
+    const input = referralAvailabilitySchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `referral-availability:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<ReferrerProfileRow>(referrerProfileSelect(true), [
+        request.ownerId!,
+      ]);
+      const row = found.rows[0];
+      if (!row) throw new HttpError(404, 'Referrer profile not found');
+      if (input.available && !referrerProfileView(row).canSignal)
+        throw new HttpError(409, 'You cannot signal availability yet');
+      await client.query(
+        'UPDATE referrer_profiles SET available = $2, updated_at = now() WHERE owner_id = $1',
+        [request.ownerId!, input.available],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'referral.availability.update',
+        'referrer_profile',
+        request.ownerId!,
+        { available: input.available },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return { profile: referrerProfileView(row, input.available) };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+
+  // Referrer verification claim (14.01) + company association (14.02): the
+  // owner claims a company and a work email; only the email domain is
+  // stored. The claim starts (or returns to) pending with association and
+  // availability cleared, so a changed claim can never keep an old
+  // verification. A verified profile cannot be re-claimed (409) until an
+  // admin suspends it. The admin queue/decision below mirrors employer
+  // verification: transition-validated, row locked, audited in the same
+  // transaction, and association is verified only when the claimed work
+  // email domain matches the company domain. No identity documents are
+  // collected and no domain-control or mailbox proof is claimed.
+  app.post('/api/referrals/profile', async (request, reply) => {
+    requireReferrals();
+    const input = referralClaimSchema.parse(request.body);
+    const companyDomain = normalizeCompanyDomain(input.companyDomain);
+    const workEmailDomain = normalizeCompanyDomain(input.workEmail.split('@').pop() ?? '');
+    if (!companyDomain || !workEmailDomain)
+      throw new HttpError(400, 'Enter a valid company domain and work email');
+    if (!(await consumeRateLimit(request, `referral-claim:${request.ownerId!}`, 20, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<ReferrerProfileRow>(referrerProfileSelect(true), [
+        request.ownerId!,
+      ]);
+      const existing = found.rows[0];
+      if (existing?.verificationStatus === 'verified')
+        throw new HttpError(409, 'A verified referrer profile cannot be changed');
+      await client.query(
+        `INSERT INTO referrer_profiles
+           (owner_id, company_name, company_domain, work_email_domain,
+            verification_status, association_verified, available)
+         VALUES ($1, $2, $3, $4, 'pending', false, false)
+         ON CONFLICT (owner_id) DO UPDATE SET
+           company_name = EXCLUDED.company_name,
+           company_domain = EXCLUDED.company_domain,
+           work_email_domain = EXCLUDED.work_email_domain,
+           verification_status = 'pending', association_verified = false,
+           available = false, updated_at = now()`,
+        [request.ownerId!, input.companyName, companyDomain, workEmailDomain],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'referral.verification.request',
+        'referrer_profile',
+        request.ownerId!,
+        { from: existing?.verificationStatus ?? 'none', to: 'pending' },
+      );
+      const saved = await client.query<ReferrerProfileRow>(referrerProfileSelect(false), [
+        request.ownerId!,
+      ]);
+      await client.query('COMMIT');
+      committed = true;
+      return reply
+        .code(existing ? 200 : 201)
+        .send({ profile: referrerProfileView(saved.rows[0]!) });
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+  app.get('/api/admin/referrers', async (request) => {
+    requireReferrals();
+    await requirePermission(request, 'referrers:read');
+    const query = referrerListQuerySchema.parse(request.query);
+    const result = await database.pool.query(
+      `SELECT owner_id AS "ownerId", company_name AS "companyName",
+              company_domain AS "companyDomain",
+              work_email_domain AS "workEmailDomain",
+              verification_status AS "verificationStatus",
+              association_verified AS "associationVerified", available,
+              created_at AS "createdAt", updated_at AS "updatedAt"
+       FROM referrer_profiles
+       WHERE ($1::text IS NULL OR verification_status = $1)
+       ORDER BY created_at ASC LIMIT $2`,
+      [query.status ?? null, query.limit],
+    );
+    return { referrers: result.rows };
+  });
+  app.post('/api/admin/referrers/:id/verification', async (request) => {
+    requireReferrals();
+    const role = await requirePermission(request, 'referrers:decide');
+    const { id } = identifier.parse(request.params);
+    const input = referrerDecisionSchema.parse(request.body);
+    if (!(await consumeRateLimit(request, `admin-referrers-decide:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many verification decisions');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      const found = await client.query<{
+        companyDomain: string;
+        workEmailDomain: string | null;
+        verificationStatus: ReferrerVerificationStatus;
+      }>(
+        `SELECT company_domain AS "companyDomain",
+                work_email_domain AS "workEmailDomain",
+                verification_status AS "verificationStatus"
+         FROM referrer_profiles WHERE owner_id = $1 FOR UPDATE`,
+        [id],
+      );
+      const current = found.rows[0];
+      if (!current) throw new HttpError(404, 'Referrer profile not found');
+      if (!referrerVerificationTransition(current.verificationStatus, input.decision))
+        throw new HttpError(409, 'This referrer cannot move to that verification state');
+      const associationVerified =
+        input.decision === 'verified' &&
+        companyAssociationVerified({
+          workEmailDomain: current.workEmailDomain ?? '',
+          companyDomain: current.companyDomain,
+          domainConfirmed: true,
+        });
+      await client.query(
+        `UPDATE referrer_profiles
+         SET verification_status = $2, association_verified = $3,
+             available = CASE WHEN $2 = 'verified' THEN available ELSE false END,
+             updated_at = now()
+         WHERE owner_id = $1`,
+        [id, input.decision, associationVerified],
+      );
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole: role,
+          action: 'referral.verification.decision',
+          targetType: 'referrer_profile',
+          targetId: id,
+          metadata: {
+            from: current.verificationStatus,
+            to: input.decision,
+            associationVerified,
+          },
+          requestId: request.id,
+        }),
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return { ownerId: id, verificationStatus: input.decision, associationVerified };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
+
   return app;
 }

@@ -1070,6 +1070,27 @@ h3 {
   transition-delay: 0ms !important;
   transition-duration: 0.01ms !important;
 }
+/* Batch 75 (17.11): the operating-system preference gets the same global
+   guard as the in-app setting above. Before this, prefers-reduced-motion
+   only stopped the animations each stylesheet remembered to name (the
+   spinners, route loader/skeleton, drawer, progress bar), while plain
+   transitions elsewhere — navigation and job-card hovers, button and
+   input border colours — kept running for people who had already asked
+   their system for reduced motion. Durations collapse instead of
+   `animation: none` so end states (a filled progress bar, a settled
+   entrance) still land where the unanimated layout puts them. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 @media (max-width: 760px) {
   .topbar {
     padding: 0 16px;

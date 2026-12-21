@@ -8,17 +8,30 @@ import swaggerUi from '@fastify/swagger-ui';
 import type { FastifyInstance, FastifySchema } from 'fastify';
 import {
   accountRoles,
+  candidateClaimDecisions,
+  candidateClaimStatementMaxLength,
+  candidateClaimStatuses,
+  consentIds,
+  employerTeamRoles,
+  employerVerificationStatuses,
+  invitationStatuses,
   leadStatusSchema,
   maximumResumeBytes,
   moderationReasons,
   moderationStatuses,
   moderationSubjectTypes,
+  pipelineStages,
   postingActions,
   postingStatuses,
   privacyRequestStatuses,
   privacyRequestTypes,
+  referralOutcomes,
+  referrerVerificationStatuses,
   referralRequestStatuses,
+  recruiterScheduleFormats,
+  recruiterScheduleStatuses,
   savedSearchSchedules,
+  skillStudyPlanStatuses,
   sessionCookie,
 } from '@careerscope/core';
 import { jobFeedbackReasons, resumeImportFieldSchema } from '@careerscope/shared';
@@ -154,6 +167,35 @@ const offerPatch = object(
   },
   [],
 );
+/** Stage 15.11 candidate-owned skill study plan entry; no generated content. */
+const skillStudyPlanStatus = text({ enum: [...skillStudyPlanStatuses] });
+const skillStudyPlan = object({
+  id: uuid,
+  skill: text({ maxLength: 80 }),
+  status: skillStudyPlanStatus,
+  targetDate: nullable(text({ format: 'date' })),
+  note: nullable(text({ maxLength: 1000 })),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+const skillStudyPlanInput = object(
+  {
+    skill: text({ maxLength: 80 }),
+    status: skillStudyPlanStatus,
+    targetDate: nullable(text({ format: 'date' })),
+    note: nullable(text({ maxLength: 1000 })),
+  },
+  ['skill'],
+);
+const skillStudyPlanPatch = object(
+  {
+    skill: text({ maxLength: 80 }),
+    status: skillStudyPlanStatus,
+    targetDate: nullable(text({ format: 'date' })),
+    note: nullable(text({ maxLength: 1000 })),
+  },
+  [],
+);
 /** Stage 16 moderation case, as returned by the admin queue. */
 const moderationCase = object({
   id: uuid,
@@ -171,6 +213,44 @@ const moderationCase = object({
   appealCount: integer({ minimum: 0, maximum: 1 }),
   createdAt: timestamp,
   updatedAt: timestamp,
+});
+/** Stage 16 fraud investigation (16.08): internal case tooling tied to a moderation case. */
+const fraudInvestigation = object({
+  id: uuid,
+  moderationCaseId: uuid,
+  status: text({ enum: ['open', 'in_progress', 'decided', 'closed'] }),
+  summary: text({ maxLength: 1000 }),
+  openedBy: nullable(uuid),
+  outcome: nullable(text({ enum: ['confirmed_fraud', 'not_fraud', 'inconclusive', 'referred'] })),
+  decisionNote: nullable(text({ maxLength: 2000 })),
+  decidedBy: nullable(uuid),
+  decidedAt: nullable(timestamp),
+  closedAt: nullable(timestamp),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  evidence: array(
+    object({
+      id: uuid,
+      note: text({ maxLength: 2000 }),
+      authorId: nullable(uuid),
+      createdAt: timestamp,
+    }),
+  ),
+});
+/** Stage 12 candidate-approved status proposal (12.16): classification only, never the pasted text. */
+const leadStatusProposal = object({
+  id: uuid,
+  leadId: uuid,
+  proposedStatus: text({ enum: ['applied', 'interviewing', 'offer', 'rejected'] }),
+  confidence: text({ enum: ['high', 'medium', 'low'] }),
+  signals: array(text({ maxLength: 64 })),
+  snippetHash: text({ pattern: '^[0-9a-f]{64}$' }),
+  snippetLength: integer({ minimum: 10, maximum: 8000 }),
+  baseStatus: status,
+  baseRevision: integer({ minimum: 1 }),
+  state: text({ enum: ['pending', 'approved', 'rejected', 'superseded'] }),
+  createdAt: timestamp,
+  decidedAt: nullable(timestamp),
 });
 /** Stage 16 privacy (DSAR) request; the admin queue adds owner and handler fields. */
 const privacyRequestProperties: Record<string, Schema> = {
@@ -210,6 +290,21 @@ const applicationEvidence = object({
   confirmation: text({ enum: ['unknown', 'received', 'not_received'] }),
   source: text({ maxLength: 160 }),
   confidence: text({ enum: ['unknown', 'low', 'medium', 'high'] }),
+});
+const withdrawal = object({
+  reason: text({
+    enum: [
+      'accepted_other_offer',
+      'role_not_fit',
+      'compensation',
+      'location_or_remote',
+      'process_too_slow',
+      'no_longer_interested',
+      'other',
+    ],
+    description: 'Candidate-reported reason category for withdrawing (9.07).',
+  }),
+  note: text({ maxLength: 500 }),
 });
 const employerAcknowledgement = object({
   receivedAt: timestamp,
@@ -519,6 +614,7 @@ const lead = object({
   tags: leadTags,
   status,
   applicationEvidence: nullable(applicationEvidence),
+  withdrawal: nullable(withdrawal),
   employerAcknowledgement: nullable(employerAcknowledgement),
   livenessStatus: text({ enum: ['unknown', 'live', 'stale'] }),
   livenessCheckedAt: nullable(timestamp),
@@ -592,7 +688,7 @@ const interviewRound = object({
 const inAppNotification = object({
   id: uuid,
   kind: text({
-    enum: ['security', 'application', 'interview', 'job_match', 'digest', 'marketing'],
+    enum: ['security', 'application', 'interview', 'job_match', 'recruiter', 'digest', 'marketing'],
   }),
   template: text(),
   locale: text({ enum: ['en', 'te', 'hi'] }),
@@ -615,6 +711,7 @@ const notificationPreferences = object({
     interview: notificationKindPreferences,
     jobMatch: notificationKindPreferences,
     application: notificationKindPreferences,
+    recruiter: notificationKindPreferences,
   }),
   locale: text({ enum: ['en', 'te', 'hi'] }),
   timeZone: text(),
@@ -631,6 +728,7 @@ const notificationPreferencesPatch = object(
         interview: notificationKindPreferencesPatch,
         jobMatch: notificationKindPreferencesPatch,
         application: notificationKindPreferencesPatch,
+        recruiter: notificationKindPreferencesPatch,
       },
       [],
     ),
@@ -642,6 +740,111 @@ const notificationPreferencesPatch = object(
   },
   [],
 );
+/** Consent registry (12.17): stored consent states plus their revocation endpoints. */
+const consentRevokeAction = object({
+  method: text({ enum: ['POST', 'PUT'] }),
+  path: text({ maxLength: 128 }),
+  body: { type: 'object', additionalProperties: true },
+  available: bool,
+});
+const consentRegistryEntry = object({
+  id: text({ enum: [...consentIds] }),
+  state: text({ enum: ['granted', 'not_granted', 'not_recorded', 'not_available'] }),
+  recordedAt: nullable(timestamp),
+  version: nullable(text({ maxLength: 128 })),
+  channels: nullable(
+    object({
+      interview: notificationKindPreferences,
+      jobMatch: notificationKindPreferences,
+      application: notificationKindPreferences,
+      recruiter: notificationKindPreferences,
+    }),
+  ),
+  revoke: nullable(consentRevokeAction),
+});
+const consentRegistry = object({
+  consents: array(consentRegistryEntry, { minItems: 5, maxItems: 5 }),
+  deletion: consentRevokeAction,
+});
+/** Application email classification (12.14/12.15): pasted text only, never stored. */
+const emailClassification = object({
+  category: text({
+    enum: [
+      'application_received',
+      'assessment',
+      'interview_invitation',
+      'offer',
+      'rejection',
+      'recruiter_outreach',
+      'job_alert',
+      'other',
+    ],
+  }),
+  confidence: text({ enum: ['high', 'medium', 'low'] }),
+  signals: array(text({ maxLength: 64 })),
+  scores: object({
+    application_received: integer({ minimum: 0 }),
+    assessment: integer({ minimum: 0 }),
+    interview_invitation: integer({ minimum: 0 }),
+    offer: integer({ minimum: 0 }),
+    rejection: integer({ minimum: 0 }),
+    recruiter_outreach: integer({ minimum: 0 }),
+    job_alert: integer({ minimum: 0 }),
+  }),
+  detectedEvents: array(
+    object({
+      type: text({ enum: ['interview', 'offer', 'rejection', 'assessment', 'deadline'] }),
+      confidence: text({ enum: ['high', 'medium', 'low'] }),
+      signals: array(text({ maxLength: 64 })),
+    }),
+  ),
+  dates: array(text({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' })),
+  times: array(text({ maxLength: 16 })),
+  linkHosts: array(text({ maxLength: 253 })),
+  actionRequired: bool,
+  deadlineMentioned: bool,
+  suggestedLeadStatus: nullable(text({ enum: ['applied', 'interviewing', 'offer', 'rejected'] })),
+  requiresCandidateConfirmation: bool,
+  needsReview: bool,
+  textStored: { type: 'boolean', enum: [false] },
+});
+/** Bullet rewrite suggestion (10.07) with AI quota/cost status (10.14); no secrets. */
+const bulletRewrite = object({
+  suggestion: nullable(text({ maxLength: 600 })),
+  source: text({ enum: ['ai', 'deterministic'] }),
+  fallbackReason: nullable(
+    text({
+      enum: [
+        'disabled',
+        'invalid-config',
+        'invalid-request',
+        'input-too-large',
+        'budget-exhausted',
+        'unavailable',
+        'timeout',
+        'provider-error',
+        'invalid-response',
+        'ai-output-rejected',
+      ],
+    }),
+  ),
+  changes: array(text({ maxLength: 64 })),
+  requiresCandidateConfirmation: { type: 'boolean', enum: [true] },
+  textStored: { type: 'boolean', enum: [false] },
+  ai: object({
+    enabled: bool,
+    state: text({ enum: ['enabled', 'disabled', 'invalid-config'] }),
+    requestCostMicroUsd: integer({ minimum: 0 }),
+    quota: object({
+      hardCapMicroUsd: integer({ minimum: 0 }),
+      configuredCapMicroUsd: nullable(integer({ minimum: 0 })),
+      spentMicroUsd: nullable(integer({ minimum: 0 })),
+      remainingMicroUsd: nullable(integer({ minimum: 0 })),
+      scope: text({ enum: ['in-process'] }),
+      zeroDataRetentionRequired: { type: 'boolean', enum: [true] },
+    }),
+  }),
+});
 const run = object({ runId: uuid, status: searchStatus });
 const upload = object({ id: uuid, status: uploadStatus });
 const posting = object({
@@ -1089,6 +1292,25 @@ function contracts(options: {
           'The setting is separate from service Terms/privacy acknowledgement. Withdrawal appends an immutable event; marketing delivery remains disabled unless a separate approved sender is configured.',
       },
     ),
+    'GET /api/account/consents': operation(
+      'Read your consent registry: stored consent states and how to revoke each',
+      consentRegistry,
+      {
+        failures: [401, 429],
+        description:
+          'Owner-scoped. Aggregates the latest marketing-consent event, recruiter discoverability consent, the scheduled-discovery opt-in and saved notification channel switches, each with the existing endpoint that revokes it. A missing record is not_recorded, never inferred from defaults; mailbox integration is not_available because no such consent exists. Recruiter revocation is unavailable while the recruiter portal flag is off. Deletion names the existing erasure-request route.',
+      },
+    ),
+    'POST /api/account/email-classification': operation(
+      'Classify application email text you paste and detect interview, offer or rejection events',
+      emailClassification,
+      {
+        body: object({ text: text({ minLength: 10, maxLength: 8000 }) }),
+        failures: [400, 401, 429],
+        description:
+          'Owner-scoped. Deterministic phrase classification of text the candidate pastes: category, confidence, matched signal ids, detected interview/offer/rejection/assessment/deadline events, explicit dates and times, and link host names only. No mailbox is read, the pasted text is never stored or logged, and a suggested lead status changes nothing until the candidate approves it on the lead. Unclear or tied wording is category other with needsReview true.',
+      },
+    ),
     'POST /api/account/sessions/revoke-others': operation(
       'Revoke other sessions, retaining this session',
       { type: 'null' },
@@ -1339,6 +1561,69 @@ function contracts(options: {
         failures: [400, 404, 429],
       },
     ),
+    'GET /api/preparation/mock-interview': operation(
+      'Deterministic mock interview practice session (11.10)',
+      object({
+        method: text({ enum: ['rules-v1'] }),
+        source: text({ enum: ['saved-posting', 'generic-catalogue'] }),
+        leadId: nullable(text()),
+        title: nullable(text()),
+        company: nullable(text()),
+        questions: array(
+          object({
+            id: text(),
+            kind: text(),
+            question: text(),
+            guidance: array(text()),
+            suggestedMinutes: integer({ minimum: 0 }),
+          }),
+        ),
+        totalSuggestedMinutes: integer({ minimum: 0 }),
+        limitations: array(text()),
+      }),
+      {
+        querystring: object({ leadId: uuid }, []),
+        failures: [400, 404, 429],
+        description:
+          'Ordered practice session from the caller’s own saved posting (foreign lead is 404) or the generic catalogue. No model call; not the employer’s actual questions.',
+      },
+    ),
+    'POST /api/preparation/mock-interview/review': operation(
+      'Rules-based practice-coverage review of mock interview answers (11.10)',
+      object({
+        method: text({ enum: ['rules-v1'] }),
+        source: text({ enum: ['saved-posting', 'generic-catalogue'] }),
+        leadId: nullable(text()),
+        answeredQuestions: integer({ minimum: 0 }),
+        totalQuestions: integer({ minimum: 0 }),
+        practiceCoverage: object({
+          covered: integer({ minimum: 0 }),
+          total: integer({ minimum: 0 }),
+          percent: integer({ minimum: 0, maximum: 100 }),
+        }),
+        perQuestion: array(
+          object({
+            questionId: text(),
+            wordCount: integer({ minimum: 0 }),
+            covered: array(object({ id: text(), label: text() })),
+            missing: array(object({ id: text(), label: text(), hint: text() })),
+          }),
+        ),
+        limitations: array(text()),
+      }),
+      {
+        body: object(
+          {
+            leadId: uuid,
+            answers: array(object({ questionId: text(), answer: text() })),
+          },
+          ['answers'],
+        ),
+        failures: [400, 404, 429],
+        description:
+          'Structure/example/result coverage of written answers only; practice coverage is not an employer prediction. Answers are not stored.',
+      },
+    ),
     'POST /api/application-answers/draft': operation(
       'Deterministic application-answer draft from saved profile facts only',
       object({
@@ -1547,12 +1832,15 @@ function contracts(options: {
     ),
     'PUT /api/search-jobs/:id/feedback': operation(
       'Record or update the authenticated candidate’s reason-coded feedback for an owned search result',
-      object({ reason: text({ enum: [...jobFeedbackReasons] }) }),
+      object({
+        reason: text({ enum: [...jobFeedbackReasons] }),
+        reportedForReview: bool,
+      }),
       {
         body: object({ reason: text({ enum: [...jobFeedbackReasons] }) }),
         failures: [400, 401, 403, 404, 429, 503],
         description:
-          'Stores only a reason code scoped to the authenticated owner and search result. Repeated updates replace that owner’s prior reason. The action does not change the job posting or application lifecycle.',
+          'Stores only a reason code scoped to the authenticated owner and search result. Repeated updates replace that owner’s prior reason. A suspicious-posting reason also opens one moderation case per reporter and posting for moderator review (reportedForReview true; repeat reports while a case is open are idempotent). Other reasons are personal signals and open no case. The action itself does not hide the posting or change application lifecycle; only a moderator decision can hide a posting.',
       },
     ),
     'GET /api/leads/:id': operation('Read a saved lead', lead, { failures: [400, 404, 429] }),
@@ -1582,7 +1870,7 @@ function contracts(options: {
       },
     ),
     'PUT /api/leads/:id': operation(
-      'Update candidate-owned notes, tags, stage, and candidate-reported application evidence using optimistic concurrency',
+      'Update candidate-owned notes, tags, stage, candidate-reported application evidence and withdrawal reason using optimistic concurrency',
       lead,
       {
         body: object(
@@ -1591,11 +1879,14 @@ function contracts(options: {
             notes: text({ maxLength: 10000 }),
             status,
             applicationEvidence,
+            withdrawal: nullable(withdrawal),
             tags: leadTags,
           },
           ['revision', 'notes', 'status'],
         ),
         failures: [400, 404, 409, 429],
+        description:
+          'Entering withdrawn requires a candidate-reported withdrawal reason (category plus optional note up to 500 characters); it is recorded in CareerScope only and never sent to the employer. Leaving withdrawn clears it, and a reason with any other status is 400.',
       },
     ),
     'GET /api/leads/:id/history': operation(
@@ -1609,6 +1900,9 @@ function contracts(options: {
             notesChanged: bool,
             applicationEvidenceChanged: bool,
             applicationEvidence: nullable(applicationEvidence),
+            withdrawalChanged: bool,
+            withdrawal: nullable(withdrawal),
+            statusSource: nullable(text({ enum: ['candidate-approved-from-pasted-text'] })),
             tagsChanged: bool,
             tags: leadTags,
             createdAt: timestamp,
@@ -1629,6 +1923,32 @@ function contracts(options: {
         failures: [400, 401, 403, 404, 409, 429],
         description:
           'Candidate-recorded report only: CareerScope does not ingest employer/ATS acknowledgements or verify the claim with the employer. Only an application-status lead (applied, interviewing, offer, rejected, withdrawn) can carry one — a saved or archived lead is 409 ACKNOWLEDGEMENT_REQUIRES_APPLICATION. A future receivedAt is 400. Acknowledgements are append-only; the newest is exposed on the lead, separate from candidate-reported application evidence.',
+      },
+    ),
+    'POST /api/leads/:id/status-proposals': operation(
+      'Propose a status from application text the candidate pastes (12.16)',
+      leadStatusProposal,
+      {
+        code: 201,
+        body: object({ text: text({ minLength: 10, maxLength: 8000 }) }),
+        failures: [400, 401, 403, 404, 409, 429],
+        description:
+          'A deterministic phrase classifier proposes applied, interviewing, offer or rejected with a confidence and matched signal ids. Nothing changes until the candidate approves. The pasted text is never stored: only the classification, signals, a SHA-256 of the normalised text and its length are kept. No mailbox is read and nothing is applied anywhere. Unclear or tied text is 409 STATUS_PROPOSAL_UNCLEAR and stores nothing; text matching the current status is 409 STATUS_PROPOSAL_SAME_STATUS. A new proposal supersedes a pending one.',
+      },
+    ),
+    'GET /api/leads/:id/status-proposals': operation(
+      'List status proposals for your lead, newest first (12.16)',
+      object({ items: array(leadStatusProposal) }),
+      { failures: [400, 401, 403, 404, 429] },
+    ),
+    'POST /api/leads/:id/status-proposals/:proposalId/decision': operation(
+      'Approve or reject a status proposal for your lead (12.16)',
+      object({ lead, proposal: leadStatusProposal }),
+      {
+        body: object({ decision: text({ enum: ['approve', 'reject'] }) }),
+        failures: [400, 401, 403, 404, 409, 429],
+        description:
+          'Approval is the only path that moves the lead, and only while it is still at the revision the proposal was made against (otherwise 409 STATUS_PROPOSAL_STALE). The history row is labelled candidate-approved-from-pasted-text; a lead with no application evidence yet records candidate-reported evidence naming the pasted-text approval. Rejection touches only the proposal. An already-decided proposal is 409 STATUS_PROPOSAL_DECIDED.',
       },
     ),
     'GET /api/leads/:id/interview-questions': operation(
@@ -1747,7 +2067,7 @@ function contracts(options: {
       failures: [400, 401, 403, 404, 429],
     }),
     'GET /api/offers/compare': operation(
-      'Compare two owned offers in the same currency; cross-currency is refused, never converted with an invented rate',
+      'Compare two owned offers; cross-currency is refused (422) unless the candidate supplies an explicit dated rate (fxRate, fxDate and fxSource together, where 1 unit of the second currency = fxRate units of the first) — no rate is fetched or invented, and supplying one for same-currency offers is refused (400)',
       object({
         a: offer,
         b: offer,
@@ -1761,9 +2081,28 @@ function contracts(options: {
           higherCtc: text({ enum: ['a', 'b', 'equal'] }),
           higherMonthlyInHand: text({ enum: ['a', 'b', 'equal'] }),
         }),
+        conversion: nullable(
+          object({
+            fromCurrency: text(),
+            toCurrency: text(),
+            rate: number(),
+            date: text({ format: 'date' }),
+            source: text({ maxLength: 80 }),
+            suppliedBy: text({ enum: ['candidate'] }),
+          }),
+        ),
       }),
       {
-        querystring: object({ a: uuid, b: uuid }),
+        querystring: object(
+          {
+            a: uuid,
+            b: uuid,
+            fxRate: text({ pattern: '^\\d+(\\.\\d+)?([eE][+-]?\\d+)?$' }),
+            fxDate: text({ format: 'date' }),
+            fxSource: text({ maxLength: 80 }),
+          },
+          ['a', 'b'],
+        ),
         failures: [400, 401, 403, 404, 422, 429],
       },
     ),
@@ -1786,6 +2125,26 @@ function contracts(options: {
         }),
       }),
       { failures: [400, 401, 403, 404, 422, 429] },
+    ),
+    'GET /api/skill-study-plans': operation(
+      'List the authenticated candidate’s own skill study plan entries',
+      object({ items: array(skillStudyPlan, { maxItems: 50 }) }),
+      { failures: [401, 403, 429] },
+    ),
+    'POST /api/skill-study-plans': operation(
+      'Add a skill to the candidate’s own study plan (at most 50, one entry per skill case-insensitive); no learning-path content is generated or stored',
+      skillStudyPlan,
+      { code: 201, body: skillStudyPlanInput, failures: [400, 401, 403, 409, 429] },
+    ),
+    'PATCH /api/skill-study-plans/:id': operation(
+      'Update an owned study plan entry; explicit null clears target date or note',
+      skillStudyPlan,
+      { body: skillStudyPlanPatch, failures: [400, 401, 403, 404, 409, 429] },
+    ),
+    'DELETE /api/skill-study-plans/:id': operation(
+      'Delete an owned study plan entry',
+      object({}, []),
+      { code: 204, failures: [400, 401, 403, 404, 429] },
     ),
     'GET /api/job-sources': operation(
       'List launch discovery sources and whether each has a current approved permission profile',
@@ -1963,6 +2322,35 @@ function contracts(options: {
         ),
         failures: [429],
       },
+    ),
+    'GET /api/market/benchmarks': operation(
+      "Workspace-only disclosed-salary summary from this owner's own saved jobs and searches (not a market benchmark; per-currency, small groups suppressed, undisclosed excluded)",
+      object({
+        scope: { type: 'string', enum: ['workspace-only'] },
+        minimumSample: integer(),
+        valueMethod: {
+          type: 'string',
+          enum: ['annual-range-midpoint-or-single-bound'],
+        },
+        groups: array(
+          object({
+            currency: text(),
+            count: integer(),
+            suppressed: bool,
+            medianAnnual: nullable(number()),
+            p25Annual: nullable(number()),
+            p75Annual: nullable(number()),
+          }),
+        ),
+        coverage: object({
+          totalPostings: integer(),
+          disclosedPostings: integer(),
+          undisclosedPostings: integer(),
+          fraction: nullable(number()),
+        }),
+        note: text(),
+      }),
+      { failures: [429] },
     ),
     'GET /api/pipeline': operation(
       'Count leads and stalled work by stage',
@@ -2211,6 +2599,48 @@ function contracts(options: {
           'Aggregate registry only: permitted-use status, enabled/activation state and credential-configured booleans (names only, never values); provider health is explicit unknown. Read-only — nothing here enables or activates a provider, which needs permitted-use evidence under B-06.',
       },
     ),
+    'GET /api/admin/ai-usage': operation(
+      'Read-only AI usage/billing registry (admin and above) (16.17)',
+      object({
+        gateway: object({
+          enabled: bool,
+          state: text({ enum: ['enabled', 'disabled', 'invalid-config', 'not-wired'] }),
+          configIssues: array(text()),
+          mutable: bool,
+        }),
+        provider: nullable(text()),
+        model: nullable(text()),
+        credential: object({
+          name: text({ enum: ['OPENROUTER_API_KEY'] }),
+          configured: nullable(bool),
+        }),
+        limits: object({
+          hardCapMicroUsd: integer({ minimum: 0 }),
+          configuredCapMicroUsd: nullable(integer({ minimum: 0 })),
+          zeroDataRetentionRequired: bool,
+          dataCollection: text({ enum: ['deny'] }),
+        }),
+        ledger: nullable(
+          object({
+            scope: text({ enum: ['in-process'] }),
+            spentMicroUsd: integer({ minimum: 0 }),
+            remainingMicroUsd: integer({ minimum: 0 }),
+          }),
+        ),
+        billing: object({
+          configured: bool,
+          charges: text({ enum: ['none'] }),
+          note: text(),
+        }),
+        unknowns: array(text()),
+      }),
+      {
+        querystring: object({}),
+        failures: [400, 403, 429],
+        description:
+          'Gateway posture from configuration only: provider/model identifiers only when configured, credential boolean (never values), recorded US$1 hard cap and zero-data-retention routing, in-process ledger when a gateway runs. Billing is not configured and no charges are made; nothing here activates a provider.',
+      },
+    ),
     'GET /api/admin/me': operation(
       'Your account role and effective permissions',
       object({
@@ -2335,6 +2765,63 @@ function contracts(options: {
           'Legal moves: open to in_review, in_review to actioned or dismissed, appealed back to in_review. Actioning hides the subject from candidate surfaces; dismissal restores it. Every decision writes an audit entry in the same transaction.',
       },
     ),
+    'POST /api/admin/moderation/:id/investigations': operation(
+      'Open a fraud investigation from a moderation case (moderator and above, 16.08)',
+      fraudInvestigation,
+      {
+        code: 201,
+        body: object({ summary: text({ minLength: 1, maxLength: 1000 }) }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'One active investigation per moderation case (a second is 409). Internal tooling only: opening an investigation never hides a subject or decides the moderation case. Secret-shaped summary text is refused with 400 and never stored. Audited in the same transaction; free text is not copied into audit metadata.',
+      },
+    ),
+    'GET /api/admin/investigations': operation(
+      'Fraud investigations with evidence notes, oldest first (moderator and above, 16.08)',
+      object({ items: array(fraudInvestigation) }),
+      {
+        querystring: object(
+          {
+            status: text({ enum: ['open', 'in_progress', 'decided', 'closed'] }),
+            limit: integer({ minimum: 1, maximum: 100, default: 50 }),
+          },
+          [],
+        ),
+        failures: [400, 403, 429],
+        description:
+          'Evidence notes are internal work product: never shown to the reporter or the subject.',
+      },
+    ),
+    'POST /api/admin/investigations/:id/evidence': operation(
+      'Add a bounded evidence note to an active investigation (moderator and above, 16.08)',
+      fraudInvestigation,
+      {
+        code: 201,
+        body: object({ note: text({ minLength: 1, maxLength: 2000 }) }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Only open or in-progress investigations accept evidence. Secret-shaped text is refused with 400 and never stored. Audited in the same transaction without copying the note.',
+      },
+    ),
+    'POST /api/admin/investigations/:id/transition': operation(
+      'Move a fraud investigation through its workflow (moderator and above, 16.08)',
+      fraudInvestigation,
+      {
+        body: object(
+          {
+            action: text({ enum: ['start', 'decide', 'close', 'reopen'] }),
+            outcome: text({
+              enum: ['confirmed_fraud', 'not_fraud', 'inconclusive', 'referred'],
+            }),
+            note: text({ maxLength: 2000 }),
+          },
+          ['action'],
+        ),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Legal moves: open to in_progress, open or in_progress to decided, decided to closed, decided or closed back to in_progress on reopen (clearing the recorded outcome). Deciding requires an outcome and at least one evidence note. Every transition is audited in the same transaction.',
+      },
+    ),
     'GET /api/admin/audit': operation(
       'Append-only audit log, newest first (admin and above)',
       object({ items: array(auditEntry) }),
@@ -2431,6 +2918,127 @@ function contracts(options: {
           'Completing rectification applies the bounded profile correction. Completing erasure requires confirmErasure, a different administrator than the account owner, stored resume object removal, then deletes the account and its rows; audit proof survives.',
       },
     ),
+    'GET /api/recruiter/dashboard': operation(
+      'Your employer dashboard summary (recruiter portal, flagged off by default)',
+      object({
+        employers: array(
+          object({
+            id: uuid,
+            name: text({ maxLength: 200 }),
+            domain: text({ maxLength: 253 }),
+            verificationStatus: text({ enum: [...employerVerificationStatuses] }),
+            teamRole: text({ enum: [...employerTeamRoles] }),
+            totalPostings: integer({ minimum: 0 }),
+            postingsByStatus: object({
+              draft: integer({ minimum: 0 }),
+              pendingApproval: integer({ minimum: 0 }),
+              published: integer({ minimum: 0 }),
+              paused: integer({ minimum: 0 }),
+              expired: integer({ minimum: 0 }),
+              rejected: integer({ minimum: 0 }),
+            }),
+          }),
+          { maxItems: 100 },
+        ),
+      }),
+      {
+        failures: [403, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database read. When enabled, returns only employers you are a member of (at most 100), each with verification status, your team role and posting counts by status. No candidate, contact or photo data is returned.',
+      },
+    ),
+    'GET /api/recruiter/analytics': operation(
+      'Recruiting analytics for one employer you belong to (recruiter portal, flagged off by default)',
+      object({
+        employerId: uuid,
+        total: integer({ minimum: 0 }),
+        byStage: object(
+          Object.fromEntries(pipelineStages.map((stage) => [stage, integer({ minimum: 0 })])),
+        ),
+        hireRate: nullable(number({ minimum: 0, maximum: 1 })),
+      }),
+      {
+        querystring: object({ employerId: uuid }),
+        failures: [400, 403, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database read. When enabled, only an employer member with candidates:search permission (recruiter and above) may read aggregate pipeline-stage counts for that employer. No candidate identity, contact or photo data is selected or returned, and hireRate is null (unknown) when the pipeline is empty, never 0%.',
+      },
+    ),
+    'GET /api/recruiter/employers/:id/applicants': operation(
+      'Review applicants for an employer you belong to (recruiter portal, flagged off by default)',
+      object({
+        employerId: uuid,
+        items: array(
+          object({
+            id: uuid,
+            candidateId: uuid,
+            status: text({ enum: [...invitationStatuses] }),
+            pipelineStage: text({ enum: [...pipelineStages] }),
+            createdAt: timestamp,
+            updatedAt: timestamp,
+            consentState: text({ enum: ['discoverable', 'withdrawn', 'not_recorded'] }),
+            skills: array(text({ maxLength: 80 })),
+          }),
+          { maxItems: 100 },
+        ),
+      }),
+      {
+        failures: [400, 403, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database read. When enabled, only an employer member with candidates:search permission (recruiter and above) may list that employer invitations (at most 100, most recently updated first), each with the candidate reference id only, status, pipeline stage and timestamps. Skills from the candidate profile preferences are included only while the candidate recorded consent is discoverable and not withdrawn; consentState is discoverable, withdrawn or not_recorded from that recorded row and is never inferred. Name, photo and contact details are never selected or returned.',
+      },
+    ),
+    'GET /api/recruiter/employers/:id/profile': operation(
+      'Company profile of an employer you belong to (recruiter portal, flagged off by default)',
+      object({
+        id: uuid,
+        name: text({ maxLength: 200 }),
+        domain: text({ maxLength: 253 }),
+        description: text({ maxLength: 2000 }),
+        industry: nullable(text({ maxLength: 120 })),
+        headquarters: nullable(text({ maxLength: 200 })),
+        website: nullable(text({ maxLength: 500 })),
+        verificationStatus: text({ enum: [...employerVerificationStatuses] }),
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        teamRole: text({ enum: [...employerTeamRoles] }),
+      }),
+      {
+        failures: [400, 403, 404, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database read. When enabled, any member of the employer (viewer included) may read its company profile; a non-member is 403. The profile is visible to members only — there is no public company page.',
+      },
+    ),
+    'PATCH /api/recruiter/employers/:id/profile': operation(
+      'Edit the company profile of your employer (recruiter portal, flagged off by default)',
+      object({
+        id: uuid,
+        name: text({ maxLength: 200 }),
+        domain: text({ maxLength: 253 }),
+        description: text({ maxLength: 2000 }),
+        industry: nullable(text({ maxLength: 120 })),
+        headquarters: nullable(text({ maxLength: 200 })),
+        website: nullable(text({ maxLength: 500 })),
+        verificationStatus: text({ enum: [...employerVerificationStatuses] }),
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        teamRole: text({ enum: [...employerTeamRoles] }),
+      }),
+      {
+        body: object(
+          {
+            description: nullable(text({ maxLength: 2000 })),
+            industry: nullable(text({ maxLength: 120 })),
+            headquarters: nullable(text({ maxLength: 200 })),
+            website: nullable(text({ maxLength: 500 })),
+          },
+          [],
+        ),
+        failures: [400, 403, 404, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. When enabled, an employer member with team:manage permission (admin and above, owner included) may edit description, industry, headquarters and website; at least one field is required, null clears a field, and a website must be an https URL. Each edit records an employer.profile.update audit entry in the same transaction, with edited field names only, never the profile text.',
+      },
+    ),
     'POST /api/recruiter/employers': operation(
       'Create an unverified employer and become its owner (recruiter portal, flagged off by default)',
       object({ id: uuid, verificationStatus: text({ enum: ['unverified'] }) }),
@@ -2442,7 +3050,84 @@ function contracts(options: {
         }),
         failures: [400, 403, 429],
         description:
-          'Refuses with 403 while the recruiter portal flag is off, before any database write. A new employer is always unverified and cannot publish until identity verification completes.',
+          'Refuses with 403 while the recruiter portal flag is off, before any database write. A new employer is always unverified and cannot publish until identity verification completes. Creation records an employer.create audit entry in the same transaction, with identifiers and state only.',
+      },
+    ),
+    'POST /api/recruiter/employers/:id/verification-request': operation(
+      'Request employer verification review (recruiter portal, flagged off by default)',
+      object({ id: uuid, verificationStatus: text({ enum: ['pending'] }) }),
+      {
+        body: object({}, []),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. When enabled, only an employer owner (employer:manage) may request review, from unverified, rejected or suspended; any other state is 409. No identity documents are collected or stored. The request records an employer.verification.request audit entry in the same transaction, with state only.',
+      },
+    ),
+    'GET /api/admin/employers': operation(
+      'Employer verification queue, oldest first (admin and above, recruiter portal flagged off by default)',
+      object({
+        items: array(
+          object({
+            id: uuid,
+            name: text({ maxLength: 200 }),
+            domain: text({ maxLength: 253 }),
+            verificationStatus: text({ enum: [...employerVerificationStatuses] }),
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          }),
+          { maxItems: 100 },
+        ),
+      }),
+      {
+        querystring: object(
+          {
+            status: text({ enum: [...employerVerificationStatuses] }),
+            limit: integer({ minimum: 1, maximum: 100, default: 50 }),
+          },
+          [],
+        ),
+        failures: [400, 403, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database read, and requires the employers:read permission. Claimed name and domain only; no identity documents exist to show and no document or domain-control proof is claimed.',
+      },
+    ),
+    'POST /api/admin/employers/:id/verification': operation(
+      'Decide employer verification (admin and above, recruiter portal flagged off by default)',
+      object({
+        id: uuid,
+        verificationStatus: text({ enum: ['verified', 'rejected', 'suspended'] }),
+      }),
+      {
+        body: object({ decision: text({ enum: ['verified', 'rejected', 'suspended'] }) }, [
+          'decision',
+        ]),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch, and requires the employers:decide permission. Legal moves: pending to verified or rejected, verified to suspended; anything else is 409. The decision is on the claimed name/domain only, with no document or domain-control proof. It records an employer.verification.decision audit entry in the same transaction, then notifies the employer owners and admins through the recruiter notification kind, respecting their preferences, quiet hours and digest settings.',
+      },
+    ),
+    'GET /api/recruiter/employers/:id/postings': operation(
+      'List postings for an employer you belong to (recruiter portal, flagged off by default)',
+      object({
+        employerId: uuid,
+        items: array(
+          object({
+            id: uuid,
+            title: text({ maxLength: 200 }),
+            description: text({ maxLength: 20000 }),
+            status: text({ enum: [...postingStatuses] }),
+            submittedBySelf: bool,
+            expiresAt: nullable(timestamp),
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          }),
+          { maxItems: 100 },
+        ),
+      }),
+      {
+        failures: [400, 403, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database read, or when you are not an employer member with postings:read permission. Returns at most 100 of that employer postings, most recently updated first, for the job creation and approval screens. The submitter is exposed only as submittedBySelf for the four-eyes rule; no candidate, contact or photo data is returned.',
       },
     ),
     'POST /api/recruiter/employers/:id/postings': operation(
@@ -2459,7 +3144,7 @@ function contracts(options: {
         ),
         failures: [400, 403, 429],
         description:
-          'Refuses with 403 while the recruiter portal flag is off, or when you are not an employer member with postings:write permission. New postings always start as draft.',
+          'Refuses with 403 while the recruiter portal flag is off, or when you are not an employer member with postings:write permission. New postings always start as draft. Creation records an employer.posting.create audit entry in the same transaction; posting text is never copied into audit metadata.',
       },
     ),
     'POST /api/recruiter/postings/:id/action': operation(
@@ -2469,7 +3154,31 @@ function contracts(options: {
         body: object({ action: text({ enum: [...postingActions] }) }),
         failures: [400, 403, 404, 409, 429],
         description:
-          'Submit, approve, reject, pause, resume, expire or edit. Illegal moves are 409. Publishing additionally needs a verified employer and a second approver who did not submit the posting.',
+          'Submit, approve, reject, pause, resume, expire or edit. Illegal moves are 409. Publishing additionally needs a verified employer and a second approver who did not submit the posting. Each action records an employer.posting.action audit entry in the same transaction.',
+      },
+    ),
+    'PATCH /api/recruiter/postings/:id': operation(
+      'Edit posting fields (recruiter portal, flagged off by default)',
+      object({
+        id: uuid,
+        employerId: uuid,
+        title: text({ maxLength: 200 }),
+        description: text({ maxLength: 20000 }),
+        status: text({ enum: ['draft'] }),
+        expiresAt: nullable(timestamp),
+      }),
+      {
+        body: object(
+          {
+            title: text({ minLength: 1, maxLength: 200 }),
+            description: text({ maxLength: 20000 }),
+            expiresAt: nullable(timestamp),
+          },
+          [],
+        ),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. When enabled, an employer member with postings:write may edit title, description and expiry (null clears it; a set expiry must be in the future) of a draft, rejected or paused posting; at least one field is required. Editing a rejected or paused posting returns it to draft and clears the submitter and approver, so approval starts fresh. Published, pending-approval and expired postings are 409. Each edit records an employer.posting.edit audit entry in the same transaction, with identifiers, state and edited field names only, never the posting text.',
       },
     ),
     'PUT /api/account/recruiter-consent': operation(
@@ -2479,7 +3188,7 @@ function contracts(options: {
         body: object({ discoverable: bool }),
         failures: [400, 403, 429],
         description:
-          'Candidate-owned consent only; a recruiter can never write it. Setting discoverable false records withdrawal immediately.',
+          'Candidate-owned consent only; a recruiter can never write it. Setting discoverable false records withdrawal immediately. Each update records a recruiter.consent.update audit entry in the same transaction, with the discoverable flag only.',
       },
     ),
     'GET /api/recruiter/candidates': operation(
@@ -2491,6 +3200,247 @@ function contracts(options: {
         failures: [403, 429],
         description:
           'Only candidates with active, non-withdrawn consent. No photo and no contact details are ever returned here.',
+      },
+    ),
+    'POST /api/recruiter/candidates/match': operation(
+      'Rank consenting candidates for a verified employer (recruiter portal, flagged off by default)',
+      object({
+        items: array(
+          object({
+            candidateId: uuid,
+            scorePercent: { type: 'integer', minimum: 0, maximum: 100 },
+            matchedRequired: array(text({ maxLength: 80 }), { maxItems: 30 }),
+            missingRequired: array(text({ maxLength: 80 }), { maxItems: 30 }),
+            matchedPreferred: array(text({ maxLength: 80 }), { maxItems: 30 }),
+          }),
+          { maxItems: 50 },
+        ),
+      }),
+      {
+        body: object(
+          {
+            employerId: uuid,
+            requiredSkills: array(text({ maxLength: 80 }), { maxItems: 30 }),
+            preferredSkills: array(text({ maxLength: 80 }), { maxItems: 30 }),
+            limit: { type: 'integer', minimum: 1, maximum: 50 },
+          },
+          ['employerId', 'requiredSkills'],
+        ),
+        failures: [400, 403, 429],
+        description:
+          'Deterministic skill-coverage ranking over candidates with active, non-withdrawn discoverability consent only, for a verified employer team member with candidates:search. Name, photo and contact details are never selected or returned.',
+      },
+    ),
+    'GET /api/recruiter/invitations': operation(
+      'List invitations sent to you (recruiter portal, flagged off by default)',
+      object({
+        items: array(
+          object({
+            id: uuid,
+            employerId: uuid,
+            employerName: text({ maxLength: 200 }),
+            employerDomain: text({ maxLength: 253 }),
+            employerVerificationStatus: text({ enum: [...employerVerificationStatuses] }),
+            status: text({ enum: [...invitationStatuses] }),
+            pipelineStage: text({ enum: [...pipelineStages] }),
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          }),
+          { maxItems: 100 },
+        ),
+      }),
+      {
+        failures: [403, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database read. When enabled, returns only invitations addressed to the signed-in candidate (at most 100, newest first), each with the employer claimed name and domain, its verification status, invitation status, pipeline stage and timestamps. No other candidate, recruiter identity, contact or photo data is selected or returned.',
+      },
+    ),
+    'POST /api/recruiter/invitations': operation(
+      'Invite a consenting candidate (recruiter portal, flagged off by default)',
+      object({
+        id: uuid,
+        employerId: uuid,
+        candidateId: uuid,
+        status: text({ enum: ['sent'] }),
+        pipelineStage: text({ enum: ['invited'] }),
+      }),
+      {
+        code: 201,
+        body: object({ employerId: uuid, candidateId: uuid }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. When enabled, only a verified employer team member with candidates:search may invite a candidate whose recorded consent is discoverable and not withdrawn; a non-consenting or unknown candidate is a plain 404, inviting yourself is 400, and an existing invitation for the same employer/candidate pair is 409. No contact or photo data is selected or returned. Creation records a recruiter.invitation.create audit entry in the same transaction, with identifiers and state only.',
+      },
+    ),
+    'POST /api/recruiter/invitations/:id/decision': operation(
+      'Accept or decline your own invitation (recruiter portal, flagged off by default)',
+      object({
+        id: uuid,
+        status: text({ enum: [...invitationStatuses] }),
+        pipelineStage: text({ enum: [...pipelineStages] }),
+      }),
+      {
+        body: object({ action: text({ enum: ['accept', 'decline'] }) }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. Only the invited candidate may decide; the employer and everyone else get a plain 404. Accepting moves the pipeline from invited to screening, declining moves it to withdrawn; illegal moves are 409. Each decision records a recruiter.invitation.decision audit entry in the same transaction, with identifiers and state only.',
+      },
+    ),
+    'POST /api/recruiter/invitations/:id/withdraw': operation(
+      'Withdraw an invitation for your employer (recruiter portal, flagged off by default)',
+      object({
+        id: uuid,
+        status: text({ enum: ['withdrawn'] }),
+        pipelineStage: text({ enum: ['withdrawn'] }),
+      }),
+      {
+        body: object({}, []),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. An employer team member with candidates:search may withdraw a sent or accepted invitation, moving its pipeline stage to withdrawn; terminal invitations are 409. Each withdrawal records a recruiter.invitation.withdraw audit entry in the same transaction, with identifiers and state only.',
+      },
+    ),
+    'POST /api/recruiter/invitations/:id/pipeline': operation(
+      'Move an accepted invitation through the talent pipeline (recruiter portal, flagged off by default)',
+      object({
+        id: uuid,
+        status: text({ enum: ['accepted'] }),
+        pipelineStage: text({ enum: [...pipelineStages] }),
+      }),
+      {
+        body: object({
+          stage: text({ enum: ['screening', 'interview', 'offer', 'hired', 'rejected'] }),
+        }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. An employer team member with candidates:search moves an accepted invitation through screening, interview, offer, hired or rejected with no skipped stages; invitations that are not accepted and illegal moves are 409, and sourced, invited and withdrawn cannot be set here. Each move records a recruiter.invitation.pipeline audit entry in the same transaction, with identifiers and state only; no candidate contact or photo data is selected or returned.',
+      },
+    ),
+    'POST /api/recruiter/invitations/:id/messages': operation(
+      'Message the other participant of an accepted invitation (recruiter portal, flagged off by default)',
+      object({
+        id: uuid,
+        invitationId: uuid,
+        mine: { type: 'boolean' },
+        body: text({ maxLength: 2000 }),
+      }),
+      {
+        code: 201,
+        body: object({ body: text({ maxLength: 2000 }) }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. Only the invited candidate or an employer team member with candidates:search may write, and only while the invitation is accepted; everyone else gets a plain 404, a non-accepted invitation or a full thread (200 messages) is 409, and writes are rate-limited. The sender is exposed only as mine; no sender identifier, name, contact or photo data is selected or returned, and the body never enters audit metadata. Each message records a recruiter.message.create audit entry in the same transaction, with identifiers and sender side only.',
+      },
+    ),
+    'GET /api/recruiter/invitations/:id/messages': operation(
+      'Read the message thread of an accepted invitation you are part of (recruiter portal, flagged off by default)',
+      object({
+        items: array(
+          object({
+            id: uuid,
+            invitationId: uuid,
+            mine: { type: 'boolean' },
+            body: text({ maxLength: 2000 }),
+            createdAt: timestamp,
+          }),
+          { maxItems: 200 },
+        ),
+      }),
+      {
+        failures: [400, 403, 404],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. Only the invited candidate or an employer team member with candidates:search may read the thread, chronologically up to 200 messages, and only while the invitation is accepted; non-participants and non-accepted invitations get a plain 404. Each message carries mine only, never a sender identifier, name, contact or photo.',
+      },
+    ),
+    'POST /api/recruiter/invitations/:id/schedule': operation(
+      'Propose an interview window for an accepted invitation (recruiter portal, flagged off by default)',
+      object({
+        id: uuid,
+        invitationId: uuid,
+        employerId: uuid,
+        candidateId: uuid,
+        startsAt: timestamp,
+        endsAt: timestamp,
+        timeZone: text({ maxLength: 128 }),
+        format: text({ enum: [...recruiterScheduleFormats] }),
+        details: text({ maxLength: 500 }),
+        status: text({ enum: ['proposed'] }),
+      }),
+      {
+        code: 201,
+        body: object(
+          {
+            startsAt: timestamp,
+            endsAt: timestamp,
+            timeZone: text({ maxLength: 128 }),
+            format: text({ enum: [...recruiterScheduleFormats] }),
+            details: text({ maxLength: 500 }),
+          },
+          ['startsAt', 'endsAt', 'timeZone', 'format'],
+        ),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. A verified employer team member with candidates:search proposes a future window of up to 8 hours only for an accepted invitation in screening or interview; proposing books nothing on the candidate behalf. Details are participant-only and never enter audit metadata; the proposal records recruiter.schedule.propose in the same transaction.',
+      },
+    ),
+    'GET /api/recruiter/invitations/:id/schedules': operation(
+      'List interview schedules for an invitation you are part of (recruiter portal, flagged off by default)',
+      object({
+        items: array(
+          object({
+            id: uuid,
+            invitationId: uuid,
+            employerId: uuid,
+            candidateId: uuid,
+            startsAt: timestamp,
+            endsAt: timestamp,
+            timeZone: text({ maxLength: 128 }),
+            format: text({ enum: [...recruiterScheduleFormats] }),
+            details: text({ maxLength: 500 }),
+            status: text({ enum: [...recruiterScheduleStatuses] }),
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          }),
+        ),
+      }),
+      {
+        failures: [403, 404],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off. Only the invited candidate or an employer team member with candidates:search may list schedules; everyone else gets a plain 404.',
+      },
+    ),
+    'POST /api/recruiter/schedules/:id/decision': operation(
+      'Confirm, decline or cancel an interview schedule (recruiter portal, flagged off by default)',
+      object({ id: uuid, status: text({ enum: [...recruiterScheduleStatuses] }) }),
+      {
+        body: object({ action: text({ enum: ['accept', 'decline', 'cancel'] }) }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. Only the candidate confirms or declines; the candidate or an employer team member with candidates:search may cancel. Non-participants get a plain 404, terminal or already-started schedules are 409, and each decision records recruiter.schedule.decision in the same transaction.',
+      },
+    ),
+    'GET /api/referrals/requests': operation(
+      'List referral requests you are part of (referrals, flagged off by default)',
+      object({
+        items: array(
+          object({
+            id: uuid,
+            role: text({ enum: ['candidate', 'referrer'] }),
+            status: text({ enum: [...referralRequestStatuses] }),
+            outcome: text({ enum: [...referralOutcomes] }),
+            message: text({ maxLength: 2000 }),
+            companyName: nullable(text({ maxLength: 200 })),
+            candidateConsented: bool,
+            referrerConsented: bool,
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          }),
+        ),
+      }),
+      {
+        failures: [403],
+        description:
+          'Refuses with 403 while the referrals flag is off, before any database touch. Returns only requests the signed-in account is part of, newest first, capped at 100. The other participant is never identified: a candidate sees the referrer claimed company name only, and a referrer sees no candidate name, photo or contact details. The message is the candidate request text, visible to the two participants only and erased on revocation.',
       },
     ),
     'POST /api/referrals/requests': operation(
@@ -2522,6 +3472,370 @@ function contracts(options: {
           'Only the referrer can accept or decline; a request you are not part of is a plain 404. Introduction needs consent from both sides, illegal moves are 409, and revocation erases the shared message and consent flags.',
       },
     ),
+    'POST /api/referrals/requests/:id/outcome': operation(
+      'Confirm the outcome of your own referral request (referrals, flagged off by default)',
+      object({
+        id: uuid,
+        status: text({ enum: [...referralRequestStatuses] }),
+        outcome: text({ enum: [...referralOutcomes] }),
+      }),
+      {
+        body: object({
+          outcome: text({
+            enum: ['applied', 'interviewing', 'offer', 'hired', 'not_progressed'],
+          }),
+          confirmed: { type: 'boolean', enum: [true] },
+        }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the referrals flag is off, before any database touch. Only the candidate who owns the request may confirm an outcome, explicitly with confirmed: true; the referrer and everyone else get a plain 404. Outcomes move forward only through applied, interviewing, offer, hired or not_progressed (hired and not_progressed are terminal), only while the request is accepted, introduced or completed; illegal moves are 409 and nothing is inferred from silence. Each update records a referral.outcome.update audit entry in the same transaction, with state only.',
+      },
+    ),
+    'POST /api/referrals/requests/:id/messages': operation(
+      'Message the other participant of an accepted referral request (referrals, flagged off by default)',
+      object({
+        id: uuid,
+        requestId: uuid,
+        mine: { type: 'boolean' },
+        body: text({ maxLength: 2000 }),
+      }),
+      {
+        code: 201,
+        body: object({ body: text({ maxLength: 2000 }) }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the referrals flag is off, before any database touch, and for paid-referral wording. Only the two participants may message, only after acceptance with consent from both sides; non-participants get a plain 404 and a closed request is 409. The body never enters audit metadata and revocation deletes the thread.',
+      },
+    ),
+    'GET /api/referrals/requests/:id/messages': operation(
+      'Read the message thread of a referral request you are part of (referrals, flagged off by default)',
+      object({
+        items: array(
+          object({
+            id: uuid,
+            requestId: uuid,
+            mine: { type: 'boolean' },
+            body: text({ maxLength: 2000 }),
+            createdAt: timestamp,
+          }),
+        ),
+      }),
+      {
+        failures: [403, 404],
+        description:
+          'Refuses with 403 while the referrals flag is off. Only the two participants may read the thread while the request is accepted, introduced or completed; a revoked request and non-participants get a plain 404.',
+      },
+    ),
+    'GET /api/recruiter/employers/:id/audit': operation(
+      'Employer audit history for your employer (recruiter portal, flagged off by default)',
+      object({
+        employerId: uuid,
+        items: array(
+          object({
+            id: uuid,
+            actorRole: text({ enum: [...accountRoles] }),
+            action: text({ maxLength: 128 }),
+            targetType: text({ maxLength: 64 }),
+            targetId: nullable(text({ maxLength: 256 })),
+            state: { type: 'object', additionalProperties: true },
+            createdAt: timestamp,
+          }),
+        ),
+      }),
+      {
+        failures: [403, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. Only a team member with audit:read (admin and above) may read the newest 100 audit entries scoped to that employer, with employer/recruiter actions only; candidate consent and referral entries never appear. The actor identifier, request identifier and raw metadata are never returned — state fields are allowlisted, so candidate and member identifiers stored in metadata stay out of the response.',
+      },
+    ),
+    'GET /api/recruiter/employers/:id/members': operation(
+      'List team members of your employer (recruiter portal, flagged off by default)',
+      object({
+        employerId: uuid,
+        items: array(
+          object({
+            userId: uuid,
+            teamRole: text({ enum: [...employerTeamRoles] }),
+            createdAt: timestamp,
+          }),
+        ),
+      }),
+      {
+        failures: [403, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. Only a team member with team:manage (admin and above) may list members; identifiers and team roles only, no name, contact or photo data.',
+      },
+    ),
+    'POST /api/recruiter/employers/:id/members': operation(
+      'Add a team member to your employer (recruiter portal, flagged off by default)',
+      object({
+        employerId: uuid,
+        userId: uuid,
+        teamRole: text({ enum: [...employerTeamRoles] }),
+      }),
+      {
+        code: 201,
+        body: object({ userId: uuid, teamRole: text({ enum: [...employerTeamRoles] }) }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. A team member with team:manage (admin and above) adds an existing user; only an owner can grant the owner role, an unknown user is a plain 404, an existing member or a full team (100 members) is 409. Adding a member sends no invitation or message. Each add records an employer.member.add audit entry in the same transaction, with identifiers and role only.',
+      },
+    ),
+    'PATCH /api/recruiter/employers/:id/members/:userId': operation(
+      'Change a team member role for your employer (recruiter portal, flagged off by default)',
+      object({
+        employerId: uuid,
+        userId: uuid,
+        teamRole: text({ enum: [...employerTeamRoles] }),
+      }),
+      {
+        body: object({ teamRole: text({ enum: [...employerTeamRoles] }) }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. A team member with team:manage (admin and above) changes a member role; only an owner can grant or demote the owner role, the last owner cannot be demoted (409), and an unknown member is a plain 404. Each change records an employer.member.role audit entry in the same transaction, with identifiers and roles only.',
+      },
+    ),
+    'DELETE /api/recruiter/employers/:id/members/:userId': operation(
+      'Remove a team member from your employer (recruiter portal, flagged off by default)',
+      object({ employerId: uuid, userId: uuid, removed: { type: 'boolean', enum: [true] } }),
+      {
+        failures: [403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch. A team member with team:manage (admin and above) removes a member; only an owner can remove an owner, the last owner cannot be removed (409), and an unknown member is a plain 404. Each removal records an employer.member.remove audit entry in the same transaction, with identifiers and role only.',
+      },
+    ),
+    'GET /api/referrals/profile': operation(
+      'Read your own referrer profile (referrals, flagged off by default)',
+      object({
+        profile: nullable(
+          object({
+            ownerId: uuid,
+            companyName: text({ maxLength: 200 }),
+            companyDomain: text({ maxLength: 253 }),
+            workEmailDomain: nullable(text({ maxLength: 253 })),
+            verificationStatus: text({ enum: [...referrerVerificationStatuses] }),
+            associationVerified: bool,
+            available: bool,
+            openRequests: integer({ minimum: 0 }),
+            canSignal: bool,
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          }),
+        ),
+      }),
+      {
+        failures: [403, 429],
+        description:
+          'Refuses with 403 while the referrals flag is off, before any database touch. Returns only your own referrer profile, or null when none exists, with your open-request count and whether you may signal availability. Claim or re-claim through POST on this path; a verified profile cannot be changed.',
+      },
+    ),
+    'POST /api/referrals/profile': operation(
+      'Claim a referrer profile for verification review (referrals, flagged off by default)',
+      object({
+        profile: object({
+          ownerId: uuid,
+          companyName: text({ maxLength: 200 }),
+          companyDomain: text({ maxLength: 253 }),
+          workEmailDomain: nullable(text({ maxLength: 253 })),
+          verificationStatus: text({ enum: [...referrerVerificationStatuses] }),
+          associationVerified: bool,
+          available: bool,
+          openRequests: integer({ minimum: 0 }),
+          canSignal: bool,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        }),
+      }),
+      {
+        body: object(
+          {
+            companyName: text({ minLength: 1, maxLength: 200 }),
+            companyDomain: text({ minLength: 3, maxLength: 253 }),
+            workEmail: text({ format: 'email', maxLength: 254 }),
+          },
+          ['companyName', 'companyDomain', 'workEmail'],
+        ),
+        failures: [400, 403, 409, 429],
+        description:
+          'Refuses with 403 while the referrals flag is off, before any database touch. Stores the claimed company and only the domain part of the work email, never the full address, and starts or returns the claim to pending with association and availability cleared. A verified profile cannot be re-claimed (409). No identity documents are collected and no confirmation mail is sent. Records a referral.verification.request audit entry in the same transaction, with state only.',
+      },
+    ),
+    'GET /api/admin/referrers': operation(
+      'Referrer verification queue, oldest first (admin and above, referrals flagged off by default)',
+      object({
+        referrers: array(
+          object({
+            ownerId: uuid,
+            companyName: text({ maxLength: 200 }),
+            companyDomain: text({ maxLength: 253 }),
+            workEmailDomain: nullable(text({ maxLength: 253 })),
+            verificationStatus: text({ enum: [...referrerVerificationStatuses] }),
+            associationVerified: bool,
+            available: bool,
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          }),
+          { maxItems: 100 },
+        ),
+      }),
+      {
+        querystring: object(
+          {
+            status: text({ enum: [...referrerVerificationStatuses] }),
+            limit: integer({ minimum: 1, maximum: 100, default: 50 }),
+          },
+          [],
+        ),
+        failures: [400, 403, 429],
+        description:
+          'Refuses with 403 while the referrals flag is off, before any database read, and requires the referrers:read permission. Claimed company and domains only; no identity documents exist to show.',
+      },
+    ),
+    'POST /api/admin/referrers/:id/verification': operation(
+      'Decide referrer verification (admin and above, referrals flagged off by default)',
+      object({
+        ownerId: uuid,
+        verificationStatus: text({ enum: ['verified', 'rejected', 'suspended'] }),
+        associationVerified: bool,
+      }),
+      {
+        body: object({ decision: text({ enum: ['verified', 'rejected', 'suspended'] }) }, [
+          'decision',
+        ]),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the referrals flag is off, before any database touch, and requires the referrers:decide permission. Legal moves: pending to verified or rejected, verified to suspended; anything else is 409. Association is verified only when the claimed work email domain matches the company domain; rejection or suspension clears association and availability. The decision is on the claimed company/domains only, with no document, mailbox or domain-control proof. Records a referral.verification.decision audit entry in the same transaction, with state only.',
+      },
+    ),
+    'GET /api/account/verification': operation(
+      'Your candidate attestation claim and its review state (claims-only)',
+      object({
+        verification: object({
+          status: text({ enum: ['none', ...candidateClaimStatuses] }),
+          statement: text({ maxLength: candidateClaimStatementMaxLength }),
+          confirmsOwnProfile: bool,
+          confirmsAccurate: bool,
+          submittedAt: nullable(timestamp),
+          decidedAt: nullable(timestamp),
+          updatedAt: nullable(timestamp),
+        }),
+      }),
+      {
+        failures: [403, 429],
+        description:
+          'Requires the verification:request permission. Status none means no attestation was submitted. verified_claim means only that the claim was reviewed; identity is not verified, no identity documents are collected and no badge exists.',
+      },
+    ),
+    'POST /api/account/verification': operation(
+      'Submit or re-submit your candidate attestation (claims-only)',
+      object({
+        verification: object({
+          status: text({ enum: ['pending'] }),
+          statement: text({ maxLength: candidateClaimStatementMaxLength }),
+          confirmsOwnProfile: bool,
+          confirmsAccurate: bool,
+          submittedAt: nullable(timestamp),
+          decidedAt: nullable(timestamp),
+          updatedAt: nullable(timestamp),
+        }),
+      }),
+      {
+        body: object(
+          {
+            confirmsOwnProfile: bool,
+            confirmsAccurate: bool,
+            statement: text({ maxLength: candidateClaimStatementMaxLength }),
+          },
+          ['confirmsOwnProfile', 'confirmsAccurate'],
+        ),
+        failures: [400, 403, 409, 429],
+        description:
+          'Both confirmations must be true; the optional statement is bounded and unknown fields (including any identity-document field) are rejected. Allowed from none, rejected or withdrawn; pending, verified_claim and suspended are 409, so a suspension cannot be cleared by re-attesting. Records a candidate.verification.request audit entry in the same transaction, with state only.',
+      },
+    ),
+    'POST /api/account/verification/withdraw': operation(
+      'Withdraw your candidate attestation',
+      object({
+        verification: object({
+          status: text({ enum: ['withdrawn'] }),
+          statement: text({ maxLength: 0 }),
+          confirmsOwnProfile: bool,
+          confirmsAccurate: bool,
+          submittedAt: nullable(timestamp),
+          decidedAt: nullable(timestamp),
+          updatedAt: nullable(timestamp),
+        }),
+      }),
+      {
+        failures: [403, 404, 409, 429],
+        description:
+          'Only a pending or verified_claim attestation can be withdrawn; withdrawal clears the statement and both confirmations. No claim is 404 and any other state is 409. Records a candidate.verification.withdraw audit entry in the same transaction, with state only.',
+      },
+    ),
+    'GET /api/admin/candidates': operation(
+      'Candidate claim review queue, oldest submission first (admin and above)',
+      object({
+        candidates: array(
+          object({
+            ownerId: uuid,
+            status: text({ enum: [...candidateClaimStatuses] }),
+            statement: text({ maxLength: candidateClaimStatementMaxLength }),
+            confirmsOwnProfile: bool,
+            confirmsAccurate: bool,
+            submittedAt: nullable(timestamp),
+            decidedAt: nullable(timestamp),
+            updatedAt: timestamp,
+          }),
+          { maxItems: 100 },
+        ),
+      }),
+      {
+        querystring: object(
+          {
+            status: text({ enum: [...candidateClaimStatuses] }),
+            limit: integer({ minimum: 1, maximum: 100, default: 50 }),
+          },
+          [],
+        ),
+        failures: [400, 403, 429],
+        description:
+          'Requires the candidates:read permission. The attestation and its state only; no name, contact, photo or identity document exists in this queue.',
+      },
+    ),
+    'POST /api/admin/candidates/:id/verification': operation(
+      'Decide a candidate attestation claim (admin and above)',
+      object({ ownerId: uuid, status: text({ enum: [...candidateClaimDecisions] }) }),
+      {
+        body: object({ decision: text({ enum: [...candidateClaimDecisions] }) }, ['decision']),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Requires the candidates:decide permission. Legal moves: pending to verified_claim or rejected, verified_claim to suspended; anything else is 409. verified_claim records that the claim was reviewed only — identity is not verified and no document proof exists. Records a candidate.verification.decision audit entry in the same transaction, with state only.',
+      },
+    ),
+    'PUT /api/referrals/profile/availability': operation(
+      'Set your own referral availability (referrals, flagged off by default)',
+      object({
+        profile: object({
+          ownerId: uuid,
+          companyName: text({ maxLength: 200 }),
+          companyDomain: text({ maxLength: 253 }),
+          workEmailDomain: nullable(text({ maxLength: 253 })),
+          verificationStatus: text({ enum: [...referrerVerificationStatuses] }),
+          associationVerified: bool,
+          available: bool,
+          openRequests: integer({ minimum: 0 }),
+          canSignal: bool,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        }),
+      }),
+      {
+        body: object({ available: bool }),
+        failures: [400, 403, 404, 409, 429],
+        description:
+          'Refuses with 403 while the referrals flag is off, before any database touch. Turning availability on requires a verified identity, a verified company association and open requests below the cap, otherwise 409; turning it off is always allowed. No profile is a plain 404. Each update records a referral.availability.update audit entry in the same transaction, with state only.',
+      },
+    ),
     'POST /api/resume-builder/render': operation(
       'Render a structured resume document with a template (deterministic, stateless)',
       { type: 'object', additionalProperties: true },
@@ -2541,6 +3855,16 @@ function contracts(options: {
       'Deterministic cover letter from candidate facts only',
       { type: 'object', additionalProperties: true },
       { body: { type: 'object', additionalProperties: true }, failures: [400, 429] },
+    ),
+    'POST /api/resume-builder/bullet-rewrite': operation(
+      'Suggest a rewording of one resume bullet (AI off by default, deterministic fallback)',
+      bulletRewrite,
+      {
+        body: object({ bullet: text({ minLength: 1, maxLength: 600 }) }),
+        failures: [400, 401, 403, 429],
+        description:
+          'Authenticated, CSRF-checked and rate-limited per candidate. The AI gateway is disabled unless explicitly configured for the API process (US$1 total hard cap, zero-data-retention routing only); with AI off, unavailable or out of budget, built-in deterministic rules produce the suggestion and source/fallbackReason say so. AI wording is rejected when it invents facts absent from the bullet. The bullet is never stored or logged, nothing in the resume changes, and the candidate applies a suggestion manually only. The ai object reports enabled/state, this request settled cost and in-process quota status in micro-USD, without credential or model details.',
+      },
     ),
     'POST /api/resume-builder/variant/export.pdf': operation(
       'Export the job-specific variant directly as PDF (existing facts reordered only)',

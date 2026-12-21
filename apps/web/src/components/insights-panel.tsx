@@ -7,9 +7,10 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { apiParsed } from '@/lib/api';
-import { parseInsights, parseMarketTrends } from '@/lib/api-schemas';
+import { parseInsights, parseMarketTrends, parseSalaryBenchmarks } from '@/lib/api-schemas';
 import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
+import { SkillGapList, SkillStudyPlanSection, useSkillStudyPlan } from './skill-study-plan';
 import { ErrorState, LoadingState } from './ui-states';
 import styles from './insights-admin.module.css';
 
@@ -17,6 +18,7 @@ export default function InsightsPanel() {
   const locale = useInterfaceLocale();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   const owner = useOwner();
+  const studyPlan = useSkillStudyPlan();
   const query = useQuery({
     queryKey: ownerKey(owner, 'insights'),
     enabled: !!owner,
@@ -27,6 +29,12 @@ export default function InsightsPanel() {
     queryKey: ownerKey(owner, 'market-trends'),
     enabled: !!owner,
     queryFn: ({ signal }) => apiParsed('/market/trends?weeks=12', parseMarketTrends, { signal }),
+    retry: 1,
+  });
+  const benchmarks = useQuery({
+    queryKey: ownerKey(owner, 'market-benchmarks'),
+    enabled: !!owner,
+    queryFn: ({ signal }) => apiParsed('/market/benchmarks', parseSalaryBenchmarks, { signal }),
     retry: 1,
   });
   const data = query.data;
@@ -105,29 +113,7 @@ export default function InsightsPanel() {
             </section>
             <section className={styles.card} aria-labelledby="insights-skills">
               <h2 id="insights-skills">{t('insightsSkillGaps')}</h2>
-              {data.skillGaps.length === 0 ? (
-                <p className={styles.muted}>{t('insightsSkillGapsEmpty')}</p>
-              ) : (
-                <ul className={styles.list}>
-                  {data.skillGaps.map((gap) => (
-                    <li key={gap.skill}>
-                      <div className={styles.row}>
-                        <strong>{gap.skill}</strong>
-                        <span className={styles.muted}>
-                          {localizedValue(
-                            locale,
-                            'insightsSkillShare',
-                            `${Math.round(gap.share * 100)}%`,
-                          )}
-                        </span>
-                      </div>
-                      <div className={styles.bar} aria-hidden="true">
-                        <span style={{ width: `${Math.min(100, Math.round(gap.share * 100))}%` }} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <SkillGapList gaps={data.skillGaps} studyPlan={studyPlan} />
             </section>
           </div>
           <p className={styles.muted}>
@@ -135,6 +121,7 @@ export default function InsightsPanel() {
           </p>
         </>
       )}
+      <SkillStudyPlanSection headingId="insights-study-plan" studyPlan={studyPlan} />
       <section className={styles.card} aria-labelledby="insights-trends">
         <h2 id="insights-trends">{t('trendsTitle')}</h2>
         <p className={styles.muted}>{t('trendsIntro')}</p>
@@ -186,6 +173,71 @@ export default function InsightsPanel() {
                 </li>
               ))}
             </ul>
+          </>
+        )}
+      </section>
+
+      <section className={styles.card} aria-labelledby="insights-benchmarks">
+        <h2 id="insights-benchmarks">{t('benchmarksTitle')}</h2>
+        <p className={styles.muted}>{t('benchmarksIntro')}</p>
+        {benchmarks.isPending && <LoadingState variant="inline" message={t('benchmarksTitle')} />}
+        {benchmarks.error && (
+          <ErrorState
+            variant="inline"
+            what={t('benchmarksLoadError')}
+            detail={t('benchmarksLoadError')}
+            action={
+              <button type="button" onClick={() => void benchmarks.refetch()}>
+                {t('retry')}
+              </button>
+            }
+          />
+        )}
+        {benchmarks.data && benchmarks.data.coverage.disclosedPostings === 0 && (
+          <p className={styles.muted}>{t('benchmarksEmpty')}</p>
+        )}
+        {benchmarks.data && benchmarks.data.coverage.disclosedPostings > 0 && (
+          <>
+            <ul className={styles.list}>
+              {benchmarks.data.groups.map((group) => (
+                <li key={group.currency}>
+                  <div className={styles.row}>
+                    <strong>{group.currency}</strong>
+                    <span className={styles.muted}>
+                      {localizedValue(locale, 'benchmarksCount', String(group.count))}
+                    </span>
+                  </div>
+                  {group.suppressed ||
+                  group.medianAnnual === null ||
+                  group.p25Annual === null ||
+                  group.p75Annual === null ? (
+                    <p className={styles.muted}>
+                      {localizedValue(
+                        locale,
+                        'benchmarksSuppressed',
+                        `${group.count}/${benchmarks.data.minimumSample}`,
+                      )}
+                    </p>
+                  ) : (
+                    <>
+                      <div className={styles.stat}>{money(group.medianAnnual, group.currency)}</div>
+                      <p className={styles.muted}>{t('benchmarksMedian')}</p>
+                      <p>
+                        {t('benchmarksMiddleRange')}: {money(group.p25Annual, group.currency)} –{' '}
+                        {money(group.p75Annual, group.currency)}
+                      </p>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className={styles.muted}>
+              {localizedValue(
+                locale,
+                'benchmarksCoverage',
+                `${benchmarks.data.coverage.disclosedPostings}/${benchmarks.data.coverage.totalPostings}`,
+              )}
+            </p>
           </>
         )}
       </section>

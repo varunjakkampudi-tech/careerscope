@@ -3,8 +3,9 @@
 /**
  * Offer capture and comparison (11.14 / 15.08) with candidate-reported
  * decision tracking (9.11): annual figures exactly as read off the offer
- * letter, deterministic breakdowns from the API, a two-offer comparison in
- * the same currency only, and a private decision status/deadline/note that
+ * letter, deterministic breakdowns from the API, a two-offer comparison
+ * (cross-currency only with the candidate's own explicit dated exchange
+ * rate, never a live rate), and a private decision status/deadline/note that
  * is never sent to an employer.
  */
 import { useState } from 'react';
@@ -19,7 +20,7 @@ import {
 } from '@/lib/api-schemas';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
-import { ErrorState, LoadingState } from './ui-states';
+import { ErrorState, LoadingState, NoticeState } from './ui-states';
 import cardStyles from './insights-admin.module.css';
 import styles from './saved-searches-panel.module.css';
 
@@ -45,6 +46,15 @@ export default function OffersPanel() {
   const [decisionStatus, setDecisionStatus] = useState('pending');
   const [decisionDeadline, setDecisionDeadline] = useState('');
   const [negotiationNote, setNegotiationNote] = useState('');
+  const [fxRate, setFxRate] = useState('');
+  const [fxDate, setFxDate] = useState('');
+  const [fxSource, setFxSource] = useState('');
+  const [fxApplied, setFxApplied] = useState<{
+    pair: string;
+    rate: string;
+    date: string;
+    source: string;
+  } | null>(null);
 
   const list = useQuery({
     queryKey: ownerKey(owner, 'offers'),
@@ -104,13 +114,28 @@ export default function OffersPanel() {
     onSuccess: refresh,
     onError: () => setError(t('offerError')),
   });
+  const selectedOffers = selected
+    .map((id) => list.data?.items.find((offer) => offer.id === id))
+    .filter((offer) => offer !== undefined);
+  const crossCurrency =
+    selectedOffers.length === 2 && selectedOffers[0]!.currency !== selectedOffers[1]!.currency;
+  const pairKey = selected.join('-');
+  const fxForPair = fxApplied && fxApplied.pair === pairKey ? fxApplied : null;
   const comparison = useQuery({
-    queryKey: ownerKey(owner, `offers-compare-${selected.join('-')}`),
-    enabled: !!owner && selected.length === 2,
-    queryFn: ({ signal }) =>
-      apiParsed(`/offers/compare?a=${selected[0]}&b=${selected[1]}`, parseOfferComparison, {
-        signal,
-      }),
+    queryKey: ownerKey(
+      owner,
+      `offers-compare-${pairKey}-${fxForPair ? `${fxForPair.rate}-${fxForPair.date}-${fxForPair.source}` : 'same'}`,
+    ),
+    enabled: !!owner && selected.length === 2 && (!crossCurrency || !!fxForPair),
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ a: selected[0]!, b: selected[1]! });
+      if (fxForPair) {
+        params.set('fxRate', fxForPair.rate);
+        params.set('fxDate', fxForPair.date);
+        params.set('fxSource', fxForPair.source);
+      }
+      return apiParsed(`/offers/compare?${params.toString()}`, parseOfferComparison, { signal });
+    },
     retry: false,
   });
 
@@ -238,18 +263,84 @@ export default function OffersPanel() {
           </ul>
         </>
       )}
+      {selected.length === 2 && crossCurrency && (
+        <form
+          className={styles.form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (fxRate.trim() && fxDate && fxSource.trim())
+              setFxApplied({
+                pair: pairKey,
+                rate: fxRate.trim(),
+                date: fxDate,
+                source: fxSource.trim(),
+              });
+          }}
+        >
+          <h3>{t('offerFxTitle')}</h3>
+          <p className={cardStyles.muted}>{t('offerFxIntro')}</p>
+          <label>
+            {t('offerFxRate')}
+            <input
+              type="number"
+              min={0}
+              step="any"
+              required
+              value={fxRate}
+              onChange={(event) => setFxRate(event.target.value)}
+            />
+          </label>
+          <label>
+            {t('offerFxDate')}
+            <input
+              type="date"
+              required
+              value={fxDate}
+              onChange={(event) => setFxDate(event.target.value)}
+            />
+          </label>
+          <label>
+            {t('offerFxSource')}
+            <input
+              required
+              maxLength={80}
+              value={fxSource}
+              onChange={(event) => setFxSource(event.target.value)}
+            />
+          </label>
+          <button
+            type="submit"
+            className={cardStyles.primary}
+            disabled={PREVIEW_MODE || !fxRate.trim() || !fxDate || !fxSource.trim()}
+          >
+            {t('offerFxApply')}
+          </button>
+        </form>
+      )}
       {selected.length === 2 && comparison.error && (
-        <p role="alert" className={styles.error}>
+        <NoticeState tone="alert" className={styles.error}>
           {t('offerCompareError')}
-        </p>
+        </NoticeState>
       )}
       {comparison.data && (
-        <p aria-live="polite">
-          {comparison.data.b.label} − {comparison.data.a.label}: {t('offerTotalCtc')}{' '}
-          {money(comparison.data.comparison.ctcDelta, comparison.data.a.currency)} ·{' '}
-          {t('offerMonthlyInHand')}{' '}
-          {money(comparison.data.comparison.monthlyInHandDelta, comparison.data.a.currency)}
-        </p>
+        <>
+          <p aria-live="polite">
+            {comparison.data.b.label} − {comparison.data.a.label}: {t('offerTotalCtc')}{' '}
+            {money(comparison.data.comparison.ctcDelta, comparison.data.a.currency)} ·{' '}
+            {t('offerMonthlyInHand')}{' '}
+            {money(comparison.data.comparison.monthlyInHandDelta, comparison.data.a.currency)}
+          </p>
+          {comparison.data.conversion && (
+            <p className={cardStyles.muted}>
+              {t('offerFxNote')
+                .replace('{from}', comparison.data.conversion.fromCurrency)
+                .replace('{to}', comparison.data.conversion.toCurrency)
+                .replace('{rate}', String(comparison.data.conversion.rate))
+                .replace('{date}', comparison.data.conversion.date)
+                .replace('{source}', comparison.data.conversion.source)}
+            </p>
+          )}
+        </>
       )}
       {guidanceFor && guidance.data && (
         <div aria-live="polite">
@@ -339,9 +430,9 @@ export default function OffersPanel() {
         </button>
       </form>
       {error && (
-        <p role="alert" className={styles.error}>
+        <NoticeState tone="alert" className={styles.error}>
           {error}
-        </p>
+        </NoticeState>
       )}
     </section>
   );
