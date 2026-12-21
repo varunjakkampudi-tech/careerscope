@@ -1016,3 +1016,64 @@ describe('per-source normalization acceptance (5.08)', () => {
     expect(fromFeed.source).not.toBe(fromAts.source);
   });
 });
+
+describe('dedupeJobs salary conflicts and provenance stability', () => {
+  const paid = (source: 'greenhouse' | 'naukri' | 'lever', id: string, salaryRaw: string) =>
+    normalizeJob(
+      rawJob({
+        source,
+        sourceJobId: id,
+        description: FULL_JD,
+        salaryRaw,
+        sourceUrl: `https://example.test/${source}/${id}`,
+      }),
+      { now: NOW },
+    );
+
+  it('keeps strongly disjoint salary ranges apart as different requisitions', () => {
+    const juniorBand = paid('greenhouse', 's-1', '8-12 LPA');
+    const seniorBand = paid('naukri', 's-2', '40-55 LPA');
+    expect(juniorBand.fingerprint).toBe(seniorBand.fingerprint);
+    const result = dedupeJobs([juniorBand, seniorBand]);
+    expect(result).toHaveLength(2);
+    expect(new Set(result.map((job) => job.fingerprint)).size).toBe(2);
+  });
+
+  it('still merges merely disjoint ranges that reporting variance explains', () => {
+    const base = paid('greenhouse', 's-3', '28-32 LPA');
+    const total = paid('naukri', 's-4', '36-42 LPA');
+    expect(dedupeJobs([base, total])).toHaveLength(1);
+  });
+
+  it('never compares salary ranges across currencies', () => {
+    const inr = paid('greenhouse', 's-5', '8-12 LPA');
+    const usd = {
+      ...paid('naukri', 's-6', '40-55 LPA'),
+      salary: {
+        raw: '$150k-$200k',
+        min: 150_000,
+        max: 200_000,
+        currency: 'USD',
+        period: 'year' as const,
+        annualMin: 150_000,
+        annualMax: 200_000,
+      },
+    };
+    expect(dedupeJobs([inr, usd])).toHaveLength(1);
+  });
+
+  it('keeps the merged fingerprint stable when provider coverage shrinks', () => {
+    const a = paid('greenhouse', 's-7', '28-42 LPA');
+    const b = paid('naukri', 's-8', '30-44 LPA');
+    const c = paid('lever', 's-9', '29-43 LPA');
+    const full = dedupeJobs([a, b, c]);
+    const subset = dedupeJobs([a, b]);
+    expect(full).toHaveLength(1);
+    expect(subset).toHaveLength(1);
+    expect(subset[0]?.fingerprint).toBe(full[0]?.fingerprint);
+    // Provenance members shrink with coverage; identity does not move.
+    const members: string[] = [];
+    dedupeJobs([a, b], (_job, group) => members.push(...group.map((job) => job.source)));
+    expect(members.sort()).toEqual(['greenhouse', 'naukri']);
+  });
+});

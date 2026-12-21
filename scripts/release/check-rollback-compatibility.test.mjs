@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import test from 'node:test';
 import {
   checkRollbackCompatibility,
+  classifyMigrationSql,
   renderRollbackCompatibilityMarkdown,
 } from './check-rollback-compatibility.mjs';
 
@@ -223,4 +224,74 @@ test('CLI: exit 0 compatible, exit 1 BLOCKED with report, invalid writes nothing
   assert.equal(run([...args, '--bogus']).status, 1);
   assert.equal(run([...args, '--format', 'yaml']).status, 1);
   assert.equal(run([...args, '--migration-class']).status, 1);
+});
+
+test('classifies migration SQL conservatively, worst statement wins', () => {
+  assert.equal(classifyMigrationSql('CREATE TABLE "t" ("id" uuid NOT NULL);'), 'additive');
+  assert.equal(
+    classifyMigrationSql(
+      'CREATE TABLE "t" ("id" uuid NOT NULL); ALTER TABLE "t" ADD CONSTRAINT "t_fk" FOREIGN KEY ("id") REFERENCES "u" ("id");',
+    ),
+    'additive',
+    'a constraint on a table created in the same migration is additive',
+  );
+  assert.equal(classifyMigrationSql('ALTER TABLE "users" ADD COLUMN "note" text;'), 'additive');
+  assert.equal(
+    classifyMigrationSql('ALTER TABLE "users" ADD COLUMN "note" text NOT NULL;'),
+    'constraint',
+    'a NOT NULL column without a default breaks older inserts',
+  );
+  assert.equal(
+    classifyMigrationSql('ALTER TABLE "users" ADD CONSTRAINT "c" CHECK ("age" > 0);'),
+    'constraint',
+  );
+  assert.equal(classifyMigrationSql('CREATE UNIQUE INDEX "i" ON "users" ("email");'), 'constraint');
+  assert.equal(classifyMigrationSql('ALTER TABLE "users" DROP COLUMN "note";'), 'destructive');
+  assert.equal(classifyMigrationSql('DROP TABLE "users";'), 'destructive');
+  assert.equal(
+    classifyMigrationSql('CREATE TABLE "t" ("id" uuid); VACUUM ANALYZE;'),
+    'unknown',
+    'an unrecognised statement is never guessed additive',
+  );
+  assert.equal(classifyMigrationSql('-- only a comment\n'), 'unknown');
+});
+
+test('migrations-dir derives classes and blocks operator misclassification', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rollback-migrations-'));
+  writeFileSync(join(dir, '0029_additive.sql'), 'CREATE TABLE "t" ("id" uuid NOT NULL);');
+  writeFileSync(join(dir, '0030_destructive.sql'), 'ALTER TABLE "users" DROP COLUMN "note";');
+
+  const derived = checkRollbackCompatibility(
+    base({ fromMigration: 29, toMigration: 28, migrationsDir: dir }),
+  );
+  assert.equal(derived.verdict, 'compatible-with-schema-ahead');
+  assert.deepEqual(derived.crossedMigrations, [
+    {
+      migration: 29,
+      tag: '0029_additive',
+      class: 'additive',
+      sqlClass: 'additive',
+      source: 'sql',
+    },
+  ]);
+
+  const misclassified = checkRollbackCompatibility(
+    base({
+      fromMigration: 30,
+      toMigration: 29,
+      migrationsDir: dir,
+      migrationClasses: ['0030=additive'],
+    }),
+  );
+  assert.equal(misclassified.verdict, 'blocked');
+  assert.match(
+    misclassified.reasons.join(' '),
+    /classified additive by the operator but destructive by its SQL/,
+  );
+
+  assert.throws(
+    () =>
+      checkRollbackCompatibility(base({ fromMigration: 31, toMigration: 30, migrationsDir: dir })),
+    /no migration SQL file for crossed migration 31/,
+  );
 });

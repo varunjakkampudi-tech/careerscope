@@ -229,7 +229,12 @@ function excludedBreakdown(
 
 /** Placeholder dimensions for an excluded lead, so the drawer renders sensibly. */
 function notScoredDimensions(): MatchDimensions {
-  const blank: MatchDimensionScore = { score: 0, weight: 0, reason: 'Not scored — excluded' };
+  const blank: MatchDimensionScore = {
+    score: 0,
+    weight: 0,
+    reason: 'Not scored — excluded',
+    reasonCode: 'notScoredExcluded',
+  };
   return Object.fromEntries(
     (Object.keys(MATCH_WEIGHTS) as MatchDimension[]).map((key) => [
       key,

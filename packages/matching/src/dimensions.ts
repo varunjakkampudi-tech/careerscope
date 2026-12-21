@@ -41,6 +41,11 @@ const dim = (
   key: keyof typeof MATCH_WEIGHTS,
   score: number,
   reason: string,
+  // Stable template code plus substitution values, so the UI renders the
+  // same explanation in the interface language. `reason` stays the English
+  // audit text and the fallback for breakdowns stored before codes existed.
+  reasonCode: string,
+  reasonParams?: Record<string, string | number>,
 ): MatchDimensionScore => ({
   score: clamp01(score),
   weight: MATCH_WEIGHTS[key],
@@ -57,6 +62,17 @@ const dim = (
   // Neutralise, never reject: a reason explains a score, and discarding it
   // would leave a number nobody can audit.
   reason: constrainEvidenceText(reason),
+  reasonCode,
+  ...(reasonParams
+    ? {
+        reasonParams: Object.fromEntries(
+          Object.entries(reasonParams).map(([name, value]) => [
+            name,
+            typeof value === 'string' ? constrainEvidenceText(value).slice(0, 160) : value,
+          ]),
+        ),
+      }
+    : {}),
 });
 
 /** Coerce to 0..1; non-finite input becomes 0. */
@@ -154,7 +170,7 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
     // A posting with no detectable technology — a recruiter teaser, usually.
     // Neutral rather than zero, and the confidence clamp handles the rest.
     return {
-      dimension: dim('skills', 0.5, 'No technologies named in the posting'),
+      dimension: dim('skills', 0.5, 'No technologies named in the posting', 'skillsNoneNamed'),
       matched: [],
       missing: [],
       matchedRequired: [],
@@ -170,6 +186,8 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
       'skills',
       score,
       `${matched.length} of ${demands.skills.length} requested skills, weighted by how rare and how firmly asked`,
+      'skillsCoverage',
+      { matched: matched.length, total: demands.skills.length },
     ),
     matched,
     missing,
@@ -264,7 +282,7 @@ function roleFamilies(title: string): Set<string> {
  */
 export function scoreTitle(jobTitle: string, candidate: CandidateContext): MatchDimensionScore {
   if (candidate.titles.length === 0) {
-    return dim('title', 0.5, 'No target roles set');
+    return dim('title', 0.5, 'No target roles set', 'titleNoTarget');
   }
 
   const jobTokens = tokenizeTitle(jobTitle);
@@ -296,7 +314,8 @@ export function scoreTitle(jobTitle: string, candidate: CandidateContext): Match
       : best > 0.25
         ? `Partly overlaps “${bestTitle}”`
         : `Different role family to “${bestTitle}”`;
-  return dim('title', best, reason);
+  const reasonCode = best >= 0.6 ? 'titleClose' : best > 0.25 ? 'titlePartial' : 'titleDifferent';
+  return dim('title', best, reason, reasonCode, { title: bestTitle });
 }
 
 function tokenizeTitle(title: string): Set<string> {
@@ -338,14 +357,19 @@ export function scoreSeniority(
 ): MatchDimensionScore {
   const jobLabel = seniorityOf(jobTitle) ?? demands.seniority;
   if (!jobLabel) {
-    return dim('seniority', 0.7, 'Posting does not state a level');
+    return dim('seniority', 0.7, 'Posting does not state a level', 'seniorityUnstated');
   }
 
   const mine = candidateSeniority(candidate.titles, candidate.yearsOfExperience);
   if (mine === null) {
     // Match the engine's established neutral baseline for unavailable evidence;
     // 0.5 is reserved for a real, observed seniority gap.
-    return dim('seniority', 0.7, 'Your seniority evidence is unavailable; no mismatch is applied');
+    return dim(
+      'seniority',
+      0.7,
+      'Your seniority evidence is unavailable; no mismatch is applied',
+      'seniorityUnknown',
+    );
   }
   const gap = Math.abs(levelOf(jobLabel) - levelOf(mine));
   const raw = 1 - Math.min(1, gap / 3);
@@ -355,7 +379,13 @@ export function scoreSeniority(
     gap === 0
       ? `Both ${jobLabel} level`
       : `${jobLabel} role, you read as ${mine} (${gap} rung${gap === 1 ? '' : 's'} apart)`;
-  return dim('seniority', score, reason);
+  return dim(
+    'seniority',
+    score,
+    reason,
+    gap === 0 ? 'senioritySame' : 'seniorityGap',
+    gap === 0 ? { level: jobLabel } : { level: jobLabel, mine, gap },
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -373,12 +403,22 @@ export function scoreExperience(
 ): MatchDimensionScore {
   const { minYears, maxYears } = demands;
   if (minYears === null && maxYears === null) {
-    return dim('experience', 0.7, 'Posting does not state an experience range');
+    return dim(
+      'experience',
+      0.7,
+      'Posting does not state an experience range',
+      'experienceUnstated',
+    );
   }
 
   const years = candidate.yearsOfExperience;
   if (years === null) {
-    return dim('experience', 0.7, 'Your experience is unknown; no mismatch is applied');
+    return dim(
+      'experience',
+      0.7,
+      'Your experience is unknown; no mismatch is applied',
+      'experienceUnknown',
+    );
   }
   const low = minYears ?? 0;
   const high = maxYears ?? Infinity;
@@ -388,6 +428,8 @@ export function scoreExperience(
       'experience',
       1,
       `Your ${round(years)} years sit inside the ${describeBand(demands)} ask`,
+      'experienceInside',
+      { years: round(years), band: describeBand(demands) },
     );
   }
 
@@ -397,6 +439,8 @@ export function scoreExperience(
       'experience',
       1 - Math.min(1, short / 4),
       `${round(short)} year${short === 1 ? '' : 's'} short of the ${low}-year minimum`,
+      'experienceShort',
+      { short: round(short), minimum: low },
     );
   }
 
@@ -405,6 +449,8 @@ export function scoreExperience(
     'experience',
     1 - Math.min(0.5, over / 8),
     `${round(over)} year${over === 1 ? '' : 's'} above the ${high}-year ceiling`,
+    'experienceAbove',
+    { over: round(over), ceiling: high },
   );
 }
 
@@ -428,12 +474,23 @@ function describeBand(demands: JobDemands): string {
  */
 export function scoreEducation(job: Job, candidate: CandidateContext): MatchDimensionScore {
   const requirement = extractEducationRequirement(`${job.title}\n${job.descriptionText}`);
-  if (!requirement) return dim('education', 0.5, 'Posting does not state an education requirement');
+  if (!requirement)
+    return dim(
+      'education',
+      0.5,
+      'Posting does not state an education requirement',
+      'educationUnstated',
+    );
   if (requirement.kind === 'not-required')
-    return dim('education', 0.75, 'Posting states no degree is required');
+    return dim('education', 0.75, 'Posting states no degree is required', 'educationNotRequired');
   const mine = candidate.educationLevel;
   if (mine === null)
-    return dim('education', 0.5, 'Your education level is not recorded; no mismatch is applied');
+    return dim(
+      'education',
+      0.5,
+      'Your education level is not recorded; no mismatch is applied',
+      'educationUnknown',
+    );
   const wanted = requirement.level;
   if (wanted === null || EDUCATION_LEVEL_RANK[mine] >= EDUCATION_LEVEL_RANK[wanted]) {
     return dim(
@@ -442,6 +499,14 @@ export function scoreEducation(job: Job, candidate: CandidateContext): MatchDime
       wanted
         ? `Your ${EDUCATION_LEVEL_LABELS[mine]} meets the ${EDUCATION_LEVEL_LABELS[wanted]} ${requirement.kind === 'preferred' ? 'preference' : 'requirement'}`
         : 'Posting accepts equivalent experience',
+      wanted
+        ? requirement.kind === 'preferred'
+          ? 'educationMeetsPreference'
+          : 'educationMeetsRequirement'
+        : 'educationEquivalentAccepted',
+      wanted
+        ? { mine: EDUCATION_LEVEL_LABELS[mine], wanted: EDUCATION_LEVEL_LABELS[wanted] }
+        : undefined,
     );
   }
   const gap = EDUCATION_LEVEL_RANK[wanted] - EDUCATION_LEVEL_RANK[mine];
@@ -450,17 +515,23 @@ export function scoreEducation(job: Job, candidate: CandidateContext): MatchDime
       'education',
       0.75,
       `Posting asks for a ${EDUCATION_LEVEL_LABELS[wanted]} or equivalent experience`,
+      'educationEquivalent',
+      { wanted: EDUCATION_LEVEL_LABELS[wanted] },
     );
   if (requirement.kind === 'preferred')
     return dim(
       'education',
       0.55,
       `A ${EDUCATION_LEVEL_LABELS[wanted]} is preferred; your level is ${EDUCATION_LEVEL_LABELS[mine]}`,
+      'educationPreferred',
+      { wanted: EDUCATION_LEVEL_LABELS[wanted], mine: EDUCATION_LEVEL_LABELS[mine] },
     );
   return dim(
     'education',
     gap === 1 ? 0.35 : 0.15,
     `Posting requires a ${EDUCATION_LEVEL_LABELS[wanted]}; your level is ${EDUCATION_LEVEL_LABELS[mine]} (scored, never excluded)`,
+    'educationRequired',
+    { wanted: EDUCATION_LEVEL_LABELS[wanted], mine: EDUCATION_LEVEL_LABELS[mine] },
   );
 }
 
@@ -474,21 +545,30 @@ export function scoreEducation(job: Job, candidate: CandidateContext): MatchDime
  */
 export function scoreIndustry(job: Job, candidate: CandidateContext): MatchDimensionScore {
   if (candidate.preferredIndustries.length === 0)
-    return dim('industry', 0.5, 'No preferred industries set');
+    return dim('industry', 0.5, 'No preferred industries set', 'industryNoPreference');
   const posting = extractIndustries(`${job.title}\n${job.descriptionText}`);
   if (posting.length === 0)
-    return dim('industry', 0.5, 'Posting industry is not stated; treated as unknown');
+    return dim(
+      'industry',
+      0.5,
+      'Posting industry is not stated; treated as unknown',
+      'industryUnstated',
+    );
   const matched = posting.filter((industry) => candidate.preferredIndustries.includes(industry));
   if (matched.length > 0)
     return dim(
       'industry',
       1,
       `Posting is in ${matched.map((industry) => INDUSTRY_LABELS[industry]).join(', ')}, which you prefer`,
+      'industryPreferred',
+      { industries: matched.map((industry) => INDUSTRY_LABELS[industry]).join(', ') },
     );
   return dim(
     'industry',
     0.25,
     `Posting is in ${posting.map((industry) => INDUSTRY_LABELS[industry]).join(', ')}, outside your preferred industries`,
+    'industryOutside',
+    { industries: posting.map((industry) => INDUSTRY_LABELS[industry]).join(', ') },
   );
 }
 
@@ -520,10 +600,15 @@ function metroOf(place: string): readonly string[] | null {
  */
 export function scoreLocation(job: Job, candidate: CandidateContext): MatchDimensionScore {
   if (job.isRemote) {
-    return dim('location', 1, 'Remote role');
+    return dim('location', 1, 'Remote role', 'locationRemote');
   }
   if (candidate.remoteOnly) {
-    return dim('location', 0, 'You asked for remote only and this role is not remote');
+    return dim(
+      'location',
+      0,
+      'You asked for remote only and this role is not remote',
+      'locationRemoteOnly',
+    );
   }
 
   // A whitespace-only place is no place: an empty needle would match every posting.
@@ -531,17 +616,17 @@ export function scoreLocation(job: Job, candidate: CandidateContext): MatchDimen
     (place) => lower(place) !== '',
   );
   if (wanted.length === 0) {
-    return dim('location', 0.6, 'No preferred locations set');
+    return dim('location', 0.6, 'No preferred locations set', 'locationNoPreference');
   }
 
   const jobPlace = lower(job.location);
   if (!jobPlace) {
-    return dim('location', 0.5, 'Posting does not state a location');
+    return dim('location', 0.5, 'Posting does not state a location', 'locationUnstated');
   }
 
   for (const place of wanted) {
     if (jobPlace.includes(lower(place)) || lower(place).includes(jobPlace)) {
-      return dim('location', 1, `In ${job.location}`);
+      return dim('location', 1, `In ${job.location}`, 'locationIn', { place: job.location });
     }
   }
 
@@ -567,29 +652,113 @@ export function scoreLocation(job: Job, candidate: CandidateContext): MatchDimen
     wanted.some((place) => metroOf(place) === jobMetro) &&
     (!nearest || nearest.km <= 120)
   ) {
-    return dim('location', 0.85, `${job.location} is in a metro you selected`);
+    return dim('location', 0.85, `${job.location} is in a metro you selected`, 'locationMetro', {
+      place: job.location,
+    });
   }
   if (nearest) {
     const about = `about ${Math.round(nearest.km)} km from ${nearest.name}`;
     if (nearest.km <= 30)
-      return dim('location', 0.95, `${job.location} is ${about} — a short commute`);
+      return dim(
+        'location',
+        0.95,
+        `${job.location} is ${about} — a short commute`,
+        'locationShortCommute',
+        {
+          place: job.location,
+          km: Math.round(nearest.km),
+          from: nearest.name,
+        },
+      );
     if (nearest.km <= 60)
-      return dim('location', 0.88, `${job.location} is ${about} — a daily commute`);
+      return dim(
+        'location',
+        0.88,
+        `${job.location} is ${about} — a daily commute`,
+        'locationDailyCommute',
+        {
+          place: job.location,
+          km: Math.round(nearest.km),
+          from: nearest.name,
+        },
+      );
     if (nearest.km <= 120)
-      return dim('location', 0.78, `${job.location} is ${about} — a long commute`);
+      return dim(
+        'location',
+        0.78,
+        `${job.location} is ${about} — a long commute`,
+        'locationLongCommute',
+        {
+          place: job.location,
+          km: Math.round(nearest.km),
+          from: nearest.name,
+        },
+      );
     if (nearest.km <= 250)
       return candidate.willingToRelocate
-        ? dim('location', 0.65, `${job.location} is ${about}, and you can relocate`)
-        : dim('location', 0.4, `${job.location} is ${about} — beyond a daily commute`);
+        ? dim(
+            'location',
+            0.65,
+            `${job.location} is ${about}, and you can relocate`,
+            'locationRelocateNear',
+            {
+              place: job.location,
+              km: Math.round(nearest.km),
+              from: nearest.name,
+            },
+          )
+        : dim(
+            'location',
+            0.4,
+            `${job.location} is ${about} — beyond a daily commute`,
+            'locationBeyondCommute',
+            {
+              place: job.location,
+              km: Math.round(nearest.km),
+              from: nearest.name,
+            },
+          );
     if (candidate.willingToRelocate)
-      return dim('location', 0.6, `${job.location} is ${about}, but you can relocate`);
-    return dim('location', 0.2, `${job.location} is ${about}, outside your preferred locations`);
+      return dim(
+        'location',
+        0.6,
+        `${job.location} is ${about}, but you can relocate`,
+        'locationRelocateFar',
+        {
+          place: job.location,
+          km: Math.round(nearest.km),
+          from: nearest.name,
+        },
+      );
+    return dim(
+      'location',
+      0.2,
+      `${job.location} is ${about}, outside your preferred locations`,
+      'locationOutsideFar',
+      {
+        place: job.location,
+        km: Math.round(nearest.km),
+        from: nearest.name,
+      },
+    );
   }
 
   if (candidate.willingToRelocate) {
-    return dim('location', 0.6, `${job.location} — outside your list, but you can relocate`);
+    return dim(
+      'location',
+      0.6,
+      `${job.location} — outside your list, but you can relocate`,
+      'locationRelocateOutside',
+      { place: job.location },
+    );
   }
-  return dim('location', 0.2, `${job.location} is outside your preferred locations`);
+  return dim(
+    'location',
+    0.2,
+    `${job.location} is outside your preferred locations`,
+    'locationOutside',
+    { place: job.location },
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -618,10 +787,26 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
     : '';
 
   if (annualMin === null && annualMax === null) {
-    return dim('compensation', 0.6, `Salary not disclosed${benefitNote}`);
+    return dim(
+      'compensation',
+      0.6,
+      `Salary not disclosed${benefitNote}`,
+      'compensationUndisclosed',
+      {
+        benefits: benefits.join(', '),
+      },
+    );
   }
   if (target === null) {
-    return dim('compensation', 0.7, `No expected package set${benefitNote}`);
+    return dim(
+      'compensation',
+      0.7,
+      `No expected package set${benefitNote}`,
+      'compensationNoExpectation',
+      {
+        benefits: benefits.join(', '),
+      },
+    );
   }
 
   // Currency policy (7.07): different currencies are never converted without
@@ -634,6 +819,8 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
       'compensation',
       0.6,
       `Salary is in ${jobCurrency} and your expectation is in ${targetCurrency}; not converted without a dated exchange rate${benefitNote}`,
+      'compensationCurrency',
+      { currency: jobCurrency, expectedCurrency: targetCurrency, benefits: benefits.join(', ') },
     );
   }
 
@@ -672,6 +859,8 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
           ? 'Whole range meets your expectation'
           : 'Top of the range meets your expectation'
       }${totalNote}${benefitNote}`,
+      comfortable ? 'compensationMeetsWhole' : 'compensationMeetsTop',
+      { includesTotal: totalNote ? 1 : 0, benefits: benefits.join(', ') },
     );
   }
 
@@ -680,6 +869,12 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
     'compensation',
     Math.max(0, (ratio - 0.6) / 0.4),
     `Tops out around ${Math.round(ratio * 100)}% of your expectation${totalNote}${benefitNote}`,
+    'compensationTopsOut',
+    {
+      percent: Math.round(ratio * 100),
+      includesTotal: totalNote ? 1 : 0,
+      benefits: benefits.join(', '),
+    },
   );
 }
 
@@ -694,18 +889,26 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
  */
 export function scoreRecency(job: Job, windowDays: number, now = Date.now()): MatchDimensionScore {
   if (!job.postedAt) {
-    return dim('recency', 0.6, 'Posting date unknown');
+    return dim('recency', 0.6, 'Posting date unknown', 'recencyUnknown');
   }
   const days = daysSince(job.postedAt, now);
   if (days === null) {
-    return dim('recency', 0.6, 'Posting date unreadable');
+    return dim('recency', 0.6, 'Posting date unreadable', 'recencyUnreadable');
   }
   if (days <= 7) {
-    return dim('recency', 1, days <= 1 ? 'Posted today' : `Posted ${Math.round(days)} days ago`);
+    return dim(
+      'recency',
+      1,
+      days <= 1 ? 'Posted today' : `Posted ${Math.round(days)} days ago`,
+      days <= 1 ? 'recencyToday' : 'recencyDaysAgo',
+      days <= 1 ? undefined : { days: Math.round(days) },
+    );
   }
   const span = Math.max(1, windowDays - 7);
   const decayed = 1 - 0.7 * Math.min(1, (days - 7) / span);
-  return dim('recency', decayed, `Posted ${Math.round(days)} days ago`);
+  return dim('recency', decayed, `Posted ${Math.round(days)} days ago`, 'recencyDaysAgo', {
+    days: Math.round(days),
+  });
 }
 
 /* -------------------------------------------------------------------------- */

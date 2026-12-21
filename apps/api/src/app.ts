@@ -2070,10 +2070,7 @@ export async function createApp(
   // endpoint that revokes it. Missing records stay not_recorded; mailbox
   // integration is not_available because no such consent exists. Owner comes
   // only from the session; every query below is scoped to that owner.
-  app.get('/api/account/consents', async (request) => {
-    if (!(await consumeRateLimit(request, `consents-read:${request.ownerId!}`, 60, 60)))
-      throw new HttpError(429, 'Too many requests');
-    const ownerId = request.ownerId!;
+  const readConsentRegistry = async (ownerId: string) => {
     const [marketing, recruiter, profile, preferences] = await Promise.all([
       database.pool.query<{ accepted: boolean; version: string; recordedAt: Date | string }>(
         `SELECT accepted, version, recorded_at AS "recordedAt" FROM account_acceptances
@@ -2164,6 +2161,30 @@ export async function createApp(
           }
         : null,
     });
+  };
+  app.get('/api/account/consents', async (request) => {
+    if (!(await consumeRateLimit(request, `consents-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    return readConsentRegistry(request.ownerId!);
+  });
+  // Consent evidence receipt (12.17): the owner can download the same
+  // registry as a dated JSON receipt — states, recorded times and
+  // revocation paths only, no other account data — so consent and its
+  // withdrawal can be evidenced outside the settings screen.
+  app.get('/api/account/consents/receipt', async (request, reply) => {
+    if (!(await consumeRateLimit(request, `consents-receipt:${request.ownerId!}`, 20, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const registry = await readConsentRegistry(request.ownerId!);
+    return reply
+      .header('Content-Disposition', 'attachment; filename="careerscope-consent-receipt.json"')
+      .type('application/json; charset=utf-8')
+      .send({
+        schemaVersion: 1,
+        generatedAt: new Date().toISOString(),
+        consents: registry.consents,
+        deletion: registry.deletion,
+        note: 'States are read from stored records at generation time; a consent with no record is reported as not_recorded, never inferred.',
+      });
   });
   // Application email classification (12.14) and interview/rejection/offer
   // detection (12.15) over text the candidate pastes. No mailbox is read,

@@ -1410,6 +1410,142 @@ try {
         await errorPage.close();
       }
 
+      // Every-route working-flow journey: with the network boundary mocked
+      // (authenticated session, every other read an explicit 404), each
+      // signed-in route — including the direct-only invitations, recruiter
+      // and referrals routes that have no navigation entry while flagged
+      // off — renders its own heading with no horizontal overflow at
+      // mobile, tablet and desktop widths, and the sidebar links navigate.
+      // The public routes render signed out, registration stays closed (no
+      // create-account control), and a published-guide URL with a missing
+      // or unknown slug shows the not-available state, never a loading
+      // state that never ends.
+      {
+        const routePage = await browser.newPage();
+        await installUnhandledRejectionGuard(routePage);
+        await routePage.route('**/api/**', (route) =>
+          route.fulfill({
+            status: 404,
+            contentType: 'application/json',
+            body: '{"code":"NOT_FOUND","message":"Not found","requestId":"00000000-0000-4000-8000-000000000000"}',
+          }),
+        );
+        await routePage.route('**/api/profile/photo**', (route) => route.fulfill({ status: 204 }));
+        await routePage.route('**/api/profile/accessibility', (route) =>
+          route.fulfill({ contentType: 'application/json', json: { reducedMotion: false } }),
+        );
+        await installSettingsAccountFixtures(routePage);
+        let routeAuthenticated = true;
+        await routePage.route('**/api/session', (route) =>
+          route.fulfill({
+            contentType: 'application/json',
+            json: routeAuthenticated
+              ? {
+                  authenticated: true,
+                  csrf: 'synthetic-csrf-token',
+                  email: `routes-${engine}@example.test`,
+                  emailVerifiedAt: '2026-10-20T12:00:00.000Z',
+                  owner: 'b'.repeat(64),
+                  aiEnabled: false,
+                  emailOtpEnabled: true,
+                }
+              : {
+                  authenticated: false,
+                  registrationEnabled: false,
+                  emailOtpEnabled: true,
+                  testUsersEnabled: false,
+                  testAccounts: [],
+                },
+          }),
+        );
+        const assertRouteRenders = async (path: string, width: number) => {
+          await routePage.setViewportSize({ width, height: 900 });
+          await routePage.goto(`${origin}${path}`);
+          await routePage.waitForFunction(
+            () => (document.querySelector('h1')?.textContent?.trim().length ?? 0) > 0,
+            undefined,
+            { timeout: 30_000 },
+          );
+          assert.equal(
+            new URL(routePage.url()).pathname,
+            path.split('?')[0],
+            `${engine} ${path} at ${width}px should stay on its route`,
+          );
+          assert.equal(
+            await routePage.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+            false,
+            `${engine} ${path} overflows horizontally at ${width}px`,
+          );
+        };
+        const appRoutes = [
+          '/dashboard',
+          '/jobs',
+          '/applications',
+          '/saved',
+          '/resume',
+          '/skills',
+          '/insights',
+          '/ai-assistant',
+          '/matching',
+          '/preparation',
+          '/career-resources',
+          '/settings',
+          '/admin',
+          '/invitations',
+          '/recruiter',
+          '/referrals',
+        ];
+        for (const width of [390, 768, 1440]) {
+          for (const path of appRoutes) await assertRouteRenders(path, width);
+        }
+        // Sidebar navigation is a click, not just a URL: follow three links
+        // from the dashboard at desktop width.
+        await routePage.setViewportSize({ width: 1440, height: 900 });
+        await routePage.goto(`${origin}/dashboard`);
+        for (const [label, path] of [
+          ['Jobs', '/jobs'],
+          ['Resume', '/resume'],
+          ['Settings', '/settings'],
+        ] as const) {
+          await routePage.getByRole('link', { name: label, exact: true }).first().click();
+          await routePage.waitForURL(`${origin}${path}`);
+        }
+        routeAuthenticated = false;
+        for (const width of [390, 768, 1440]) {
+          for (const path of [
+            '/features',
+            '/how-it-works',
+            '/about',
+            '/resources',
+            '/contact',
+            '/grievance',
+          ]) {
+            await assertRouteRenders(path, width);
+          }
+        }
+        await routePage.goto(`${origin}/resources/guide`);
+        await routePage.getByText('This guide is not available.').waitFor();
+        await routePage.goto(`${origin}/resources/guide?slug=no-such-guide`);
+        await routePage.getByText('This guide is not available.').waitFor();
+        // Registration is closed: the sign-in screen offers no way to
+        // create an account while the flag is off.
+        await routePage.goto(origin);
+        await routePage
+          .getByRole('heading', { level: 1, name: 'Sign in to CareerScope' })
+          .waitFor();
+        assert.equal(
+          await routePage.getByRole('button', { name: 'Create an account' }).count(),
+          0,
+          `${engine} sign-in must not offer account creation while registration is closed`,
+        );
+        assert.deepEqual(
+          await unhandledRejections(routePage),
+          [],
+          `${engine} every-route journey produced an unhandled promise rejection`,
+        );
+        await routePage.close();
+      }
+
       const page = await browser.newPage();
       if (notificationLifecycleOnly) await observeNotificationPage(page, origin);
       await installUnhandledRejectionGuard(page);

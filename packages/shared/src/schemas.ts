@@ -474,6 +474,24 @@ export const matchDimensionScoreSchema = z.object({
   weight: z.number().min(0).max(1),
   /** One line explaining the score, shown on hover in the UI. */
   reason: z.string(),
+  /**
+   * Stable template code for `reason`, so the UI can render the same
+   * explanation in the interface language (en/te/hi) instead of showing
+   * English engine text. Absent on breakdowns stored before codes existed;
+   * the UI then falls back to `reason` marked language-undetermined.
+   */
+  reasonCode: z
+    .string()
+    .regex(/^[a-z][a-zA-Z0-9]*$/)
+    .max(64)
+    .optional(),
+  /** Substitution values for the reason template; bounded like evidence text. */
+  reasonParams: z
+    .record(
+      z.string().regex(/^[a-z][a-zA-Z0-9]*$/),
+      z.union([z.string().max(160), z.number().finite()]),
+    )
+    .optional(),
 });
 export type MatchDimensionScore = z.infer<typeof matchDimensionScoreSchema>;
 

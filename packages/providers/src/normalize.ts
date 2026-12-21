@@ -494,11 +494,49 @@ function resolveFingerprintGroup(
   return [emit(merged.reduce(mergeDuplicates), merged)];
 }
 
+/**
+ * Two annual salary ranges in one currency conflict only when they are
+ * strongly disjoint: the lower range tops out below 70% of where the
+ * higher starts. Boards report the same opening's pay with real variance
+ * (base versus total, rounded bands), so merely disjoint ranges still
+ * merge; a range that ends far below where another begins is two
+ * different requisitions wearing one title.
+ */
+function salaryRangesConflict(
+  a: { min: number; max: number },
+  b: { min: number; max: number },
+): boolean {
+  const [lower, higher] = a.max <= b.max ? [a, b] : [b, a];
+  return lower.max < higher.min * 0.7;
+}
+
+function annualSalaryRange(job: Job): { currency: string; min: number; max: number } | null {
+  const { annualMin, annualMax, currency } = job.salary;
+  if (!currency || (annualMin === null && annualMax === null)) return null;
+  return {
+    currency,
+    min: annualMin ?? annualMax ?? 0,
+    max: annualMax ?? annualMin ?? 0,
+  };
+}
+
 function hasConflictingRoleDetails(jobs: readonly Job[]): boolean {
   const employmentTypes = new Set(
     jobs.flatMap((job) => (job.employmentType ? [job.employmentType] : [])),
   );
   if (employmentTypes.size > 1) return true;
+
+  const salaryRanges = jobs.flatMap((job) => {
+    const range = annualSalaryRange(job);
+    return range ? [range] : [];
+  });
+  for (let i = 0; i < salaryRanges.length; i += 1) {
+    for (let j = i + 1; j < salaryRanges.length; j += 1) {
+      const a = salaryRanges[i]!;
+      const b = salaryRanges[j]!;
+      if (a.currency === b.currency && salaryRangesConflict(a, b)) return true;
+    }
+  }
 
   // Intervals on a line have a shared intersection unless the greatest lower
   // bound exceeds the least upper bound. Unknown bounds stay unbounded.
@@ -525,18 +563,26 @@ function partitionCompatibleJobs(jobs: readonly Job[]): Job[][] {
     employmentType: Job['employmentType'];
     greatestMinimum: number;
     leastMaximum: number;
+    salaryRanges: { currency: string; min: number; max: number }[];
   }> = [];
 
   for (const job of ordered) {
     const minimum = job.requiredYears.min ?? Number.NEGATIVE_INFINITY;
     const maximum = job.requiredYears.max ?? Number.POSITIVE_INFINITY;
+    const salary = annualSalaryRange(job);
     const group = groups.find((candidate) => {
       const typeCompatible =
         !candidate.employmentType ||
         !job.employmentType ||
         candidate.employmentType === job.employmentType;
+      const salaryCompatible =
+        !salary ||
+        candidate.salaryRanges.every(
+          (range) => range.currency !== salary.currency || !salaryRangesConflict(range, salary),
+        );
       return (
         typeCompatible &&
+        salaryCompatible &&
         Math.max(candidate.greatestMinimum, minimum) <= Math.min(candidate.leastMaximum, maximum)
       );
     });
@@ -546,12 +592,14 @@ function partitionCompatibleJobs(jobs: readonly Job[]): Job[][] {
       group.employmentType ??= job.employmentType;
       group.greatestMinimum = Math.max(group.greatestMinimum, minimum);
       group.leastMaximum = Math.min(group.leastMaximum, maximum);
+      if (salary) group.salaryRanges.push(salary);
     } else {
       groups.push({
         jobs: [job],
         employmentType: job.employmentType,
         greatestMinimum: minimum,
         leastMaximum: maximum,
+        salaryRanges: salary ? [salary] : [],
       });
     }
   }

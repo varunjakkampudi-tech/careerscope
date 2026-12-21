@@ -223,3 +223,32 @@ test('privacy request receipt carries evidence facts only, owner-scoped (12.17)'
     await app.close();
   }
 });
+
+test('consent receipt downloads the same registry as dated evidence (12.17)', async () => {
+  const { app } = await harness({
+    marketing: [
+      { accepted: false, version: 'marketing-v1', recordedAt: '2026-12-20T10:00:00.000Z' },
+    ],
+  });
+  try {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/account/consents/receipt',
+      headers: { cookie },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.match(
+      String(response.headers['content-disposition']),
+      /attachment; filename="careerscope-consent-receipt\.json"/,
+    );
+    const body = response.json();
+    assert.equal(body.schemaVersion, 1);
+    assert.ok(Number.isFinite(Date.parse(body.generatedAt)));
+    assert.equal(body.consents.length, 5);
+    assert.equal(body.consents[0].state, 'not_granted');
+    assert.match(body.note, /not_recorded, never inferred/);
+    assert.equal('email' in body, false);
+  } finally {
+    await app.close();
+  }
+});

@@ -14,10 +14,15 @@
 //          --from-version <x.y.z> --to-version <x.y.z>
 //          --from-migration <n> --to-migration <n>
 //          [--migration-class <tag>=additive|destructive|constraint|unknown]...
-//          [--format json|markdown] [--out <file>]
+//          [--migrations-dir <dir>] [--format json|markdown] [--out <file>]
+// With --migrations-dir, each crossed migration's class is also derived
+// from its SQL file (NNNN_*.sql) in that directory: a derived class fills
+// in a missing operator class, and an operator class that disagrees with
+// the SQL is BLOCKED as a misclassification instead of being trusted.
 // Exit 0 when compatible, 1 when BLOCKED or the input is invalid. Invalid
 // input writes nothing; a BLOCKED verdict still prints/writes its report.
-import { writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export const MIGRATION_CLASSES = ['additive', 'destructive', 'constraint', 'unknown'];
 
@@ -110,11 +115,91 @@ function normalizeMigrationClasses(input, crossed) {
   );
 }
 
+const CLASS_SEVERITY = { additive: 0, unknown: 1, constraint: 2, destructive: 3 };
+
+/**
+ * Derives a migration class from its SQL, conservatively: the worst
+ * statement wins. Destructive statements remove or rename schema or data;
+ * constraint statements tighten what existing rows and older code may
+ * write; additive statements only create new schema or nullable/defaulted
+ * columns. Anything unrecognised is unknown, never guessed additive.
+ * Constraints and columns on a table created in the same migration are
+ * additive: no older code has ever written to that table.
+ */
+export function classifyMigrationSql(sql) {
+  const withoutComments = String(sql)
+    .replace(/--[^\n]*/g, ' ')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ');
+  const statements = withoutComments
+    .split(';')
+    .map((statement) => statement.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  if (statements.length === 0) return 'unknown';
+  const createdTables = new Set();
+  for (const statement of statements) {
+    const created = /^CREATE TABLE (?:IF NOT EXISTS )?"?([A-Za-z0-9_]+)"?/i.exec(statement);
+    if (created) createdTables.add(created[1].toLowerCase());
+  }
+  let worst = 'additive';
+  const raise = (klass) => {
+    if (CLASS_SEVERITY[klass] > CLASS_SEVERITY[worst]) worst = klass;
+  };
+  for (const statement of statements) {
+    const alterTable = /^ALTER TABLE (?:ONLY )?"?([A-Za-z0-9_]+)"?\s+(.*)$/i.exec(statement);
+    if (/^DROP (TABLE|COLUMN|INDEX|TYPE|SCHEMA|VIEW|SEQUENCE)\b/i.test(statement))
+      raise('destructive');
+    else if (/^TRUNCATE\b/i.test(statement) || /^DELETE FROM\b/i.test(statement))
+      raise('destructive');
+    else if (alterTable) {
+      const [, table, rest] = alterTable;
+      const fresh = createdTables.has(table.toLowerCase());
+      if (/\bDROP COLUMN\b/i.test(rest)) raise(fresh ? 'additive' : 'destructive');
+      else if (/\bDROP CONSTRAINT\b/i.test(rest)) raise(fresh ? 'additive' : 'constraint');
+      else if (/\bRENAME\b/i.test(rest)) raise(fresh ? 'additive' : 'destructive');
+      else if (/^ADD COLUMN\b/i.test(rest)) {
+        const notNullNoDefault = /\bNOT NULL\b/i.test(rest) && !/\bDEFAULT\b/i.test(rest);
+        raise(fresh || !notNullNoDefault ? 'additive' : 'constraint');
+      } else if (/^ADD (CONSTRAINT|PRIMARY KEY|UNIQUE|CHECK|FOREIGN KEY)\b/i.test(rest))
+        raise(fresh ? 'additive' : 'constraint');
+      else if (/^ALTER COLUMN\b/i.test(rest))
+        raise(/\bDROP NOT NULL\b|\bDROP DEFAULT\b/i.test(rest) ? 'additive' : 'constraint');
+      else if (/^(ENABLE|DISABLE) ROW LEVEL SECURITY\b/i.test(rest)) raise('constraint');
+      else raise('unknown');
+    } else if (/^CREATE UNIQUE INDEX\b/i.test(statement)) raise('constraint');
+    else if (
+      /^CREATE (TABLE|INDEX|TYPE|EXTENSION|SCHEMA|SEQUENCE|VIEW)\b/i.test(statement) ||
+      /^INSERT INTO\b/i.test(statement) ||
+      /^(BEGIN|COMMIT)\b/i.test(statement)
+    )
+      raise('additive');
+    else raise('unknown');
+  }
+  return worst;
+}
+
+/** Reads NNNN_*.sql files from a migrations directory into derived classes. */
+export function migrationClassesFromDirectory(directory, crossed) {
+  const derived = new Map();
+  const files = readdirSync(directory).filter((name) => /^\d+_.*\.sql$/.test(name));
+  for (const migration of crossed) {
+    const file = files.find((name) => Number(name.split('_')[0]) === migration);
+    if (!file)
+      throw new Error(`no migration SQL file for crossed migration ${migration} in ${directory}`);
+    derived.set(migration, {
+      migration,
+      tag: file.replace(/\.sql$/, ''),
+      class: classifyMigrationSql(readFileSync(join(directory, file), 'utf8')),
+    });
+  }
+  return derived;
+}
+
 const LIMITS = [
   'No live rollback has been exercised; there is no running server, so this is a ' +
     'documented, locally checked procedure only.',
-  'Migration classes are supplied by the operator and are not verified against the ' +
-    'migration SQL; a misclassified destructive migration defeats this check.',
+  'Without --migrations-dir, migration classes are supplied by the operator and are ' +
+    'not verified against the migration SQL; with it, classes are derived from the SQL ' +
+    'by a conservative statement classifier, not by executing the migration.',
   'Migrations are forward-only and there are no down migrations: this checker never ' +
     'reverses a schema change.',
   'The checker creates nothing and runs no network, Docker or SSH command; carrying ' +
@@ -163,6 +248,26 @@ export function checkRollbackCompatibility(input) {
   for (let migration = toMigration + 1; migration <= fromMigration; migration += 1)
     crossedNumbers.push(migration);
   const crossedMigrations = normalizeMigrationClasses(input.migrationClasses, crossedNumbers);
+  // SQL-derived classes fill gaps and veto operator misclassification: a
+  // class the operator supplied that disagrees with the migration SQL is
+  // never trusted, because that disagreement is exactly how a destructive
+  // migration gets waved through as additive.
+  const misclassified = [];
+  if (input.migrationsDir !== undefined && input.migrationsDir !== null) {
+    const derived = migrationClassesFromDirectory(String(input.migrationsDir), crossedNumbers);
+    for (const entry of crossedMigrations) {
+      const fromSql = derived.get(entry.migration);
+      entry.sqlClass = fromSql.class;
+      entry.tag = entry.tag ?? fromSql.tag;
+      if (entry.class === 'unknown') {
+        entry.class = fromSql.class;
+        entry.source = 'sql';
+      } else {
+        entry.source = 'operator';
+        if (entry.class !== fromSql.class) misclassified.push(entry);
+      }
+    }
+  }
 
   const reasons = [];
   const warnings = [];
@@ -179,6 +284,14 @@ export function checkRollbackCompatibility(input) {
       `target version ${toVersion.text} is ahead of running version ${fromVersion.text}: ` +
         'that is a roll-forward, not a rollback, and is refused',
     );
+  } else if (misclassified.length > 0) {
+    verdict = 'blocked';
+    for (const entry of misclassified) {
+      reasons.push(
+        `migration ${entry.migration} is classified ${entry.class} by the operator but ` +
+          `${entry.sqlClass} by its SQL: stop and assess the misclassification before rolling back`,
+      );
+    }
   } else {
     const blocking = crossedMigrations.filter((entry) => entry.class !== 'additive');
     if (blocking.length > 0) {
@@ -288,6 +401,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       '--from-migration',
       '--to-migration',
       '--migration-class',
+      '--migrations-dir',
       '--format',
       '--out',
     ]);
@@ -307,6 +421,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       fromMigration: value('--from-migration'),
       toMigration: value('--to-migration'),
       migrationClasses: values('--migration-class'),
+      migrationsDir: value('--migrations-dir'),
     });
     const text =
       format === 'markdown'

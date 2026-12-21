@@ -580,3 +580,32 @@ describe('CS-66: reason is constrained at the boundary both inlets converge on',
     expect(reason).toContain('“Staff Engineer”');
   });
 });
+
+describe('reason codes for localisation', () => {
+  it('every scorer emits a stable code, with params for templated reasons', () => {
+    const skills = scoreSkills(demands({ skills: ask('React', 'Go') }), candidate()).dimension;
+    expect(skills.reasonCode).toBe('skillsCoverage');
+    expect(skills.reasonParams).toEqual({ matched: 1, total: 2 });
+
+    const title = scoreTitle('Senior React Engineer', candidate());
+    expect(title.reasonCode).toMatch(/^title(Close|Partial|Different)$/);
+    expect(typeof title.reasonParams?.title).toBe('string');
+
+    const location = scoreLocation(job({ location: 'Hyderabad', isRemote: false }), candidate());
+    expect(location.reasonCode).toBe('locationIn');
+    expect(location.reasonParams).toEqual({ place: 'Hyderabad' });
+
+    const compensation = scoreCompensation(job(), candidate());
+    expect(compensation.reasonCode).toMatch(/^compensation/);
+    expect(compensation.reasonParams).toHaveProperty('benefits');
+
+    const recency = scoreRecency(job({ postedAt: new Date(NOW).toISOString() }), 30, NOW);
+    expect(recency.reasonCode).toBe('recencyToday');
+  });
+
+  it('constrains param text like the reason itself', () => {
+    const title = scoreTitle('Engineer', candidate({ titles: ['<script>alert(1)</script>'] }));
+    expect(String(title.reasonParams?.title)).not.toContain('<');
+    expect(String(title.reasonParams?.title).length).toBeLessThanOrEqual(160);
+  });
+});

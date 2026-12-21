@@ -1355,6 +1355,21 @@ function contracts(options: {
           'Owner-scoped. Aggregates the latest marketing-consent event, recruiter discoverability consent, the scheduled-discovery opt-in and saved notification channel switches, each with the existing endpoint that revokes it. A missing record is not_recorded, never inferred from defaults; mailbox integration is not_available because no such consent exists. Recruiter revocation is unavailable while the recruiter portal flag is off. Deletion names the existing erasure-request route.',
       },
     ),
+    'GET /api/account/consents/receipt': operation(
+      'Download a dated consent evidence receipt',
+      object({
+        schemaVersion: { type: 'integer', enum: [1] },
+        generatedAt: timestamp,
+        consents: array(consentRegistryEntry, { minItems: 5, maxItems: 5 }),
+        deletion: consentRevokeAction,
+        note: text({ maxLength: 512 }),
+      }),
+      {
+        failures: [401, 429],
+        description:
+          'Owner-scoped JSON attachment with the same stored consent states, recorded times and revocation paths as the registry read, generated at download time. No other account data.',
+      },
+    ),
     'POST /api/account/email-classification': operation(
       'Classify application email text you paste and detect interview, offer or rejection events',
       emailClassification,
