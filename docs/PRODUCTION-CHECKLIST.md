@@ -11,7 +11,7 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-21 (develop, Batch 113 local pending CI; Batches 107-112 pushed `0294345` CI #1280 browser-step failure (Quality gates green; Firefox strict-mode alert locator in the Batch 104 error journey, reproduced and fixed in Batch 113), Batch 106 CI #1276 same browser failure, Batch 103 CI #1273 green, Batch 102 CI #1272 green)
+## Status at 2026-12-21 (develop, Batches 114-116 local pending CI; Batch 113 pushed, CI #1283 green)
 
 - Verified: **167/328 (50.9%)** · Partial: 148 · Gated: 12 · Not started: 1
 - Batches 34-85 are pushed to remote `develop`; exact-head CI #1226
@@ -24,7 +24,10 @@ separate from the percentage.
   Every other candidate stays partial or gated for the recorded
   external reasons (B-03/B-05/B-06/B-08, native/AT sign-off, live
   or paid activation, real moderator loop, release candidate).
-- Batch 113 (local, pending exact-head CI): error-journey alert locator scoped by text; Next route announcer is also role=alert in Firefox (20.12 stays partial).
+- Batch 116 (local, pending exact-head CI): dashboard visual baselines also stored as base64 text twins for text-only snapshot pushes; suite decodes the twin when the PNG is absent, update mode rewrites both (17.19 stays partial).
+- Batch 115 (local, pending exact-head CI): signed-in error journey — failed dashboard reads name the failure with working Retry, recovery clears into the honest empty state, mid-journey session expiry lands on sign-in (20.12 stays partial).
+- Batch 114 (local, pending exact-head CI): signed-in dashboard visual baselines at 390px/1280px in light and dark themes (mocked authenticated empty state, frozen clock, viewport capture) beside the sign-in baselines, dark hero contrast fix; local compare 0 changed pixels on all six (17.19/17.03 stay partial).
+- Batch 113 (pushed `1d2fdba`, CI #1283 green): error-journey alert locator scoped by text; Next route announcer is also role=alert in Firefox (20.12 stays partial).
 - Batch 112 (pushed `0294345`, CI #1280 browser-step failure): downloadable consent evidence receipt and possibly-closed notice for postings not observed in over 45 days, en/te/hi (12.17/18.13 stay partial).
 - Batch 111 (pushed `0294345`, CI #1280 browser-step failure): strongly disjoint same-currency salary ranges keep postings apart in dedupe; merged fingerprint stable as provider coverage shrinks (5.09/5.11 stay partial).
 - Batch 110 (pushed `0294345`, CI #1280 browser-step failure): rollback checker derives migration classes from SQL (`--migrations-dir`) and blocks operator misclassification (21.14 stays partial).

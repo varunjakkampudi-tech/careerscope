@@ -5043,7 +5043,7 @@
       ],
       "tests": ["scripts/tests/design-system-doc.test.ts", "scripts/tests/ui-browsers.test.ts"],
       "externalEvidence": [],
-      "gap": "Light/dark tokens, persisted toggle and dark-shell token mapping exist; status-token light/dark test passed. No fresh exact-candidate browser run in this bundle and older screens still rely on token remapping; premium visual acceptance not recorded.",
+      "gap": "Light/dark tokens, persisted toggle and dark-shell token mapping exist; status-token light/dark test passed. Batch 114 (local only, exact-head CI pending) baselines the signed-in dashboard in dark theme at 390px and 1280px and fixes dark hero contrast (bright illustration dimmed, fade moved later so hero text stays on the dark ground). Older screens still rely on token remapping; premium visual acceptance, exact-head CI and owner acceptance not recorded.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5329,11 +5329,15 @@
       "evidence": [
         "scripts/tests/visual-regression.ts",
         "scripts/tests/visual-baselines/sign-in-mobile.png",
-        "scripts/tests/visual-baselines/sign-in-desktop.png"
+        "scripts/tests/visual-baselines/sign-in-desktop.png",
+        "scripts/tests/visual-baselines/dashboard-mobile.png",
+        "scripts/tests/visual-baselines/dashboard-desktop.png",
+        "scripts/tests/visual-baselines/dashboard-dark-mobile.png",
+        "scripts/tests/visual-baselines/dashboard-dark-desktop.png"
       ],
       "tests": ["scripts/tests/visual-regression.ts"],
       "externalEvidence": [],
-      "gap": "Pixel-diff tool with tracked sign-in baselines at 390px and 1280px exists. Signed-in routes have no baselines (per UI-VERIFICATION) and the visual run needs a built/running web app, not run in this bundle.",
+      "gap": "Pixel-diff tool with tracked sign-in baselines at 390px and 1280px exists. Batch 114 (local only, exact-head CI pending) adds signed-in dashboard empty-state baselines at 390px and 1280px in light and dark themes (first dark capture exposed hero text washed out over the bright illustration; artwork dimmed and fade moved later in dark theme): mocked authenticated session with empty profile/resume/search/lead/notification reads, frozen clock, viewport capture so the fixed mobile bottom navigation does not stitch across the baseline, local compare 0 changed pixels on all six baselines. Remaining signed-in routes and populated states have no baselines; exact-head CI and owner acceptance pending.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6162,7 +6166,7 @@
       ],
       "tests": ["apps/api/src/error-handler.test.ts", "packages/core/src/failure.test.ts"],
       "externalEvidence": [],
-      "gap": "Error states, error-handler/failure tests and recovery scripts exist. Batch 104 (local only, exact-head CI pending) adds a browser error/failure journey to the UI suite: failed session read with working retry, failed code request keeping the typed email and recovering on retry, unknown route to the not-found page, responsive widths, no unhandled rejections. A complete error-journey set on the exact candidate and owner acceptance remain open. Batch 107 (local only, exact-head CI pending) adds an every-route working-flow journey: all 16 signed-in routes including direct-only invitations/recruiter/referrals render at 390/768/1440px with sidebar click navigation, public routes render signed out, registration-closed sign-in offers no create-account control, and a published-guide URL with a missing slug now shows the not-available state instead of loading forever. A complete error-journey set on the exact candidate and owner acceptance remain open.",
+      "gap": "Error states, error-handler/failure tests and recovery scripts exist. Batch 104 (local only, exact-head CI pending) adds a browser error/failure journey to the UI suite: failed session read with working retry, failed code request keeping the typed email and recovering on retry, unknown route to the not-found page, responsive widths, no unhandled rejections. A complete error-journey set on the exact candidate and owner acceptance remain open. Batch 107 (local only, exact-head CI pending) adds an every-route working-flow journey: all 16 signed-in routes including direct-only invitations/recruiter/referrals render at 390/768/1440px with sidebar click navigation, public routes render signed out, registration-closed sign-in offers no create-account control, and a published-guide URL with a missing slug now shows the not-available state instead of loading forever. A complete error-journey set on the exact candidate and owner acceptance remain open. Batch 115 (local only, exact-head CI pending) adds a signed-in error journey: failed dashboard owner-data reads keep the shell and name the failure with a working Retry (never a false empty state), recovery clears into the honest empty state, and a mid-journey session expiry (401 on refresh) lands on sign-in with the expired-session notice; verified standalone in Chromium and Firefox against the local production web build.",
       "scopeDisposition": "in-scope"
     },
     {

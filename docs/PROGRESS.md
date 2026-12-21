@@ -3491,3 +3491,81 @@ to remote `develop` at `0294345` (tree identical to local
   Still partial: complete error-journey set on the exact
   candidate, exact-head CI and owner acceptance. Registration
   stays closed, no auto-apply, photos stay owner-only.
+
+## Batch 114 (2026-12-21, local pending CI; signed-in visual baselines, 17.19)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Exact-head CI #1283 is green
+on remote `develop` `1d2fdba` (tree identical to local Batch 113
+`f7d9485`; Quality gates + Services, integration, browser, axe and
+visual suites). Promotion audit on CI #1283: no item promotes. Every
+Batch 107-112 candidate keeps a substantive gap beyond exact-head CI
+and owner acceptance — 20.12 a complete error-journey set, 17.14/17.15
+native te/hi review, 17.02 remaining literal spacing/button systems,
+21.14 no live rollback or server, 5.09/5.11 ambiguous merges and
+per-provider acceptance, 12.17 mailbox/recruiter/deletion gaps,
+18.13 no public job pages — so the verified count honestly stays
+167/328.
+
+- Batch 114 implementation (17.19 stays partial): the visual
+  regression suite now baselines the signed-in dashboard empty state
+  at 390px and 1280px in light and dark themes beside the public
+  sign-in baselines (17.03 dark rendering now has exact-candidate
+  visual evidence; the first dark capture exposed hero text washed
+  out over the bright illustration, fixed by dimming the artwork and
+  starting its fade later in dark theme). The capture
+  mocks the network boundary (authenticated session, empty profile,
+  resume, search, lead and notification reads, explicit 404 for
+  anything unlisted), freezes the clock so the time-of-day greeting
+  cannot move pixels, asserts the dashboard heading rendered on its
+  own route (never the workspace-unavailable state), and captures the
+  viewport so the fixed mobile bottom navigation does not stitch
+  across the baseline. Local run: all six baselines compare at 0
+  changed pixels, and the sign-in baselines are byte-unchanged.
+  Still partial: the remaining signed-in routes have no baselines,
+  populated states are not baselined, exact-head CI and owner
+  acceptance. Clean Light Navy and Mobile 1 preserved; registration
+  stays closed, no auto-apply, photos stay owner-only.
+
+## Batch 115 (2026-12-21, local pending CI; signed-in error journey, 20.12)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batch 114 is committed
+locally; exact-head CI for Batches 114-115 is pending push, so no
+promotion is claimed.
+
+- Batch 115 implementation (20.12 stays partial): the browser suite
+  gains a signed-in error journey with the network boundary mocked.
+  A dashboard whose owner-data reads fail keeps its shell and heading
+  and names what could not load, never rendering a false empty state;
+  Retry recovers into the honest empty state once reads succeed; and
+  a session expiring mid-journey (401 on refresh, refresh itself
+  refused) leaves the private shell for the sign-in screen with the
+  expired-session notice instead of stranding the owner on a retry
+  that can only fail again. Verified standalone against the local
+  production web build in Chromium and Firefox before landing in the
+  suite. Still partial: a complete error-journey set on the exact
+  candidate (mutation failures, offline, rate-limit journeys),
+  exact-head CI and owner acceptance. Registration stays closed, no
+  auto-apply, photos stay owner-only.
+
+## Batch 116 (2026-12-21, local pending CI; baseline transport, 17.19)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. Stages 1-4 unchanged 50/57. Deployment-readiness
+estimate unchanged **~82%** (estimate). Batches 114-116 are pushed
+together in this snapshot; exact-head CI is pending, so no promotion
+is claimed.
+
+- Batch 116 implementation (17.19 stays partial): the four signed-in
+  dashboard baselines also travel as base64 text twins
+  (`dashboard*.png.b64`, decoded bytes verified identical to the PNGs)
+  because text-only snapshot pushes cannot carry binary files. The
+  visual suite reads the PNG when present and decodes the twin when it
+  is absent, and `VISUAL_UPDATE=1` rewrites both, so the hosted
+  comparison checks the exact Batch 114 pixels. Still partial:
+  remaining signed-in routes and populated states have no baselines,
+  exact-head CI and owner acceptance. Registration stays closed, no
+  auto-apply, photos stay owner-only.

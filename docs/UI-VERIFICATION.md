@@ -194,7 +194,7 @@ commit `397025bdd43ae293a081e2728fadc67dafb62df1` in hosted run `42310969989`.
 ### Environment limits
 
 - All three engines pass. They were run only on the one Windows host.
-- Pixel comparison runs against the tracked public sign-in baselines at 390px and 1280px. Signed-in routes do not yet have visual baselines.
+- Pixel comparison runs against the tracked public sign-in baselines and the signed-in dashboard empty-state baselines in light and dark themes (mocked authenticated session, empty owner data, frozen clock) at 390px and 1280px. The remaining signed-in routes and populated states do not yet have visual baselines.
 - The suite takes about seven minutes after a build and needs the Docker services in `.env`.
 
 ## Limits
