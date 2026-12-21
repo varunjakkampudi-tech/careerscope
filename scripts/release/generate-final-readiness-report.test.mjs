@@ -79,7 +79,7 @@ const readyInput = () => ({
   activeBlockers: parseActiveBlockers(emptyBlockersMarkdown),
 });
 
-test('real inventory: 156/328 verified, NOT READY with gated/blocker/artifact/CI reasons', () => {
+test('real inventory: 161/328 verified, NOT READY with gated/blocker/artifact/CI reasons', () => {
   const root = new URL('../..', import.meta.url).pathname;
   const traceability = JSON.parse(
     readFileSync(join(root, 'docs/requirements/OWNER-ROADMAP-TRACEABILITY.json'), 'utf8'),
@@ -91,10 +91,10 @@ test('real inventory: 156/328 verified, NOT READY with gated/blocker/artifact/CI
   assert.equal(report.releaseReady, false);
   assert.equal(report.registration, 'closed');
   assert.equal(report.total, 328);
-  assert.equal(report.verifiedPercent, 47.6);
+  assert.equal(report.verifiedPercent, 49.1);
   assert.deepEqual(report.countsByStatus, {
-    verified: 156,
-    partial: 159,
+    verified: 161,
+    partial: 154,
     'in-progress': 0,
     gated: 12,
     'not-started': 1,
@@ -106,7 +106,7 @@ test('real inventory: 156/328 verified, NOT READY with gated/blocker/artifact/CI
   assert.match(report.releaseCandidate.note, /No release candidate artifacts retained/);
   assert.equal(report.ci, null);
   assert.deepEqual(report.reasons, [...report.reasons].sort());
-  assert.ok(report.reasons.some((reason) => /only 156\/328 .*partial: 159/.test(reason)));
+  assert.ok(report.reasons.some((reason) => /only 161\/328 .*partial: 154/.test(reason)));
   assert.ok(
     report.reasons.some((reason) => /12 gated traceability item\(s\) remain:/.test(reason)),
   );
@@ -120,7 +120,7 @@ test('real inventory: 156/328 verified, NOT READY with gated/blocker/artifact/CI
   assert.match(report.conclusion, /NOT READY/);
   assert.match(report.conclusion, /Registration stays closed/);
   assert.ok(report.manualGaps.some((gap) => /no RC tag and no GitHub Release/.test(gap)));
-  assert.ok(report.manualGaps.some((gap) => /batches 34-85 are unpushed/.test(gap)));
+  assert.ok(report.manualGaps.some((gap) => /exact-head CI #1225 is green/.test(gap)));
   assert.ok(report.manualGaps.some((gap) => /B-03.*B-06.*B-05/.test(gap)));
   assert.ok(report.manualGaps.some((gap) => /Owner approval is required/.test(gap)));
   // Per-stage completion is recomputed from the same inventory.
@@ -130,7 +130,7 @@ test('real inventory: 156/328 verified, NOT READY with gated/blocker/artifact/CI
   );
   assert.equal(
     report.countsByStage.reduce((sum, stage) => sum + stage.verified, 0),
-    156,
+    161,
   );
   const stages14 = report.countsByStage.filter((stage) => stage.stage <= 4);
   assert.equal(

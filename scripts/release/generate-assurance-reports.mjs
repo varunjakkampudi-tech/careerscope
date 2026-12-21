@@ -131,7 +131,7 @@ export const REPORTS = [
     ],
     manualGaps: [
       'No exact-candidate final CI evidence exists for a release.',
-      'Local batches 34-85 are unpushed, so no exact-head CI exists on the current head.',
+      'Batches 34-85 are pushed and exact-head CI #1225 is green on remote develop 2c42984, but no release candidate has been cut and owner acceptance is outstanding.',
       'Hosted scheduled-run execution evidence is pending.',
       'Workflow files were not edited by this generator, and no workflow change is claimed.',
     ],

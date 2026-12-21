@@ -3361,3 +3361,49 @@ and owner acceptance. Deployment-readiness estimate unchanged
   surface), neutral filenames, production wording, no name in UI,
   SVG/Lucide icons only (no new icons). Legal and deployment paused
   by owner, registration closed.
+
+## Batches 34-85 push + promotion (2026-12-21, CI #1225 green)
+
+Verified **156/328 (47.6%) → 161/328 (49.1%)**; partial 159 → 154,
+gated 12, not-started 1. Stages 1-4 unchanged 50/57.
+Deployment-readiness estimate unchanged **~82%** (estimate).
+
+- Batches 34-85 pushed to remote `develop` in seven snapshot parts
+  (224 files, no deletions, no binary files; the single-snapshot
+  push was refused by the provider as too large) ending at remote
+  head `a674f36`, tree identical to the local Batch 85 head.
+  Exact-head CI #1224 failed only in the browser step, in 16
+  seconds: the mocked-network browser fixtures answered the
+  Settings consent-registry (12.17) and candidate-verification
+  (16.05) reads with the catch-all 404, producing unexpected
+  console errors. The fixtures now answer both endpoints with the
+  same shapes the real API returns for an account with nothing
+  recorded; no gate was weakened and no expected-error allowance
+  was added. The fix pushed as remote head `2c42984` (tree
+  identical to local), and exact-head CI #1225 is green: Quality
+  gates success, Services/integration/browser/axe/visual success,
+  preview deploy #77 success.
+- Promoted on exact-head CI #1225 green (remote develop `2c42984`,
+  Quality + Services): **9.07** withdrawal confirmation/reason
+  flow, **12.16** candidate-approved status updates from pasted
+  text, **15.02** currency normalization with candidate-supplied
+  dated FX, **16.08** fraud-investigation case tooling, and
+  **19.16** dependency and secret scanning. Owner acceptance is
+  outstanding for all five and is recorded here as a limit, per
+  prior practice. Recorded limits that remain true: withdrawal
+  sends no employer notification by design; pasted text is never
+  stored and no mailbox is read; no FX rate is fetched, stored or
+  refreshed and salary/search currency handling elsewhere is
+  unchanged; an investigation alone never hides a subject or
+  decides a moderation case; secret scanning is a local pattern
+  scan of the current tree in CI, not hosted gitleaks/CodeQL, and
+  cannot see git history or entropy-only secrets.
+- Deliberately not promoted: every other Batch 34-85 item whose
+  remaining gap needs legal approval (B-03, registration stays
+  closed), provider permitted use or live observations (B-06),
+  native Telugu/Hindi or assistive-technology sign-off, deploy or
+  server proof (B-05), Gmail CASA (B-08), paid AI activation, a
+  real moderator/real-posting loop, real-device checks, a release
+  candidate, or learning-path/external-benchmark content that does
+  not exist. Recruiter and referral surfaces stay flagged off, no
+  auto-apply, photos stay owner-only.

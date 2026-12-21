@@ -68,16 +68,16 @@ test('every declared control references a real inventory item, in order', () => 
   // test update, not a silent drift.
   const [security, accessibility, performance, ci] = report.reports;
   assert.deepEqual(security.countsByStatus, {
-    verified: 9,
-    partial: 5,
+    verified: 10,
+    partial: 4,
     'in-progress': 0,
     gated: 0,
     'not-started': 0,
   });
-  assert.equal(security.verifiedPercent, 64.3);
+  assert.equal(security.verifiedPercent, 71.4);
   assert.deepEqual(
     security.blockers.map((control) => control.itemId),
-    ['4.02', '19.07', '19.16', '19.18', '20.10'],
+    ['4.02', '19.07', '19.18', '20.10'],
   );
   assert.deepEqual(accessibility.countsByStatus, {
     verified: 5,
@@ -123,7 +123,7 @@ test('every declared control references a real inventory item, in order', () => 
   assert.ok(performance.manualGaps.some((gap) => /workflow_dispatch only/.test(gap)));
   assert.ok(performance.manualGaps.some((gap) => /no server is running/.test(gap)));
   assert.ok(ci.manualGaps.some((gap) => /exact-candidate final CI evidence/.test(gap)));
-  assert.ok(ci.manualGaps.some((gap) => /batches 34-85 are unpushed/.test(gap)));
+  assert.ok(ci.manualGaps.some((gap) => /exact-head CI #1225 is green/.test(gap)));
   assert.ok(ci.manualGaps.some((gap) => /scheduled-run execution evidence is pending/.test(gap)));
   assert.ok(ci.manualGaps.some((gap) => /Workflow files were not edited/.test(gap)));
 });

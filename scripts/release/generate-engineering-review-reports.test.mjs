@@ -66,12 +66,12 @@ test('every declared review area references a real inventory item, in order', ()
   // closed. Counts are pinned so an inventory change is a deliberate
   // test update, not a silent drift.
   assert.equal(report.inventory.total, 328);
-  assert.equal(report.inventory.verified, 156);
-  assert.equal(report.inventory.unverified, 172);
-  assert.equal(report.inventory.verifiedPercent, 47.6);
+  assert.equal(report.inventory.verified, 161);
+  assert.equal(report.inventory.unverified, 167);
+  assert.equal(report.inventory.verifiedPercent, 49.1);
   assert.deepEqual(report.inventory.countsByStatus, {
-    verified: 156,
-    partial: 159,
+    verified: 161,
+    partial: 154,
     'in-progress': 0,
     gated: 12,
     'not-started': 1,
@@ -134,11 +134,11 @@ test('every declared review area references a real inventory item, in order', ()
   assert.equal(independentQuality.verifiedPercent, 0);
   assert.equal(independentQuality.blockers.length, 12);
   for (const entry of report.reports) {
-    assert.ok(entry.reasons.some((reason) => /only 156\/328/.test(reason)));
+    assert.ok(entry.reasons.some((reason) => /only 161\/328/.test(reason)));
     assert.ok(entry.reasons.some((reason) => /12 gated traceability/.test(reason)));
     assert.ok(entry.reasons.some((reason) => /evidence mapping incomplete/.test(reason)));
     assert.ok(entry.reasons.some((reason) => /4 manual gap/.test(reason)));
-    assert.ok(entry.manualGaps.some((gap) => /batches 34-85 are unpushed/.test(gap)));
+    assert.ok(entry.manualGaps.some((gap) => /exact-head CI #1225 is green/.test(gap)));
   }
   assert.equal(report.status, 'NOT READY');
   assert.equal(report.releaseReady, false);

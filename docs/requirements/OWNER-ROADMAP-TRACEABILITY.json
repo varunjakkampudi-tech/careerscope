@@ -2544,7 +2544,7 @@
       "stageTitle": "Saved jobs and application lifecycle",
       "title": "Withdrawal",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/leads.ts",
         "apps/web/src/components/saved-leads.tsx",
@@ -2560,7 +2560,7 @@
         "apps/web/src/lib/locale.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Batch 34: dedicated withdrawal confirmation/reason flow — selecting Withdrawn opens a localized (en/te/hi) confirmation stating CareerScope records the withdrawal only and does not notify the employer; candidate-reported reason category plus optional note (<=500 chars) is required on entering withdrawn, stored on the lead and in history, shown in the editor/history and exported in CSV as candidate-reported; leaving withdrawn clears it, a reason with any other status is refused. No employer-side withdrawal action or notification is sent, by design (no auto-apply/external submission). Stays partial pending exact-head CI and owner acceptance.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3643,7 +3643,7 @@
       "stageTitle": "Notifications and workflow automation",
       "title": "Candidate-approved status updates",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/leads.ts",
         "apps/api/src/app.ts",
@@ -3657,7 +3657,7 @@
         "apps/web/src/lib/locale.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Batch 35: candidate-approved status updates via paste — the candidate pastes application email text (10-8000 chars) on the lead detail; a deterministic phrase classifier proposes applied/interviewing/offer/rejected with confidence and matched signal ids, and only explicit candidate approval moves the lead (rejection touches only the proposal; a lead edited since the proposal is refused as stale; unclear/tied text proposes nothing). The pasted text is never stored: only classification, signals, a SHA-256 of the normalised text and its length are kept, included in the owner's data export and deleted with the lead on erasure. Approval labels history candidate-approved-from-pasted-text and records candidate-reported evidence naming the approval when none exists. No mailbox/Gmail is read and nothing is applied anywhere. Localized en/te/hi. Stays partial pending exact-head CI and owner acceptance.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4314,7 +4314,7 @@
       "stageTitle": "Compensation and career insights",
       "title": "Currency normalization",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/shared/src/format.ts",
         "packages/matching/src/dimensions.ts",
@@ -4330,7 +4330,7 @@
         "apps/web/src/lib/api.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Batch 62 (local only, exact-head CI pending): GET /api/offers/compare accepts explicit candidate-supplied dated FX (fxRate+fxDate+fxSource together, 1 unit of second currency = fxRate units of first), converts the second offer into the first currency with conversion metadata and original amounts preserved; no-FX cross-currency stays 422, invalid/partial/future FX and same-currency-with-FX are 400; offers panel en/te/hi inputs and conversion note never claim a live/market rate. Stays partial pending exact-head CI and owner acceptance; no rate is fetched, stored or refreshed, and salary/search currency handling elsewhere is unchanged.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -4737,7 +4737,7 @@
       "stageTitle": "Admin, super-admin and moderation",
       "title": "Fraud investigation",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/admin.ts",
         "apps/api/src/app.ts",
@@ -4751,7 +4751,7 @@
         "apps/web/src/lib/locale.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Batch 35: fraud-investigation case tooling tied to moderation — a moderator opens one active investigation per moderation case, adds bounded evidence notes (secret-shaped text refused, never copied into audit metadata, never shown to reporter/subject), records a decision outcome (confirmed_fraud/not_fraud/inconclusive/referred; deciding requires evidence), closes or reopens, with timestamps and a moderation.investigation audit entry in the same transaction as every write, reusing moderation:read/decide RBAC. An investigation alone never hides a subject or decides the moderation case. Staff references null out on account erasure; evidence is internal work product excluded from a reporter's export. Admin API + /admin UI localized en/te/hi. Stays partial pending exact-head CI and owner acceptance.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5881,7 +5881,7 @@
       "stageTitle": "Complete engineering, testing and automation",
       "title": "Dependency and secret scanning",
       "sourceStatus": "Automated",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         ".github/dependabot.yml",
         "scripts/ci/check-privacy.mjs",
@@ -5894,7 +5894,7 @@
         "scripts/ci/check-secret-scan.test.mjs"
       ],
       "externalEvidence": [],
-      "gap": "Batch 62 (local only, exact-head CI pending): dedicated secret-scanning gate scripts/ci/check-secret-scan.mjs (npm run secrets:check, wired into aggregate check and test:unit) scans tracked text files for private-key blocks, AWS access key ids, GitHub/Slack tokens, provider sk- keys and generic assigned secrets; placeholders/env names/fake fixtures not flagged, findings report file+line+pattern only, fail-closed on missing/empty scan. Stays partial pending exact-head CI and owner acceptance; honest limit: local pattern scan of the current tree, not hosted gitleaks/CodeQL, cannot see git history or entropy-only secrets, and Dependabot still targets dev while the branch is develop.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
