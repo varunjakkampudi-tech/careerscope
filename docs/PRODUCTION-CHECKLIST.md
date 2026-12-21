@@ -24,8 +24,9 @@ separate from the percentage.
   Every other candidate stays partial or gated for the recorded
   external reasons (B-03/B-05/B-06/B-08, native/AT sign-off, live
   or paid activation, real moderator loop, release candidate).
-- Batch 87 (local, pending exact-head CI): hosted release-gate
-  workflow (dispatch only, creates no tag/release/deployment) and
+- Batch 87 (local, pending exact-head CI): release-gate workflow ready pack at
+  infra/ (dispatch only; copy to .github/workflows via web UI,
+  the push App lacks workflows permission) and
   RELEASE-READINESS counts synced and test-pinned (21.10/22.12 stay
   partial). Batch 86 pushed, CI #1227 green, 17.12 promoted.
 - Batch 86: the last nine bare

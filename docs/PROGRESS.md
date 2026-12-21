@@ -2852,14 +2852,17 @@ Deployment-readiness estimate unchanged **~82%** (estimate).
   remains the separate 17.18 gate.
 - Batch 87 implementation (21.10/22.12, stays partial pending
   exact-head CI and owner acceptance): the fail-closed release gate
-  is wired into a hosted workflow
-  (`.github/workflows/release-gate.yml`, manual dispatch only,
+  is wired as a hosted-workflow ready pack
+  (`infra/release-gate.workflow.yml`, manual dispatch only,
   `contents: read`) that generates the SBOM, collects the evidence
   manifest for the dispatched revision and runs the gate with the
   expected version and commit; it creates no tag, GitHub Release or
   deployment, and the same steps run locally block correctly while
-  gated/unverified items remain. No release pipeline run has been
-  dispatched and no release candidate exists. The
+  gated/unverified items remain. The snapshot-push GitHub App has no
+  workflows permission (push refused 403), so the file must be copied
+  to `.github/workflows/release-gate.yml` through the GitHub web UI
+  or after granting that permission; until then no release pipeline
+  run can be dispatched and no release candidate exists. The
   RELEASE-READINESS counts, which had lagged at 44/328, are back in
   step with the inventory and pinned by a test that recomputes them,
   so the lag cannot silently return. Registration stays closed,

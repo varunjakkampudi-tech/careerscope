@@ -99,9 +99,9 @@ test('CLI exits 1 blocked and 0 allowed, writing nothing', () => {
   assert.match(missing.stderr, /BLOCKED/);
 });
 
-test('hosted release-gate workflow is dispatch-only and creates no release (21.10)', () => {
+test('release-gate workflow ready pack is dispatch-only and creates no release (21.10)', () => {
   const workflow = readFileSync(
-    new URL('../../.github/workflows/release-gate.yml', import.meta.url),
+    new URL('../../infra/release-gate.workflow.yml', import.meta.url),
     'utf8',
   );
   assert.match(workflow, /workflow_dispatch:/);
