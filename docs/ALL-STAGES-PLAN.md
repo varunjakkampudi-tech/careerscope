@@ -4591,3 +4591,17 @@ count does not move.
   remains open and no public backend health is claimed. No
   auto-apply, photos stay owner-only. Telugu/Hindi copy in these
   batches is AI-assisted, not native-speaker validated.
+
+## Batch 135 (2026-12-22, CI fix loop; audit-manifest formatting)
+
+- Exact-head CI #1310 on Batches 133-134 head `1822d6e` failed the
+  Quality gates job at `npm run gates:test`: Prettier rejected
+  `docs/audits/STAGE-01-FILE-AUDIT.json` (the manifest refresh wrote
+  non-Prettier JSON). Pages deploy #161 on the same head succeeded.
+  No product code was at fault; domain tests, typecheck, lint and
+  localization had passed locally.
+- Fix: the audit manifest is Prettier-formatted and the file-audit
+  check still passes. Verified count unchanged **167/328 (50.9%)**;
+  no promotion is claimed until the new pushed head's exact-head CI
+  is green and owner acceptance is recorded. Registration stays
+  closed; no auto-apply, photos stay owner-only.
