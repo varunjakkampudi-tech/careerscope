@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { RotateCcw } from 'lucide-react';
 import BrandLogo from '@/components/brand-logo';
+import { NoticeState } from '@/components/ui-states';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
 
 /** Route error boundary: plain-language recovery, never a raw error dump. */
@@ -11,7 +12,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   return (
     <main className="route-state">
-      <div className="route-state-card" role="alert">
+      <NoticeState as="div" tone="alert" className="route-state-card">
         <BrandLogo />
         <h1>{t('pageLoadErrorTitle')}</h1>
         <p>{t('pageLoadErrorBody')}</p>
@@ -23,7 +24,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
             {t('goToDashboard')}
           </Link>
         </div>
-      </div>
+      </NoticeState>
     </main>
   );
 }

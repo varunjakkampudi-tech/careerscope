@@ -15,6 +15,12 @@ version is actually tagged under the release process.
 
 ### Added
 
+- Loading, error and notice states now come from one shared
+  component on every screen, including the route loading and error
+  cards, so status and error announcements behave the same
+  everywhere. Wording, layout and registration-closed behaviour are
+  unchanged.
+
 - Job cards now show the stated compensation breakdown correctly:
   base, bonus and equity components keep their full ranges, equity
   stated as a percentage is shown as a percentage instead of "not

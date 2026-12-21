@@ -147,12 +147,12 @@ function NotificationCenter() {
         <div aria-live="polite" aria-busy={loading}>
           {loading && <NoticeState tone="status" message={t('loadingNotifications')} />}
           {!loading && error && (
-            <div role="alert">
+            <NoticeState as="div" tone="alert">
               <p>{t('notificationsError')}</p>
               <button type="button" onClick={() => void loadNotifications(true)}>
                 {t('retry')}
               </button>
-            </div>
+            </NoticeState>
           )}
           {!loading && !error && loaded && items.length === 0 && <p>{t('noReminders')}</p>}
           {!loading && !error && items.length > 0 && (

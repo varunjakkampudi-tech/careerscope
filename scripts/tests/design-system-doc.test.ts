@@ -128,25 +128,27 @@ test('every stylesheet that composes the shared panel points at a file that expo
   assert.ok(composers.length >= 5, 'the document says five panels share the surface');
 });
 
-test('bare role=alert/status sites only shrink (17.12, Batches 37, 74 and 75)', () => {
+test('no bare role=alert/status sites outside ui-states (17.12, Batches 37, 74, 75 and 86)', () => {
   // Batch 37 migrated 36 one-line notices to the shared NoticeState in
   // ui-states.tsx (markup unchanged); Batch 74 gave NoticeState a
   // children form and migrated 32 more multiline/children notices
   // (47 to 15, markup/copy/live-region unchanged). Batch 75 gave
   // NoticeState ariaLive/ariaAtomic/lang passthrough and migrated the
   // four notices that declared those attributes, plus two what-failed +
-  // detail errors to ErrorState inline (15 to 9, copy unchanged). The
-  // remaining sites are route-level states, contain controls (retry /
-  // refresh buttons inside the live region), or are inline span badges;
-  // each future migration lowers this baseline, never raises it.
+  // detail errors to ErrorState inline (15 to 9, copy unchanged). Batch
+  // 86 gave NoticeState an `as` element choice plus ariaLabel/style
+  // passthrough and migrated the last nine sites (route-level cards,
+  // live regions containing retry/refresh controls, inline span badges)
+  // with identical markup, so the baseline is now zero and stays there.
   const bare = files
     .filter((file) => file.endsWith('.tsx') && !file.endsWith('components/ui-states.tsx'))
     .flatMap((file) =>
       [...read(file).matchAll(/role="(?:alert|status)"/g)].map(() => file.slice(root.length)),
     );
-  assert.ok(
-    bare.length <= 9,
-    `bare role sites grew to ${bare.length} (baseline 9): use NoticeState/LoadingState/ErrorState`,
+  assert.equal(
+    bare.length,
+    0,
+    `bare role sites returned (${bare.join(', ')}): use NoticeState/LoadingState/ErrorState`,
   );
   const uiStates = read(join(web, 'components/ui-states.tsx'));
   assert.match(uiStates, /function NoticeState/);
@@ -155,7 +157,10 @@ test('bare role=alert/status sites only shrink (17.12, Batches 37, 74 and 75)', 
   for (const attribute of [
     'aria-live={props.ariaLive}',
     'aria-atomic={props.ariaAtomic}',
+    'aria-label={props.ariaLabel}',
     'lang={props.lang}',
+    'style={props.style}',
+    "const Element = props.as ?? 'p'",
   ])
     assert.ok(uiStates.includes(attribute), `NoticeState no longer passes through ${attribute}`);
 });

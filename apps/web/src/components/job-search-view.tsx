@@ -910,9 +910,9 @@ function JobSearchWorkspace() {
                   <span lang="und">{detail.data.request.query}</span>
                   <span className="count">{detail.data.jobs.length}</span>
                 </h2>
-                <span className={`status ${detail.data.status}`} role="status">
+                <NoticeState as="span" tone="status" className={`status ${detail.data.status}`}>
                   {runStatusLabel(locale, detail.data.status)}
-                </span>
+                </NoticeState>
                 {['completed', 'partial'].includes(detail.data.status) && (
                   <button
                     className="icon-button"

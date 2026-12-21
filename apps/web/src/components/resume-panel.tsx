@@ -336,7 +336,7 @@ export default function ResumePanel({
         <FileText size={19} aria-hidden="true" /> {localizedText(locale, 'resumePanelHeading')}
       </h2>
       {resumes.isError && (
-        <div role="alert">
+        <NoticeState as="div" tone="alert">
           <p>
             {localizedText(locale, resumeList ? 'resumePanelRefreshError' : 'resumePanelLoadError')}{' '}
             <span lang="und">{resumes.error.message}</span>
@@ -350,7 +350,7 @@ export default function ResumePanel({
             <RefreshCw size={16} aria-hidden="true" />
             {localizedText(locale, 'retry')}
           </button>
-        </div>
+        </NoticeState>
       )}
       {resumes.isPending ? (
         <LoadingState variant="inline" message={localizedText(locale, 'resumePanelLoading')} />

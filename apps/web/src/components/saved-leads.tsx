@@ -285,7 +285,9 @@ export function SaveJob({
         </button>
       )}
       {undo.data?.status === 'archived' && (
-        <span role="status">{localizedText(locale, 'saveJobUndone')}</span>
+        <NoticeState as="span" tone="status">
+          {localizedText(locale, 'saveJobUndone')}
+        </NoticeState>
       )}
       {save.error && (
         <ErrorState

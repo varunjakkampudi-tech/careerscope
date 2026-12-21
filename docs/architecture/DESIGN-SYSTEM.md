@@ -74,16 +74,16 @@ muted `#a9bcda`, border `#1d335c`, link, focus and accent text `#8ab6ff` (the de
 
 ## Shared components
 
-| Component             | File                             | Purpose                                                                                                                                                                                                                                                 |
-| --------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LoadingState`        | `components/ui-states.tsx`       | Block or inline loading text with `role="status"`.                                                                                                                                                                                                      |
-| `ErrorState`          | `components/ui-states.tsx`       | Block or inline error with `role="alert"`. `title` (block) or `what` (inline) is required, so an error always names what failed. `onRetry` or `action` offers the next step.                                                                            |
-| `EmptyState`          | `components/ui-states.tsx`       | Block or inline empty state. `reason` (`nothing-yet`, `filtered`, `awaiting-input`) is required and rendered as `data-empty-reason`.                                                                                                                    |
-| `NoticeState`         | `components/ui-states.tsx`       | One-line or multiline notice (`tone` status/alert) rendering a single `<p>`; optional `ariaLive`, `ariaAtomic` and `lang` pass through so a notice keeps its declared live-region behaviour.                                                            |
-| `.panel` surface      | `styles/surface.module.css`      | Background, border, radius and text colour for a card. Modules add layout with `composes: panel from '../styles/surface.module.css'`. Used by account security, language preference, notification preferences, matching and interview organizer panels. |
-| `BrandLogo`           | `components/brand-logo.tsx`      | Logo and wordmark (default export).                                                                                                                                                                                                                     |
-| `MatchEvidence`       | `components/match-evidence.tsx`  | Match score explanation shared by search results and saved leads.                                                                                                                                                                                       |
-| Dashboard shell parts | `components/dashboard-shell.tsx` | `DashboardSidebar`, `DashboardMobileNav`, `DashboardTopbar` and the `navKeyForPath` helper.                                                                                                                                                             |
+| Component             | File                             | Purpose                                                                                                                                                                                                                                                                                              |
+| --------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LoadingState`        | `components/ui-states.tsx`       | Block or inline loading text with `role="status"`.                                                                                                                                                                                                                                                   |
+| `ErrorState`          | `components/ui-states.tsx`       | Block or inline error with `role="alert"`. `title` (block) or `what` (inline) is required, so an error always names what failed. `onRetry` or `action` offers the next step.                                                                                                                         |
+| `EmptyState`          | `components/ui-states.tsx`       | Block or inline empty state. `reason` (`nothing-yet`, `filtered`, `awaiting-input`) is required and rendered as `data-empty-reason`.                                                                                                                                                                 |
+| `NoticeState`         | `components/ui-states.tsx`       | One-line or multiline notice (`tone` status/alert) rendering a `<p>` by default, or a `span`/`div` via `as` for inline badges and regions containing controls; optional `ariaLive`, `ariaAtomic`, `ariaLabel`, `lang` and `style` pass through so a notice keeps its declared live-region behaviour. |
+| `.panel` surface      | `styles/surface.module.css`      | Background, border, radius and text colour for a card. Modules add layout with `composes: panel from '../styles/surface.module.css'`. Used by account security, language preference, notification preferences, matching and interview organizer panels.                                              |
+| `BrandLogo`           | `components/brand-logo.tsx`      | Logo and wordmark (default export).                                                                                                                                                                                                                                                                  |
+| `MatchEvidence`       | `components/match-evidence.tsx`  | Match score explanation shared by search results and saved leads.                                                                                                                                                                                                                                    |
+| Dashboard shell parts | `components/dashboard-shell.tsx` | `DashboardSidebar`, `DashboardMobileNav`, `DashboardTopbar` and the `navKeyForPath` helper.                                                                                                                                                                                                          |
 
 `AuthenticatedShell` (`components/authenticated-shell.tsx`, default export) wraps every signed-in route from
 `app/(app)/layout.tsx`. `HeroIllustration` (`components/hero-illustration.tsx`, default export) is the dashboard
@@ -146,14 +146,14 @@ Changed, behaviour preserving unless noted:
 
 Found and left as is, with the reason:
 
-- Bare `role="alert"` and `role="status"` sites (9 sites after Batch 37 migrated 36 one-line
-  notices to the shared `NoticeState`, Batch 74 added a `children` form to `NoticeState` and
-  migrated 32 more multiline/children notices, and Batch 75 added `ariaLive`/`ariaAtomic`/`lang`
-  passthrough to `NoticeState`, migrated the four notices declaring those attributes and moved two
-  what-failed + detail errors to `ErrorState` inline, markup, copy and live-region behaviour
-  unchanged throughout; shrink-only baseline pinned in design-system-doc.test.ts). The rest are
-  route-level states, contain controls inside the live region (retry/refresh buttons), or are
-  inline span badges.
+- Bare `role="alert"` and `role="status"` sites: none remain outside `ui-states.tsx`. Batch 37
+  migrated 36 one-line notices to the shared `NoticeState`, Batch 74 added a `children` form and
+  migrated 32 more multiline/children notices, Batch 75 added `ariaLive`/`ariaAtomic`/`lang`
+  passthrough, migrated the four notices declaring those attributes and moved two what-failed +
+  detail errors to `ErrorState` inline, and Batch 86 added an `as` element choice (`p`/`span`/`div`)
+  plus `ariaLabel`/`style` passthrough and migrated the last nine sites (route-level cards, live
+  regions containing retry/refresh controls, inline span badges), markup, copy and live-region
+  behaviour unchanged throughout; the zero baseline is pinned in design-system-doc.test.ts.
 - Two button systems (`.btn` in `saved-leads.module.css`, `.primaryButton` in
   `interview-organizer.module.css`) and two retry button styles. Their sizes, radii and focus rules
   differ, so merging them is a visible change.

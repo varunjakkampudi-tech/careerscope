@@ -11,22 +11,26 @@ verified, checks green, deployment artifacts proven locally. It does not mean
 hosting, real env values) are listed in [BLOCKERS](BLOCKERS.md) and stay
 separate from the percentage.
 
-## Status at 2026-12-21 (develop, Batches 34-85 pushed, exact-head CI #1225 green, five items promoted)
+## Status at 2026-12-21 (develop, Batch 86 local pending CI; 19.13/17.11/17.13 promoted on CI #1226 green)
 
-- Verified: **161/328 (49.1%)** · Partial: 154 · Gated: 12 · Not started: 1
-- Batches 34-85 are pushed to remote `develop` (head `2c42984`
-  after the browser-fixture fix; CI #1224 browser failure was the
-  mocked Settings consent/verification reads returning the
-  catch-all 404, fixed in the fixtures with no gate weakened).
-  Exact-head CI #1225 green (Quality gates + Services, integration
-  and browser suites), preview deploy #77 green. Promoted on that
-  evidence: 9.07 withdrawal, 12.16 candidate-approved status
-  updates, 15.02 currency normalization, 16.08 fraud
-  investigation, 19.16 dependency and secret scanning. Owner
-  acceptance outstanding for all five, recorded as a limit. All
-  other Batch 34-85 items stay partial or gated for the external
-  reasons recorded per item (B-03/B-05/B-06/B-08, native/AT
-  sign-off, live activation, release candidate).
+- Verified: **164/328 (50.0%)** · Partial: 151 · Gated: 12 · Not started: 1
+- Batches 34-85 are pushed to remote `develop`; exact-head CI #1226
+  green on remote head `2dfc5a0` (Quality gates + Services,
+  integration, browser, axe and visual suites). A rigorous
+  item-by-item audit of every Batch 34-85 partial item promoted
+  three more items whose only remaining gap was that CI evidence
+  plus owner acceptance (outstanding, recorded as a limit): 19.13
+  provider mock testing, 17.11 smooth motion and 17.13 English.
+  Every other candidate stays partial or gated for the recorded
+  external reasons (B-03/B-05/B-06/B-08, native/AT sign-off, live
+  or paid activation, real moderator loop, release candidate).
+- Batch 86 (local, pending exact-head CI): the last nine bare
+  alert/status role sites migrate to the shared `NoticeState`
+  (new `as` element choice plus aria-label/style passthrough),
+  markup and live-region behaviour unchanged, zero bare sites
+  pinned by test (17.12/17.02 stay partial); existing test
+  evidence mapped for 17.19/18.01, so 315/328 items carry CI-run
+  test evidence (22.03 stays partial).
 - Batch 85: compensation breakdown correctness (15.03/5.04/5.05 —
   Ashby equity-percentage components keep their percent unit and are
   never annualised or totalled as cash; Lever and Recruitee stated

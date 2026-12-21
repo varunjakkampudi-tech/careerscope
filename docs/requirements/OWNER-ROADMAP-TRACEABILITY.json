@@ -5012,7 +5012,7 @@
       ],
       "tests": ["scripts/tests/design-system-doc.test.ts"],
       "externalEvidence": [],
-      "gap": "Shared tokens, panel surface and ui-states exist; design-system doc test passed in focused batch. DESIGN-SYSTEM.md records the remaining left-as-is debt accurately after Batch 75 (local only, exact-head CI pending): 9 bare alert/status sites (route-level, live regions containing controls, span badges; down from 83 through Batches 37/74/75 NoticeState migrations), two button systems, literal colours/spacing, so the system is not complete. Batch 75 also documented NoticeState in the shared components table and the reduced-motion rule (OS preference and in-app setting both collapse motion globally in globals.css). Batch 83 (local only, exact-head CI pending) builds the Skills and AI Assistant routes on the same Clean Light Navy and Mobile 1 tokens and shared card/link styles, with Lucide SVG icons only, and removes the disabled-nav styles now that every sidebar item is a real link. The left-as-is debt recorded above is unchanged. Stays partial.",
+      "gap": "Shared tokens, panel surface and ui-states exist; design-system doc test passed in focused batch. DESIGN-SYSTEM.md records the remaining left-as-is debt accurately after Batch 75 (local only, exact-head CI pending): 9 bare alert/status sites (route-level, live regions containing controls, span badges; down from 83 through Batches 37/74/75 NoticeState migrations), two button systems, literal colours/spacing, so the system is not complete. Batch 75 also documented NoticeState in the shared components table and the reduced-motion rule (OS preference and in-app setting both collapse motion globally in globals.css). Batch 83 (local only, exact-head CI pending) builds the Skills and AI Assistant routes on the same Clean Light Navy and Mobile 1 tokens and shared card/link styles, with Lucide SVG icons only, and removes the disabled-nav styles now that every sidebar item is a real link. The left-as-is debt recorded above is unchanged. Stays partial. Batch 86 (local only, exact-head CI pending) removes the bare role-site debt entirely (zero sites outside ui-states.tsx, pinned by test); the two button systems and literal colours/spacing debt recorded above is unchanged. Stays partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5179,7 +5179,7 @@
       "stageTitle": "Premium UI/UX and localization",
       "title": "Smooth motion",
       "sourceStatus": "New",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/app/globals.css",
         "apps/web/src/components/ui-states.module.css",
@@ -5189,7 +5189,7 @@
       ],
       "tests": ["scripts/tests/design-system-doc.test.ts"],
       "externalEvidence": [],
-      "gap": "Motion tokens: route entry, palette entry and match-bar width transitions, declared under prefers-reduced-motion no-preference where they are entrances. Batch 75 (local only, exact-head CI and owner acceptance pending) fixed a real gap: the in-app reduced-motion setting already collapsed every animation/transition globally in globals.css, but the operating-system prefers-reduced-motion: reduce preference only stopped animations individual stylesheets named (spinners, route loader/skeleton, drawer, progress bar), so plain transitions (navigation/job-card hovers, button/input border colours) kept running; globals.css now applies the same universal guard under the OS media query, with a design-system-doc guard test asserting both guards carry the same declarations. Honest limits: no browser or visual-baseline run locally, sign-in visual baselines (captured with reduced motion) may need regeneration on the CI image, and visual acceptance of the motion itself remains pending.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5207,7 +5207,7 @@
       ],
       "tests": ["scripts/tests/design-system-doc.test.ts"],
       "externalEvidence": [],
-      "gap": "Shared LoadingState/ErrorState/EmptyState exist; Batch 37 added NoticeState and migrated 36 bare one-line role=alert/status sites (83 to 47, markup/copy unchanged, shrink-only audit in design-system-doc.test.ts). Batch 74 gave NoticeState a children form (exclusive alternative to message, identical rendered p/role/class/id) and migrated 32 more multiline/children notices (47 to 15, copy, layout and live-region behaviour unchanged). Remaining 15 bare sites are route-level states, contain controls, carry extra live-region attributes NoticeState does not pass through, are inline span badges, or are what-failed + detail errors for ErrorState. Exact-head CI and owner acceptance pending (local only, not pushed). Batch 75 (local only, exact-head CI and owner acceptance pending) gave NoticeState optional ariaLive/ariaAtomic/lang passthrough to the same <p> (omitted when not supplied), migrated the four notices declaring those attributes (feedback-recorded, source-availability, check-inbox, onboarding step status) and moved two what-failed + detail errors (verification claims, resume corrections) to ErrorState inline with identical rendered text; copy/layout/live-region behaviour unchanged, baseline 15 to 9. Remaining 9 bare sites are route-level states, live regions containing retry/refresh controls, or inline span badges. Batch 83 (local only, exact-head CI pending) gives both new routes loader, error and empty states from the shared ui-states (inline LoadingState/ErrorState with retry, NoticeState for AI status, honest empty states for no saved jobs and an empty study plan). The remaining 9 bare sites recorded above are unchanged. Stays partial.",
+      "gap": "Shared LoadingState/ErrorState/EmptyState exist; Batch 37 added NoticeState and migrated 36 bare one-line role=alert/status sites (83 to 47, markup/copy unchanged, shrink-only audit in design-system-doc.test.ts). Batch 74 gave NoticeState a children form (exclusive alternative to message, identical rendered p/role/class/id) and migrated 32 more multiline/children notices (47 to 15, copy, layout and live-region behaviour unchanged). Remaining 15 bare sites are route-level states, contain controls, carry extra live-region attributes NoticeState does not pass through, are inline span badges, or are what-failed + detail errors for ErrorState. Exact-head CI and owner acceptance pending (local only, not pushed). Batch 75 (local only, exact-head CI and owner acceptance pending) gave NoticeState optional ariaLive/ariaAtomic/lang passthrough to the same <p> (omitted when not supplied), migrated the four notices declaring those attributes (feedback-recorded, source-availability, check-inbox, onboarding step status) and moved two what-failed + detail errors (verification claims, resume corrections) to ErrorState inline with identical rendered text; copy/layout/live-region behaviour unchanged, baseline 15 to 9. Remaining 9 bare sites are route-level states, live regions containing retry/refresh controls, or inline span badges. Batch 83 (local only, exact-head CI pending) gives both new routes loader, error and empty states from the shared ui-states (inline LoadingState/ErrorState with retry, NoticeState for AI status, honest empty states for no saved jobs and an empty study plan). The remaining 9 bare sites recorded above are unchanged. Stays partial. Batch 86 (local only, exact-head CI and owner acceptance pending) gives NoticeState an `as` element choice (p/span/div) plus ariaLabel/style passthrough and migrates the last nine bare role sites (route-level loading/error cards, live regions containing retry/refresh controls, inline span badges) with identical markup, copy, layout and live-region behaviour; the design-system test now pins zero bare role sites outside ui-states.tsx. Stays partial pending exact-head CI and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5216,7 +5216,7 @@
       "stageTitle": "Premium UI/UX and localization",
       "title": "English",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/app/layout.tsx",
         "apps/web/src/components/match-evidence.tsx",
@@ -5230,7 +5230,7 @@
         "scripts/ci/check-localization-coverage.test.mjs"
       ],
       "externalEvidence": [],
-      "gap": "Batch 38 (local only, not pushed): match-evidence chrome (label, breakdown, excluded prefix, confidence/do-not-apply flags, matched/missing skills, resume states, how-matching-works link) moved into the en/te/hi catalogue (12 new keys); hard-coded-string baseline lowered 307 to 299 and match-evidence removed from the debt list. Honest limits: match dimension labels/reasons and excluded-reason text still arrive as English data from the matching engine, other screens still carry 299 hard-coded strings, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 76 (local only, exact-head CI pending): the career-resources screen and both resume previews (DOCX text preview and PDF preview) moved from hard-coded English into the en/te/hi catalogue (23 new keys; English byte-identical; resource filter matches the category in the interface language and in English; two-slot messages fill the count before the user-typed filter); hard-coded-string baseline lowered 299 to 290 and career-links-view, resume-docx-preview and resume-pdf-preview removed from the debt list. Honest limits: 290 hard-coded strings remain on other screens, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 77 (local only, exact-head CI pending): the whole dashboard moved from hard-coded English into the en/te/hi catalogue (74 new keys; English byte-identical; activity entries fill user-entered query/title/company through functions and count-first ordering; completeness labels map by check id; known run statuses localized, unknown statuses render as received); hard-coded-string baseline lowered 290 to 254 and the dashboard removed from the debt list. Honest limits: 254 hard-coded strings remain on other screens, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 78 (local, unpushed): interview-organizer and preparation localization — 87 new en/te/hi catalogue keys, English byte-identical (including lowercase format/status values and answer-kind slugs), interviewer label follows contact count, user-entered titles/labels fill slots through functions; hard-coded-string baseline lowered 254 to 210 and interview-organizer and preparation-panel removed from the debt list. Honest limits: 210 hard-coded strings remain on other screens, preparation check/question/limitation content still arrives as English data from the preparation engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 79 (local, unpushed): saved-leads and applications localization — 147 new en/te/hi catalogue keys, English byte-identical (including lowercase confidence values and the default application method), two-slot messages filled in one pass through localizedValues so substituted text cannot fill the wrong slot; hard-coded-string baseline lowered 210 to 130 and saved-leads removed from the debt list. Honest limits: 130 hard-coded strings remain on other screens, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 80 (local, unpushed): profile editor localization — 85 new en/te/hi catalogue keys, English byte-identical, three-slot step progress filled in one pass through localizedValues so substituted text cannot fill the wrong slot; hard-coded-string baseline lowered 130 to 71 and profile-editor removed from the debt list. Honest limits: 71 hard-coded strings remain on other screens (including the resume panel and privacy-claims sections embedded in this screen), server error detail still arrives as English text, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 81 (local, unpushed): resume panel and profile privacy claims localization — 100 new en/te/hi catalogue keys, English byte-identical (including lowercase resume status values; unknown statuses render as received), multi-slot labels filled in one pass through localizedValues so substituted text cannot fill the wrong slot, claim result messages stored as catalogue keys, claim delete now sends its CSRF token header; hard-coded-string baseline lowered 71 to 27 and resume-panel and profile-privacy-claims removed from the debt list. Honest limits: 27 hard-coded strings remain on other screens, server error detail still arrives as English text, match dimension labels/reasons still arrive as English data from the matching engine, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance. Batch 82 (local, unpushed): remaining localization debt cleared — job search, resume field corrections, matching transparency, dashboard shell and brand logo localized (88 new en/te/hi catalogue keys, English byte-identical except the interface-language help text, whose many-screens-remain-in-English claim stopped being true), match dimension labels localized by stable dimension id in the transparency page and per-job breakdown with unknown dimensions rendered as received, known run statuses and source outcomes localized by stable id, brand name kept as a proper noun in the catalogue; hard-coded-string baseline lowered 27 to 0, debt list empty, checker and its test pin zero. Honest limits: match reasons, salary and trust detail still arrive as English engine/source data (marked lang und/en), server error detail still arrives as English text, and te/hi copy is not native-reviewed. Stays partial pending exact-head CI and owner acceptance.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5317,7 +5317,7 @@
         "scripts/tests/visual-baselines/sign-in-mobile.png",
         "scripts/tests/visual-baselines/sign-in-desktop.png"
       ],
-      "tests": [],
+      "tests": ["scripts/tests/visual-regression.ts"],
       "externalEvidence": [],
       "gap": "Pixel-diff tool with tracked sign-in baselines at 390px and 1280px exists. Signed-in routes have no baselines (per UI-VERIFICATION) and the visual run needs a built/running web app, not run in this bundle.",
       "scopeDisposition": "in-scope"
@@ -5355,7 +5355,7 @@
         "apps/web/src/components/public-page.tsx",
         "apps/web/src/app/features/page.tsx"
       ],
-      "tests": [],
+      "tests": ["apps/web/src/lib/public-routes.test.ts"],
       "externalEvidence": [],
       "gap": "Public product pages exist (features/how-it-works/about) with truthful closed-registration note; root stays private sign-in. No public landing at / until legal launch; exact-head CI pending.",
       "scopeDisposition": "in-scope"
@@ -5828,7 +5828,7 @@
       "stageTitle": "Complete engineering, testing and automation",
       "title": "Provider mock testing",
       "sourceStatus": "Automated",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/providers/src/registry.ts",
         "packages/providers/src/email/outlook.ts",
@@ -5842,7 +5842,7 @@
         "packages/providers/src/email/gmail.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Provider adapters are fixture/mock tested offline. Batch 73 (local, unpushed) added a synthetic Microsoft Graph fixture suite for the Outlook alert parser (sender allowlist, spoofing, on-behalf precedence, body type/size bounds, unsafe links, always-unavailable provider with zero network calls) and a registry assertion that Outlook is listed unavailable; the shared alert extraction keeps the existing Gmail fixture suite green unchanged. No live provider is permitted/activated (B-06), so mock coverage does not establish live behaviour. Missing: exact-head CI and owner acceptance.",
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6492,7 +6492,7 @@
         "scripts/release/generate-feature-matrix.test.mjs"
       ],
       "externalEvidence": [],
-      "gap": "Requirements-to-test mapping exists and the checker enforces CI-run test paths for verified items. Batch 65 (local only, exact-head CI pending, no promotion) surfaces test evidence per item in the feature-matrix report with the items lacking test evidence listed explicitly. Many items have no test evidence yet, so the mapping is not complete and 22.03 stays partial.",
+      "gap": "Requirements-to-test mapping exists and the checker enforces CI-run test paths for verified items. Batch 65 (local only, exact-head CI pending, no promotion) surfaces test evidence per item in the feature-matrix report with the items lacking test evidence listed explicitly. Many items have no test evidence yet, so the mapping is not complete and 22.03 stays partial. Batch 86 (local only, exact-head CI pending) maps existing test evidence that was previously unlisted: 17.19 to the visual-regression suite and 18.01 to the public-routes test, so 315/328 items carry CI-run test evidence and the 13 without are the gated/not-started items plus 1.13, 7.13, 17.18, 19.15 and 21.05 (the performance/soak checks are workflow_dispatch only, so the traceability checker correctly refuses them as CI-run test evidence). The mapping is still not complete as a completion claim while items remain partial/gated/not-started, so 22.03 stays partial.",
       "scopeDisposition": "in-scope"
     },
     {

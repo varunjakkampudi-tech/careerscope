@@ -1,16 +1,18 @@
 'use client';
 
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
+import { NoticeState } from '@/components/ui-states';
 
 /** In-shell skeleton while an authenticated route loads. */
 export default function AppLoading() {
   const locale = useInterfaceLocale();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   return (
-    <div
+    <NoticeState
+      as="div"
+      tone="status"
       className="route-state-card"
-      role="status"
-      aria-label={t('loading')}
+      ariaLabel={t('loading')}
       style={{ margin: '8px auto' }}
     >
       <span className="route-loader-ring" aria-hidden="true" />
@@ -20,6 +22,6 @@ export default function AppLoading() {
         <span />
         <span />
       </div>
-    </div>
+    </NoticeState>
   );
 }

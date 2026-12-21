@@ -1073,7 +1073,7 @@ export default function ProfileEditor({
       {profile.isPending ? (
         <LoadingState variant="inline" message={localizedText(locale, 'profileLoading')} />
       ) : profile.isError ? (
-        <div role="alert" lang={locale}>
+        <NoticeState as="div" tone="alert" lang={locale}>
           <p>
             {localizedText(locale, 'profileLoadError')}{' '}
             <span lang="und">{profile.error.message}</span>
@@ -1082,7 +1082,7 @@ export default function ProfileEditor({
             <RefreshCw size={16} />
             {localizedText(locale, 'retry')}
           </button>
-        </div>
+        </NoticeState>
       ) : proposalForReview ? (
         <ResumeProposalReview
           key={generation}

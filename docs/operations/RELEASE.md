@@ -354,7 +354,7 @@ evidence paths, counts by status, the verified percentage, the
 unverified controls as blockers and the declared manual gaps. A
 report states NOT READY while any control is unverified or any manual
 gap remains — currently security 10/14 verified (71.4%) and
-accessibility 5/12 verified (41.7%), each with 4 manual gaps — and
+accessibility 6/12 verified (50.0%), each with 4 manual gaps — and
 READY only when every selected control is verified and no manual gap
 is declared; registration stays closed either way. A malformed
 inventory, duplicate item ids, an unknown status or a control
@@ -408,8 +408,9 @@ production-like load test has been performed, no server is running,
 the isolated performance/soak scripts are workflow_dispatch only and
 assert regression limits rather than production load targets, no
 exact-candidate final CI evidence exists for a release (batches
-34-85 are pushed and exact-head CI #1225 is green on remote
-develop 2c42984, but that is not release-candidate evidence),
+34-85 are pushed and exact-head CI #1226 is green on remote
+develop 2dfc5a0 and Batch 86 is local pending exact-head CI, but
+that is not release-candidate evidence),
 hosted scheduled-run execution evidence is pending, workflow
 files are not edited by the generator, recruiter and referral
 surfaces stay flagged off and uncovered, and generating a report
@@ -446,13 +447,13 @@ at least one artifact is retained and a CI run reference is supplied;
 otherwise NOT READY with every reason listed and sorted (unverified
 count by status, gated item ids, active blocker ids, missing retained
 artifacts, missing CI evidence) and registration closed stated either
-way. On the current inventory it reports 161/328 verified (49.1%),
-partial 154, gated 12, not-started 1 and active blockers
+way. On the current inventory it reports 164/328 verified (50.0%),
+partial 151, gated 12, not-started 1 and active blockers
 B-03/B-05/B-06/B-07/B-08, so NOT READY. The declared manual gaps stay
 in the report until the evidence exists: no release candidate has
 been cut (no RC tag, no GitHub Release), batches 34-85 are pushed
-and exact-head CI #1225 is green on remote develop 2c42984 but no
-release candidate exists,
+and exact-head CI #1226 is green on remote develop 2dfc5a0, Batch
+86 is local pending exact-head CI, and no release candidate exists,
 legal gate B-03, provider gate B-06 and server gate B-05 remain open,
 and owner approval is required before any tag, GitHub Release or main
 sync. A malformed inventory, duplicate item ids, an unknown status, a
@@ -487,9 +488,9 @@ status, verified percentage with no partial credit, per-stage
 verified/total/percentage, complete and incomplete stages, gated and
 not-started item ids, and code/test evidence coverage with the items
 lacking each kind listed explicitly. On the current inventory it
-reports 161/328 verified (49.1%), partial 154, gated 12, not-started
+reports 164/328 verified (50.0%), partial 151, gated 12, not-started
 1, complete stages 1 and 3, code evidence 328/328 and test evidence
-313/328, so NOT READY. A report is READY only when every review area
+315/328, so NOT READY. A report is READY only when every review area
 and every inventory item is verified, the evidence mapping is
 complete and no manual gap is declared; otherwise NOT READY with
 every reason listed and sorted, and registration closed stated either
@@ -497,8 +498,9 @@ way. The declared manual gaps stay in the reports until the evidence
 exists: no final engineering review or independent quality review of
 the complete application at a release candidate has happened, no
 release candidate has been cut; batches 34-85 are pushed and
-exact-head CI #1225 is green on remote develop 2c42984, which is
-not a final review at a release candidate. A
+exact-head CI #1226 is green on remote develop 2dfc5a0 and Batch 86
+is local pending exact-head CI, which is not a final review at a
+release candidate. A
 malformed inventory, duplicate item ids, an unknown status or a
 review area referencing a missing traceability item exits non-zero
 and writes nothing; unknown, duplicate or positional arguments are

@@ -32,7 +32,7 @@ import { profileCompletenessChecks, profileCompletenessPercent } from '@/lib/pro
 import { ownerKey, useSession } from '@/lib/session';
 import HeroIllustration from '@/components/hero-illustration';
 import { SaveJob } from '@/components/saved-leads';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui-states';
+import { EmptyState, ErrorState, LoadingState, NoticeState } from '@/components/ui-states';
 import styles from '@/components/dashboard-shell.module.css';
 import { interfaceLocaleTag, localizedText, useInterfaceLocale } from '@/lib/locale';
 
@@ -270,7 +270,7 @@ function DashboardContent() {
       <div className={styles.masterGrid}>
         <div className={styles.leftColumn}>
           {lastUpdatedAt !== null && (
-            <div className={styles.freshnessRow} role="status">
+            <NoticeState as="div" tone="status" className={styles.freshnessRow}>
               <span>{freshnessLabel(lastUpdatedAt, t)}</span>
               <button
                 type="button"
@@ -285,7 +285,7 @@ function DashboardContent() {
                 />
                 {refreshing ? t('dashboardRefreshing') : t('dashboardRefresh')}
               </button>
-            </div>
+            </NoticeState>
           )}
           <section className={styles.hero}>
             <div className={styles.heroIllustration}>

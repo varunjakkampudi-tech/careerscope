@@ -3407,3 +3407,65 @@ Deployment-readiness estimate unchanged **~82%** (estimate).
   candidate, or learning-path/external-benchmark content that does
   not exist. Recruiter and referral surfaces stay flagged off, no
   auto-apply, photos stay owner-only.
+
+## Batch 86 (2026-12-21, promotions on CI #1226 green; Batch 86 pending CI)
+
+Verified **161/328 (49.1%) → 164/328 (50.0%)**; partial 154 → 151,
+gated 12, not-started 1. Stages 1-4 unchanged 50/57.
+Deployment-readiness estimate unchanged **~82%** (estimate).
+
+- Promotion audit of every Batch 34-85 partial item against exact-head
+  CI #1226 green (remote `develop` `2dfc5a0`, tree identical to the
+  local promotion head; Quality gates and Services/integration/
+  browser/axe/visual success, verified through the GitHub Actions
+  API). Promoted where the only remaining gap was that CI evidence
+  plus owner acceptance, which stays outstanding and is recorded here
+  as a limit: **19.13** provider mock testing (fixture/mock suites
+  only; no live provider is permitted or activated, B-06, and mock
+  coverage does not establish live behaviour), **17.11** smooth
+  motion (motion tokens plus the OS and in-app reduced-motion guards;
+  the CI visual run is green and visual acceptance of the motion
+  itself is the outstanding owner acceptance), and **17.13** English
+  (hard-coded-string debt is zero and pinned by the localization
+  checker; English engine/source data and unreviewed Telugu/Hindi
+  copy are limits of 17.14/17.15, which stay partial pending native
+  review, not of the English interface).
+- Deliberately not promoted after item-by-item gap review: 7.14/7.15/
+  7.16 (live relevance unmeasured, B-06; no embedding/LLM rerank),
+  10.15/11.10/16.17 (no live or paid AI activation), 11.11 (no
+  coaching claim, real-browser speech and native review open),
+  12.14/12.15 (pasted text only, no mailbox pipeline, real-email
+  quality unmeasured), 12.17 (no mailbox consent flow, recruiter
+  withdrawal flagged off, deletion is admin-reviewed), 15.09 (no
+  external benchmark source, native review open), 15.11 (learning
+  content does not exist and is never fabricated), 16.11 (no
+  database-backed CMS editor), 16.05/16.06 and every 13/14 recruiter
+  and referral item (flagged off, legal/consent launch approval
+  B-03, native review), 17.02 (two button systems and literal
+  colours/spacing remain), 17.14/17.15 (native Telugu/Hindi review),
+  19.18 (hosted scheduled-run execution is not green evidence; the
+  latest scheduled run on `main` failed), 19.20 (static detector,
+  not a runtime isolation proof), 21.03/21.10/21.14 and 22.01-22.15
+  (release-candidate/final-report dependent), 5.08/6.06/6.10 (real
+  provider payloads, live data and a real moderator loop), and 2.12
+  (native Telugu/Hindi copy review). Registration stays closed,
+  recruiter/referral surfaces stay flagged off, no auto-apply,
+  photos stay owner-only.
+- Batch 86 implementation (17.12/17.02/22.03, stays partial pending
+  exact-head CI and owner acceptance): `NoticeState` gains an `as`
+  element choice (`p`/`span`/`div`) plus `ariaLabel`/`style`
+  passthrough, and the last nine bare `role="alert"`/`role="status"`
+  sites migrate to it — route-level loading/error cards, the
+  dashboard freshness row, profile/resume/notification error regions
+  containing retry controls, and the inline run-status and
+  save-undone span badges — with identical markup, copy, layout,
+  Clean Light Navy/Mobile 1 styling and live-region behaviour. The
+  design-system test now pins zero bare role sites outside
+  `ui-states.tsx`, and the design-system document records the debt as
+  closed. Existing test evidence that was previously unmapped is now
+  recorded for 17.19 (visual-regression suite) and 18.01
+  (public-routes test), so 315/328 items carry CI-run test
+  evidence (the workflow_dispatch-only performance/soak checks are
+  correctly refused as CI-run evidence for 19.15); 22.03 stays partial because the
+  mapping is not a completion claim while items remain
+  partial/gated/not-started.

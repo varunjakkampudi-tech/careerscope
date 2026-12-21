@@ -66,12 +66,12 @@ test('every declared review area references a real inventory item, in order', ()
   // closed. Counts are pinned so an inventory change is a deliberate
   // test update, not a silent drift.
   assert.equal(report.inventory.total, 328);
-  assert.equal(report.inventory.verified, 161);
-  assert.equal(report.inventory.unverified, 167);
-  assert.equal(report.inventory.verifiedPercent, 49.1);
+  assert.equal(report.inventory.verified, 164);
+  assert.equal(report.inventory.unverified, 164);
+  assert.equal(report.inventory.verifiedPercent, 50);
   assert.deepEqual(report.inventory.countsByStatus, {
-    verified: 161,
-    partial: 154,
+    verified: 164,
+    partial: 151,
     'in-progress': 0,
     gated: 12,
     'not-started': 1,
@@ -98,8 +98,8 @@ test('every declared review area references a real inventory item, in order', ()
   assert.deepEqual(report.inventory.notStartedItemIds, ['5.06']);
   assert.equal(report.inventory.evidence.withCodeEvidence, 328);
   assert.deepEqual(report.inventory.evidence.withoutCodeEvidence, []);
-  assert.equal(report.inventory.evidence.withTestEvidence, 313);
-  assert.equal(report.inventory.evidence.withoutTestEvidence.length, 15);
+  assert.equal(report.inventory.evidence.withTestEvidence, 315);
+  assert.equal(report.inventory.evidence.withoutTestEvidence.length, 13);
   assert.ok(!report.inventory.evidence.withoutTestEvidence.includes('20.14'));
   assert.equal(report.inventory.evidence.complete, false);
   const stages14 = report.inventory.stages.filter((stage) => stage.stage <= 4);
@@ -134,11 +134,11 @@ test('every declared review area references a real inventory item, in order', ()
   assert.equal(independentQuality.verifiedPercent, 0);
   assert.equal(independentQuality.blockers.length, 12);
   for (const entry of report.reports) {
-    assert.ok(entry.reasons.some((reason) => /only 161\/328/.test(reason)));
+    assert.ok(entry.reasons.some((reason) => /only 164\/328/.test(reason)));
     assert.ok(entry.reasons.some((reason) => /12 gated traceability/.test(reason)));
     assert.ok(entry.reasons.some((reason) => /evidence mapping incomplete/.test(reason)));
     assert.ok(entry.reasons.some((reason) => /4 manual gap/.test(reason)));
-    assert.ok(entry.manualGaps.some((gap) => /exact-head CI #1225 is green/.test(gap)));
+    assert.ok(entry.manualGaps.some((gap) => /exact-head CI #1226 is green/.test(gap)));
   }
   assert.equal(report.status, 'NOT READY');
   assert.equal(report.releaseReady, false);

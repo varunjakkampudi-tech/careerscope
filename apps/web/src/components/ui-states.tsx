@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { localizedText, useInterfaceLocale } from '../lib/locale';
 import Link from 'next/link';
 import { AlertTriangle, LoaderCircle, type LucideIcon } from 'lucide-react';
@@ -274,28 +274,41 @@ export function EmptyState(props: EmptyStateProps) {
  * politeness/atomicity or a language migrate without changing how
  * assistive technology announces them. All three are optional and are
  * omitted from the markup when not supplied, exactly as before.
+ *
+ * Batch 86 (17.12): `as` selects the rendered element (`p` by default,
+ * `span` for inline badges, `div` for regions that contain controls or
+ * route-level cards), and `ariaLabel`/`style` pass through, so the last
+ * bare role sites migrate with identical markup, copy, layout and
+ * live-region behaviour. No bare role="alert"/"status" site remains
+ * outside this module; the design-system test pins that at zero.
  */
 type NoticeStateProps = {
   tone: 'status' | 'alert';
+  as?: 'p' | 'span' | 'div';
   className?: string;
   id?: string;
   ariaLive?: 'polite' | 'assertive' | 'off';
   ariaAtomic?: boolean;
+  ariaLabel?: string;
   lang?: string;
+  style?: CSSProperties;
 } & ({ message: string; children?: never } | { children: ReactNode; message?: never });
 
 export function NoticeState(props: NoticeStateProps) {
+  const Element = props.as ?? 'p';
   return (
-    <p
+    <Element
       className={props.className}
       id={props.id}
       role={props.tone}
       aria-live={props.ariaLive}
       aria-atomic={props.ariaAtomic}
+      aria-label={props.ariaLabel}
       lang={props.lang}
+      style={props.style}
     >
       {props.message ?? props.children}
-    </p>
+    </Element>
   );
 }
 
