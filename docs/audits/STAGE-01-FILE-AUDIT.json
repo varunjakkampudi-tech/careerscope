@@ -544,10 +544,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 97 change reviewed 2026-12-21: apps/api/src/account-consents.test.ts (12.17 privacy receipt); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 97.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 97 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 97, local review)",
-      "sha256": "284d97d734dffb11da46a08e3356474da6ac027dc1fe342f94f20ec26d618084",
+      "observations": "Batch 112 change reviewed 2026-12-21: apps/api/src/account-consents.test.ts (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "7cea90d3060ebd6aebfc2878d18fc6cd1c3fd536f37ecdaa78a1f05e0dd04331",
       "history": [
         "2026-12-21 Batch 42 review refresh",
         "2026-12-21 Batch 44 review refresh",
@@ -556,6 +556,12 @@
           "evidence": "Focused tests pass (38: recruiter-referrals verification/notification, notification-delivery, admin, consent-registry, account-consents), full unit 729/729 (umask 022) incl. isolation scan of 193 test files, domain 1067/1067, build:core, typecheck incl. 147 test files, lint 0 errors (known warnings only), format/traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending for Batch 45.",
           "reviewer": "Muse (Batch 45, local only)",
           "sha256": "40b163775a03042db1e7fee490c9f5587ec9fbd49db36761931f4f036cb183b3"
+        },
+        {
+          "observations": "Batch 97 change reviewed 2026-12-21: apps/api/src/account-consents.test.ts (12.17 privacy receipt); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 97.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 97 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 97, local review)",
+          "sha256": "284d97d734dffb11da46a08e3356474da6ac027dc1fe342f94f20ec26d618084"
         }
       ]
     },
@@ -683,10 +689,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 102 change reviewed 2026-12-21: apps/api/src/app.ts (7.02 parsed-skill correction/exclusion; matching reads corrected view); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 102.",
-      "evidence": "Focused tests (shared corrections, matching context, locale/api/privacy), build:core, typecheck incl. test types, lint 0 errors for Batch 102; exact-head CI pending.",
-      "reviewer": "Muse (Batch 102, local review)",
-      "sha256": "588f397df903c11946e85cb3982758f3c79feca64a26a3e46573411c7fd21299",
+      "observations": "Batch 112 change reviewed 2026-12-21: apps/api/src/app.ts (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "18fc609c598da846cf41eca64543aabc742a9e61f643a11ed542e6478079bba8",
       "history": [
         {
           "observations": "Batch 73 change reviewed 2026-12-21: apps/api/src/app.ts (12.13 Outlook read-only integration offline parser; 19.13 provider mock testing); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 73.",
@@ -912,6 +918,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 100 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 100, local review)",
           "sha256": "b4597453139f1c16887279b04643bf976df5435262ee3d8ca6f512252806ea37"
+        },
+        {
+          "observations": "Batch 102 change reviewed 2026-12-21: apps/api/src/app.ts (7.02 parsed-skill correction/exclusion; matching reads corrected view); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 102.",
+          "evidence": "Focused tests (shared corrections, matching context, locale/api/privacy), build:core, typecheck incl. test types, lint 0 errors for Batch 102; exact-head CI pending.",
+          "reviewer": "Muse (Batch 102, local review)",
+          "sha256": "588f397df903c11946e85cb3982758f3c79feca64a26a3e46573411c7fd21299"
         }
       ]
     },
@@ -1147,7 +1159,7 @@
           "sha256": "8fd211ae7f74eb5ff36e9b0f214f10a2be4bc45edd7e4c095eb3a874c9b43393"
         },
         {
-          "observations": "A synthetic collision on fingerprint across owners is isolated, and the current owner\u2019s dates round-trip through the search route.",
+          "observations": "A synthetic collision on fingerprint across owners is isolated, and the current owner’s dates round-trip through the search route.",
           "evidence": "Windows disposable PostgreSQL owner-isolation fixture failed before and passed after; locale tests passed. Browser acceptance is asserted in hosted CI. Exact isolated suite 48255282456 passed performance, soak and recovery separately.",
           "reviewer": "Dot (CareerScope owner-scoped listing observations review)",
           "sha256": "fdb57b1cec677f60c8d3d4af2c7b76a470f90d205b70268f3ced486f9964eb74"
@@ -1248,10 +1260,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Batch 102 change reviewed 2026-12-21: apps/api/src/openapi.ts (7.02 parsed-skill correction/exclusion; matching reads corrected view); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 102.",
-      "evidence": "Focused tests (shared corrections, matching context, locale/api/privacy), build:core, typecheck incl. test types, lint 0 errors for Batch 102; exact-head CI pending.",
-      "reviewer": "Muse (Batch 102, local review)",
-      "sha256": "f9ad1367868fbdec3709f73a37e50017f1b6a14ff5725228fcd2e00cd4fa1acf",
+      "observations": "Batch 112 change reviewed 2026-12-21: apps/api/src/openapi.ts (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "5925a7e1b98ce387e3d9f78eac5ce8d6db5f02a0eba32a0316238c758dfac61a",
       "history": [
         {
           "observations": "Batch 64 change reviewed 2026-12-21: apps/api/src/openapi.ts (13.12 talent pipeline board grouped by stage; 13.16 employer audit history read surface and UI); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 64.",
@@ -1351,7 +1363,7 @@
         },
         {
           "observations": [
-            "The search-list OpenAPI response matches the route\u2019s nullable outcome field and shares the detail-route outcome shape."
+            "The search-list OpenAPI response matches the route’s nullable outcome field and shares the detail-route outcome shape."
           ],
           "evidence": [
             "Scoped Dec 12 source outcome history diff review; exact hosted CI and release remain separate."
@@ -1473,6 +1485,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 100 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 100, local review)",
           "sha256": "898e80c5a2ed69a5258c6e061ebeedde4382cb2e442c545b8ec6efaf8efd685a"
+        },
+        {
+          "observations": "Batch 102 change reviewed 2026-12-21: apps/api/src/openapi.ts (7.02 parsed-skill correction/exclusion; matching reads corrected view); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 102.",
+          "evidence": "Focused tests (shared corrections, matching context, locale/api/privacy), build:core, typecheck incl. test types, lint 0 errors for Batch 102; exact-head CI pending.",
+          "reviewer": "Muse (Batch 102, local review)",
+          "sha256": "f9ad1367868fbdec3709f73a37e50017f1b6a14ff5725228fcd2e00cd4fa1acf"
         }
       ]
     },
@@ -1734,7 +1752,7 @@
         },
         {
           "observations": "Restored the full append-only item 4.10 API deletion review sequence from current dev into the synchronized audit manifest; preserved all four original records and their evidence/hash references.\nDec 7 resume deletion concurrency evidence: Observed the second of two synthetic owner deletion requests waiting on PostgreSQL, asserted metadata remained until storage completion, and verified one exact-version removal and two non-enumerating 204 responses. Another owner remains untouched.",
-          "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merge f11c50714f1840f43263010257e617b0294ce733.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 r\u00e9sum\u00e9 API integration tests. Hosted current-head gates required.",
+          "evidence": "PR #90 exact head 47977417038eb172dd22a043a8cfca7dbfd6deb8; run 43349595125 attempt 2; merge f11c50714f1840f43263010257e617b0294ce733.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
           "reviewer": "Codex (Stage 04 item 4.11 audit-history correction)",
           "sha256": "f7cd0dc35b1f11a1756c043ed7537132f7fd90099efbcdd0b3fe371266ced1ac"
         },
@@ -2136,16 +2154,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "CI #1167 axe contrast fix: eyebrow/dimension weight/back link use --dash-accent-hover (~6.0:1+ light) instead of --dash-link (~5.0:1 on pale gradient).",
-      "evidence": "Contrast ratios computed from token values; exact-head CI axe (matching transparency, 320px+) is the verifying check.",
-      "reviewer": "Muse (CI #1167 contrast fix, 2026-12-19)",
-      "sha256": "e04b247dd7b151a546ce24b3d0443f5d333600cc141af261731c5c130fd6e22c",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/app/(app)/matching/page.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "7aab07bc29a2e1e2aa303940ae9bd6db1a4b532e5f4d3e65d351d6b4439e76d8",
       "history": [
         {
           "observations": "Read the complete matching page styles. The content grid collapses to one column on narrow screens, text can wrap, and shared design tokens drive colors and surfaces.",
           "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
           "reviewer": "Codex (Stage 01 item 1.01)",
           "sha256": "d9c22d2c0096004c8ae73fdeee1a09d6430db4160f03f6172b325e565d8fa4f2"
+        },
+        {
+          "observations": "CI #1167 axe contrast fix: eyebrow/dimension weight/back link use --dash-accent-hover (~6.0:1+ light) instead of --dash-link (~5.0:1 on pale gradient).",
+          "evidence": "Contrast ratios computed from token values; exact-head CI axe (matching transparency, 320px+) is the verifying check.",
+          "reviewer": "Muse (CI #1167 contrast fix, 2026-12-19)",
+          "sha256": "e04b247dd7b151a546ce24b3d0443f5d333600cc141af261731c5c130fd6e22c"
         }
       ]
     },
@@ -2212,10 +2236,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete resume page styles. The header keeps controls usable on desktop and switches to a stacked layout on narrow screens.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "852fba0ab52bfb65870f1fe273edb8182aadbed1b004e34c0de08246996600c3"
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/app/(app)/resume/page.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "c82a015f54b8b066392a5e525220334c8b4dd9829d83f8dd81d046b9a5e065dd",
+      "history": [
+        {
+          "observations": "Read the complete resume page styles. The header keeps controls usable on desktop and switches to a stacked layout on narrow screens.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "852fba0ab52bfb65870f1fe273edb8182aadbed1b004e34c0de08246996600c3"
+        }
+      ]
     },
     {
       "path": "apps/web/src/app/(app)/resume/page.tsx",
@@ -2274,10 +2306,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete settings page styles. The header and page padding adapt to mobile widths and action controls retain minimum touch height.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "02ec13068c0ca0dadfddf2c01b9373e66db38b3c1e0a40969e954ce7da39ef4b"
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/app/(app)/settings/page.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "1cd1b4759be26b7908a1171a467aa6b261acf1dcb1f8209cfb382c59d0f8507a",
+      "history": [
+        {
+          "observations": "Read the complete settings page styles. The header and page padding adapt to mobile widths and action controls retain minimum touch height.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "02ec13068c0ca0dadfddf2c01b9373e66db38b3c1e0a40969e954ce7da39ef4b"
+        }
+      ]
     },
     {
       "path": "apps/web/src/app/(app)/settings/page.tsx",
@@ -2292,7 +2332,7 @@
       "sha256": "a1d7537f3da16818c9c870eec3d2a7480355a8e92973f5c158a5dd75d2aead12",
       "history": [
         {
-          "observations": "Batch 42 change reviewed 2026-12-21: consent registry (12.17, GET /api/account/consents owner-scoped stored states only \u2014 marketing latest event, recruiter discoverability, scheduled discovery, notification channels \u2014 each with existing revocation endpoint/availability, absent not_recorded, mailbox not_available, deletion via erasure-request route, Settings panel en/te/hi with withdraw controls) and employer audit history (13.16, audit_logs same-transaction writes on employer/posting/consent routes, identifiers/state metadata only, flag-off 403 before DB); no promotion pending exact-head CI and owner acceptance.",
+          "observations": "Batch 42 change reviewed 2026-12-21: consent registry (12.17, GET /api/account/consents owner-scoped stored states only — marketing latest event, recruiter discoverability, scheduled discovery, notification channels — each with existing revocation endpoint/availability, absent not_recorded, mailbox not_available, deletion via erasure-request route, Settings panel en/te/hi with withdraw controls) and employer audit history (13.16, audit_logs same-transaction writes on employer/posting/consent routes, identifiers/state metadata only, flag-off 403 before DB); no promotion pending exact-head CI and owner acceptance.",
           "evidence": "Focused 18/18, full unit 709/709 (umask 022) incl. isolation scan of 190 test files, typecheck incl. 145 test files, lint 0 errors, format/traceability/localization/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending.",
           "reviewer": "Muse (Batch 42, local)",
           "sha256": "8935b4dd22eba3287dc0ab34da7df507095dbb2adffc7f503ba488580f246d1d"
@@ -2623,10 +2663,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete account security styles. The panel is bounded and centered, mobile padding adapts, and buttons retain 44px minimum height.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "2e0bcdccea8b3e31455e7acfe8963fece84d44738801f17591bf6d66fb0a0fe7"
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/account-security.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "e76e689144071af77980d205f398ab49b6c6c3ce571fc73539e8406aeee1d133",
+      "history": [
+        {
+          "observations": "Read the complete account security styles. The panel is bounded and centered, mobile padding adapts, and buttons retain 44px minimum height.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "2e0bcdccea8b3e31455e7acfe8963fece84d44738801f17591bf6d66fb0a0fe7"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/account-security.tsx",
@@ -2802,16 +2850,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "CI #1167 axe contrast fix: palette entrance is transform-only (no opacity fade).",
-      "evidence": "Contrast ratios computed from token values; exact-head CI axe (matching transparency, 320px+) is the verifying check.",
-      "reviewer": "Muse (CI #1167 contrast fix, 2026-12-19)",
-      "sha256": "7f681c373d04055e1e7bdc0e843a2dc60c35bb5efa5059234466af001dfa8cac",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/command-palette.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "bec1f524fba0b69e236b628320bbab6b87ca9296a3d7b0f08ef0e65d73688580",
       "history": [
         {
           "observations": "Batch 7 Stage 17-19 / Batch 6 audit change reviewed in this change; see docs/ALL-STAGES-PLAN.md.",
           "evidence": "CI #1166 green for Batch 6 audit; Batch 7 exact-head CI pending.",
           "reviewer": "Muse (Batch 7, 2026-12-19)",
           "sha256": "57ad31fd98ecfb6598054f26fc7e0907b36275b2da77fd0bf5ede6924b35f0c1"
+        },
+        {
+          "observations": "CI #1167 axe contrast fix: palette entrance is transform-only (no opacity fade).",
+          "evidence": "Contrast ratios computed from token values; exact-head CI axe (matching transparency, 320px+) is the verifying check.",
+          "reviewer": "Muse (CI #1167 contrast fix, 2026-12-19)",
+          "sha256": "7f681c373d04055e1e7bdc0e843a2dc60c35bb5efa5059234466af001dfa8cac"
         }
       ]
     },
@@ -2848,11 +2902,20 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 45 change reviewed 2026-12-21: apps/web/src/components/consent-registry.tsx (16.06 employer verification workflow; 12.06 recruiter notifications); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 45.",
-      "evidence": "Focused tests pass (38: recruiter-referrals verification/notification, notification-delivery, admin, consent-registry, account-consents), full unit 729/729 (umask 022) incl. isolation scan of 193 test files, domain 1067/1067, build:core, typecheck incl. 147 test files, lint 0 errors (known warnings only), format/traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending for Batch 45.",
-      "reviewer": "Muse (Batch 45, local only)",
-      "sha256": "2451c8181960c7bbf94eb09a4c4e6ce4449a24a4fb465cc0e5faa1fc498026db",
-      "history": ["2026-12-21 Batch 42 review refresh", "2026-12-21 Batch 44 review refresh"]
+      "observations": "Batch 112 change reviewed 2026-12-21: apps/web/src/components/consent-registry.tsx (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "934e72a22df5d4914940a7fe839d32549cedd79fea025ea96b73821af7c98c0f",
+      "history": [
+        "2026-12-21 Batch 42 review refresh",
+        "2026-12-21 Batch 44 review refresh",
+        {
+          "observations": "Batch 45 change reviewed 2026-12-21: apps/web/src/components/consent-registry.tsx (16.06 employer verification workflow; 12.06 recruiter notifications); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 45.",
+          "evidence": "Focused tests pass (38: recruiter-referrals verification/notification, notification-delivery, admin, consent-registry, account-consents), full unit 729/729 (umask 022) incl. isolation scan of 193 test files, domain 1067/1067, build:core, typecheck incl. 147 test files, lint 0 errors (known warnings only), format/traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending for Batch 45.",
+          "reviewer": "Muse (Batch 45, local only)",
+          "sha256": "2451c8181960c7bbf94eb09a4c4e6ce4449a24a4fb465cc0e5faa1fc498026db"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/contact-feedback-form.tsx",
@@ -2873,10 +2936,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 83 change reviewed 2026-12-21: apps/web/src/components/dashboard-shell.module.css (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
-      "evidence": "Focused tests pass (66: locale catalogue incl. new skills/assistant keys en/te/hi and honest AI-off copy, api preview inventing no skills data/refusing study-plan writes/reporting AI off, command palette; 56: release generators at batches 34-83, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 210 test files + secrets check of 820 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 826 tracked; contract:check needs explicit --base/--head inputs and no route/OpenAPI surface changed; exact-head CI pending for Batch 83.",
-      "reviewer": "Muse (Batch 83, local review)",
-      "sha256": "f0e3ad0f2b3e1fde09360d0b2925fd01b301d2f2130b0ff11c52a24bee60f035",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/dashboard-shell.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "985227eb71947432d4c113464a521176ce4a467fcb4388a318d8aa2af7545af9",
       "history": [
         {
           "observations": "CI #1167 axe contrast fix: dark shell defines --dash-accent-hover #a8c8ff so accent-hover text stays AA on dark surfaces.",
@@ -2900,6 +2963,12 @@
           "evidence": "Diff reviewed 2026-12-18; contrast ratios computed (dark accent text 6.27:1+); local gates recorded in commit.",
           "reviewer": "Muse (CareerScope CI #1119 contrast fix)",
           "sha256": "7fd3221ab3eac07cc63365065e17d87d1c63bc9b978ec1df00468b4821a34c3b"
+        },
+        {
+          "observations": "Batch 83 change reviewed 2026-12-21: apps/web/src/components/dashboard-shell.module.css (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
+          "evidence": "Focused tests pass (66: locale catalogue incl. new skills/assistant keys en/te/hi and honest AI-off copy, api preview inventing no skills data/refusing study-plan writes/reporting AI off, command palette; 56: release generators at batches 34-83, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 210 test files + secrets check of 820 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 826 tracked; contract:check needs explicit --base/--head inputs and no route/OpenAPI surface changed; exact-head CI pending for Batch 83.",
+          "reviewer": "Muse (Batch 83, local review)",
+          "sha256": "f0e3ad0f2b3e1fde09360d0b2925fd01b301d2f2130b0ff11c52a24bee60f035"
         }
       ]
     },
@@ -3037,10 +3106,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete language preference styles. Control width, touch height, focus visibility and mobile padding are defined using theme tokens.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "88d488f484b93bc4f5ad0bfe213f4b81402b5aa0b7bfde5a1eecd420509fc5f0"
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/interface-language-preference.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "958e311a145c259646d6afda7541eec7a476f72729c6acb62855acd95e90b68c",
+      "history": [
+        {
+          "observations": "Read the complete language preference styles. Control width, touch height, focus visibility and mobile padding are defined using theme tokens.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "88d488f484b93bc4f5ad0bfe213f4b81402b5aa0b7bfde5a1eecd420509fc5f0"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/interface-language-preference.tsx",
@@ -3061,10 +3138,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 25 change reviewed 2026-12-20: apps/web/src/components/interview-drawer.module.css (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
-      "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
-      "reviewer": "Muse (Batch 25, CI #1205 audit)",
-      "sha256": "9777a75cfeaa3910f27c3a952111fbc8d0c2fe90eb83e3b1a8b6027e63b4ab49"
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/interview-drawer.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "f54c46b062766969c08a01eb8b81aba427f661b21a0047f1cfa34723107eb982",
+      "history": [
+        {
+          "observations": "Batch 25 change reviewed 2026-12-20: apps/web/src/components/interview-drawer.module.css (7.12/9.02 promoted on CI #1205; 17.10 contextual interview drawers; 8.06 per-source SSE progress detail, migration 0018); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 25.",
+          "evidence": "Focused search-progress/collect/locale/api/domain-events tests pass, full unit suite 611/611 (umask 022), build:core, typecheck incl. 132 test files, lint 0 errors, format:check, traceability/localization/privacy/architecture/eol/requirements checks, db:generate clean, migrations:check; exact-head CI pending for Batch 25.",
+          "reviewer": "Muse (Batch 25, CI #1205 audit)",
+          "sha256": "9777a75cfeaa3910f27c3a952111fbc8d0c2fe90eb83e3b1a8b6027e63b4ab49"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/interview-drawer.tsx",
@@ -3085,16 +3170,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 93 change reviewed 2026-12-21: apps/web/src/components/interview-organizer.module.css (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 93, local review)",
-      "sha256": "58cf4dc5256f1a2261c047220f4dc329d0927202f635ef381dc863f5f17d1d98",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/interview-organizer.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "a58658c9aa9f50891187fe3b4e102c55db34d34e91627aa9f2232d460e3b0ac1",
       "history": [
         {
           "observations": "Read the complete interview organizer styles. Inputs, controls and focus rings are sized visibly; lists and contact forms adapt to narrow widths, long text wraps, and dark theme drops the light-theme shadow.",
           "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
           "reviewer": "Codex (Stage 01 item 1.01)",
           "sha256": "6c32f8ad9b5f685211e5b1bab1648fa729a59d820022e0c53aeda168a599ce91"
+        },
+        {
+          "observations": "Batch 93 change reviewed 2026-12-21: apps/web/src/components/interview-organizer.module.css (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 93, local review)",
+          "sha256": "58cf4dc5256f1a2261c047220f4dc329d0927202f635ef381dc863f5f17d1d98"
         }
       ]
     },
@@ -3137,10 +3228,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 93 change reviewed 2026-12-21: apps/web/src/components/interview-schedules.module.css (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 93, local review)",
-      "sha256": "51f24cd00104eb7c5efe9e9300db6955a00aad00d01fbb6ac01da5ab906553c9",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/interview-schedules.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "fa0645126d5384e4a059522310ce428165ad21252521fe51ccbfc28fc9bc8570",
       "history": [
         "2026-12-21 Batch 63 review refresh",
         {
@@ -3148,6 +3239,12 @@
           "evidence": "Focused tests pass (similarity/schemas 31, collect/recompute/web api/search-results/locale 92), full unit suite 814/814 (umask 022, incl. isolation + secrets checks), domain 1069/1069, build:core, typecheck incl. test types (150 files), lint 0 errors (1 pre-existing warning), format:check, localization/privacy/architecture/eol/requirements/traceability/migrations/scheduled-checks checks; exact-head CI pending for Batch 63.",
           "reviewer": "Muse (Batch 63, local review)",
           "sha256": "3386dc23022019823b48e99545f9890d35c9ac94de5e035d777a7d116551a802"
+        },
+        {
+          "observations": "Batch 93 change reviewed 2026-12-21: apps/web/src/components/interview-schedules.module.css (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 93, local review)",
+          "sha256": "51f24cd00104eb7c5efe9e9300db6955a00aad00d01fbb6ac01da5ab906553c9"
         }
       ]
     },
@@ -3171,16 +3268,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 93 change reviewed 2026-12-21: apps/web/src/components/invitations-panel.module.css (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 93, local review)",
-      "sha256": "d4b9cc084f9e5fc1b1257b4c6a33fdc3c2c997bdf49a8491f5b4d5ee87068c36",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/invitations-panel.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "25eb70e3180b508299f9e2703089b2c31a2283a2d2e3df2c6451beeca61b4bf4",
       "history": [
         {
           "observations": "Batch 58 change reviewed 2026-12-21: apps/web/src/components/invitations-panel.module.css (13.11 candidate-side invitations; 13.15 team permissions UI); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 58.",
           "evidence": "Focused tests pass (85: recruiter-referrals candidate invitations flag-off/own-only/no-identity, api parsers incl. candidate-invitation/team identity-drop, locale), full unit 772/772 (umask 022) incl. isolation scan of 193 test files, domain 1067/1067, build:core, typecheck incl. 147 test files, lint 0 errors (known warnings only), format/traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending for Batch 58.",
           "reviewer": "Muse (Batch 58, local only)",
           "sha256": "a8bf423d49683239f8dd16d91d2a75c248bb2b37072a9ef99009e08026af6852"
+        },
+        {
+          "observations": "Batch 93 change reviewed 2026-12-21: apps/web/src/components/invitations-panel.module.css (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 93, local review)",
+          "sha256": "d4b9cc084f9e5fc1b1257b4c6a33fdc3c2c997bdf49a8491f5b4d5ee87068c36"
         }
       ]
     },
@@ -3204,10 +3307,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "CI #1193: history item scroll-margin-top, fixed 44px delete button, mobile strip items flex:none (no overlap). Batch 19 (2026-12-20): required/preferred skill split + history filter/retention; 9.09/7.10 promoted on CI #1194. Exact-head CI pending for Batch 19.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 19, CI #1194 audit)",
-      "sha256": "b94898953562d4ad5d2060e5e0774a09635fbedcfb596d6d6976eef8f587b845",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/job-search-view.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "0755087ab02085fa2167d5810d48ac14b4084f351d1e52ec1c44d46fd5b72dff",
       "history": [
         {
           "reviewer": "Codex (Stage 01 item 1.01)",
@@ -3415,6 +3518,12 @@
           "evidence": "docs/ALL-STAGES-PLAN.md",
           "reviewer": "Muse (Batch 18, CI #1189 audit)",
           "sha256": "809f060879abafcf11bd879659d6645f850dbeca0c06b763bb6af5cbaab9273d"
+        },
+        {
+          "observations": "CI #1193: history item scroll-margin-top, fixed 44px delete button, mobile strip items flex:none (no overlap). Batch 19 (2026-12-20): required/preferred skill split + history filter/retention; 9.09/7.10 promoted on CI #1194. Exact-head CI pending for Batch 19.",
+          "evidence": "docs/ALL-STAGES-PLAN.md",
+          "reviewer": "Muse (Batch 19, CI #1194 audit)",
+          "sha256": "b94898953562d4ad5d2060e5e0774a09635fbedcfb596d6d6976eef8f587b845"
         }
       ]
     },
@@ -3425,10 +3534,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 96 change reviewed 2026-12-21: apps/web/src/components/job-search-view.tsx (8.08 snapshot replay beyond retained window); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 96.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 96 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 96, local review)",
-      "sha256": "91b125458ccd1cb9987b8e6311482ae60fe3ac2b7f10e207be3f208eb59e5723",
+      "observations": "Batch 112 change reviewed 2026-12-21: apps/web/src/components/job-search-view.tsx (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "24721d16ccf4513464eec47a4f42470cb287eb3881b0f47adc0ffb610eee0e16",
       "history": [
         {
           "observations": "Batch 82 change reviewed 2026-12-21: apps/web/src/components/job-search-view.tsx (17.13/17.14/17.15 remaining localization debt cleared to zero); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 82.",
@@ -3546,6 +3655,12 @@
           "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
           "reviewer": "Muse (Batch 84, local review)",
           "sha256": "063732090b5cdc5081fe01dd83e400b12b5661b0f339749602bbc2ceeb1c5dbe"
+        },
+        {
+          "observations": "Batch 96 change reviewed 2026-12-21: apps/web/src/components/job-search-view.tsx (8.08 snapshot replay beyond retained window); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 96.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 96 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 96, local review)",
+          "sha256": "91b125458ccd1cb9987b8e6311482ae60fe3ac2b7f10e207be3f208eb59e5723"
         }
       ]
     },
@@ -3556,10 +3671,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete legal overlay styles. It uses a fixed viewport overlay with a centered, bounded panel and clear checkbox spacing; focus behavior is governed by the component.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "fa7c6275989ede031c8f5746ca2cee0b941dba91d7139af3ef2c66872b58261e"
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/legal-acceptance.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "7284dffb1668f794a5bf33bdde36077de10fcc2c5ac185a072f6ea2a3bd51b1e",
+      "history": [
+        {
+          "observations": "Read the complete legal overlay styles. It uses a fixed viewport overlay with a centered, bounded panel and clear checkbox spacing; focus behavior is governed by the component.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "fa7c6275989ede031c8f5746ca2cee0b941dba91d7139af3ef2c66872b58261e"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/legal-acceptance.tsx",
@@ -3588,10 +3711,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 82 change reviewed 2026-12-21: apps/web/src/components/match-evidence.tsx (17.13/17.14/17.15 remaining localization debt cleared to zero); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 82.",
-      "evidence": "Focused tests pass (53: locale catalogue incl. new job-search/resume-corrections/matching/shell/brand keys en/te/hi, unchanged English and slot interpolation, localization-coverage pinning zero debt, release generators at batches 34-82), build:core, full unit suite 894/894 (umask 022, incl. isolation scan of 210 test files + secrets check of 815 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 821 tracked; contract:check needs explicit --base/--head inputs and no route/OpenAPI surface changed; exact-head CI pending for Batch 82.",
-      "reviewer": "Muse (Batch 82, local review)",
-      "sha256": "9844047ce503e4657b947b68a128f3f3e4b585c026a57fe14561f2717a6b8fb6",
+      "observations": "Batch 108 change reviewed 2026-12-21: apps/web/src/components/match-evidence.tsx (match reason localisation codes and en/te/hi templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 108.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
+      "reviewer": "Muse (Batch 108, local review)",
+      "sha256": "a5bba56350a3aa0527fdbd4c5434b8bd9b5f442d41de3ce6598f579899689b89",
       "history": [
         {
           "observations": "Batch 74 change reviewed 2026-12-21: apps/web/src/components/match-evidence.tsx (16.11 CMS admin registry view; 17.12 NoticeState children migration); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 74.",
@@ -3605,7 +3728,13 @@
           "sha256": "8bceb7ab4f87f77fd43a0e8fd54d672513698350ed1ebcdce518207f1a3c5678"
         },
         "2026-12-21 Batch 38 review refresh",
-        "2026-12-21 Batch 63 review refresh"
+        "2026-12-21 Batch 63 review refresh",
+        {
+          "observations": "Batch 82 change reviewed 2026-12-21: apps/web/src/components/match-evidence.tsx (17.13/17.14/17.15 remaining localization debt cleared to zero); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 82.",
+          "evidence": "Focused tests pass (53: locale catalogue incl. new job-search/resume-corrections/matching/shell/brand keys en/te/hi, unchanged English and slot interpolation, localization-coverage pinning zero debt, release generators at batches 34-82), build:core, full unit suite 894/894 (umask 022, incl. isolation scan of 210 test files + secrets check of 815 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 821 tracked; contract:check needs explicit --base/--head inputs and no route/OpenAPI surface changed; exact-head CI pending for Batch 82.",
+          "reviewer": "Muse (Batch 82, local review)",
+          "sha256": "9844047ce503e4657b947b68a128f3f3e4b585c026a57fe14561f2717a6b8fb6"
+        }
       ]
     },
     {
@@ -3615,10 +3744,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete notification settings styles. Controls meet touch sizing guidance, focus indication is explicit, and spacing adapts on small screens. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "87c0d98479c13670cb56e8065e158ccd40d796edeff6921e61d23a47b76233f8"
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/notification-preferences.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "c2dd37e98314eb6c4f50a861608dad761aedcd92d445b069454e40466db47bef",
+      "history": [
+        {
+          "observations": "Read the complete notification settings styles. Controls meet touch sizing guidance, focus indication is explicit, and spacing adapts on small screens. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "87c0d98479c13670cb56e8065e158ccd40d796edeff6921e61d23a47b76233f8"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/notification-preferences.tsx",
@@ -3720,16 +3857,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Current-step number fill uses --accent-solid so white text stays AA in dark theme.",
-      "evidence": "Diff reviewed 2026-12-18; contrast ratios computed (dark accent text 6.27:1+); local gates recorded in commit.",
-      "reviewer": "Muse (CareerScope CI #1119 contrast fix)",
-      "sha256": "af439968d7197db5177248abd5a3d16edd216e6c12362d0a1c1b0f14f9688af5",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/profile-editor.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "52d9810e976b00d37fbc3b6a228ecd4355cac789913bb95683050c90576f6611",
       "history": [
         {
           "observations": "Re-reviewed profile-photo styles: controls retain existing surface/theme tokens, provide a visible focus-within outline, 42px minimum targets, responsive wrapping, and distinct alert/status colors. No external asset or global style change.",
           "evidence": "Reviewed against origin/dev 2d468d7c23b1784fe42ca3d04b1488a9a69389d2; required dev CI run 42396419372 passed Quality gates and Services/integration/browser suites (production image build is skipped on dev push). SHA-256 pins this reviewed source.",
           "reviewer": "Codex (Stage 01 item 1.01 audit refresh)",
           "sha256": "5ae41c724fc5df429fe9ddab0f748fb9548e1d3eb183ae2267aee7d11882989b"
+        },
+        {
+          "observations": "Current-step number fill uses --accent-solid so white text stays AA in dark theme.",
+          "evidence": "Diff reviewed 2026-12-18; contrast ratios computed (dark accent text 6.27:1+); local gates recorded in commit.",
+          "reviewer": "Muse (CareerScope CI #1119 contrast fix)",
+          "sha256": "af439968d7197db5177248abd5a3d16edd216e6c12362d0a1c1b0f14f9688af5"
         }
       ]
     },
@@ -3913,10 +4056,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 93 change reviewed 2026-12-21: apps/web/src/components/recruiter-dashboard.module.css (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 93, local review)",
-      "sha256": "c321d0750a9a1d5fab4f677e49a8be20f9f24d4f80b391dbc0051928ee7d93b7",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/recruiter-dashboard.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "069fa90d432da4fe95245b0e623b5b2363fbd16fe42cf773fe70cbb80a99655c",
       "history": [
         {
           "observations": "Batch 57 change reviewed 2026-12-21: apps/web/src/components/recruiter-dashboard.module.css (13.11 recruiter messaging; 13.01 registration UI; 13.02 verification request UI); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 57.",
@@ -3943,6 +4086,12 @@
           "evidence": "Focused tests pass (106: core recruiter, API recruiter-referrals, web api parser, recruiter-pipeline board, locale), full unit suite 818/818 (umask 022, incl. isolation + secrets checks), domain 1069/1069, build (incl. web + CSP verification), typecheck incl. test types (150 files), lint 0 errors (pre-existing warnings only), format:check, eol/privacy/secrets/localization/scheduled-checks/architecture/traceability/requirements/migrations checks; exact-head CI pending for Batch 64.",
           "reviewer": "Muse (Batch 64, local review)",
           "sha256": "3fdf139a1b91bd1c4cdcc152e1c041a145d517fb2c3325d8d384729946bbfe47"
+        },
+        {
+          "observations": "Batch 93 change reviewed 2026-12-21: apps/web/src/components/recruiter-dashboard.module.css (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 93, local review)",
+          "sha256": "c321d0750a9a1d5fab4f677e49a8be20f9f24d4f80b391dbc0051928ee7d93b7"
         }
       ]
     },
@@ -4006,16 +4155,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 93 change reviewed 2026-12-21: apps/web/src/components/referrals-panel.module.css (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 93, local review)",
-      "sha256": "edc5ab0e86d05f8e2132df71219809448a40d25d29e3ce6eeb9f18b08f2633b7",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/referrals-panel.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "9067c7f0fd8129694261597fecffeadd5ee9de7b9b0c4e2fca00b0b7962e1380",
       "history": [
         {
           "observations": "Batch 54 change reviewed 2026-12-21: apps/web/src/components/referrals-panel.module.css (14.06 referral messaging UI, mine-only sender signal; 14.09 candidate outcome UI); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 54.",
           "evidence": "Focused tests pass (71: recruiter-referrals referral list/create/decision flag-off/flag-on, api parsers, locale), full unit 758/758 (umask 022) incl. isolation scan of 193 test files, domain 1067/1067, build:core, typecheck incl. 147 test files, lint 0 errors (known warnings only), format/traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending for Batch 53.",
           "reviewer": "Muse (Batch 54, local only)",
           "sha256": "1680c96321c926f257df9ae51001473662beabbaa16f919b2a7a8d19c39b7ed8"
+        },
+        {
+          "observations": "Batch 93 change reviewed 2026-12-21: apps/web/src/components/referrals-panel.module.css (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 93, local review)",
+          "sha256": "edc5ab0e86d05f8e2132df71219809448a40d25d29e3ce6eeb9f18b08f2633b7"
         }
       ]
     },
@@ -4046,16 +4201,22 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 98 change reviewed 2026-12-21: apps/web/src/components/resource-guides.tsx (16.11 database-backed CMS editor); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 98.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 98 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 98, local review)",
-      "sha256": "2332563f4df45170f591f6a9db02fbf1263397554aa7dae843aab18d824ca7b6",
+      "observations": "Batch 107 change reviewed 2026-12-21: apps/web/src/components/resource-guides.tsx (every-route working-flow journey and published-guide missing-slug fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 107.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 107; exact-head CI pending.",
+      "reviewer": "Muse (Batch 107, local review)",
+      "sha256": "ee9f7cdd3ccb13bf98a6ddd79d7cea1683ea857ab0819b0bfb1ea57417782542",
       "history": [
         {
           "observations": "Batch 44 change reviewed 2026-12-21: apps/web/src/components/resource-guides.tsx (13.10 consent-gated recruiter candidate matching; 16.11 content registry + editorial workflow); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 44.",
           "evidence": "Focused tests pass (22: recruiter matching, recruiter-referrals flag-off/flag-on, content-registry, resource-guides), full unit suite 726/726 incl. isolation scan (193 files), domain 1067/1067, build:core, typecheck incl. 147 test files, lint 0 errors (7 known warnings), traceability/localization (299 baseline)/privacy/architecture/eol checks; exact-head CI pending for Batch 44.",
           "reviewer": "Muse (Batch 44, local only)",
           "sha256": "ebc94db37fbee3af50a82413d69c8a06644558efa40efe0d546d2230f8830fc2"
+        },
+        {
+          "observations": "Batch 98 change reviewed 2026-12-21: apps/web/src/components/resource-guides.tsx (16.11 database-backed CMS editor); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 98.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 98 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 98, local review)",
+          "sha256": "2332563f4df45170f591f6a9db02fbf1263397554aa7dae843aab18d824ca7b6"
         },
         {
           "observations": "Batch 98 change reviewed 2026-12-21: apps/web/src/components/resource-guides.tsx (16.11 database-backed CMS editor); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 98.",
@@ -4072,10 +4233,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 61 change reviewed 2026-12-21: apps/web/src/components/resume-builder-panel.module.css (10.07 AI bullet rewrite API+UI disabled-by-default; 10.14 AI quotas/cost controls); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 61.",
-      "evidence": "Focused tests pass (69: bullet-rewrite API disabled/no-call/default-disabled/auth-CSRF-validation/rate-limit/enabled-mock hallucination-rejection+cost+quota+ZDR pin, core ai-bullet-rewrite/ai-gateway, web api parser secret-drop + preview deterministic-only, resume-builder, email-classification), full unit 802/802 (umask 022) incl. isolation scan of 198 test files, domain 1067/1067, build:core, typecheck incl. 150 test files, lint 0 errors (known warnings only), format/traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending for Batch 61.",
-      "reviewer": "Muse (Batch 61, local only)",
-      "sha256": "0743d8910eb9a6287c34ef05ae59b32981ac878bab4f846def52a4d41a8273bd",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/resume-builder-panel.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "0727adccbe166f0d0f3d6a2b74a175b4645b8b90efa6a4f7102bd06af78d6725",
       "history": [
         {
           "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. apps/web/src/components/resume-builder-panel.module.css.",
@@ -4088,6 +4249,12 @@
           "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
           "reviewer": "Muse (Batch 5, CI #1161 promotions)",
           "sha256": "5433dd35ec8037fc5c8a25f04ccbcfafcac7a4befef8cf636171aa29db7d9e88"
+        },
+        {
+          "observations": "Batch 61 change reviewed 2026-12-21: apps/web/src/components/resume-builder-panel.module.css (10.07 AI bullet rewrite API+UI disabled-by-default; 10.14 AI quotas/cost controls); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 61.",
+          "evidence": "Focused tests pass (69: bullet-rewrite API disabled/no-call/default-disabled/auth-CSRF-validation/rate-limit/enabled-mock hallucination-rejection+cost+quota+ZDR pin, core ai-bullet-rewrite/ai-gateway, web api parser secret-drop + preview deterministic-only, resume-builder, email-classification), full unit 802/802 (umask 022) incl. isolation scan of 198 test files, domain 1067/1067, build:core, typecheck incl. 150 test files, lint 0 errors (known warnings only), format/traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/file-audit PASS; exact-head CI pending for Batch 61.",
+          "reviewer": "Muse (Batch 61, local only)",
+          "sha256": "0743d8910eb9a6287c34ef05ae59b32981ac878bab4f846def52a4d41a8273bd"
         }
       ]
     },
@@ -4186,10 +4353,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Long extracted text is read-only and focusable; unmodified page keys scroll only the overflowing preview, and Tab exits normally. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
-      "evidence": "Exact hosted run 48294381085 timed out on native PageDown. The regression now distinguishes fixture overflow and requires both forward and backward keyboard paging; corrected hosted verification pending.",
-      "reviewer": "Dot (CareerScope keyboard paging review)",
-      "sha256": "3cd026b095928e486a1d3525b2818adf69dcd30f126cb72100a9a3f49602e6a1",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/resume-panel.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "70b4af2ecd8df03adf876abce428e422fa5b3e5dbe6bd7a93bc9b1acdd1a9312",
       "history": [
         {
           "observations": "Provide a visible focus indicator for keyboard users in the scrollable extracted-text region.",
@@ -4206,7 +4373,7 @@
         {
           "observations": "Responsive native field choices use border-box on fieldset padding and wrap the legend to prevent 360px overflow without suppressing overflow.",
           "evidence": "Exact hosted run 48267428625 failed the responsive assertion at 360px. Isolated Windows Chromium reproduced content-box overflow. The existing hosted responsive assertion is retained.",
-          "reviewer": "Dot (CareerScope per-field r\u00e9sum\u00e9 proposal audit)",
+          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
           "sha256": "6de25b662144c4c0a7627d071ee704a1c0b3c24fe609e2d37618676ee9c7da0a"
         },
         {
@@ -4214,6 +4381,12 @@
           "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
           "reviewer": "Codex (Stage 01 item 1.01)",
           "sha256": "eedde3ee29ee997abbb1d5e9dcb9772f0a6effafa3f4b1b4fc442cec6017177a"
+        },
+        {
+          "observations": "Long extracted text is read-only and focusable; unmodified page keys scroll only the overflowing preview, and Tab exits normally. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
+          "evidence": "Exact hosted run 48294381085 timed out on native PageDown. The regression now distinguishes fixture overflow and requires both forward and backward keyboard paging; corrected hosted verification pending.",
+          "reviewer": "Dot (CareerScope keyboard paging review)",
+          "sha256": "3cd026b095928e486a1d3525b2818adf69dcd30f126cb72100a9a3f49602e6a1"
         }
       ]
     },
@@ -4249,7 +4422,7 @@
         {
           "observations": "A nonempty role filter clears the active resume when that version will be hidden. Matching and All filters preserve the active version.",
           "evidence": "Local Chromium at 320px and 1280px uses the actual ProfileEditor and ResumePanel with synthetic owner-scoped cache data. Baseline leaves the hidden version's download visible; corrected flow clears it, retains filter focus and preserves dirty profile and correction fields. Hosted browser tests remain separate.",
-          "reviewer": "Dot (CareerScope filtered r\u00e9sum\u00e9 review self-review)",
+          "reviewer": "Dot (CareerScope filtered résumé review self-review)",
           "sha256": "c0686a41f838efe86e9b0641eef292efdf70a621ba20bb350d4729c96d9c1b34"
         },
         {
@@ -4309,7 +4482,7 @@
         {
           "observations": "Per-field source review copies only selected values to the existing editable profile draft. Saved profile and raw parsed data are not changed by opening the draft.",
           "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
-          "reviewer": "Dot (CareerScope per-field r\u00e9sum\u00e9 proposal audit)",
+          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
           "sha256": "7ca8ab85b337915946573104fc7e337fbf863b328ec4b7b2af34f42fd06a497e"
         },
         {
@@ -4387,10 +4560,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
-      "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
-      "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
-      "sha256": "fee80cec7f9abc2462104bc4a503908e8e5ecc48d79d9b689c153970538c720b",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/resume-proposal-review.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "db150e9b9826fb9ea1124f0bf8ddc22dec51814c7ba7408796acfa63a7d0ea34",
       "history": [
         {
           "observations": "Existing Stage 4.08 per-field review and provenance reconciled with current dev without dropping previously verified selected draft, accessible extracted text or retry behavior.",
@@ -4403,6 +4576,12 @@
           "evidence": "Current rebased branch codex/stage04-item408-manual-corrections. Previous exact-head run 43169443046 and independent review were on pre-rebase SHA d9afd234e7e5da846089a53d7e860b8c785ace38 and do not validate this head. New exact-head CI and review remain pending.",
           "reviewer": "Codex (Stage 04 item 4.08 rebase reconciliation)",
           "sha256": "805da32e2919d00a96efec04679351c320595b506074b7492772f50525b231de"
+        },
+        {
+          "observations": "Reconciled selected resume comparison with current dev while retaining existing correction, retry and profile revision guard paths. No checklist or release promotion.",
+          "evidence": "Authored scope read and diff reconciliation only. See PR #89 for validation and independent review when available.",
+          "reviewer": "Dot (CareerScope Stage 4.09 scoped reconciliation)",
+          "sha256": "fee80cec7f9abc2462104bc4a503908e8e5ecc48d79d9b689c153970538c720b"
         }
       ]
     },
@@ -4485,10 +4664,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Responsive styling for the accessible resume quality report; content wraps at narrow widths and uses existing design tokens.",
-      "evidence": "Production build and formatting pass locally. Hosted responsive browser check is pending.",
-      "reviewer": "Codex (Stage 04 item 4.11)",
-      "sha256": "e00dd6f8e7f539e603a3363c72f7289668dba16603517771a532d26115a04d7e"
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/resume-quality-diagnostics.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "d3020b2d8c786313f68e1eb62e9ebe2345a24a7302c1a042f215b32ea8aefda9",
+      "history": [
+        {
+          "observations": "Responsive styling for the accessible resume quality report; content wraps at narrow widths and uses existing design tokens.",
+          "evidence": "Production build and formatting pass locally. Hosted responsive browser check is pending.",
+          "reviewer": "Codex (Stage 04 item 4.11)",
+          "sha256": "e00dd6f8e7f539e603a3363c72f7289668dba16603517771a532d26115a04d7e"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/resume-quality-diagnostics.tsx",
@@ -4521,10 +4708,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 95 change reviewed 2026-12-21: apps/web/src/components/saved-leads.module.css (9.05 custom application stages); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 95.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 95 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 95, local review)",
-      "sha256": "f500b64d66d0b972cae5fdfcf94397934193497c92955fb49653ca23b5b727af",
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/saved-leads.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "453f8e1a505d04ba8c0699b2d69500ee77551f21b3bbd206e24375e5410663ca",
       "history": [
         {
           "observations": "Read the complete saved/application detail stylesheet. Grid layouts collapse through tablet/mobile breakpoints, controls use visible focus and 44px targets, reduced-motion disables transitions, and long user/provider text wraps. Light/dark status tokens are reused; no external assets or imports.",
@@ -4549,6 +4736,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 93, local review)",
           "sha256": "236814424a929c66fa3f852319cd49af67567f919872ec5a5ff847404cb84d65"
+        },
+        {
+          "observations": "Batch 95 change reviewed 2026-12-21: apps/web/src/components/saved-leads.module.css (9.05 custom application stages); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 95.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 95 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 95, local review)",
+          "sha256": "f500b64d66d0b972cae5fdfcf94397934193497c92955fb49653ca23b5b727af"
         }
       ]
     },
@@ -4633,10 +4826,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. apps/web/src/components/saved-searches-panel.module.css.",
-      "evidence": "Focused saved-search/resume-builder/admin-rbac/error-handler/privacy-coverage/locale tests, typecheck (125 test files), lint 0 errors, traceability, localization, privacy, migrations and architecture checks passed locally; exact-head CI pending for Batch 10.",
-      "reviewer": "Muse (Batch 10, CI #1173 audit)",
-      "sha256": "0773e92619c63ff5a17ae0f6fe2ef30c737eeb193d7a71e4f5e8b651da65e5f2"
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/saved-searches-panel.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "ac1116b82b953788cb60c5f9332f4e16dba2cba2103a5b56cae41cdc94113672",
+      "history": [
+        {
+          "observations": "Batch 10 (moderation hide/restore, saved searches + alerts, resume side-by-side; Batch 9 promoted on CI #1173: 10.02, 15.12, 16.02, 16.03) change reviewed 2026-12-19. apps/web/src/components/saved-searches-panel.module.css.",
+          "evidence": "Focused saved-search/resume-builder/admin-rbac/error-handler/privacy-coverage/locale tests, typecheck (125 test files), lint 0 errors, traceability, localization, privacy, migrations and architecture checks passed locally; exact-head CI pending for Batch 10.",
+          "reviewer": "Muse (Batch 10, CI #1173 audit)",
+          "sha256": "0773e92619c63ff5a17ae0f6fe2ef30c737eeb193d7a71e4f5e8b651da65e5f2"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/saved-searches-panel.tsx",
@@ -4691,10 +4892,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete shared UI-state styles. Loading animation respects prefers-reduced-motion, errors have distinct colors and actions remain visible. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
-      "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "c134a65e3e7a20a351f8b6a493d1c7c1769b95737e6e76e9faa5d04c7235115f"
+      "observations": "Batch 109 change reviewed 2026-12-21: apps/web/src/components/ui-states.module.css (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "6f91ee650e98253569c2ffbb14afd657858b51b9d6075e3558c2ff23e9d3f87d",
+      "history": [
+        {
+          "observations": "Read the complete shared UI-state styles. Loading animation respects prefers-reduced-motion, errors have distinct colors and actions remain visible. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
+          "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
+          "reviewer": "Codex (Stage 01 item 1.01)",
+          "sha256": "c134a65e3e7a20a351f8b6a493d1c7c1769b95737e6e76e9faa5d04c7235115f"
+        }
+      ]
     },
     {
       "path": "apps/web/src/components/ui-states.tsx",
@@ -5420,10 +5629,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 102 change reviewed 2026-12-21: apps/web/src/lib/locale.ts (7.02 parsed-skill correction/exclusion; matching reads corrected view); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 102.",
-      "evidence": "Focused tests (shared corrections, matching context, locale/api/privacy), build:core, typecheck incl. test types, lint 0 errors for Batch 102; exact-head CI pending.",
-      "reviewer": "Muse (Batch 102, local review)",
-      "sha256": "42900ca22cb582985c8f13aca9cf4d4526c52dfe88acde783a67009d56f72279",
+      "observations": "Batch 112 change reviewed 2026-12-21: apps/web/src/lib/locale.ts (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "195f7dee6c6eac7c445579ed8a86a3bfee6c9e37e170e8db8b3a1b490b23e326",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: apps/web/src/lib/locale.ts (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -5714,8 +5923,44 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 99 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 99, local review)",
           "sha256": "01108cb2213746a47bb830fdb7990bcc6bc32d999ef07ec5c1ae6974ca13ae51"
+        },
+        {
+          "observations": "Batch 102 change reviewed 2026-12-21: apps/web/src/lib/locale.ts (7.02 parsed-skill correction/exclusion; matching reads corrected view); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 102.",
+          "evidence": "Focused tests (shared corrections, matching context, locale/api/privacy), build:core, typecheck incl. test types, lint 0 errors for Batch 102; exact-head CI pending.",
+          "reviewer": "Muse (Batch 102, local review)",
+          "sha256": "42900ca22cb582985c8f13aca9cf4d4526c52dfe88acde783a67009d56f72279"
+        },
+        {
+          "observations": "Batch 108 change reviewed 2026-12-21: apps/web/src/lib/locale.ts (match reason localisation codes and en/te/hi templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 108.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
+          "reviewer": "Muse (Batch 108, local review)",
+          "sha256": "cf64505f27fee2c071e6b196b44fa67c300ba055e91ee07b3058d32d42677679"
         }
       ]
+    },
+    {
+      "path": "apps/web/src/lib/match-reason.test.ts",
+      "category": "frontend",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 108 change reviewed 2026-12-21: apps/web/src/lib/match-reason.test.ts (match reason localisation codes and en/te/hi templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 108.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
+      "reviewer": "Muse (Batch 108, local review)",
+      "sha256": "4ad834855b1ad95753c5658b3680b13bb4d537110badf49fed164ff9d20c1e79"
+    },
+    {
+      "path": "apps/web/src/lib/match-reason.ts",
+      "category": "frontend",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 108 change reviewed 2026-12-21: apps/web/src/lib/match-reason.ts (match reason localisation codes and en/te/hi templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 108.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
+      "reviewer": "Muse (Batch 108, local review)",
+      "sha256": "822b92622562011dbb5ce36811d1991be65c9bd1d6d702084f94d3829c5c168c"
     },
     {
       "path": "apps/web/src/lib/next-proxy-headers.test.ts",
@@ -5752,6 +5997,30 @@
       "evidence": "docs/ALL-STAGES-PLAN.md",
       "reviewer": "Muse (Batch 4)",
       "sha256": "3f050b33fcca1d2fcf4a169f415710e26f24803b7bb3692b9356e48b8f64a527"
+    },
+    {
+      "path": "apps/web/src/lib/posting-freshness.test.ts",
+      "category": "frontend",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 112 change reviewed 2026-12-21: apps/web/src/lib/posting-freshness.test.ts (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "409d27eb8780549873b9692253704a592f02f5edbfa7268b6eaead3db33ebf0e"
+    },
+    {
+      "path": "apps/web/src/lib/posting-freshness.ts",
+      "category": "frontend",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 112 change reviewed 2026-12-21: apps/web/src/lib/posting-freshness.ts (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "e6eb302158dbdbfbf45fd6df252103ed46360af4cda51574ee64d3ff80c52151"
     },
     {
       "path": "apps/web/src/lib/profile-completeness.test.ts",
@@ -6318,7 +6587,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete import-order regression test. It checks the detector\u2019s type-only handling and scans client modules for zod/shared runtime imports that precede configuration.",
+      "observations": "Read the complete import-order regression test. It checks the detector’s type-only handling and scans client modules for zod/shared runtime imports that precede configuration.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit; SHA-256 records the reviewed bytes.",
       "reviewer": "Codex (Stage 01 item 1.01)",
       "sha256": "6ce2ff57d576604df8060aea0a4657ad2f8f4a96c0bf681563c42e84eb25c791"
@@ -6615,10 +6884,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 106 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (error-journey CI fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 106.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 106; exact-head CI pending.",
-      "reviewer": "Muse (Batch 106, local review)",
-      "sha256": "8ed704e72416694988e3c03e795e0c3b85b16871a0ab8359c8bd2d6d0e4e78af",
+      "observations": "Batch 112 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "4ff98c000cfa444c82d6b91ef0736bc547c1def66208948060ff4ab8f6114ee2",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -6941,6 +7210,42 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 105; exact-head CI pending.",
           "reviewer": "Muse (Batch 105, local review)",
           "sha256": "6c3e95d44f22eba2efd79bd1398901af110d0b7eeca20f9bf5627db7ad9951ef"
+        },
+        {
+          "observations": "Batch 106 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (error-journey CI fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 106.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 106; exact-head CI pending.",
+          "reviewer": "Muse (Batch 106, local review)",
+          "sha256": "8ed704e72416694988e3c03e795e0c3b85b16871a0ab8359c8bd2d6d0e4e78af"
+        },
+        {
+          "observations": "Batch 107 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (every-route working-flow journey and published-guide missing-slug fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 107.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 107; exact-head CI pending.",
+          "reviewer": "Muse (Batch 107, local review)",
+          "sha256": "facd7f5f6671bc2457d35ab12615c159f88cc268ac8e2923f837ef89044f00f4"
+        },
+        {
+          "observations": "Batch 108 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (match reason localisation codes and en/te/hi templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 108.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
+          "reviewer": "Muse (Batch 108, local review)",
+          "sha256": "5d69ff132b8d46e9e4e0e30da0635989a65e79cde7ec4b4f632f1dbff9dbeb90"
+        },
+        {
+          "observations": "Batch 109 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+          "reviewer": "Muse (Batch 109, local review)",
+          "sha256": "1433bb9025b1af2c29848d97ddbfec94f1499f12960bf9bc5bb14a0f5eedb0a0"
+        },
+        {
+          "observations": "Batch 110 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (rollback checker SQL migration classifier); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 110.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 110; exact-head CI pending.",
+          "reviewer": "Muse (Batch 110, local review)",
+          "sha256": "39ead99c2522d43ccfd0b218a26349df056d1cf4d54bc28d3a6156d4cb3ada26"
+        },
+        {
+          "observations": "Batch 111 change reviewed 2026-12-21: docs/ALL-STAGES-PLAN.md (salary-disjoint dedupe conflict and provenance stability); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 111.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 111; exact-head CI pending.",
+          "reviewer": "Muse (Batch 111, local review)",
+          "sha256": "9c049271ed74b890908da5057a45e1334f478296ad4aa20b3e682ab5399595ec"
         }
       ]
     },
@@ -6955,14 +7260,14 @@
           "id": "S1-F047",
           "severity": "low",
           "status": "fixed",
-          "summary": "The API contract documented an obsolete 409 fallback message (\u201cIdempotency conflict\u201d) after the handler had been corrected.",
+          "summary": "The API contract documented an obsolete 409 fallback message (“Idempotency conflict”) after the handler had been corrected.",
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Batch 102 change reviewed 2026-12-21: docs/API-SURFACE.md (7.02 parsed-skill correction/exclusion; matching reads corrected view); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 102.",
-      "evidence": "Focused tests (shared corrections, matching context, locale/api/privacy), build:core, typecheck incl. test types, lint 0 errors for Batch 102; exact-head CI pending.",
-      "reviewer": "Muse (Batch 102, local review)",
-      "sha256": "0f0c153085c5413507a60cab59ec8d244c3a5b6dbd4cdd367ada63037c0603f0",
+      "observations": "Batch 112 change reviewed 2026-12-21: docs/API-SURFACE.md (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "28c920dc3d06f5b88e83cfbfa532865b8f4d1ae33634f1973ae1a8d400ef457b",
       "history": [
         {
           "observations": "Batch 66 change reviewed 2026-12-21: docs/API-SURFACE.md (12.06 posting-decision notifications; stale audit-history sentence corrected); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 66.",
@@ -7059,7 +7364,7 @@
               "id": "S1-F047",
               "severity": "low",
               "status": "fixed",
-              "summary": "The API contract documented an obsolete 409 fallback message (\u201cIdempotency conflict\u201d) after the handler had been corrected.",
+              "summary": "The API contract documented an obsolete 409 fallback message (“Idempotency conflict”) after the handler had been corrected.",
               "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
             }
           ],
@@ -7202,6 +7507,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 100 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 100, local review)",
           "sha256": "8c5dae0bd48199b9ba3dc639507cf60bcc2bb0838a1062dc53078d3bd6818def"
+        },
+        {
+          "observations": "Batch 102 change reviewed 2026-12-21: docs/API-SURFACE.md (7.02 parsed-skill correction/exclusion; matching reads corrected view); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 102.",
+          "evidence": "Focused tests (shared corrections, matching context, locale/api/privacy), build:core, typecheck incl. test types, lint 0 errors for Batch 102; exact-head CI pending.",
+          "reviewer": "Muse (Batch 102, local review)",
+          "sha256": "0f0c153085c5413507a60cab59ec8d244c3a5b6dbd4cdd367ada63037c0603f0"
         }
       ]
     },
@@ -7521,17 +7832,17 @@
         {
           "reviewer": "Codex (CareerScope Stage 05 item 5.04 evidence update)",
           "sha256": "95ea168cb67e690a6e3a26e2ab3e5e95c12cb6ea96bd59f1ae0c2cec241799d0",
-          "observations": "Updated Stage 05 gap evidence for owner items 5.02\u20135.04; merged verification for #97/#98 is recorded and Lever remains partial.",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial.",
           "evidence": "Source permission, live schema/rights evidence, and production activation are not claimed for Lever."
         },
         {
           "reviewer": "Codex (CareerScope Stage 05 item 5.04 LF hash correction)",
           "sha256": "b57f9d20a3415ecda803093274d998aae647a7ccc82ee5fbcadb01d13ba1d0ad",
-          "observations": "Updated Stage 05 gap evidence for owner items 5.02\u20135.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes.",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes.",
           "evidence": "The prior CI run rejected CRLF worktree hashes against LF Git content; SHA-256 now matches the committed file bytes."
         },
         {
-          "observations": "Updated Stage 05 gap evidence for owner items 5.02\u20135.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes. Formatted with repository Prettier settings and refreshed current content hash.",
+          "observations": "Updated Stage 05 gap evidence for owner items 5.02–5.04; merged verification for #97/#98 is recorded and Lever remains partial. Normalized Markdown line endings to LF and refreshed the content hash to match Git bytes. Formatted with repository Prettier settings and refreshed current content hash.",
           "evidence": "Prettier 3.9.9 formatted this file; SHA-256 is calculated from the final LF bytes.",
           "reviewer": "Codex (CareerScope Stage 05 item 5.04 formatting correction)",
           "sha256": "7e04253e56e0acc656b9ed4d4653fd997413d767bbc1a511fdf7e4fe93c0495d"
@@ -7747,10 +8058,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 106 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (error-journey CI fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 106.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 106; exact-head CI pending.",
-      "reviewer": "Muse (Batch 106, local review)",
-      "sha256": "2956afa44f4385e5fe645d3fafc250770f6fc77286111be180286be98b1213b6",
+      "observations": "Batch 112 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "e9a9009c860a3e248f2d60427a22f42e6a898b64f37c1a1c5906520ef80639df",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -8079,6 +8390,42 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 105; exact-head CI pending.",
           "reviewer": "Muse (Batch 105, local review)",
           "sha256": "88482faacaa26eaf764062c59b9dfe741e9f5374722c7b62c48dde92fc0bdb37"
+        },
+        {
+          "observations": "Batch 106 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (error-journey CI fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 106.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 106; exact-head CI pending.",
+          "reviewer": "Muse (Batch 106, local review)",
+          "sha256": "2956afa44f4385e5fe645d3fafc250770f6fc77286111be180286be98b1213b6"
+        },
+        {
+          "observations": "Batch 107 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (every-route working-flow journey and published-guide missing-slug fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 107.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 107; exact-head CI pending.",
+          "reviewer": "Muse (Batch 107, local review)",
+          "sha256": "74814aeeabd4b8523e3bf167291a44c33c8c377f720e290912aa50ade65d1a43"
+        },
+        {
+          "observations": "Batch 108 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (match reason localisation codes and en/te/hi templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 108.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
+          "reviewer": "Muse (Batch 108, local review)",
+          "sha256": "4dd13d2e8392a3b915d9a20d0a8129cdf858c169a8e52319f5f4f511ad924983"
+        },
+        {
+          "observations": "Batch 109 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+          "reviewer": "Muse (Batch 109, local review)",
+          "sha256": "37810ece4e62e920e3f5d8dd9b1304c4bf1054136a3263a09b439dab017acc4f"
+        },
+        {
+          "observations": "Batch 110 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (rollback checker SQL migration classifier); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 110.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 110; exact-head CI pending.",
+          "reviewer": "Muse (Batch 110, local review)",
+          "sha256": "317126b1f3762146c4efda501211a998c3eb9432d8125db8733aebac46ee50ca"
+        },
+        {
+          "observations": "Batch 111 change reviewed 2026-12-21: docs/PRODUCTION-CHECKLIST.md (salary-disjoint dedupe conflict and provenance stability); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 111.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 111; exact-head CI pending.",
+          "reviewer": "Muse (Batch 111, local review)",
+          "sha256": "8dee60a68a3f7436e0045166c2a2aee379558c6e1f0019734d5ac6f8d4c55b2b"
         }
       ]
     },
@@ -8089,10 +8436,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 106 change reviewed 2026-12-21: docs/PROGRESS.md (error-journey CI fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 106.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 106; exact-head CI pending.",
-      "reviewer": "Muse (Batch 106, local review)",
-      "sha256": "c4b15762b5adcef555a0b56f2db576891555cae419ccc13291fdf19ab97b31d3",
+      "observations": "Batch 112 change reviewed 2026-12-21: docs/PROGRESS.md (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "ee2bf40bd8b0f12e37429b0235831fee56f7902c4c977d079fdfaca30f0f9fe0",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PROGRESS.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -8221,7 +8568,7 @@
         {
           "observations": "Added a bounded readiness checkpoint; clearly separates owner checklist and v12 gap counts, synthetic and live validation, and included and excluded scope.",
           "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
-          "reviewer": "Dot (CareerScope Stage 4\u20136 readiness evidence review)",
+          "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
           "sha256": "b72d03beb42695c8ddb8d296173272000e7029543f87cc11ec8e0568c993a09d"
         },
         {
@@ -8701,6 +9048,42 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 105; exact-head CI pending.",
           "reviewer": "Muse (Batch 105, local review)",
           "sha256": "2cd93143863adeec9f4c44c0ce9616b82361da3c4000a03d38b3b21b4933df11"
+        },
+        {
+          "observations": "Batch 106 change reviewed 2026-12-21: docs/PROGRESS.md (error-journey CI fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 106.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 106; exact-head CI pending.",
+          "reviewer": "Muse (Batch 106, local review)",
+          "sha256": "c4b15762b5adcef555a0b56f2db576891555cae419ccc13291fdf19ab97b31d3"
+        },
+        {
+          "observations": "Batch 107 change reviewed 2026-12-21: docs/PROGRESS.md (every-route working-flow journey and published-guide missing-slug fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 107.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 107; exact-head CI pending.",
+          "reviewer": "Muse (Batch 107, local review)",
+          "sha256": "bbfd123ea25321a1e68efffe94778eb00af1c0ad488b5dd603f713928cc7530d"
+        },
+        {
+          "observations": "Batch 108 change reviewed 2026-12-21: docs/PROGRESS.md (match reason localisation codes and en/te/hi templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 108.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
+          "reviewer": "Muse (Batch 108, local review)",
+          "sha256": "f97e0c04da4fc2acc7e2882282c7168b01162eee9930ea5b2410b673551efc28"
+        },
+        {
+          "observations": "Batch 109 change reviewed 2026-12-21: docs/PROGRESS.md (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+          "reviewer": "Muse (Batch 109, local review)",
+          "sha256": "044394b28096d63c82bc892618e0595d12065a9e4f9aff88912eae6d344ca28b"
+        },
+        {
+          "observations": "Batch 110 change reviewed 2026-12-21: docs/PROGRESS.md (rollback checker SQL migration classifier); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 110.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 110; exact-head CI pending.",
+          "reviewer": "Muse (Batch 110, local review)",
+          "sha256": "655344d698435e666f960059ee3e28022983dc79cd8bcfa5a18b8991a1b2433c"
+        },
+        {
+          "observations": "Batch 111 change reviewed 2026-12-21: docs/PROGRESS.md (salary-disjoint dedupe conflict and provenance stability); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 111.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 111; exact-head CI pending.",
+          "reviewer": "Muse (Batch 111, local review)",
+          "sha256": "efd876b2bb4183018aab78e86e3e0633b6e5ba47e31ab0cf9b012766b11c7e1e"
         }
       ]
     },
@@ -9031,7 +9414,7 @@
         },
         {
           "observations": "Reviewed deterministic experience evidence without changing rules or owner checklist status.\nDec 7 PR evidence reconciliation: Mapped the exact hosted recovery and matching UI flows and recorded the bounded local skill suite.\nDec 7 partial market-sighting verification: Recorded the mixed-source settlement, rollback and replay engineering evidence without moving owner acceptance.\nDec 7 provider URL validation refresh: Documented URL shape and validated fallback coverage separately from reachability or owner acceptance.\nDec 7 resume deletion concurrency evidence: Recorded bounded concurrency and retention behavior; storage-provider and transaction-commit outages remain outside this fixture.",
-          "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 r\u00e9sum\u00e9 API integration tests. Hosted current-head gates required.",
+          "evidence": "Windows Node 24.22.3 Vitest passed 195 tests at 291d1f8. Historical CI 44877753308 applies to fee953e0 only; no representative corpus or rendered reason verification.\nVerified exact hosted run 47703929966 (recovery), 47635772391 (skills), and local 126 skill tests.\nAdapted unique #131 assertions to exact dev 13414d7a; original history retained.\nWindows focused Vitest baseline failed the new assertion; staged provider suite passed. Hosted exact CI required.\nWindows Node 24 and fresh loopback PostgreSQL passed all 10 résumé API integration tests. Hosted current-head gates required.",
           "reviewer": "Dot (CareerScope experience evidence refresh)",
           "sha256": "bf4a885cbe3ac43cc9f1b55a5d0dea1cd53bc59c839b9130c879eaddfe29abfc"
         },
@@ -9311,10 +9694,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 93 change reviewed 2026-12-21: docs/architecture/DESIGN-SYSTEM.md (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 93, local review)",
-      "sha256": "1285a45456f47d2a6430fd5bf1c172c44f2341ef3b742fef40eeb4043d89913f",
+      "observations": "Batch 109 change reviewed 2026-12-21: docs/architecture/DESIGN-SYSTEM.md (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+      "reviewer": "Muse (Batch 109, local review)",
+      "sha256": "7f3b2476e69b1e615e8721eda8e843099afaca33da21d9b8613d5b986c300e36",
       "history": [
         {
           "observations": "Batch 37 change reviewed 2026-12-21: shared NoticeState migration (17.12, 36 bare sites, markup/copy unchanged) and failed-release blocking gate (21.10); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending, local only not pushed.",
@@ -9345,6 +9728,12 @@
           "evidence": "Focused tests pass (34: design-system incl. bare-role baseline 9, NoticeState ariaLive/ariaAtomic/lang passthrough and OS + in-app reduced-motion guard parity, release generators at batches 34-75 with test evidence 313/328), build:core, full unit suite 887/887 (umask 022, incl. isolation scan of 210 test files + secrets check of 815 text files), domain 1076/1076, typecheck incl. test types (151 files), lint 0 errors, format:check, traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 821 tracked; contract:check needs explicit --base/--head inputs and no route/OpenAPI surface changed; exact-head CI pending for Batch 75.",
           "reviewer": "Muse (Batch 75, local review)",
           "sha256": "e85ef14589556043467107566a1fc63aca93fb2f14dab564fc5ecf39500866d9"
+        },
+        {
+          "observations": "Batch 93 change reviewed 2026-12-21: docs/architecture/DESIGN-SYSTEM.md (17.02 shared status pill system and spacing tokens); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 93.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 93 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 93, local review)",
+          "sha256": "1285a45456f47d2a6430fd5bf1c172c44f2341ef3b742fef40eeb4043d89913f"
         }
       ]
     },
@@ -10004,11 +10393,19 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 67 change reviewed 2026-12-21: docs/operations/ROLLBACK.md (22.12 blocker and gated-feature report generator; 21.14 rollback/version-compatibility checker); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 67.",
-      "evidence": "Focused tests pass (25: blocker-report parsing/counts/NOT READY/READY/determinism/markdown/fail-closed/CLI, rollback-compatibility compatible/schema-ahead/BLOCKED/roll-forward/invalid/CLI, package-scripts wiring), full unit suite 851/851 (umask 022, incl. isolation scan of 205 test files + secrets check), domain 1069/1069, typecheck incl. test types (150 files), lint 0 errors (pre-existing warnings only), format:check, traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 810 tracked; exact-head CI pending for Batch 67.",
-      "reviewer": "Muse (Batch 67, local review)",
-      "sha256": "1c6995b0ec849c903e788497d75b63537cf2092b38be54ca926105ff14ae25ba",
-      "history": ["2026-12-21 Batch 67 review refresh"]
+      "observations": "Batch 110 change reviewed 2026-12-21: docs/operations/ROLLBACK.md (rollback checker SQL migration classifier); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 110.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 110; exact-head CI pending.",
+      "reviewer": "Muse (Batch 110, local review)",
+      "sha256": "b095e3113691655af12bad8e4b867129328966b191638dc3a30e9ad08b7347af",
+      "history": [
+        "2026-12-21 Batch 67 review refresh",
+        {
+          "observations": "Batch 67 change reviewed 2026-12-21: docs/operations/ROLLBACK.md (22.12 blocker and gated-feature report generator; 21.14 rollback/version-compatibility checker); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 67.",
+          "evidence": "Focused tests pass (25: blocker-report parsing/counts/NOT READY/READY/determinism/markdown/fail-closed/CLI, rollback-compatibility compatible/schema-ahead/BLOCKED/roll-forward/invalid/CLI, package-scripts wiring), full unit suite 851/851 (umask 022, incl. isolation scan of 205 test files + secrets check), domain 1069/1069, typecheck incl. test types (150 files), lint 0 errors (pre-existing warnings only), format:check, traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 810 tracked; exact-head CI pending for Batch 67.",
+          "reviewer": "Muse (Batch 67, local review)",
+          "sha256": "1c6995b0ec849c903e788497d75b63537cf2092b38be54ca926105ff14ae25ba"
+        }
+      ]
     },
     {
       "path": "docs/operations/SECRETS.md",
@@ -10189,10 +10586,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 105 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (promotes 8.09 on CI 1272; total compensation policy); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 105.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 105; exact-head CI pending.",
-      "reviewer": "Muse (Batch 105, local review)",
-      "sha256": "b84d6f289204b5d4c659698b4741eec539f313e6fee6af0b553d31178f6354fd",
+      "observations": "Batch 112 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "2f124d82788436908fb0d9f483593816b085387c41ed58e251b2b3cac8f462e2",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -10321,7 +10718,7 @@
         {
           "observations": "Reconciled exact hosted evidence and remaining work for 4.11, 5.14 and 6.10 without changing any source/current status or scope disposition.",
           "evidence": "Exact GitHub PR and CI heads rechecked on Windows; independent status/scope projection comparison and roadmap traceability passed.",
-          "reviewer": "Dot (CareerScope Stage 4\u20136 readiness evidence review)",
+          "reviewer": "Dot (CareerScope Stage 4–6 readiness evidence review)",
           "sha256": "5857d61d232d9266332bc55c18b2780c8e4c16a8798a8151127ea26b91a8e6e1"
         },
         {
@@ -10822,6 +11219,66 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 105; exact-head CI pending.",
           "reviewer": "Muse (Batch 105, local review)",
           "sha256": "b84d6f289204b5d4c659698b4741eec539f313e6fee6af0b553d31178f6354fd"
+        },
+        {
+          "observations": "Batch 105 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (promotes 8.09 on CI 1272; total compensation policy); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 105.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 105; exact-head CI pending.",
+          "reviewer": "Muse (Batch 105, local review)",
+          "sha256": "b84d6f289204b5d4c659698b4741eec539f313e6fee6af0b553d31178f6354fd"
+        },
+        {
+          "observations": "Batch 107 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (every-route working-flow journey and published-guide missing-slug fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 107.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 107; exact-head CI pending.",
+          "reviewer": "Muse (Batch 107, local review)",
+          "sha256": "00684b9163bc75c718d7d2d084b7766b0e74e619348f563956989115c1e20309"
+        },
+        {
+          "observations": "Batch 108 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (match reason localisation codes and en/te/hi templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 108.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
+          "reviewer": "Muse (Batch 108, local review)",
+          "sha256": "90fc3e4b7c2e69f68697d6545ed8ed46e8dc750308a44804be5b30a9cfa0a9a5"
+        },
+        {
+          "observations": "Batch 109 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+          "reviewer": "Muse (Batch 109, local review)",
+          "sha256": "7d3eaaa5e03b63d0556eeab5a41912b8d070dc33a43a30a26f44a2ad48ecb2cf"
+        },
+        {
+          "observations": "Batch 109 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (in-shell spacing tokenised to the dash-space scale); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 109.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 109; exact-head CI pending.",
+          "reviewer": "Muse (Batch 109, local review)",
+          "sha256": "9aaab2d8afb551dda7b127fcd55c49c00caf54da5662146252f38c19b0a44472"
+        },
+        {
+          "observations": "Batch 110 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (rollback checker SQL migration classifier); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 110.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 110; exact-head CI pending.",
+          "reviewer": "Muse (Batch 110, local review)",
+          "sha256": "ec00f80f0124869e1c6565454d3e6794afe02a03d8d64aebb38ed19ab40d415f"
+        },
+        {
+          "observations": "Batch 110 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (rollback checker SQL migration classifier); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 110.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 110; exact-head CI pending.",
+          "reviewer": "Muse (Batch 110, local review)",
+          "sha256": "0c90dea30155ded1be1ac7468301cec4fa0aa497c32abdb2f1cdbd4ae50d266d"
+        },
+        {
+          "observations": "Batch 111 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (salary-disjoint dedupe conflict and provenance stability); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 111.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 111; exact-head CI pending.",
+          "reviewer": "Muse (Batch 111, local review)",
+          "sha256": "dbe2134f3be2522f233a766ae7dd78c34b88472c33fbc597802a62be1f377b8b"
+        },
+        {
+          "observations": "Batch 111 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (salary-disjoint dedupe conflict and provenance stability); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 111.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 111; exact-head CI pending.",
+          "reviewer": "Muse (Batch 111, local review)",
+          "sha256": "9d0f307231e9083de9e8cec4d7d81e6697c92ba830af384d1d84d37a8dcdbc1a"
+        },
+        {
+          "observations": "Batch 112 change reviewed 2026-12-21: docs/requirements/OWNER-ROADMAP-TRACEABILITY.json (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+          "reviewer": "Muse (Batch 112, local review)",
+          "sha256": "ee3417f8ee6d32536a95ab2af58a8ebd48b30c9e1fbb15b87c0d5f8c6423000d"
         }
       ]
     },
@@ -12847,10 +13304,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 104 change reviewed 2026-12-21: package.json (registration flip pack and error journey); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 104.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 104; exact-head CI pending.",
-      "reviewer": "Muse (Batch 104, local review)",
-      "sha256": "128889baa63ce8cddf176bd01e45e1b64deb88249ce4da4ed46bab913ee89152",
+      "observations": "Batch 112 change reviewed 2026-12-21: package.json (consent evidence receipt and possibly-closed posting notice); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 112.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 112; exact-head CI pending.",
+      "reviewer": "Muse (Batch 112, local review)",
+      "sha256": "b3465bf53edcdf0a3ae52addf03f1c69fcf8db4224c1b9171d3d874c7b6ae007",
       "history": [
         {
           "observations": "Batch 73 change reviewed 2026-12-21: package.json (12.13 Outlook read-only integration offline parser; 19.13 provider mock testing); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 73.",
@@ -13087,6 +13544,18 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 104; exact-head CI pending.",
           "reviewer": "Muse (Batch 104, local review)",
           "sha256": "128889baa63ce8cddf176bd01e45e1b64deb88249ce4da4ed46bab913ee89152"
+        },
+        {
+          "observations": "Batch 104 change reviewed 2026-12-21: package.json (registration flip pack and error journey); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 104.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 104; exact-head CI pending.",
+          "reviewer": "Muse (Batch 104, local review)",
+          "sha256": "128889baa63ce8cddf176bd01e45e1b64deb88249ce4da4ed46bab913ee89152"
+        },
+        {
+          "observations": "Batch 108 change reviewed 2026-12-21: package.json (match reason localisation codes and en/te/hi templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 108.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
+          "reviewer": "Muse (Batch 108, local review)",
+          "sha256": "504e2c7ec29a9774a1d5a3f04c84df9511c9b0a34f20e5c2f724ec49ba4226cd"
         }
       ]
     },
@@ -15340,7 +15809,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. RFC 4226 HOTP and RFC 6238 step matching use constant-time comparison per candidate and a \u00b11 drift window. Base32 encode and decode are bounded for the 20-byte secret. AES-256-GCM uses a fresh 12-byte nonce per encryption, stores the 16-byte tag, and derives its key with HKDF from the master secret under a fixed info string. Decryption throws on tag mismatch, which is the intended failure. No finding.",
+      "observations": "Read in full. RFC 4226 HOTP and RFC 6238 step matching use constant-time comparison per candidate and a ±1 drift window. Base32 encode and decode are bounded for the 20-byte secret. AES-256-GCM uses a fresh 12-byte nonce per encryption, stores the 16-byte tag, and derives its key with HKDF from the master secret under a fixed info string. Decryption throws on tag mismatch, which is the intended failure. No finding.",
       "evidence": "Stage 01 file audit session, read on the working tree at the hash above.",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "c0aaecc1d5e0ab319fb64a447da18baabd8a13d6182fe7e5245e224d2a5c4633"
@@ -15470,10 +15939,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 105 change reviewed 2026-12-21: packages/matching/src/dimensions.test.ts (promotes 8.09 on CI 1272; total compensation policy); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 105.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 105; exact-head CI pending.",
-      "reviewer": "Muse (Batch 105, local review)",
-      "sha256": "dca15bcb2f376cfba7b6be01035d994b1fc734c7f576c8e87247ed8bc0c9dddc",
+      "observations": "Batch 108 change reviewed 2026-12-21: packages/matching/src/dimensions.test.ts (match reason localisation codes and en/te/hi templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 108.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
+      "reviewer": "Muse (Batch 108, local review)",
+      "sha256": "31a258531b19cff62383911a3e434208fadce59b53f0f66b54c6754392af4f41",
       "history": [
         {
           "observations": "Token-boundary metro matching regression tests (705 integration); 63 tests pass; reviewed 2026-12-17. Batch 19 (2026-12-20): required/preferred skill split + history filter/retention; 9.09/7.10 promoted on CI #1194. Exact-head CI pending for Batch 19.",
@@ -15486,6 +15955,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 103; exact-head CI pending.",
           "reviewer": "Muse (Batch 103, local review)",
           "sha256": "1978d4c01dc4f2e15faa100e215b83293ae15a8256d31a17a963df00c1d19ae5"
+        },
+        {
+          "observations": "Batch 105 change reviewed 2026-12-21: packages/matching/src/dimensions.test.ts (promotes 8.09 on CI 1272; total compensation policy); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 105.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 105; exact-head CI pending.",
+          "reviewer": "Muse (Batch 105, local review)",
+          "sha256": "dca15bcb2f376cfba7b6be01035d994b1fc734c7f576c8e87247ed8bc0c9dddc"
         },
         {
           "observations": "Batch 105 change reviewed 2026-12-21: packages/matching/src/dimensions.test.ts (promotes 8.09 on CI 1272; total compensation policy); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 105.",
@@ -15516,10 +15991,10 @@
           "remediation": "Blank places are filtered before comparison in scoreLocation; regression test in dimensions.test.ts."
         }
       ],
-      "observations": "Batch 105 change reviewed 2026-12-21: packages/matching/src/dimensions.ts (promotes 8.09 on CI 1272; total compensation policy); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 105.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 105; exact-head CI pending.",
-      "reviewer": "Muse (Batch 105, local review)",
-      "sha256": "9563cc3e5037f3b0827afc1531f00dfe492af35fa97efe4216372fb8aa56f26e",
+      "observations": "Batch 108 change reviewed 2026-12-21: packages/matching/src/dimensions.ts (match reason localisation codes and en/te/hi templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 108.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
+      "reviewer": "Muse (Batch 108, local review)",
+      "sha256": "d12cd210b7ceb98d504ef1def41d509c2f73cf983d87e67b8761b4cf71ecf54c",
       "history": [
         {
           "observations": "Token-boundary metro matching; no substring inheritance; reviewed 2026-12-17. Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Batch 19 (2026-12-20): required/preferred skill split + history filter/retention; 9.09/7.10 promoted on CI #1194. Exact-head CI pending for Batch 19.",
@@ -15532,6 +16007,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 103; exact-head CI pending.",
           "reviewer": "Muse (Batch 103, local review)",
           "sha256": "8b29087d941c22ec9c761ebddfa6cb73b82e7da1d0a21711a03c2d31c44bd008"
+        },
+        {
+          "observations": "Batch 105 change reviewed 2026-12-21: packages/matching/src/dimensions.ts (promotes 8.09 on CI 1272; total compensation policy); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 105.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 105; exact-head CI pending.",
+          "reviewer": "Muse (Batch 105, local review)",
+          "sha256": "9563cc3e5037f3b0827afc1531f00dfe492af35fa97efe4216372fb8aa56f26e"
         },
         {
           "observations": "Batch 105 change reviewed 2026-12-21: packages/matching/src/dimensions.ts (promotes 8.09 on CI 1272; total compensation policy); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 105.",
@@ -15636,11 +16117,19 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 63 change reviewed 2026-12-21: packages/matching/src/score.ts (7.15 hybrid ranking wired into stored search ordering; 13.13 interview scheduling UI); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 63.",
-      "evidence": "Focused tests pass (similarity/schemas 31, collect/recompute/web api/search-results/locale 92), full unit suite 814/814 (umask 022, incl. isolation + secrets checks), domain 1069/1069, build:core, typecheck incl. test types (150 files), lint 0 errors (1 pre-existing warning), format:check, localization/privacy/architecture/eol/requirements/traceability/migrations/scheduled-checks checks; exact-head CI pending for Batch 63.",
-      "reviewer": "Muse (Batch 63, local review)",
-      "sha256": "c93bd10beb23c2c56f961e5ff628132978df37d5782f2a95ca95a948c784c332",
-      "history": ["2026-12-21 Batch 63 review refresh"]
+      "observations": "Batch 108 change reviewed 2026-12-21: packages/matching/src/score.ts (match reason localisation codes and en/te/hi templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 108.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
+      "reviewer": "Muse (Batch 108, local review)",
+      "sha256": "4282be67c630e3029dbe23e38187de08f00ae470159df41312f19481ecb37c8f",
+      "history": [
+        "2026-12-21 Batch 63 review refresh",
+        {
+          "observations": "Batch 63 change reviewed 2026-12-21: packages/matching/src/score.ts (7.15 hybrid ranking wired into stored search ordering; 13.13 interview scheduling UI); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 63.",
+          "evidence": "Focused tests pass (similarity/schemas 31, collect/recompute/web api/search-results/locale 92), full unit suite 814/814 (umask 022, incl. isolation + secrets checks), domain 1069/1069, build:core, typecheck incl. test types (150 files), lint 0 errors (1 pre-existing warning), format:check, localization/privacy/architecture/eol/requirements/traceability/migrations/scheduled-checks checks; exact-head CI pending for Batch 63.",
+          "reviewer": "Muse (Batch 63, local review)",
+          "sha256": "c93bd10beb23c2c56f961e5ff628132978df37d5782f2a95ca95a948c784c332"
+        }
+      ]
     },
     {
       "path": "packages/matching/src/seniority.test.ts",
@@ -15773,7 +16262,7 @@
       "sha256": "fb911b1c3d00bafdd56a22d76aff39708fafb804dcd813db53118b31127d662c",
       "history": [
         {
-          "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+          "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
           "evidence": "",
           "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
           "sha256": "20e0bcaacbbd56978a9de684bd4282e6ad10d8befafb0b7c758712fbc32ac15b"
@@ -15829,7 +16318,7 @@
       "sha256": "bc1e8c7983d3e9402aa93f1526278593ad69cb72b66ffec223477de18d5902f7",
       "history": [
         {
-          "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+          "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
           "evidence": "",
           "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
           "sha256": "bc1e8c7983d3e9402aa93f1526278593ad69cb72b66ffec223477de18d5902f7"
@@ -15843,7 +16332,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "e4598d6e37fc2cd1f634751cd7059768096a65a0b9b6116b4d0c118e76512b2d"
@@ -15855,7 +16344,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "ab528ae8bc9e148eace526441f2e4cfa36369c10be4406812fe37a5792af761d"
@@ -15867,7 +16356,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "3bb894810fcc04d0b9ed394b8d901fe87bdff9e11dd29629d11c9aab82968c83"
@@ -15879,7 +16368,7 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after one change: the unused re-export of this file\u2019s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
+      "observations": "Re-reviewed after one change: the unused re-export of this file’s job type was removed, as knip reported it imported nowhere. The type is still used inside the module, and the adapter behaviour is unchanged; the earlier review of the mapping, pagination and date handling still stands.",
       "evidence": "",
       "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
       "sha256": "e56a5615ab0dfe65a8ceb5e91e24bd5157ae6e6bd1766d47c903c53441ab831c"
@@ -16250,10 +16739,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 84 change reviewed 2026-12-21: packages/providers/src/normalize.test.ts (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
-      "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
-      "reviewer": "Muse (Batch 84, local review)",
-      "sha256": "ff2231a4938b5c040d36f90e8cdf588b9f6b25800339c5064916a36d2b3b1cc0",
+      "observations": "Batch 111 change reviewed 2026-12-21: packages/providers/src/normalize.test.ts (salary-disjoint dedupe conflict and provenance stability); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 111.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 111; exact-head CI pending.",
+      "reviewer": "Muse (Batch 111, local review)",
+      "sha256": "9f1238e6f04de0e34695e05fd03d5599bfeb63bdfe2655372191c25030ffdf0a",
       "history": [
         {
           "observations": "Within one collection, same provider, source ID, and full URL may reconcile title/location revisions without merging conflicting employers, employment type, or experience requirements. Equal timestamps establish no recency. No cross-run identity migration.",
@@ -16290,6 +16779,12 @@
           "sha256": "1a9a3360e70dc01ba4a48be6789df8a7496343a87718711c13a60344231a8928",
           "observations": "Reviewed the Stage 05 item 5.10 change: job salaries without explicit periods remain non-annual; focused regressions and docs record the behavior and remaining exact-head gates.",
           "evidence": "Current content reviewed on codex/stage05-item510-salary-location-normalization; prior CI is pinned to SHA 80d7ddd06a8c2b6e2c31c138163de7e2b27bdee5 and run 43838979099 only."
+        },
+        {
+          "observations": "Batch 84 change reviewed 2026-12-21: packages/providers/src/normalize.test.ts (6.10 candidate reporting to moderators; 5.08 per-source normalization acceptance); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 84.",
+          "evidence": "Focused tests pass (63: locale catalogue incl. new feedbackReportedForReview en/te/hi and api; 87: normalize per-source acceptance matrix and job-feedback moderation rule; 32: release generators at batches 34-84, localization-coverage pinning zero debt, traceability), build:core, full unit suite 896/896 (umask 022, incl. isolation scan of 211 test files + secrets check of 821 text files), domain 1080/1080, typecheck incl. test types (152 files), lint 0 errors (8 pre-existing warnings), format:check, traceability/localization (0 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 827 tracked; contract:check needs explicit --base/--head inputs and the feedback response change is additive in OpenAPI; exact-head CI pending for Batch 84.",
+          "reviewer": "Muse (Batch 84, local review)",
+          "sha256": "ff2231a4938b5c040d36f90e8cdf588b9f6b25800339c5064916a36d2b3b1cc0"
         }
       ]
     },
@@ -16308,10 +16803,10 @@
           "remediation": "Annual figures outside (0, 1e10] are left null (plausibleAnnual); normalize.test.ts regression tests."
         }
       ],
-      "observations": "The optional group observer receives the same selected jobs and their actual source members after compatibility partitioning. Merge winners, IDs, public job shape and the ordinary return are unchanged. Batch 3 update reviewed 2026-12-19: packages/providers/src/normalize.ts Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
-      "evidence": "docs/ALL-STAGES-PLAN.md",
-      "reviewer": "Muse (Batch 4)",
-      "sha256": "4ca83c966e8ceb1534aab81c2fb16fde594ec767e30e00076638539a2a4d7020",
+      "observations": "Batch 111 change reviewed 2026-12-21: packages/providers/src/normalize.ts (salary-disjoint dedupe conflict and provenance stability); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 111.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 111; exact-head CI pending.",
+      "reviewer": "Muse (Batch 111, local review)",
+      "sha256": "5f2a0c7ef664086637565fe6dbb7c94a37f3dd8d1440d14cf35a99ac9a9018b5",
       "history": [
         {
           "observations": "Reviewed deterministic compatible-subset partitioning, preserving compatible merges while splitting explicit employment-type and disjoint-experience conflicts; source-ID collision behavior remains conservative.\nDec 7 provider URL validation refresh: Validated provider source URL before normalizing other fields, removed raw string fallback, and made application fallback use the accepted source safely. This performs no network resolution.",
@@ -16343,6 +16838,12 @@
           "evidence": "Local Windows normalization suite reproduced duplicates before this change and passed all 82 tests afterward, including incompatible roles and employer reuse, compatible cross-source salary and same-time tie preference. No live provider used.",
           "reviewer": "Dot (CareerScope Stage 6.05 exact source revision)",
           "sha256": "bb72e23c46eb005e892a28383b08314c2f6cf531a8ac69eff423c0243c65ba57"
+        },
+        {
+          "observations": "The optional group observer receives the same selected jobs and their actual source members after compatibility partitioning. Merge winners, IDs, public job shape and the ordinary return are unchanged. Batch 3 update reviewed 2026-12-19: packages/providers/src/normalize.ts Batch 4 (Stage 7-9) change reviewed; focused tests and gates recorded in docs/ALL-STAGES-PLAN.md.",
+          "evidence": "docs/ALL-STAGES-PLAN.md",
+          "reviewer": "Muse (Batch 4)",
+          "sha256": "4ca83c966e8ceb1534aab81c2fb16fde594ec767e30e00076638539a2a4d7020"
         }
       ]
     },
@@ -17454,10 +17955,10 @@
           "remediation": "apiErrorSchema corrected to the flat envelope and tested against errorEnvelope output. Unused exports are recorded as technical debt to remove in the next cleanup pass."
         }
       ],
-      "observations": "Batch 63 change reviewed 2026-12-21: packages/shared/src/schemas.ts (7.15 hybrid ranking wired into stored search ordering; 13.13 interview scheduling UI); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 63.",
-      "evidence": "Focused tests pass (similarity/schemas 31, collect/recompute/web api/search-results/locale 92), full unit suite 814/814 (umask 022, incl. isolation + secrets checks), domain 1069/1069, build:core, typecheck incl. test types (150 files), lint 0 errors (1 pre-existing warning), format:check, localization/privacy/architecture/eol/requirements/traceability/migrations/scheduled-checks checks; exact-head CI pending for Batch 63.",
-      "reviewer": "Muse (Batch 63, local review)",
-      "sha256": "7c140cbaecae79b3b271cdef52d3730ffed7b59f129d2005ad4b56f7b165b36a",
+      "observations": "Batch 108 change reviewed 2026-12-21: packages/shared/src/schemas.ts (match reason localisation codes and en/te/hi templates); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 108.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 108; exact-head CI pending.",
+      "reviewer": "Muse (Batch 108, local review)",
+      "sha256": "ae548f6532c5c7a631dcea786fe6ff67e644b36625e44f5a10612fdc531ae3a1",
       "history": [
         {
           "observations": "Prior dev audit: Added a nullable defaulted ISO-style three-letter currency code for structured minimum salary, canonicalized to uppercase; older profile data remains valid. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending.\n\nStage 04 PR #72 audit history: Added a nullable defaulted ISO-style three-letter currency code for structured minimum salary, canonicalized to uppercase; older profile data remains valid. Re-reviewed the modified sections for owner item 3.12 (candidate availability and preferred contact). Legacy notice values, bounds, privacy and matching exclusion are covered by focused schema/core/matching/browser checks; exact-SHA hosted CI and independent review remain pending. Current Stage 04 item 4.05 change reviewed: resume education lines are copied only from the explicit education section, preserved verbatim as unverified candidate claims, bounded by the shared schema, and covered by focused tests. This record pins current candidate bytes; exact-head CI and independent review for PR #72 remain pending.\n\nReviewed item 4.05 schema follow-up: evidence entries are strict, bounded and backward-compatible through empty-array defaults; education credential status is fixed to unverified.\n\nItem 4.05 schema follow-up reviewed: strict evidence schema is bounded and backward-compatible; education status cannot be represented as verified.\n\nItem 4.05 review follow-up: fallback ChatGPT review in CareerScope Engineering Continuation at head 162a53e identified false institution attribution, reversed structured years, unsupported direct experience-duration evidence and substring source matching. The designated review thread returned Unknown error. This follow-up adds marker-constrained institutions, omits reversed structured years, labels date ranges as supporting sources, uses token-boundary evidence matching with an explicit .js alias, and documents extraction confidence separately from credential authenticity. Focused review/tests updated; new exact-head CI and designated-thread review remain pending.\nLatest correction also restricts inferred employment duration to valid ranges in the explicitly labeled experience section; education dates alone do not produce work duration.\nInstitution extraction follow-up: capture stops at the first comma, semicolon or parenthesis so trailing employment text cannot be folded into an institution even when a recognized institution marker appears.\nStage 04 item 4.05 follow-up reviewed: schema/parser plumbing adds a backward-compatible bounded experienceClaims array whose employment claims remain unverified; tests cover explicit-section provenance, dates, duplicate role lines, dated project bullets and no employer invention. Local domain suite passed 934 tests across 33 files, typecheck passed (97 canonical test files), formatting and traceability passed, lint had zero errors. Runtime Node is below required Node 24; exact-head CI and independent review are pending.",
@@ -17491,7 +17992,13 @@
           "reviewer": "Codex (Stage 04 item 4.08 rebase reconciliation)",
           "sha256": "ed69e57db2b14d28a581415c038d9aa6bb39e7c0fba8d3718dfbd18d421133c8"
         },
-        "2026-12-21 Batch 63 review refresh"
+        "2026-12-21 Batch 63 review refresh",
+        {
+          "observations": "Batch 63 change reviewed 2026-12-21: packages/shared/src/schemas.ts (7.15 hybrid ranking wired into stored search ordering; 13.13 interview scheduling UI); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 63.",
+          "evidence": "Focused tests pass (similarity/schemas 31, collect/recompute/web api/search-results/locale 92), full unit suite 814/814 (umask 022, incl. isolation + secrets checks), domain 1069/1069, build:core, typecheck incl. test types (150 files), lint 0 errors (1 pre-existing warning), format:check, localization/privacy/architecture/eol/requirements/traceability/migrations/scheduled-checks checks; exact-head CI pending for Batch 63.",
+          "reviewer": "Muse (Batch 63, local review)",
+          "sha256": "7c140cbaecae79b3b271cdef52d3730ffed7b59f129d2005ad4b56f7b165b36a"
+        }
       ]
     },
     {
@@ -18495,11 +19002,19 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 67 change reviewed 2026-12-21: scripts/release/check-rollback-compatibility.mjs (22.12 blocker and gated-feature report generator; 21.14 rollback/version-compatibility checker); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 67.",
-      "evidence": "Focused tests pass (25: blocker-report parsing/counts/NOT READY/READY/determinism/markdown/fail-closed/CLI, rollback-compatibility compatible/schema-ahead/BLOCKED/roll-forward/invalid/CLI, package-scripts wiring), full unit suite 851/851 (umask 022, incl. isolation scan of 205 test files + secrets check), domain 1069/1069, typecheck incl. test types (150 files), lint 0 errors (pre-existing warnings only), format:check, traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 810 tracked; exact-head CI pending for Batch 67.",
-      "reviewer": "Muse (Batch 67, local review)",
-      "sha256": "f141b68a3e83ab1385246e7b9d7716426aac869ec1b8a5dd1cb88d4b8fa03bd3",
-      "history": ["2026-12-21 Batch 67 review refresh"]
+      "observations": "Batch 110 change reviewed 2026-12-21: scripts/release/check-rollback-compatibility.mjs (rollback checker SQL migration classifier); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 110.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 110; exact-head CI pending.",
+      "reviewer": "Muse (Batch 110, local review)",
+      "sha256": "397d0b430a1efca907a6b2fc0eb79eb738583b231c23d48cc34451e359ed526e",
+      "history": [
+        "2026-12-21 Batch 67 review refresh",
+        {
+          "observations": "Batch 67 change reviewed 2026-12-21: scripts/release/check-rollback-compatibility.mjs (22.12 blocker and gated-feature report generator; 21.14 rollback/version-compatibility checker); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 67.",
+          "evidence": "Focused tests pass (25: blocker-report parsing/counts/NOT READY/READY/determinism/markdown/fail-closed/CLI, rollback-compatibility compatible/schema-ahead/BLOCKED/roll-forward/invalid/CLI, package-scripts wiring), full unit suite 851/851 (umask 022, incl. isolation scan of 205 test files + secrets check), domain 1069/1069, typecheck incl. test types (150 files), lint 0 errors (pre-existing warnings only), format:check, traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 810 tracked; exact-head CI pending for Batch 67.",
+          "reviewer": "Muse (Batch 67, local review)",
+          "sha256": "f141b68a3e83ab1385246e7b9d7716426aac869ec1b8a5dd1cb88d4b8fa03bd3"
+        }
+      ]
     },
     {
       "path": "scripts/release/check-rollback-compatibility.test.mjs",
@@ -18508,11 +19023,19 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 67 change reviewed 2026-12-21: scripts/release/check-rollback-compatibility.test.mjs (22.12 blocker and gated-feature report generator; 21.14 rollback/version-compatibility checker); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 67.",
-      "evidence": "Focused tests pass (25: blocker-report parsing/counts/NOT READY/READY/determinism/markdown/fail-closed/CLI, rollback-compatibility compatible/schema-ahead/BLOCKED/roll-forward/invalid/CLI, package-scripts wiring), full unit suite 851/851 (umask 022, incl. isolation scan of 205 test files + secrets check), domain 1069/1069, typecheck incl. test types (150 files), lint 0 errors (pre-existing warnings only), format:check, traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 810 tracked; exact-head CI pending for Batch 67.",
-      "reviewer": "Muse (Batch 67, local review)",
-      "sha256": "0930aea0542ff3dd9d2b129863cb04deb9ba3e0b8e17574e9ba2d5906d127b6e",
-      "history": ["2026-12-21 Batch 67 review refresh"]
+      "observations": "Batch 110 change reviewed 2026-12-21: scripts/release/check-rollback-compatibility.test.mjs (rollback checker SQL migration classifier); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 110.",
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 110; exact-head CI pending.",
+      "reviewer": "Muse (Batch 110, local review)",
+      "sha256": "19cab4e5d58c99be9d20cf49326d5b27aa417a2415b7f7607ae054d170f5b53d",
+      "history": [
+        "2026-12-21 Batch 67 review refresh",
+        {
+          "observations": "Batch 67 change reviewed 2026-12-21: scripts/release/check-rollback-compatibility.test.mjs (22.12 blocker and gated-feature report generator; 21.14 rollback/version-compatibility checker); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 67.",
+          "evidence": "Focused tests pass (25: blocker-report parsing/counts/NOT READY/READY/determinism/markdown/fail-closed/CLI, rollback-compatibility compatible/schema-ahead/BLOCKED/roll-forward/invalid/CLI, package-scripts wiring), full unit suite 851/851 (umask 022, incl. isolation scan of 205 test files + secrets check), domain 1069/1069, typecheck incl. test types (150 files), lint 0 errors (pre-existing warnings only), format:check, traceability/localization (299 baseline)/privacy/architecture/eol/requirements/migrations/scheduled-checks checks, file audit 810 tracked; exact-head CI pending for Batch 67.",
+          "reviewer": "Muse (Batch 67, local review)",
+          "sha256": "0930aea0542ff3dd9d2b129863cb04deb9ba3e0b8e17574e9ba2d5906d127b6e"
+        }
+      ]
     },
     {
       "path": "scripts/release/collect-evidence.mjs",
@@ -19360,9 +19883,9 @@
           "remediation": "Hold the exact foreign-owner response through account switching, validate its body and 80% score, release via route.fulfill, and assert owner A remains at 100% after render. Hosted exact-head run 42570381867 passed all required jobs, including browser, axe, keyboard and responsive checks on db7a7df3011c344dd6a8d2dab64196287ffa787b."
         }
       ],
-      "observations": "Batch 106 change reviewed 2026-12-21: scripts/tests/check-ui.ts (error-journey CI fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 106.",
-      "reviewer": "Muse (Batch 106, local review)",
-      "sha256": "fbd2a1487691a6246b31243ef4f0a9b64a223344d5278eb8a18d446c816b00cc",
+      "observations": "Batch 107 change reviewed 2026-12-21: scripts/tests/check-ui.ts (every-route working-flow journey and published-guide missing-slug fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 107.",
+      "reviewer": "Muse (Batch 107, local review)",
+      "sha256": "4a8e371e4f874496cca0061bc60c47fa8e08b67e5cffe0d1f20f3ce4882fffea",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/tests/check-ui.ts (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -19640,7 +20163,7 @@
         {
           "observations": "The synthetic browser review selects parsed skills while skipping a distinct parsed email, checks disabled state with no selection, and checks a different resume resets choices.",
           "evidence": "Four Windows direct proposal callback assertions pass. Browser acceptance is separately defined in scripts/tests/check-ui.ts and must pass exact hosted verification.",
-          "reviewer": "Dot (CareerScope per-field r\u00e9sum\u00e9 proposal audit)",
+          "reviewer": "Dot (CareerScope per-field résumé proposal audit)",
           "sha256": "ae018f307f7238d51f289b3b81abe0b8dde694a4edd75e1f7ad126731315f2b4"
         },
         {
@@ -19863,9 +20386,15 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 104; exact-head CI pending.",
           "reviewer": "Muse (Batch 104, local review)",
           "sha256": "f66bf61dfef2678ac144e41deca2edda05d915b8d174b3417cddcf8637b6206f"
+        },
+        {
+          "observations": "Batch 106 change reviewed 2026-12-21: scripts/tests/check-ui.ts (error-journey CI fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 106.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 106; exact-head CI pending.",
+          "reviewer": "Muse (Batch 106, local review)",
+          "sha256": "fbd2a1487691a6246b31243ef4f0a9b64a223344d5278eb8a18d446c816b00cc"
         }
       ],
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 106; exact-head CI pending."
+      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 107; exact-head CI pending."
     },
     {
       "path": "scripts/tests/design-system-doc.test.ts",
