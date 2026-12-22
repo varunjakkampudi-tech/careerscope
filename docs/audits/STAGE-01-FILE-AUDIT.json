@@ -208,7 +208,7 @@
       "observations": "GitHub Pages frontend preview workflow 2026-12-19: static export from develop, no secrets, pages/id-token write only. | 2026-12-19: preview export upload path fixes reviewed (CI #1149 manifest sync). Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push.",
       "evidence": "Workflow run + live URL verification.",
       "reviewer": "Muse (Batch 168 five-agent local review)",
-      "sha256": "da2ee6da023bb7cd78b6d2f35c1f10c1cdc422c7c2f00138032f4279add18474",
+      "sha256": "4e40df8ae576c74b01b9b7397fd3d27b7da85989e68321cbc0284c3a83399d98",
       "history": ["2026-12-22 Batch 168 five-agent merge review refresh"]
     },
     {
@@ -221,7 +221,7 @@
       "observations": "Batch 153 change reviewed 2026-12-22: .gitignore (binary assets travel as tracked base64 twins; hero JPEG and sign-in baseline PNGs generated/decoded from twins, runtime image copies web public assets); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 153.",
       "evidence": "Focused decode/hash, build, visual and traceability checks for Batch 153 recorded in docs/PROGRESS.md; exact-head CI pending.",
       "reviewer": "Muse (Batch 153, local review)",
-      "sha256": "0be2cb5ab30190cd2979e32401ac67d3141b0d8dbdc3391d904aea366c115735",
+      "sha256": "d8254c61e03e84203e549fcbaa12ddea25784352793505f06d4769008a4a25b3",
       "history": [
         {
           "observations": "Read the complete file. Ignores dependencies, build outputs, local runtime data while retaining data/.gitkeep, auth/browser output, environment files, logs, editor state, generated archives, and design scratch. No finding.",
@@ -2154,18 +2154,6 @@
       "sha256": "38112f087063b51f76de29779fd57c3fa0c90c137e4b13a73f5a326d86d4612e"
     },
     {
-      "path": "apps/web/public/brand/logo-full-transparent.png",
-      "category": "binary-asset",
-      "reviewMethod": "classification-only",
-      "state": "not-applicable-source",
-      "concerns": [],
-      "findings": [],
-      "observations": "Binary asset: reviewed by path, type and reference only, not as source text.",
-      "evidence": "",
-      "reviewer": "",
-      "sha256": "e63e507e79a1675d41e39d14f061e1b3f45128357c5a9da9960c3af4738d9875"
-    },
-    {
       "path": "apps/web/public/brand/logo-full-transparent.png.b64",
       "category": "frontend",
       "reviewMethod": "none",
@@ -2176,18 +2164,6 @@
       "evidence": "",
       "reviewer": "Muse (Batch 169)",
       "sha256": "0d922a76cd3d0d0b9df1cbbc04594bb1f6857c311bf3050a3bf4419a80567970"
-    },
-    {
-      "path": "apps/web/public/brand/logo-full.png",
-      "category": "binary-asset",
-      "reviewMethod": "classification-only",
-      "state": "not-applicable-source",
-      "concerns": [],
-      "findings": [],
-      "observations": "Binary asset: reviewed by path, type and reference only, not as source text.",
-      "evidence": "",
-      "reviewer": "",
-      "sha256": "8558ab4aca35bad7420bec7d23a39313329ab83d453d02c2db1508b137b0a62f"
     },
     {
       "path": "apps/web/public/brand/logo-full.png.b64",
@@ -2214,18 +2190,6 @@
       "sha256": "1c75e30afff54cdd2118f869e0429dd5f1569af3436a9a1af6f3ea9a3babca1a"
     },
     {
-      "path": "apps/web/public/brand/logo-icon-transparent.png",
-      "category": "binary-asset",
-      "reviewMethod": "classification-only",
-      "state": "not-applicable-source",
-      "concerns": [],
-      "findings": [],
-      "observations": "Binary asset: reviewed by path, type and reference only, not as source text.",
-      "evidence": "",
-      "reviewer": "",
-      "sha256": "5cb182e4d1bb4f4a313aa82b94b72caf88332f42ff519feb2944acb18a39a78c"
-    },
-    {
       "path": "apps/web/public/brand/logo-icon-transparent.png.b64",
       "category": "frontend",
       "reviewMethod": "none",
@@ -2236,18 +2200,6 @@
       "evidence": "",
       "reviewer": "Muse (Batch 169)",
       "sha256": "9c2e6f3871c5570fdb626ca47b9da2da99b8c98ba8b25eca554a39747d1eed35"
-    },
-    {
-      "path": "apps/web/public/brand/logo-icon.png",
-      "category": "binary-asset",
-      "reviewMethod": "classification-only",
-      "state": "not-applicable-source",
-      "concerns": [],
-      "findings": [],
-      "observations": "Binary asset: reviewed by path, type and reference only, not as source text.",
-      "evidence": "",
-      "reviewer": "",
-      "sha256": "38b7580283b66bfc9def442d3524baee3db49470c39a914be1f134304009ed57"
     },
     {
       "path": "apps/web/public/brand/logo-icon.png.b64",
@@ -2272,18 +2224,6 @@
       "evidence": "",
       "reviewer": "Muse (Batch 169 logo/landing)",
       "sha256": "d68cc35e8970f03bffbb65875c6d2f24beaa096abee31a5afdfd123b35610575"
-    },
-    {
-      "path": "apps/web/public/brand/og-image.png",
-      "category": "binary-asset",
-      "reviewMethod": "classification-only",
-      "state": "not-applicable-source",
-      "concerns": [],
-      "findings": [],
-      "observations": "Binary asset: reviewed by path, type and reference only, not as source text.",
-      "evidence": "",
-      "reviewer": "",
-      "sha256": "0ae9abca5bc7ba4ef6d5ce8b34995129eb18dbc1b40206f65fd3c7991c821652"
     },
     {
       "path": "apps/web/public/brand/og-image.png.b64",
