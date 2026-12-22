@@ -4955,3 +4955,30 @@ Registration stays closed.
   activity Retry to the activity panel. No assertion is weakened;
   recovery into the honest empty state is still required for the
   failure, rate-limited and offline modes.
+
+## Batch 159 (2026-12-22; topbar avatar count, annotation redaction)
+
+Verified unchanged **167/328 (50.9%)**; no promotion claimed.
+Registration stays closed.
+
+- The browser suite was reproduced end to end on an isolated
+  debug stack: it now passes the dashboard recovery journey and
+  fails later, where the profile-photo journey still expected two
+  avatar images (sidebar footer plus topbar). The selected design
+  keeps the signed-in identity in the topbar account control only,
+  with Help & Support ending the sidebar, so exactly one avatar
+  image and one shared photo refresh request are now asserted.
+- Failure annotations from both browser suites are truncated and
+  cookie material is redacted before anything reaches CI logs.
+
+## Batch 160 (2026-12-22; remaining avatar counts, pipeline label)
+
+Verified unchanged **167/328 (50.9%)**; no promotion claimed.
+Registration stays closed.
+
+- The isolated debug stack then passed the full browser suite in
+  Chromium, Firefox and WebKit. Remaining stale expectations from
+  the two-avatar shell (focused profile-photo scenario and the
+  post-reload check) now assert the single topbar avatar, and the
+  dashboard label check counts `Applied` twice: the stat card and
+  the Application Pipeline stage of the same name.

@@ -9716,10 +9716,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 158 change reviewed 2026-12-22: docs/PROGRESS.md (activity Retry scoped to its panel, pipeline/offers empty reads mocked; failure reproduced locally); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 158.",
-      "evidence": "Local isolated-services reproduction and exact-head CI for Batch 158 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 158, local review)",
-      "sha256": "b33b5f778fccb5162dfcfe006dad8da0bf8b8ba65b5cfe2c22b517c2f0043d77",
+      "observations": "Batch 160 change reviewed 2026-12-22: docs/PROGRESS.md (single-avatar assertions completed; Applied stat+pipeline label counted; full browser suite passed on isolated debug stack in three engines); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 160.",
+      "evidence": "Isolated debug-stack browser suite (Chromium/Firefox/WebKit) and exact-head CI for Batch 160 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 160, local review)",
+      "sha256": "f1fbde285ab07d39826178fe2fd6da7228be0ed5f78d8e830064cb945f98c564",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PROGRESS.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -10582,6 +10582,18 @@
           "evidence": "Local isolated-services reproduction and exact-head CI for Batch 157 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 157, local review)",
           "sha256": "4ba53c9a399003a3700ff9e7e39fb777941689ef88e775ae5a42771561fc5138"
+        },
+        {
+          "observations": "Batch 158 change reviewed 2026-12-22: docs/PROGRESS.md (activity Retry scoped to its panel, pipeline/offers empty reads mocked; failure reproduced locally); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 158.",
+          "evidence": "Local isolated-services reproduction and exact-head CI for Batch 158 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 158, local review)",
+          "sha256": "b33b5f778fccb5162dfcfe006dad8da0bf8b8ba65b5cfe2c22b517c2f0043d77"
+        },
+        {
+          "observations": "Batch 159 change reviewed 2026-12-22: docs/PROGRESS.md (single topbar avatar asserted; failure annotations redacted/truncated; reproduced on isolated debug stack); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 159.",
+          "evidence": "Isolated debug-stack reproduction and exact-head CI for Batch 159 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 159, local review)",
+          "sha256": "ec7ea6529eb98a5914a33ecbd12da741bdeabeac40c7ab2c3ceed89fbf0a3246"
         }
       ]
     },
@@ -21730,9 +21742,9 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 158 change reviewed 2026-12-22: scripts/tests/check-ui.ts (activity Retry scoped to its panel, pipeline/offers empty reads mocked; failure reproduced locally); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 158.",
-      "reviewer": "Muse (Batch 158, local review)",
-      "sha256": "771a4070583f4a7b608810910917a50c03920865e4114eec579d4a3bd39c6a70",
+      "observations": "Batch 160 change reviewed 2026-12-22: scripts/tests/check-ui.ts (single-avatar assertions completed; Applied stat+pipeline label counted; full browser suite passed on isolated debug stack in three engines); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 160.",
+      "reviewer": "Muse (Batch 160, local review)",
+      "sha256": "439d0fa56f88cc9c06e7ea2a48608ca82e5b374b2b85e9384899bb962f5884ff",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/tests/check-ui.ts (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -22318,9 +22330,21 @@
           "evidence": "Local isolated-services reproduction and exact-head CI for Batch 157 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 157, local review)",
           "sha256": "85094e978dba3c609fac3700a399028a2052b61708adfd3fa45a2b3957f4ad98"
+        },
+        {
+          "observations": "Batch 158 change reviewed 2026-12-22: scripts/tests/check-ui.ts (activity Retry scoped to its panel, pipeline/offers empty reads mocked; failure reproduced locally); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 158.",
+          "evidence": "Local isolated-services reproduction and exact-head CI for Batch 158 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 158, local review)",
+          "sha256": "771a4070583f4a7b608810910917a50c03920865e4114eec579d4a3bd39c6a70"
+        },
+        {
+          "observations": "Batch 159 change reviewed 2026-12-22: scripts/tests/check-ui.ts (single topbar avatar asserted; failure annotations redacted/truncated; reproduced on isolated debug stack); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 159.",
+          "evidence": "Isolated debug-stack reproduction and exact-head CI for Batch 159 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 159, local review)",
+          "sha256": "04519a43705d75f680f4c6db18c0bf29f99fbfd1ce7f4cd1884e5b24a06f1f13"
         }
       ],
-      "evidence": "Local isolated-services reproduction and exact-head CI for Batch 158 recorded in docs/PROGRESS.md; exact-head CI pending."
+      "evidence": "Isolated debug-stack browser suite (Chromium/Firefox/WebKit) and exact-head CI for Batch 160 recorded in docs/PROGRESS.md; exact-head CI pending."
     },
     {
       "path": "scripts/tests/design-system-doc.test.ts",
@@ -35083,10 +35107,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 155/156 change reviewed 2026-12-22: scripts/tests/visual-regression.ts (browser/visual suites emit first failure as CI annotation, rethrown unchanged); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 155/156.",
-      "evidence": "Exact-head CI annotation evidence for Batch 155 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 155/156, local review)",
-      "sha256": "71e1f512d63acdb99acea9e42bd51d1e408ad3c1274e46aeb98de8d8cef0e252",
+      "observations": "Batch 159 change reviewed 2026-12-22: scripts/tests/visual-regression.ts (single topbar avatar asserted; failure annotations redacted/truncated; reproduced on isolated debug stack); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 159.",
+      "evidence": "Isolated debug-stack reproduction and exact-head CI for Batch 159 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 159, local review)",
+      "sha256": "2f43acb968f18a28dbaf4e6d7c406f57f83000edf4eca0e17259af9bfd8b1d47",
       "history": [
         "2026-12-21 Batch 114 review refresh",
         {
@@ -35172,6 +35196,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 152 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 152, local review)",
           "sha256": "8eda979792a590a6c917ed9eedd694ae9d6f6112aa79ad63b25b2c79a78aacb7"
+        },
+        {
+          "observations": "Batch 155/156 change reviewed 2026-12-22: scripts/tests/visual-regression.ts (browser/visual suites emit first failure as CI annotation, rethrown unchanged); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 155/156.",
+          "evidence": "Exact-head CI annotation evidence for Batch 155 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 155/156, local review)",
+          "sha256": "71e1f512d63acdb99acea9e42bd51d1e408ad3c1274e46aeb98de8d8cef0e252"
         }
       ]
     },

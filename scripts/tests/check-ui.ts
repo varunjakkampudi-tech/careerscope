@@ -51,7 +51,11 @@ import {
 // rethrown unchanged; no check is weakened or skipped.
 process.on('unhandledRejection', (reason) => {
   const message = reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason);
-  process.stdout.write(`::error::check-ui failed: ${message.replaceAll('\n', ' | ')}\n`);
+  const safe = message
+    .replaceAll('\n', ' | ')
+    .replace(/cookie:[^|]*/gi, 'cookie: [redacted]')
+    .slice(0, 600);
+  process.stdout.write(`::error::check-ui failed: ${safe}\n`);
   process.exit(1);
 });
 
@@ -2669,21 +2673,21 @@ try {
         );
         const avatars = page.locator('img[src^="data:image/webp;base64,"]');
         await page.waitForFunction(
-          () => document.querySelectorAll('img[src^="data:image/webp;base64,"]').length === 2,
+          () => document.querySelectorAll('img[src^="data:image/webp;base64,"]').length === 1,
         );
-        assert.equal(await avatars.count(), 2);
+        assert.equal(await avatars.count(), 1);
         assert.equal(
           sharedAvatarRefreshReads,
           1,
-          'sidebar and topbar must share one profile photo refresh request',
+          'topbar avatar must make one profile photo refresh request',
         );
         page.off('request', countSharedAvatarRefresh);
         await page.reload();
         await page.getByLabel('Full Name', { exact: true }).waitFor();
         await page.waitForFunction(
-          () => document.querySelectorAll('img[src^="data:image/webp;base64,"]').length === 2,
+          () => document.querySelectorAll('img[src^="data:image/webp;base64,"]').length === 1,
         );
-        assert.equal(await avatars.count(), 2, 'profile picture must persist after reload');
+        assert.equal(await avatars.count(), 1, 'profile picture must persist after reload');
         const removePicture = page.getByRole('button', { name: 'Remove picture', exact: true });
         await removePicture.focus();
         await removePicture.press('Enter');
@@ -2692,10 +2696,10 @@ try {
         await page.waitForFunction(
           () => document.querySelectorAll('img[src^="data:image/webp;base64,"]').length === 0,
         );
-        assert.equal(await avatars.count(), 0, 'removed picture must not remain in either avatar');
+        assert.equal(await avatars.count(), 0, 'removed picture must not remain in the avatar');
         assert.deepEqual(
           await page.locator(`span[title="${accountEmail}"]`).allTextContents(),
-          ['SC', 'SC'],
+          ['SC'],
           'removing a photo must restore the signed-in owner’s initials avatar',
         );
         process.stdout.write(
@@ -3206,7 +3210,8 @@ try {
       await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
       await page.getByText('Run a search to see recommended jobs.', { exact: true }).waitFor();
       assert.equal(await page.getByText('Saved jobs', { exact: true }).count(), 1);
-      assert.equal(await page.getByText('Applied', { exact: true }).count(), 1);
+      // Stat card plus the Application Pipeline stage of the same name.
+      assert.equal(await page.getByText('Applied', { exact: true }).count(), 2);
       assert.equal(await page.getByText('Not available yet', { exact: true }).count(), 1);
       await accessible(page, engine, 'dashboard route', /^Good (morning|afternoon|evening)!$/);
       for (const width of responsiveWidthsEndingAt(1440)) {
@@ -6777,14 +6782,14 @@ try {
         () =>
           Array.from(document.images).filter((image) =>
             image.src.startsWith('data:image/webp;base64,'),
-          ).length === 2,
+          ).length === 1,
         undefined,
         { timeout: 5000 },
       );
       assert.equal(
         sharedAvatarRefreshReads,
         1,
-        `${engine}: sidebar and topbar must share one profile photo refresh request`,
+        `${engine}: topbar avatar must make one profile photo refresh request`,
       );
       page.off('request', countSharedAvatarRefresh);
       const savedProfile = await new ProfileRepository(database).get(ownerId);
@@ -6954,9 +6959,9 @@ try {
       await sidebarNav.getByRole('link', { name: 'Resume', exact: true }).click();
       await page.getByLabel('Full Name', { exact: true }).waitFor();
       await page.waitForFunction(
-        () => document.querySelectorAll('img[src^="data:image/webp;base64,"]').length === 2,
+        () => document.querySelectorAll('img[src^="data:image/webp;base64,"]').length === 1,
       );
-      assert.equal(await avatar.count(), 2, `${engine}: profile photo survives a page reload`);
+      assert.equal(await avatar.count(), 1, `${engine}: profile photo survives a page reload`);
       await page.getByRole('button', { name: 'Remove picture', exact: true }).click();
       await page.getByRole('status').filter({ hasText: 'Profile picture removed.' }).waitFor();
       await page.waitForFunction(
