@@ -42,7 +42,7 @@ test('the password from the file is applied when the URL has none', () => {
 
 test('a password already in the URL is kept, but the file is still validated', () => {
   withSecret('0123456789abcdef0123', (path) => {
-    const url = 'postgres://careerscope:already-set-value@127.0.0.1:5432/careerscope';
+    const url = 'postgres://careerscope:url-password-kept@127.0.0.1:5432/careerscope';
     assert.equal(
       resolveDatabaseUrl({ DATABASE_URL: url, DATABASE_PASSWORD_FILE: path }),
       new URL(url).toString(),

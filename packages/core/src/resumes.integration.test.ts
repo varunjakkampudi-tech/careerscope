@@ -649,6 +649,44 @@ test('resume reservations are owner-scoped and queue exactly one durable parse c
           'queued',
           'Resume failure must not mutate a search',
         );
+        // Deleting a resume must not leave stored matches scored against it.
+        // The queued search above is recomputable, `delivered` is the latest
+        // parsed resume and `documentUpload` the older one.
+        const recomputeCount = async () =>
+          (
+            await database.pool.query(
+              `SELECT count(*)::int AS count FROM outbox_events
+               WHERE command->>'type' = 'search.recompute' AND command->>'ownerId' = $1`,
+              [ownerId],
+            )
+          ).rows[0].count as number;
+        const recomputesBefore = await recomputeCount();
+        assert.equal(
+          await uploads.deleteSettled(ownerId, documentUpload!.id, async () => {}),
+          true,
+        );
+        assert.equal(await uploads.result(ownerId, documentUpload!.id), null);
+        assert.equal(
+          await recomputeCount(),
+          recomputesBefore,
+          'Deleting an older parsed resume shaped no matches, so no recompute is owed',
+        );
+        assert.equal(await uploads.deleteSettled(ownerId, delivered!.id, async () => {}), true);
+        assert.equal(await uploads.result(ownerId, delivered!.id), null);
+        assert.equal(
+          await recomputeCount(),
+          recomputesBefore + 1,
+          'Deleting the latest parsed resume enqueues exactly one match recompute',
+        );
+        const deleteRecompute = (
+          await database.pool.query(
+            `SELECT command FROM outbox_events
+             WHERE command->>'type' = 'search.recompute' AND command->>'ownerId' = $1
+             ORDER BY created_at DESC, id DESC LIMIT 1`,
+            [ownerId],
+          )
+        ).rows[0].command;
+        assert.equal(deleteRecompute.aggregateId, delivered!.id);
       } finally {
         await queue.destroy();
         await queue.close();

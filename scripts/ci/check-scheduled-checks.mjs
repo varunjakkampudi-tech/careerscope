@@ -2,12 +2,21 @@
 // Deterministic, read-only validation of the scheduled regression/security
 // configuration (19.18). It parses the workflow and Dependabot files and
 // fails closed with named findings when any of these regress:
-//   - a nightly cron schedule on .github/workflows/ci.yml (daily, fixed
-//     minute and hour, so the full suite runs once a night);
-//   - a secret-scan step in that workflow (the privacy:check scan) that a
-//     scheduled run can actually reach;
-//   - Dependabot updates for npm, github-actions and docker, each weekly
-//     and targeting the develop branch.
+//   - exactly one nightly cron schedule on .github/workflows/ci.yml (daily,
+//     fixed minute and hour, so the full suite runs once a night, not twice
+//     and not weekly);
+//   - every required regression/security step (quality gates, domain tests,
+//     production build, both dependency audits, the secret/privacy scan,
+//     integration tests and the browser suite) present, reachable on a
+//     scheduled event, and not neutralised with continue-on-error — a
+//     nightly run that silently skips or forgives a suite is not evidence;
+//   - the browser suite still selecting all engines on scheduled runs;
+//   - read-only workflow/job permissions, checkout without persisted
+//     credentials, bounded job timeouts, and concurrency that never cancels
+//     a scheduled run;
+//   - Dependabot updates for npm, github-actions and docker, each weekly,
+//     targeting develop, in the directory that actually holds that
+//     ecosystem, and not disabled via open-pull-requests-limit: 0.
 // It never writes, never calls the network and proves configuration only:
 // evidence that a hosted scheduled run executed stays a CI-history fact,
 // not something this checker can claim.
@@ -17,7 +26,51 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
 
-const DEPENDABOT_ECOSYSTEMS = ['npm', 'github-actions', 'docker'];
+const DEPENDABOT_ECOSYSTEMS = [
+  { ecosystem: 'npm', directory: '/' },
+  { ecosystem: 'github-actions', directory: '/' },
+  { ecosystem: 'docker', directory: '/infra/docker' },
+];
+
+/**
+ * Steps a scheduled run must actually execute. `run` matches the step's run
+ * command; the audit matchers are anchored so the production-only audit can
+ * never satisfy the full-tree audit or vice versa.
+ */
+const REQUIRED_STEPS = [
+  {
+    id: 'quality-gates',
+    label: 'quality gates (npm run gates:test or npm run check)',
+    run: /\bnpm run (?:gates:test|check)\b/,
+  },
+  {
+    id: 'domain-tests',
+    label: 'domain tests (npm run test:domain)',
+    run: /\bnpm run test:domain\b/,
+  },
+  { id: 'build', label: 'production build (npm run build)', run: /\bnpm run build(?:\s|$|&&)/m },
+  {
+    id: 'audit-production',
+    label: 'production dependency audit (npm audit --omit=dev --audit-level=high)',
+    run: /\bnpm audit --omit=dev --audit-level=high\b/,
+  },
+  {
+    id: 'audit-full',
+    label: 'full dependency audit (npm audit --audit-level=high)',
+    run: /\bnpm audit --audit-level=high\b/,
+  },
+  {
+    id: 'secret-scan',
+    label: 'secret-scan step running privacy:check',
+    run: /\bnpm run privacy:check\b/,
+  },
+  {
+    id: 'integration-tests',
+    label: 'integration tests (npm run test:integration)',
+    run: /\bnpm run test:integration\b/,
+  },
+  { id: 'browser-tests', label: 'browser suite (npm run test:ui)', run: /\bnpm run test:ui\b/ },
+];
 
 /** A cron expression that fires exactly once a day: fixed minute/hour, every day. */
 export function isNightlyCron(cron) {
@@ -32,23 +85,159 @@ export function isNightlyCron(cron) {
 }
 
 /**
- * Whether a step/job `if` condition can still run on a scheduled event.
- * Absent means always; a condition that names the schedule event, or that
- * only excludes workflow_dispatch, keeps scheduled runs eligible. Anything
- * else fails closed, because proving arbitrary expressions is out of scope.
+ * Evaluate a job/step `if` condition for a scheduled event. Supported atoms:
+ * github.event_name / github.ref comparisons, inputs.* (empty off dispatch),
+ * contains(fromJSON('[...]'), inputs.x), startsWith/endsWith on those values,
+ * always()/success() (true at step start), failure()/cancelled() (false),
+ * boolean literals, &&, ||, ! and parentheses. Anything else fails closed:
+ * an unprovable condition is treated as unreachable on schedule, because a
+ * substring check once let `!= 'workflow_dispatch' && == 'push'` pass as
+ * schedule-reachable when it can never run at night.
  */
 export function reachableOnSchedule(condition) {
   if (condition === undefined || condition === null) return true;
-  const text = String(condition);
-  if (text.includes("'schedule'") || text.includes('"schedule"')) {
-    // Eligible only when the schedule event is compared for equality, or
-    // the condition merely excludes manual dispatch alongside it.
-    return (
-      /event_name\s*==\s*['"]schedule['"]/.test(text) ||
-      /event_name\s*!=\s*['"]workflow_dispatch['"]/.test(text)
-    );
+  if (typeof condition === 'boolean') return condition;
+  const text = String(condition)
+    .trim()
+    .replace(/^\$\{\{/, '')
+    .replace(/\}\}$/, '')
+    .trim();
+  if (text === '') return false;
+  try {
+    const tokens = tokenizeCondition(text);
+    const parser = { tokens, index: 0 };
+    const value = parseOr(parser);
+    if (parser.index !== tokens.length) return false;
+    return value === true;
+  } catch {
+    return false;
   }
-  return /event_name\s*!=\s*['"]workflow_dispatch['"]/.test(text);
+}
+
+function tokenizeCondition(text) {
+  const tokens = [];
+  let rest = text;
+  while (rest.length > 0) {
+    const match = rest.match(
+      /^\s*(?:(&&|\|\||==|!=|\(|\)|,|!)|'([^']*)'|"([^"]*)"|([A-Za-z_][\w.-]*))/,
+    );
+    if (!match) throw new Error(`unsupported condition near: ${rest.slice(0, 24)}`);
+    if (match[1]) tokens.push({ type: match[1] });
+    else if (match[2] !== undefined || match[3] !== undefined)
+      tokens.push({ type: 'string', value: match[2] ?? match[3] });
+    else tokens.push({ type: 'name', value: match[4] });
+    rest = rest.slice(match[0].length);
+  }
+  return tokens;
+}
+
+function peek(parser) {
+  return parser.tokens[parser.index];
+}
+
+function take(parser, type) {
+  if (peek(parser)?.type !== type) throw new Error(`expected ${type}`);
+  parser.index += 1;
+}
+
+function parseOr(parser) {
+  let value = parseAnd(parser);
+  while (peek(parser)?.type === '||') {
+    parser.index += 1;
+    const right = parseAnd(parser);
+    value = value === true || right === true;
+  }
+  return value;
+}
+
+function parseAnd(parser) {
+  let value = parseUnary(parser);
+  while (peek(parser)?.type === '&&') {
+    parser.index += 1;
+    const right = parseUnary(parser);
+    value = value === true && right === true;
+  }
+  return value;
+}
+
+function parseUnary(parser) {
+  if (peek(parser)?.type === '!') {
+    parser.index += 1;
+    return parseUnary(parser) !== true;
+  }
+  if (peek(parser)?.type === '(') {
+    parser.index += 1;
+    const value = parseOr(parser);
+    take(parser, ')');
+    return value;
+  }
+  return parseComparison(parser);
+}
+
+function parseComparison(parser) {
+  const left = parseOperand(parser);
+  const operator = peek(parser)?.type;
+  if (operator !== '==' && operator !== '!=') return left;
+  parser.index += 1;
+  const right = parseOperand(parser);
+  return operator === '==' ? left === right : left !== right;
+}
+
+function parseOperand(parser) {
+  const token = peek(parser);
+  if (!token) throw new Error('unexpected end of condition');
+  if (token.type === 'string') {
+    parser.index += 1;
+    return token.value;
+  }
+  if (token.type !== 'name') throw new Error(`unsupported operand ${token.type}`);
+  parser.index += 1;
+  const name = token.value;
+  if (peek(parser)?.type === '(') {
+    parser.index += 1;
+    const args = [];
+    if (peek(parser)?.type !== ')') {
+      args.push(parseOperand(parser));
+      while (peek(parser)?.type === ',') {
+        parser.index += 1;
+        args.push(parseOperand(parser));
+      }
+    }
+    take(parser, ')');
+    return callConditionFunction(name, args);
+  }
+  if (name === 'true') return true;
+  if (name === 'false') return false;
+  // A scheduled run fires on the default branch with no dispatch inputs.
+  if (name === 'github.event_name') return 'schedule';
+  if (name === 'github.ref') return 'refs/heads/main';
+  if (name.startsWith('inputs.')) return '';
+  throw new Error(`unsupported name ${name}`);
+}
+
+function callConditionFunction(name, args) {
+  switch (name) {
+    case 'always':
+    case 'success':
+      return true;
+    case 'failure':
+    case 'cancelled':
+      return false;
+    case 'fromJSON': {
+      const parsed = JSON.parse(args[0]);
+      if (!Array.isArray(parsed)) throw new Error('fromJSON argument is not an array');
+      return parsed;
+    }
+    case 'contains':
+      if (Array.isArray(args[0])) return args[0].includes(args[1]);
+      return String(args[0]).includes(String(args[1]));
+    case 'startsWith':
+      return String(args[0]).startsWith(String(args[1]));
+    case 'endsWith':
+      return String(args[0]).endsWith(String(args[1]));
+    default:
+      throw new Error(`unsupported function ${name}`);
+  }
 }
 
 function readYaml(root, relative, findings) {
@@ -76,6 +265,32 @@ function readYaml(root, relative, findings) {
   }
 }
 
+function checkPermissions(scope, permissions, findings) {
+  if (permissions === undefined || permissions === null) return;
+  if (typeof permissions === 'string') {
+    if (permissions !== 'read-all')
+      findings.push({
+        code: 'scheduled-checks-permissions-write',
+        message: `${scope} permissions "${permissions}" grant more than read access`,
+      });
+    return;
+  }
+  if (typeof permissions !== 'object' || Array.isArray(permissions)) {
+    findings.push({
+      code: 'scheduled-checks-permissions-write',
+      message: `${scope} permissions are not a read-only mapping`,
+    });
+    return;
+  }
+  for (const [name, level] of Object.entries(permissions)) {
+    if (level !== 'read' && level !== 'none')
+      findings.push({
+        code: 'scheduled-checks-permissions-write',
+        message: `${scope} permission ${name}: ${level} grants more than read access`,
+      });
+  }
+}
+
 export function analyze(root) {
   const findings = [];
   const facts = [];
@@ -95,38 +310,116 @@ export function analyze(root) {
         message:
           '.github/workflows/ci.yml has no nightly cron schedule (fixed minute/hour, every day)',
       });
-    else facts.push(`nightly cron ${nightly.join(', ')}`);
+    else if (nightly.length > 1)
+      findings.push({
+        code: 'scheduled-checks-nightly-cron-duplicated',
+        message: `.github/workflows/ci.yml has ${nightly.length} nightly crons (${nightly.join(', ')}); the full suite must run once a night`,
+      });
+    else facts.push(`nightly cron ${nightly[0]}`);
+
+    checkPermissions('workflow', workflow.permissions, findings);
+    const cancel = workflow.concurrency?.['cancel-in-progress'];
+    if (cancel === true || (typeof cancel === 'string' && !cancel.includes('pull_request')))
+      findings.push({
+        code: 'scheduled-checks-concurrency-cancels-schedule',
+        message:
+          'workflow concurrency cancel-in-progress is not scoped to pull_request, so a newer run could cancel the nightly suite',
+      });
 
     const jobs =
       workflow.jobs && typeof workflow.jobs === 'object' ? Object.entries(workflow.jobs) : [];
-    let secretScan = null;
+    const steps = [];
     for (const [jobName, job] of jobs) {
-      const steps = Array.isArray(job?.steps) ? job.steps : [];
-      for (const step of steps) {
-        const run = typeof step?.run === 'string' ? step.run : '';
-        const name = typeof step?.name === 'string' ? step.name : '';
-        if (!run.includes('privacy:check') && !/secret/i.test(name)) continue;
-        if (!run.includes('privacy:check')) continue;
-        secretScan = { jobName, name, jobIf: job?.if, stepIf: step?.if };
+      checkPermissions(`job ${jobName}`, job?.permissions, findings);
+      for (const step of Array.isArray(job?.steps) ? job.steps : [])
+        steps.push({ jobName, job, step });
+    }
+
+    for (const { jobName, step } of steps) {
+      if (typeof step?.uses === 'string' && step.uses.startsWith('actions/checkout@')) {
+        if (step.with?.['persist-credentials'] !== false)
+          findings.push({
+            code: 'scheduled-checks-checkout-credentials',
+            message: `checkout step in job ${jobName} does not set persist-credentials: false`,
+          });
       }
     }
-    if (!secretScan)
-      findings.push({
-        code: 'scheduled-checks-secret-scan-missing',
-        message: '.github/workflows/ci.yml has no secret-scan step running privacy:check',
-      });
-    else if (!reachableOnSchedule(secretScan.jobIf) || !reachableOnSchedule(secretScan.stepIf))
-      findings.push({
-        code: 'scheduled-checks-secret-scan-unreachable',
-        message: `secret-scan step in job ${secretScan.jobName} is conditioned away from scheduled runs`,
-      });
-    else facts.push(`secret-scan step in job ${secretScan.jobName} reachable on schedule`);
+
+    for (const required of REQUIRED_STEPS) {
+      const matches = steps.filter(
+        ({ step }) => typeof step?.run === 'string' && required.run.test(step.run),
+      );
+      if (matches.length === 0) {
+        findings.push({
+          code: `scheduled-checks-${required.id}-missing`,
+          message: `.github/workflows/ci.yml has no ${required.label} step for the scheduled run`,
+        });
+        continue;
+      }
+      const reachable = matches.filter(
+        ({ job, step }) => reachableOnSchedule(job?.if) && reachableOnSchedule(step?.if),
+      );
+      if (reachable.length === 0) {
+        findings.push({
+          code: `scheduled-checks-${required.id}-unreachable`,
+          message: `${required.label} step in job ${matches[0].jobName} is conditioned away from scheduled runs`,
+        });
+        continue;
+      }
+      const enforced = reachable.filter(
+        ({ job, step }) =>
+          job?.['continue-on-error'] !== true && step?.['continue-on-error'] !== true,
+      );
+      if (enforced.length === 0) {
+        findings.push({
+          code: `scheduled-checks-${required.id}-continue-on-error`,
+          message: `${required.label} step in job ${reachable[0].jobName} is continue-on-error, so a scheduled failure would still report success`,
+        });
+        continue;
+      }
+      const bounded = enforced.filter(
+        ({ job }) => typeof job?.['timeout-minutes'] === 'number' && job['timeout-minutes'] > 0,
+      );
+      if (bounded.length === 0) {
+        findings.push({
+          code: `scheduled-checks-${required.id}-timeout-missing`,
+          message: `job ${enforced[0].jobName} running ${required.label} has no positive timeout-minutes bound`,
+        });
+        continue;
+      }
+      facts.push(`${required.id} step in job ${bounded[0].jobName} reachable on schedule`);
+    }
+
+    // The nightly browser run must cover every engine, not a dispatch choice.
+    const browserJobs = jobs.filter(([, job]) =>
+      (Array.isArray(job?.steps) ? job.steps : []).some(
+        (step) => typeof step?.run === 'string' && /\bnpm run test:ui\b/.test(step.run),
+      ),
+    );
+    for (const [jobName, job] of browserJobs) {
+      const selection = job?.env?.CAREERSCOPE_UI_BROWSER;
+      const allOnSchedule =
+        selection === 'all' ||
+        (typeof selection === 'string' &&
+          selection.includes("github.event_name != 'workflow_dispatch' && 'all'"));
+      if (!allOnSchedule)
+        findings.push({
+          code: 'scheduled-checks-browser-engines-narrowed',
+          message: `job ${jobName} CAREERSCOPE_UI_BROWSER does not resolve to all engines on scheduled runs`,
+        });
+      else facts.push(`browser engines all on schedule in job ${jobName}`);
+    }
   }
 
   const dependabot = readYaml(root, '.github/dependabot.yml', findings);
   if (dependabot) {
+    if (dependabot.version !== 2)
+      findings.push({
+        code: 'scheduled-checks-dependabot-version',
+        message: `.github/dependabot.yml version is ${dependabot.version ?? 'unset'}, expected 2`,
+      });
     const updates = Array.isArray(dependabot.updates) ? dependabot.updates : [];
-    for (const ecosystem of DEPENDABOT_ECOSYSTEMS) {
+    for (const { ecosystem, directory } of DEPENDABOT_ECOSYSTEMS) {
       const matches = updates.filter((entry) => entry?.['package-ecosystem'] === ecosystem);
       if (matches.length === 0) {
         findings.push({
@@ -140,25 +433,38 @@ export function analyze(root) {
           code: 'scheduled-checks-dependabot-ecosystem-duplicated',
           message: `.github/dependabot.yml has ${matches.length} ${ecosystem} update entries`,
         });
+      let clean = true;
       for (const entry of matches) {
-        if (entry?.schedule?.interval !== 'weekly')
+        if (entry?.schedule?.interval !== 'weekly') {
+          clean = false;
           findings.push({
             code: 'scheduled-checks-dependabot-interval',
             message: `dependabot ${ecosystem} schedule interval is ${entry?.schedule?.interval ?? 'unset'}, expected weekly`,
           });
-        if (entry?.['target-branch'] !== 'develop')
+        }
+        if (entry?.['target-branch'] !== 'develop') {
+          clean = false;
           findings.push({
             code: 'scheduled-checks-dependabot-target-branch',
             message: `dependabot ${ecosystem} target-branch is ${entry?.['target-branch'] ?? 'unset'}, expected develop`,
           });
+        }
+        if (entry?.directory !== directory) {
+          clean = false;
+          findings.push({
+            code: 'scheduled-checks-dependabot-directory',
+            message: `dependabot ${ecosystem} directory is ${entry?.directory ?? 'unset'}, expected ${directory}`,
+          });
+        }
+        if (entry?.['open-pull-requests-limit'] === 0) {
+          clean = false;
+          findings.push({
+            code: 'scheduled-checks-dependabot-disabled',
+            message: `dependabot ${ecosystem} open-pull-requests-limit is 0, which disables updates`,
+          });
+        }
       }
-      if (
-        matches.every(
-          (entry) =>
-            entry?.schedule?.interval === 'weekly' && entry?.['target-branch'] === 'develop',
-        )
-      )
-        facts.push(`dependabot ${ecosystem} weekly targeting develop`);
+      if (clean) facts.push(`dependabot ${ecosystem} weekly targeting develop`);
     }
   }
 

@@ -345,3 +345,23 @@ test('the release gate accepts every full CI trigger and excludes manual partial
   );
   assert.ok(triggers.includes('workflow_dispatch'));
 });
+
+test('the Pages build job cannot reach the deployment token', () => {
+  const workflow = readFileSync(resolve('.github/workflows/pages.yml'), 'utf8');
+  const document = parseDocument(workflow);
+  assert.equal(document.errors.length, 0, document.errors.map((error) => error.message).join('\n'));
+  const parsed = document.toJS();
+  // The build job runs npm ci and build scripts (dependency code), so it is
+  // read-only; only the deploy job, which runs no repository code, may write
+  // Pages or mint an OIDC token.
+  assert.deepEqual(parsed.permissions, { contents: 'read' });
+  assert.deepEqual(parsed.jobs.build.permissions, { contents: 'read' });
+  assert.deepEqual(parsed.jobs.deploy.permissions, {
+    contents: 'read',
+    pages: 'write',
+    'id-token': 'write',
+  });
+  const checkout = parsed.jobs.build.steps.find((step) => step.name === 'Checkout');
+  assert.match(checkout.uses, /^actions\/checkout@[a-f0-9]{40}$/);
+  assert.equal(checkout.with['persist-credentials'], false);
+});

@@ -18,6 +18,22 @@ const providerKey = joinParts('sk', '-or-v1-', 'a1B2c3D4e5'.repeat(4));
 const slackToken = joinParts('xox', 'b-', '1234567890-AbCdEfGhIjKl');
 const assignedSecret = joinParts('A9f$', 'kQ2!zX8#mP4&vR7', 'wT3@');
 const envSecret = joinParts('Zx9Qw8Er7Ty6', 'Ui5Op4As3Df2Gh1');
+const resendKey = joinParts('re', '_', 'A1b2C3d4'.repeat(4));
+const googleKey = joinParts('AIza', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r');
+const jwt = joinParts(
+  'eyJ',
+  'hbGciOiJIUzI1NiJ9',
+  '.',
+  'eyJzdWIiOiIxMjM0NTY3ODkwIn0',
+  '.',
+  'SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV',
+);
+const loopbackDbUrl = joinParts(
+  'postgres://careerscope:',
+  'Xk9mQ2wZ8vR4',
+  '@127.0.0.1:5432/careerscope',
+);
+const loopbackRedisUrl = joinParts('redis://:', 'Xk9mQ2wZ8vR4', '@127.0.0.1:6379');
 
 function fixtureDir(files) {
   const dir = mkdtempSync(join(tmpdir(), 'secret-scan-'));
@@ -58,6 +74,13 @@ test('each pattern class is detected with file, line and pattern name only', () 
     ['slack-token', slackToken],
     ['assigned-secret', `const clientSecret = '${assignedSecret}';`],
     ['assigned-secret', `SERVICE_API_KEY=${envSecret}`],
+    ['resend-api-key', resendKey],
+    ['google-api-key', googleKey],
+    ['jwt', jwt],
+    // Loopback is where production binds, so a committed loopback
+    // credential URL is a leak, not a local-only convenience.
+    ['credential-url', loopbackDbUrl],
+    ['credential-url', loopbackRedisUrl],
   ];
   for (const [pattern, content] of cases) {
     const findings = scanContent(`clean line\n${content}\n`, 'fixture.txt');

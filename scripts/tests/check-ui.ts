@@ -945,7 +945,7 @@ try {
           json: { verified: body.address, emailChanged },
         });
       });
-      await otpPage.goto(origin);
+      await otpPage.goto(`${origin}/sign-in`);
       await otpPage.getByRole('heading', { level: 1, name: 'Sign in to CareerScope' }).waitFor();
       await accessible(otpPage, engine, 'OTP request form', 'Sign in to CareerScope');
       await otpPage.getByLabel('Email address').fill(otpEmail);
@@ -1218,7 +1218,7 @@ try {
         signupAuthenticated = true;
         return route.fulfill({ contentType: 'application/json', json: { authenticated: true } });
       });
-      await signupPage.goto(origin);
+      await signupPage.goto(`${origin}/sign-in`);
       await signupPage.getByRole('heading', { level: 1, name: 'Sign in to CareerScope' }).waitFor();
       await signupPage.getByRole('button', { name: 'Can’t access your email?', exact: true }).click();
       await signupPage.getByRole('heading', { level: 2, name: 'Recover access' }).waitFor();
@@ -1267,7 +1267,7 @@ try {
       assert.deepEqual(recoveryVerificationBody, { email: recoveryEmail, code: '654321' });
       assert.deepEqual(await unhandledRejections(signupPage), [], `${engine} recovery UI produced an unhandled promise rejection`);
       signupAuthenticated = false;
-      await signupPage.goto(origin);
+      await signupPage.goto(`${origin}/sign-in`);
       await signupPage.getByRole('button', { name: 'Create an account', exact: true }).click();
       await accessible(
         signupPage,
@@ -1415,7 +1415,7 @@ try {
             },
           });
         });
-        await errorPage.goto(origin);
+        await errorPage.goto(`${origin}/sign-in`);
         await errorPage.getByRole('heading', { level: 1, name: 'Workspace unavailable' }).waitFor();
         await errorPage.getByRole('alert').filter({ hasText: 'local service' }).waitFor();
         await errorPage.getByRole('button', { name: 'Retry', exact: true }).click();
@@ -1559,6 +1559,7 @@ try {
         routeAuthenticated = false;
         for (const width of [390, 768, 1440]) {
           for (const path of [
+            '/',
             '/features',
             '/how-it-works',
             '/about',
@@ -1575,7 +1576,7 @@ try {
         await routePage.getByText('This guide is not available.').waitFor();
         // Registration is closed: the sign-in screen offers no way to
         // create an account while the flag is off.
-        await routePage.goto(origin);
+        await routePage.goto(`${origin}/sign-in`);
         await routePage
           .getByRole('heading', { level: 1, name: 'Sign in to CareerScope' })
           .waitFor();
@@ -2453,7 +2454,7 @@ try {
         );
       // CS-54: check the production hash policy itself and match every inline
       // script in the rendered page to a hash in the response header.
-      const documentResponse = await page.goto(origin);
+      const documentResponse = await page.goto(`${origin}/sign-in`);
       const csp = (await documentResponse?.headerValue('content-security-policy')) ?? '';
       const directives = new Map(
         csp
@@ -6014,6 +6015,23 @@ try {
         `${engine}: opening the external destination changed application status`,
       );
       await openedLead.getByLabel('Comma-separated tags').fill('audit, preserve');
+      // Application journey (20.05): recording an application is
+      // candidate-confirmed only. Declining the confirmation opens no
+      // evidence form and changes nothing in durable state (no auto-apply);
+      // accepting it below is the candidate's own report, never a
+      // CareerScope submission.
+      page.once('dialog', (dialog) => dialog.dismiss());
+      await openedLead.getByRole('combobox', { name: 'Status' }).selectOption('applied');
+      assert.equal(
+        (await leadRepository.get(ownerId, leadId))?.status,
+        'saved',
+        `${engine}: declining the application confirmation must not change the status`,
+      );
+      assert.equal(
+        await openedLead.getByRole('heading', { name: 'Record your application' }).count(),
+        0,
+        `${engine}: declining the application confirmation must not open the evidence form`,
+      );
       page.once('dialog', (dialog) => dialog.accept());
       await openedLead.getByRole('combobox', { name: 'Status' }).selectOption('applied');
       const evidenceForm = openedLead.locator('form');
@@ -6066,6 +6084,9 @@ try {
       await page.goto(`${origin}/applications`);
       await page.waitForURL(`${origin}/applications`);
       await page.getByRole('heading', { name: 'Applications', exact: true }).waitFor();
+      // Follow-up queue (9.10): the dated next-actions section renders from
+      // the analytics payload below the tracked applications.
+      await page.getByRole('heading', { name: 'Follow-up queue', exact: true }).waitFor();
       await page
         .getByRole('navigation', { name: 'Saved lead list' })
         .getByRole('button', { name: /Senior React Engineer/ })
@@ -6148,6 +6169,56 @@ try {
         (await interviewOrganizer.textContent()) ?? '',
         /push notifications are not sent/i,
       );
+      // Interview-create failure journey (20.12): a 503 on save names the
+      // failure, keeps every typed field for retry, and creates no round —
+      // never a false success. The retry below is the same form, unchanged.
+      injectedInterviewFailure = { url: failedInterviewList, pending: 0 };
+      let failedInterviewCreates = 0;
+      const failInterviewCreate = async (route: import('playwright').Route) => {
+        if (route.request().method() !== 'POST' || !injectedInterviewFailure) {
+          await route.continue();
+          return;
+        }
+        failedInterviewCreates++;
+        injectedInterviewFailure.pending++;
+        await route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            code: 'SERVICE_UNAVAILABLE',
+            message: 'Synthetic interview outage',
+            requestId: '00000000-0000-4000-8000-000000000000',
+          }),
+        });
+      };
+      await page.route(failedInterviewList, failInterviewCreate);
+      await interviewForm.getByRole('button', { name: 'Save round' }).click();
+      await interviewOrganizer.getByText('Could not save this interview round.').waitFor();
+      assert.equal(
+        failedInterviewCreates,
+        1,
+        `${engine}: interview POST must hit the failing route`,
+      );
+      assert.equal(
+        await interviewForm.getByLabel('Round name').inputValue(),
+        'Technical interview',
+      );
+      assert.equal(
+        await interviewForm.getByLabel('Notes', { exact: true }).inputValue(),
+        'Prepare examples.',
+        `${engine}: a failed interview save must keep the typed notes for retry`,
+      );
+      assert.equal(
+        (
+          await database.pool.query(
+            'SELECT id FROM interview_rounds WHERE owner_id = $1 AND lead_id = $2',
+            [ownerId, leadId],
+          )
+        ).rowCount,
+        0,
+        `${engine}: a failed interview save must not create a round`,
+      );
+      await page.unroute(failedInterviewList, failInterviewCreate);
       const interviewCreated = page.waitForResponse(
         (response) =>
           response.url().endsWith(`/api/leads/${leadId}/interviews`) &&
@@ -6366,6 +6437,72 @@ try {
       await page
         .getByRole('dialog', { name: 'Interview rounds for this application' })
         .waitFor({ state: 'detached' });
+      // Application → interview → outcome (20.05): the same lead saved above,
+      // recorded as applied by the candidate, and taken through a completed
+      // interview round now records its outcome. The transition is
+      // candidate-confirmed only: declining the confirmation changes
+      // nothing in durable state (no auto-apply, no silent transition),
+      // and accepting it persists the offer outcome with the original
+      // application evidence intact.
+      page.once('dialog', (dialog) => dialog.dismiss());
+      await applicationDetails.getByRole('combobox', { name: 'Status' }).selectOption('offer');
+      assert.equal(
+        (await leadRepository.get(ownerId, leadId))?.status,
+        'applied',
+        `${engine}: declining the outcome confirmation must not change the status`,
+      );
+      await page.reload();
+      await page
+        .getByRole('navigation', { name: 'Saved lead list' })
+        .getByRole('button', { name: /Senior React Engineer/ })
+        .click();
+      await applicationDetails.waitFor();
+      page.once('dialog', (dialog) => dialog.accept());
+      const outcomeRecorded = page.waitForResponse(
+        (response) =>
+          response.url().endsWith(`/api/leads/${leadId}`) && response.request().method() === 'PUT',
+      );
+      await applicationDetails.getByRole('combobox', { name: 'Status' }).selectOption('offer');
+      const outcomeResponse = await outcomeRecorded;
+      assert.equal(outcomeResponse.status(), 200);
+      assert.equal((await outcomeResponse.json()).status, 'offer');
+      const outcomeLead = await leadRepository.get(ownerId, leadId);
+      assert.equal(outcomeLead?.status, 'offer', `${engine}: outcome must persist as offer`);
+      assert.equal(
+        outcomeLead?.applicationEvidence?.method,
+        'Employer website',
+        `${engine}: recording an outcome must keep the application evidence`,
+      );
+      for (const width of responsiveWidthsEndingAt(1440)) {
+        await page.setViewportSize({ width, height: 900 });
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+          false,
+          `${engine} application outcome surface overflows horizontally at ${width}px`,
+        );
+      }
+      // The journey ends in the candidate's own export: the CSV download
+      // carries this lead's outcome row and evidence, with no internal ids.
+      const applicationsDownload = page.waitForEvent('download');
+      await page.getByRole('link', { name: 'Export applications CSV' }).click();
+      const applicationsCsvDownload = await applicationsDownload;
+      assert.equal(applicationsCsvDownload.suggestedFilename(), 'careerscope-applications.csv');
+      assert.equal(await applicationsCsvDownload.failure(), null);
+      const applicationsCsvPath = await applicationsCsvDownload.path();
+      assert.ok(applicationsCsvPath);
+      const applicationsCsv = await readFile(applicationsCsvPath, 'utf8');
+      const [csvHeader, ...csvRows] = applicationsCsv.trim().split('\r\n');
+      assert.match(csvHeader ?? '', /"Job title".*"Application status"/);
+      const outcomeRow = csvRows.find((row) => row.includes('"Senior React Engineer"'));
+      assert.ok(outcomeRow, `${engine}: applications CSV must contain the journey lead`);
+      assert.match(outcomeRow, /"offer"/);
+      assert.match(outcomeRow, /"Employer website","received","medium"/);
+      assert.equal(
+        applicationsCsv.includes(leadId) || applicationsCsv.includes(ownerId),
+        false,
+        `${engine}: applications CSV must not expose internal ids`,
+      );
+      await applicationsCsvDownload.delete();
       await page.once('dialog', (dialog) => dialog.accept());
       const archiveApplication = page.waitForResponse(
         (response) =>
@@ -8056,7 +8193,7 @@ try {
         await consoleSentinel;
         assert.deepEqual(runtimeErrors, ['synthetic console sentinel']);
         runtimeErrors.length = 0;
-        await page.goto(origin);
+        await page.goto(`${origin}/sign-in`);
         await page.getByRole('heading', { name: 'Select test account', exact: true }).waitFor();
         assert.equal(await page.locator('input[type="password"]').count(), 0);
         assert.equal(

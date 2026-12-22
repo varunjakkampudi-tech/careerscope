@@ -7,6 +7,7 @@
 import { rollback } from './rollback.js';
 import { logFailure } from './failure.js';
 import { createHash, randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { and, desc, eq, inArray, isNull, or, lt, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
@@ -266,6 +267,49 @@ export class Database {
   }
 
   /**
+   * The latest parsed resume's derived data with the owner's field and skill
+   * corrections applied, or null when there is no parsed resume (or its
+   * stored derived data is null). `knownDerived` lets a caller that already
+   * read the derived row skip re-reading it; settlement passes nothing so the
+   * value is read inside its transaction, under the owner advisory lock.
+   */
+  private async correctedDerivedResume(
+    query: (text: string, values: unknown[]) => Promise<{ rows: Array<Record<string, unknown>> }>,
+    ownerId: string,
+    sourceUploadId: string | null,
+    knownDerived?: DerivedResume | null,
+  ): Promise<DerivedResume | null> {
+    if (!sourceUploadId) return null;
+    let derived = knownDerived;
+    if (derived === undefined) {
+      const resumeResult = await query(
+        `SELECT parsed->'derived' AS derived FROM resume_results
+         WHERE owner_id = $1 AND upload_id = $2 AND status = 'parsed'`,
+        [ownerId, sourceUploadId],
+      );
+      derived = (resumeResult.rows[0]?.derived as DerivedResume | null | undefined) ?? null;
+    }
+    if (!derived) return null;
+    // Sequential, not Promise.all: settlement passes one transaction client,
+    // and a single pg client must not run concurrent queries.
+    const fieldRows = await query(
+      `SELECT field, decision, value FROM resume_field_corrections
+       WHERE owner_id = $1 AND upload_id = $2`,
+      [ownerId, sourceUploadId],
+    );
+    const skillRows = await query(
+      `SELECT skill, decision, replacement FROM resume_skill_corrections
+       WHERE owner_id = $1 AND upload_id = $2`,
+      [ownerId, sourceUploadId],
+    );
+    return applyAllResumeCorrections(
+      derived,
+      resumeFieldCorrectionsSchema.parse(fieldRows.rows),
+      resumeSkillCorrectionsSchema.parse(skillRows.rows),
+    );
+  }
+
+  /**
    * Current owner-scoped scoring inputs and stored jobs for the recomputation
    * worker (resume parse and, since 7.12, profile/preference edits). Each
    * search is rescored against the CURRENT saved profile plus the latest
@@ -286,26 +330,12 @@ export class Database {
     const sourceUploadId = resumeResult.rows[0]?.uploadId ?? null;
     // Rescore against the corrected view, exactly as search creation snapshots
     // it (Stage 7.02); the raw parse alone never drives matching.
-    let derived = resumeResult.rows[0]?.derived ?? null;
-    if (derived && sourceUploadId) {
-      const [fieldRows, skillRows] = await Promise.all([
-        this.pool.query(
-          `SELECT field, decision, value FROM resume_field_corrections
-           WHERE owner_id = $1 AND upload_id = $2`,
-          [ownerId, sourceUploadId],
-        ),
-        this.pool.query(
-          `SELECT skill, decision, replacement FROM resume_skill_corrections
-           WHERE owner_id = $1 AND upload_id = $2`,
-          [ownerId, sourceUploadId],
-        ),
-      ]);
-      derived = applyAllResumeCorrections(
-        derived,
-        resumeFieldCorrectionsSchema.parse(fieldRows.rows),
-        resumeSkillCorrectionsSchema.parse(skillRows.rows),
-      );
-    }
+    const derived = await this.correctedDerivedResume(
+      (text, values) => this.pool.query(text, values),
+      ownerId,
+      sourceUploadId,
+      resumeResult.rows[0]?.derived ?? null,
+    );
     const profileResult = await this.pool.query<{
       revision: number;
       profile: Parameters<typeof matchingProfile>[0];
@@ -398,6 +428,29 @@ export class Database {
       if ((latestResume.rows[0]?.uploadId ?? null) !== result.sourceUploadId) {
         await client.query('ROLLBACK');
         return false;
+      }
+      // Corrections have no revision of their own, so the derived resume the
+      // result was scored against is compared with the owner's current
+      // corrected view (read under the same advisory lock correction saves
+      // take). Without this, a correction's own recompute could settle first
+      // and an older in-flight recompute would then overwrite its matches
+      // with pre-correction scores and nothing would rescore them again.
+      if (result.searches.some((search) => search.matchingProfile)) {
+        const currentDerived = await this.correctedDerivedResume(
+          (text, values) => client.query(text, values),
+          command.ownerId,
+          result.sourceUploadId,
+        );
+        if (
+          result.searches.some(
+            (search) =>
+              search.matchingProfile &&
+              !isDeepStrictEqual(search.matchingProfile.derived, currentDerived),
+          )
+        ) {
+          await client.query('ROLLBACK');
+          return false;
+        }
       }
       // 7.12: refuse a result computed against a superseded profile revision.
       // The save that moved the revision enqueued its own recompute in the

@@ -249,17 +249,34 @@ test('release-readiness counts match the traceability inventory (22.12)', () => 
       'utf8',
     ),
   );
-  const counts = { verified: 0, partial: 0, gated: 0, 'not-started': 0 };
+  const counts = { verified: 0, partial: 0, 'in-progress': 0, gated: 0, 'not-started': 0 };
   for (const entry of inventory.items) counts[entry.currentStatus] += 1;
+  const total = inventory.items.length;
   const readiness = readFileSync(
     new URL('../../docs/operations/RELEASE-READINESS.md', import.meta.url),
     'utf8',
   );
   assert.ok(
     readiness.includes(
-      `${counts.verified}/328 owner items are verified, ${counts.partial} are partial, ` +
+      `${counts.verified}/${total} owner items are verified, ${counts.partial} are partial, ` +
         `${counts.gated} are gated, and ${counts['not-started']} is not started`,
     ),
     'RELEASE-READINESS counts lag the inventory',
+  );
+  // RELEASE.md repeats the current-inventory counts for the blocker,
+  // final-readiness and engineering-review reports; pin every occurrence
+  // (whitespace-normalized) so none can drift from the inventory again.
+  const release = readFileSync(
+    new URL('../../docs/operations/RELEASE.md', import.meta.url),
+    'utf8',
+  ).replace(/\s+/g, ' ');
+  const percent = ((counts.verified / total) * 100).toFixed(1);
+  const currentCounts =
+    `reports ${counts.verified}/${total} verified (${percent}%), ` +
+    `partial ${counts.partial}, gated ${counts.gated}, not-started ${counts['not-started']}`;
+  assert.equal(
+    release.split(currentCounts).length - 1,
+    3,
+    `RELEASE.md current-inventory counts lag the inventory: expected 3x "${currentCounts}"`,
   );
 });

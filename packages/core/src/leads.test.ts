@@ -8,6 +8,7 @@ import {
   employerApplicationAcknowledgementSchema,
   leadListSchema,
   findPossibleDuplicateApplications,
+  LeadRepository,
   leadTagsSchema,
   manualLeadFingerprint,
   manualLeadJob,
@@ -294,4 +295,68 @@ test('manual clipper accepts only candidate-entered https postings, unscored', (
       .success,
     false,
   );
+});
+
+test('possible-duplicate scan is uncapped and limited to application statuses', async () => {
+  const statements: string[] = [];
+  const targetRow = {
+    id: 'target',
+    data: {
+      fingerprint: 'target-job',
+      title: 'Frontend Engineer',
+      company: 'Acme Technologies Pvt Ltd',
+      location: 'Bengaluru',
+      description: 'Synthetic description',
+      source: 'remoteok',
+      sourceUrl: 'https://jobs.example.test/source',
+      applyUrl: 'https://jobs.example.test/apply',
+      postedAt: null,
+      isRemote: false,
+    },
+    notes: '',
+    tags: [],
+    status: 'saved',
+    customStageId: null,
+    customStageName: null,
+    applicationEvidence: null,
+    withdrawal: null,
+    employerAcknowledgement: null,
+    livenessStatus: 'unknown',
+    livenessCheckedAt: null,
+    revision: 1,
+    createdAt: new Date('2026-12-01T00:00:00Z'),
+    updatedAt: new Date('2026-12-01T00:00:00Z'),
+    statusChangedAt: new Date('2026-12-01T00:00:00Z'),
+  };
+  const database = {
+    pool: {
+      query: async (sql: string) => {
+        statements.push(sql);
+        if (sql.includes('custom_stage_id')) return { rows: [targetRow], rowCount: 1 };
+        return {
+          rows: [
+            {
+              id: 'older-duplicate',
+              status: 'applied',
+              statusChangedAt: new Date('2026-11-01T00:00:00Z'),
+              title: 'Frontend Engineer',
+              company: 'Acme',
+              location: 'Bangalore, KA',
+              isRemote: false,
+            },
+          ],
+          rowCount: 1,
+        };
+      },
+    },
+  };
+  const repository = new LeadRepository(database as never);
+  const duplicates = await repository.possibleDuplicateApplications('owner-1', 'target');
+  assert.deepEqual(
+    duplicates?.map((entry) => entry.id),
+    ['older-duplicate'],
+  );
+  const scan = statements.find((sql) => sql.includes("status IN ('applied'"));
+  assert.ok(scan, 'scan must filter to application statuses in SQL');
+  assert.doesNotMatch(scan, /LIMIT/i, 'a capped scan silently misses older duplicates');
 });

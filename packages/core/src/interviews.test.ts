@@ -81,3 +81,58 @@ test('feedback rejects unknown outcomes, overlong text and unpaired follow-up da
     true,
   );
 });
+
+test('calendar listing selects upcoming rounds first and discloses truncation', async () => {
+  const { InterviewRepository } = await import('./interviews.js');
+  const statements: Array<{ text: string; values?: unknown[] }> = [];
+  const row = (id: string, startsAt: string) => ({
+    id,
+    leadId: '11111111-1111-4111-8111-111111111111',
+    title: 'Round',
+    startsAt: new Date(startsAt),
+    timeZone: 'Asia/Kolkata',
+    format: 'video',
+    status: 'scheduled',
+    contacts: [],
+    checklist: [],
+    notes: '',
+    reminderAt: null,
+    feedbackOutcome: 'pending',
+    feedbackOutcomeReason: '',
+    feedbackStrengths: '',
+    feedbackImprovements: '',
+    feedbackFollowUpAction: '',
+    feedbackFollowUpAt: null,
+    revision: 1,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    resumeUploadIds: [],
+  });
+  const database = {
+    pool: {
+      query: async (text: string, values?: unknown[]) => {
+        statements.push({ text, values });
+        return {
+          rows: [
+            row('22222222-2222-4222-8222-222222222222', '2030-01-02T00:00:00.000Z'),
+            row('33333333-3333-4333-8333-333333333333', '2020-01-01T00:00:00.000Z'),
+            row('44444444-4444-4444-8444-444444444444', '2019-01-01T00:00:00.000Z'),
+          ],
+          rowCount: 3,
+        };
+      },
+    },
+  } as never;
+  const result = await new InterviewRepository(database).listAll(
+    '11111111-1111-4111-8111-111111111111',
+    2,
+  );
+  assert.equal(result.truncated, true);
+  assert.deepEqual(
+    result.rounds.map((round) => round.id),
+    ['33333333-3333-4333-8333-333333333333', '22222222-2222-4222-8222-222222222222'],
+    'returned rounds are in start-time order for the calendar file',
+  );
+  assert.ok(statements[0]!.text.includes('starts_at >= now()'));
+  assert.equal(statements[0]!.values?.[1], 3, 'one extra row is fetched to detect truncation');
+});

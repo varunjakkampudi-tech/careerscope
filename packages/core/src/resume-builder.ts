@@ -624,7 +624,7 @@ function tokens(text: string): string[] {
  * (plus short technical tokens containing `+`, `#` or `.`), ranked by
  * frequency then alphabetically, capped so the comparison stays readable.
  */
-export function extractJobKeywords(jobText: string): string[] {
+function rankedJobKeywords(jobText: string): string[] {
   const frequency = new Map<string, number>();
   for (const token of tokens(jobText)) {
     if (STOPWORDS.has(token)) continue;
@@ -633,15 +633,24 @@ export function extractJobKeywords(jobText: string): string[] {
   }
   return [...frequency.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, MAX_KEYWORDS)
     .map(([token]) => token);
+}
+
+export function extractJobKeywords(jobText: string): string[] {
+  return rankedJobKeywords(jobText).slice(0, MAX_KEYWORDS);
 }
 
 export interface KeywordComparison {
   matched: string[];
   missing: string[];
+  /** Keywords actually compared (the ranked top set, bounded for readability). */
   totalKeywords: number;
-  /** Percentage of job keywords already present in the resume, 0–100. */
+  /** Distinct keywords found in the job text before that bound. */
+  distinctKeywords: number;
+  /** Distinct keywords left out of the comparison by the bound; 0 when complete. */
+  omittedKeywords: number;
+  truncated: boolean;
+  /** Percentage of the compared keywords already present in the resume, 0–100. */
   coveragePercent: number;
 }
 
@@ -655,13 +664,20 @@ export function compareResumeKeywords(
   jobText: string,
 ): KeywordComparison {
   const resumeTokens = new Set(tokens(renderResumeText(document)));
-  const keywords = extractJobKeywords(jobText);
+  const ranked = rankedJobKeywords(jobText);
+  const keywords = ranked.slice(0, MAX_KEYWORDS);
   const matched = keywords.filter((keyword) => resumeTokens.has(keyword));
   const missing = keywords.filter((keyword) => !resumeTokens.has(keyword));
   return {
     matched,
     missing,
     totalKeywords: keywords.length,
+    // Coverage is over the compared top set only; a long posting's remaining
+    // keywords are disclosed as omitted, never silently dropped from the
+    // denominator as if the comparison covered the whole text.
+    distinctKeywords: ranked.length,
+    omittedKeywords: ranked.length - keywords.length,
+    truncated: ranked.length > keywords.length,
     coveragePercent: keywords.length ? Math.round((matched.length / keywords.length) * 100) : 0,
   };
 }

@@ -4,9 +4,12 @@ How a CareerScope version is cut, evidenced, and rolled back. This document is
 process only: it does not authorize a release, a tag, a GitHub Release, a
 `main` sync, provisioning, or a deployment. Each of those needs its own owner
 approval. Registration stays disabled until owner self-approved legal text is
-published at public URLs, no discovery provider is activated by a release, and there
-is currently no running server — deployment artifacts are kept one-step ready
-only. See [RELEASE-READINESS](RELEASE-READINESS.md) for the sign-off gates and
+published at public URLs, and no discovery provider is activated by a release.
+An isolated deployment on the shared VM was live-verified on 2026-12-22
+(apex HTTPS 200, registration closed; see Batch 127/136 in
+[PROGRESS](../PROGRESS.md)), but the deployed revision predates the current
+head and no release candidate has been cut, so that deployment is not
+release evidence for any candidate. See [RELEASE-READINESS](RELEASE-READINESS.md) for the sign-off gates and
 [BLOCKERS](../BLOCKERS.md) for the current blockers.
 
 ## Versioning
@@ -29,12 +32,10 @@ only. See [RELEASE-READINESS](RELEASE-READINESS.md) for the sign-off gates and
 - Work lands on `develop`. `main` is production-only and is synced from
   `develop` only when the candidate is green and the owner approves the sync.
   Never sync a red or unreviewed candidate to `main`.
-- Known gap at the time of writing: `.github/workflows/ci.yml` triggers on
-  `dev` and `main`, not on `develop`. Until that trigger list is corrected in
-  a separately approved workflow change, a green run for a `develop` candidate
-  must be produced explicitly (for example `workflow_dispatch` with
-  `suite=all`) and the run must be recorded against the exact candidate SHA.
-  Do not treat a run for another commit or branch as candidate evidence.
+- `.github/workflows/ci.yml` triggers on `main`, `dev` and `develop` for
+  both push and pull request. A green run still counts as candidate evidence
+  only for the exact candidate SHA it ran on; do not treat a run for another
+  commit or branch as candidate evidence.
 
 ## Cutting a release candidate
 
@@ -173,9 +174,9 @@ Rollback is a redeploy of a previously known-good revision; follow
 [ROLLBACK](ROLLBACK.md). Migrations are forward-only, so a code rollback past
 a destructive migration has no automated path — check schema compatibility
 before rolling back, and prefer additive migrations so the previous release
-keeps working against the new schema. There is no running server today, so
-rollback is currently a documented, locally verified procedure, not a live
-operation.
+keeps working against the new schema. No live rollback has been exercised
+on the deployed VM, so rollback is currently a documented, locally verified
+procedure, not a proven live operation.
 
 ## Failed-release blocking gate (21.10)
 
@@ -256,7 +257,9 @@ active-blocker table, exits non-zero and writes nothing; an
 active-blocker table that is present with no rows reports zero active
 blockers. Generating the report creates no tag, GitHub Release or
 deployment and touches no network; it is a living report for the final
-audit, not the audit or handoff itself. Its unit test
+audit, not the audit or handoff itself. On the current inventory it
+reports 174/328 verified (53.0%), partial 141, gated 12, not-started 1
+and active blockers B-03/B-05/B-06/B-07/B-08, so NOT READY. Its unit test
 (`scripts/release/generate-blocker-report.test.mjs`) runs in
 `test:unit`.
 
@@ -283,8 +286,8 @@ classes exit non-zero and write nothing; a BLOCKED verdict still prints
 (or writes with `--out`) its report. The deterministic JSON/Markdown
 report lists the ordered steps from [ROLLBACK](ROLLBACK.md) and the
 honest limits: migration classes are operator-supplied and not verified
-against the migration SQL, no live rollback has been exercised, and
-there is no running server. The checker creates nothing and runs no
+against the migration SQL, and no live rollback has been exercised on the
+deployed VM. The checker creates nothing and runs no
 network, Docker or SSH command. Its unit test
 (`scripts/release/check-rollback-compatibility.test.mjs`) runs in
 `test:unit`.
@@ -397,20 +400,18 @@ status and mapped code/test evidence paths, counts by status, the
 verified percentage, the unverified controls as blockers and the
 declared manual gaps. A report states NOT READY while any control is
 unverified or any manual gap remains — currently performance 4/7
-verified (57.1%) and CI 9/12 verified (75%), each with 4 manual
+verified (57.1%) and CI 10/12 verified (83.3%), each with 4 manual
 gaps — and READY only when every selected control is verified and no
 manual gap is declared; registration stays closed either way. A
 malformed inventory, duplicate item ids, an unknown status or a
 control referencing a missing traceability item exits non-zero and
 writes nothing. These are living reports derived from the inventory
 only, not a final performance report or CI validation evidence: no
-production-like load test has been performed, no server is running,
-the isolated performance/soak scripts are workflow_dispatch only and
-assert regression limits rather than production load targets, no
-exact-candidate final CI evidence exists for a release (batches
-34-89 are pushed to remote develop c91c94d with exact-head CI
-#1232 pending and Batch 90 is local pending exact-head CI, but
-that is not release-candidate evidence),
+production-like load test has been performed, the isolated
+performance/soak scripts are workflow_dispatch only and assert regression
+limits rather than production load targets, and no exact-candidate final
+CI evidence exists for a release (exact-head CI on the current head is
+still outstanding and would not by itself be release-candidate evidence),
 hosted scheduled-run execution evidence is pending, workflow
 files are not edited by the generator, recruiter and referral
 surfaces stay flagged off and uncovered, and generating a report
@@ -447,14 +448,14 @@ at least one artifact is retained and a CI run reference is supplied;
 otherwise NOT READY with every reason listed and sorted (unverified
 count by status, gated item ids, active blocker ids, missing retained
 artifacts, missing CI evidence) and registration closed stated either
-way. On the current inventory it reports 167/328 verified (50.9%),
-partial 148, gated 12, not-started 1 and active blockers
+way. On the current inventory it reports 174/328 verified (53.0%),
+partial 141, gated 12, not-started 1 and active blockers
 B-03/B-05/B-06/B-07/B-08, so NOT READY. The declared manual gaps stay
 in the report until the evidence exists: no release candidate has
-been cut (no RC tag, no GitHub Release), batches 34-89 are pushed
-to remote develop c91c94d with exact-head CI #1232 pending, Batch
-90 is local pending exact-head CI, and no release candidate exists,
-legal gate B-03, provider gate B-06 and server gate B-05 remain open,
+been cut (no RC tag, no GitHub Release), exact-head CI on the current
+head is outstanding, legal gate B-03, provider gate B-06 and deployment
+gate B-05 (current head not deployed, live rollback/backfill/volume
+proofs open) remain open,
 and owner approval is required before any tag, GitHub Release or main
 sync. A malformed inventory, duplicate item ids, an unknown status, a
 malformed blockers document, invalid version/commit/date/CI inputs or
@@ -488,7 +489,7 @@ status, verified percentage with no partial credit, per-stage
 verified/total/percentage, complete and incomplete stages, gated and
 not-started item ids, and code/test evidence coverage with the items
 lacking each kind listed explicitly. On the current inventory it
-reports 167/328 verified (50.9%), partial 148, gated 12, not-started
+reports 174/328 verified (53.0%), partial 141, gated 12, not-started
 1, complete stages 1 and 3, code evidence 328/328 and test evidence
 315/328, so NOT READY. A report is READY only when every review area
 and every inventory item is verified, the evidence mapping is
@@ -497,10 +498,8 @@ every reason listed and sorted, and registration closed stated either
 way. The declared manual gaps stay in the reports until the evidence
 exists: no final engineering review or independent quality review of
 the complete application at a release candidate has happened, no
-release candidate has been cut; batches 34-89 are pushed to
-remote develop c91c94d with exact-head CI #1232 pending and Batch
-90 is local pending exact-head CI, which is not a final review at
-a release candidate. A
+release candidate has been cut and exact-head CI on the current head is
+outstanding, which is not a final review at a release candidate. A
 malformed inventory, duplicate item ids, an unknown status or a
 review area referencing a missing traceability item exits non-zero
 and writes nothing; unknown, duplicate or positional arguments are

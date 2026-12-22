@@ -9,7 +9,7 @@
 // roll-forward, not a rollback, and is refused as BLOCKED. The checker
 // creates nothing and runs no network, Docker or SSH command: it only
 // reports the verdict, the ordered rollback steps and the honest limits.
-// No live rollback has been exercised and there is no running server.
+// No live rollback has been exercised on the deployed VM.
 // Usage: node scripts/release/check-rollback-compatibility.mjs
 //          --from-version <x.y.z> --to-version <x.y.z>
 //          --from-migration <n> --to-migration <n>
@@ -195,7 +195,7 @@ export function migrationClassesFromDirectory(directory, crossed) {
 }
 
 const LIMITS = [
-  'No live rollback has been exercised; there is no running server, so this is a ' +
+  'No live rollback has been exercised on the deployed VM, so this is a ' +
     'documented, locally checked procedure only.',
   'Without --migrations-dir, migration classes are supplied by the operator and are ' +
     'not verified against the migration SQL; with it, classes are derived from the SQL ' +

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { planApplicationFollowUps } from './application-follow-up.js';
 import {
   MarketRepository,
   summarizeApplicationAnalytics,
@@ -139,6 +140,9 @@ test('salary summary groups by currency, never converts, undisclosed excluded (1
     disclosedPostings: 10,
     undisclosedPostings: 4,
     fraction: 10 / 14,
+    sampledRows: 15,
+    totalRows: 15,
+    truncated: false,
   });
   const inr = summary.groups.find((group) => group.currency === 'INR');
   assert.deepEqual(inr, {
@@ -182,7 +186,7 @@ test('salary benchmarks query is owner-scoped on both own sources (15.09)', asyn
     query: async (sql: string, params: unknown[]) => {
       calls.push({ sql, params });
       return {
-        rows: [{ fingerprint: 'own-1', salary: disclosed('INR', 600_000) }],
+        rows: [{ fingerprint: 'own-1', salary: disclosed('INR', 600_000), totalRows: '6001' }],
       };
     },
   };
@@ -195,4 +199,121 @@ test('salary benchmarks query is owner-scoped on both own sources (15.09)', asyn
   assert.match(calls[0]!.sql, /WHERE job\.owner_id = \$1/);
   assert.equal(summary.coverage.disclosedPostings, 1);
   assert.equal(summary.groups[0]?.suppressed, true);
+  // The bounded read discloses its sample instead of presenting partial
+  // coverage as the whole workspace.
+  assert.equal(summary.coverage.sampledRows, 1);
+  assert.equal(summary.coverage.totalRows, 6001);
+  assert.equal(summary.coverage.truncated, true);
+  assert.match(calls[0]!.sql, /count\(\*\) OVER \(\)/);
+});
+
+test('follow-up queue dates and prioritises next actions by status (9.10)', () => {
+  const plan = planApplicationFollowUps(
+    [
+      {
+        id: 'offer-1',
+        title: 'Engineer',
+        company: 'Acme',
+        status: 'offer',
+        statusChangedAt: daysAgo(4),
+        acknowledged: true,
+      },
+      { id: 'saved-1', status: 'saved', statusChangedAt: daysAgo(30), acknowledged: false },
+      { id: 'applied-ack', status: 'applied', statusChangedAt: daysAgo(20), acknowledged: true },
+      {
+        id: 'applied-unknown',
+        status: 'applied',
+        statusChangedAt: daysAgo(15),
+        acknowledged: false,
+      },
+      {
+        id: 'interview-1',
+        status: 'interviewing',
+        statusChangedAt: daysAgo(14),
+        acknowledged: false,
+      },
+      // Not yet due, and finished leads are never nagged about.
+      { id: 'saved-fresh', status: 'saved', statusChangedAt: daysAgo(6), acknowledged: false },
+      { id: 'rejected-1', status: 'rejected', statusChangedAt: daysAgo(90), acknowledged: false },
+      { id: 'archived-1', status: 'archived', statusChangedAt: daysAgo(90), acknowledged: false },
+    ],
+    NOW,
+  );
+  assert.equal(plan.totalDue, 5);
+  assert.equal(plan.truncated, 0);
+  assert.deepEqual(
+    plan.items.map((item) => [item.leadId, item.action, item.priority, item.daysOverdue]),
+    [
+      // Offer first (high), then longest-overdue high, then medium, then low.
+      ['offer-1', 'review_offer', 'high', 1],
+      ['saved-1', 'decide_or_apply', 'high', 23],
+      ['applied-ack', 'follow_up_with_employer', 'medium', 6],
+      ['applied-unknown', 'check_application_status', 'low', 1],
+      ['interview-1', 'follow_up_after_interview', 'low', 0],
+    ],
+  );
+  assert.equal(plan.items[0]?.dueAt, new Date(NOW - 1 * 86_400_000).toISOString());
+  assert.equal(plan.items[0]?.daysInStatus, 4);
+  assert.deepEqual(plan.byAction, {
+    review_offer: 1,
+    decide_or_apply: 1,
+    follow_up_with_employer: 1,
+    check_application_status: 1,
+    follow_up_after_interview: 1,
+  });
+});
+
+test('follow-up queue excludes undated rows honestly and never hides the cap (9.10)', () => {
+  const undated = planApplicationFollowUps(
+    [
+      { id: 'no-date', status: 'applied', statusChangedAt: null, acknowledged: false },
+      { id: 'bad-date', status: 'applied', statusChangedAt: 'not-a-date', acknowledged: false },
+      { id: 'future', status: 'applied', statusChangedAt: daysAgo(-2), acknowledged: false },
+    ],
+    NOW,
+  );
+  assert.equal(undated.totalDue, 0);
+  assert.equal(undated.excludedUndated, 3);
+
+  const many = planApplicationFollowUps(
+    Array.from({ length: 25 }, (_, index) => ({
+      id: `saved-${index}`,
+      status: 'saved',
+      statusChangedAt: daysAgo(10 + index),
+      acknowledged: false,
+    })),
+    NOW,
+  );
+  assert.equal(many.items.length, 20);
+  assert.equal(many.totalDue, 25);
+  assert.equal(many.truncated, 5);
+  // Longest overdue first within the same priority.
+  assert.equal(many.items[0]?.leadId, 'saved-24');
+});
+
+test('analytics carries the follow-up queue from owner-scoped rows (9.10/9.13)', async () => {
+  const calls: Array<{ sql: string; params: unknown[] }> = [];
+  const pool = {
+    query: async (sql: string, params: unknown[]) => {
+      calls.push({ sql, params });
+      return {
+        rows: [
+          {
+            id: 'lead-1',
+            title: 'Engineer',
+            company: 'Acme',
+            status: 'applied',
+            statusChangedAt: new Date(Date.now() - 20 * 86_400_000),
+            acknowledged: true,
+          },
+        ],
+      };
+    },
+  };
+  const summary = await new MarketRepository(pool as never).analytics('owner-123');
+  assert.deepEqual(calls[0]?.params, ['owner-123']);
+  assert.match(calls[0]!.sql, /FROM saved_leads lead WHERE lead\.owner_id = \$1/);
+  assert.equal(summary.followUps.totalDue, 1);
+  assert.equal(summary.followUps.items[0]?.action, 'follow_up_with_employer');
+  assert.equal(summary.followUps.items[0]?.company, 'Acme');
 });

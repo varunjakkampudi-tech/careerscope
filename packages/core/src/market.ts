@@ -5,6 +5,8 @@
 
 import type { Pool } from 'pg';
 
+import { planApplicationFollowUps } from './application-follow-up.js';
+
 // The product argument for this file.
 //
 // A job board is paid by the employer, so it will never tell you that a role has
@@ -176,11 +178,17 @@ export class MarketRepository {
    */
   async analytics(ownerId: string) {
     const { rows } = await this.pool.query<{
+      id: string;
+      title: string | null;
+      company: string | null;
       status: string;
       statusChangedAt: Date | string | null;
       acknowledged: boolean;
     }>(
-      `SELECT lead.status,
+      `SELECT lead.id::text AS id,
+              lead.data ->> 'title' AS title,
+              lead.data ->> 'company' AS company,
+              lead.status,
               lead.status_changed_at AS "statusChangedAt",
               EXISTS (
                 SELECT 1 FROM employer_application_acknowledgements ack
@@ -231,8 +239,9 @@ export class MarketRepository {
     const { rows } = await this.pool.query<{
       fingerprint: string;
       salary: unknown;
+      totalRows: string;
     }>(
-      `SELECT fingerprint, salary FROM (
+      `SELECT fingerprint, salary, count(*) OVER ()::text AS "totalRows" FROM (
          SELECT lead.fingerprint, lead.data->'salary' AS salary, 0 AS priority,
                 lead.updated_at AS seen_at
          FROM saved_leads lead WHERE lead.owner_id = $1
@@ -251,7 +260,10 @@ export class MarketRepository {
        LIMIT 5000`,
       [ownerId],
     );
-    return summarizeSalaryBenchmarks(rows);
+    return summarizeSalaryBenchmarks(rows, {
+      sampledRows: rows.length,
+      totalRows: Number(rows[0]?.totalRows ?? 0),
+    });
   }
 
   /** Active leads whose status has not changed for `days` (default 21, 1 to 365), oldest first. */
@@ -275,6 +287,9 @@ export class MarketRepository {
 }
 
 export interface ApplicationAnalyticsRow {
+  id?: string | null;
+  title?: string | null;
+  company?: string | null;
   status: string;
   statusChangedAt: Date | string | null;
   acknowledged: boolean;
@@ -345,6 +360,9 @@ export function summarizeApplicationAnalytics(
     },
     stalled,
     thresholds: { savedDays: 7, appliedInterviewingDays: 14 },
+    // Dated, prioritised next actions (9.10) behind the stalled count;
+    // offers also appear here after 3 days, so totalDue can exceed stalled.
+    followUps: planApplicationFollowUps(rows, now),
   };
 }
 
@@ -494,7 +512,13 @@ function percentile(sorted: readonly number[], fraction: number): number {
  * sample is suppressed to its count with null figures. This describes
  * the candidate's own workspace — it is not a market benchmark.
  */
-export function summarizeSalaryBenchmarks(rows: readonly SalaryBenchmarkRow[]) {
+export function summarizeSalaryBenchmarks(
+  rows: readonly SalaryBenchmarkRow[],
+  sample: { sampledRows: number; totalRows: number } = {
+    sampledRows: rows.length,
+    totalRows: rows.length,
+  },
+) {
   const seen = new Set<string>();
   const byCurrency = new Map<string, number[]>();
   let totalPostings = 0;
@@ -534,6 +558,11 @@ export function summarizeSalaryBenchmarks(rows: readonly SalaryBenchmarkRow[]) {
       disclosedPostings,
       undisclosedPostings: totalPostings - disclosedPostings,
       fraction: totalPostings === 0 ? null : disclosedPostings / totalPostings,
+      // The read is bounded (saved leads first, then newest search jobs);
+      // when it truncates, coverage describes the sample, and says so.
+      sampledRows: sample.sampledRows,
+      totalRows: sample.totalRows,
+      truncated: sample.totalRows > sample.sampledRows,
     },
     note: 'Based only on employer-disclosed salaries in your own saved jobs and searches — not a market benchmark. Currencies are never converted, and undisclosed salaries are never estimated.',
   };

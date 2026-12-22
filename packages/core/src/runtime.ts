@@ -331,9 +331,12 @@ export async function rateLimiter(url: string, prefix = 'careerscope:v2:rate:') 
      */
     async consume(key: string, limit: number, seconds: number, peek = false) {
       const count = await client.eval(
+        // Repair a counter that somehow has no TTL (manual key, older
+        // writer): without this it would lock the bucket out forever
+        // instead of for one window.
         `if ARGV[2] == '1' then return tonumber(redis.call('GET', KEYS[1]) or '0') end
         local count = redis.call('INCR', KEYS[1])
-        if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+        if count == 1 or redis.call('TTL', KEYS[1]) < 0 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
         return count`,
         { keys: [`${prefix}${key}`], arguments: [String(seconds), peek ? '1' : '0'] },
       );

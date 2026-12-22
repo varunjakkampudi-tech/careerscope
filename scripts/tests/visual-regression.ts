@@ -9,7 +9,10 @@
  * and the mobile More sheet) over the populated dashboard, and the
  * auth-notice and route-failure states (expired session, rate-limited
  * sign-in, not-found, workspace unavailable on both sides of the
- * session boundary), the modal dialog states (the blocking
+ * session boundary), the published-guide states (the resources index
+ * card, the populated guide, its loading note and its missing-slug
+ * state) and the route error boundary recovery card, the modal dialog
+ * states (the blocking
  * legal-acceptance dialog over the dashboard and the interview drawer
  * over an application detail), the loading skeleton states (the public
  * route loader and the in-shell workspace skeleton, each held open by
@@ -37,12 +40,17 @@
  *   slice of the selected screens, so a full compare can run as several
  *   parallel processes on a small machine; the shards together cover
  *   every selected screen exactly once.
+ *   Add VISUAL_COVERAGE_ONLY=1 to run only the coverage guard (screen
+ *   list vs baseline twins vs app routes, see visual-coverage.ts) and
+ *   exit before any capture; the guard also runs before every capture.
  */
 
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from 'playwright';
+import { assertVisualCoverage } from './visual-coverage.js';
 
 const baseUrl = process.env.CAREERSCOPE_VISUAL_BASE ?? 'http://127.0.0.1:5280';
 const updating = process.env.VISUAL_UPDATE === '1';
@@ -57,8 +65,22 @@ const channelTolerance = 8;
 const maxChangedRatio = 0.0005;
 
 const baseScreens = [
-  { name: 'sign-in-mobile', width: 390, height: 844, path: '/', signedIn: false, theme: 'light' },
-  { name: 'sign-in-desktop', width: 1280, height: 800, path: '/', signedIn: false, theme: 'light' },
+  {
+    name: 'sign-in-mobile',
+    width: 390,
+    height: 844,
+    path: '/sign-in',
+    signedIn: false,
+    theme: 'light',
+  },
+  {
+    name: 'sign-in-desktop',
+    width: 1280,
+    height: 800,
+    path: '/sign-in',
+    signedIn: false,
+    theme: 'light',
+  },
   {
     name: 'dashboard-mobile',
     width: 390,
@@ -579,7 +601,7 @@ const baseScreens = [
     name: 'sign-in-dark-mobile',
     width: 390,
     height: 844,
-    path: '/',
+    path: '/sign-in',
     signedIn: false,
     theme: 'dark',
   },
@@ -587,12 +609,13 @@ const baseScreens = [
     name: 'sign-in-dark-desktop',
     width: 1280,
     height: 800,
-    path: '/',
+    path: '/sign-in',
     signedIn: false,
     theme: 'dark',
   },
   ...(
     [
+      ['public-home', '/', 'Your career, clearly in focus'],
       ['public-features', '/features', 'Matching you can inspect'],
       ['public-how-it-works', '/how-it-works', 'Create your private profile'],
       ['public-about', '/about', 'candidate stays in control'],
@@ -674,20 +697,20 @@ const baseScreens = [
     [
       [
         'sign-in-expired',
-        '/?expired=1',
+        '/sign-in?expired=1',
         false,
         'expired',
         'Your session has expired. Any unsaved changes were not saved.',
       ],
       [
         'sign-in-rate-limited',
-        '/?notice=rate_limited',
+        '/sign-in?notice=rate_limited',
         false,
         'rateLimited',
         'Too many sign-in attempts. Try again shortly.',
       ],
       ['not-found', '/no-such-page', false, 'notFound', 'Page not found'],
-      ['workspace-unavailable', '/', false, 'workspaceUnavailable', 'Workspace unavailable'],
+      ['workspace-unavailable', '/sign-in', false, 'workspaceUnavailable', 'Workspace unavailable'],
       [
         'dashboard-workspace-unavailable',
         '/dashboard',
@@ -736,6 +759,92 @@ const baseScreens = [
       theme: 'dark',
       expectText,
       failureState,
+    } as const,
+  ]),
+  // The published-guide shell and the route error boundary join the
+  // baselines, closing the two recorded screenshot gaps. The resources
+  // index baselines only the built-in guides above, so the card a guide
+  // published from the content editor adds to that index, the populated
+  // published guide itself, its loading note and its missing-slug state
+  // had no pixel coverage; neither did the plain-language recovery card
+  // (apps/web/src/app/error.tsx) an owner meets when a route render
+  // fails. The published guide is a synthetic, labelled sample served
+  // only by the capture mock below — no real article is invented — and
+  // the loading state holds that sample response open so the note is
+  // baselined settled, never raced. The error card is reached by a
+  // deterministic render error forced in the capture harness only (see
+  // captureScreen); no production route or copy exists for the capture.
+  // The tablet and Telugu/Hindi derivations below cover these screens
+  // too. Registration stays closed on every screen; the error card
+  // carries no closed note and offers no sign-up, like not-found.
+  ...(
+    [
+      ['public-resources-published', '/resources', 'publishedIndex', 'Sample published guide'],
+      [
+        'public-resources-guide',
+        '/resources/guide?slug=sample-published-guide',
+        'publishedGuide',
+        'The full guide text below is currently in English only.',
+      ],
+      [
+        'public-resources-guide-loading',
+        '/resources/guide?slug=sample-published-guide',
+        'loadingGuide',
+        'Loading the guide…',
+      ],
+      [
+        'public-resources-guide-missing',
+        '/resources/guide?slug=no-such-guide',
+        'missingGuide',
+        'This guide is not available.',
+      ],
+      [
+        'route-error',
+        '/resources/guide?slug=sample-published-guide',
+        'routeError',
+        'This page couldn’t load',
+      ],
+    ] as const
+  ).flatMap(([route, path, routeState, expectText]) => [
+    {
+      name: `${route}-mobile`,
+      width: 390,
+      height: 844,
+      path,
+      signedIn: false,
+      theme: 'light',
+      expectText,
+      routeState,
+    } as const,
+    {
+      name: `${route}-desktop`,
+      width: 1280,
+      height: 800,
+      path,
+      signedIn: false,
+      theme: 'light',
+      expectText,
+      routeState,
+    } as const,
+    {
+      name: `${route}-dark-mobile`,
+      width: 390,
+      height: 844,
+      path,
+      signedIn: false,
+      theme: 'dark',
+      expectText,
+      routeState,
+    } as const,
+    {
+      name: `${route}-dark-desktop`,
+      width: 1280,
+      height: 800,
+      path,
+      signedIn: false,
+      theme: 'dark',
+      expectText,
+      routeState,
     } as const,
   ]),
 ] as const;
@@ -956,6 +1065,17 @@ const localeScreens = (
         route: 'మీ వర్క్‌స్పేస్ లోడ్ అవుతోంది…',
         workspace: 'లోడ్ అవుతోంది…',
       },
+      // Published-guide / route-error proof text per language, copied
+      // from the interface-language catalogue. The published index
+      // proves its locale through the registration-closed note; the
+      // sample card itself is asserted in the capture block.
+      routeStateText: {
+        publishedIndex: 'నమోదు ఇంకా ప్రారంభం కాలేదు',
+        publishedGuide: 'కింద ఉన్న పూర్తి మార్గదర్శక పాఠ్యం ప్రస్తుతం ఇంగ్లీషులో మాత్రమే ఉంది.',
+        loadingGuide: 'గైడ్ లోడ్ అవుతోంది…',
+        missingGuide: 'ఈ గైడ్ అందుబాటులో లేదు.',
+        routeError: 'ఈ పేజీని లోడ్ చేయలేకపోయాం',
+      },
     },
     {
       locale: 'hi',
@@ -974,6 +1094,13 @@ const localeScreens = (
         route: 'आपका कार्यक्षेत्र लोड हो रहा है…',
         workspace: 'लोड हो रहा है…',
       },
+      routeStateText: {
+        publishedIndex: 'पंजीकरण अभी खुला नहीं है',
+        publishedGuide: 'नीचे दिया पूरा मार्गदर्शिका पाठ अभी केवल अंग्रेज़ी में है।',
+        loadingGuide: 'गाइड लोड हो रही है…',
+        missingGuide: 'यह गाइड उपलब्ध नहीं है।',
+        routeError: 'यह पेज लोड नहीं हो सका',
+      },
     },
   ] as const
 ).flatMap(
@@ -986,6 +1113,7 @@ const localeScreens = (
     failureText,
     legalTitle,
     loadingText,
+    routeStateText,
   }) =>
     [
       ...baseScreens,
@@ -1002,27 +1130,31 @@ const localeScreens = (
         ? { expectText: loadingText[screen.loadingState] }
         : 'failureState' in screen
           ? { expectText: failureText[screen.failureState] }
-          : 'modalState' in screen && screen.modalState === 'legal-acceptance'
-            ? { expectText: legalTitle }
-            : !screen.signedIn
-              ? {
-                  expectText: screen.path === '/features' ? featureTitle : closedNote,
-                }
-              : {}),
+          : 'routeState' in screen
+            ? { expectText: routeStateText[screen.routeState] }
+            : 'modalState' in screen && screen.modalState === 'legal-acceptance'
+              ? { expectText: legalTitle }
+              : !screen.signedIn
+                ? {
+                    expectText: screen.path === '/features' ? featureTitle : closedNote,
+                  }
+                : {}),
       localeText:
         'loadingState' in screen
           ? loadingText[screen.loadingState]
           : 'failureState' in screen
             ? failureText[screen.failureState]
-            : 'modalState' in screen && screen.modalState === 'legal-acceptance'
-              ? legalTitle
-              : !screen.signedIn
-                ? screen.path === '/features'
-                  ? featureTitle
-                  : closedNote
-                : screen.name.startsWith('settings-populated-')
-                  ? languageHeading
-                  : dashboard,
+            : 'routeState' in screen
+              ? routeStateText[screen.routeState]
+              : 'modalState' in screen && screen.modalState === 'legal-acceptance'
+                ? legalTitle
+                : !screen.signedIn
+                  ? screen.path === '/features'
+                    ? featureTitle
+                    : closedNote
+                  : screen.name.startsWith('settings-populated-')
+                    ? languageHeading
+                    : dashboard,
     })),
 );
 
@@ -1035,6 +1167,31 @@ const screens = [
   ...narrowCoreScreens,
   ...localeScreens,
 ];
+
+// Coverage guard: fail before any capture if the screen list, the
+// tracked baseline twins and the app routes drift apart (a new route
+// with no baseline, a duplicate screen name, a missing or orphan
+// twin). Recorded gaps live in visual-coverage.ts with their reasons.
+const coverageSummary = assertVisualCoverage({
+  screens: screens.map((screen) => ({ name: screen.name, path: screen.path })),
+  baselineNames: readdirSync(baselineDir)
+    .filter((file) => file.endsWith('.png.b64'))
+    .map((file) => file.slice(0, -'.png.b64'.length)),
+  appFiles: readdirSync(fileURLToPath(new URL('../../apps/web/src/app/', import.meta.url)), {
+    recursive: true,
+  }).map((file) => String(file).split('\\').join('/')),
+  updating,
+});
+if (process.env.VISUAL_COVERAGE_ONLY === '1') {
+  process.stdout.write(
+    `visual coverage: ${coverageSummary.screens} screens, ` +
+      `${coverageSummary.baselineTwins} baseline twins, ` +
+      `${coverageSummary.coveredRoutePatterns}/${coverageSummary.routePatterns} route patterns baselined, ` +
+      `${coverageSummary.knownRouteGaps} recorded route gap(s), ` +
+      `${coverageSummary.knownStateGaps} recorded state gap(s)\n`,
+  );
+  process.exit(0);
+}
 
 // Registration-closed note per interface language; an unsigned capture
 // must carry it in its own language, never a sign-up claim.
@@ -1084,6 +1241,14 @@ const signedInFixtures: Record<string, unknown> = {
     coverage: { withStatusChangedAt: 0, total: 0, fraction: null },
     stalled: 0,
     thresholds: { savedDays: 7, appliedInterviewingDays: 14 },
+    followUps: {
+      items: [],
+      totalDue: 0,
+      truncated: 0,
+      excludedUndated: 0,
+      byAction: {},
+      thresholdsDays: { saved: 7, applied: 14, interviewing: 14, offer: 3 },
+    },
   },
   '/api/pipeline/stalled': { entries: [] },
   '/api/network-contacts': { items: [] },
@@ -1440,6 +1605,14 @@ const populatedFixtures: Record<string, unknown> = {
     coverage: { withStatusChangedAt: 5, total: 5, fraction: 1 },
     stalled: 0,
     thresholds: { savedDays: 7, appliedInterviewingDays: 14 },
+    followUps: {
+      items: [],
+      totalDue: 0,
+      truncated: 0,
+      excludedUndated: 0,
+      byAction: {},
+      thresholdsDays: { saved: 7, applied: 14, interviewing: 14, offer: 3 },
+    },
   },
   '/api/insights': {
     insights: {
@@ -1858,6 +2031,54 @@ const loadingLabels = {
   te: { route: 'మీ వర్క్‌స్పేస్ లోడ్ అవుతోంది…', workspace: 'లోడ్ అవుతోంది…' },
   hi: { route: 'आपका कार्यक्षेत्र लोड हो रहा है…', workspace: 'लोड हो रहा है…' },
 } as const;
+// Synthetic published guide for the published-guide baselines: labelled
+// as a sample in its own title and summary, served only by the unsigned
+// capture mock below, so no real article, author or date is invented.
+// The shape mirrors the published-snapshot endpoint exactly.
+const samplePublishedGuide = {
+  slug: 'sample-published-guide',
+  title: 'Sample published guide',
+  summary: 'A sample guide that shows how a published guide reads on this page.',
+  metaTitle: 'Sample published guide',
+  metaDescription: 'A sample guide that shows how a published guide reads on this page.',
+  publishedVersion: 1,
+  publishedAt: '2026-10-20T12:00:00.000Z',
+  sections: [
+    {
+      heading: 'Reading a job listing carefully',
+      paragraphs: [
+        'Start with the responsibilities and the requirements, and note which of ' +
+          'your own skills each line asks for. Anything the listing does not say ' +
+          'stays unknown; it is never filled in by guessing.',
+        'Check where the role is based, how the work is arranged and what the ' +
+          'next step in the process is, so you can decide with the full picture ' +
+          'before you spend time on an application.',
+      ],
+      bullets: [
+        'Match each requirement to evidence from your own work.',
+        'Write down anything unclear and ask about it early.',
+        'Keep a copy of the listing with your application notes.',
+      ],
+    },
+    {
+      heading: 'Keeping your notes together',
+      paragraphs: [
+        'Save the listing, the date you applied and every reply in one place. ' +
+          'When an interview is arranged, those notes are the fastest way to ' +
+          'prepare honest, specific answers.',
+      ],
+    },
+  ],
+} as const;
+
+// Route error boundary actions per interface language, copied from the
+// catalogue, so a capture proves the recovery card rendered in its own
+// language with both ways out present.
+const routeErrorLabels = {
+  en: { tryAgain: 'Try again', goToDashboard: 'Go to dashboard' },
+  te: { tryAgain: 'మళ్లీ ప్రయత్నించండి', goToDashboard: 'డాష్‌బోర్డ్‌కు వెళ్లండి' },
+  hi: { tryAgain: 'फिर कोशिश करें', goToDashboard: 'डैशबोर्ड पर जाएँ' },
+} as const;
 
 const stableCss = `
   *, *::before, *::after {
@@ -2061,11 +2282,32 @@ async function captureScreen(
         },
         { theme: screen.theme, language: locale },
       );
+      if ('routeState' in screen && screen.routeState === 'routeError') {
+        // Force a deterministic render error in the capture harness
+        // only: the published-guide view reads its slug through
+        // URLSearchParams.get during render, so making that one read
+        // throw exercises the real route error boundary exactly as a
+        // render failure does. The boundary, the root layout and every
+        // other screen never read that key, and no production route,
+        // copy or test hook exists for this capture. If the view stops
+        // reading the slug this way, the capture fails on its missing
+        // error heading instead of baselining the guide.
+        await page.addInitScript(() => {
+          const originalGet = URLSearchParams.prototype.get;
+          URLSearchParams.prototype.get = function (name: string) {
+            if (name === 'slug') throw new Error('forced render error for visual capture');
+            return originalGet.call(this, name);
+          };
+        });
+      }
       // The screen must not depend on live data: every API call is answered
       // as signed out, except the public guides list, which answers empty
       // so the resources index baselines only the built-in guides and
-      // never races a retry against an unreachable API.
-      await page.route('**/api/**', (route) => {
+      // never races a retry against an unreachable API. The
+      // published-guide screens answer the synthetic sample guide
+      // instead: the index card, the populated article, its held-open
+      // loading note and the missing-slug 404.
+      await page.route('**/api/**', async (route) => {
         const { pathname } = new URL(route.request().url());
         if (sessionFailure && pathname === '/api/session')
           return route.fulfill({
@@ -2081,7 +2323,42 @@ async function captureScreen(
           return route.fulfill({
             status: 200,
             contentType: 'application/json',
-            body: JSON.stringify({ guides: [] }),
+            body: JSON.stringify({
+              guides:
+                'routeState' in screen && screen.routeState === 'publishedIndex'
+                  ? [
+                      {
+                        slug: samplePublishedGuide.slug,
+                        title: samplePublishedGuide.title,
+                        summary: samplePublishedGuide.summary,
+                        publishedVersion: samplePublishedGuide.publishedVersion,
+                        publishedAt: samplePublishedGuide.publishedAt,
+                      },
+                    ]
+                  : [],
+            }),
+          });
+        if (pathname === `/api/content/guides/${samplePublishedGuide.slug}`) {
+          if ('routeState' in screen && screen.routeState === 'loadingGuide') {
+            // Hold the sample response open so the loading note is the
+            // settled screen; the capture context closing ends the hold.
+            await new Promise(() => {});
+          }
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ guide: samplePublishedGuide }),
+          });
+        }
+        if (pathname.startsWith('/api/content/guides/'))
+          return route.fulfill({
+            status: 404,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              code: 'NOT_FOUND',
+              message: 'Not found',
+              requestId: '00000000-0000-4000-8000-000000000000',
+            }),
           });
         return route.fulfill({
           status: pathname === '/api/session' ? 200 : 401,
@@ -2093,7 +2370,14 @@ async function captureScreen(
         });
       });
     }
-    await page.goto(`${baseUrl}${screen.path}`, { waitUntil: 'networkidle' });
+    await page.goto(`${baseUrl}${screen.path}`, {
+      // The loading-guide capture holds its guide response open, so the
+      // network never idles; its loading note is the settled proof.
+      waitUntil:
+        'routeState' in screen && screen.routeState === 'loadingGuide'
+          ? 'domcontentloaded'
+          : 'networkidle',
+    });
     if ('loadingState' in screen) {
       // Batch 152: prove the start screen settled in its named theme
       // (the populated dashboard fixture, or the public about page
@@ -2116,11 +2400,17 @@ async function captureScreen(
           { timeout: 30_000 },
         );
       } else {
-        const startText = await page.evaluate(() => document.body.textContent ?? '');
-        assert.ok(
-          startText.includes(closedNoteByLocale[locale]),
-          `${screen.name} start screen lost the registration-closed note`,
-        );
+        // Localized copy applies on hydration; wait for the note in
+        // this screen's language rather than reading pre-hydration text.
+        await page
+          .waitForFunction(
+            (text) => (document.body.textContent ?? '').includes(text),
+            closedNoteByLocale[locale],
+            { timeout: 30_000 },
+          )
+          .catch(() => {
+            throw new Error(`${screen.name} start screen lost the registration-closed note`);
+          });
       }
       holdChunks = true;
       await page
@@ -2138,11 +2428,19 @@ async function captureScreen(
         skeletonText.includes(loadingLabels[locale][screen.loadingState]),
         `${screen.name} skeleton did not render in ${locale}`,
       );
-      assert.equal(
-        await page.locator('[data-theme]').first().getAttribute('data-theme'),
-        screen.theme,
-        `${screen.name} did not render the ${screen.theme} theme`,
-      );
+      // The stored theme applies on hydration (server render is light),
+      // which can lag networkidle on a loaded machine; wait for the
+      // named theme instead of asserting the pre-hydration value. A
+      // screen that never reaches it still fails, by timeout.
+      await page
+        .waitForFunction(
+          (theme) => document.querySelector('[data-theme]')?.getAttribute('data-theme') === theme,
+          screen.theme,
+          { timeout: 30_000 },
+        )
+        .catch(() => {
+          throw new Error(`${screen.name} did not render the ${screen.theme} theme`);
+        });
       const cardBox = await page.locator('.route-state-card').first().boundingBox();
       assert.ok(cardBox, `${screen.name} skeleton card has no layout box`);
       assert.ok(
@@ -2211,20 +2509,31 @@ async function captureScreen(
         );
       }
       // A baseline must be the settled empty/restricted state, never a
-      // loading screen captured before its fixture answered.
+      // loading screen captured before its fixture answered. The
+      // preparation panel's 'Preparing review...' copy carries no
+      // 'loading' word in any language, so it is named explicitly:
+      // preparation-dark-hi-mobile was baselined mid-spinner without it.
       await page.waitForFunction(
         () =>
           !Array.from(document.querySelectorAll('[role="status"]')).some((node) =>
-            /loading|లోడ్|लोड/i.test(node.textContent ?? ''),
+            /loading|preparing|లోడ్|సిద్ధమవుతోంది|लोड|तैयार हो रही/i.test(node.textContent ?? ''),
           ),
         undefined,
         { timeout: 30_000 },
       );
-      assert.equal(
-        await page.locator('[data-theme]').first().getAttribute('data-theme'),
-        screen.theme,
-        `${screen.name} did not render the ${screen.theme} theme`,
-      );
+      // The stored theme applies on hydration (server render is light),
+      // which can lag networkidle on a loaded machine; wait for the
+      // named theme instead of asserting the pre-hydration value. A
+      // screen that never reaches it still fails, by timeout.
+      await page
+        .waitForFunction(
+          (theme) => document.querySelector('[data-theme]')?.getAttribute('data-theme') === theme,
+          screen.theme,
+          { timeout: 30_000 },
+        )
+        .catch(() => {
+          throw new Error(`${screen.name} did not render the ${screen.theme} theme`);
+        });
       // Batch 144: a baseline with horizontal overflow would lock the
       // defect in as the expected screen; refuse it at capture time.
       assert.equal(
@@ -2281,11 +2590,19 @@ async function captureScreen(
         screen.path.split('?')[0],
         `${screen.name} left its route`,
       );
-      assert.equal(
-        await page.locator('[data-theme]').first().getAttribute('data-theme'),
-        screen.theme,
-        `${screen.name} did not render the ${screen.theme} theme`,
-      );
+      // The stored theme applies on hydration (server render is light),
+      // which can lag networkidle on a loaded machine; wait for the
+      // named theme instead of asserting the pre-hydration value. A
+      // screen that never reaches it still fails, by timeout.
+      await page
+        .waitForFunction(
+          (theme) => document.querySelector('[data-theme]')?.getAttribute('data-theme') === theme,
+          screen.theme,
+          { timeout: 30_000 },
+        )
+        .catch(() => {
+          throw new Error(`${screen.name} did not render the ${screen.theme} theme`);
+        });
       assert.equal(
         await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -2304,11 +2621,14 @@ async function captureScreen(
         // closed note, never a sign-up claim. Batch 150: the not-found
         // and workspace-unavailable screens are the two honest
         // exceptions — they carry no closed note and offer no sign-up —
-        // so they prove the absence of a sign-up claim instead.
+        // so they prove the absence of a sign-up claim instead. The
+        // route error boundary is the same honest exception.
         const bodyText = await page.evaluate(() => document.body.textContent ?? '');
         if (
-          'failureState' in screen &&
-          (screen.failureState === 'notFound' || screen.failureState === 'workspaceUnavailable')
+          ('failureState' in screen &&
+            (screen.failureState === 'notFound' ||
+              screen.failureState === 'workspaceUnavailable')) ||
+          ('routeState' in screen && screen.routeState === 'routeError')
         ) {
           assert.ok(
             !/create[^.]*account|sign up|ఖాతాను సృష్టించండి|खाता बनाएँ/i.test(bodyText),
@@ -2321,16 +2641,82 @@ async function captureScreen(
           );
         }
       }
+      if ('routeState' in screen) {
+        // Each published-guide / route-error capture must prove its own
+        // state rendered — the sample card or article with its real
+        // link, the loading or missing note with no article behind it,
+        // or the recovery card with both localized actions inside the
+        // viewport — or it fails instead of baselining a neighbouring
+        // state under this name.
+        if (screen.routeState === 'publishedIndex' || screen.routeState === 'publishedGuide') {
+          await page.waitForFunction(
+            (text) => (document.body.textContent ?? '').includes(text),
+            samplePublishedGuide.title,
+            { timeout: 30_000 },
+          );
+          const guideText = await page.evaluate(() => document.body.textContent ?? '');
+          assert.ok(
+            guideText.includes(samplePublishedGuide.summary),
+            `${screen.name} lost the sample guide summary`,
+          );
+          if (screen.routeState === 'publishedIndex') {
+            assert.equal(
+              await page
+                .locator(`a[href="/resources/guide?slug=${samplePublishedGuide.slug}"]`)
+                .count(),
+              1,
+              `${screen.name} published card link is missing or duplicated`,
+            );
+          } else {
+            assert.ok(
+              guideText.includes('Reading a job listing carefully'),
+              `${screen.name} lost the sample guide sections`,
+            );
+            assert.equal(
+              await page.locator('main a[href="/resources"]').count(),
+              1,
+              `${screen.name} back-to-resources link is missing or duplicated`,
+            );
+          }
+        } else if (screen.routeState === 'loadingGuide' || screen.routeState === 'missingGuide') {
+          const guideText = await page.evaluate(() => document.body.textContent ?? '');
+          assert.ok(
+            !guideText.includes(samplePublishedGuide.title),
+            `${screen.name} rendered the sample article in the ${screen.routeState} state`,
+          );
+          assert.equal(
+            await page.locator('main a[href="/resources"]').count(),
+            1,
+            `${screen.name} back-to-resources link is missing or duplicated`,
+          );
+        } else {
+          const labels = routeErrorLabels[locale];
+          await page.getByRole('button', { name: labels.tryAgain }).waitFor({ state: 'visible' });
+          assert.equal(
+            await page.locator('a[href="/dashboard"]').count(),
+            1,
+            `${screen.name} dashboard recovery link is missing or duplicated`,
+          );
+          const cardBox = await page.locator('.route-state-card').first().boundingBox();
+          assert.ok(cardBox, `${screen.name} error card has no layout box`);
+          assert.ok(
+            cardBox.x >= 0 && cardBox.x + cardBox.width <= screen.width + 1,
+            `${screen.name} error card leaves the viewport horizontally (${cardBox.x}..${cardBox.x + cardBox.width} of ${screen.width})`,
+          );
+        }
+      }
     }
     // Batch 146: the document language must follow the seeded interface
     // language on every screen (assistive technology reads the page in
     // that language), and a te/hi capture must prove its localized
     // chrome actually rendered instead of baselining English.
-    assert.equal(
-      await page.evaluate(() => document.documentElement.lang),
-      locale,
-      `${screen.name} did not set the document language to ${locale}`,
-    );
+    await page
+      .waitForFunction((lang) => document.documentElement.lang === lang, locale, {
+        timeout: 30_000,
+      })
+      .catch(() => {
+        throw new Error(`${screen.name} did not set the document language to ${locale}`);
+      });
     if ('localeText' in screen) {
       await page.waitForFunction(
         (text) => (document.body.textContent ?? '').includes(text),

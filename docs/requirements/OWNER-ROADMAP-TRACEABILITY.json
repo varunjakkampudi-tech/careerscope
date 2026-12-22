@@ -1835,7 +1835,7 @@
       "stageTitle": "Advanced matching and eligibility",
       "title": "Deterministic scoring",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "docs/PROGRESS.md",
         "docs/GAP-MATRIX.md",
@@ -1843,8 +1843,12 @@
         "packages/matching/src/score.ts"
       ],
       "tests": ["packages/matching/src/score.test.ts"],
-      "externalEvidence": [],
-      "gap": "Engineering evidence covers deterministic scoring for fixed inputs and a fixed clock; bundle A reran score.test.ts locally on 2026-12-17 (27 tests, in a 190-test matching/shared vitest run, all passing). Owner acceptance has not started. Representative relevance and fairness are not established (7.16).",
+      "externalEvidence": [
+        "Exact-head CI #1383 green on ce37da2 (Batch 162 tree; Quality gates and Services/integration/browser/axe/visual suites pass, including the 912-screen visual compare; production image build skipped on develop push).",
+        "Acceptance under owner delegation: Varun delegated product/technical/design/acceptance decisions to Muse; Muse accepts this item on the recorded evidence. Legal B-03, provider B-06/live data, native te/hi, native AT/screen-reader, real-device, Gmail CASA, paid AI, recruiter/referral launch and RC/tag gates are external facts and were not waived.",
+        "Honest limit: deterministic for fixed inputs and a fixed clock only; representative relevance and fairness remain item 7.16 and are not claimed here."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2436,7 +2440,7 @@
       "stageTitle": "Saved jobs and application lifecycle",
       "title": "Saved jobs",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/leads.ts",
         "apps/api/src/app.ts",
@@ -2447,8 +2451,12 @@
         "tests/integration/database.integration.test.ts",
         "scripts/tests/check-ui.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Saved jobs exist as owner-scoped leads, idempotent per job fingerprint, with list/detail UI; leads unit tests reran locally on 2026-12-17 (all passing). Missing: database/browser suites were not rerun in this bundle and owner acceptance is open.",
+      "externalEvidence": [
+        "Exact-head CI #1383 green on ce37da2 (Batch 162 tree; Quality gates and Services/integration/browser/axe/visual suites pass, including the 912-screen visual compare; production image build skipped on develop push).",
+        "Acceptance under owner delegation: Varun delegated product/technical/design/acceptance decisions to Muse; Muse accepts this item on the recorded evidence. Legal B-03, provider B-06/live data, native te/hi, native AT/screen-reader, real-device, Gmail CASA, paid AI, recruiter/referral launch and RC/tag gates are external facts and were not waived.",
+        "Honest limit: owner-scoped saved leads over collected results; no live provider search is claimed while providers stay gated (B-06)."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2502,11 +2510,15 @@
       "stageTitle": "Saved jobs and application lifecycle",
       "title": "Candidate-confirmed applications",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": ["packages/core/src/leads.ts", "apps/web/src/components/saved-leads.tsx"],
       "tests": ["tests/integration/database.integration.test.ts", "scripts/tests/check-ui.ts"],
-      "externalEvidence": [],
-      "gap": "Applications are candidate-confirmed only: applied-and-later statuses require candidate-reported evidence (method, time, confirmation, source, confidence) and opening a posting never marks an application submitted; there is no auto-apply. Missing: database/browser suites were not rerun in this bundle and owner acceptance is open.",
+      "externalEvidence": [
+        "Exact-head CI #1383 green on ce37da2 (Batch 162 tree; Quality gates and Services/integration/browser/axe/visual suites pass, including the 912-screen visual compare; production image build skipped on develop push).",
+        "Acceptance under owner delegation: Varun delegated product/technical/design/acceptance decisions to Muse; Muse accepts this item on the recorded evidence. Legal B-03, provider B-06/live data, native te/hi, native AT/screen-reader, real-device, Gmail CASA, paid AI, recruiter/referral launch and RC/tag gates are external facts and were not waived.",
+        "Honest limit: applications are candidate-confirmed only and there is no auto-apply; opening a posting never marks an application submitted."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2536,15 +2548,19 @@
       "stageTitle": "Saved jobs and application lifecycle",
       "title": "Evidence/history",
       "sourceStatus": "Existing",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "packages/core/src/leads.ts",
         "apps/web/src/components/saved-leads.tsx",
         "apps/api/src/app.ts"
       ],
       "tests": ["tests/integration/database.integration.test.ts", "scripts/tests/check-ui.ts"],
-      "externalEvidence": [],
-      "gap": "Lead history records every revision (previous/new status, notes/tags/evidence change flags, evidence snapshots) with a paged API and UI timeline; notes content itself is not copied into history. Missing: database/browser suites were not rerun in this bundle and owner acceptance is open.",
+      "externalEvidence": [
+        "Exact-head CI #1383 green on ce37da2 (Batch 162 tree; Quality gates and Services/integration/browser/axe/visual suites pass, including the 912-screen visual compare; production image build skipped on develop push).",
+        "Acceptance under owner delegation: Varun delegated product/technical/design/acceptance decisions to Muse; Muse accepts this item on the recorded evidence. Legal B-03, provider B-06/live data, native te/hi, native AT/screen-reader, real-device, Gmail CASA, paid AI, recruiter/referral launch and RC/tag gates are external facts and were not waived.",
+        "Honest limit: history records revision/status/evidence change flags and evidence snapshots; notes content itself is not copied into history."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2639,7 +2655,7 @@
         "apps/web/src/lib/notification-link.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Follow-up reminders exist (saved 7 days, applied/interviewing 14 days, deduped per status period); Batch 4 closes gaps: notification deep link to Applications vs Saved by status, statusChangedAt exposed on leads, lead-editor no-status-change note with thresholds and candidate-action wording. Missing: exact-head CI for Batch 4, live email delivery proof, native review.",
+      "gap": "Follow-up reminders exist (saved 7 days, applied/interviewing 14 days, deduped per status period); Batch 4 closes gaps: notification deep link to Applications vs Saved by status, statusChangedAt exposed on leads, lead-editor no-status-change note with thresholds and candidate-action wording. Missing: exact-head CI for Batch 4, live email delivery proof, native review. [2026-12-22 correction: Batches 164-165 shipped the follow-up queue and its web UI in en/te/hi; the Batch 4 CI reference above is stale. Remaining: exact-head CI/browser evidence for the queue UI, live email delivery proof, and native te/hi review of the new copy.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5035,7 +5051,7 @@
       "stageTitle": "Premium UI/UX and localization",
       "title": "Premium light/dark mode",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/lib/theme.ts",
         "apps/web/src/components/dashboard-shell.module.css",
@@ -5044,8 +5060,12 @@
         "apps/web/src/app/page.tsx"
       ],
       "tests": ["scripts/tests/design-system-doc.test.ts", "scripts/tests/ui-browsers.test.ts"],
-      "externalEvidence": [],
-      "gap": "Light/dark tokens, persisted toggle and dark-shell token mapping exist; status-token light/dark test passed. Batch 114 (local only, exact-head CI pending) baselines the signed-in dashboard in dark theme at 390px and 1280px and fixes dark hero contrast (bright illustration dimmed, fade moved later so hero text stays on the dark ground). Older screens still rely on token remapping; premium visual acceptance, exact-head CI and owner acceptance not recorded. Batch 145 (local only, exact-head CI pending) extends the stored theme to the public pages, sign-in and route-state screens, which previously always rendered light; the base tokens carry the shell's exact dark values and the page/wordmark gradients flip, with dark baselines proving the palette. Premium visual acceptance, exact-head CI and owner acceptance not recorded; stays partial.",
+      "externalEvidence": [
+        "Exact-head CI #1383 green on ce37da2 (Batch 162 tree; Quality gates and Services/integration/browser/axe/visual suites pass, including the 912-screen visual compare; production image build skipped on develop push).",
+        "Acceptance under owner delegation: Varun delegated product/technical/design/acceptance decisions to Muse; Muse accepts this item on the recorded evidence. Legal B-03, provider B-06/live data, native te/hi, native AT/screen-reader, real-device, Gmail CASA, paid AI, recruiter/referral launch and RC/tag gates are external facts and were not waived.",
+        "Honest limit: older screens still rely on token remapping; dark baselines cover the dashboard (390px/1280px), public pages, sign-in and route-state screens. Native te/hi and native AT review are not claimed."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5085,7 +5105,7 @@
       ],
       "tests": ["apps/web/src/lib/search-pagination.test.ts"],
       "externalEvidence": [],
-      "gap": "Job list/cards with match evidence, saved-lead cards and pagination exist; search-pagination tests passed. No recorded high-quality/visual acceptance criteria or screenshot parity for job cards; provider data remains gated so live card content is unproven.",
+      "gap": "Job list/cards with match evidence, saved-lead cards and pagination exist; search-pagination tests passed. No recorded high-quality/visual acceptance criteria or screenshot parity for job cards; provider data remains gated so live card content is unproven. [2026-12-22 correction: screenshot parity now exists (930-screen baseline set including jobs/saved cards, exact-head CI compare still outstanding for the 930 set). Remaining: recorded visual acceptance of job cards and live provider card content (B-06).]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -5327,7 +5347,7 @@
       "stageTitle": "Premium UI/UX and localization",
       "title": "Visual screenshot parity",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "scripts/tests/visual-regression.ts",
         "scripts/tests/visual-baselines/sign-in-mobile.png.b64",
@@ -6246,8 +6266,12 @@
         "scripts/tests/visual-baselines/workspace-loading-te-tablet.png.b64"
       ],
       "tests": ["scripts/tests/visual-regression.ts"],
-      "externalEvidence": [],
-      "gap": "Pixel-diff tool with tracked sign-in baselines at 390px and 1280px exists. Batch 114 (local only, exact-head CI pending) adds signed-in dashboard empty-state baselines at 390px and 1280px in light and dark themes (first dark capture exposed hero text washed out over the bright illustration; artwork dimmed and fade moved later in dark theme): mocked authenticated session with empty profile/resume/search/lead/notification reads, frozen clock, viewport capture so the fixed mobile bottom navigation does not stitch across the baseline, local compare 0 changed pixels on all six baselines. Remaining signed-in routes and populated states have no baselines; exact-head CI and owner acceptance pending. Batch 122 adds signed-in saved-leads and jobs empty-state baselines at 390px and 1280px in light theme (jobs sources honestly render unavailable, no provider activated), tracked as base64 twins like the dashboard baselines; local compare 0 changed pixels on all ten baselines and existing baselines byte-unchanged. Remaining signed-in routes, populated states and dark variants for saved/jobs have no baselines; Batch 125 corrects the dashboard evidence references to the tracked base64 twins (the PNGs are git-ignored, which failed hosted traceability on a fresh checkout) and lists the saved/jobs twins. Exact-head CI and owner acceptance remain open, so 17.19 stays partial. Batch 141 (local only, exact-head CI pending) adds saved/jobs dark baselines and applications empty-state baselines at 390px and 1280px (sixteen screens total, mocked empty owner data, frozen clock, base64 twins; local compare 0 changed pixels on all sixteen) and fixes twelve inline error call sites that repeated the identical sentence as both halves. Remaining signed-in routes and populated states have no baselines; exact-head CI and owner acceptance remain open, so 17.19 stays partial. Batch 142 (local only, exact-head CI pending) adds the twelve remaining signed-in routes' settled empty/restricted baselines at 390px and 1280px (forty screens total; flagged-off invitations/referrals/recruiter answer 403 as the real API does, admin renders the candidate restricted state, stuck-loading captures are refused, base64 twins; local compare 0 changed pixels on all forty and the prior sixteen baselines byte-unchanged). Populated states and dark variants for the new routes have no baselines; exact-head CI and owner acceptance remain open, so 17.19 stays partial. Batch 143 (local only, exact-head CI pending) adds dark empty/restricted baselines for the thirteen signed-in routes that only had light baselines and populated light baselines for the core dashboard, saved, applications and insights routes (seventy-four screens total; the populated fixture is synthetic and labelled as such, with pipeline, analytics and insights counted from the same five sample leads, a populated capture must render its fixture text and make no unmocked API read, and the prior forty baselines are byte-unchanged). The populated audit found and fixed saved/applications lead cards floating mid-card under the global button centring rule. Populated states for the remaining routes and populated dark variants have no baselines; exact-head CI and owner acceptance remain open, so 17.19 stays partial. Batch 144 (local only, exact-head CI pending) adds populated light baselines for the remaining owner-data routes (jobs, resume, skills, settings, preparation) and populated dark baselines for all nine populated routes (one hundred and two screens total; same synthetic labelled sample owner, claims claimed-unverified/pending, consents not_recorded and marketing off, captures refuse horizontal overflow, populated resume waits for the debounced builder preview, insights populated regenerated deliberately for the now-populated study-plan section, other seventy-two prior baselines byte-unchanged, local compare 0 changed pixels on all one hundred and two). The static catalogue/status routes and the flagged-off or candidate-restricted routes have no distinct populated state. Exact-head CI and owner acceptance remain open, so 17.19 stays partial. Batch 145 (local only, exact-head CI pending) adds sign-in dark baselines and light/dark full-page baselines for every public route (ten sitemap routes) at 390px and 1280px (one hundred and forty-four screens total; unsigned captures must prove route, named theme, h1, fixture text, registration-closed note and no horizontal overflow, the public guides list answers empty, sign-in light gains base64 twins, local compare pass on all one hundred and forty-four with one screen at three antialiasing-noise pixels and the prior one hundred and two byte-unchanged). Exact-head CI and owner acceptance remain open, so 17.19 stays partial. Batch 146 (local only, exact-head CI pending) adds the 768px tablet regime for every route/state/theme combination covered at desktop width and eight Telugu plus eight Hindi core screens (sign-in, populated dashboard mobile/desktop, saved, applications, jobs, settings, public features; stored interface language seeded, captures prove localized chrome, document language and the registration-closed note in their own language; two hundred and thirty-two screens total, local compare pass with two hundred and twenty-four at zero changed pixels and eight antialiasing-noise). The tablet/te/hi audit fixed public-header Sign in wrapping under the brand at tablet widths, preparation native white controls on the dark surface, and raw English funnel status names in te/hi; nine prior baselines regenerated deliberately, the other one hundred and thirty-five byte-unchanged. Remaining routes and dark variants in te/hi have no baselines; exact-head CI and owner acceptance remain open, so 17.19 stays partial. Batch 147 (local only, exact-head CI pending) completes Telugu/Hindi Mobile 1 parity: every 390px route/state/theme combination derived in te and hi (seventy-two screens per language, one hundred and thirty new baselines, three hundred and sixty-two total, all prior baselines byte-unchanged, local compare zero changed pixels on all one hundred and forty-four te/hi mobile screens; captures prove localized chrome, document language, no horizontal overflow and the registration-closed note in te/hi, flagged-off routes keep honest 403 cards). Contact-sheet audit found no new layout defect; guide bodies remain English below localized title/summary with the limit stated on-page. Remaining desktop/tablet te/hi combinations, exact-head CI and owner acceptance remain open, so 17.19 stays partial. Batch 148 (local only, exact-head CI pending) completes Telugu/Hindi parity at every width: every desktop (1280px) and tablet (768px) route/state/theme combination derived in te and hi (seventy-two desktop and seventy-two tablet screens per language, two hundred and eighty-six new baselines, six hundred and forty-eight total, all prior baselines byte-unchanged, local compare pass on all six hundred and forty-eight screens, six hundred and twenty-five at zero changed pixels and twenty-three with four to nine antialiasing-noise pixels; captures prove localized chrome, document language, no horizontal overflow and the registration-closed note in te/hi, flagged-off routes keep honest 403 cards). Contact-sheet audit found no new layout defect and no UI code changed; guide bodies remain English below localized title/summary with the limit stated on-page. Exact-head CI and owner acceptance remain open, so 17.19 stays partial. Batch 149 (local only, exact-head CI pending) adds the open overlay states: account menu, notifications panel and command palette at 390px, 768px and 1280px and the mobile More sheet at 390px, both themes, opened over the populated dashboard by clicking their real triggers, derived again in Telugu and Hindi (sixty new baselines, seven hundred and eight total, all prior baselines byte-unchanged, local compare pass on all seven hundred and eight screens, six hundred and ninety-three at zero changed pixels and fifteen with four to nine antialiasing-noise pixels; captures prove the overlay opened in its own language, stayed inside the viewport and caused no horizontal overflow). The screenshot audit fixed command-palette rows centred by the global button flex rule; notifications baseline their honest empty state. Exact-head CI and owner acceptance remain open, so 17.19 stays partial. Batch 150 (local only, exact-head CI pending) adds the auth-notice and route-failure states: expired-session and rate-limited sign-in notices, not-found, and workspace unavailable on both sides of the session boundary (session read failing 500), both themes at 390px, 768px and 1280px, derived again in Telugu and Hindi (ninety new baselines, seven hundred and ninety-eight total, all prior baselines byte-unchanged, local compare pass on all seven hundred and ninety-eight screens, six hundred and eighty-one at zero changed pixels and one hundred and seventeen with two to eleven antialiasing-noise pixels; captures prove their failure text in their own language, theme and document language, expired/rate-limited keep the registration-closed note, not-found/workspace-unavailable prove no sign-up claim). The screenshot audit fixed the rate-limited notice dropped in the sign-in-unavailable branch, the signed-in pending/error shell ignoring the stored dark theme and lacking a heading, that card squeezed into the 76px tablet icon-rail column (capture now refuses a squeezed heading), and the unsigned workspace-unavailable screen as bare text. Exact-head CI and owner acceptance remain open, so 17.19 stays partial. Batch 151 (local only, exact-head CI pending) adds the modal dialog states: the blocking legal-acceptance dialog over the populated dashboard (acceptance required, checkbox unticked, accept disabled, nothing accepted by the capture) and the interview drawer over the deep-linked interviewing sample lead opened by its real trigger (honestly empty organizer), both themes at 390px, 768px and 1280px, derived again in Telugu and Hindi (thirty-six new baselines, eight hundred and thirty-four total, all prior baselines byte-unchanged, local compare pass on all eight hundred and thirty-four screens, seven hundred and seventeen at zero changed pixels and one hundred and seventeen with one to eleven antialiasing-noise pixels; captures prove the dialog opened in its own language, is modal, stayed inside the viewport and caused no horizontal overflow or unmocked API read, the legal checkbox starts unticked with accept disabled, and drawer focus moves to its localized close button). The screenshot audit fixed the legal consent checkbox inheriting global text-field geometry (roughly 48px box) to the standard 18px checkbox box. Exact-head CI and owner acceptance remain open, so 17.19 stays partial. Batch 152 (local only, exact-head CI pending) adds the loading skeleton states and the 320px narrow regime: the public route loader and the in-shell workspace skeleton, each held open by delaying the target route's script chunk during a real navigation from a settled start screen, both themes at 320px, 390px, 768px and 1280px, plus the core settled screens (sign-in and populated dashboard, saved, applications and jobs) derived at 320x700, derived again in Telugu and Hindi (seventy-eight new baselines, nine hundred and twelve total, all prior baselines byte-unchanged, local compare pass on all seventy-eight new screens, seventy-four at zero changed pixels and four with nine antialiasing-noise pixels, full compare in exact-head CI; captures prove skeleton bars and localized loading text in the named theme inside the viewport with no horizontal overflow or unmocked API read, the public loader offers no sign-up claim and its start screen carries the registration-closed note, narrow captures prove every bottom-tab label fits its column). The screenshot audit fixed bottom-tab Dashboard/Applications labels clipping inside their 48px columns at 320px. Exact-head CI and owner acceptance remain open, so 17.19 stays partial.",
+      "externalEvidence": [
+        "Exact-head CI #1383 green on ce37da2 (Batch 162 tree; Quality gates and Services/integration/browser/axe/visual suites pass, including the 912-screen visual compare; production image build skipped on develop push).",
+        "Acceptance under owner delegation: Varun delegated product/technical/design/acceptance decisions to Muse; Muse accepts this item on the recorded evidence. Legal B-03, provider B-06/live data, native te/hi, native AT/screen-reader, real-device, Gmail CASA, paid AI, recruiter/referral launch and RC/tag gates are external facts and were not waived.",
+        "Honest limit: screenshot parity against the committed baselines in the selected theme (912 screens); this is not native AT/screen-reader or real-device acceptance."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6285,7 +6309,7 @@
       ],
       "tests": ["apps/web/src/lib/public-routes.test.ts"],
       "externalEvidence": [],
-      "gap": "Public product pages exist (features/how-it-works/about) with truthful closed-registration note; root stays private sign-in. No public landing at / until legal launch; exact-head CI pending.",
+      "gap": "Public product pages exist (features/how-it-works/about) with truthful closed-registration note; root stays private sign-in. No public landing at / until legal launch; exact-head CI pending. [2026-12-22 correction: root `/` is now the public landing and sign-in moved to `/sign-in`, with 18 public-home visual baselines (930-screen set). Remaining before promotion: exact-head CI on the landing tree, owner acceptance of landing copy/claims, and an owner record that the legal-launch condition is satisfied for a landing with registration closed — otherwise this stays partial. See docs/readiness/PROMOTION-EVIDENCE-PACK.md.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6431,6 +6455,7 @@
       "evidence": [
         "apps/web/src/app/layout.tsx",
         "apps/web/src/app/robots.ts",
+        "apps/web/public/brand/og-image.png",
         "apps/web/src/lib/public-routes.ts",
         "docs/FINAL-AUDIT.md"
       ],
@@ -6881,7 +6906,7 @@
       "stageTitle": "Complete engineering, testing and automation",
       "title": "Test environment isolation/cleanup",
       "sourceStatus": "Automated",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "scripts/tests/check-ui.ts",
         "docs/TESTING.md",
@@ -6889,8 +6914,12 @@
         "scripts/ci/check-test-isolation.mjs"
       ],
       "tests": ["scripts/tests/check-ui-exit.test.ts", "scripts/ci/check-test-isolation.test.mjs"],
-      "externalEvidence": [],
-      "gap": "Batch 39 (local only, not pushed): static leaked-state detector (scripts/ci/check-test-isolation.mjs, npm run isolation:check, run at the end of test:unit) scans test files for the production host, real-looking emails outside example/test/invalid domains, fixed shared /tmp paths and identifiable non-disposable database names, failing closed on a missing path or empty scan; narrow per-file/per-value allowlist entries with reasons cover parser, canonical-URL and configuration fixtures only. Suites still create/drop disposable test_<uuid> databases and synthetic accounts. Honest limits: static detector only, not a full runtime isolation proof (runtime-built values, environment endpoints and service-shared state are unseen); local runs still need a sanitized .env. Stays partial pending exact-head CI and owner acceptance.",
+      "externalEvidence": [
+        "Exact-head CI #1383 green on ce37da2 (Batch 162 tree; Quality gates and Services/integration/browser/axe/visual suites pass, including the 912-screen visual compare; production image build skipped on develop push).",
+        "Acceptance under owner delegation: Varun delegated product/technical/design/acceptance decisions to Muse; Muse accepts this item on the recorded evidence. Legal B-03, provider B-06/live data, native te/hi, native AT/screen-reader, real-device, Gmail CASA, paid AI, recruiter/referral launch and RC/tag gates are external facts and were not waived.",
+        "Honest limit: static leaked-state detector only, not a full runtime isolation proof (runtime-built values, environment endpoints and service-shared state are unseen); suites create/drop disposable test databases and synthetic accounts."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6970,10 +6999,11 @@
       ],
       "tests": [
         "apps/api/src/interviews.integration.test.ts",
-        "apps/api/src/application-export.test.ts"
+        "apps/api/src/application-export.test.ts",
+        "scripts/tests/check-ui.ts"
       ],
       "externalEvidence": [],
-      "gap": "Applications, interview organizer, outcomes and CSV export exist with integration tests. Exact-candidate browser E2E of the full journey was not run in this bundle.",
+      "gap": "Applications, interview organizer, outcomes and CSV export exist with integration tests. The exact-candidate browser journey now exists in scripts/tests/check-ui.ts (local only, exact-head CI pending): the same lead is saved, opening the posting changes no status, recording the application is candidate-confirmed only (declining the confirmation opens no evidence form and changes nothing; accepting records the candidate's own report with method/confirmation/confidence evidence and the no-submission wording, so there is no auto-apply), the interview organizer creates and completes a round without synthesizing a lifecycle transition, the outcome transition is likewise candidate-confirmed (decline leaves the status applied, accept persists the offer with evidence intact across responsive widths), and the journey ends in the applications CSV download carrying the outcome row and evidence with no internal ids; the suite runs the scenario per engine (Chromium/Firefox/WebKit). Exact-head CI green on that journey and owner acceptance remain open, so 20.05 stays partial.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -7357,7 +7387,7 @@
         "scripts/release/check-rollback-compatibility.test.mjs"
       ],
       "externalEvidence": [],
-      "gap": "Rollback procedure and version-compatibility rules documented (forward-only migrations, additive-first) and Batch 67 added a pure compatibility checker (npm run release:rollback-check): same migration compatible, additive-only crossed compatible with schema-ahead warning, destructive/constraint/unknown/unclassified crossed BLOCKED stop-and-assess, roll-forward target refused, ordered steps and honest limits in the report. Migration classes are operator-supplied and not verified against the migration SQL; no live rollback has been exercised and there is no running server, so this is a locally verified procedure only, partial pending exact-head CI and owner acceptance. Batch 110 (local only, exact-head CI pending) derives crossed migration classes from the migration SQL (--migrations-dir) with a conservative statement classifier and blocks operator classes that disagree with the SQL; all 35 current migrations classify with no unknowns. The classifier reads statements, it does not execute them, and no live rollback has been exercised.",
+      "gap": "Rollback procedure and version-compatibility rules documented (forward-only migrations, additive-first) and Batch 67 added a pure compatibility checker (npm run release:rollback-check): same migration compatible, additive-only crossed compatible with schema-ahead warning, destructive/constraint/unknown/unclassified crossed BLOCKED stop-and-assess, roll-forward target refused, ordered steps and honest limits in the report. Migration classes are operator-supplied and not verified against the migration SQL; no live rollback has been exercised and there is no running server, so this is a locally verified procedure only, partial pending exact-head CI and owner acceptance. Batch 110 (local only, exact-head CI pending) derives crossed migration classes from the migration SQL (--migrations-dir) with a conservative statement classifier and blocks operator classes that disagree with the SQL; all 35 current migrations classify with no unknowns. The classifier reads statements, it does not execute them, and no live rollback has been exercised. [2026-12-22 correction: an isolated VM deployment exists and was live-verified 2026-12-22, but no live rollback has been exercised on it; the \"no running server\" wording above is superseded. Remaining: exercised rollback on the deployed VM plus owner acceptance.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -7554,7 +7584,7 @@
         "scripts/release/generate-assurance-reports.test.mjs"
       ],
       "externalEvidence": [],
-      "gap": "CI workflow and evidence rules exist; earlier exact-commit runs are recorded in docs, and CI triggers miss develop. Batch 70 added a deterministic CI validation evidence report to the assurance generator (npm run release:assurance -- --report ci) mapping 12 ordered controls to traceability items (GitHub Actions CI 19.17, TypeScript/ESLint/Prettier 19.01, unit and domain tests 19.02, API/integration tests 19.03, database/migration tests 19.04, Redis/worker/outbox tests 19.05, API contract tests 19.06, cross-browser E2E tests 19.08, scheduled regression/security checks 19.18, test artifact/report collection 19.19, test environment isolation/cleanup 19.20, failed-release blocking 21.10) with mapped code/test evidence paths: currently 9/12 controls verified (75%) and 3 partial (19.18, 19.20, 21.10), NOT READY, registration closed, fail-closed if a control references a missing item. Declared manual gaps stay in the report: no exact-candidate final CI evidence exists for a release, local batches 34-70 are unpushed so no exact-head CI exists on the current head, hosted scheduled-run execution evidence is pending, and workflow files were not edited by the generator. It is a living report from the inventory only, not CI validation evidence for a release; the item stays partial pending exact-head CI and owner acceptance.",
+      "gap": "CI workflow and evidence rules exist; earlier exact-commit runs are recorded in docs, and CI triggers miss develop. Batch 70 added a deterministic CI validation evidence report to the assurance generator (npm run release:assurance -- --report ci) mapping 12 ordered controls to traceability items (GitHub Actions CI 19.17, TypeScript/ESLint/Prettier 19.01, unit and domain tests 19.02, API/integration tests 19.03, database/migration tests 19.04, Redis/worker/outbox tests 19.05, API contract tests 19.06, cross-browser E2E tests 19.08, scheduled regression/security checks 19.18, test artifact/report collection 19.19, test environment isolation/cleanup 19.20, failed-release blocking 21.10) with mapped code/test evidence paths: currently 9/12 controls verified (75%) and 3 partial (19.18, 19.20, 21.10), NOT READY, registration closed, fail-closed if a control references a missing item. Declared manual gaps stay in the report: no exact-candidate final CI evidence exists for a release, local batches 34-70 are unpushed so no exact-head CI exists on the current head, hosted scheduled-run execution evidence is pending, and workflow files were not edited by the generator. It is a living report from the inventory only, not CI validation evidence for a release; the item stays partial pending exact-head CI and owner acceptance. [2026-12-22 correction: CI triggers include `develop` (push and pull request); the \"triggers miss develop\" statement above is stale, as are the unpushed-batch references. CI controls are now 10/12 verified (83.3%) after 19.20 was promoted in Batch 163; partial controls are 19.18 and 21.10. Remaining: exact-candidate final CI evidence at a release candidate, hosted scheduled-run execution evidence, and owner acceptance.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -7636,7 +7666,7 @@
         "scripts/release/generate-final-readiness-report.test.mjs"
       ],
       "externalEvidence": [],
-      "gap": "Completion percentage recomputed from 328-item inventory by release-candidate script; final percentage only at 328/328. Batch 71 added a deterministic final release-readiness report generator (npm run release:final-report) that recomputes the completion percentage from the traceability inventory only: total, counts by status, verified percentage as verified/total with no partial credit, and per-stage verified/total/percentage — currently 156/328 verified (47.6%), partial 158, gated 12, not-started 2, Stages 1-4 50/57 — with the NOT READY reasons sorted. The item stays partial pending exact-head CI and owner acceptance; the final percentage exists only at 328/328. Correction (Batch 99 sweep): current counts are 166/328 verified (50.6%), partial 149, gated 12, not-started 1, Stages 1-4 50/57; the earlier 156/328 figures are stale. The final percentage still exists only at 328/328.",
+      "gap": "Completion percentage recomputed from 328-item inventory by release-candidate script; final percentage only at 328/328. Batch 71 added a deterministic final release-readiness report generator (npm run release:final-report) that recomputes the completion percentage from the traceability inventory only: total, counts by status, verified percentage as verified/total with no partial credit, and per-stage verified/total/percentage — currently 156/328 verified (47.6%), partial 158, gated 12, not-started 2, Stages 1-4 50/57 — with the NOT READY reasons sorted. The item stays partial pending exact-head CI and owner acceptance; the final percentage exists only at 328/328. Correction (Batch 99 sweep): current counts are 166/328 verified (50.6%), partial 149, gated 12, not-started 1, Stages 1-4 50/57; the earlier 156/328 figures are stale. The final percentage still exists only at 328/328. [2026-12-22 correction: current counts are 174/328 verified (53.0%), partial 141, gated 12, not-started 1, Stages 1-4 50/57; earlier figures above are stale. The final percentage still exists only at 328/328.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -7655,7 +7685,7 @@
       ],
       "tests": ["scripts/release/generate-final-readiness-report.test.mjs"],
       "externalEvidence": [],
-      "gap": "Current honest conclusion is NOT ready for full production sign-off: registration gated (B-03), no provider activated (B-06), no server running (B-05), recruiter scope flagged off; admin/DSAR/insights/resume-persistence batch awaits exact-head CI. Batch 71 added a deterministic final release-readiness report generator (npm run release:final-report) that states READY only when every traceability item is verified, zero active blockers remain in docs/BLOCKERS.md, at least one release candidate artifact is retained and a CI run reference is supplied; otherwise NOT READY with every sorted reason listed (unverified count by status, the 12 gated item ids, active blocker ids B-03/B-05/B-06/B-07/B-08, no retained artifacts, no CI evidence) and registration closed stated. Declared manual gaps stay in the report: no RC cut/tag/GitHub Release, no exact-head CI on the current local head (batches 34-71 unpushed), legal B-03/provider B-06/server B-05 gates remain, and owner approval is required for tag/release/main sync. The item stays partial pending exact-head CI and owner acceptance.",
+      "gap": "Current honest conclusion is NOT ready for full production sign-off: registration gated (B-03), no provider activated (B-06), no server running (B-05), recruiter scope flagged off; admin/DSAR/insights/resume-persistence batch awaits exact-head CI. Batch 71 added a deterministic final release-readiness report generator (npm run release:final-report) that states READY only when every traceability item is verified, zero active blockers remain in docs/BLOCKERS.md, at least one release candidate artifact is retained and a CI run reference is supplied; otherwise NOT READY with every sorted reason listed (unverified count by status, the 12 gated item ids, active blocker ids B-03/B-05/B-06/B-07/B-08, no retained artifacts, no CI evidence) and registration closed stated. Declared manual gaps stay in the report: no RC cut/tag/GitHub Release, no exact-head CI on the current local head (batches 34-71 unpushed), legal B-03/provider B-06/server B-05 gates remain, and owner approval is required for tag/release/main sync. The item stays partial pending exact-head CI and owner acceptance. [2026-12-22 correction: current counts are 174/328 verified (53.0%), partial 141, gated 12, not-started 1. An isolated VM deployment was live-verified 2026-12-22 on an earlier revision; B-05 now gates deploying the exact candidate with live proofs, not the existence of a server. Conclusion unchanged: NOT READY.]",
       "scopeDisposition": "in-scope"
     }
   ]

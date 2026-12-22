@@ -62,10 +62,16 @@ const detectors = [
   ['github-token', /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{30,}\b/],
   ['provider-api-key', /\b(?:sk-or-v1-|sk-[A-Za-z0-9]{20,}|xai-[A-Za-z0-9_-]{20,})\b/],
   ['jwt', /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/],
+  // Any host, loopback included, and an empty user (`redis://:pass@…`):
+  // production services bind loopback, so exempting it hid exactly the
+  // committed-password shape this gate exists to catch. Template and
+  // obviously fake placeholder passwords stay exempt.
   [
     'database-credential-url',
-    /\b(?:postgres(?:ql)?|mysql|redis):\/\/[^\s:@]+:(?!\$\{)[^\s@]+@(?!localhost\b|127\.0\.0\.1\b|example\.com\b|\$\{)/i,
+    /\b(?:postgres(?:ql)?|mysql|redis|rediss|mongodb(?:\+srv)?|amqp):\/\/[^\s:@'"/]*:(?!\$\{|<|\*\*|[^\s@'"/]*(?:example|changeme|change-me|redacted|placeholder|invalid|synthetic|password|secret|your[-_]))[^\s@'"/]{8,}@/i,
   ],
+  ['resend-api-key', /\bre_(?!placeholder)[A-Za-z0-9_-]{20,}\b/],
+  ['google-api-key', /\bAIza[0-9A-Za-z_-]{35}\b|\bGOCSPX-[A-Za-z0-9_-]{20,}\b/],
 ];
 
 function trackedFiles() {

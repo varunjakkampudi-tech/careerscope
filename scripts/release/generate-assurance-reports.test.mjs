@@ -100,16 +100,16 @@ test('every declared control references a real inventory item, in order', () => 
     ['19.15', '19.12', '20.12'],
   );
   assert.deepEqual(ci.countsByStatus, {
-    verified: 9,
-    partial: 3,
+    verified: 10,
+    partial: 2,
     'in-progress': 0,
     gated: 0,
     'not-started': 0,
   });
-  assert.equal(ci.verifiedPercent, 75);
+  assert.equal(ci.verifiedPercent, 83.3);
   assert.deepEqual(
     ci.blockers.map((control) => control.itemId),
-    ['19.18', '19.20', '21.10'],
+    ['19.18', '21.10'],
   );
   assert.equal(report.status, 'NOT READY');
   assert.equal(report.releaseReady, false);
@@ -121,9 +121,9 @@ test('every declared control references a real inventory item, in order', () => 
   assert.ok(accessibility.manualGaps.some((gap) => /screen-reader session evidence/.test(gap)));
   assert.ok(performance.manualGaps.some((gap) => /production-like load test/.test(gap)));
   assert.ok(performance.manualGaps.some((gap) => /workflow_dispatch only/.test(gap)));
-  assert.ok(performance.manualGaps.some((gap) => /no server is running/.test(gap)));
+  assert.ok(performance.manualGaps.some((gap) => /[Nn]o production-like load test/.test(gap)));
   assert.ok(ci.manualGaps.some((gap) => /exact-candidate final CI evidence/.test(gap)));
-  assert.ok(ci.manualGaps.some((gap) => /exact-head CI #1232 pending/.test(gap)));
+  assert.ok(ci.manualGaps.some((gap) => /exact-head CI on the current head/.test(gap)));
   assert.ok(ci.manualGaps.some((gap) => /scheduled-run execution evidence is pending/.test(gap)));
   assert.ok(ci.manualGaps.some((gap) => /Workflow files were not edited/.test(gap)));
 });

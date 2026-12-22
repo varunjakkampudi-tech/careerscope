@@ -1050,13 +1050,37 @@ export class LeadRepository {
   async possibleDuplicateApplications(ownerId: string, id: string) {
     const target = await this.get(ownerId, id);
     if (!target) return null;
-    const result = await this.database.pool.query<LeadRecord>(
-      `SELECT ${columns} FROM saved_leads
+    // No row cap: a capped scan would silently miss an older duplicate and
+    // present that as "no duplicate application". Only application-status
+    // leads can warn, and only the fields the check reads are selected, so
+    // the unbounded scan stays narrow.
+    const result = await this.database.pool.query<{
+      id: string;
+      status: LeadRecord['status'];
+      statusChangedAt: Date;
+      title: string;
+      company: string;
+      location: string;
+      isRemote: boolean;
+    }>(
+      `SELECT id, status, status_changed_at AS "statusChangedAt",
+              COALESCE(data->>'title', '') AS title,
+              COALESCE(data->>'company', '') AS company,
+              COALESCE(data->>'location', '') AS location,
+              COALESCE((data->>'isRemote')::boolean, false) AS "isRemote"
+       FROM saved_leads
        WHERE owner_id = $1 AND id <> $2
-       ORDER BY updated_at DESC, id DESC LIMIT 500`,
+         AND status IN ('applied', 'interviewing', 'offer', 'rejected', 'withdrawn')
+       ORDER BY updated_at DESC, id DESC`,
       [ownerId, id],
     );
-    return findPossibleDuplicateApplications(target, result.rows.map(hydrate));
+    return findPossibleDuplicateApplications(
+      target,
+      result.rows.map(({ title, company, location, isRemote, ...row }) => ({
+        ...row,
+        data: { title, company, location, isRemote },
+      })),
+    );
   }
 
   /**
@@ -1356,9 +1380,14 @@ const applicationStatuses: readonly LeadRecord['status'][] = [
  * the other lead already reached an application status. Exact canonical
  * match only — no fuzzy scoring, no blocking.
  */
+/** The lead fields duplicate detection reads; a full `LeadRecord` satisfies it. */
+export type DuplicateCandidateLead = Pick<LeadRecord, 'id' | 'status' | 'statusChangedAt'> & {
+  data: Pick<LeadRecord['data'], 'title' | 'company' | 'location' | 'isRemote'>;
+};
+
 export function findPossibleDuplicateApplications(
-  target: LeadRecord,
-  others: readonly LeadRecord[],
+  target: DuplicateCandidateLead,
+  others: readonly DuplicateCandidateLead[],
 ): PossibleDuplicateApplication[] {
   const title = canonicalTitle(target.data.title);
   const company = canonicalCompany(target.data.company);

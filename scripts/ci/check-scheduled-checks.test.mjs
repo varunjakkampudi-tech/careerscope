@@ -15,15 +15,59 @@ on:
     branches: [develop]
   schedule:
     - cron: '17 3 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: ci-\${{ github.ref }}
+  cancel-in-progress: \${{ github.event_name == 'pull_request' }}
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     if: >-
       github.event_name != 'workflow_dispatch' ||
       contains(fromJSON('["all","checks"]'), inputs.suite)
     steps:
+      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567
+        with:
+          persist-credentials: false
+      - name: Quality gates
+        run: npm run gates:test
+      - name: Domain tests
+        run: npm run test:domain
+      - name: Build
+        run: npm run build
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Audit full dependency tree
+        run: npm audit --audit-level=high
       - name: Scan for accidentally tracked secrets and private data
         run: npm run privacy:check
+  services:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' &&
+      contains(fromJSON('["all","integration","browser"]'), inputs.suite))
+    env:
+      CAREERSCOPE_UI_BROWSER: >-
+        \${{ github.event_name != 'workflow_dispatch' && 'all' || inputs.browser }}
+    steps:
+      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567
+        with:
+          persist-credentials: false
+      - name: Integration tests
+        if: github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","integration"]'), inputs.suite)
+        run: npm run test:integration
+      - name: Browser suite
+        if: github.event_name == 'schedule' || github.event_name == 'pull_request'
+        run: npm run test:ui
 `;
 
 const dependabot = `version: 2
@@ -65,24 +109,35 @@ function verify(overrides = {}) {
 }
 
 const codes = (result) => result.findings.map((finding) => finding.code);
+const withWorkflow = (mutated) => verify({ '.github/workflows/ci.yml': mutated });
 
-test('the configured nightly schedule, secret scan and dependabot entries pass', () => {
+test('the configured nightly schedule, full suite and dependabot entries pass', () => {
   const result = verify();
   assert.deepEqual(result.findings, []);
   assert.match(result.facts.join('; '), /nightly cron 17 3/);
+  assert.match(result.facts.join('; '), /audit-full step in job checks reachable on schedule/);
+  assert.match(result.facts.join('; '), /browser-tests step in job services reachable/);
+  assert.match(result.facts.join('; '), /browser engines all on schedule/);
   assert.match(result.facts.join('; '), /dependabot docker weekly targeting develop/);
 });
 
-test('a missing or non-nightly cron fails closed with a named finding', () => {
+test('a missing, non-nightly or duplicated cron fails closed with a named finding', () => {
+  assert.deepEqual(codes(withWorkflow(workflow.replace("    - cron: '17 3 * * *'\n", ''))), [
+    'scheduled-checks-nightly-cron-missing',
+  ]);
+  assert.deepEqual(codes(withWorkflow(workflow.replace('17 3 * * *', '17 3 * * 1'))), [
+    'scheduled-checks-nightly-cron-missing',
+  ]);
   assert.deepEqual(
     codes(
-      verify({ '.github/workflows/ci.yml': workflow.replace("    - cron: '17 3 * * *'\n", '') }),
+      withWorkflow(
+        workflow.replace(
+          "    - cron: '17 3 * * *'",
+          "    - cron: '17 3 * * *'\n    - cron: '47 4 * * *'",
+        ),
+      ),
     ),
-    ['scheduled-checks-nightly-cron-missing'],
-  );
-  assert.deepEqual(
-    codes(verify({ '.github/workflows/ci.yml': workflow.replace('17 3 * * *', '17 3 * * 1') })),
-    ['scheduled-checks-nightly-cron-missing'],
+    ['scheduled-checks-nightly-cron-duplicated'],
   );
   assert.equal(isNightlyCron('0 0 * * *'), true);
   assert.equal(isNightlyCron('*/30 * * * *'), false);
@@ -91,25 +146,95 @@ test('a missing or non-nightly cron fails closed with a named finding', () => {
   assert.equal(isNightlyCron(undefined), false);
 });
 
-test('a missing or schedule-unreachable secret-scan step is a named finding', () => {
+test('schedule reachability is evaluated, not substring-matched', () => {
+  assert.equal(reachableOnSchedule(undefined), true);
+  assert.equal(reachableOnSchedule("github.event_name == 'schedule'"), true);
+  assert.equal(reachableOnSchedule("github.event_name != 'workflow_dispatch'"), true);
+  assert.equal(reachableOnSchedule("github.event_name == 'push'"), false);
+  // The old substring check accepted this conjunction; it can never run at night.
+  assert.equal(
+    reachableOnSchedule("github.event_name != 'workflow_dispatch' && github.event_name == 'push'"),
+    false,
+  );
+  assert.equal(
+    reachableOnSchedule(
+      "github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('[\"all\"]'), inputs.suite))",
+    ),
+    true,
+  );
+  assert.equal(
+    reachableOnSchedule('contains(fromJSON(\'["all","security"]\'), inputs.suite)'),
+    false,
+  );
+  assert.equal(reachableOnSchedule("github.event_name != 'schedule'"), false);
+  assert.equal(reachableOnSchedule('always()'), true);
+  assert.equal(reachableOnSchedule('failure()'), false);
+  // Unprovable expressions fail closed instead of passing silently.
+  assert.equal(reachableOnSchedule("env.SOME_FLAG == 'true'"), false);
+  assert.equal(reachableOnSchedule('not a condition at all'), false);
+});
+
+test('a missing, unreachable or forgiven required step is a named finding', () => {
+  assert.deepEqual(codes(withWorkflow(workflow.replace('privacy:check', 'lint'))), [
+    'scheduled-checks-secret-scan-missing',
+  ]);
+  // Removing the full-tree audit leaves only the production audit; the two
+  // must not satisfy each other.
   assert.deepEqual(
-    codes(verify({ '.github/workflows/ci.yml': workflow.replace('privacy:check', 'lint') })),
-    ['scheduled-checks-secret-scan-missing'],
+    codes(withWorkflow(workflow.replace('run: npm audit --audit-level=high', 'run: echo ok'))),
+    ['scheduled-checks-audit-full-missing'],
   );
   const gated = workflow.replace(
     '        run: npm run privacy:check',
     "        if: github.event_name == 'push'\n        run: npm run privacy:check",
   );
-  assert.deepEqual(codes(verify({ '.github/workflows/ci.yml': gated })), [
-    'scheduled-checks-secret-scan-unreachable',
+  assert.deepEqual(codes(withWorkflow(gated)), ['scheduled-checks-secret-scan-unreachable']);
+  const auditGated = workflow.replace(
+    '        run: npm audit --audit-level=high',
+    "        if: github.event_name != 'workflow_dispatch' && github.event_name == 'push'\n        run: npm audit --audit-level=high",
+  );
+  assert.deepEqual(codes(withWorkflow(auditGated)), ['scheduled-checks-audit-full-unreachable']);
+  const forgiven = workflow.replace(
+    '        run: npm run test:ui',
+    '        continue-on-error: true\n        run: npm run test:ui',
+  );
+  assert.deepEqual(codes(withWorkflow(forgiven)), [
+    'scheduled-checks-browser-tests-continue-on-error',
   ]);
-  assert.equal(reachableOnSchedule(undefined), true);
-  assert.equal(reachableOnSchedule("github.event_name == 'schedule'"), true);
-  assert.equal(reachableOnSchedule("github.event_name != 'workflow_dispatch'"), true);
-  assert.equal(reachableOnSchedule("github.event_name == 'push'"), false);
+  const noIntegration = workflow.replace('run: npm run test:integration', 'run: echo skipped');
+  assert.deepEqual(codes(withWorkflow(noIntegration)), [
+    'scheduled-checks-integration-tests-missing',
+  ]);
+  const unbounded = workflow.replace('    timeout-minutes: 90\n', '');
+  assert.deepEqual(codes(withWorkflow(unbounded)), [
+    'scheduled-checks-integration-tests-timeout-missing',
+    'scheduled-checks-browser-tests-timeout-missing',
+  ]);
 });
 
-test('dependabot ecosystem, interval and target-branch regressions are named', () => {
+test('nightly hardening regressions are named: engines, permissions, credentials, concurrency', () => {
+  const narrowed = workflow.replace(
+    "${{ github.event_name != 'workflow_dispatch' && 'all' || inputs.browser }}",
+    'chromium',
+  );
+  assert.deepEqual(codes(withWorkflow(narrowed)), ['scheduled-checks-browser-engines-narrowed']);
+  const writable = workflow.replace(
+    'permissions:\n  contents: read',
+    'permissions:\n  contents: write',
+  );
+  assert.deepEqual(codes(withWorkflow(writable)), ['scheduled-checks-permissions-write']);
+  const persisted = workflow.replace('persist-credentials: false', 'persist-credentials: true');
+  assert.deepEqual(codes(withWorkflow(persisted)), ['scheduled-checks-checkout-credentials']);
+  const cancelling = workflow.replace(
+    "cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+    'cancel-in-progress: true',
+  );
+  assert.deepEqual(codes(withWorkflow(cancelling)), [
+    'scheduled-checks-concurrency-cancels-schedule',
+  ]);
+});
+
+test('dependabot ecosystem, interval, branch, directory and disable regressions are named', () => {
   const noDocker = dependabot.replace(/ {2}- package-ecosystem: docker[\s\S]*$/, '');
   assert.deepEqual(codes(verify({ '.github/dependabot.yml': noDocker })), [
     'scheduled-checks-dependabot-ecosystem-missing',
@@ -121,6 +246,17 @@ test('dependabot ecosystem, interval and target-branch regressions are named', (
   const staleBranch = dependabot.replace('target-branch: develop', 'target-branch: dev');
   assert.deepEqual(codes(verify({ '.github/dependabot.yml': staleBranch })), [
     'scheduled-checks-dependabot-target-branch',
+  ]);
+  const wrongDirectory = dependabot.replace('directory: /infra/docker', 'directory: /');
+  assert.deepEqual(codes(verify({ '.github/dependabot.yml': wrongDirectory })), [
+    'scheduled-checks-dependabot-directory',
+  ]);
+  const disabled = dependabot.replace(
+    '    target-branch: develop\n  - package-ecosystem: github-actions',
+    '    target-branch: develop\n    open-pull-requests-limit: 0\n  - package-ecosystem: github-actions',
+  );
+  assert.deepEqual(codes(verify({ '.github/dependabot.yml': disabled })), [
+    'scheduled-checks-dependabot-disabled',
   ]);
 });
 

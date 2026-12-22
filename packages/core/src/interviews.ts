@@ -345,8 +345,19 @@ export class InterviewRepository {
       client.release();
     }
   }
-  /** All of the owner's rounds (bounded), for the calendar export. */
-  async listAll(ownerId: string, limit = 200): Promise<InterviewRound[]> {
+  /**
+   * The owner's rounds for the calendar export, bounded so one export cannot
+   * grow without limit. Upcoming rounds are selected first (soonest first),
+   * then the most recent past rounds: ordering purely by start time would
+   * let years of old rounds fill the bound and silently drop the interviews
+   * the export exists for. `truncated` says plainly when rounds were left
+   * out, and the returned rounds are in start-time order for the file.
+   */
+  async listAll(
+    ownerId: string,
+    limit = 1000,
+  ): Promise<{ rounds: InterviewRound[]; truncated: boolean }> {
+    const bounded = Math.min(Math.max(limit, 1), 5000);
     const result = await this.database.pool.query<InterviewRound>(
       `SELECT ${columns},
          ARRAY(SELECT document.upload_id::text FROM interview_round_documents document
@@ -354,11 +365,23 @@ export class InterviewRepository {
                ORDER BY document.upload_id) AS "resumeUploadIds"
        FROM interview_rounds round
        WHERE round.owner_id = $1
-       ORDER BY round.starts_at, round.id
+       ORDER BY (round.starts_at >= now()) DESC,
+                CASE WHEN round.starts_at >= now() THEN round.starts_at END ASC,
+                CASE WHEN round.starts_at < now() THEN round.starts_at END DESC,
+                round.id
        LIMIT $2`,
-      [ownerId, Math.min(Math.max(limit, 1), 500)],
+      [ownerId, bounded + 1],
     );
-    return result.rows.map(hydrate);
+    const truncated = result.rows.length > bounded;
+    const rounds = result.rows
+      .slice(0, bounded)
+      .map(hydrate)
+      .sort(
+        (a, b) =>
+          new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime() ||
+          a.id.localeCompare(b.id),
+      );
+    return { rounds, truncated };
   }
 }
 

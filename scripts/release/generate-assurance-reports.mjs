@@ -104,7 +104,7 @@ export const REPORTS = [
       { name: 'Error/failure journeys', itemId: '20.12' },
     ],
     manualGaps: [
-      'No production-like load test has been performed; no server is running.',
+      'No production-like load test has been performed against the deployed VM.',
       'No final performance report at a release candidate exists.',
       'Isolated performance and soak scripts are workflow_dispatch only and ' +
         'assert regression limits, not production load targets.',
@@ -131,7 +131,7 @@ export const REPORTS = [
     ],
     manualGaps: [
       'No exact-candidate final CI evidence exists for a release.',
-      'Batches 34-89 are pushed to remote develop c91c94d with exact-head CI #1232 pending; Batch 90 is local pending exact-head CI, no release candidate has been cut and owner acceptance is outstanding.',
+      'No release candidate has been cut; exact-head CI on the current head and owner acceptance are outstanding.',
       'Hosted scheduled-run execution evidence is pending.',
       'Workflow files were not edited by this generator, and no workflow change is claimed.',
     ],

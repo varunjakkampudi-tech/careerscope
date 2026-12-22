@@ -36,7 +36,7 @@ test('same migration is compatible with ordered steps and honest limits', () => 
   assert.match(steps, /personal data in plaintext/);
   assert.ok(report.steps[0].startsWith('Record the running SHA'));
   assert.match(report.limits.join('\n'), /No live rollback has been exercised/);
-  assert.match(report.limits.join('\n'), /no running server/);
+  assert.match(report.limits.join('\n'), /[Nn]o live rollback has been exercised/);
   assert.match(report.limits.join('\n'), /forward-only/);
   assert.match(report.limits.join('\n'), /no network, Docker or SSH/);
 });

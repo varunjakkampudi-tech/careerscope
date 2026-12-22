@@ -9,6 +9,11 @@
  * - GitHub tokens (ghp_/gho_/… and github_pat_…);
  * - OpenAI/OpenRouter-style `sk-` keys;
  * - Slack `xox…` tokens;
+ * - Resend `re_…` keys, Google API/OAuth secrets and JWTs;
+ * - credential URLs (`postgres://user:pass@…`, `redis://:pass@…`) on any
+ *   host, loopback included: production services bind loopback, so a
+ *   committed loopback password is still a leaked production secret.
+ *   Template (`${…}`) and obviously fake placeholder passwords are exempt;
  * - generic assigned secrets: a secret/password/api-key/token name assigned
  *   a long, high-entropy-looking literal value.
  *
@@ -70,6 +75,13 @@ const PATTERNS = [
   ],
   ['provider-secret-key', /\bsk-(?:proj-|or-v1-)?[A-Za-z0-9_-]{20,}\b/g],
   ['slack-token', /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g],
+  ['resend-api-key', /\bre_[A-Za-z0-9_-]{20,}\b/g],
+  ['google-api-key', /\bAIza[0-9A-Za-z_-]{35}\b|\bGOCSPX-[A-Za-z0-9_-]{20,}\b/g],
+  ['jwt', /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g],
+  [
+    'credential-url',
+    /\b(?:postgres(?:ql)?|mysql|redis|rediss|mongodb(?:\+srv)?|amqp):\/\/[^\s:@'"/]*:(?!\$\{|<|\*\*|[^\s@'"/]*(?:example|changeme|change-me|redacted|placeholder|invalid|synthetic|password|secret|your[-_]))[^\s@'"/]{8,}@/gi,
+  ],
 ];
 
 const ASSIGNMENT =

@@ -173,6 +173,9 @@ test('keyword comparison reports matched and missing without inventing', () => {
     matched: [],
     missing: [],
     totalKeywords: 0,
+    distinctKeywords: 0,
+    omittedKeywords: 0,
+    truncated: false,
     coveragePercent: 0,
   });
 });
@@ -388,4 +391,16 @@ test('LinkedIn checklist derives only from the document', () => {
   const empty = linkedinProfileChecklist(parseResumeDocument({ fullName: 'Candidate Example' }));
   assert.ok(empty.every((item) => item.status === 'todo'));
   assert.ok(empty.every((item) => item.detail.length > 0));
+});
+
+test('keyword comparison discloses keywords omitted by the comparison bound', () => {
+  // 80 distinct non-stopword keywords: only the ranked top 60 are compared,
+  // and the other 20 must be reported, not silently dropped from coverage.
+  const jobText = Array.from({ length: 80 }, (_, index) => `keyword${index}`).join(' ');
+  const comparison = compareResumeKeywords(document, jobText);
+  assert.equal(comparison.totalKeywords, 60);
+  assert.equal(comparison.distinctKeywords, 80);
+  assert.equal(comparison.omittedKeywords, 20);
+  assert.equal(comparison.truncated, true);
+  assert.equal(comparison.matched.length + comparison.missing.length, 60);
 });

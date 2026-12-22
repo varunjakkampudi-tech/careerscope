@@ -256,3 +256,115 @@ test('one shared status pill system composed by badge and status rules (17.02)',
     assert.doesNotMatch(css, /\.badge \{[^}]*border-radius: 999px/);
   }
 });
+
+test('one breakpoint regime: mobile below 768px, tablet 768-1024px (Clean Light Navy / Mobile 1)', () => {
+  // Batch 165: the shell has always treated 768px as tablet (icon rail,
+  // bottom tab bar below 768px) and 1024px as the last tablet width, but
+  // four panels switched to their mobile card at exactly 768px, the legacy
+  // globals surfaces switched at 760px (leaving 761-767px in the mobile
+  // shell with desktop content), and the public header / resume builder
+  // left the tablet regime at 1023px. One regime everywhere now.
+  const offenders = stylesheets.flatMap((file) =>
+    [...read(file).matchAll(/@media[^{]*max-width:\s*(?:760|768|1023)px/g)].map(
+      (match) => `${file.slice(root.length)}: ${match[0]}`,
+    ),
+  );
+  assert.deepEqual(offenders, []);
+  const shell = read(join(web, 'components/dashboard-shell.module.css'));
+  assert.match(shell, /@media \(max-width: 767px\)/);
+  assert.match(shell, /@media \(min-width: 768px\) and \(max-width: 1024px\)/);
+});
+
+test('entrance motion is transform-only and opt-in under no-preference (rule 6)', () => {
+  // Batch 165: the interview drawer entrance was unconditional (only the
+  // global reduced-motion collapse stopped it); it now follows the same
+  // no-preference opt-in as the route-state and command-palette entrances.
+  // No keyframe anywhere animates opacity: a fade drops text below WCAG
+  // AA contrast mid-flight.
+  for (const file of stylesheets) {
+    const css = read(file);
+    for (const keyframes of css.matchAll(/@keyframes[^{]+\{([\s\S]*?)\n\s*\}\n/g))
+      assert.doesNotMatch(
+        keyframes[1]!,
+        /opacity\s*:/,
+        `${file.slice(root.length)} animates opacity in a keyframe`,
+      );
+  }
+  const drawer = read(join(web, 'components/interview-drawer.module.css'));
+  assert.match(drawer, /@media \(prefers-reduced-motion: no-preference\) \{\s+\.drawer \{/);
+  assert.doesNotMatch(drawer, /box-shadow: var\(--shadow-card\);\s+animation:/);
+});
+
+test('cards use the 20px card radius and controls the 12px control radius at every width', () => {
+  // Batch 165: insights/invitations/recruiter/referrals cards were 16px on
+  // desktop and only reached the selected 20px on mobile, their fields and
+  // the shared button system used an 8px radius instead of the documented
+  // 12px control radius, and the command palette / account menu / journey
+  // card sat at 16px. Inner cards (job cards, thread bubbles, source
+  // choices) keep their one-step-down radius by design.
+  for (const file of [
+    'components/insights-admin.module.css',
+    'components/invitations-panel.module.css',
+    'components/recruiter-dashboard.module.css',
+    'components/referrals-panel.module.css',
+  ]) {
+    const css = read(join(web, file));
+    assert.match(css, /\.card \{[^}]*border-radius: var\(--dash-card-radius\)/, file);
+    assert.doesNotMatch(css, /border-radius: (?:8|16)px/, file);
+  }
+  assert.match(
+    read(join(web, 'styles/button.module.css')),
+    /\.btn \{[^}]*border-radius: var\(--control-radius\)/,
+  );
+  assert.match(
+    read(join(web, 'components/command-palette.module.css')),
+    /\.palette \{[^}]*border-radius: var\(--card-radius\)/,
+  );
+});
+
+test('disabled controls use explicit AA colours, never opacity dimming', () => {
+  // The shared button system already states this (axe CI #1151), but eight
+  // panel/public stylesheets still dimmed disabled buttons with
+  // opacity: 0.55, dropping their text below AA contrast. The only
+  // remaining opacity in the web CSS is the dark-theme hero illustration
+  // (artwork, not text).
+  for (const file of stylesheets) {
+    const css = read(file);
+    for (const rule of css.matchAll(/:disabled[^{]*\{([^}]*)\}/g))
+      assert.doesNotMatch(
+        rule[1]!,
+        /opacity\s*:/,
+        `${file.slice(root.length)} dims a disabled control with opacity`,
+      );
+  }
+});
+
+test('one small-phone boundary and control radius on panel controls', () => {
+  // The resume surfaces switched at 599px while every other small-phone
+  // rule uses 600px, leaving exactly 600px in two regimes at once. Panel
+  // buttons/selects sat at a literal 10px (8px on the analytics open
+  // link) instead of the documented 12px --control-radius.
+  for (const file of stylesheets)
+    assert.doesNotMatch(
+      read(file),
+      /@media[^{]*max-width:\s*599px/,
+      `${file.slice(root.length)} uses the stray 599px boundary`,
+    );
+  for (const file of [
+    'components/insights-admin.module.css',
+    'components/interview-schedules.module.css',
+    'components/invitations-panel.module.css',
+    'components/recruiter-dashboard.module.css',
+    'components/referrals-panel.module.css',
+    'components/network-contacts.module.css',
+    'components/job-search-view.module.css',
+    'components/saved-searches-panel.module.css',
+    'components/application-analytics.module.css',
+    'components/public-page.module.css',
+  ])
+    assert.doesNotMatch(
+      read(join(web, file)),
+      /border-radius: (?:8|10)px/,
+      `${file} still has a literal control radius`,
+    );
+});

@@ -576,13 +576,18 @@ export class Auth {
     }));
   }
 
-  /** Revokes one of the user's sessions. False if it does not exist or belongs to someone else. */
+  /**
+   * Revokes one of the user's live sessions. False when the id is unknown,
+   * belongs to someone else, or is already revoked or expired, so the API
+   * answers the same 404 for every "not one of your live sessions" case and
+   * reveals nothing about whether the id exists for another account.
+   */
   async revokeSession(ownerId: string, sessionId: string) {
     z.string().uuid().parse(ownerId);
     z.string().uuid().parse(sessionId);
     const result = await this.database.pool.query(
-      `UPDATE sessions SET revoked_at = COALESCE(revoked_at, now())
-       WHERE owner_id = $1 AND id = $2`,
+      `UPDATE sessions SET revoked_at = now()
+       WHERE owner_id = $1 AND id = $2 AND revoked_at IS NULL AND expires_at > now()`,
       [ownerId, sessionId],
     );
     return result.rowCount === 1;

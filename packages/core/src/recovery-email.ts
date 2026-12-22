@@ -36,12 +36,20 @@ export async function setRecoveryEmail(
   return (result.rowCount ?? 0) === 1;
 }
 
-/** Removes the owner's recovery address. Recovery sign-in is unavailable until one is confirmed again. */
-export async function removeRecoveryEmail(database: Database, ownerId: string): Promise<void> {
-  await database.pool.query(
-    'UPDATE users SET recovery_email = NULL, recovery_email_verified_at = NULL WHERE id = $1',
+/**
+ * Removes the owner's recovery address. Recovery sign-in is unavailable until
+ * one is confirmed again. Returns true only when an address was actually
+ * configured, so a repeated removal is a silent no-op: the caller must not
+ * send a "recovery address removed" notice for a removal that changed
+ * nothing.
+ */
+export async function removeRecoveryEmail(database: Database, ownerId: string): Promise<boolean> {
+  const result = await database.pool.query(
+    `UPDATE users SET recovery_email = NULL, recovery_email_verified_at = NULL
+     WHERE id = $1 AND recovery_email IS NOT NULL`,
     [ownerId],
   );
+  return (result.rowCount ?? 0) === 1;
 }
 
 /** The owner's recovery status. Only the configured flag and the dates are returned, never the address. */

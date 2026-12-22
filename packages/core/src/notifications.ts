@@ -50,6 +50,9 @@ export type InAppNotification = {
 export type InAppNotificationList = {
   items: InAppNotification[];
   unreadCount: number;
+  /** Current feed size before the page bound; `truncated` when older items were left out. */
+  totalCount: number;
+  truncated: boolean;
 };
 
 /** Partial preference update; omitted fields keep their current values. */
@@ -282,11 +285,14 @@ export class InAppNotificationRepository {
 
   /** Current feed items, newest first. Retired, stale-validity and older-than-90-day items are excluded. */
   async list(ownerId: string): Promise<InAppNotificationList> {
-    const result = await this.database.pool.query<InAppNotification & { unreadCount: string }>(
+    const result = await this.database.pool.query<
+      InAppNotification & { unreadCount: string; totalCount: string }
+    >(
       `SELECT event.id, event.kind, event.template, event.locale, event.payload,
               event.payload->>'roundId' AS "roundId", event.payload->>'leadId' AS "leadId",
               event.created_at AS "createdAt", event.read_at AS "readAt",
-              COUNT(*) FILTER (WHERE event.read_at IS NULL) OVER () AS "unreadCount"
+              COUNT(*) FILTER (WHERE event.read_at IS NULL) OVER () AS "unreadCount",
+              COUNT(*) OVER () AS "totalCount"
        FROM notification_events event
        JOIN notification_deliveries delivery
          ON delivery.event_id = event.id AND delivery.channel = 'in_app'
@@ -299,8 +305,14 @@ export class InAppNotificationRepository {
       [ownerId],
     );
     const unreadCount = Number(result.rows[0]?.unreadCount ?? 0);
-    const items = result.rows.map(({ unreadCount: _unreadCount, ...item }) => item);
-    return { items, unreadCount };
+    const totalCount = Number(result.rows[0]?.totalCount ?? 0);
+    const items = result.rows.map(
+      ({ unreadCount: _unreadCount, totalCount: _totalCount, ...item }) => item,
+    );
+    // The page is the 50 newest items while unreadCount covers the whole
+    // feed, so an older unread item can hold the badge above what this page
+    // can clear. Disclose the bound instead of truncating silently.
+    return { items, unreadCount, totalCount, truncated: totalCount > items.length };
   }
 
   /** Marks a current feed item read. False if it is not the user's, is retired, or no longer valid. */

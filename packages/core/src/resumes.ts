@@ -264,10 +264,14 @@ export class ResumeUploadRepository {
   }
 
   /**
-   * When the corrected resume is the latest parsed one matching reads, enqueue
-   * a durable recompute in the caller's transaction so stored matches rescore
-   * against the corrected view. Older resumes shape no snapshot, so they
-   * enqueue nothing; with no recomputable searches there is nothing to rescore.
+   * When the resume is the latest parsed one matching reads, enqueue a
+   * durable recompute in the caller's transaction so stored matches rescore
+   * against the corrected view (after a correction save) or against the
+   * next parsed resume, or none (after that resume is deleted). Older
+   * resumes shape no snapshot, so they enqueue nothing; with no
+   * recomputable searches there is nothing to rescore. Callers deleting
+   * the resume must call this before the result row goes, while it is
+   * still recognisable as the latest parsed one.
    */
   private async enqueueRecomputeIfLatest(
     client: { query: (text: string, values?: unknown[]) => Promise<{ rowCount: number | null }> },
@@ -596,6 +600,16 @@ export class ResumeUploadRepository {
   /**
    * Deletes a processed upload and its result. The row is locked and `removeObject` runs before the
    * deletes in the same transaction, so a failure leaves the database row in place. Throws `Conflict` if no result exists yet.
+   *
+   * Deleting the latest parsed resume changes what matching reads, so the
+   * same transaction enqueues a durable `search.recompute` (when
+   * recomputable searches exist) and stored matches rescore against the
+   * next parsed resume, or none, instead of staying scored against the
+   * deleted one. The owner advisory lock is taken first, matching search
+   * creation, profile saves, correction saves, parse settlement and
+   * recompute completion, so a concurrent snapshot either commits before
+   * the deletion (and is rescored by the enqueued recompute) or reads the
+   * post-deletion resume set.
    */
   async deleteSettled(
     ownerId: string,
@@ -607,6 +621,7 @@ export class ResumeUploadRepository {
     const client = await this.database.pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [ownerId]);
       const locked = await client.query<ResumeUploadRecord>(
         `SELECT ${columns} FROM resume_uploads WHERE owner_id = $1 AND id = $2 FOR UPDATE`,
         [ownerId, id],
@@ -619,17 +634,39 @@ export class ResumeUploadRepository {
       // A cancelled upload never produced a result. Its cancellation marker stays in
       // storage so a late upload cannot publish over it, so only the row is removed.
       if (record.status !== 'cancelled') {
-        const result = await client.query(
-          'SELECT upload_id FROM resume_results WHERE owner_id = $1 AND upload_id = $2',
+        const result = await client.query<{ status: string }>(
+          'SELECT status FROM resume_results WHERE owner_id = $1 AND upload_id = $2',
           [ownerId, id],
         );
         if (!result.rowCount) throw new Conflict('Resume processing has not settled');
+        // Enqueue before removing the object or the rows: any later failure
+        // rolls the command back with the deletion, so no recompute is ever
+        // owed for a resume that is still there, and none is lost for one
+        // that is gone. A rejected result shaped no matches, and the helper
+        // itself stays silent for an older parsed resume.
+        if (result.rows[0]?.status === 'parsed')
+          await this.enqueueRecomputeIfLatest(client, ownerId, id);
         await removeObject(record);
         await client.query('DELETE FROM resume_results WHERE owner_id = $1 AND upload_id = $2', [
           ownerId,
           id,
         ]);
       }
+      // A profile that imported from this resume must not keep pointing at
+      // it: clear the source metadata in the same transaction so profile
+      // reads never present a deleted resume as the import source. The
+      // imported profile values themselves are the candidate's and stay.
+      // The profile revision is not bumped: a stale form still carrying the
+      // deleted resume id is refused by the profile route's availability
+      // check, which is the clearer signal to reload.
+      await client.query(
+        `UPDATE candidate_profiles
+         SET data = jsonb_set(
+               jsonb_set(data, '{resumeId}', 'null'::jsonb),
+               '{resumeImportFields}', '[]'::jsonb)
+         WHERE owner_id = $1 AND data->>'resumeId' = $2`,
+        [ownerId, id],
+      );
       await client.query('DELETE FROM resume_uploads WHERE owner_id = $1 AND id = $2', [
         ownerId,
         id,

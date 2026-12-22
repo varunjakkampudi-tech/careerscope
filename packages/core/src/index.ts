@@ -26,6 +26,7 @@ export * from './profile-photos.js';
 export * from './preparation.js';
 export * from './leads.js';
 export * from './application-stages.js';
+export * from './application-follow-up.js';
 export * from './interviews.js';
 export * from './notifications.js';
 export * from './notification-delivery.js';
