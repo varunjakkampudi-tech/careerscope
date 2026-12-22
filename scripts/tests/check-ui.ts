@@ -786,6 +786,24 @@ try {
           body: '{"code":"NOT_FOUND","message":"Not found","requestId":"00000000-0000-4000-8000-000000000000"}',
         }),
       );
+      // The authenticated shell and dashboard fire their data reads as soon
+      // as sign-in lands. Answer them with valid empty payloads (the same
+      // shapes the visual suite mocks) instead of the generic 404: a 404
+      // makes every query retry with backoff, and the staggered retry storm
+      // can keep requests in flight past the settle deadline below.
+      for (const [path, json] of [
+        ['**/api/profile', { revision: 0, profile: null, updatedAt: null }],
+        ['**/api/resumes', { enabled: true, items: [] }],
+        ['**/api/searches', { items: [] }],
+        ['**/api/leads**', { items: [], nextCursor: null }],
+        ['**/api/pipeline', { stages: [], stalledActive: 0 }],
+        ['**/api/offers', { items: [] }],
+        ['**/api/notifications', { items: [], unreadCount: 0 }],
+      ] as const) {
+        await otpPage.route(path, (route) =>
+          route.fulfill({ contentType: 'application/json', json }),
+        );
+      }
       await otpPage.route('**/api/profile/photo**', (route) => route.fulfill({ status: 204 }));
       await otpPage.route('**/api/profile/accessibility', (route) =>
         route.fulfill({ contentType: 'application/json', json: { reducedMotion: false } }),

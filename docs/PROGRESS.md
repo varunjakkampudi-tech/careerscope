@@ -4925,3 +4925,18 @@ Registration stays closed.
   identify the failing assertion from the run summary.
 - Batch 155 follow-up: workflow commands are only processed from
   stdout, so the annotation emission moves from stderr to stdout.
+
+## Batch 157 (2026-12-22; OTP journey dashboard mocks)
+
+Verified unchanged **167/328 (50.9%)**; no promotion claimed.
+Registration stays closed.
+
+- Reproduced the exact-head CI browser failure locally with isolated
+  PostgreSQL/Redis: the OTP journey's generic 404 mock makes every
+  authenticated-shell and dashboard query retry with backoff, and
+  the staggered retry storm keeps requests in flight past the
+  settle deadline (`account security route after sign-in left
+requests in flight`, listing the dashboard reads). The journey now
+  answers those reads with valid empty payloads, the same shapes
+  the visual suite mocks, so they succeed once and settle. No
+  assertion or gate is weakened.
