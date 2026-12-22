@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
-import { filterCommands, isPaletteShortcut, nextPaletteIndex } from '@/lib/command-palette';
+import {
+  OPEN_COMMAND_PALETTE_EVENT,
+  filterCommands,
+  isPaletteShortcut,
+  nextPaletteIndex,
+} from '@/lib/command-palette';
 import styles from './command-palette.module.css';
 import { NoticeState } from './ui-states';
 
@@ -61,8 +66,18 @@ export default function CommandPalette() {
         setOpen((value) => !value);
       }
     };
+    const onOpenRequest = () => {
+      restoreFocus.current = document.activeElement as HTMLElement | null;
+      setQuery('');
+      setActive(0);
+      setOpen(true);
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener(OPEN_COMMAND_PALETTE_EVENT, onOpenRequest);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener(OPEN_COMMAND_PALETTE_EVENT, onOpenRequest);
+    };
   }, []);
 
   useEffect(() => {

@@ -1,6 +1,9 @@
 .sourceOptions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Two wide cards per row: the unavailable reason reads on one line
+     instead of wrapping inside a narrow four-across column. On a phone
+     that means one card per row, as in Mobile 1. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--dash-space-2) var(--dash-space-4);
   min-width: 0;
   border: 0;
@@ -63,10 +66,10 @@
   min-width: 0;
   min-height: 44px;
   /* Muse 5 card treatment for source choices, not raw checkboxes. */
-  padding: var(--dash-space-3) 14px;
+  padding: 14px 16px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
   cursor: pointer;
 }
 .sourceOptions label:has(input:checked) {
@@ -86,6 +89,7 @@
    full text contrast. The disabled checkbox already signals the state. */
 .disabledSource {
   cursor: not-allowed;
+  background: var(--surface-subtle);
 }
 
 .discoverySelect {
@@ -130,12 +134,6 @@
 .resultPagination > span:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
-}
-
-@media (min-width: 600px) {
-  .sourceOptions {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  }
 }
 
 /* Result filters (Batch 4): grid tracks shrink to the container instead of
@@ -234,4 +232,10 @@
   color: var(--muted);
   font-size: 0.8125rem;
   line-height: 1.45;
+}
+
+@media (min-width: 600px) {
+  .sourceOptions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

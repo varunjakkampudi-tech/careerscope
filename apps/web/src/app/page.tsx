@@ -10,6 +10,7 @@ import { LoadingState, NoticeState } from '@/components/ui-states';
 import { useSession } from '@/lib/session';
 import { clearAuthQueryCache } from '@/lib/query-cache';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
+import { useTheme } from '@/lib/theme';
 
 function SignIn() {
   const router = useRouter();
@@ -17,6 +18,9 @@ function SignIn() {
   const params = useSearchParams();
   const session = useSession();
   const locale = useInterfaceLocale();
+  // Batch 145: sign-in honours the stored Muse 5 theme (registration
+  // stays closed; only the palette follows the visitor's preference).
+  const { theme } = useTheme();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   const authenticated = session.data?.authenticated === true;
   const expired = params.get('expired') === '1';
@@ -32,7 +36,7 @@ function SignIn() {
   }, [authenticated, router, session.isSuccess]);
 
   return (
-    <>
+    <div className="auth-shell" data-theme={theme}>
       <a className="skip-link" href="#workspace-content">
         {t('skipContent')}
       </a>
@@ -78,7 +82,7 @@ function SignIn() {
           />
         )}
       </main>
-    </>
+    </div>
   );
 }
 

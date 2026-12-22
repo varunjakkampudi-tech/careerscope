@@ -713,7 +713,7 @@ export default function AdminPanel() {
         <ErrorState
           variant="inline"
           what={t('adminLoadError')}
-          detail={t('adminLoadError')}
+          detail={t('pleaseTryAgain')}
           action={
             <button type="button" onClick={() => void me.refetch()}>
               {t('retry')}

@@ -2100,6 +2100,7 @@ export default function SavedLeads({
             // actually populates it.
             <EmptyState
               variant="inline"
+              className={styles.emptyListCard}
               // Same condition as the copy: a populated sibling status means
               // data exists and only THIS filtered view is empty.
               reason={populatedSibling || debouncedSearch ? 'filtered' : 'nothing-yet'}
@@ -2126,7 +2127,11 @@ export default function SavedLeads({
             !debouncedSearch &&
             leads.data?.pages[0]?.items.length === 0 &&
             !populatedSibling && (
-              <Link className={styles.btnSecondary} href="/jobs" prefetch={false}>
+              <Link
+                className={`${styles.btnSecondary} ${styles.emptyListAction}`}
+                href="/jobs"
+                prefetch={false}
+              >
                 {localizedText(locale, 'findJobs')}
               </Link>
             )}
@@ -2135,7 +2140,11 @@ export default function SavedLeads({
             !debouncedSearch &&
             leads.data?.pages[0]?.items.length === 0 &&
             !populatedSibling && (
-              <Link className={styles.btnSecondary} href="/saved" prefetch={false}>
+              <Link
+                className={`${styles.btnSecondary} ${styles.emptyListAction}`}
+                href="/saved"
+                prefetch={false}
+              >
                 {localizedText(locale, 'savedLeadOpenSavedJobs')}
               </Link>
             )}

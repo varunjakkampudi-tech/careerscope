@@ -54,7 +54,13 @@ test('every token named in DESIGN-SYSTEM.md exists in a stylesheet', () => {
 
 test('every lead status has background and foreground tokens in light and dark themes', () => {
   const css = read(join(web, 'components/dashboard-shell.module.css'));
-  const [, light = '', dark = ''] = css.split(/^[.]shell(?:\[data-theme='dark'\])? [{]/m);
+  // Batch 150: the token blocks are shared with the pending/error
+  // state shell (`.shell, .stateShell {` and the combined dark
+  // selector), so slice between those blocks instead of splitting on
+  // a lone `.shell {`.
+  const darkStart = css.indexOf(".shell[data-theme='dark']");
+  const light = css.slice(0, darkStart);
+  const dark = css.slice(darkStart, css.indexOf('\n}\n', darkStart));
   const statuses = [
     'saved',
     'applied',

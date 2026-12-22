@@ -215,7 +215,7 @@ export default function InvitationsPanel() {
       {query.error && (
         <ErrorState
           title={unavailable ? t('invitationsUnavailableTitle') : t('invitationsLoadError')}
-          message={unavailable ? t('invitationsUnavailableBody') : t('invitationsLoadError')}
+          message={unavailable ? t('invitationsUnavailableBody') : t('pleaseTryAgain')}
           onRetry={() => void query.refetch()}
           retryLabel={t('retry')}
         />

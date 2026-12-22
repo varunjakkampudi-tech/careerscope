@@ -1,7 +1,7 @@
 .page {
   display: grid;
   gap: var(--dash-space-5);
-  max-width: 960px;
+  max-width: 1180px;
 }
 
 .header {

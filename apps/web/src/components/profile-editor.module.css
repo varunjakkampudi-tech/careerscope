@@ -1,6 +1,5 @@
 .onboarding {
-  max-width: 840px;
-  margin: 0 auto var(--dash-space-6);
+  margin: 0 0 var(--dash-space-6);
   padding: var(--dash-space-5) var(--dash-space-6) var(--dash-space-4);
   border: 1px solid var(--border);
   border-radius: 12px;

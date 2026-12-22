@@ -86,9 +86,28 @@
   text-decoration: none;
 }
 
-.emptyIcon {
+.emptyCard {
+  background: var(--dash-surface, #ffffff);
+  border: 1px dashed var(--dash-accent-tint-border, #c3d9fb);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  padding: var(--dash-space-10, 40px) var(--dash-space-6, 24px);
+  color: var(--dash-ink, #0a1f44);
+}
+
+.emptyCard .description {
   color: var(--dash-muted, #4d607c);
-  opacity: 0.7;
+}
+
+.emptyIcon {
+  /* Tinted icon tile, same rhythm as the dashboard stat cards. */
+  width: 56px;
+  height: 56px;
+  padding: 14px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: var(--dash-accent-tint, #e8f1fe);
+  color: var(--dash-link, #0b5ce6);
 }
 
 .retryButton:hover {
@@ -98,4 +117,33 @@
 .actionLink:hover {
   background: var(--dash-accent-hover, #0952c9);
   text-decoration: none;
+}
+
+/*
+ * Batch 140 block error card: a route-level failure (invitations,
+ * referrals, recruiter, admin, insights) reads as the same white 20px
+ * card family as the empty states, with the danger tone kept to the
+ * icon, title and retry — never bare red text on the canvas.
+ */
+.errorWrap {
+  background: var(--dash-surface, #ffffff);
+  border: 1px solid var(--dash-border, #e3eaf4);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+  padding: var(--dash-space-10, 40px) var(--dash-space-6, 24px);
+  color: var(--dash-ink, #0a1f44);
+}
+.errorWrap .title {
+  color: var(--danger-text);
+}
+.errorWrap .description {
+  color: var(--dash-muted, #4d607c);
+}
+.errorIcon {
+  width: 56px;
+  height: 56px;
+  padding: 14px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: var(--dash-surface-subtle, #f2f6fc);
 }

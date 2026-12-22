@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
+import { decodeBrandAssets } from './decode-brand-assets.mjs';
 
 const root = process.cwd();
 // Resolve next from this workspace: npm may install it under
@@ -48,6 +49,7 @@ async function discoverHashes() {
   return [...hashes].sort().join(' ');
 }
 
+await decodeBrandAssets(root);
 runBuild({ CSP_HASH_DISCOVERY: '1' });
 let hashes = await discoverHashes();
 console.log(`CSP discovery: ${hashes.split(' ').length} inline script hash(es)`);

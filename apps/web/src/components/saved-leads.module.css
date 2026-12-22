@@ -570,6 +570,11 @@
 .leadCard {
   composes: card;
   display: grid !important;
+  /* The global button rule centres its content; without this the card's
+     single grid column shrink-wraps and floats mid-card with a blank
+     left gutter (found by the Batch 143 populated baseline audit). */
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
   gap: var(--dash-space-2) !important;
   text-align: left;
   min-width: 0;
@@ -778,4 +783,22 @@
 }
 .manualLead > button {
   justify-self: start;
+}
+
+/* Empty list state: a dashed card in the Muse 5 rhythm instead of
+   plain text on the canvas, with its one action spaced below it. */
+.emptyListCard {
+  margin: 0;
+  padding: var(--dash-space-6);
+  background: var(--dash-surface);
+  border: 1px dashed var(--dash-accent-tint-border);
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  color: var(--dash-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.emptyListAction {
+  margin-top: var(--dash-space-3);
 }

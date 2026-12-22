@@ -1,7 +1,6 @@
 .panel {
   composes: panel from '../styles/surface.module.css';
-  max-width: 760px;
-  margin: 0 auto var(--dash-space-6);
+  margin: 0 0 var(--dash-space-6);
   padding: var(--dash-space-5);
 }
 

@@ -74,6 +74,10 @@ type ErrorStateProps =
       message: string;
       onRetry?: () => void;
       retryLabel?: string;
+      // Batch 150: a standalone failure screen (the shell's workspace-
+      // unavailable card) has no other heading, so its title is the
+      // page h1; in-page error cards keep the paragraph title.
+      titleAs?: 'p' | 'h1';
     }
   // CS-13 F-2: the inline variant took a single unconstrained `message`, so
   // `<ErrorState variant="inline" message={err.message} />` — a bare transport
@@ -114,18 +118,32 @@ type ErrorStateProps =
 export function ErrorState(props: ErrorStateProps) {
   const locale = useInterfaceLocale();
   if (props.variant === 'inline') {
+    // Batch 141: several call sites pass the same sentence as both halves
+    // (the copy already ends with its own recovery instruction), which
+    // rendered the identical sentence twice in a row. Identical halves
+    // render once; distinct what/detail pairs are unchanged.
+    const text =
+      props.what.trim() === props.detail.trim()
+        ? props.what.trim()
+        : `${props.what} ${props.detail}`.trim();
     return (
       <p className={props.className} id={props.id} role="alert">
-        {`${props.what} ${props.detail}`.trim()}
+        {text}
         {props.action}
       </p>
     );
   }
-  const { title, message, onRetry, retryLabel = localizedText(locale, 'retry') } = props;
+  const {
+    title,
+    message,
+    onRetry,
+    retryLabel = localizedText(locale, 'retry'),
+    titleAs: Title = 'p',
+  } = props;
   return (
     <div className={styles.errorWrap} role="alert">
       <AlertTriangle size={22} className={styles.errorIcon} aria-hidden="true" />
-      <p className={styles.title}>{title}</p>
+      <Title className={styles.title}>{title}</Title>
       <p className={styles.description}>{message}</p>
       {onRetry && (
         <div className={styles.actionRow}>
@@ -230,7 +248,7 @@ export function EmptyState(props: EmptyStateProps) {
   }
   const { icon: Icon, title, description, action } = props;
   return (
-    <div className={styles.wrap} data-empty-reason={props.reason}>
+    <div className={`${styles.wrap} ${styles.emptyCard}`} data-empty-reason={props.reason}>
       <Icon size={28} className={styles.emptyIcon} aria-hidden="true" />
       <p className={styles.title}>{title}</p>
       <p className={styles.description}>{description}</p>

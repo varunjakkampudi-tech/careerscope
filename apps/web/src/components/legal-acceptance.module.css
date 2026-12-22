@@ -25,5 +25,14 @@
 }
 
 .check input {
+  /* The global input rule sizes text fields (full width, 44px tall);
+     the consent checkbox keeps the same 18px box as every other
+     checkbox row instead of inheriting that field geometry. */
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  flex: 0 0 auto;
   margin-top: var(--dash-space-1);
+  accent-color: var(--accent-solid, #0b5ce6);
 }

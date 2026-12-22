@@ -652,6 +652,45 @@ export function previewResponse(path: string, method: string, body?: unknown): u
       return { sessions: [] };
     case '/account/marketing-consent':
       return { optedIn: false, version: null };
+    case '/account/consents':
+      // Batch 142: preview had no consent-registry case, so Settings
+      // rendered that section as a load error. Preview records nothing:
+      // every registry entry is honestly not_recorded (mailbox
+      // integration not_available, as the real API reports) and no
+      // revoke/deletion action is available because preview writes are
+      // refused above.
+      return {
+        consents: [
+          'marketing',
+          'recruiter_discoverability',
+          'scheduled_discovery',
+          'notification_channels',
+        ]
+          .map((id) => ({
+            id,
+            state: 'not_recorded',
+            recordedAt: null,
+            version: null,
+            channels: null,
+            revoke: null,
+          }))
+          .concat([
+            {
+              id: 'mailbox_integration',
+              state: 'not_available',
+              recordedAt: null,
+              version: null,
+              channels: null,
+              revoke: null,
+            },
+          ]),
+        deletion: {
+          method: 'POST',
+          path: '/api/account/privacy-requests',
+          body: { type: 'erasure' },
+          available: false,
+        },
+      };
     case '/account/recovery-email':
       return { configured: false, verifiedAt: null, cooldownEndsAt: null, available: false };
     case '/account/legal':

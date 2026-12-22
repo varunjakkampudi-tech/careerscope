@@ -533,7 +533,7 @@ export default function ReferralsPanel() {
       {query.error && (
         <ErrorState
           title={unavailable ? t('referralsUnavailableTitle') : t('referralsLoadError')}
-          message={unavailable ? t('referralsUnavailableBody') : t('referralsLoadError')}
+          message={unavailable ? t('referralsUnavailableBody') : t('pleaseTryAgain')}
           onRetry={() => void query.refetch()}
           retryLabel={t('retry')}
         />

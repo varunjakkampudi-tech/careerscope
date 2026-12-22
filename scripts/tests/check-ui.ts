@@ -559,6 +559,16 @@ try {
     `ui-${Date.now()}-${randomUUID()}`,
   );
   const screenshotPath = (name: string) => join(screenshotDirectory, name);
+  // Batch 140: theme and sign-out live in the topbar account menu (the
+  // Muse 5 bell/avatar/chevron bar), so open it before using them. The
+  // menu stays open after a theme switch, hence the open-state check.
+  const openAccountMenu = async (page: import('playwright').Page) => {
+    const summary = page.locator('header summary[aria-label="Account menu"]');
+    const isOpen = await summary.evaluate(
+      (element) => (element.closest('details') as HTMLDetailsElement | null)?.open ?? false,
+    );
+    if (!isOpen) await summary.click();
+  };
   await mkdir(screenshotDirectory, { recursive: true });
   await app.listen({ host: '127.0.0.1', port: API_PORT });
   const axeSource = await readFile(
@@ -2737,9 +2747,11 @@ try {
       await page.getByText(/capped at 80%/i).waitFor();
       await page.getByText(/does not change these scores/i).waitFor();
       await accessible(page, engine, 'matching transparency', 'How job matching works');
+      await openAccountMenu(page);
       await page.getByRole('button', { name: 'Switch to dark theme' }).click();
       await page.locator('[data-theme="dark"]').waitFor();
       await accessible(page, engine, 'matching transparency dark theme', 'How job matching works');
+      await openAccountMenu(page);
       await page.getByRole('button', { name: 'Switch to light theme' }).click();
       await page.locator('[data-theme="light"]').waitFor();
       for (const width of requiredResponsiveWidths) {
@@ -2870,9 +2882,16 @@ try {
             href: element.getAttribute('href') ?? '',
           })),
         );
+      // Batch 141: the sidebar ends with the concept's Help & Support row
+      // (the real public contact page) after the twelve workspace
+      // destinations; the More sheet carries the same row.
+      const expectedSidebarDestinations = [
+        ...expectedDestinations,
+        { label: 'Help & Support', href: '/contact' },
+      ];
       assert.deepEqual(
         await readDestinations(sidebarNav),
-        expectedDestinations,
+        expectedSidebarDestinations,
         `${engine} sidebar navigation destinations do not match the real routes`,
       );
       // Every nav item is a real link now: no inert or disabled-looking
@@ -2900,7 +2919,7 @@ try {
         );
       assert.deepEqual(
         focusOrder.filter((item) => item.focusable).map((item) => item.label),
-        expectedDestinations.map((destination) => destination.label),
+        expectedSidebarDestinations.map((destination) => destination.label),
         `${engine} sidebar focusable items do not match the real destinations, in order`,
       );
       assert.deepEqual(
@@ -2996,7 +3015,7 @@ try {
       }
       assert.deepEqual(
         reachable,
-        expectedDestinations.map((destination) => destination.label),
+        expectedSidebarDestinations.map((destination) => destination.label),
         `${engine} sidebar navigation is not fully keyboard reachable in order`,
       );
       // (d) active-route marking, checked on more than one route so a
@@ -3025,46 +3044,92 @@ try {
         ['Preparation'],
         `${engine} /preparation does not mark exactly one current navigation item`,
       );
-      // (e) below the 768px breakpoint (dashboard-shell.module.css) the
-      // sidebar is hidden and the compact strip is the operable navigation —
-      // with the same destinations, never fewer capabilities on the narrower
-      // viewport.
-      await page.setViewportSize({ width: 769, height: 900 });
+      // (e) 768px is the tablet regime (dashboard-shell.module.css): the
+      // sidebar collapses to an icon rail and stays the operable
+      // navigation. Below 768px the sidebar is hidden and the compact
+      // tab bar is the operable navigation — with the same destinations,
+      // never fewer capabilities on the narrower viewport.
+      await page.setViewportSize({ width: 768, height: 900 });
       assert.equal(
         await sidebarNav.isVisible(),
         true,
-        `${engine} sidebar is not visible at 769px, above the documented 768px breakpoint`,
+        `${engine} tablet sidebar rail is not visible at 768px`,
       );
       const sidebarBox = await sidebarNav.boundingBox();
       assert.ok(
-        sidebarBox && sidebarBox.width > 0 && sidebarBox.height > 0,
-        `${engine} sidebar occupies no space at 769px, so it is not the operable navigation there`,
+        sidebarBox && sidebarBox.width > 0 && sidebarBox.width <= 90 && sidebarBox.height > 0,
+        `${engine} sidebar at 768px is not the tablet icon rail, so it is not the operable navigation there`,
+      );
+      // Batch 142: the rail icon is the only visible label at tablet
+      // width; it once flex-shrank to 0px and every destination rendered
+      // as a blank tile while this suite still passed.
+      const railIconWidths = await sidebarNav.evaluate((element) =>
+        Array.from(element.querySelectorAll('a svg')).map(
+          (svg) => svg.getBoundingClientRect().width,
+        ),
+      );
+      assert.ok(
+        railIconWidths.length > 0 && railIconWidths.every((width) => width >= 16),
+        `${engine} tablet rail icons collapsed: ${JSON.stringify(railIconWidths)}`,
       );
       assert.equal(
         await mobileNav.evaluate((element) => getComputedStyle(element).display),
         'none',
-        `${engine} compact navigation is shown at 769px, above the documented 768px breakpoint`,
+        `${engine} compact navigation is shown at 768px, in the tablet regime`,
       );
-      await page.setViewportSize({ width: 768, height: 900 });
+      await page.setViewportSize({ width: 767, height: 900 });
       assert.equal(
         await sidebarNav.evaluate((element) => getComputedStyle(element).display),
         'none',
-        `${engine} sidebar is still displayed at the 768px breakpoint`,
+        `${engine} sidebar is still displayed below the 768px tablet breakpoint`,
       );
       assert.equal(
         await mobileNav.evaluate((element) => getComputedStyle(element).display),
-        'flex',
-        `${engine} compact navigation is not displayed at the 768px breakpoint`,
+        'grid',
+        `${engine} compact navigation is not displayed below the 768px tablet breakpoint`,
       );
       assert.equal(
         await page.getByRole('navigation', { name: 'CareerScope, compact', exact: true }).count(),
         1,
         `${engine} compact navigation is not an accessible navigation landmark`,
       );
+      // Mobile 1 five-tab bar: five primary tabs plus More; opening More
+      // reveals every remaining destination in sidebar order.
+      assert.equal(
+        await mobileNav.locator(':scope > a').count(),
+        5,
+        `${engine} compact navigation does not show exactly five primary tabs`,
+      );
+      // Mobile 1 top bar: brand, search, bell and avatar only. The theme
+      // and sign-out circles are not in the bar below 768px; the same
+      // actions are labelled rows in the More sheet, so no capability is
+      // lost on the narrower viewport.
+      const topbar = page.locator('header');
+      assert.equal(
+        await topbar.getByRole('button', { name: 'Switch to dark theme' }).isVisible(),
+        false,
+        `${engine} theme control still crowds the mobile top bar`,
+      );
+      assert.equal(
+        await topbar.getByRole('button', { name: 'Sign out', exact: true }).isVisible(),
+        false,
+        `${engine} sign-out control still crowds the mobile top bar`,
+      );
+      await mobileNav.getByRole('button', { name: 'More workspace sections' }).click();
       assert.deepEqual(
         await readDestinations(mobileNav),
-        expectedDestinations,
+        expectedSidebarDestinations,
         `${engine} compact navigation offers different destinations than the sidebar`,
+      );
+      assert.equal(
+        await mobileNav.getByRole('button', { name: 'Switch to dark theme' }).isVisible(),
+        true,
+        `${engine} More sheet does not offer the theme action on mobile`,
+      );
+      assert.equal(
+        await mobileNav.getByRole('button', { name: 'Sign out', exact: true }).isVisible(),
+        true,
+        `${engine} More sheet does not offer sign-out on mobile`,
       );
       assert.deepEqual(
         await currentLabels(mobileNav),
@@ -3140,6 +3205,7 @@ try {
         if (route === '/settings') {
           // Settings panels use the base tokens (--surface, --ink), which only have light values of
           // their own; the dark shell must map them, or the panels are light cards with light text.
+          await openAccountMenu(page);
           await page.getByRole('button', { name: 'Switch to dark theme' }).click();
           await page.locator('[data-theme="dark"]').waitFor();
           await accessible(page, engine, 'settings dark theme', routeHeading);
@@ -3151,6 +3217,7 @@ try {
             'rgb(255, 255, 255)',
             `${engine} settings panel stays white in the dark theme`,
           );
+          await openAccountMenu(page);
           await page.getByRole('button', { name: 'Switch to light theme' }).click();
           await page.locator('[data-theme="light"]').waitFor();
         }
@@ -4988,6 +5055,7 @@ try {
       // Sign out through the shared topbar, which confirms before discarding
       // the session.
       page.once('dialog', (dialog) => dialog.accept());
+      await openAccountMenu(page);
       await page.getByRole('button', { name: 'Sign out', exact: true }).click();
       await page.getByRole('heading', { name: 'Select test account', exact: true }).waitFor();
       await selectFixtureAccount('ui@example.test', password);
@@ -7603,6 +7671,7 @@ try {
           .click();
         await notificationMutationFetched;
         page.once('dialog', (dialog) => dialog.accept());
+        await openAccountMenu(page);
         await page.getByRole('button', { name: 'Sign out', exact: true }).click();
         await page.getByRole('heading', { name: 'Select test account', exact: true }).waitFor();
         const readsAtUnmount = notificationGetsDuringUnmountRegression;
@@ -7754,6 +7823,7 @@ try {
         await foreignProfileHeld;
         assert.ok(foreignProfileRequest, `${engine}: captured the held foreign profile request`);
         page.once('dialog', (dialog) => dialog.accept());
+        await openAccountMenu(page);
         await page.getByRole('button', { name: 'Sign out', exact: true }).click();
         await page.getByRole('heading', { name: 'Select test account', exact: true }).waitFor();
         await selectFixtureAccount(accountEmail, password);
@@ -7778,6 +7848,7 @@ try {
           `${engine}: a late or cancelled foreign-owner response must not replace owner A completeness`,
         );
         page.once('dialog', (dialog) => dialog.accept());
+        await openAccountMenu(page);
         await page.getByRole('button', { name: 'Sign out', exact: true }).click();
         await page.getByRole('heading', { name: 'Select test account', exact: true }).waitFor();
         await selectFixtureAccount('foreign-owner@example.test', password);
@@ -7984,6 +8055,7 @@ try {
           assert.equal(await page.locator('input[type="password"]').count(), 0);
           await accessible(page, engine, `${user.role} test settings`, 'Settings');
           page.once('dialog', (dialog) => dialog.accept());
+          await openAccountMenu(page);
           await page.getByRole('button', { name: 'Sign out', exact: true }).click();
           await page.getByRole('heading', { name: 'Select test account', exact: true }).waitFor();
           assert.equal(

@@ -1392,6 +1392,28 @@ test('preview invents no skills data, refuses study-plan writes and reports AI o
   assert.equal(session.registrationEnabled, false);
 });
 
+test('preview consent registry records nothing and offers no revoke action (Batch 142)', () => {
+  const registry = previewResponse('/account/consents', 'GET') as {
+    consents: { id: string; state: string; recordedAt: unknown; revoke: unknown }[];
+    deletion: { available: boolean };
+  };
+  assert.deepEqual(
+    registry.consents.map((entry) => [entry.id, entry.state]),
+    [
+      ['marketing', 'not_recorded'],
+      ['recruiter_discoverability', 'not_recorded'],
+      ['scheduled_discovery', 'not_recorded'],
+      ['notification_channels', 'not_recorded'],
+      ['mailbox_integration', 'not_available'],
+    ],
+  );
+  for (const entry of registry.consents) {
+    assert.equal(entry.recordedAt, null);
+    assert.equal(entry.revoke, null);
+  }
+  assert.equal(registry.deletion.available, false);
+});
+
 test('offer comparison parser keeps candidate FX metadata and drops unknown fields (15.02)', () => {
   const offer = (currency: string) => ({
     id: 'offer-1',

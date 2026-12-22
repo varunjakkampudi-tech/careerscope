@@ -42,6 +42,20 @@ html {
 }
 
 [data-theme='dark'] {
+  /* Batch 145: the base surface tokens carry the same dark values the
+     signed-in shell maps from its --dash-* tokens, so the public pages,
+     sign-in and route-state screens that now honour the stored theme
+     render the identical Muse 5 dark palette instead of white cards.
+     The shell's own mapping is more specific and wins inside it, so
+     signed-in screens are unchanged. */
+  --canvas: #061226;
+  --surface: #0a1e42;
+  --surface-subtle: #10264e;
+  --ink: #e8eef9;
+  --muted: #a9bcda;
+  --border: #1d335c;
+  --accent-tint: #12315f;
+  --accent-tint-border: #274a7d;
   /* Accent as text on dark surfaces: #0b5ce6 is only 2.26-2.89:1 there
      (axe color-contrast, CI #1119); #8ab6ff is 6.27:1 or better. Solid
      fills use --accent-solid, unchanged. */
@@ -79,14 +93,14 @@ html {
   border-color: var(--accent-tint-border);
 }
 .career-overview {
-  max-width: 1050px;
+  max-width: 1180px;
 }
 .career-links-intro {
   text-wrap: pretty;
 }
 .preparation {
-  max-width: 960px;
-  padding: 28px 24px;
+  max-width: 1180px;
+  padding: 4px 0 8px;
   overflow-wrap: anywhere;
 }
 .preparation h1 {
@@ -118,6 +132,28 @@ html {
 .preparation-limits {
   margin-top: 28px;
   border-top: 1px solid var(--border);
+}
+/* Batch 146: preparation selects and answer textareas were bare native
+   controls — white boxes with black text on the dark Muse 5 surface,
+   touching their labels. They now carry the same control styling as
+   the rest of the workspace in both themes. */
+.preparation select,
+.preparation textarea {
+  display: block;
+  box-sizing: border-box;
+  margin-top: 8px;
+  max-width: 100%;
+  padding: 10px 12px;
+  min-height: 44px;
+  border: 1px solid var(--dash-control-border, #7186a3);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+}
+.preparation textarea {
+  width: min(640px, 100%);
+  box-sizing: border-box;
 }
 .ai-elaboration-trigger {
   display: flex;
@@ -229,7 +265,7 @@ html {
   clip-path: none;
 }
 .profile-page {
-  max-width: 1000px;
+  max-width: 1180px;
 }
 .profile-form fieldset {
   border: 0;
@@ -581,23 +617,23 @@ h3 {
 }
 .workspace {
   display: grid;
-  grid-template-columns: 255px minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
   min-height: calc(100vh - 70px);
 }
 .history {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 20px;
   box-shadow: var(--shadow-card);
-  padding: 22px 16px;
+  padding: 20px 16px;
 }
 .history h2 {
   display: flex;
   gap: 9px;
   padding: 0 8px;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
   font-size: 15px;
 }
 .history nav {
@@ -627,9 +663,10 @@ h3 {
 }
 .results {
   width: 100%;
-  max-width: 1180px;
-  padding: 40px 48px 64px;
-  margin: 0 auto;
+  /* The shell content column already provides the page measure and
+     padding; the results column starts at the same left edge as every
+     other signed-in route instead of re-centring inside it. */
+  padding: 4px 0 40px;
   min-width: 0;
 }
 .section-heading {
@@ -877,16 +914,35 @@ h3 {
 .job-feedback [role='status']:empty {
   position: absolute;
 }
+/* Batch 150: the unsigned workspace-unavailable screen reads as the
+   same card family as sign-in and the signed-in error card, never
+   bare text on the canvas. */
 .state {
+  width: min(440px, calc(100% - 32px));
   min-height: 220px;
+  margin: 72px auto;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
   color: var(--muted);
-  padding: 28px;
+  padding: 32px 28px;
   text-align: center;
+}
+.state h1 {
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+@media (max-width: 600px) {
+  .state {
+    margin: 28px auto;
+    padding: 28px 22px 24px;
+  }
 }
 .state h2,
 .state p {
@@ -1097,26 +1153,13 @@ h3 {
     transition-duration: 0.01ms !important;
   }
 }
-@media (max-width: 760px) {
-  .topbar {
-    padding: 0 16px;
-    height: 62px;
-  }
-  .brand {
-    font-size: 19px;
-    gap: 8px;
-  }
-  .brand span {
-    margin-left: 0;
-    font-size: 10px;
-  }
+@media (max-width: 1024px) {
   .workspace {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
   }
   .history {
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
     padding: 15px;
   }
   .history h2 {
@@ -1137,8 +1180,22 @@ h3 {
     max-width: 140px;
     overflow: hidden;
   }
+}
+@media (max-width: 760px) {
+  .topbar {
+    padding: 0 16px;
+    height: 62px;
+  }
+  .brand {
+    font-size: 19px;
+    gap: 8px;
+  }
+  .brand span {
+    margin-left: 0;
+    font-size: 10px;
+  }
   .results {
-    padding: 25px 16px;
+    padding: 4px 0 28px;
   }
   h1 {
     font-size: 22px;
@@ -1487,4 +1544,95 @@ textarea {
   main > * {
     animation: route-state-in 240ms ease both;
   }
+}
+
+/*
+ * Batch 139 jobs-card fidelity to the selected Muse 5 concept: the
+ * result card reads title-first with the company under it, the match
+ * score is the concept's green pill (same treatment as the dashboard
+ * job cards), and skill chips are tinted rectangles, not grey pills.
+ * Source choices get cards wide enough that the unavailable reason
+ * reads on one or two lines instead of wrapping in a narrow column.
+ */
+.job summary h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.job .company {
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+.job-match > span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e2f6e9;
+  color: #0d6b38;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+[data-theme='dark'] .job-match > span {
+  background: #123a28;
+  color: #7fe3a8;
+}
+.job-skill-chips span {
+  padding: 4px 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-weight: 550;
+}
+.source-option-copy > span:first-child {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.job summary > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.job summary h3 {
+  order: -1;
+}
+
+/* Batch 141 sign-in unavailable: registration-closed note and real
+   public links under the unavailable card, same link family. */
+.login-links {
+  display: flex;
+  gap: 18px;
+  margin-top: 16px;
+}
+.login-links a {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+.login-links a:hover {
+  text-decoration: underline;
+}
+
+/*
+ * Batch 145: sign-in and the route-state screens honour the stored
+ * Muse 5 theme like the signed-in shell and public pages. Light theme
+ * keeps the body gradient; dark paints the shell's dark canvas and the
+ * light wordmark gradient the navy sidebar already uses, so the brand
+ * name stays readable on dark surfaces.
+ */
+.auth-shell {
+  min-height: 100dvh;
+}
+.auth-shell[data-theme='dark'],
+.route-state[data-theme='dark'] {
+  background: #061226;
+  color: var(--ink);
+}
+.auth-shell[data-theme='dark'] .brand-logo-name,
+.route-state[data-theme='dark'] .brand-logo-name {
+  background: linear-gradient(100deg, #ffffff 0%, #8ab6ff 82%);
+  background-clip: text;
+  -webkit-background-clip: text;
 }

@@ -30,3 +30,6 @@ export function isPaletteShortcut(event: {
 }): boolean {
   return (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k';
 }
+
+/** Window event the topbar ⌘K chip dispatches to open the palette. */
+export const OPEN_COMMAND_PALETTE_EVENT = 'careerscope:open-command-palette';

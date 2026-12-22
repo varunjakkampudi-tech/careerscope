@@ -3,11 +3,11 @@
   "version": "3.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1 --port 5280",
+    "dev": "node scripts/decode-brand-assets.mjs && next dev --hostname 127.0.0.1 --port 5280",
     "build": "node scripts/build-with-csp.mjs",
     "start": "next start --hostname 127.0.0.1 --port 5280",
     "lint": "eslint",
-    "build:preview": "PREVIEW_EXPORT=1 NEXT_PUBLIC_PREVIEW_MODE=1 CSP_HASH_DISCOVERY=1 next build"
+    "build:preview": "node scripts/decode-brand-assets.mjs && PREVIEW_EXPORT=1 NEXT_PUBLIC_PREVIEW_MODE=1 CSP_HASH_DISCOVERY=1 next build"
   },
   "dependencies": {
     "@careerscope/shared": "3.0.0",

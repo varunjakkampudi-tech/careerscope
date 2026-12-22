@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Award,
   Bookmark,
+  CalendarClock,
   Check,
   ChevronRight,
   Circle,
@@ -13,15 +15,19 @@ import {
   FileText,
   RefreshCw,
   Search,
+  Send,
   Sparkles,
   TrendingUp,
   UserRound,
+  Users,
 } from 'lucide-react';
 import { apiParsed } from '@/lib/api';
 import {
   parseDashboardLeadPage,
   parseDashboardProfile,
   parseDashboardSearchDetail,
+  parseOffers,
+  parsePipeline,
   parseResumeList,
   parseSearchRuns,
   type DashboardLeadPage as LeadPage,
@@ -119,6 +125,22 @@ function DashboardContent() {
     queryKey: ownerKey(owner, 'dashboard-leads', 'applied'),
     queryFn: ({ signal }) =>
       apiParsed('/leads?status=applied&limit=50', parseDashboardLeadPage, { signal }),
+    enabled: !!owner && authenticated,
+    retry: 1,
+  });
+
+  // Muse 5 panels from real owner data only: pipeline counts by status
+  // and offer decision deadlines the candidate saved. Nothing is
+  // estimated; empty data renders an honest empty state.
+  const pipeline = useQuery({
+    queryKey: ownerKey(owner, 'dashboard-pipeline'),
+    queryFn: ({ signal }) => apiParsed('/pipeline', parsePipeline, { signal }),
+    enabled: !!owner && authenticated,
+    retry: 1,
+  });
+  const offers = useQuery({
+    queryKey: ownerKey(owner, 'dashboard-offers'),
+    queryFn: ({ signal }) => apiParsed('/offers', parseOffers, { signal }),
     enabled: !!owner && authenticated,
     retry: 1,
   });
@@ -246,7 +268,7 @@ function DashboardContent() {
   // dataUpdatedAt (never a ticking clock/interval - this component adds no
   // background polling, per the ticket's own explicit prohibition). Only
   // shown once the primary queries have loaded at least once.
-  const freshnessSources = [profile, resumes, runs, savedLeads, appliedLeads];
+  const freshnessSources = [profile, resumes, runs, savedLeads, appliedLeads, pipeline, offers];
   const allLoadedOnce = freshnessSources.every((query) => query.dataUpdatedAt > 0);
   const lastUpdatedAt = allLoadedOnce
     ? Math.max(...freshnessSources.map((query) => query.dataUpdatedAt))
@@ -256,6 +278,40 @@ function DashboardContent() {
     for (const query of freshnessSources) void query.refetch();
     if (latestUsableRun) void latestDetail.refetch();
   };
+
+  const pipelineCounts = new Map(
+    (pipeline.data?.stages ?? []).map((stage) => [stage.status, stage.count]),
+  );
+  const pipelineStages = [
+    { status: 'saved', label: t('dashboardPipelineSaved'), icon: Bookmark, tone: 'blue' },
+    { status: 'applied', label: t('dashboardPipelineApplied'), icon: Send, tone: 'purple' },
+    {
+      status: 'interviewing',
+      label: t('dashboardPipelineInterviewing'),
+      icon: Users,
+      tone: 'orange',
+    },
+    { status: 'offer', label: t('dashboardPipelineOffer'), icon: Award, tone: 'green' },
+  ] as const;
+  const pipelineTotal = pipelineStages.reduce(
+    (sum, stage) => sum + (pipelineCounts.get(stage.status) ?? 0),
+    0,
+  );
+  const deadlines = (offers.data?.items ?? [])
+    .filter(
+      (offer) =>
+        offer.decisionDeadline !== null &&
+        (offer.decisionStatus === 'pending' || offer.decisionStatus === 'negotiating'),
+    )
+    .sort((a, b) => a.decisionDeadline!.localeCompare(b.decisionDeadline!))
+    .slice(0, 3)
+    .map((offer) => {
+      const due = new Date(`${offer.decisionDeadline}T00:00:00`);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const daysLeft = Math.round((due.getTime() - today.getTime()) / 86_400_000);
+      return { offer, due, daysLeft };
+    });
 
   const savedStat = statDisplay(savedLeads, countLabel(savedLeads.data));
   const appliedStat = statDisplay(appliedLeads, countLabel(appliedLeads.data));
@@ -267,8 +323,22 @@ function DashboardContent() {
 
   return (
     <>
-      <div className={styles.masterGrid}>
-        <div className={styles.leftColumn}>
+      <section className={styles.hero}>
+        <div className={styles.heroIllustration}>
+          <HeroIllustration />
+        </div>
+        <div className={styles.heroMain}>
+          <h1>{greeting(t)}</h1>
+          <p className={styles.heroSubtext}>{t('dashboardHeroSubtext')}</p>
+          <div className={styles.heroActions}>
+            <Link href="/jobs" prefetch={false} data-primary="">
+              <Search size={15} aria-hidden="true" /> {t('findJobs')}
+              <ChevronRight size={14} aria-hidden="true" />
+            </Link>
+            <Link href="/resume" prefetch={false} data-secondary="">
+              <UserRound size={15} aria-hidden="true" /> {t('dashboardUpdateResume')}
+            </Link>
+          </div>
           {lastUpdatedAt !== null && (
             <NoticeState as="div" tone="status" className={styles.freshnessRow}>
               <span>{freshnessLabel(lastUpdatedAt, t)}</span>
@@ -287,86 +357,118 @@ function DashboardContent() {
               </button>
             </NoticeState>
           )}
-          <section className={styles.hero}>
-            <div className={styles.heroIllustration}>
-              <HeroIllustration />
+        </div>
+        <section className={styles.journeyCard} aria-label={t('dashboardCareerProgress')}>
+          <div className={styles.journeyHeader}>
+            <div>
+              <h2>{t('dashboardJourneyTitle')}</h2>
+              <p>{t('dashboardJourneySubtext')}</p>
             </div>
-            <span className={styles.heroEyebrow}>{t('dashboardHeroEyebrow')}</span>
-            <h1>{greeting(t)}</h1>
-            <p className={styles.heroSubtext}>{t('dashboardHeroSubtext')}</p>
-            <p className={styles.heroSubtextSecondary}>{t('dashboardHeroSubtextSecondary')}</p>
-            <div className={styles.heroActions}>
-              <Link href="/jobs" prefetch={false} data-primary="">
-                <Search size={15} aria-hidden="true" /> {t('findJobs')}
-              </Link>
-              <Link href="/resume" prefetch={false} data-secondary="">
-                <UserRound size={15} aria-hidden="true" /> {t('dashboardUpdateResume')}
-              </Link>
-            </div>
-          </section>
-
-          <div className={styles.statRow}>
-            <div className={styles.statCard}>
-              <span className={styles.statIcon} data-tone="blue">
-                <Bookmark size={16} aria-hidden="true" />
-              </span>
-              <span
-                className={styles.statValue}
-                data-testid="dashboard-saved-count"
-                aria-describedby={savedStat.hint ? 'dashboard-saved-hint' : undefined}
-              >
-                {savedStat.value}
-              </span>
-              <span className={styles.statLabel}>{t('dashboardSavedJobs')}</span>
-              {savedStat.hint && (
-                <span id="dashboard-saved-hint" className={styles.statHint}>
-                  {t('dashboardStatCouldNotLoad')}
-                </span>
-              )}
-            </div>
-            <div className={styles.statCard}>
-              <span className={styles.statIcon} data-tone="purple">
-                <ClipboardCheck size={16} aria-hidden="true" />
-              </span>
-              <span
-                className={styles.statValue}
-                aria-describedby={appliedStat.hint ? 'dashboard-applied-hint' : undefined}
-              >
-                {appliedStat.value}
-              </span>
-              <span className={styles.statLabel}>{t('dashboardApplied')}</span>
-              {appliedStat.hint && (
-                <span id="dashboard-applied-hint" className={styles.statHint}>
-                  {t('dashboardStatCouldNotLoad')}
-                </span>
-              )}
-            </div>
-            <div className={styles.statCard}>
-              <span className={styles.statIcon} data-tone="green">
-                <Search size={16} aria-hidden="true" />
-              </span>
-              <span className={styles.statValue}>
-                {!latestUsableRun ? '—' : (jobCountLabel(latestDetail.data?.jobs) ?? '—')}
-              </span>
-              <span className={styles.statLabel}>{t('dashboardJobsInLastSearch')}</span>
-              {!latestUsableRun && (
-                <span className={styles.statHint}>{t('dashboardRunSearchHint')}</span>
-              )}
-            </div>
-            <div className={styles.statCard}>
-              <span className={styles.statIcon} data-tone="orange">
-                <TrendingUp size={16} aria-hidden="true" />
-              </span>
-              <span className={styles.statValue}>
-                {recommended[0] ? `${Math.round(recommended[0].data.match!.score * 100)}%` : '—'}
-              </span>
-              <span className={styles.statLabel}>{t('dashboardBestMatch')}</span>
-              {!recommended[0] && (
-                <span className={styles.statHint}>{t('dashboardRunSearchHint')}</span>
-              )}
-            </div>
+            <strong>{progressLoaded ? `${progressPercent}%` : '—'}</strong>
           </div>
+          {!progressLoaded ? (
+            <LoadingState variant="inline" className={styles.stateNotice} message={t('loading')} />
+          ) : (
+            <>
+              <div
+                className={styles.progressBarTrack}
+                role="progressbar"
+                aria-label={t('dashboardCareerProgress')}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progressPercent}
+              >
+                <div className={styles.progressBarFill} style={{ width: `${progressPercent}%` }} />
+              </div>
+              <ul className={styles.journeySteps}>
+                {checks.map((check) => (
+                  <li key={check.label} data-done={check.done}>
+                    {check.done ? (
+                      <Check size={14} aria-hidden="true" className={styles.goodIcon} />
+                    ) : (
+                      <Circle size={14} aria-hidden="true" />
+                    )}
+                    <span>{check.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <Link href="/resume" prefetch={false} className={styles.ctaLink}>
+            {t('dashboardImproveProfile')}
+            <ChevronRight size={14} aria-hidden="true" />
+          </Link>
+        </section>
+      </section>
 
+      <div className={styles.statRow}>
+        <div className={styles.statCard}>
+          <span className={styles.statIcon} data-tone="blue">
+            <Bookmark size={16} aria-hidden="true" />
+          </span>
+          <span
+            className={styles.statValue}
+            data-testid="dashboard-saved-count"
+            aria-describedby={savedStat.hint ? 'dashboard-saved-hint' : undefined}
+          >
+            {savedStat.value}
+          </span>
+          <span className={styles.statLabel}>{t('dashboardSavedJobs')}</span>
+          {!savedStat.hint && <span className={styles.statHint}>{t('dashboardSavedHint')}</span>}
+          {savedStat.hint && (
+            <span id="dashboard-saved-hint" className={styles.statHint}>
+              {t('dashboardStatCouldNotLoad')}
+            </span>
+          )}
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statIcon} data-tone="purple">
+            <ClipboardCheck size={16} aria-hidden="true" />
+          </span>
+          <span
+            className={styles.statValue}
+            aria-describedby={appliedStat.hint ? 'dashboard-applied-hint' : undefined}
+          >
+            {appliedStat.value}
+          </span>
+          <span className={styles.statLabel}>{t('dashboardApplied')}</span>
+          {!appliedStat.hint && (
+            <span className={styles.statHint}>{t('dashboardAppliedHint')}</span>
+          )}
+          {appliedStat.hint && (
+            <span id="dashboard-applied-hint" className={styles.statHint}>
+              {t('dashboardStatCouldNotLoad')}
+            </span>
+          )}
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statIcon} data-tone="green">
+            <Search size={16} aria-hidden="true" />
+          </span>
+          <span className={styles.statValue}>
+            {!latestUsableRun ? '—' : (jobCountLabel(latestDetail.data?.jobs) ?? '—')}
+          </span>
+          <span className={styles.statLabel}>{t('dashboardJobsInLastSearch')}</span>
+          {!latestUsableRun && (
+            <span className={styles.statHint}>{t('dashboardRunSearchHint')}</span>
+          )}
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statIcon} data-tone="orange">
+            <TrendingUp size={16} aria-hidden="true" />
+          </span>
+          <span className={styles.statValue}>
+            {recommended[0] ? `${Math.round(recommended[0].data.match!.score * 100)}%` : '—'}
+          </span>
+          <span className={styles.statLabel}>{t('dashboardBestMatch')}</span>
+          {!recommended[0] && (
+            <span className={styles.statHint}>{t('dashboardRunSearchHint')}</span>
+          )}
+        </div>
+      </div>
+
+      <div className={styles.dashboardGrid}>
+        <div className={styles.leftColumn}>
           <section className={styles.panel}>
             <div className={styles.panelHeaderRow}>
               <h2>{t('dashboardRecommendedTitle')}</h2>
@@ -465,203 +567,143 @@ function DashboardContent() {
               </div>
             )}
           </section>
-
-          <div className={styles.splitPanels}>
-            <section className={styles.panel}>
-              <h2>{t('dashboardRecentActivity')}</h2>
-              {activityStatus === 'error' ? (
-                <ErrorState
-                  variant="inline"
-                  className={styles.stateNotice}
-                  what={t('dashboardActivityError')}
-                  detail={t('pleaseTryAgain')}
-                  action={
-                    <button type="button" className={styles.retryButton} onClick={retryActivity}>
-                      <RefreshCw size={13} aria-hidden="true" /> {t('retry')}
-                    </button>
-                  }
-                />
-              ) : activityStatus === 'loading' ? (
-                <LoadingState
-                  variant="inline"
-                  className={styles.stateNotice}
-                  message={t('loading')}
-                />
-              ) : activity.length === 0 ? (
-                <EmptyState
-                  variant="inline"
-                  className={styles.stateNotice}
-                  message={t('dashboardActivityEmpty')}
-                  reason="nothing-yet"
-                />
-              ) : (
-                <ul className={styles.activityList}>
-                  {activity.map((entry) => (
-                    <li key={entry.key}>
-                      <span className={styles.activityText}>
-                        <span className={styles.activityIcon} aria-hidden="true">
-                          {entry.kind === 'search' ? (
-                            <Search size={13} />
-                          ) : entry.kind === 'saved' ? (
-                            <Bookmark size={13} />
-                          ) : (
-                            <FileText size={13} />
-                          )}
-                        </span>
-                        <span>{entry.text}</span>
-                      </span>
-                      <small>
-                        {new Date(entry.at).toLocaleDateString(interfaceLocaleTag(locale))}
-                      </small>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section className={styles.panel}>
-              <h2>{t('dashboardTopSkillsTitle')}</h2>
-              {!latestUsableRun && (
-                <EmptyState
-                  variant="inline"
-                  className={styles.stateNotice}
-                  message={t('dashboardTopSkillsEmptyRun')}
-                  reason="awaiting-input"
-                />
-              )}
-              {latestUsableRun && latestDetail.isError && (
-                <ErrorState
-                  variant="inline"
-                  className={styles.stateNotice}
-                  what={t('dashboardTopSkillsError')}
-                  detail={t('pleaseTryAgain')}
-                  action={
-                    <button
-                      type="button"
-                      className={styles.retryButton}
-                      onClick={() => void latestDetail.refetch()}
-                    >
-                      <RefreshCw size={13} aria-hidden="true" /> {t('retry')}
-                    </button>
-                  }
-                />
-              )}
-              {latestUsableRun && topSkills.length === 0 && latestDetail.isSuccess && (
-                <EmptyState
-                  variant="inline"
-                  className={styles.stateNotice}
-                  message={t('dashboardTopSkillsNone')}
-                  reason="nothing-yet"
-                />
-              )}
-              {topSkills.length > 0 && (
-                <ul className={styles.skillRankList}>
-                  {topSkills.map(([skill, count], index) => (
-                    <li key={skill}>
-                      <span>
-                        {index + 1}. {skill}
-                      </span>
-                      <span>{count}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </div>
-
-          <section className={styles.panel}>
-            <h2>{t('dashboardRecentSearches')}</h2>
-            {runs.isPending && (
-              <LoadingState
-                variant="inline"
-                className={styles.stateNotice}
-                message={t('loadingSearchHistory')}
-              />
-            )}
-            {runs.isError && (
-              <ErrorState
-                variant="inline"
-                className={styles.stateNotice}
-                what={t('dashboardRecentSearchesError')}
-                detail={t('dashboardRecentSearchesErrorDetail')}
-                action={
-                  <button className={styles.retryButton} onClick={() => runs.refetch()}>
-                    <RefreshCw size={13} aria-hidden="true" /> {t('retry')}
-                  </button>
-                }
-              />
-            )}
-            {runs.isSuccess && (runs.data?.items.length ?? 0) === 0 && (
-              <EmptyState
-                variant="inline"
-                className={styles.stateNotice}
-                message={t('dashboardRecentSearchesEmpty')}
-                reason="nothing-yet"
-              />
-            )}
-            {(runs.data?.items.length ?? 0) > 0 && (
-              <ul className={styles.runList}>
-                {runs.data!.items.slice(0, 5).map((run) => (
-                  <li key={run.id}>
-                    {/* Names the run it is rendering (F-3): without `?run=`
-                        every entry opened whichever run was most recent. */}
-                    <Link href={`/jobs?run=${encodeURIComponent(run.id)}`} prefetch={false}>
-                      <span>
-                        <strong>{run.request.query}</strong>
-                        <small>
-                          {new Date(run.createdAt).toLocaleDateString(interfaceLocaleTag(locale))}
-                        </small>
-                      </span>
-                      <span>
-                        {runStatusLabels[run.status] ? t(runStatusLabels[run.status]!) : run.status}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        <div className={styles.rightColumn}>
-          <section className={styles.panel} aria-label={t('dashboardCareerProgress')}>
-            <h2>
-              {t('dashboardCareerProgress')} {progressLoaded ? `${progressPercent}%` : ''}
-            </h2>
-            {!progressLoaded ? (
+          <section className={styles.panel} aria-label={t('dashboardPipelineTitle')}>
+            <div className={styles.panelHeaderRow}>
+              <h2>{t('dashboardPipelineTitle')}</h2>
+              <Link href="/applications" prefetch={false} className={styles.viewAllLink}>
+                {t('dashboardViewAllApplications')}
+                <ChevronRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+            {pipeline.isPending ? (
               <LoadingState
                 variant="inline"
                 className={styles.stateNotice}
                 message={t('loading')}
               />
+            ) : pipeline.isError ? (
+              <ErrorState
+                variant="inline"
+                className={styles.stateNotice}
+                what={t('dashboardPipelineError')}
+                detail={t('pleaseTryAgain')}
+                action={
+                  <button
+                    type="button"
+                    className={styles.retryButton}
+                    onClick={() => void pipeline.refetch()}
+                  >
+                    <RefreshCw size={13} aria-hidden="true" /> {t('retry')}
+                  </button>
+                }
+              />
             ) : (
               <>
-                <div className={styles.progressBarTrack}>
-                  <div
-                    className={styles.progressBarFill}
-                    style={{ width: `${progressPercent}%` }}
-                  />
-                </div>
-                <ul className={styles.checklist}>
-                  {checks.map((check) => (
-                    <li key={check.label}>
-                      {check.done ? (
-                        <Check size={15} aria-hidden="true" className={styles.goodIcon} />
-                      ) : (
-                        <Circle size={15} aria-hidden="true" />
-                      )}
-                      <span data-done={check.done}>{check.label}</span>
+                <ol className={styles.pipelineStrip}>
+                  {pipelineStages.map((stage) => (
+                    <li key={stage.status}>
+                      <span className={styles.statIcon} data-tone={stage.tone}>
+                        <stage.icon size={16} aria-hidden="true" />
+                      </span>
+                      <span className={styles.pipelineStageText}>
+                        <span>{stage.label}</span>
+                        <strong>{pipelineCounts.get(stage.status) ?? 0}</strong>
+                      </span>
                     </li>
                   ))}
-                </ul>
+                </ol>
+                <p className={styles.pipelineTotal}>
+                  {t('dashboardPipelineTotal').replace('{value}', String(pipelineTotal))}
+                </p>
               </>
             )}
-            <Link href="/resume" prefetch={false} className={styles.ctaLink}>
-              {t('dashboardImproveProfile')}
-              <ChevronRight size={14} aria-hidden="true" />
-            </Link>
           </section>
-
+        </div>
+        <div className={styles.rightColumn}>
+          <section className={styles.panel} aria-label={t('dashboardDeadlinesTitle')}>
+            <div className={styles.panelHeaderRow}>
+              <h2>{t('dashboardDeadlinesTitle')}</h2>
+              <Link href="/insights" prefetch={false} className={styles.viewAllLink}>
+                {t('dashboardViewAll')}
+                <ChevronRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+            {offers.isPending ? (
+              <LoadingState
+                variant="inline"
+                className={styles.stateNotice}
+                message={t('loading')}
+              />
+            ) : offers.isError ? (
+              <ErrorState
+                variant="inline"
+                className={styles.stateNotice}
+                what={t('dashboardDeadlinesError')}
+                detail={t('pleaseTryAgain')}
+                action={
+                  <button
+                    type="button"
+                    className={styles.retryButton}
+                    onClick={() => void offers.refetch()}
+                  >
+                    <RefreshCw size={13} aria-hidden="true" /> {t('retry')}
+                  </button>
+                }
+              />
+            ) : deadlines.length === 0 ? (
+              <EmptyState
+                variant="inline"
+                className={styles.stateNotice}
+                message={t('dashboardDeadlinesEmpty')}
+                reason="nothing-yet"
+              />
+            ) : (
+              <ul className={styles.deadlineList}>
+                {deadlines.map(({ offer, due, daysLeft }) => (
+                  <li key={offer.id}>
+                    <span className={styles.deadlineDate} aria-hidden="true">
+                      <CalendarClock size={16} />
+                      {due.toLocaleDateString(interfaceLocaleTag(locale), {
+                        month: 'short',
+                        day: 'numeric',
+                      })}
+                    </span>
+                    <span className={styles.deadlineBody}>
+                      <strong>{offer.label}</strong>
+                      <small>{due.toLocaleDateString(interfaceLocaleTag(locale))}</small>
+                    </span>
+                    <span
+                      className={styles.deadlineBadge}
+                      data-tone={daysLeft < 0 ? 'overdue' : daysLeft <= 3 ? 'soon' : 'open'}
+                    >
+                      {daysLeft < 0
+                        ? t('dashboardDeadlineOverdue')
+                        : daysLeft === 0
+                          ? t('dashboardDeadlineDueToday')
+                          : t('dashboardDeadlineDaysLeft').replace('{value}', String(daysLeft))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className={styles.aiPanel} aria-label={t('dashboardAssistantLabel')}>
+            <div className={styles.aiPanelHeader}>
+              <h2
+                style={{
+                  margin: 0,
+                  fontSize: 15,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <Sparkles size={16} aria-hidden="true" /> {t('dashboardAssistantTitle')}
+              </h2>
+              <span className={styles.aiBadge}>{t('dashboardAssistantNotAvailable')}</span>
+            </div>
+            <p className={styles.stateNotice}>{t('dashboardAssistantBody')}</p>
+          </section>
           <section className={styles.panel} aria-label={t('dashboardProfileCompleteness')}>
             <h2>
               {t('dashboardProfileCompleteness')}{' '}
@@ -731,66 +773,199 @@ function DashboardContent() {
               <ChevronRight size={14} aria-hidden="true" />
             </Link>
           </section>
-
-          <section className={styles.aiPanel} aria-label={t('dashboardAssistantLabel')}>
-            <div className={styles.aiPanelHeader}>
-              <h2
-                style={{
-                  margin: 0,
-                  fontSize: 15,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
-              >
-                <Sparkles size={16} aria-hidden="true" /> {t('dashboardAssistantTitle')}
-              </h2>
-              <span className={styles.aiBadge}>{t('dashboardAssistantNotAvailable')}</span>
-            </div>
-            <p className={styles.stateNotice}>{t('dashboardAssistantBody')}</p>
-          </section>
-
-          <section className={styles.panel} aria-label={t('dashboardQuickActions')}>
-            <h2>{t('dashboardQuickActions')}</h2>
-            <div className={styles.quickActions}>
-              <Link href="/jobs" prefetch={false}>
-                <span className={styles.statIcon} data-tone="blue">
-                  <Search size={15} aria-hidden="true" />
-                </span>
-                {t('dashboardSearchJobs')}
-                <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
-              </Link>
-              <Link href="/resume" prefetch={false}>
-                <span className={styles.statIcon} data-tone="purple">
-                  <UserRound size={15} aria-hidden="true" />
-                </span>
-                {t('dashboardUpdateResume')}
-                <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
-              </Link>
-              <Link href="/saved" prefetch={false}>
-                <span className={styles.statIcon} data-tone="green">
-                  <Bookmark size={15} aria-hidden="true" />
-                </span>
-                {t('dashboardViewSavedJobs')}
-                <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
-              </Link>
-              <Link href="/applications" prefetch={false}>
-                <span className={styles.statIcon} data-tone="purple">
-                  <ClipboardCheck size={15} aria-hidden="true" />
-                </span>
-                {t('dashboardTrackApplications')}
-                <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
-              </Link>
-              <Link href="/career-resources" prefetch={false}>
-                <span className={styles.statIcon} data-tone="orange">
-                  <TrendingUp size={15} aria-hidden="true" />
-                </span>
-                {t('dashboardExploreResources')}
-                <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
-              </Link>
-            </div>
-          </section>
         </div>
+      </div>
+
+      <div className={styles.splitPanels}>
+        <section className={styles.panel}>
+          <h2>{t('dashboardRecentActivity')}</h2>
+          {activityStatus === 'error' ? (
+            <ErrorState
+              variant="inline"
+              className={styles.stateNotice}
+              what={t('dashboardActivityError')}
+              detail={t('pleaseTryAgain')}
+              action={
+                <button type="button" className={styles.retryButton} onClick={retryActivity}>
+                  <RefreshCw size={13} aria-hidden="true" /> {t('retry')}
+                </button>
+              }
+            />
+          ) : activityStatus === 'loading' ? (
+            <LoadingState variant="inline" className={styles.stateNotice} message={t('loading')} />
+          ) : activity.length === 0 ? (
+            <EmptyState
+              variant="inline"
+              className={styles.stateNotice}
+              message={t('dashboardActivityEmpty')}
+              reason="nothing-yet"
+            />
+          ) : (
+            <ul className={styles.activityList}>
+              {activity.map((entry) => (
+                <li key={entry.key}>
+                  <span className={styles.activityText}>
+                    <span className={styles.activityIcon} aria-hidden="true">
+                      {entry.kind === 'search' ? (
+                        <Search size={13} />
+                      ) : entry.kind === 'saved' ? (
+                        <Bookmark size={13} />
+                      ) : (
+                        <FileText size={13} />
+                      )}
+                    </span>
+                    <span>{entry.text}</span>
+                  </span>
+                  <small>{new Date(entry.at).toLocaleDateString(interfaceLocaleTag(locale))}</small>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className={styles.panel}>
+          <h2>{t('dashboardTopSkillsTitle')}</h2>
+          {!latestUsableRun && (
+            <EmptyState
+              variant="inline"
+              className={styles.stateNotice}
+              message={t('dashboardTopSkillsEmptyRun')}
+              reason="awaiting-input"
+            />
+          )}
+          {latestUsableRun && latestDetail.isError && (
+            <ErrorState
+              variant="inline"
+              className={styles.stateNotice}
+              what={t('dashboardTopSkillsError')}
+              detail={t('pleaseTryAgain')}
+              action={
+                <button
+                  type="button"
+                  className={styles.retryButton}
+                  onClick={() => void latestDetail.refetch()}
+                >
+                  <RefreshCw size={13} aria-hidden="true" /> {t('retry')}
+                </button>
+              }
+            />
+          )}
+          {latestUsableRun && topSkills.length === 0 && latestDetail.isSuccess && (
+            <EmptyState
+              variant="inline"
+              className={styles.stateNotice}
+              message={t('dashboardTopSkillsNone')}
+              reason="nothing-yet"
+            />
+          )}
+          {topSkills.length > 0 && (
+            <ul className={styles.skillRankList}>
+              {topSkills.map(([skill, count], index) => (
+                <li key={skill}>
+                  <span>
+                    {index + 1}. {skill}
+                  </span>
+                  <span>{count}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <div className={styles.splitPanels}>
+        <section className={styles.panel}>
+          <h2>{t('dashboardRecentSearches')}</h2>
+          {runs.isPending && (
+            <LoadingState
+              variant="inline"
+              className={styles.stateNotice}
+              message={t('loadingSearchHistory')}
+            />
+          )}
+          {runs.isError && (
+            <ErrorState
+              variant="inline"
+              className={styles.stateNotice}
+              what={t('dashboardRecentSearchesError')}
+              detail={t('dashboardRecentSearchesErrorDetail')}
+              action={
+                <button className={styles.retryButton} onClick={() => runs.refetch()}>
+                  <RefreshCw size={13} aria-hidden="true" /> {t('retry')}
+                </button>
+              }
+            />
+          )}
+          {runs.isSuccess && (runs.data?.items.length ?? 0) === 0 && (
+            <EmptyState
+              variant="inline"
+              className={styles.stateNotice}
+              message={t('dashboardRecentSearchesEmpty')}
+              reason="nothing-yet"
+            />
+          )}
+          {(runs.data?.items.length ?? 0) > 0 && (
+            <ul className={styles.runList}>
+              {runs.data!.items.slice(0, 5).map((run) => (
+                <li key={run.id}>
+                  {/* Names the run it is rendering (F-3): without `?run=`
+                      every entry opened whichever run was most recent. */}
+                  <Link href={`/jobs?run=${encodeURIComponent(run.id)}`} prefetch={false}>
+                    <span>
+                      <strong>{run.request.query}</strong>
+                      <small>
+                        {new Date(run.createdAt).toLocaleDateString(interfaceLocaleTag(locale))}
+                      </small>
+                    </span>
+                    <span>
+                      {runStatusLabels[run.status] ? t(runStatusLabels[run.status]!) : run.status}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className={styles.panel} aria-label={t('dashboardQuickActions')}>
+          <h2>{t('dashboardQuickActions')}</h2>
+          <div className={styles.quickActions}>
+            <Link href="/jobs" prefetch={false}>
+              <span className={styles.statIcon} data-tone="blue">
+                <Search size={15} aria-hidden="true" />
+              </span>
+              {t('dashboardSearchJobs')}
+              <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
+            </Link>
+            <Link href="/resume" prefetch={false}>
+              <span className={styles.statIcon} data-tone="purple">
+                <UserRound size={15} aria-hidden="true" />
+              </span>
+              {t('dashboardUpdateResume')}
+              <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
+            </Link>
+            <Link href="/saved" prefetch={false}>
+              <span className={styles.statIcon} data-tone="green">
+                <Bookmark size={15} aria-hidden="true" />
+              </span>
+              {t('dashboardViewSavedJobs')}
+              <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
+            </Link>
+            <Link href="/applications" prefetch={false}>
+              <span className={styles.statIcon} data-tone="purple">
+                <ClipboardCheck size={15} aria-hidden="true" />
+              </span>
+              {t('dashboardTrackApplications')}
+              <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
+            </Link>
+            <Link href="/career-resources" prefetch={false}>
+              <span className={styles.statIcon} data-tone="orange">
+                <TrendingUp size={15} aria-hidden="true" />
+              </span>
+              {t('dashboardExploreResources')}
+              <ChevronRight size={14} aria-hidden="true" className={styles.quickActionChevron} />
+            </Link>
+          </div>
+        </section>
       </div>
 
       <div className={styles.proTip}>

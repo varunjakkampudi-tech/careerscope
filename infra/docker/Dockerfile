@@ -72,6 +72,7 @@ COPY --from=build /app/apps/workers/search/dist ./apps/workers/search/dist
 COPY --from=build /app/apps/web/package.json ./apps/web/package.json
 COPY --from=build /app/apps/web/next.config.ts ./apps/web/next.config.ts
 COPY --from=build /app/apps/web/.next ./apps/web/.next
+COPY --from=build /app/apps/web/public ./apps/web/public
 COPY --from=build /app/migrations ./migrations
 COPY --from=build /app/scripts/jobs/migrate.ts ./scripts/jobs/migrate.ts
 COPY --from=build /app/scripts/jobs/setup-owner.ts ./scripts/jobs/setup-owner.ts

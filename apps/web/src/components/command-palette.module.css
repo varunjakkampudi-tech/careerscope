@@ -39,6 +39,9 @@
 }
 .palette li button {
   width: 100%;
+  /* The global button rule centres its flex content; palette rows are
+     a left-aligned list, so the row label starts at the padding edge. */
+  justify-content: flex-start;
   text-align: left;
   padding: 11px var(--dash-space-3);
   border: 0;

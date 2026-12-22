@@ -1838,7 +1838,7 @@ export default function RecruiterDashboard() {
       {query.error && (
         <ErrorState
           title={unavailable ? t('recruiterUnavailableTitle') : t('recruiterLoadError')}
-          message={unavailable ? t('recruiterUnavailableBody') : t('recruiterLoadError')}
+          message={unavailable ? t('recruiterUnavailableBody') : t('pleaseTryAgain')}
           onRetry={() => void query.refetch()}
           retryLabel={t('retry')}
         />

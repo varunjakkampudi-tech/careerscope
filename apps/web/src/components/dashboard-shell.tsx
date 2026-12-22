@@ -10,12 +10,15 @@ import {
   Bookmark,
   Briefcase,
   ClipboardCheck,
+  ChevronDown,
+  CircleHelp,
   ClipboardList,
   FileText,
   GraduationCap,
   Home,
   LogOut,
   Moon,
+  MoreHorizontal,
   Mountain,
   Search,
   ShieldCheck,
@@ -31,6 +34,7 @@ import { PROFILE_PHOTO_UPDATED_EVENT } from '@/lib/profile-photo';
 import { ownerKey, useOwner } from '@/lib/session';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
 import { notificationLeadHref } from '@/lib/notification-link';
+import { OPEN_COMMAND_PALETTE_EVENT } from '@/lib/command-palette';
 import styles from './dashboard-shell.module.css';
 import { NoticeState } from './ui-states';
 
@@ -340,7 +344,6 @@ function ProfileAvatar({ identity }: { identity: string | undefined }) {
 
 export function DashboardSidebar({
   active,
-  identity,
 }: {
   active: (typeof navItems)[number]['key'];
   identity?: string;
@@ -349,13 +352,10 @@ export function DashboardSidebar({
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   return (
     <nav className={styles.sidebar} aria-label={t('brandName')} lang="en">
+      {/* Selected Muse 5 sidebar: brand mark and name only, no tagline
+          row under it; the nav starts directly below the brand. */}
       <div className={styles.brandRow}>
         <BrandLogo compact />
-        <div>
-          <div className={styles.brandTagline} lang={locale}>
-            {t('brandTagline')}
-          </div>
-        </div>
       </div>
       {/* tabIndex -1: Firefox puts overflowing scroll containers in the Tab
           order; the links inside are already tabbable, so the container
@@ -368,9 +368,10 @@ export function DashboardSidebar({
             prefetch={false}
             tabIndex={0}
             className={styles.navItem}
+            title={t(message)}
             aria-current={key === active ? 'page' : undefined}
           >
-            <Icon size={16} aria-hidden="true" />
+            <Icon size={18} aria-hidden="true" />
             {t(message)}
           </Link>
         ))}
@@ -384,29 +385,50 @@ export function DashboardSidebar({
         <strong>{t('motivationTitle')}</strong>
         <p>{t('motivationBody')}</p>
       </div>
-      <div className={styles.sidebarAccount} lang={locale}>
-        <ProfileAvatar identity={identity} />
-        <div>
-          <div className={styles.sidebarAccountEmail}>{identity ?? t('signedIn')}</div>
-          <div className={styles.sidebarFooter} lang={locale}>
-            {t('privateWorkspace')}
-          </div>
-        </div>
-      </div>
+      {/* Selected Muse 5 sidebar ends with Help & Support under the promo
+          card. It reaches the real public contact page; the signed-in
+          identity itself lives in the account menu header, where the
+          concept puts the user. On the tablet rail only the icon shows,
+          named by its title like every other rail destination. */}
+      <Link
+        href="/contact"
+        prefetch={false}
+        className={styles.sidebarHelp}
+        lang={locale}
+        title={t('helpSupport')}
+      >
+        <CircleHelp size={18} aria-hidden="true" />
+        <span>{t('helpSupport')}</span>
+      </Link>
     </nav>
   );
 }
 
-// Below 768px the sidebar is hidden entirely (design shows a bottom tab bar
-// on its mobile variants, but only for the 4-5 items each specific screen
-// chose to surface there — there is no single mobile nav mockup covering
-// every sidebar item). This strip reuses the exact same nav data instead of
-// inventing a distinct mobile taxonomy, so every item the desktop sidebar
-// can reach, the mobile view can reach too — never fewer capabilities on
-// the narrower viewport.
-export function DashboardMobileNav({ active }: { active: (typeof navItems)[number]['key'] }) {
+// Below 768px the sidebar is hidden entirely. Mobile 1 (selected mobile
+// dashboard) is a clean bottom tab bar, so the first five nav items
+// (Dashboard, Jobs, Applications, Saved, Resume — sidebar order) are the
+// primary tabs and every remaining destination stays reachable from the
+// More tab's sheet, in the same order as the sidebar. No tab is cut off
+// mid-icon and no capability is lost on the narrower viewport.
+export function DashboardMobileNav({
+  active,
+  theme,
+  onToggleTheme,
+  onSignOut,
+  signOutPending,
+}: {
+  active: (typeof navItems)[number]['key'];
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
+  onSignOut: () => void;
+  signOutPending: boolean;
+}) {
   const locale = useInterfaceLocale();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const primary = navItems.slice(0, 5);
+  const rest = navItems.slice(5);
+  const moreActive = rest.some((item) => item.key === active);
   return (
     <div className={styles.mobileNavFade}>
       <nav
@@ -415,7 +437,7 @@ export function DashboardMobileNav({ active }: { active: (typeof navItems)[numbe
         lang={locale}
         tabIndex={-1}
       >
-        {navItems.map(({ key, message, icon: Icon, href }) => (
+        {primary.map(({ key, message, icon: Icon, href }) => (
           <Link
             key={key}
             href={href}
@@ -428,6 +450,75 @@ export function DashboardMobileNav({ active }: { active: (typeof navItems)[numbe
             {t(message)}
           </Link>
         ))}
+        <button
+          type="button"
+          className={styles.mobileNavItem}
+          data-active={moreActive || undefined}
+          aria-expanded={moreOpen}
+          aria-label={t('mobileNavMoreLabel')}
+          onClick={() => setMoreOpen((value) => !value)}
+        >
+          <MoreHorizontal size={20} aria-hidden="true" />
+          {t('mobileNavMore')}
+        </button>
+        {moreOpen && (
+          <div className={styles.mobileMoreSheet} role="group" aria-label={t('mobileNavMoreLabel')}>
+            {rest.map(({ key, message, icon: Icon, href }) => (
+              <Link
+                key={key}
+                href={href}
+                prefetch={false}
+                className={styles.mobileMoreItem}
+                lang={locale}
+                aria-current={key === active ? 'page' : undefined}
+                onClick={() => setMoreOpen(false)}
+              >
+                <Icon size={18} aria-hidden="true" />
+                {t(message)}
+              </Link>
+            ))}
+            {/* Mobile 1 top bar stays brand, search, bell and avatar: the
+                theme and sign-out controls live here as labelled rows
+                instead of crowding the bar as extra circles. They are the
+                same actions the account menu runs. */}
+            <Link
+              href="/contact"
+              prefetch={false}
+              className={styles.mobileMoreItem}
+              lang={locale}
+              onClick={() => setMoreOpen(false)}
+            >
+              <CircleHelp size={18} aria-hidden="true" />
+              {t('helpSupport')}
+            </Link>
+            <button
+              type="button"
+              className={`${styles.mobileMoreItem} ${styles.mobileMoreAction}`}
+              lang={locale}
+              onClick={onToggleTheme}
+            >
+              {theme === 'dark' ? (
+                <Sun size={18} aria-hidden="true" />
+              ) : (
+                <Moon size={18} aria-hidden="true" />
+              )}
+              {theme === 'dark' ? t('switchLight') : t('switchDark')}
+            </button>
+            <button
+              type="button"
+              className={`${styles.mobileMoreItem} ${styles.mobileMoreAction}`}
+              lang={locale}
+              disabled={signOutPending}
+              onClick={() => {
+                setMoreOpen(false);
+                onSignOut();
+              }}
+            >
+              <LogOut size={18} aria-hidden="true" />
+              {t('signOut')}
+            </button>
+          </div>
+        )}
       </nav>
     </div>
   );
@@ -455,45 +546,78 @@ export function DashboardTopbar({
       <span className={styles.topbarBrand}>
         <BrandLogo compact />
       </span>
-      {/* Links into the real, existing search workspace rather than an
-          instant-search box with nothing behind it: CareerScope has no
-          cross-entity search endpoint today, so a functional-looking
-          search field here would be a UI element that does nothing. */}
-      <Link
-        href="/jobs"
-        prefetch={false}
+      {/* Muse 5 topbar search with the ⌘K chip: opens the real command
+          palette over workspace routes (same as Ctrl/Cmd+K), never an
+          inert search box. */}
+      <button
+        type="button"
         className={styles.topbarSearch}
         lang={locale}
-        aria-label={t('searchJobs')}
-        title={t('searchJobs')}
+        aria-label={t('paletteTitle')}
+        title={t('paletteTitle')}
+        onClick={() => window.dispatchEvent(new Event(OPEN_COMMAND_PALETTE_EVENT))}
       >
         <Search size={15} aria-hidden="true" />
         <span>{t('searchJobs')}</span>
-      </Link>
+        <kbd className={styles.topbarKbd} aria-hidden="true">
+          ⌘K
+        </kbd>
+      </button>
       <div className={styles.topbarActions}>
-        <button
-          type="button"
-          className={styles.iconButton}
-          lang={locale}
-          onClick={onToggleTheme}
-          aria-label={theme === 'dark' ? t('switchLight') : t('switchDark')}
-          title={theme === 'dark' ? t('switchLight') : t('switchDark')}
-        >
-          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-        </button>
-        <button
-          type="button"
-          className={styles.iconButton}
-          lang={locale}
-          onClick={onSignOut}
-          disabled={signOutPending}
-          aria-label={t('signOut')}
-          title={t('signOut')}
-        >
-          <LogOut size={17} />
-        </button>
         <NotificationCenter key={identity ?? 'signed-in'} />
-        <ProfileAvatar identity={identity} />
+        {/* Muse 5 top bar ends bell, avatar, name/role and a chevron: theme
+            and sign-out are labelled rows in the account menu the chevron
+            opens (the same handlers the old utility circles ran), never
+            extra circles and never a faked location selector. Below 768px
+            the same actions also stay in the More sheet. */}
+        <details className={styles.accountControl}>
+          <summary
+            className={styles.topbarAccount}
+            aria-label={t('accountMenu')}
+            title={t('accountMenu')}
+          >
+            <ProfileAvatar identity={identity} />
+            <span className={styles.topbarAccountText}>
+              <span className={styles.topbarAccountName}>{t('topbarAccountName')}</span>
+              <span className={styles.topbarAccountRole}>{t('topbarAccountRole')}</span>
+            </span>
+            <ChevronDown size={16} aria-hidden="true" className={styles.accountChevron} />
+          </summary>
+          <div className={styles.accountPanel} role="group" aria-label={t('accountMenu')}>
+            <div className={styles.accountIdentity}>
+              <span className={styles.accountIdentityEmail}>{identity ?? t('signedIn')}</span>
+              <span className={styles.accountIdentityNote}>{t('privateWorkspace')}</span>
+            </div>
+            <Link href="/settings" prefetch={false} className={styles.accountItem}>
+              <UserRound size={17} aria-hidden="true" />
+              {t('settings')}
+            </Link>
+            <button
+              type="button"
+              className={styles.accountItem}
+              lang={locale}
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? t('switchLight') : t('switchDark')}
+            >
+              {theme === 'dark' ? (
+                <Sun size={17} aria-hidden="true" />
+              ) : (
+                <Moon size={17} aria-hidden="true" />
+              )}
+              {theme === 'dark' ? t('switchLight') : t('switchDark')}
+            </button>
+            <button
+              type="button"
+              className={styles.accountItem}
+              lang={locale}
+              onClick={onSignOut}
+              disabled={signOutPending}
+            >
+              <LogOut size={17} aria-hidden="true" />
+              {t('signOut')}
+            </button>
+          </div>
+        </details>
       </div>
     </header>
   );

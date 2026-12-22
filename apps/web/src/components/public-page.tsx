@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import BrandLogo from './brand-logo';
 import { localizedText, useInterfaceLocale, type InterfaceMessage } from '@/lib/locale';
+import { useTheme } from '@/lib/theme';
 import styles from './public-page.module.css';
 
 const nav: { href: string; key: InterfaceMessage }[] = [
@@ -30,6 +31,9 @@ export default function PublicPage({
   children?: ReactNode;
 }) {
   const locale = useInterfaceLocale();
+  // Batch 145: the public shell honours the same stored Muse 5 theme as
+  // the signed-in workspace instead of always rendering light.
+  const { theme } = useTheme();
   const t = (key: InterfaceMessage) => localizedText(locale, key);
   // Truthful structured data only: the site and its publisher, with no
   // ratings, job postings, statistics or claims registration is open.
@@ -47,7 +51,7 @@ export default function PublicPage({
     },
   };
   return (
-    <div className={styles.page} lang={locale}>
+    <div className={styles.page} data-theme={theme} lang={locale}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
@@ -60,10 +64,10 @@ export default function PublicPage({
               {t(item.key)}
             </Link>
           ))}
-          <Link href="/" prefetch={false} className={styles.signIn}>
-            {t('publicSignIn')}
-          </Link>
         </nav>
+        <Link href="/" prefetch={false} className={styles.signIn}>
+          {t('publicSignIn')}
+        </Link>
       </header>
       <main className={styles.main}>
         <h1>{t(titleKey)}</h1>
@@ -86,6 +90,14 @@ export default function PublicPage({
           </p>
         )}
       </main>
+      {/* Batch 141: public pages ended mid-canvas with no footer. The
+          footer carries the brand, the same registration-closed note and
+          the contact address only — no duplicate nav links, no claim. */}
+      <footer className={styles.footer}>
+        <BrandLogo compact />
+        <p>{t('publicClosedNote')}</p>
+        <a href="mailto:admin@careerscope.tech">admin@careerscope.tech</a>
+      </footer>
     </div>
   );
 }

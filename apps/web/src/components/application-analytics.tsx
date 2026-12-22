@@ -79,11 +79,32 @@ export default function ApplicationAnalytics() {
           <ul>
             {analytics.data.funnel
               .filter((stage) => stage.count > 0)
-              .map((stage) => (
-                <li key={stage.status}>
-                  <span lang="en">{stage.status}</span>: {stage.count}
-                </li>
-              ))}
+              .map((stage) => {
+                // Batch 146: built-in pipeline stages carry the same
+                // localized labels as the saved/applications lists; a
+                // candidate-named custom stage stays exactly as entered.
+                const statusKey = (
+                  {
+                    saved: 'leadStatusSaved',
+                    applied: 'leadStatusApplied',
+                    interviewing: 'leadStatusInterviewing',
+                    offer: 'leadStatusOffer',
+                    rejected: 'leadStatusRejected',
+                    withdrawn: 'leadStatusWithdrawn',
+                    archived: 'leadStatusArchived',
+                  } as const
+                )[stage.status as 'saved'];
+                return (
+                  <li key={stage.status}>
+                    {statusKey ? (
+                      <span>{t(statusKey)}</span>
+                    ) : (
+                      <span lang="und">{stage.status}</span>
+                    )}
+                    : {stage.count}
+                  </li>
+                );
+              })}
           </ul>
           <dl className="application-analytics-stats">
             <div>

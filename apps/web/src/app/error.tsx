@@ -5,13 +5,15 @@ import { RotateCcw } from 'lucide-react';
 import BrandLogo from '@/components/brand-logo';
 import { NoticeState } from '@/components/ui-states';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
+import { useTheme } from '@/lib/theme';
 
 /** Route error boundary: plain-language recovery, never a raw error dump. */
 export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
   const locale = useInterfaceLocale();
+  const { theme } = useTheme();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   return (
-    <main className="route-state">
+    <main className="route-state" data-theme={theme}>
       <NoticeState as="div" tone="alert" className="route-state-card">
         <BrandLogo />
         <h1>{t('pageLoadErrorTitle')}</h1>

@@ -119,17 +119,21 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
     },
   });
 
+  // Batch 150: the pending/error shell carries the stored Muse 5 theme
+  // like the settled shell; without it a dark-theme owner got a white
+  // card on the light canvas while the workspace was unavailable.
   if (session.isPending) {
     return (
-      <div lang={locale}>
+      <div lang={locale} className={styles.stateShell} data-theme={theme}>
         <LoadingState message={t('loadingWorkspace')} />
       </div>
     );
   }
   if (session.isError) {
     return (
-      <div lang={locale}>
+      <div lang={locale} className={styles.stateShell} data-theme={theme}>
         <ErrorState
+          titleAs="h1"
           title={t('workspaceUnavailable')}
           message={t('localServiceError')}
           onRetry={() => session.refetch()}
@@ -140,6 +144,9 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
   if (!authenticated) return null;
 
   const active = navKeyForPath(pathname);
+  const confirmSignOut = () => {
+    if (!logout.isPending && window.confirm(t('confirmSignOut'))) logout.mutate();
+  };
   return (
     <div className={styles.shell} data-theme={theme}>
       <a className={styles.skipLink} href="#main-content" lang={locale}>
@@ -151,12 +158,16 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
           theme={theme}
           onToggleTheme={toggle}
           identity={session.data?.email}
-          onSignOut={() => {
-            if (!logout.isPending && window.confirm(t('confirmSignOut'))) logout.mutate();
-          }}
+          onSignOut={confirmSignOut}
           signOutPending={logout.isPending}
         />
-        <DashboardMobileNav active={active} />
+        <DashboardMobileNav
+          active={active}
+          theme={theme}
+          onToggleTheme={toggle}
+          onSignOut={confirmSignOut}
+          signOutPending={logout.isPending}
+        />
         <LegalAcceptance />
         <CommandPalette />
         <main id="main-content" className={styles.content} tabIndex={-1}>
