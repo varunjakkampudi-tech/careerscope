@@ -6,6 +6,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { Database } from './database.js';
+import { invalidateRecoveryEmailClaims } from './recovery-email.js';
 
 export const supportCaseWindowMs = 24 * 60 * 60 * 1000;
 
@@ -96,10 +97,20 @@ export async function changeEmailWithSupportCase(
       [ownerId],
     );
     const previousEmail = current.rows[0]!.email;
-    await client.query('UPDATE users SET email = $2, email_verified_at = now() WHERE id = $1', [
-      ownerId,
-      address,
-    ]);
+    // The account's own recovery claim on the new address is cleared in the same update, as the
+    // database refuses a recovery address equal to the sign-in address.
+    await client.query(
+      `UPDATE users SET email = $2, email_verified_at = now(),
+         recovery_email = CASE WHEN lower(recovery_email) = lower($2) THEN NULL
+                               ELSE recovery_email END,
+         recovery_email_verified_at = CASE WHEN lower(recovery_email) = lower($2) THEN NULL
+                                           ELSE recovery_email_verified_at END
+       WHERE id = $1`,
+      [ownerId, address],
+    );
+    // As with a self-service email change, the claimed address stops being anyone's recovery
+    // address in the same transaction.
+    await invalidateRecoveryEmailClaims(client, address);
     await client.query('DELETE FROM sessions WHERE owner_id = $1', [ownerId]);
     await client.query('DELETE FROM email_change_requests WHERE owner_id = $1', [ownerId]);
     await client.query('UPDATE support_cases SET closed_at = now() WHERE id = $1', [caseId]);

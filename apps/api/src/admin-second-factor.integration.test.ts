@@ -8,6 +8,8 @@ import {
   Auth,
   Database,
   decodeBase32,
+  encryptTotpSecret,
+  setRecoveryEmail,
   hashOtpEmail,
   hotp,
   setAccountRole,
@@ -177,6 +179,185 @@ test(
         payload: { email, code: emailCodeOld, totpCode: hotp(authenticatorSecret, confirmStep) },
       });
       assert.equal(older.statusCode, 401);
+    } finally {
+      if (app) await app.close();
+      await database.close();
+      await admin.pool.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+      await admin.close();
+    }
+  },
+);
+
+// Regression coverage for the second-factor bypasses: sign-up intent and recovery sign-in must
+// demand the authenticator code for a privileged account exactly as sign-in does, and neither the
+// email code nor the authenticator code may be burned by the other one failing.
+test(
+  'sign-up intent and recovery sign-in require the authenticator code, and neither code burns the other',
+  { timeout: 120_000 },
+  async () => {
+    const configuredDatabase = process.env.DATABASE_URL;
+    assert.ok(configuredDatabase, 'integration test requires an isolated DATABASE_URL');
+    const databaseUrl = new URL(configuredDatabase);
+    assert.ok(['127.0.0.1', 'localhost'].includes(databaseUrl.hostname));
+    const admin = new Database(configuredDatabase);
+    const name = `test_${randomUUID().replaceAll('-', '')}`;
+    await admin.pool.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
+    databaseUrl.pathname = `/${name}`;
+    const database = new Database(databaseUrl.href);
+    const secret = Buffer.alloc(32, 43);
+    const origin = 'https://careerscope.test';
+    const delivered: EmailOtpDeliveryMessage[] = [];
+    const provider = {
+      async send(message: EmailOtpDeliveryMessage) {
+        delivered.push(message);
+      },
+    };
+    let app: FastifyInstance | undefined;
+
+    try {
+      await migrate(database.db, {
+        migrationsFolder: fileURLToPath(new URL('../../../migrations', import.meta.url)),
+      });
+      // Three privileged accounts with confirmed authenticators, one per route, so each fresh
+      // authenticator code is spent exactly once. Registration is enabled so sign-up intent is
+      // reachable; the accounts already exist, which is the bypass shape.
+      const makeAdmin = async (email: string, fill: number) => {
+        const authenticatorSecret = Buffer.alloc(20, fill);
+        const ownerId = randomUUID();
+        await database.pool.query(
+          `INSERT INTO users (id, email, role, totp_secret_enc, totp_enabled_at)
+           VALUES ($1, $2, 'admin', $3, now())`,
+          [ownerId, email, encryptTotpSecret(authenticatorSecret, secret)],
+        );
+        return {
+          ownerId,
+          email,
+          totp: () => hotp(authenticatorSecret, timeStep(Date.now())),
+        };
+      };
+      const signInAdmin = await makeAdmin('admin-signin@example.test', 51);
+      const signUpAdmin = await makeAdmin('admin-signup@example.test', 52);
+      const recoveryAdmin = await makeAdmin('admin-recovery@example.test', 53);
+      const recoveryAddress = 'admin-recovery-backup@example.test';
+      assert.equal(await setRecoveryEmail(database, recoveryAdmin.ownerId, recoveryAddress), true);
+      await database.pool.query(
+        `UPDATE users SET recovery_email_verified_at = now() - interval '73 hours' WHERE id = $1`,
+        [recoveryAdmin.ownerId],
+      );
+
+      app = await createApp(database, origin, async () => true, {
+        testAccess: { mode: 'disabled' },
+        emailOtp: { secret, provider },
+        registrationEnabled: true,
+        registrationPolicy: {
+          termsVersion: 'terms-test-1',
+          termsUrl: 'https://careerscope.test/terms',
+          privacyVersion: 'privacy-test-1',
+          privacyUrl: 'https://careerscope.test/privacy',
+          marketingVersion: 'marketing-test-1',
+        },
+      });
+      const wrongCode = (code: string) => (code === '000000' ? '111111' : '000000');
+      const requestOtp = async (email: string, intent: 'sign-in' | 'sign-up') => {
+        await database.pool.query('DELETE FROM email_otp_challenges WHERE email_hash = $1', [
+          hashOtpEmail(email, secret),
+        ]);
+        const before = delivered.length;
+        const response = await app!.inject({
+          method: 'POST',
+          url: '/api/otp/request',
+          headers: { origin },
+          payload:
+            intent === 'sign-up'
+              ? {
+                  email,
+                  intent,
+                  termsAccepted: true,
+                  privacyAcknowledged: true,
+                  dateOfBirth: '1990-01-01',
+                }
+              : { email, intent },
+        });
+        assert.equal(response.statusCode, 202, response.body);
+        assert.equal(delivered.length, before + 1, 'a new code must be sent');
+        return delivered[delivered.length - 1]!.code;
+      };
+      const verifyOtp = (payload: Record<string, unknown>) =>
+        app!.inject({ method: 'POST', url: '/api/otp/verify', headers: { origin }, payload });
+
+      // A wrong email code must not burn the authenticator code: the same authenticator code
+      // still signs in with the right email code.
+      const signInCode = await requestOtp(signInAdmin.email, 'sign-in');
+      const signInTotp = signInAdmin.totp();
+      assert.equal(
+        (
+          await verifyOtp({
+            email: signInAdmin.email,
+            code: wrongCode(signInCode),
+            totpCode: signInTotp,
+          })
+        ).statusCode,
+        401,
+      );
+      const signedIn = await verifyOtp({
+        email: signInAdmin.email,
+        code: signInCode,
+        totpCode: signInTotp,
+      });
+      assert.equal(signedIn.statusCode, 200, signedIn.body);
+      assert.ok(String(signedIn.headers['set-cookie']).includes(sessionCookie));
+
+      // Sign-up intent for an existing privileged account is not a way around the second factor,
+      // and the refused attempt does not burn the email code.
+      const signUpCode = await requestOtp(signUpAdmin.email, 'sign-up');
+      const bypass = await verifyOtp({
+        email: signUpAdmin.email,
+        code: signUpCode,
+        intent: 'sign-up',
+      });
+      assert.equal(bypass.statusCode, 401, 'sign-up intent without an authenticator code');
+      assert.ok(!String(bypass.headers['set-cookie'] ?? '').includes(sessionCookie));
+      const signedUp = await verifyOtp({
+        email: signUpAdmin.email,
+        code: signUpCode,
+        intent: 'sign-up',
+        totpCode: signUpAdmin.totp(),
+      });
+      assert.equal(signedUp.statusCode, 200, signedUp.body);
+      assert.ok(String(signedUp.headers['set-cookie']).includes(sessionCookie));
+
+      // Recovery sign-in demands the authenticator code too, and the refused attempt does not
+      // burn the recovery code.
+      const recoveryRequest = await app.inject({
+        method: 'POST',
+        url: '/api/recovery/request',
+        headers: { origin },
+        payload: { email: recoveryAdmin.email },
+      });
+      assert.equal(recoveryRequest.statusCode, 202);
+      const recoveryMessage = delivered[delivered.length - 1]!;
+      assert.equal(recoveryMessage.email, recoveryAddress);
+      assert.equal(recoveryMessage.purpose, 'recovery-sign-in');
+      const recoveryBypass = await app.inject({
+        method: 'POST',
+        url: '/api/recovery/verify',
+        headers: { origin },
+        payload: { email: recoveryAdmin.email, code: recoveryMessage.code },
+      });
+      assert.equal(recoveryBypass.statusCode, 401, 'recovery without an authenticator code');
+      assert.ok(!String(recoveryBypass.headers['set-cookie'] ?? '').includes(sessionCookie));
+      const recovered = await app.inject({
+        method: 'POST',
+        url: '/api/recovery/verify',
+        headers: { origin },
+        payload: {
+          email: recoveryAdmin.email,
+          code: recoveryMessage.code,
+          totpCode: recoveryAdmin.totp(),
+        },
+      });
+      assert.equal(recovered.statusCode, 200, recovered.body);
+      assert.ok(String(recovered.headers['set-cookie']).includes(sessionCookie));
     } finally {
       if (app) await app.close();
       await database.close();

@@ -412,3 +412,54 @@ test('search outcome storage accepts six validated sources and rejects oversized
     );
   });
 });
+
+test('recovery-email uniqueness migration clears claimed and duplicate recovery addresses', async () => {
+  const journal = await readJournal();
+  const entry = journal.entries.find((candidate) =>
+    candidate.tag.endsWith('_recovery_email_uniqueness'),
+  );
+  assert.ok(entry, 'the recovery-email uniqueness migration is journalled');
+  await freshDatabase(async (pool) => {
+    await applyEntries(pool, journal.entries.slice(0, entry.idx));
+    const insert = (email: string, recoveryEmail: string | null, verifiedHoursAgo: number) =>
+      pool.query(
+        `INSERT INTO users (id, email, password_hash, recovery_email, recovery_email_verified_at)
+         VALUES ($1, $2, 'synthetic', $3, now() - ($4::int * interval '1 hour'))`,
+        [randomUUID(), email, recoveryEmail, verifiedHoursAgo],
+      );
+    // A recovery address that another account has since claimed as its sign-in address, a
+    // recovery address equal to the account's own sign-in address, and two accounts sharing one
+    // recovery address (the earlier confirmation keeps it).
+    await insert('victim@example.test', 'claimed@example.test', 100);
+    await insert('claimed@example.test', null, 100);
+    await insert('self@example.test', 'self@example.test', 100);
+    await insert('earlier@example.test', 'shared@example.test', 100);
+    await insert('later@example.test', 'SHARED@example.test', 50);
+    await insert('untouched@example.test', 'fine@example.test', 100);
+
+    await applyEntries(pool, [entry]);
+
+    const rows = await pool.query<{ email: string; recovery_email: string | null }>(
+      'SELECT email, recovery_email FROM users ORDER BY email',
+    );
+    assert.deepEqual(rows.rows, [
+      { email: 'claimed@example.test', recovery_email: null },
+      { email: 'earlier@example.test', recovery_email: 'shared@example.test' },
+      { email: 'later@example.test', recovery_email: null },
+      { email: 'self@example.test', recovery_email: null },
+      { email: 'untouched@example.test', recovery_email: 'fine@example.test' },
+      { email: 'victim@example.test', recovery_email: null },
+    ]);
+    // The unique index and check constraint now refuse both shapes directly.
+    await assert.rejects(
+      pool.query(
+        "UPDATE users SET recovery_email = 'FINE@example.test' WHERE email = 'later@example.test'",
+      ),
+      { code: '23505' },
+    );
+    await assert.rejects(
+      pool.query("UPDATE users SET recovery_email = email WHERE email = 'later@example.test'"),
+      { code: '23514' },
+    );
+  });
+});

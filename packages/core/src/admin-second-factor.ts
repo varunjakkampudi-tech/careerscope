@@ -4,7 +4,8 @@
  * recorded as the account's last accepted time step, so the same code cannot be used twice.
  */
 
-import type { AccountRole } from './admin.js';
+import type { PoolClient } from 'pg';
+import { isPrivilegedRole, type AccountRole } from './admin.js';
 import type { Database } from './database.js';
 import {
   authenticatorUri,
@@ -103,6 +104,53 @@ export async function claimAdminCode(
     [account.id, step],
   );
   return (claimed.rowCount ?? 0) === 1;
+}
+
+/** Outcome of the privileged second-factor check inside a sign-in transaction. */
+export type PrivilegedCodeClaim = 'not-privileged' | 'claimed' | 'rejected';
+
+/**
+ * Checks (and, on success, claims) the authenticator code a privileged account needs, inside the
+ * caller's transaction and under the account row lock. Every route that can establish a session for
+ * an existing account — sign-in, sign-up intent for an address that already has an account, and
+ * recovery sign-in — must run this in the same transaction that consumes the email code and creates
+ * the session. That ordering means neither code is burned by the other failing: a wrong email code
+ * never reaches this check, and a missing or wrong authenticator code rolls the transaction back so
+ * the email code stays usable until it expires. `not-privileged` covers a candidate account and an
+ * address with no account yet (a genuine sign-up); a suspended account is `rejected` whatever its
+ * role, so the caller answers exactly as it does for a wrong code.
+ */
+export async function claimPrivilegedCodeInTransaction(
+  client: PoolClient,
+  email: string,
+  code: string | undefined,
+  masterSecret: Uint8Array,
+  nowMs = Date.now(),
+): Promise<PrivilegedCodeClaim> {
+  const row = await client.query<{
+    id: string;
+    role: AccountRole;
+    suspended_at: Date | null;
+    totp_secret_enc: string | null;
+    totp_enabled_at: Date | null;
+  }>(
+    `SELECT id, role, suspended_at, totp_secret_enc, totp_enabled_at
+     FROM users WHERE email = $1 FOR UPDATE`,
+    [email.trim().toLowerCase()],
+  );
+  const account = row.rows[0];
+  if (!account) return 'not-privileged';
+  if (account.suspended_at) return 'rejected';
+  if (!isPrivilegedRole(account.role)) return 'not-privileged';
+  if (!code || !account.totp_enabled_at || !account.totp_secret_enc) return 'rejected';
+  const step = matchingStep(decryptTotpSecret(account.totp_secret_enc, masterSecret), code, nowMs);
+  if (step === null) return 'rejected';
+  const claimed = await client.query(
+    `UPDATE users SET totp_last_counter = $2
+     WHERE id = $1 AND (totp_last_counter IS NULL OR totp_last_counter < $2)`,
+    [account.id, step],
+  );
+  return (claimed.rowCount ?? 0) === 1 ? 'claimed' : 'rejected';
 }
 
 /**

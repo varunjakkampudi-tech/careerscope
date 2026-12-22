@@ -708,10 +708,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after a mechanical change: the test database is now created from template0 (TEMPLATE template0), which skips copying template1 and is about 2.5 times faster on this database. The test body is unchanged. Migrations use only SQL functions, so template0 has what they need.",
+      "observations": "Re-reviewed after a mechanical change: the test database is now created from template0 (TEMPLATE template0), which skips copying template1 and is about 2.5 times faster on this database. The test body is unchanged. Migrations use only SQL functions, so template0 has what they need. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "Stage 01 file audit session, read on the working tree at the hash above.",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "95355a5222c3b6129b87f17b935903462ff95919ba6039d21e8a550e25a24c40"
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "b9dd67698917e81e454c5b9c30dc246c95a0107eaa9df63465876ace32cd7883"
     },
     {
       "path": "apps/api/src/age-screen.test.ts",
@@ -756,10 +756,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 129-132 change reviewed 2026-12-22: apps/api/src/app.ts (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push.",
+      "observations": "Batch 129-132 change reviewed 2026-12-22: apps/api/src/app.ts (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 129-132 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 168 five-agent local review)",
-      "sha256": "4912138a2b704fcfc5ea5406597a707bc44f1afe9173581e80d47f08871a9ec3",
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "7426e5b51df37dea398a918f09106280ced9dba9cdf87dae0e2d0ce81c7506dc",
       "history": [
         {
           "observations": "Batch 73 change reviewed 2026-12-21: apps/api/src/app.ts (12.13 Outlook read-only integration offline parser; 19.13 provider mock testing); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 73.",
@@ -1159,10 +1159,10 @@
           "remediation": "The test now parses REDIS_URL and requires localhost, 127.0.0.1, or ::1 before connecting."
         }
       ],
-      "observations": "Expanded owner roadmap item 2.07 coverage for consecutive access and refresh token rotation, old-token invalidation, and session-family revocation on replay. Follow-up owner item 2.05 audit adds disabled-signup verification assertions for 404 rejection, no session cookie, no account, and no OTP challenge; item 2.05 remains legally gated.",
+      "observations": "Expanded owner roadmap item 2.07 coverage for consecutive access and refresh token rotation, old-token invalidation, and session-family revocation on replay. Follow-up owner item 2.05 audit adds disabled-signup verification assertions for 404 rejection, no session cookie, no account, and no OTP challenge; item 2.05 remains legally gated. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "Reviewed and updated for owner roadmap item 2.07 on codex/stage02-item-207-session-rotation; focused PostgreSQL/Redis integration test passed; SHA-256 records current bytes. Follow-up item 2.05 test change reviewed on PR #79; the stale audit hash was corrected and the test was formatted after hosted CI findings; final exact-head CI is pending.",
-      "reviewer": "Codex (owner Stage 02 items 2.07 and 2.05 audit follow-up)",
-      "sha256": "08f0d8f5426bb9461e373673083315db33e08cbb9abe820afd62d2389a03f001"
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "6196c19c19e471032e94b4be695b722ba4e86c24ad9d5972a105ba88eb9084bb"
     },
     {
       "path": "apps/api/src/error-handler.test.ts",
@@ -1378,10 +1378,10 @@
           "remediation": "Declared the required jobId parameter with the shared UUID schema in apps/api/src/openapi.ts; a generated-document probe confirmed the format."
         }
       ],
-      "observations": "Batch 129-132 change reviewed 2026-12-22: apps/api/src/openapi.ts (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push.",
+      "observations": "Batch 129-132 change reviewed 2026-12-22: apps/api/src/openapi.ts (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 129-132 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 168 five-agent local review)",
-      "sha256": "657f05f41e4eb4dfc1e9ef824b1435038a294e59eb6ff39dd0f99753992d5a3b",
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "3f778fd171f44a72816aca161fc27f96314d58724fd3fd027e035b8f5e3056b2",
       "history": [
         {
           "observations": "Batch 64 change reviewed 2026-12-21: apps/api/src/openapi.ts (13.12 talent pipeline board grouped by stage; 13.16 employer audit history read surface and UI); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 64.",
@@ -8626,10 +8626,10 @@
           "remediation": "Updated the documented default to the current safe state-conflict message from errors.ts."
         }
       ],
-      "observations": "Batch 129-132 change reviewed 2026-12-22: docs/API-SURFACE.md (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes.",
+      "observations": "Batch 129-132 change reviewed 2026-12-22: docs/API-SURFACE.md (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 129-132 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 129-132, local review)",
-      "sha256": "c61d07b67227b7bceb2965f483c949c2cce1e158d9b1793dc40547ce6901437d",
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "a06f0479820b194cd98fb28b25536687fe4cb50f49d57ced93df0c376fd17263",
       "history": [
         {
           "observations": "Batch 66 change reviewed 2026-12-21: docs/API-SURFACE.md (12.06 posting-decision notifications; stale audit-history sentence corrected); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 66.",
@@ -14891,6 +14891,18 @@
       "history": []
     },
     {
+      "path": "migrations/0037_recovery_email_uniqueness.sql",
+      "category": "database-migration",
+      "reviewMethod": "full-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "New migration read in full. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
+      "evidence": "Migrations integration suite 10/10 incl. claimed/duplicate recovery cleanup; focused auth integration tests pass.",
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "dda2b97eac6a11fb4552edf03503dd0223ef8376b4aa0f3e767f09cf7ce04172"
+    },
+    {
       "path": "migrations/meta/0000_snapshot.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "classification-only",
@@ -15349,16 +15361,28 @@
       "sha256": "3dbcfc8ef5a908cabb376a30a649be3244e65343baf8e751c11e78b1c4a59681"
     },
     {
+      "path": "migrations/meta/0037_snapshot.json",
+      "category": "generated-lockfile-or-snapshot",
+      "reviewMethod": "classification-only",
+      "state": "not-applicable-source",
+      "concerns": [],
+      "findings": [],
+      "observations": "Generated file: its integrity is covered by the package manager or migration tooling and it is not hand-written source.",
+      "evidence": "",
+      "reviewer": "",
+      "sha256": "b90f2b93fe84717b835187843a947bc1008ce13d15a59202bd09f69b7002b07e"
+    },
+    {
       "path": "migrations/meta/_journal.json",
       "category": "generated-lockfile-or-snapshot",
       "reviewMethod": "content-read",
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 129-132 change reviewed 2026-12-22: migrations/meta/_journal.json (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132.",
+      "observations": "Batch 129-132 change reviewed 2026-12-22: migrations/meta/_journal.json (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 129-132 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 129-132, local review)",
-      "sha256": "6562dbf71586a3137902f743da3b06e31040ec431fc4be277d6fb3338987e5ec",
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "029893a288796d14474c3aecc2ebcf0240ea71c1b7a62aa5e74cbc8baa9a3719",
       "history": [
         {
           "observations": "Batch 57 change reviewed 2026-12-21: migrations/meta/_journal.json (13.11 recruiter messaging; 13.01 registration UI; 13.02 verification request UI); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 57.",
@@ -15853,10 +15877,10 @@
           "remediation": "Single conditional UPDATE; rowCount 0 returns already-enrolled."
         }
       ],
-      "observations": "Read in full. Enrolment, confirmation, admin code claim and role assignment were checked. Replay protection uses a conditional UPDATE on totp_last_counter. Enrolment start had a check-then-write race (S1-F001), now a single conditional write. Admin role remains guarded by the database check constraint users_admin_requires_totp (covered by admin-second-factor.integration.test.ts).",
+      "observations": "Read in full. Enrolment, confirmation, admin code claim and role assignment were checked. Replay protection uses a conditional UPDATE on totp_last_counter. Enrolment start had a check-then-write race (S1-F001), now a single conditional write. Admin role remains guarded by the database check constraint users_admin_requires_totp (covered by admin-second-factor.integration.test.ts). Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "Batch 5 implementation and unit tests; SHA-256 records reviewed bytes.",
-      "reviewer": "Muse (Batch 5, CI #1161 promotions)",
-      "sha256": "0dd3edb59a9899774ec8a86a11d8a8bb4ca0d67d9c4dd1c386a492619a5710f9"
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "a24f31db19054d667176a0cf68f74e74dfbdce889f9910fc2608ee4393b4bd9e"
     },
     {
       "path": "packages/core/src/admin.test.ts",
@@ -16128,10 +16152,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full in an earlier pass. This change adds sessionInTransaction, a public wrapper around the transactional createSession used by the email-change completion. The existing refresh, replay and locking logic is unchanged. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes.",
+      "observations": "Read in full in an earlier pass. This change adds sessionInTransaction, a public wrapper around the transactional createSession used by the email-change completion. The existing refresh, replay and locking logic is unchanged. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "Focused admin/locale tests, build:core, db:generate clean local; exact-head CI pending for Batch 15.",
-      "reviewer": "Muse (Batch 15, CI #1184 audit)",
-      "sha256": "d52a02a540b1f22d6135a3a69edbf718d67da12d527e9a4b2924e9020cc45a4f",
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "d46bfb20aacafc6f11cb36114e046adab10acefc1c5f1c8d51d2cadd0770611f",
       "history": [
         "Batch 15 (2026-12-20): user suspend/reset (16.04), totp column fix; promote 10.13/16.12/17.08 on CI #1184."
       ]
@@ -16412,10 +16436,10 @@
           "remediation": "Revocation and replacement session are part of the change transaction (email-change-requests.ts verify). email-change-requests.integration.test.ts asserts rollback on failure and full revocation on success; email-otp.integration.test.ts asserts the old cookie, the other device and the replacement."
         }
       ],
-      "observations": "Read in full (290 lines). Owner decision implemented: on completion, every session of the account is revoked in the same transaction as the address change, and the replacement session is created by the caller through onCompleted, inside that transaction. A failure in the replacement rolls back the change, so the account never holds a new address without a session for it. Single-use codes and replay refusal were already in place. Concurrent completion is serialised by the user row lock taken at the start of verify. Finding S1-F012: completion left the other sessions alive (previously a best-effort call after commit that could fail silently).",
+      "observations": "Read in full (290 lines). Owner decision implemented: on completion, every session of the account is revoked in the same transaction as the address change, and the replacement session is created by the caller through onCompleted, inside that transaction. A failure in the replacement rolls back the change, so the account never holds a new address without a session for it. Single-use codes and replay refusal were already in place. Concurrent completion is serialised by the user row lock taken at the start of verify. Finding S1-F012: completion left the other sessions alive (previously a best-effort call after commit that could fail silently). Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "node --env-file=.env --import tsx --test --test-concurrency=1 packages/core/src/email-change-requests.integration.test.ts: 1 pass. apps/api/src/email-otp.integration.test.ts: 1 pass.",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "0d80cb8f4f0cfca3220aa42a1f5cfbae0fd78d904b1a131cc9309bb0be7ac96a"
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "04fe0fe8ca4e213f9c9f8e9e1078f74f1d102d5e133254e487109950438560ea"
     },
     {
       "path": "packages/core/src/email-classification.test.ts",
@@ -17353,10 +17377,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Re-reviewed after a mechanical change: the test database is created from template0 (TEMPLATE template0). No other lines changed.",
+      "observations": "Re-reviewed after a mechanical change: the test database is created from template0 (TEMPLATE template0). No other lines changed. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "62e6a3b3aac2ea140bb82020b369c7c8d6e2cd87b117f897d59af0f9bde90fa3"
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "e6ec7e6bc92a59fd038a56879be22e5ec2f742dc1238ce3473d5a4b8d0400727"
     },
     {
       "path": "packages/core/src/recovery-email.ts",
@@ -17373,10 +17397,10 @@
           "remediation": "Core normalises the address in setRecoveryEmail and recoveryTarget; recovery-email.integration.test.ts asserts the refusal and the target lookup."
         }
       ],
-      "observations": "Read in full (77 lines). Checked: refusal when the address is any account's sign-in address (NOT EXISTS guard); removal; status returns the flag and dates, never the address; recovery target only after the 72-hour cooldown; the caller cannot tell an unknown account from one without recovery. The core functions trusted the caller to lower-case the address, so a case variant of another account's address would pass the guard (S1-F009). Both functions now normalise. Regression test: packages/core/src/recovery-email.integration.test.ts. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes.",
+      "observations": "Read in full (77 lines). Checked: refusal when the address is any account's sign-in address (NOT EXISTS guard); removal; status returns the flag and dates, never the address; recovery target only after the 72-hour cooldown; the caller cannot tell an unknown account from one without recovery. The core functions trusted the caller to lower-case the address, so a case variant of another account's address would pass the guard (S1-F009). Both functions now normalise. Regression test: packages/core/src/recovery-email.integration.test.ts. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "node --env-file=.env --import tsx --test --test-concurrency=1 packages/core/src/recovery-email.integration.test.ts: 1 pass, 0 fail.",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "40e065ace3a7d5b8b8205d6ede36cd115fe91575e1a3d54091dd5662b7f7487a"
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "727448773f9eaf5de486eff9282651dbeb2ad3350cfa9280a47f7c2491ef2e09"
     },
     {
       "path": "packages/core/src/recruiter.test.ts",
@@ -17822,10 +17846,10 @@
           "remediation": "Add a lower-case check in a migration after verifying existing data. Recorded for the next migration window; no migration is added in Stage 01 to avoid rewriting applied data."
         }
       ],
-      "observations": "Batch 129-132 change reviewed 2026-12-22: packages/core/src/schema.ts (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132.",
+      "observations": "Batch 129-132 change reviewed 2026-12-22: packages/core/src/schema.ts (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 129-132 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 129-132, local review)",
-      "sha256": "1496d5f287aca9ad4cba605240dac0fe131043d5daf01daefb1cce3f542f887e",
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "5430df3aa2908dd5826d599cd82f411e13527879a70cb168be53273580aef9d6",
       "history": [
         {
           "observations": "Batch 57 change reviewed 2026-12-21: packages/core/src/schema.ts (13.11 recruiter messaging; 13.01 registration UI; 13.02 verification request UI); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 57.",
@@ -18039,10 +18063,10 @@
           "remediation": "Core functions normalise addresses; regression assertion in support-cases.integration.test.ts (passes against PostgreSQL)."
         }
       ],
-      "observations": "Read in full. Case window, open and close, the active-case check and the change-email transaction were checked. Lock order is case then user. The address was not normalised inside the core function, so a case variant of an address another account uses was not caught (S1-F005). Now lower-cased in openSupportCase and changeEmailWithSupportCase. Regression assertion added to support-cases.integration.test.ts.",
+      "observations": "Read in full. Case window, open and close, the active-case check and the change-email transaction were checked. Lock order is case then user. The address was not normalised inside the core function, so a case variant of an address another account uses was not caught (S1-F005). Now lower-cased in openSupportCase and changeEmailWithSupportCase. Regression assertion added to support-cases.integration.test.ts. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "node --env-file=.env --import tsx --test packages/core/src/support-cases.integration.test.ts: 2 pass, 0 fail.",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "8f016dc7a8f8c626a4d6b834ab539f5e2a3dabcd64ab4bf6d7a8d1f4478cbf04"
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "ae07ca446c4f0b06aedf5d58afdd20cefb44be040d0c62bc30fb6a65547a7b86"
     },
     {
       "path": "packages/core/src/system-design.ts",
@@ -37163,10 +37187,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "The PostgreSQL test uses a synthetic search run to assert persistence of six entries and a constraint failure for seven.",
+      "observations": "The PostgreSQL test uses a synthetic search run to assert persistence of six entries and a constraint failure for seven. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change.",
       "evidence": "PostgreSQL 17 disposable Windows container: prior bound rejected six with 23514; all nine migration integration tests and Drizzle verification passed after widening.",
-      "reviewer": "Dot (CareerScope six-source outcome constraint diff review)",
-      "sha256": "d32809caa01897c9cf127af2f1fddfff9d286ee3ca3e5136e4884efc66c73433",
+      "reviewer": "Muse (auth second-factor/recovery fix)",
+      "sha256": "d36dcfce0237a2111e243cd0102be36874427d30639eaecb374618bfe46e5abf",
       "history": [
         {
           "observations": "Reviewed migration counter backfill regression against pre-0006 version rows.",

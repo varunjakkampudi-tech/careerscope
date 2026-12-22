@@ -53,13 +53,13 @@ import {
   EmailChangeRequests,
   EmailOtpChallenges,
   emailOtpLifetimeMs,
-  accountSecondFactor,
+  claimPrivilegedCodeInTransaction,
+  SecondFactorRejectedError,
   beginTotpEnrolment,
   buildAuditEntry,
   can,
   isAccountRole,
   isPrivacyRequestOverdue,
-  isPrivilegedRole,
   moderationReasons,
   moderationStatuses,
   moderationSubjectTypes,
@@ -88,7 +88,6 @@ import {
   type Permission,
   type PrivacyRequestStatus,
   type PrivacyRequestType,
-  claimAdminCode,
   confirmTotpEnrolment,
   legalStatus,
   recordLegalAcceptance,
@@ -1314,36 +1313,28 @@ export async function createApp(
     }
     if (!allowed) throw new HttpError(429, 'Too many attempts. Request a new code later.');
 
-    if (intent === 'sign-in') {
-      // A privileged account (moderator, admin or super admin) also needs a current authenticator
-      // code (V12-4.1-012). A missing or wrong code gets the same response as a wrong email code,
-      // so a caller cannot tell which accounts are privileged.
-      const factor = await accountSecondFactor(database, email).catch(() => {
-        throw new HttpError(503, 'Sign-in is temporarily unavailable');
-      });
-      if (factor && isPrivilegedRole(factor.role)) {
-        const accepted =
-          totpCode !== undefined &&
-          (await claimAdminCode(database, email, totpCode, options.emailOtp.secret).catch(
-            () => false,
-          ));
-        if (!accepted) {
-          await consumeRateLimit(
-            request,
-            otpFailureKey(emailHash, ipHash),
-            otpFailureBudget,
-            86400,
-          );
-          await consumeRateLimit(
-            request,
-            otpSendThrottleKey(emailHash),
-            otpSendThrottleBudget,
-            86400,
-          );
-          throw new HttpError(401, 'Invalid or expired verification code');
-        }
-      }
-    }
+    // A privileged account (moderator, admin or super admin) also needs a current authenticator
+    // code (V12-4.1-012), on every intent that can reach an existing account: sign-in, and
+    // sign-up for an address that already has an account. The check runs inside the transaction
+    // that consumes the email code and creates the session, after the email code has been
+    // verified, so neither code is burned by the other failing and a caller without the email
+    // code cannot probe the authenticator. A missing or wrong authenticator code gets the same
+    // response as a wrong email code, so a caller cannot tell which accounts are privileged.
+    const label = deviceName(
+      typeof request.headers['user-agent'] === 'string' ? request.headers['user-agent'] : undefined,
+    );
+    // Checked before the session exists, so this sign-in does not count as a known device.
+    // Best effort: a failed check sends no alert, but the failure is logged rather than silently dropped.
+    const newDevice =
+      intent === 'sign-in'
+        ? await auth.isNewDevice(email, label).catch((error: unknown) => {
+            request.log.warn(
+              { requestId: request.id, ...describeError(error) },
+              'New-device check unavailable',
+            );
+            return false;
+          })
+        : false;
 
     let challengeId: string | null;
     try {
@@ -1353,11 +1344,11 @@ export async function createApp(
       throw new HttpError(503, 'Sign-in is temporarily unavailable');
     }
     let verification;
+    let credentials: Awaited<ReturnType<Auth['loginWithVerifiedEmailInTransaction']>> | undefined;
     try {
       if (!challengeId) {
         verification = 'invalid';
       } else if (intent === 'sign-up') {
-        let finalized: Awaited<ReturnType<Auth['createOtpAccountInTransaction']>> | undefined;
         verification = await emailOtpChallenges.consume({
           id: challengeId,
           email,
@@ -1375,7 +1366,7 @@ export async function createApp(
                 challenge.marketingVersion !== registrationPolicy?.marketingVersion)
             )
               throw new Error('OTP signup policy version does not match current configuration');
-            finalized = await auth.createOtpAccountInTransaction(
+            credentials = await auth.createOtpAccountInTransaction(
               client,
               email,
               {
@@ -1389,22 +1380,11 @@ export async function createApp(
                 accessToken: request.cookies[sessionCookie],
                 refreshToken: request.cookies[refreshCookie],
               },
-              deviceName(
-                typeof request.headers['user-agent'] === 'string'
-                  ? request.headers['user-agent']
-                  : undefined,
-              ),
+              label,
+              { code: totpCode, secret: options.emailOtp!.secret },
             );
           },
         });
-        if (verification === 'accepted') {
-          if (!finalized) throw new HttpError(503, 'Sign-in is temporarily unavailable');
-          // Sign-in paths that call createSession sweep inside Auth; this OTP sign-up
-          // path commits in its own transaction first, so it sweeps here.
-          await auth.sweepExpiredSessions();
-          setSessionCookies(reply, finalized, new URL(origin).protocol === 'https:');
-          return { authenticated: true };
-        }
       } else {
         verification = await emailOtpChallenges.consume({
           id: challengeId,
@@ -1412,13 +1392,36 @@ export async function createApp(
           code,
           secret: options.emailOtp.secret,
           expectedIntent: 'sign-in',
+          onAccepted: async (client) => {
+            const claim = await claimPrivilegedCodeInTransaction(
+              client,
+              email,
+              totpCode,
+              options.emailOtp!.secret,
+            );
+            if (claim === 'rejected') throw new SecondFactorRejectedError();
+            credentials = await auth.loginWithVerifiedEmailInTransaction(
+              client,
+              email,
+              {
+                accessToken: request.cookies[sessionCookie],
+                refreshToken: request.cookies[refreshCookie],
+              },
+              label,
+            );
+          },
         });
       }
-    } catch {
-      request.log.error({ requestId: request.id }, 'OTP challenge verification unavailable');
-      throw new HttpError(503, 'Sign-in is temporarily unavailable');
+    } catch (error) {
+      if (!(error instanceof SecondFactorRejectedError)) {
+        request.log.error({ requestId: request.id }, 'OTP challenge verification unavailable');
+        throw new HttpError(503, 'Sign-in is temporarily unavailable');
+      }
+      // The transaction rolled back, so the email code is still usable with a fresh
+      // authenticator code; the attempt still counts against the failure budgets below.
+      verification = 'invalid';
     }
-    if (verification !== 'accepted') {
+    if (verification !== 'accepted' || !credentials) {
       // Every non-accepted outcome counts, including "no active code", so a known address and an
       // unknown one reach the same limit after the same number of attempts.
       await consumeRateLimit(request, otpFailureKey(emailHash, ipHash), otpFailureBudget, 86400);
@@ -1426,33 +1429,8 @@ export async function createApp(
       throw new HttpError(401, 'Invalid or expired verification code');
     }
 
-    const label = deviceName(
-      typeof request.headers['user-agent'] === 'string' ? request.headers['user-agent'] : undefined,
-    );
-    // Checked before the session exists, so this sign-in does not count as a known device.
-    // Best effort: a failed check sends no alert, but the failure is logged rather than silently dropped.
-    const newDevice = await auth.isNewDevice(email, label).catch((error: unknown) => {
-      request.log.warn(
-        { requestId: request.id, ...describeError(error) },
-        'New-device check unavailable',
-      );
-      return false;
-    });
-    let credentials;
-    try {
-      credentials = await auth.loginWithVerifiedEmail(
-        email,
-        {
-          accessToken: request.cookies[sessionCookie],
-          refreshToken: request.cookies[refreshCookie],
-        },
-        label,
-      );
-    } catch {
-      request.log.error({ requestId: request.id }, 'OTP session establishment failed');
-      throw new HttpError(503, 'Sign-in is temporarily unavailable');
-    }
-    if (!credentials) throw new HttpError(401, 'Invalid or expired verification code');
+    // This path commits in its own transaction first, so it sweeps here.
+    await auth.sweepExpiredSessions();
     if (newDevice) sendNewDeviceAlert(request.log, email, label);
     setSessionCookies(reply, credentials, new URL(origin).protocol === 'https:');
     return { authenticated: true };
@@ -1506,6 +1484,18 @@ export async function createApp(
   const recoveryCodeSchema = z
     .object({ email: z.string().trim().email().max(254), code: z.string().regex(/^\d{6}$/) })
     .strict();
+  // Recovery sign-in also accepts the authenticator code a privileged account needs; other
+  // accounts ignore it, exactly as on the sign-in route.
+  const recoverySignInCodeSchema = z
+    .object({
+      email: z.string().trim().email().max(254),
+      code: z.string().regex(/^\d{6}$/),
+      totpCode: z
+        .string()
+        .regex(/^\d{6}$/)
+        .optional(),
+    })
+    .strict();
   const recoveryAccepted = (reply: import('fastify').FastifyReply) =>
     reply.code(202).send({
       message: 'If recovery is available for this account, check its recovery address for a code.',
@@ -1539,10 +1529,16 @@ export async function createApp(
       },
     );
     const primary = await primaryEmailOf(request.ownerId!);
-    // An address that is already a sign-in address is never sent a code, so a code cannot reach
-    // another account's mailbox through this route.
-    const taken = (await database.pool.query('SELECT 1 FROM users WHERE email = $1', [email]))
-      .rowCount;
+    // An address that is already a sign-in address, or another account's recovery address, is
+    // never sent a code, so a code cannot reach another account's mailbox through this route and
+    // one address cannot recover two accounts.
+    const taken = (
+      await database.pool.query(
+        `SELECT 1 FROM users
+         WHERE lower(email) = $1 OR (id <> $2 AND lower(recovery_email) = $1)`,
+        [email, request.ownerId!],
+      )
+    ).rowCount;
     if (!primary || primary === email || taken) return recoveryAccepted(reply);
     const id = randomUUID();
     const otp = createEmailOtp(id, options.emailOtp.secret);
@@ -1711,7 +1707,7 @@ export async function createApp(
   app.post('/api/recovery/verify', async (request, reply) => {
     if (!emailOtpChallenges || !options.emailOtp)
       throw new HttpError(404, 'Recovery is unavailable');
-    const input = recoveryCodeSchema.parse(request.body);
+    const input = recoverySignInCodeSchema.parse(request.body);
     const primary = input.email.toLowerCase();
     const ipHash = createHash('sha256').update(request.ip).digest('hex');
     const primaryHash = hashOtpEmail(primary, options.emailOtp.secret);
@@ -1729,7 +1725,11 @@ export async function createApp(
     }
     if (!allowed) throw new HttpError(429, 'Too many attempts. Request a new code later.');
     const target = await recoveryTarget(database, primary);
+    const label = deviceName(
+      typeof request.headers['user-agent'] === 'string' ? request.headers['user-agent'] : undefined,
+    );
     let verification: string = 'invalid';
+    let credentials: Awaited<ReturnType<Auth['loginWithVerifiedEmailInTransaction']>> | undefined;
     if (target) {
       try {
         const challengeId = await emailOtpChallenges.activeId(
@@ -1743,32 +1743,42 @@ export async function createApp(
             code: input.code,
             secret: options.emailOtp.secret,
             expectedIntent: 'recovery-sign-in',
+            // A privileged account needs its authenticator code here too: recovery must not be a
+            // way around the second factor. Checked inside the consumption transaction, after
+            // the recovery code is verified, so neither code is burned by the other failing.
+            onAccepted: async (client) => {
+              const claim = await claimPrivilegedCodeInTransaction(
+                client,
+                primary,
+                input.totpCode,
+                options.emailOtp!.secret,
+              );
+              if (claim === 'rejected') throw new SecondFactorRejectedError();
+              credentials = await auth.loginWithVerifiedEmailInTransaction(
+                client,
+                primary,
+                {
+                  accessToken: request.cookies[sessionCookie],
+                  refreshToken: request.cookies[refreshCookie],
+                },
+                label,
+              );
+            },
           });
-      } catch {
-        request.log.error({ requestId: request.id }, 'Recovery challenge verification unavailable');
-        throw new HttpError(503, 'Recovery is temporarily unavailable');
+      } catch (error) {
+        if (!(error instanceof SecondFactorRejectedError)) {
+          request.log.error(
+            { requestId: request.id },
+            'Recovery challenge verification unavailable',
+          );
+          throw new HttpError(503, 'Recovery is temporarily unavailable');
+        }
+        verification = 'invalid';
       }
     }
-    if (!target || verification !== 'accepted')
+    if (!target || verification !== 'accepted' || !credentials)
       throw new HttpError(401, 'Invalid or expired verification code');
-    const label = deviceName(
-      typeof request.headers['user-agent'] === 'string' ? request.headers['user-agent'] : undefined,
-    );
-    let credentials;
-    try {
-      credentials = await auth.loginWithVerifiedEmail(
-        primary,
-        {
-          accessToken: request.cookies[sessionCookie],
-          refreshToken: request.cookies[refreshCookie],
-        },
-        label,
-      );
-    } catch {
-      request.log.error({ requestId: request.id }, 'Recovery session establishment failed');
-      throw new HttpError(503, 'Recovery is temporarily unavailable');
-    }
-    if (!credentials) throw new HttpError(401, 'Invalid or expired verification code');
+    await auth.sweepExpiredSessions();
     sendAccountNotice(
       request.log,
       primary,

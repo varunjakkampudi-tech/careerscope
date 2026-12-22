@@ -1145,7 +1145,7 @@ function contracts(options: {
         }),
         failures: options.emailOtpEnabled ? [400, 401, 403, 429, 503] : [404],
         description:
-          'Codes are single-use and short-lived. The authenticated identity is resolved from the verified server-side account record.',
+          'Codes are single-use and short-lived. The authenticated identity is resolved from the verified server-side account record. A privileged account also needs a current authenticator code (`totpCode`) on either intent when the address already has an account; every rejected attempt returns the same 401.',
       },
     ),
     'POST /api/logout': operation(
@@ -1316,12 +1316,13 @@ function contracts(options: {
           {
             email: text({ format: 'email', maxLength: 254 }),
             code: text({ pattern: '^\\d{6}$' }),
+            totpCode: text({ pattern: '^\\d{6}$' }),
           },
           ['email', 'code'],
         ),
         failures: [400, 401, 429, 503],
         description:
-          'Anonymous. Accepts a code only from the confirmed recovery address, after its cooldown. Every rejected attempt returns the same 401.',
+          'Anonymous. Accepts a code only from the confirmed recovery address, after its cooldown, and only while that address is not a sign-in address. A privileged account also needs a current authenticator code (`totpCode`). Every rejected attempt returns the same 401.',
       },
     ),
     'POST /api/account/email-change/request': operation(

@@ -11,6 +11,8 @@ import { z } from 'zod';
 import type { Database } from './database.js';
 import { logFailure } from './failure.js';
 import { testUsers } from './test-users.js';
+import { invalidateRecoveryEmailClaims } from './recovery-email.js';
+import { claimPrivilegedCodeInTransaction } from './admin-second-factor.js';
 
 /** Cookie names and token lifetimes. The access token is short-lived (15 minutes); the refresh token lasts 30 days and is single use. */
 export const sessionCookie = 'careerscope_v2_session';
@@ -34,6 +36,18 @@ export type SessionCredentials = {
 
 /** Tokens the browser already holds; `createSession` revokes them so a re-login does not leave the old session live. */
 export type PreviousSession = { accessToken?: string; refreshToken?: string };
+
+/**
+ * A session was refused because an existing privileged (or suspended) account did not present a
+ * valid authenticator code. Callers answer exactly as for a wrong email code, and because it is
+ * thrown inside the sign-in transaction, neither code is consumed.
+ */
+export class SecondFactorRejectedError extends Error {
+  constructor() {
+    super('Second factor rejected');
+    this.name = 'SecondFactorRejectedError';
+  }
+}
 
 /** Authentication service backed by the `users`, `sessions` and `session_refresh_tokens` tables. */
 export class Auth {
@@ -128,11 +142,25 @@ export class Auth {
     const normalized = z.string().email().max(254).parse(email.trim().toLowerCase());
     z.string().min(12).max(256).parse(password);
     const hashed = await passwordHash(password);
-    await this.database.pool.query(
-      `INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3)
-       ON CONFLICT (email) DO NOTHING`,
-      [randomUUID(), normalized, hashed],
-    );
+    const client = await this.database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const inserted = await client.query(
+        `INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3)
+         ON CONFLICT (email) DO NOTHING
+         RETURNING id`,
+        [randomUUID(), normalized, hashed],
+      );
+      // Claiming this address as a sign-in address ends any recovery claim another account had
+      // on it, in the same transaction, so its mailbox cannot recover that account.
+      if (inserted.rows[0]) await invalidateRecoveryEmailClaims(client, normalized);
+      await client.query('COMMIT');
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   /**
@@ -154,6 +182,7 @@ export class Auth {
         normalized,
         hashed,
       ]);
+      await invalidateRecoveryEmailClaims(client, normalized);
       await client.query('COMMIT');
     } catch (error) {
       await rollback(client);
@@ -270,8 +299,12 @@ export class Auth {
 
   /**
    * Returns a session for a verified email, creating the account and recording consent if it is new.
-   * If another request created the account first, this logs in to that account and does not write
-   * consent from the losing request. Must run in the caller's transaction.
+   * If the address already has an account, this logs in to that account and does not write consent
+   * from the losing request — but only after the privileged second-factor check: sign-up intent
+   * must never be a way around the authenticator code a privileged account needs to sign in, so a
+   * missing or wrong code throws `SecondFactorRejectedError` and the caller's transaction (email
+   * code consumption included) rolls back. A newly created account also clears any recovery claim
+   * another account had on the address. Must run in the caller's transaction.
    */
   async createOtpAccountInTransaction(
     client: import('pg').PoolClient,
@@ -283,8 +316,9 @@ export class Auth {
       marketingOptIn: boolean;
       marketingVersion?: string;
     },
-    previous?: PreviousSession,
-    deviceLabel?: string,
+    previous: PreviousSession | undefined,
+    deviceLabel: string | undefined,
+    secondFactor: { code?: string; secret: Uint8Array },
   ): Promise<SessionCredentials> {
     const normalized = z.string().email().max(254).parse(email.trim().toLowerCase());
     const existing = await client.query<{ id: string }>(
@@ -292,6 +326,14 @@ export class Auth {
       [normalized],
     );
     if (existing.rows[0]) {
+      const claim = await claimPrivilegedCodeInTransaction(
+        client,
+        normalized,
+        secondFactor.code,
+        secondFactor.secret,
+      );
+      if (claim === 'rejected') throw new SecondFactorRejectedError();
+      await invalidateRecoveryEmailClaims(client, normalized);
       const credentials = await this.loginWithVerifiedEmailInTransaction(
         client,
         normalized,
@@ -312,7 +354,15 @@ export class Auth {
     if (!inserted.rows[0]) {
       // A concurrent account creator won the unique-email race. Treat it as an
       // existing identity: do not rewrite or append consent based on the losing
-      // request's signup payload.
+      // request's signup payload. The second-factor check still applies.
+      const claim = await claimPrivilegedCodeInTransaction(
+        client,
+        normalized,
+        secondFactor.code,
+        secondFactor.secret,
+      );
+      if (claim === 'rejected') throw new SecondFactorRejectedError();
+      await invalidateRecoveryEmailClaims(client, normalized);
       const credentials = await this.loginWithVerifiedEmailInTransaction(
         client,
         normalized,
@@ -324,6 +374,9 @@ export class Auth {
     }
     const ownerId = inserted.rows[0].id;
     if (!ownerId) throw new Error('OTP account finalization did not persist an owner');
+    // This address is now a sign-in address, so it can no longer be another account's recovery
+    // address: its mailbox must not be able to recover that account.
+    await invalidateRecoveryEmailClaims(client, normalized);
 
     const records = [
       { document: 'terms', version: acceptance.termsVersion, accepted: true },
@@ -367,11 +420,13 @@ export class Auth {
     } else {
       userId = account.id;
       const dummyHash = await passwordHash(randomBytes(32).toString('hex'));
-      await this.database.pool.query(
+      const inserted = await this.database.pool.query(
         `INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3)
-         ON CONFLICT (email) DO NOTHING`,
+         ON CONFLICT (email) DO NOTHING
+         RETURNING id`,
         [userId, normalized, dummyHash],
       );
+      if (inserted.rows[0]) await invalidateRecoveryEmailClaims(this.database.pool, normalized);
       // Re-fetch in case of race condition
       const refetch = await this.database.pool.query<{ id: string }>(
         'SELECT id FROM users WHERE email = $1',

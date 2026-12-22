@@ -470,9 +470,10 @@ test(
         'reuse racing a rotation revokes the resulting session family',
       );
 
-      // OTP consumption and session establishment use separate transactions.
-      // Prove a failure in the latter creates no partial session and remains
-      // recoverable by requesting a fresh code after the normal resend cooldown.
+      // OTP consumption, the privileged second-factor check and session establishment commit in
+      // one transaction, so neither code is burned by the other failing. Prove a session
+      // persistence failure creates no partial session and rolls the consumption back, so the
+      // same code can be retried once the failure clears.
       await database.pool.query(`
         CREATE FUNCTION reject_synthetic_session_insert() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN
@@ -511,23 +512,17 @@ test(
             hashOtpEmail('session-failure@example.test', secret),
           ])
         ).rowCount,
-        0,
-        'a consumed OTP is not reusable after session persistence fails',
+        1,
+        'a failed session establishment rolls the OTP consumption back',
       );
       await database.pool.query(`
         DROP TRIGGER reject_synthetic_session_insert ON sessions;
         DROP FUNCTION reject_synthetic_session_insert();
       `);
-      await limiterOne.client.del(
-        `${redisPrefix}otp:request:email-cooldown:${hashOtpEmail('session-failure@example.test', secret)}`,
-      );
-      const recoveryRequest = await requestCode(appOne!, 'session-failure@example.test');
-      assert.equal(recoveryRequest.statusCode, 202);
-      assert.equal(delivered.at(-1)?.email, 'session-failure@example.test');
       const recovered = await verifyCode(
         appOne!,
         'session-failure@example.test',
-        delivered.at(-1)!.code,
+        failedSessionChallenge.code,
       );
       assert.equal(recovered.statusCode, 200);
       assert.equal(recovered.json().authenticated, true);

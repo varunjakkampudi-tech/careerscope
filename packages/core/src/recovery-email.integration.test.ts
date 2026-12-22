@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Database } from './database.js';
+import { Auth } from './auth.js';
+import { EmailChangeRequests } from './email-change-requests.js';
 import { recoveryTarget, setRecoveryEmail } from './recovery-email.js';
 
 // A recovery address must never point at another account's sign-in address, and case must not
@@ -54,6 +56,76 @@ test(
         ownerId,
         recoveryEmail: 'backup@example.test',
       });
+
+      // One address can recover only one account.
+      const secondId = randomUUID();
+      await database.pool.query('INSERT INTO users (id, email) VALUES ($1, $2)', [
+        secondId,
+        'second@example.test',
+      ]);
+      assert.equal(
+        await setRecoveryEmail(database, secondId, 'BACKUP@example.test'),
+        false,
+        'an address already recovering another account is refused',
+      );
+
+      // If the recovery address later becomes a sign-in address anyway (here by a direct insert
+      // that bypasses every claim path), it stops being a recovery target at once: its mailbox
+      // must never receive a code that signs in to the first account.
+      await database.pool.query('INSERT INTO users (id, email) VALUES ($1, $2)', [
+        randomUUID(),
+        'backup@example.test',
+      ]);
+      assert.equal(
+        await recoveryTarget(database, 'owner@example.test'),
+        null,
+        'a recovery address claimed as a sign-in address is never a target',
+      );
+
+      // Registration claiming an address clears the recovery claim on it in the same step.
+      assert.equal(await setRecoveryEmail(database, secondId, 'future@example.test'), true);
+      await new Auth(database).register('Future@Example.test', 'a-long-enough-password');
+      const cleared = await database.pool.query<{ recovery_email: string | null }>(
+        'SELECT recovery_email FROM users WHERE id = $1',
+        [secondId],
+      );
+      assert.equal(cleared.rows[0]?.recovery_email, null, 'registration clears the claim');
+
+      // An email change claiming an address clears the recovery claim on it, including the
+      // changing account's own claim on its new sign-in address.
+      const changerId = randomUUID();
+      await database.pool.query(
+        'INSERT INTO users (id, email, email_verified_at) VALUES ($1, $2, now())',
+        [changerId, 'changer@example.test'],
+      );
+      assert.equal(await setRecoveryEmail(database, changerId, 'claimed@example.test'), true);
+      const secret = Buffer.alloc(32, 47);
+      const changes = new EmailChangeRequests(database.pool);
+      const codes = await changes.begin(changerId, 'claimed@example.test', secret);
+      assert.ok(codes);
+      assert.equal(
+        await changes.verify({
+          ownerId: changerId,
+          address: 'current',
+          code: codes.currentCode,
+          secret,
+        }),
+        'accepted',
+      );
+      assert.equal(
+        await changes.verify({ ownerId: changerId, address: 'new', code: codes.newCode, secret }),
+        'completed',
+      );
+      const changed = await database.pool.query<{
+        email: string;
+        recovery_email: string | null;
+      }>('SELECT email, recovery_email FROM users WHERE id = $1', [changerId]);
+      assert.equal(changed.rows[0]?.email, 'claimed@example.test');
+      assert.equal(
+        changed.rows[0]?.recovery_email,
+        null,
+        'email change clears the claim on the new sign-in address',
+      );
     } finally {
       await database.close();
       await admin.pool.query(`DROP DATABASE "${name}" WITH (FORCE)`);

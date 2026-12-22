@@ -8,6 +8,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import { createEmailOtp, emailOtpLifetimeMs, verifyEmailOtp } from './email-otp.js';
+import { invalidateRecoveryEmailClaims } from './recovery-email.js';
 
 const emailSchema = z.string().trim().email().max(254);
 
@@ -270,11 +271,21 @@ export class EmailChangeRequests {
         await client.query('COMMIT');
         return 'conflict';
       }
+      // The account's own recovery claim on the new address is cleared in the same update: the
+      // database refuses a recovery address equal to the sign-in address, so it cannot be left
+      // for the invalidation below.
       await client.query(
-        `UPDATE users SET email = $2, email_verified_at = now()
+        `UPDATE users SET email = $2, email_verified_at = now(),
+           recovery_email = CASE WHEN lower(recovery_email) = lower($2) THEN NULL
+                                 ELSE recovery_email END,
+           recovery_email_verified_at = CASE WHEN lower(recovery_email) = lower($2) THEN NULL
+                                             ELSE recovery_email_verified_at END
          WHERE id = $1 AND email = $3 AND email_verified_at IS NOT NULL`,
         [input.ownerId, row.new_email, currentEmail],
       );
+      // The new sign-in address can no longer be a recovery address — another account's, or this
+      // account's own — or its mailbox could recover that account.
+      await invalidateRecoveryEmailClaims(client, row.new_email);
       // The address that owns the account has changed, so every existing session ends, including the
       // one that completed the change. The caller issues the replacement inside onCompleted.
       await client.query(

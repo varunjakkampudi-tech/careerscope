@@ -260,6 +260,13 @@
       "when": 1797880460822,
       "tag": "0036_resume_templates_minimal_executive",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797969952503,
+      "tag": "0037_recovery_email_uniqueness",
+      "breakpoints": true
     }
   ]
 }

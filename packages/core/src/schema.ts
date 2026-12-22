@@ -69,6 +69,17 @@ export const users = pgTable(
       'users_admin_requires_totp',
       sql`${table.role} = 'candidate' OR ${table.totpEnabledAt} IS NOT NULL`,
     ),
+    // A recovery address is never the account's own sign-in address, and one address can be the
+    // recovery address of only one account. That it is also never another account's sign-in
+    // address cannot be a constraint; `recovery-email.ts` enforces it when the address is stored,
+    // when it is claimed as a sign-in address, and when a recovery code is issued.
+    check(
+      'users_recovery_email_not_primary',
+      sql`${table.recoveryEmail} IS NULL OR ${table.email} IS NULL OR lower(${table.recoveryEmail}) <> lower(${table.email})`,
+    ),
+    uniqueIndex('users_recovery_email_unique')
+      .on(sql`lower(${table.recoveryEmail})`)
+      .where(sql`${table.recoveryEmail} IS NOT NULL`),
   ],
 );
 
