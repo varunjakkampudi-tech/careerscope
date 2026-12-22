@@ -97,7 +97,14 @@ implementing code and a test that a CI script runs.
 
 Current status of the inventory: 319 clauses (68 IMPLEMENTED, 76 PARTIAL, 111 NOT_IMPLEMENTED, 45 OWNER_EVIDENCE, 8 OUT_OF_SCOPE_POST_LAUNCH, 11 OUT_OF_SCOPE_OWNER); 153 launch-blocking gaps (all in-scope).
 
-The owner-revised checklist excludes Hostinger hosting, server backups and production deployment. Backup/restore-only clauses use `OUT_OF_SCOPE_OWNER` with the scope decision recorded in the inventory; mixed clauses keep their other requirements and identify excluded portions in their gap text. Software release versioning, changelogs, CI validation and release candidates remain in scope.
+The owner-revised checklist originally excluded Hostinger hosting, server
+backups and production deployment, and the inventory's pinned
+`scopeExclusions` still records that decision for the v12 clauses. That
+exclusion no longer describes operations: CareerScope is deployed in
+isolation on the shared Oracle VM and was live-verified 2026-12-22 on an
+earlier revision, and deploying the exact candidate with its live proofs
+is blocker B-05 in [BLOCKERS](BLOCKERS.md). No checklist item is promoted
+by the deployment alone. Backup/restore-only clauses use `OUT_OF_SCOPE_OWNER` with the scope decision recorded in the inventory; mixed clauses keep their other requirements and identify excluded portions in their gap text. Software release versioning, changelogs, CI validation and release candidates remain in scope.
 
 `npm run traceability:check` fails when this sentence no longer equals the counts computed from the
 inventory, when a clause is NOT_ASSESSED, when the source digest or clause count changes, when a clause

@@ -1,4 +1,21 @@
-# Final audit — acceptance, release candidate, conclusion (Batch 8)
+# Final audit — acceptance, release candidate, conclusion
+
+Current status (2026-12-22, Batch 166 checklist prep): **174/328 verified
+(53.0%), 141 partial, 12 gated, 1 not-started; Stages 1–4 50/57** with only
+external gates remaining (2.05 legal B-03; 2.06/2.10/2.12/4.11 native
+Telugu/Hindi; 4.06 native assistive-technology check; 4.02 deploy-time
+backfill + host-volume encryption proof). Conclusion unchanged: **NOT READY
+for full production sign-off** — registration closed (B-03), no provider
+activated (B-06), current head not deployed with live proofs (B-05),
+recruiter/referral flagged off, no release candidate cut. The public
+landing is at `/` and sign-in at `/sign-in`; the isolated VM deployment
+live-verified 2026-12-22 runs an earlier revision and is not release
+evidence. Next-promotion evidence requirements are in
+[PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md). The
+Batch 8/9 audit below is historical; its counts and "no server / static
+preview" statements are superseded by this header and [BLOCKERS](BLOCKERS.md).
+
+## Historical audit (Batch 8)
 
 Date: 2026-12-19. Revision audited: `develop` after Batch 7, exact-head
 CI #1168 green (Quality + Services/integration/browser/axe/visual).

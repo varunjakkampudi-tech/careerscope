@@ -40,6 +40,7 @@ Source files, all under `apps/web/src`:
 - `app/globals.css` and `styles/reset.css` define the base tokens and page-level rules.
 - `components/dashboard-shell.module.css` defines the `--dash-*` tokens and the shell layout.
 - `styles/surface.module.css` is the shared panel surface.
+- `styles/button.module.css` and `styles/pill.module.css` are the shared button and status-pill systems.
 - `components/ui-states.tsx` and `ui-states.module.css` hold the shared loading, empty and error states.
 
 ## Tokens
@@ -64,32 +65,41 @@ values apply under `.shell[data-theme='dark']`. These are the primary tokens for
 
 ### Base and semantic tokens (`:root` in `globals.css`)
 
-| Token                  | Light value                                                   | Dark value                                        | Use                                                                     |
-| ---------------------- | ------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------- |
-| `--canvas`             | `#eef4fe`                                                     | follows `--dash-canvas` in the dark shell         | Page background (older screens)                                         |
-| `--surface`            | `#fff`                                                        | follows `--dash-surface` in the dark shell        | Card background (older screens)                                         |
-| `--surface-subtle`     | `#f2f6fc`                                                     | follows `--dash-surface-subtle` in the dark shell | Subtle fills (AI note, chips, counts)                                   |
-| `--ink`                | `#0a1f44`                                                     | follows `--dash-ink` in the dark shell            | Body text (older screens)                                               |
-| `--muted`              | `#4d607c`                                                     | follows `--dash-muted` in the dark shell          | Secondary text (older screens)                                          |
-| `--border`             | `#e3eaf4`                                                     | follows `--dash-border` in the dark shell         | Hairlines (older screens)                                               |
-| `--accent`             | `#0b5ce6`                                                     | `#8ab6ff`                                         | Accent text/links; light 5.69:1 on white, dark 6.27:1+ on dark surfaces |
-| `--accent-hover`       | `#0952c9`                                                     | `#a8c8ff`                                         | Accent hover (text/links)                                               |
-| `--accent-solid`       | `#0b5ce6`                                                     | same                                              | Solid accent fills (primary buttons); white text on it 5.69:1           |
-| `--accent-solid-hover` | `#0952c9`                                                     | same                                              | Solid accent fill hover                                                 |
-| `--accent-tint`        | `#e8f1fe`                                                     | follows `--dash-surface-subtle` in the dark shell | Selected-item and chip backgrounds                                      |
-| `--accent-tint-border` | `#c3d9fb`                                                     | follows `--dash-border` in the dark shell         | Border on accent-tint fills                                             |
-| `--good`               | `#157539`                                                     | `#5fd68f`                                         | Success text and borders                                                |
-| `--danger-text`        | `#b3261e`                                                     | `#f6b3bf`                                         | Error text and icons                                                    |
-| `--danger-solid`       | `#b42318`                                                     | same                                              | Solid destructive fills such as the unread badge                        |
-| `--on-solid`           | `#fff`                                                        | same                                              | Text on a solid accent, danger or dark fill                             |
-| `--shadow-card`        | `0 1px 2px rgb(10 31 68 / 4%), 0 8px 24px rgb(10 31 68 / 4%)` | `none`                                            | Resting card elevation                                                  |
-| `--shadow-popover`     | `0 12px 32px rgb(10 31 68 / 16%)`                             | `0 12px 32px rgb(0 0 0 / 45%)`                    | Floating panels                                                         |
-| `--font-sans`          | Inter, set by `next/font`                                     | same                                              | Body font; defined by `app/layout.tsx`, read in `styles/reset.css`      |
+| Token                  | Light value                                                    | Dark value                     | Use                                                                     |
+| ---------------------- | -------------------------------------------------------------- | ------------------------------ | ----------------------------------------------------------------------- |
+| `--canvas`             | `#eef4fe`                                                      | `#061226`                      | Page background (older screens)                                         |
+| `--surface`            | `#fff`                                                         | `#0a1e42`                      | Card background (older screens)                                         |
+| `--surface-subtle`     | `#f2f6fc`                                                      | `#10264e`                      | Subtle fills (AI note, chips, counts)                                   |
+| `--ink`                | `#0a1f44`                                                      | `#e8eef9`                      | Body text (older screens)                                               |
+| `--muted`              | `#4d607c`                                                      | `#a9bcda`                      | Secondary text (older screens)                                          |
+| `--border`             | `#e3eaf4`                                                      | `#1d335c`                      | Hairlines (older screens)                                               |
+| `--accent`             | `#0b5ce6`                                                      | `#8ab6ff`                      | Accent text/links; light 5.69:1 on white, dark 6.27:1+ on dark surfaces |
+| `--accent-hover`       | `#0952c9`                                                      | `#a8c8ff`                      | Accent hover (text/links)                                               |
+| `--accent-solid`       | `#0b5ce6`                                                      | same                           | Solid accent fills (primary buttons); white text on it 5.69:1           |
+| `--accent-solid-hover` | `#0952c9`                                                      | same                           | Solid accent fill hover                                                 |
+| `--accent-tint`        | `#e8f1fe`                                                      | `#12315f`                      | Selected-item and chip backgrounds                                      |
+| `--accent-tint-border` | `#c3d9fb`                                                      | `#274a7d`                      | Border on accent-tint fills                                             |
+| `--good`               | `#157539`                                                      | `#5fd68f`                      | Success text and borders                                                |
+| `--danger-text`        | `#b3261e`                                                      | `#f6b3bf`                      | Error text and icons                                                    |
+| `--warning-text`       | `#8a4b00`                                                      | `#f2c14e`                      | Warning / partial-status text                                           |
+| `--flag-text`          | `#914309`                                                      | `#f2c14e`                      | Match-flag text                                                         |
+| `--excluded-text`      | `#9c2b22`                                                      | `#f6b3bf`                      | Excluded-match text on `--excluded-surface`                             |
+| `--excluded-surface`   | `#fde8e6`                                                      | `#3a1620`                      | Excluded-match fill                                                     |
+| `--failed-text`        | `#a62424`                                                      | `#f6b3bf`                      | Failed-status and alert text                                            |
+| `--danger-solid`       | `#b42318`                                                      | same                           | Solid destructive fills such as the unread badge                        |
+| `--on-solid`           | `#fff`                                                         | same                           | Text on a solid accent, danger or dark fill                             |
+| `--shadow-card`        | `0 1px 2px rgb(10 31 68 / 4%), 0 10px 28px rgb(10 31 68 / 6%)` | `none`                         | Resting card elevation                                                  |
+| `--shadow-popover`     | `0 12px 32px rgb(10 31 68 / 16%)`                              | `0 12px 32px rgb(0 0 0 / 45%)` | Floating panels                                                         |
+| `--card-radius`        | `20px`                                                         | same                           | Card corner radius (matches `--dash-card-radius`)                       |
+| `--control-radius`     | `12px`                                                         | same                           | Button/input/select/textarea corner radius                              |
+| `--focus`              | `#0b5ce6`                                                      | `#8ab6ff`                      | Focus ring outside the shell; deep blue is under 3:1 on dark surfaces   |
+| `--font-sans`          | Inter, set by `next/font`                                      | same                           | Body font; defined by `app/layout.tsx`, read in `styles/reset.css`      |
 
 The older screens (`globals.css`) use `--canvas`, `--surface`, `--ink`, `--muted` and `--border`.
-Inside the dark shell these (and `--surface-subtle`, `--accent-tint`, `--accent-tint-border`) are
-mapped to the `--dash-*` values, because they have no dark values of their own. Prefer the
-`--dash-*` tokens in new CSS modules.
+Since Batch 145 the base tokens carry their own dark values (above), identical to the shell's
+dark `--dash-*` palette, so public, sign-in and route-state screens honour the stored theme;
+inside the shell the more specific `--dash-*` mapping still wins. Prefer the `--dash-*` tokens
+in new CSS modules.
 
 Dark theme stays navy-tinted rather than grey: canvas `#061226`, surface `#0a1e42`, ink `#e8eef9`,
 muted `#a9bcda`, border `#1d335c`, link, focus and accent text `#8ab6ff` (the deep blue is
@@ -128,19 +138,91 @@ Rules for new screens:
 4. Status colours for leads come from `--dash-status-*`; render them through `data-status`.
 5. Primary buttons use `--dash-accent` with `--on-solid` text. Never reference a token that is not
    defined above: an undefined `var()` without a fallback silently resolves to nothing.
-6. Motion is transform/colour only, never opacity on text, and entrance animations are declared
-   under `@media (prefers-reduced-motion: no-preference)`. Both the operating-system preference
+6. Motion is transform/colour only, never opacity on text — entrance animations are
+   transform-only (an opacity fade drops text below WCAG AA contrast mid-flight and axe flags
+   it) and are declared under `@media (prefers-reduced-motion: no-preference)`. Both the operating-system preference
    and the in-app reduced-motion setting collapse every animation and transition globally in
    `globals.css` (Batch 75: the OS preference previously stopped only the animations individual
    stylesheets named, so plain transitions kept running); do not rely on a per-component
    reduced-motion block as the only guard.
+
+## Logo, landing and social image
+
+Brand assets live in `apps/web/public/brand/` with descriptive filenames, served under
+`/brand/` (robots allows `/brand/` and `/icon.svg`; the brand cache rule in
+`next.config.ts` follows the `no-store` rule). The filename and dimensions of each
+asset that metadata or structured data references are exported once from
+`apps/web/src/lib/public-routes.ts` and pinned against the file on disk in
+`apps/web/src/lib/public-routes.test.ts`, so a renamed or resized asset fails a test
+instead of silently breaking a shared link or a search result.
+
+| Asset                       | Size     | Used as                                                                                                                                                     |
+| --------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `logo-icon-transparent.png` | 240×202  | Header/sidebar/footer mark in `BrandLogo`, decorative (`alt=""`) beside the text wordmark, which stays Latin-script in every interface language             |
+| `logo-full.png`             | 480×480  | Publisher logo in WebSite/Article structured data, via the `publicLogoImage` export                                                                         |
+| `logo-full-transparent.png` | 480×480  | Logo in sign-in code email, when a public HTTPS origin is configured                                                                                        |
+| `og-image.png`              | 1200×630 | Open Graph and Twitter card image on every public page and the root metadata fallback, via the `publicOgImage` export; also the landing sitemap image entry |
+| `landing-team.jpg`          | 837×486  | Landing hero photograph, decorative                                                                                                                         |
+| `landing-resume.jpg`        | 504×220  | Landing card photograph (resume guide), decorative                                                                                                          |
+| `landing-interview.jpg`     | 501×220  | Landing card photograph (interview guide), decorative                                                                                                       |
+| `landing-focus.jpg`         | 502×220  | Landing card photograph (features), decorative                                                                                                              |
+| `hero-mountains.jpg`        | 1600×688 | Dashboard hero photograph (CC0; see `docs/ASSET-CREDITS.md`), decoded at build time from its tracked `.b64` twin against a pinned digest                    |
+
+The favicon is `apps/web/src/app/icon.svg`. No screen hand-copies a brand filename
+that has an export: structured data reads `publicLogoImage.url`, social metadata
+reads `publicOgImage`, and the root layout fallback reuses the same export, so
+schema, metadata and the asset on disk cannot drift apart. Each landing photograph
+sits beside a `.b64` twin of the same bytes, so text-only snapshot pushes carry
+them exactly; only the dashboard hero is decoded from its twin at build time.
+
+The public landing at `/` (Landing 1) is a light navy/blue, photo-led hero in the
+Clean Light Navy theme: pill, one headline ("Your career, clearly in focus."), one
+subline, Sign in as the primary action with Explore features secondary, the
+registration-opening-soon note, the hero photograph, and three photo cards linking
+to the resume guide, the interview guide and features. It carries its own header,
+footer, theme and WebSite structured data in `components/public-landing.tsx`
+because the shared public shell renders its heading above its children, which
+cannot sit above this hero; the nav, sign-in and footer registration-closed note
+reuse the same en/te/hi catalogue keys as the shared shell. Nothing on the landing
+collects details or offers account creation while registration is closed; that is
+pinned in `apps/api/src/registration-disabled.test.ts`. The hero and card copy has
+no catalogue keys yet and renders in English in every interface language; it is
+gathered in one `copy` block in the component for the locale pass, and until that
+lands the Telugu/Hindi landing baselines honestly show English hero copy inside
+localized chrome.
+
+Visual baselines: the landing is the `public-home` screen set — 18 baselines
+(mobile, tablet and desktop × light and dark × English, Telugu and Hindi) in
+`scripts/tests/visual-baselines/`, each with a `.png.b64` twin. The mark appears in
+the public header/footer, the sign-in screen and the signed-in shell, so a logo
+change moves nearly all 1,020 baselines, while a landing-only change moves the 18
+`public-home` baselines. Recapture on the CI Linux image (font rasterisation
+differs by operating system) with the production web server running on port 5280
+(`npm run build`, then `npm run start:web`):
+
+```sh
+# Landing only:
+node scripts/ci/ensure-visual-fonts.mjs
+VISUAL_UPDATE=1 VISUAL_FILTER=public-home \
+  CAREERSCOPE_VISUAL_BASE=http://127.0.0.1:5280 \
+  node --import tsx scripts/tests/visual-regression.ts
+
+# Logo or theme change (every baseline):
+VISUAL_UPDATE=1 npm run test:visual
+```
+
+`VISUAL_UPDATE=1` rewrites both the PNG and its `.b64` twin. A recapture is only
+evidence once a compare run without `VISUAL_UPDATE` passes on the same image; the
+English `public-home` capture must prove the current headline rendered, and the
+Telugu/Hindi captures must prove the localized registration-closed note.
 
 ## Audit result
 
 Clean Light Navy pass: every token above moved to the confirmed theme values in one token-first
 change (`globals.css` `:root`, `.shell` in `dashboard-shell.module.css`, and the hardcoded indigo
 fallbacks in the CSS modules), the sidebar active item became solid blue with white text, card
-radius went to 16px with the subtle navy shadow, content padding and max-width opened up, and the
+radius went to 16px (superseded by the Mobile 1 20px `--card-radius`/`--dash-card-radius`)
+with the subtle navy shadow, content padding and max-width opened up, and the
 dashboard hero became a white card with the blue mountain strip from `hero-illustration.tsx`.
 `--surface-subtle` is now a defined token instead of a fallback-only reference. No copy, data or
 behaviour changed. The sign-in visual baselines change deliberately with the new tokens and must be
@@ -193,6 +275,30 @@ Found and left as is, with the reason:
   colours as `--warning-text`, `--flag-text`, `--excluded-text`/`--excluded-surface` and
   `--failed-text` with dark-theme values, and replaced the dashboard Lucide `color` prop with a
   `goodIcon` class following `--good` in both themes.)
+- Batch 165 breakpoint/radius alignment: one regime everywhere (mobile below
+  768px, tablet 768–1024px — the four insight/invitation/recruiter/referral
+  panels no longer switch at exactly 768px, the legacy globals surfaces no
+  longer switch at 760px, and the public header and resume builder no longer
+  leave the tablet regime at 1023px); those four panels' cards use
+  `--dash-card-radius` at every width instead of 16px on desktop, their
+  fields, the shared button system and the other form controls (language,
+  interview organizer/schedules, network contacts, notification preferences,
+  resume builder, shared error/empty actions — the last also raised from a
+  36px to the 44px target) use `--control-radius` instead of 8px,
+  the command palette, account menu and journey card use the card radius,
+  and the interview drawer entrance is opt-in under
+  `prefers-reduced-motion: no-preference` like the other entrances. Guarded
+  in `scripts/tests/design-system-doc.test.ts`.
+- Disabled controls everywhere use explicit AA colours (muted on subtle for
+  secondary, white on `#41597a` for primary, matching the shared button
+  system), never `opacity` dimming; panel buttons/selects and the public
+  sign-in/contact controls use `--control-radius`, public cards
+  `--card-radius`, inner cards (interview rounds, resume-builder results)
+  the one-step-down 14px, and the small-phone boundary is 600px everywhere
+  (the resume surfaces no longer switch at 599px). The public landing reads
+  greeting, subline, registration note and explore actions before its
+  feature and guide cards, matching the selected hero rhythm. Guarded in
+  `scripts/tests/design-system-doc.test.ts`.
 - Spacing inside the dashboard shell reads from `--dash-space-*`: Batch 93 converted the five
   pill modules (77 values) and Batch 109 converted every remaining in-shell module (230 values
   across 24 files, including the shell itself), each token holding the same pixel value it

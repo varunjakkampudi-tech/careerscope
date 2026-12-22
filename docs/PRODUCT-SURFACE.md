@@ -5,7 +5,8 @@ in `apps/web/src/app` is the sole web client.
 
 | Route               | Responsibility                                                        |
 | ------------------- | --------------------------------------------------------------------- |
-| `/`                 | Account/sign-in entry                                                 |
+| `/`                 | Public landing (registration closed; sign-in is secondary)            |
+| `/sign-in`          | Account/sign-in entry                                                 |
 | `/dashboard`        | Candidate workspace and profile/search entry                          |
 | `/jobs`             | Job search and results                                                |
 | `/saved`            | Saved and archived jobs, notes and history                            |

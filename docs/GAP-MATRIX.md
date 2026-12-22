@@ -129,8 +129,10 @@ auto-apply behaviour is claimed; registration remains disabled (B-03).
   Browser/axe exact-head evidence and native review remain open.
 - **9.10/9.12/9.13, partial:** reminder deep links by status,
   `statusChangedAt`, lead-editor follow-up notes, analytics UI +
-  aggregate, and canonical duplicate warnings shipped. Live delivery,
-  exact-head CI/browser evidence and native review remain open.
+  aggregate, the dated follow-up queue web UI (priority filters,
+  due/overdue, truncated/undated disclosure, en/te/hi), and canonical
+  duplicate warnings shipped. Live delivery, exact-head CI/browser
+  evidence and native review remain open.
 - **Batch 3 audit on CI #1157:** no Stage 6/15 item promoted; live
   provider, B-06, moderator/false-positive, native-review and insights-UI
   gaps remain.

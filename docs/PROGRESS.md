@@ -1,28 +1,26 @@
 # Program progress
 
-One row per roadmap stage. A stage is complete only when its gate in [GAP-MATRIX](GAP-MATRIX.md)
-is met, its tests are recorded in [TEST-MATRIX](TEST-MATRIX.md), and every blocker that affects it
-is listed in [BLOCKERS](BLOCKERS.md). Stages run one at a time. Hosting, backups, and deployment are outside the revised 22-stage checklist scope.
+Current status (2026-12-22, Batch 166 checklist prep): the
+[owner roadmap](requirements/OWNER-ROADMAP-TRACEABILITY.json) records
+**174/328 verified (53.0%), 141 partial, 12 gated, 1 not-started**
+(5.06 Workday, de-scoped). **Stages 1–4 are 50/57**; the seven remaining
+items are external gates only — 2.05 registration (legal B-03),
+2.06/2.10/2.12/4.11 (native Telugu/Hindi review), 4.06 (native
+assistive-technology check) and 4.02 (deploy-time backfill + host-volume
+encryption proof). Complete stages: 01 (15/15) and 03 (16/16). The public
+landing is at `/`, sign-in at `/sign-in`, registration stays closed, no
+provider is activated, and recruiter/referral surfaces stay flagged off.
+The isolated VM deployment live-verified 2026-12-22 (Batch 127/136) runs an
+earlier revision; the current head still needs exact-head CI, and no
+release candidate has been cut. Next-promotion evidence requirements are
+in [PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md).
+Everything below this header is the historical batch log; counts and
+server/landing statements in older entries describe their own checkpoint
+and are superseded by this header where they conflict.
 
-| Stage | Name                                          | Status        |
-| ----- | --------------------------------------------- | ------------- |
-| 01    | Foundation, governance, architecture          | Complete      |
-| 02    | Authentication and account security           | In progress   |
-| 03    | Candidate onboarding and professional profile | In progress   |
-| 04    | Resume management and parsing                 | In progress   |
-| 05    | Multi-provider job discovery                  | In progress   |
-| 06    | Ghost-job, spam and fraud detection           | In progress   |
-| 07–22 | See owner roadmap                             | See inventory |
-
-## Stages 1–6 production-readiness checkpoint
-
-The [owner roadmap](requirements/OWNER-ROADMAP-TRACEABILITY.json) records **44 of 85 items verified (51.8%)**. Stage verification counts are 15/15, 9/14, 14/16, 5/12, 1/15 and 0/13 respectively. Recent green hosted checks validate engineering changes, not production readiness or status promotion. The separate [v12 requirements inventory](requirements/V12-REQUIREMENT-INVENTORY.json) reports 153 launch-blocking gaps; that count is not a count of Stage 1–6 items.
-
-- **Registration and discovery are gated.** Registration still requires counsel-approved legal text and public HTTPS URLs. No discovery provider has a current approved production permission profile; synthetic adapter and database tests do not establish live permitted use.
-- **Résumé readiness is incomplete.** Host-volume encryption and parsed-content protection lack recorded verification. Full document preview, per-field parsed correction, and recomputation of existing results are not established.
-- **Job trust remains incomplete.** Item 6.01 is partial: merged [#148](https://github.com/varunjakkampudi-tech/careerscope/pull/148) and [#152](https://github.com/varunjakkampudi-tech/careerscope/pull/152) verify timestamp ordering in isolated PostgreSQL and exact stored values at the authenticated market API boundary. This does not change the verified total or establish live provider behavior. Candidate feedback is recorded per owner/job, but the evidence does not establish end-to-end report handling, moderator review, false-positive monitoring, or authorized live link availability checks.
-- **Repost tracking (6.02) is partial.** Merged [#147](https://github.com/varunjakkampudi-tech/careerscope/pull/147) counts only a saved result, [#150](https://github.com/varunjakkampudi-tech/careerscope/pull/150) preserves the newest claimed date in live collection code, and [#161](https://github.com/varunjakkampudi-tech/careerscope/pull/161) applies the same rule in backfill and keeps its PostgreSQL test in the integration suite. This does not enable a provider, establish production behavior, or change the verified total.
-- **Release evidence is separate from checklist scope.** CI tests and builds images without publishing or deploying. Isolated `all`/all-browser [CI run 48255282456](https://github.com/varunjakkampudi-tech/careerscope/actions/runs/48255282456) passed on dev `ce7ad55fdfe2738afd6a5e49d3f03ee8e7961d5d`, including the disposable performance, soak and recovery suites. The recovery drill compared 30 restored PostgreSQL tables and restored an encrypted filesystem version plus parsed result without owner data. This does not establish live staging smoke, monitored production operation, or production backup/rollback. Hostinger hosting, server backups, and deployment are excluded from checklist completion; the exclusions are not live operational assurances.
+A stage is complete only when its gate in [GAP-MATRIX](GAP-MATRIX.md) is
+met, its tests are recorded in [TEST-MATRIX](TEST-MATRIX.md), and every
+blocker that affects it is listed in [BLOCKERS](BLOCKERS.md).
 
 Stage 01 file audit: [STAGE-01-FILE-AUDIT](audits/STAGE-01-FILE-AUDIT.md); the current JSON record is the source of truth for tracked-file coverage and passes the complete-coverage gate. Checklist item 1.01 was independently approved at PR #18, exact SHA 5fa4776b7fe4ddd9c604c0d7d7fcec596d3d8964. All 15 Stage 01 checklist items are verified in the [owner-roadmap inventory](requirements/OWNER-ROADMAP-TRACEABILITY.json). The closing revision, merge commit 397025bdd43ae293a081e2728fadc67dafb62df1, passed hosted run 42310969989 (Quality gates and Services, integration, and Chromium/Firefox/WebKit browser acceptance). The historical audit checkpoint contained 514 tracked files: 446 reviewed and 68 not-applicable-source, with no partial or unreviewed entries and no open critical/high findings. The audit re-reviewed stale/new records and now requires complete coverage; the conditional PR #68 review comments were addressed. Historical dev SHA 036dd3c11278a26534544792f4834a0902214d17 passed hosted run 42763470961 (Quality gates and Services/integration/browser; the production image build was skipped for the push). PR #74 was approved by independent review at exact SHA 2953f9124832807d3e47dfdfff95b62ed7b434a0, passed all three required jobs in run 42797486814, and merged to dev as fe79b695d00447537d5993d97ac66cec0a6e2ee5. Historical post-merge run 42799635203 (attempt 2) passed Quality gates, failed Services/integration/browser, and skipped the image build. This was not a successful release check. No image was published. The earlier PR #18 approval remains tied to its exact SHA. The accepted low-severity S1-F014 database risk remains documented. Hostinger deployment and server backups are excluded from scope. See the [FOUNDATIONS](FOUNDATIONS.md) crosswalk.
 
@@ -5015,3 +5013,354 @@ Registration stays closed.
   provisioning installs it; the container then matches the local
   palette captures pixel for pixel. No baseline, threshold or
   assertion changes.
+
+## Batch 163 (2026-12-22; honest promotions on CI #1383)
+
+Verified **167/328 (50.9%) → 174/328 (53.0%)**; partial 148 → 141,
+gated 12, not-started 1. Registration stays closed.
+
+- Exact-head CI #1383 is green on ce37da2 (Batch 162 tree; Quality
+  gates and Services/integration/browser/axe/visual suites pass,
+  including the 912-screen visual compare). Audited every partial
+  item whose gap cited local-only evidence, pending exact-head CI or
+  pending owner acceptance, and promoted only the seven whose
+  remaining gap is truly closed by that CI run plus Varun's delegated
+  acceptance decision: **7.01** deterministic scoring (fixed inputs
+  and fixed clock; relevance/fairness stays item 7.16), **9.01**
+  saved jobs, **9.04** candidate-confirmed applications (no
+  auto-apply), **9.06** evidence/history (notes content not copied
+  into history), **17.03** premium light/dark mode (older screens
+  still rely on token remapping), **17.19** visual screenshot parity
+  (912 committed baselines; not native AT or real-device acceptance)
+  and **19.20** test environment isolation/cleanup (static detector
+  only, not a full runtime isolation proof). Each promoted item
+  records the CI run, the delegated acceptance and its honest limit
+  in the traceability inventory; `npm run traceability:check` passes.
+- Not promoted, with the gate that remains: legal B-03 (2.06, 2.10,
+  2.12, 4.11, 18.01, 18.14), provider B-06/live data (5.01–5.14,
+  6.01–6.13, 8.01, 8.10, 15.01, 15.03–15.05), native te/hi or native
+  AT/screen-reader (4.06, 9.05, 16.11, 17.02, 17.14, 17.15, 17.17,
+  17.18, 19.09), real device (8.11, 9.14, 19.10, 20.11), Gmail CASA
+  (12.12, 12.13), paid AI (10.07, 10.14, 10.15, 11.10, 11.11,
+  16.17), recruiter/referral launch (12.06, 13.01–13.16,
+  14.01–14.10, 16.05, 16.06), RC/tag/final-release (20.09, 20.13,
+  20.14, 21.01, 21.03–21.07, 21.10, 22.01–22.15), unmeasured
+  quality/market/learning content (7.02–7.07, 7.13–7.16, 12.14,
+  12.15, 15.09, 15.11), and substantive gaps CI cannot close: 4.02
+  deploy-time backfill + host-volume encryption proof, 16.10
+  backup/third-party deletion execution, 19.07/20.10 penetration
+  test, 19.12/19.15 manual-dispatch failure-injection and load runs,
+  19.18 hosted scheduled-run execution (run #1252 failed), 20.12
+  complete error-journey set on an exact candidate, 21.14 live
+  rollback never exercised.
+
+## Batch 164 (2026-12-22; five-agent UI/core/SEO pass, local)
+
+Verified unchanged **174/328 (53.0%)** pending exact-head CI on this
+tree; no new promotion claimed. Registration stays closed, no
+auto-apply, photos owner-only.
+
+- UI fidelity to selected Clean Light Navy + Mobile 1: applications
+  H1-first order, analytics/email/saved-search/matching cards at the
+  20px token radius, centred dashed empty states with icon tiles,
+  duplicate canvas/shadow tokens consolidated, 44px touch targets,
+  dark focus-ring token and legacy-surface fallbacks, public pages
+  with one registration-closed note, current-nav state and icon
+  tiles, localized route loaders. Visual baselines for the touched
+  public/applications/saved/insights screens shift deliberately and
+  must be recaptured on the CI image before fidelity is claimed.
+- SEO: robots now allows favicon and brand/OG assets while the
+  workspace stays disallowed; sitemap priorities by page role;
+  Twitter card matches the square brand asset; public descriptions
+  state registration is not open. No ranking claimed.
+- Core flow: deterministic application follow-up queue
+  (`planApplicationFollowUps`) in pipeline analytics — dated,
+  prioritised next actions from the candidate's own recorded state
+  only (saved/applied/interviewing/offer thresholds reuse reminder
+  values; terminal and undated leads never guessed; cap disclosed).
+  Advances 9.10/9.13; web rendering of `followUps` is the next slice.
+
+## Batch 165 (2026-12-22; follow-up queue web UI, local)
+
+Verified unchanged **174/328 (53.0%)** pending exact-head CI on this
+tree; no new promotion claimed. Registration stays closed, no
+auto-apply, photos owner-only.
+
+- Web rendering of `followUps` (the Batch 164 next slice) shipped on
+  /applications inside the analytics panel: dated, prioritised next
+  actions with priority filter chips and counts, action/status/due/
+  overdue/days-in-status per item, deep link to the job (saved →
+  /saved, applied/interviewing/offer → /applications), truncated and
+  undated disclosures, and centred empty/filtered-empty states, in
+  English/Telugu/Hindi on the Clean Light Navy + Mobile 1 tokens.
+  The redundant client-side stalled derivation is removed; the queue
+  is the single source. The API supports list only — there is no
+  create/edit/complete/delete for queue items; acting on one means
+  opening the job and updating its recorded status. Advances
+  9.10/9.13; 9.10 stays partial (live reminder delivery unproven,
+  exact-head CI/browser evidence and native review open). Visual
+  baselines for /applications shift deliberately and must be
+  recaptured on the CI image before fidelity is claimed.
+
+## Batch 165 (2026-12-22; core-flow silent failures, local)
+
+Verified unchanged **174/328 (53.0%)** pending exact-head CI on this
+tree; no new promotion claimed. Registration stays closed, no
+auto-apply, photos owner-only. The `followUps` web rendering slice
+and visual baselines were not touched.
+
+- Core-flow audit (profile → resume → match → applications → prep →
+  insights): no dead `#` links and no handler-less buttons; profile,
+  resume, job search/matching, skills and insights already surface
+  their load and mutation errors. Preparation was the outlier: the
+  saved-jobs picker, the technical/behavioral/system-design
+  catalogues and every review/draft submission failed silently
+  (blank pickers that read as "nothing saved", clicks with no visible
+  result, including on the API's 30/minute preparation rate limit).
+  Each now shows a localized error with retry where a reload can
+  repair it, and the job-questions/mock-session errors gained the
+  same retry.
+- A practice review or answer draft now renders only while the
+  current input still matches the exact submitted input
+  (`practiceInputKey`/`submittedResultIsCurrent`, the resume
+  builder's variant rule): changing the exercise, saved job, answer
+  or draft details no longer leaves the previous result on screen
+  as if it belonged to the new input. The failure notice stays
+  visible so the same input can be retried.
+- Same defect class in applications/insights: custom-stage list,
+  status-proposal list, possible-duplicate check, saved-state check
+  on the job card and offer negotiation guidance now show a
+  localized error with retry instead of silently reading as empty
+  or absent. Saving a job remains idempotent server-side, so the
+  saved-state copy says saving again creates no duplicate.
+- New copy in English, Telugu and Hindi (native review still
+  gated); unit tests cover the stale-result decision. Remaining
+  known gaps from the audit: the insights empty state has no
+  next-step action, the application-analytics stalled/follow-up
+  read fails silently (followUps slice), the resume builder's
+  saved-versions/profile-prefill loads stay silent, and the
+  icon-only save button cannot show the saved-state error.
+
+## Batch 165 (2026-12-22; competitor/SEO + checklist promotions audit, local)
+
+Verified unchanged **174/328 (53.0%)**; partial 141, gated 12,
+not-started 1. No promotion claimed. Registration stays closed, no
+auto-apply, photos owner-only.
+
+- SEO technical completeness (18.10/18.11 already verified, evidence
+  strengthened): a real 1200x630 OG card asset
+  (`apps/web/public/brand/og-image.png`, composed from the existing
+  transparent brand logo on the light surface) replaces the square
+  480px logo on every public page and the root layout, and the
+  Twitter card becomes `summary_large_image` to match; robots now
+  explicitly allows `/sitemap.xml` and `/robots.txt` beside the ten
+  public routes, brand assets and favicon while the workspace stays
+  disallowed; guide Articles gain `image`, `mainEntityOfPage`,
+  `isPartOf` and a truthful `BreadcrumbList` (Resources > guide, no
+  author/date/rating claimed); brand assets get a one-day
+  `Cache-Control` (stale-while-revalidate a week) instead of the
+  blanket `no-store`, so crawlers and browsers stop re-downloading
+  the logo/OG card on every public page. Canonical, sitemap,
+  metadata and OG/Twitter sync were already complete and are pinned
+  by the extended public-routes tests (asset dimensions read from
+  the PNG header). Honest limits: root `/` stays the private
+  sign-in (18.01 landing partial until legal launch), role keyword
+  pages (resume/interview/jobs/skills by role) and Search Console
+  verification/indexing still need owner access and legal launch,
+  and no ranking is claimed or guaranteed.
+- Competitor gap check (Teal/Huntr/Jobscan/LinkedIn/Naukri/Indeed/
+  Wellfound, from the Batch 124 record): the queued gaps are all
+  closed — stage email templates (124), manual clipper (128),
+  contacts tracker, LinkedIn checklist, portfolio export, career
+  map, ATS depth and templates (129-132), salary/equity
+  transparency (133-134). Remaining competitor strengths are
+  deliberately not copied or externally gated: Huntr autofill and
+  Jobscan auto-apply (rejected: candidate submits themselves),
+  Naukri/Indeed/LinkedIn job volume and recruiter reach (B-06
+  provider permitted use), Wellfound-style upfront salary/equity
+  (shown only where a source discloses it). No new feature added;
+  the next core slice remains rendering the Batch 164 follow-up
+  queue in the web UI.
+- Checklist promotions audit: every partial item was re-checked
+  against its recorded gap. None can honestly move: the remaining
+  gaps cite legal B-03, provider B-06/live data, native te/hi or
+  AT/screen-reader sign-off, real-device checks, paid AI,
+  recruiter/referral launch, release-candidate/tag evidence, or
+  substantive work CI cannot close (see the Batch 163 gate list,
+  still accurate). Counts stay 174 verified / 141 partial /
+  12 gated / 1 not-started until exact-head CI and the external
+  gates move.
+
+## Batch 166 (2026-12-22; checklist prep, local, no promotion)
+
+Verified unchanged **174/328 (53.0%)**; partial 141, gated 12,
+not-started 1. Stages 1–4 unchanged 50/57, external gates only. No
+promotion claimed; registration stays closed.
+
+- Promotion evidence pack added
+  ([PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md)):
+  every partial item re-audited against its recorded gap. Only 18.01
+  (landing page) can promote on the next exact-head CI plus owner
+  acceptance, and only if the owner records the legal-launch condition
+  as satisfied for a landing with registration closed; otherwise it
+  stays partial. 20.12 and 20.05 need named internal work first
+  (two unbaselined failure surfaces; exact-candidate browser journey),
+  19.18 needs an observed green hosted scheduled run, 9.10 still needs
+  live email delivery proof and native review, and 17.19 needs only an
+  evidence refresh at 930 screens. All other partial items keep their
+  Batch 163 external/substantive gates.
+- Stale statements corrected without promoting anything: current-status
+  headers in this file and [FINAL-AUDIT](FINAL-AUDIT.md) (the old
+  44/85 checkpoint and Batch 8 counts are now labelled historical);
+  B-05 in [BLOCKERS](BLOCKERS.md) now records the isolated VM deployment
+  live-verified 2026-12-22 and the remaining live proofs instead of
+  "no server is running / domain does not resolve";
+  [RELEASE](operations/RELEASE.md) no longer claims CI misses `develop`
+  (the workflow triggers on `main`, `dev` and `develop`) and the
+  release-report generators no longer emit the stale Batch 90 / CI #1232
+  or "no server" manual-gap lines; inventory gap corrections appended
+  for 18.01, 9.10, 17.05, 21.14, 22.10, 22.14 and 22.15. Superseded
+  Batch 165 statements: root `/` is now the public landing with sign-in
+  at `/sign-in`, and the follow-up queue web UI has shipped.
+- Cross-project checks: canonical URLs, sitemap, robots, Open
+  Graph/Twitter and JSON-LD all use only `careerscope.tech` (pinned by
+  `apps/web/src/lib/public-routes.test.ts`); brand image filenames are
+  descriptive (`logo-full.png`, `logo-icon-transparent.png`,
+  `og-image.png`, `hero-mountains.jpg`); no demo/AI-generated wording in
+  user-visible UI copy; README status points at the checklist and states
+  registration stays disabled. No ranking is claimed.
+
+## Batch 166 (2026-12-22; core-flow remaining silent failures, local)
+
+Verified unchanged **174/328 (53.0%)** pending exact-head CI on this
+tree; no new promotion claimed. Registration stays closed, no
+auto-apply, photos owner-only. This closes the four remaining known
+gaps recorded at the end of the Batch 165 core-flow entry.
+
+- Insights empty state now offers the next step (Find jobs → /jobs)
+  instead of a dead-end card; the same next-step action was added to
+  the skills empty state and the application-analytics empty state,
+  which had the identical dead end.
+- Application analytics: the stalled/follow-up read already surfaced
+  a localized error with retry after the follow-up queue slice (the
+  queue arrives with the analytics payload). The leftover unused
+  `/pipeline` query in that panel is removed, so its failure can no
+  longer show an analytics error over a panel that loaded fine.
+- Resume builder: saved-versions and profile-prefill loads now show
+  a localized error with retry instead of silently reading as "no
+  saved versions" / an empty profile, and the misleading empty copy
+  is suppressed while the load error stands. The debounced preview
+  render also reports failure with retry instead of leaving the
+  previous document's preview on screen as if current, and the
+  LinkedIn checklist is keyed to the exact document it checked (the
+  analysis/variant/letter rule), so editing no longer leaves stale
+  done/todo verdicts.
+- Icon-only save button (dashboard cards) now shows the saved-state,
+  save and undo errors with a retry under the button, matching the
+  labelled variant; the decision is the pure `saveJobIconError`
+  helper with unit tests.
+- Same-class audit of the core flow (profile, resume, job search,
+  saved/applications, preparation, skills, insights, offers,
+  dashboard): every other query/mutation already surfaces its error
+  (directly, via `panelState`/`statDisplay`, or via `onError`), and
+  the remaining empty states sit beside their action. New copy in
+  English, Telugu and Hindi (native review still gated). Visual
+  baselines for dashboard/insights/skills/applications/resume may
+  shift where the new error/empty actions render and must be
+  recaptured on the CI image before fidelity is claimed.
+
+## Batch 167 (2026-12-22; checklist audit, local, no promotion)
+
+Verified unchanged **174/328 (53.0%)**; partial 141, gated 12,
+not-started 1 (5.06 Workday, de-scoped). Stages 1–4 unchanged 50/57,
+external gates only. No item promoted: exact-head CI on the current
+head does not exist yet, so no status changed. Registration stays
+closed, no provider is activated, recruiter/referral surfaces stay
+flagged off, no release candidate has been cut.
+
+- Inventory re-audited programmatically: counts recomputed from
+  [OWNER-ROADMAP-TRACEABILITY.json](requirements/OWNER-ROADMAP-TRACEABILITY.json)
+  agree with every current-status header (174/141/12/1); no verified
+  item carries a gap, no partial item lacks a gap or evidence, and
+  every evidence/test path exists. Gated items are 2.05, 18.07, 18.08,
+  18.09, 18.12, 19.14, 20.01, 20.07, 20.08, 21.11, 21.12, 22.05 —
+  legal, rights, paid-AI evaluation, recruiter launch and release
+  authorization gates, none closable by CI alone.
+- Next promotable, in order: 18.01 and 20.12 on exact-head CI plus
+  owner acceptance (18.01 also needs the recorded legal-launch
+  condition; both together would give 176/328, 53.7%); then 20.05
+  after its exact-candidate browser journey, and 19.18 after an
+  observed green hosted scheduled run. 17.19 needs only an evidence
+  refresh at 1,020 screens. 9.10 still needs live email delivery
+  proof and native review. Full evidence list:
+  [PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md).
+- Stale records corrected: [PRODUCTION-CHECKLIST](PRODUCTION-CHECKLIST.md)
+  now opens with the current 174/328 header and recomputed per-stage
+  table (its top entries and stage table were Batch 152 / 167-era);
+  the promotion pack no longer cites 930 screens or lists 20.12 as
+  needing baseline work — the published-guide and route-error
+  baselines landed locally, giving 1,020 screens, 26/26 route
+  patterns, 0 recorded gaps, still not CI-proven;
+  [TRACEABILITY](TRACEABILITY.md) now states the pinned
+  `scopeExclusions` are the original v12 decision while deployment of
+  the exact candidate is blocker B-05; [BLOCKERS](BLOCKERS.md) B-07
+  now records that production env values live only on the host.
+- Cross-project checks: canonical/sitemap/robots/Open Graph/JSON-LD
+  use only `careerscope.tech`, no other project domain; README
+  hard-codes no counts and states registration stays disabled; no
+  demo/AI-generated wording or owner name in user-visible copy;
+  descriptive brand image filenames. Search Console verification
+  still needs owner access; no ranking is claimed.
+
+## Batch 169 (2026-12-22; logo/landing/OG tests and docs audit, local, no promotion)
+
+Verified unchanged **174/328 (53.0%)**; no item promoted and none claimed.
+Registration stays closed. This entry covers only the test and documentation
+side of the Landing 1 / brand-asset work landing in the same tree; the
+component, asset and metadata changes themselves are recorded by their own
+slices, and exact-head CI on the combined tree does not exist yet.
+
+- Test pins audited for logo, landing, Open Graph and baselines. Already
+  pinned before this batch: the OG/Twitter sync, 1200×630 `og-image.png` on
+  disk, robots `/brand/` allowance and landing sitemap image
+  (`apps/web/src/lib/public-routes.test.ts`); the landing's
+  registration-closed note, secondary sign-in link and absence of any
+  sign-up claim (`apps/api/src/registration-disabled.test.ts`, still true of
+  the new landing footer/header); the email logo as the only remote image
+  (`packages/core/src/email-otp-delivery.test.ts`); and the 1,020 visual
+  baselines with `.b64` twins, guarded by
+  `scripts/tests/visual-coverage.test.ts`.
+- Gaps closed in test files only: `public-routes.test.ts` now pins the
+  `publicLogoImage` export (URL and 480×480) against `logo-full.png` on
+  disk, requires every structured-data publisher (public shell, landing,
+  resource guides) to read `publicLogoImage.url` instead of a hand-copied
+  filename, pins the header mark (`logo-icon-transparent.png`, 240×202,
+  decorative empty alt beside the text wordmark), and requires the root
+  layout metadata to reuse `publicOgImage` rather than a second copy of the
+  OG filename. The `public-home` visual capture proof now expects the
+  Landing 1 headline ("Your career, clearly in focus") instead of the
+  retired hero line; the Telugu/Hindi captures still prove the localized
+  registration-closed note in the footer.
+- [DESIGN-SYSTEM](architecture/DESIGN-SYSTEM.md) gained a "Logo, landing
+  and social image" section: the brand asset table with sizes and uses, the
+  single-source export rule, the Landing 1 structure and its
+  registration-closed contract, the honest gap that hero/card copy has no
+  catalogue keys yet and renders in English in every interface language,
+  and the baseline recapture commands. The landing is 18 `public-home`
+  baselines (mobile/tablet/desktop × light/dark × en/te/hi); a logo change
+  moves nearly all 1,020 because the mark sits in the public header/footer,
+  sign-in and the signed-in shell.
+- Baselines have **not** been recaptured in this batch: the new landing and
+  OG image will move the `public-home` pixels, and fidelity is not claimed
+  until recapture plus a clean compare run on the CI Linux image
+  (`VISUAL_UPDATE=1 VISUAL_FILTER=public-home` against the production web
+  server on port 5280; full command in the design-system section). The
+  design-system guard also currently fails on the new landing stylesheet
+  animating opacity in a keyframe (rule 6, transform-only entrance motion);
+  that fix belongs to the landing slice, not this audit.
+- Cross-project checks: canonical, sitemap, robots, Open Graph/Twitter,
+  JSON-LD logo and email logo all use only `careerscope.tech`; brand image
+  filenames stay descriptive (`logo-full.png`, `logo-icon-transparent.png`,
+  `og-image.png`, `landing-team.jpg`); no demo/AI-generated wording or owner
+  name in the new copy. Search Console verification still needs owner
+  access; no ranking is claimed.

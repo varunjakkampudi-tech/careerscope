@@ -2,13 +2,13 @@
 
 Each active blocker names the owner action and the stage it affects. A blocker does not imply a product defect. The related checklist item remains gated until its acceptance evidence is complete.
 
-| ID   | Blocker                                                           | Affects       | Owner action                                                                                                                                                            |
-| ---- | ----------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| B-03 | Enabling new-user registration (owner item 2.05; legacy row 2.09) | Stage 02      | Owner self-approves final legal text, fills placeholders, publishes at public HTTPS URLs; keep registration disabled until then (licensed counsel optional, not a gate) |
-| B-05 | No production server is running                                   | Deployment    | Approve fresh hosting spend when ready to deploy; until then deployment artifacts are verified locally only                                                             |
-| B-06 | No discovery provider has approved permitted use                  | Stages 05, 06 | Approve a production permission profile per source (Greenhouse, Lever, Ashby, Workable first) with rights evidence                                                      |
-| B-07 | Real env values not yet supplied to the workspace                 | Live checks   | Supply env files through the secure channel; see [ENV-REQUIREMENTS](operations/ENV-REQUIREMENTS.md)                                                                     |
-| B-08 | Gmail mailbox integration needs Google CASA assessment            | Stage 12      | Approve CASA cost + annual renewal, or keep 12.12/12.14/12.15 disabled; see [PROVIDER-PERMITTED-USE-PACK](readiness/PROVIDER-PERMITTED-USE-PACK.md)                     |
+| ID   | Blocker                                                           | Affects       | Owner action                                                                                                                                                                     |
+| ---- | ----------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-03 | Enabling new-user registration (owner item 2.05; legacy row 2.09) | Stage 02      | Owner self-approves final legal text, fills placeholders, publishes at public HTTPS URLs; keep registration disabled until then (licensed counsel optional, not a gate)          |
+| B-05 | Current head is not deployed; live proofs open                    | Deployment    | Approve deploying the exact candidate to the isolated VM and record live smoke, host-volume encryption, legacy backfill and rollback evidence; until then no production sign-off |
+| B-06 | No discovery provider has approved permitted use                  | Stages 05, 06 | Approve a production permission profile per source (Greenhouse, Lever, Ashby, Workable first) with rights evidence                                                               |
+| B-07 | Production env values live only on the host, not in the workspace | Live checks   | Keep values out of Git and the workspace; verify each on the host per [ENV-REQUIREMENTS](operations/ENV-REQUIREMENTS.md) when a live check needs it                              |
+| B-08 | Gmail mailbox integration needs Google CASA assessment            | Stage 12      | Approve CASA cost + annual renewal, or keep 12.12/12.14/12.15 disabled; see [PROVIDER-PERMITTED-USE-PACK](readiness/PROVIDER-PERMITTED-USE-PACK.md)                              |
 
 B-03 is the owner legal-approval prerequisite for checklist item 2.05. The
 item remains gated until the owner self-approves the final text, placeholders
@@ -42,7 +42,7 @@ still needed from the owner before registration may be enabled:
    approval and effective dates, and applicable languages, published at
    public HTTPS URLs to configure as the acceptance versions.
 6. The owner's production release decision to set `REGISTRATION_ENABLED=true`
-   with those versions and URLs; deployment itself is outside roadmap scope.
+   with those versions and URLs; deployment of the exact candidate is tracked as B-05 below.
 
 Native-speaker review of the Telugu and Hindi authentication, legal-acceptance
 and recovery copy (owner items 2.06, 2.10, 2.12) is a separate human gate: the
@@ -51,15 +51,17 @@ for a native reviewer. Owner confirmation of the derived 2.11 acceptance
 scope in [AUTHENTICATION](AUTHENTICATION.md) and owner acceptance of the
 complete authentication UI (2.12) are also still outstanding.
 
-B-05: the previous VPS expired and was destroyed; the owner decided on
-2026-12-17 not to renew it, so no server is running and `careerscope.tech`
-does not resolve to a live app (the domain and domain email remain active).
-Live deployment, production smoke tests, firewall verification, host-volume
-encryption evidence and off-host backup are gated on fresh hosting approval.
-The Docker/Caddy stack, provision/deploy/migrate/backup/rollback scripts and
-env template stay verified locally so provisioning is one step when approved.
-"100% production-ready" means ready for that deployment step; it is never
-claimed while code or verification gaps remain.
+B-05 (corrected 2026-12-22; supersedes the earlier "no server is running"
+wording): the previous VPS expired, but CareerScope was then deployed in
+isolation on the shared Oracle VM behind Caddy and live-verified on
+2026-12-22 (apex HTTPS 200, `/api/health` ok, www redirects to apex,
+registration closed; Batch 127/136 in [PROGRESS](PROGRESS.md)). The deployed
+revision predates the current head, so what remains gated is deploying the
+exact candidate and recording the live proofs: production smoke on that
+revision, firewall verification, host-volume encryption evidence, the
+deploy-time legacy parsed-text backfill with a zero-row re-run (item 4.02),
+off-host backup restore and an exercised rollback. "100% production-ready"
+is never claimed while code or verification gaps remain.
 
 B-06: provider adapters are fixture-tested and fail closed. Synthetic tests
 do not establish live permitted use, so Stage 05 provider items cannot be

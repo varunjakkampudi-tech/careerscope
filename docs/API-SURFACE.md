@@ -125,9 +125,12 @@ The 409 codes the web client maps (`apps/web/src/lib/api.ts`) are unchanged. The
 from the earlier `{ error, code?, requestId }` shape is that the text moved from `error` to `message` and
 `code` is now present on every error. The web client reads only `code`, so it needed no change.
 
-`DELETE /api/account/sessions/:id` answers 404 for an id that is not one of the caller's sessions. The
-revocation is scoped to the caller's own sessions, so an unknown id and another user's id are
-indistinguishable and no existence is revealed.
+`DELETE /api/account/sessions/:id` answers 404 for an id that is not one of the caller's live
+sessions. The revocation is scoped to the caller's own live sessions, so an unknown id, another
+user's id and an already revoked or expired id are indistinguishable and no existence is revealed.
+`DELETE /api/account/recovery-email` is an idempotent singleton: it always answers
+`200 { configured: false }`, and the removal notice is sent only when an address was actually
+configured, never on a repeat.
 
 An unknown route answers `401 AUTHENTICATION_REQUIRED` to an anonymous caller, because the authentication
 hook (step 6 above) runs before routing falls through to the not-found handler, and `404 NOT_FOUND` to a
@@ -191,7 +194,7 @@ route unauthenticated and cross-origin, and checks the OpenAPI document declares
 | POST   | `/api/account/recovery-email/verify`  | yes  | yes         | Confirms the recovery address with its code. Recovery sign-in is available 72 hours later                                                                                            |
 | POST   | `/api/account/totp/setup`             | yes  | yes         | Starts authenticator setup for admin sign-in. Returns the secret once. Refused once an authenticator is confirmed                                                                    |
 | POST   | `/api/account/totp/confirm`           | yes  | yes         | Confirms the authenticator with a code from the app. Required before an account can be made an admin                                                                                 |
-| DELETE | `/api/account/recovery-email`         | yes  | yes         | Removes the recovery address and sends a notice to the sign-in address                                                                                                               |
+| DELETE | `/api/account/recovery-email`         | yes  | yes         | Removes the recovery address and sends a notice to the sign-in address; idempotent repeat answers the same with no notice                                                           |
 | POST   | `/api/recovery/request`               | no   | Origin only | Anonymous. Sends a recovery sign-in code to the confirmed recovery address after its cooldown. Same reply whether or not the account exists                                          |
 | POST   | `/api/recovery/verify`                | no   | Origin only | Anonymous. Verifies a recovery sign-in code and establishes a session. Every rejected attempt returns the same 401                                                                   |
 | POST   | `/api/logout`                         | yes  | yes         |                                                                                                                                                                                      |
@@ -202,7 +205,7 @@ route unauthenticated and cross-origin, and checks the OpenAPI document declares
 | Method | Path                                  | Auth | CSRF | Success                                                                                                                                                                                                         |
 | ------ | ------------------------------------- | ---- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/api/account/sessions`               | yes  | no   | `200 { sessions: [{ id, createdAt, lastUsedAt, deviceLabel, current }] }`                                                                                                                                       |
-| DELETE | `/api/account/sessions/:id`           | yes  | yes  | `204`; `404` for an unknown or foreign id                                                                                                                                                                       |
+| DELETE | `/api/account/sessions/:id`           | yes  | yes  | `204`; `404` for an unknown, foreign, already revoked or expired id                                                                                                                                             |
 | POST   | `/api/account/sessions/revoke-others` | yes  | yes  | `204`                                                                                                                                                                                                           |
 | POST   | `/api/account/email-change/request`   | yes  | yes  | `202 { message, expiresInSeconds }`; `404` when email sign-in is not enabled                                                                                                                                    |
 | POST   | `/api/account/email-change/verify`    | yes  | yes  | `200 { verified: "current" or "new", emailChanged }`                                                                                                                                                            |

@@ -1,5 +1,63 @@
 # Production checklist
 
+## Current status (2026-12-22, Batch 167 checklist audit)
+
+**174/328 verified (53.0%), 141 partial, 12 gated, 1 not-started**
+(5.06 Workday, de-scoped). **Stages 1–4 are 50/57**; the seven remaining
+items are external gates only — 2.05 registration (legal B-03),
+2.06/2.10/2.12/4.11 (native Telugu/Hindi review), 4.06 (native
+assistive-technology check) and 4.02 (deploy-time backfill + host-volume
+encryption proof). Complete stages: 01 (15/15) and 03 (16/16).
+Registration stays closed, no provider is activated, recruiter/referral
+surfaces stay flagged off, and no release candidate has been cut. The
+isolated VM deployment live-verified 2026-12-22 runs an earlier revision;
+the current head still needs exact-head CI. Next promotable items and
+their evidence requirements are in
+[PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md):
+18.01 and 20.12 on exact-head CI plus owner acceptance (18.01 also needs
+the recorded legal-launch condition), 20.05 on exact-head CI plus owner
+acceptance now that its exact-candidate browser journey exists locally
+(save → candidate-confirmed apply → interview organizer → outcome → CSV
+export, no auto-apply; local presence is not CI evidence),
+19.18 after an observed green hosted scheduled run. Nothing is promoted
+without that evidence.
+
+Per-stage counts recomputed from
+[OWNER-ROADMAP-TRACEABILITY.json](requirements/OWNER-ROADMAP-TRACEABILITY.json)
+(the source of truth; never hand-count):
+
+| Stage | Name                                                 | Verified | Partial | Gated | Not started |
+| ----- | ---------------------------------------------------- | -------- | ------- | ----- | ----------- |
+| 01    | Engineering foundations, architecture and governance | 15/15    | 0       | 0     | 0           |
+| 02    | Authentication, registration and account security    | 10/14    | 3       | 1     | 0           |
+| 03    | Candidate onboarding and professional profile        | 16/16    | 0       | 0     | 0           |
+| 04    | Resume management and parsing                        | 9/12     | 3       | 0     | 0           |
+| 05    | Multi-provider job discovery                         | 2/15     | 12      | 0     | 1           |
+| 06    | Ghost-job, spam and fraud detection                  | 3/13     | 10      | 0     | 0           |
+| 07    | Advanced matching and eligibility                    | 6/16     | 10      | 0     | 0           |
+| 08    | Real-time job search and discovery                   | 9/12     | 3       | 0     | 0           |
+| 09    | Saved jobs and application lifecycle                 | 10/14    | 4       | 0     | 0           |
+| 10    | AI resume builder and dynamic tailoring              | 12/15    | 3       | 0     | 0           |
+| 11    | Interview preparation and management                 | 12/14    | 2       | 0     | 0           |
+| 12    | Notifications and workflow automation                | 11/17    | 6       | 0     | 0           |
+| 13    | Recruiter and employer portal                        | 0/16     | 16      | 0     | 0           |
+| 14    | Verified referrals and warm introductions            | 0/10     | 10      | 0     | 0           |
+| 15    | Compensation and career insights                     | 7/13     | 6       | 0     | 0           |
+| 16    | Admin, super-admin and moderation                    | 13/18    | 5       | 0     | 0           |
+| 17    | Premium UI/UX and localization                       | 14/20    | 6       | 0     | 0           |
+| 18    | Public website, SEO, legal and trust                 | 8/15     | 3       | 4     | 0           |
+| 19    | Complete engineering, testing and automation         | 13/20    | 6       | 1     | 0           |
+| 20    | Full application end-to-end acceptance               | 0/14     | 11      | 3     | 0           |
+| 21    | Release automation and versioning                    | 4/14     | 8       | 2     | 0           |
+| 22    | Final 100% completion audit and handoff              | 0/15     | 14      | 1     | 0           |
+
+Everything below this header is the historical batch log; counts,
+screen totals and server/landing statements in older entries describe
+their own checkpoint and are superseded by this header where they
+conflict. The visual baseline set is now 1,020 screens (see
+[SCREENSHOT-COVERAGE-AND-NEXT-PROMOTABLE](readiness/SCREENSHOT-COVERAGE-AND-NEXT-PROMOTABLE.md));
+older 912/930 figures are history, not current coverage.
+
 - Batch 152 (local only, push queued for owner): 17.19 visual baselines grow eight hundred and thirty-four to nine hundred and twelve screens — the loading skeleton states (public route loader and in-shell workspace skeleton, each held open by delaying the target route's script chunk during a real navigation from a settled start screen) at 320px/390px/768px/1280px and the 320px narrow regime for the core settled screens (sign-in and populated dashboard, saved, applications and jobs), both themes, twenty-six English screens derived again in Telugu and Hindi, seventy-eight new baselines, all eight hundred and thirty-four prior baselines byte-unchanged, captures must prove skeleton bars and localized loading text in the named theme inside the viewport with no horizontal overflow or unmocked API read, the public loader offers no sign-up claim and its start screen carries the registration-closed note, narrow captures prove every bottom-tab label fits its column; screenshot audit found and fixed bottom-tab Dashboard/Applications labels clipping inside their 48px columns at 320px (narrow regime tightens the bar and widens the longest labels' columns, capture now refuses a clipped tab label, 390px rendering unchanged, no prior baseline moved); local compare pass on all seventy-eight new screens, seventy-four at zero changed pixels and four with nine antialiasing-noise pixels, full nine hundred and twelve screen compare in exact-head CI, registration closed. Exact-head CI and owner acceptance open. No promotion; 167/328 unchanged.
 - Batch 151 (local only, push queued for owner): 17.19 visual baselines grow seven hundred and ninety-eight to eight hundred and thirty-four screens — the modal dialog states (blocking legal-acceptance dialog over the populated dashboard with acceptance required, checkbox unticked and accept disabled, nothing accepted by the capture; interview drawer over the deep-linked interviewing sample lead opened by its real trigger with an honestly empty organizer; both themes at 390px/768px/1280px, twelve English screens derived again in Telugu and Hindi, thirty-six new baselines, all seven hundred and ninety-eight prior baselines byte-unchanged, captures must prove the dialog opened in its own language, is modal, stayed inside the viewport, caused no horizontal overflow or unmocked API read, legal checkbox unticked with accept disabled, drawer focus on its localized close button); screenshot audit found and fixed the legal consent checkbox inheriting global text-field geometry (roughly 48px box) to the standard 18px checkbox box (legal baselines regenerated after the fix, no prior baseline moved); compare pass on all eight hundred and thirty-four screens, seven hundred and seventeen at zero changed pixels and one hundred and seventeen with one to eleven antialiasing-noise pixels, registration closed. Exact-head CI and owner acceptance open. No promotion; 167/328 unchanged.
 - Batch 150 (local only, push queued for owner): 17.19 visual baselines grow seven hundred and eight to seven hundred and ninety-eight screens — the auth-notice and route-failure states (expired-session and rate-limited sign-in notices, not-found, workspace unavailable on both sides of the session boundary with the session read failing 500; both themes at 390px/768px/1280px, thirty English screens derived again in Telugu and Hindi, ninety new baselines, all seven hundred and eight prior baselines byte-unchanged, captures must prove their failure text in their own language, theme and document language, expired/rate-limited keep the registration-closed note and not-found/workspace-unavailable prove no sign-up claim); screenshot audit found and fixed the rate-limited notice silently dropped in the sign-in-unavailable branch, the signed-in pending/error shell ignoring the stored dark theme and lacking any heading, that card squeezed into the 76px tablet icon-rail column (capture now refuses a squeezed heading), and the unsigned workspace-unavailable screen as bare text (thirty-six workspace-unavailable baselines regenerated after the fixes, no prior baseline moved); compare pass on all seven hundred and ninety-eight screens, six hundred and eighty-one at zero changed pixels and one hundred and seventeen with two to eleven antialiasing-noise pixels, registration closed. Exact-head CI and owner acceptance open. No promotion; 167/328 unchanged.

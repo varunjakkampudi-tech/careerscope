@@ -25,6 +25,7 @@ This is the single index of CareerScope documentation. Every document under
 - [GAP-MATRIX](GAP-MATRIX.md) - per-item gaps and evidence for the current stage
 - [TEST-MATRIX](TEST-MATRIX.md) - which test proves each item
 - [BLOCKERS](BLOCKERS.md) - what needs owner action before a stage can close
+- [LAUNCH-CRITICAL](LAUNCH-CRITICAL.md) - launch-critical subset (legal, provider, registration, core flow, SEO, deploy/health/backup, native review) with honest status; promotes nothing
 - [BOUNDARIES](architecture/BOUNDARIES.md), [OUTBOX](architecture/OUTBOX.md), [REDIS-WORKERS-REVIEW](architecture/REDIS-WORKERS-REVIEW.md), and [API-OPENAPI-REVIEW](architecture/API-OPENAPI-REVIEW.md) - allowed workspace dependencies, outbox and queue guarantees, and Stage 01 API contract verification
 - [DOMAIN-EVENTS](architecture/DOMAIN-EVENTS.md) - event and message contracts, producers, consumers and delivery guarantees
 - [DESIGN-SYSTEM](architecture/DESIGN-SYSTEM.md) - design tokens and shared web components
@@ -94,6 +95,8 @@ This is the single index of CareerScope documentation. Every document under
 - [REVIEWER-AT-OPTIONS](readiness/REVIEWER-AT-OPTIONS.md) - native reviewer and assistive-technology options with recommendation
 - [PROVIDER-PERMITTED-USE-PACK](readiness/PROVIDER-PERMITTED-USE-PACK.md) - per-source permitted-use evidence, Workday de-scope, Gmail CASA blocker
 - [INTERNAL-REVIEW-RECORD](readiness/INTERNAL-REVIEW-RECORD.md) - Muse internal legal/te/hi/SR review record and formal gates remaining
+- [SCREENSHOT-COVERAGE-AND-NEXT-PROMOTABLE](readiness/SCREENSHOT-COVERAGE-AND-NEXT-PROMOTABLE.md) - visual baseline coverage audit, recorded gaps and next-promotable prep (no promotion)
+- [PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md) - next exact-head CI promotion candidates, exact evidence required and stale-record fixes (no promotion)
 
 ## Audits
 

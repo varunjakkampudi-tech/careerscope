@@ -60,8 +60,9 @@ Ports (all loopback only):
 | Redis queue (Docker)      | 127.0.0.1:56480       |
 
 Expected: terminal shows api/publisher/worker/files/web starting; opening
-http://localhost:5280 shows the CareerScope sign-in screen in the
-**Clean Light Navy** theme (deep navy sidebar once signed in, white canvas).
+http://localhost:5280 shows the CareerScope public landing in the
+**Clean Light Navy** theme; sign-in is at http://localhost:5280/sign-in
+(deep navy sidebar once signed in, white canvas).
 Stop everything with `Ctrl+C`. Stop Docker services with:
 
 ```powershell
@@ -77,7 +78,7 @@ Faster dev loop (optional, two terminals): `npm run build:core`, then
 
 - **Registration is disabled** (legal gate) — there is no working sign-up;
   that is expected, not a bug. `REGISTRATION_ENABLED=false` in `.env`.
-- With `TEST_ACCESS_MODE=local`, the sign-in screen offers the built-in
+- With `TEST_ACCESS_MODE=local`, the sign-in screen (`/sign-in`) offers the built-in
   **local test accounts** (candidate and admin) — select one, no password/OTP.
   Test access only works from loopback and never in production.
 - Email OTP is off locally (`EMAIL_OTP_ENABLED=false`), so no mail is sent.

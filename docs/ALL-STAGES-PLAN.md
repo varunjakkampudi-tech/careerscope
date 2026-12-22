@@ -20,7 +20,15 @@ and counts in [PRODUCTION-CHECKLIST](PRODUCTION-CHECKLIST.md).
   cannot waive them; each has a ready-to-execute pack so only the external
   act remains. See [BLOCKERS](BLOCKERS.md).
 
-## Baseline at Batch 1 (2026-12-18, develop `cb16e54`, CI #1131 green)
+## Current status (2026-12-22)
+
+**174/328 verified (53.0%), 141 partial, 12 gated, 1 not-started;
+Stages 1–4 50/57, external gates only.** See the Batch 167 entry at the
+end of this plan and
+[PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md). Batch
+entries below are historical checkpoints.
+
+## Baseline at Batch 1 (2026-12-18, develop `cb16e54`, CI #1131 green) — historical
 
 - Verified **60/328 (18.3%)** after Batch 1 promotions (below); partial 188,
   gated 12, not-started 68. Stages 1–4: 50/57 (87.7%), remainder external.
@@ -5501,3 +5509,85 @@ Registration stays closed, no auto-apply, photos stay owner-only.
   sign-in remains unavailable locally, te/hi native-speaker review
   is outstanding. UI is not claimed premium or pixel-faithful; owner
   visual acceptance and exact-head CI wait for the morning push.
+
+## Batch 166 (2026-12-22; checklist prep, local, no promotion)
+
+Verified unchanged **174/328 (53.0%)**; partial 141, gated 12,
+not-started 1. Stages 1–4 unchanged 50/57, external gates only. No
+promotion claimed; registration stays closed.
+
+- Promotion evidence pack added
+  ([PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md)):
+  every partial item re-audited against its recorded gap. Only 18.01
+  (landing page) can promote on the next exact-head CI plus owner
+  acceptance, and only if the owner records the legal-launch condition
+  as satisfied for a landing with registration closed; otherwise it
+  stays partial. 20.12 and 20.05 need named internal work first
+  (two unbaselined failure surfaces; exact-candidate browser journey),
+  19.18 needs an observed green hosted scheduled run, 9.10 still needs
+  live email delivery proof and native review, and 17.19 needs only an
+  evidence refresh at 930 screens. All other partial items keep their
+  Batch 163 external/substantive gates.
+- Stale statements corrected without promoting anything: current-status
+  headers in this file and [FINAL-AUDIT](FINAL-AUDIT.md) (the old
+  44/85 checkpoint and Batch 8 counts are now labelled historical);
+  B-05 in [BLOCKERS](BLOCKERS.md) now records the isolated VM deployment
+  live-verified 2026-12-22 and the remaining live proofs instead of
+  "no server is running / domain does not resolve";
+  [RELEASE](operations/RELEASE.md) no longer claims CI misses `develop`
+  (the workflow triggers on `main`, `dev` and `develop`) and the
+  release-report generators no longer emit the stale Batch 90 / CI #1232
+  or "no server" manual-gap lines; inventory gap corrections appended
+  for 18.01, 9.10, 17.05, 21.14, 22.10, 22.14 and 22.15. Superseded
+  Batch 165 statements: root `/` is now the public landing with sign-in
+  at `/sign-in`, and the follow-up queue web UI has shipped.
+- Cross-project checks: canonical URLs, sitemap, robots, Open
+  Graph/Twitter and JSON-LD all use only `careerscope.tech` (pinned by
+  `apps/web/src/lib/public-routes.test.ts`); brand image filenames are
+  descriptive (`logo-full.png`, `logo-icon-transparent.png`,
+  `og-image.png`, `hero-mountains.jpg`); no demo/AI-generated wording in
+  user-visible UI copy; README status points at the checklist and states
+  registration stays disabled. No ranking is claimed.
+
+## Batch 167 (2026-12-22; checklist audit, local, no promotion)
+
+Verified unchanged **174/328 (53.0%)**; partial 141, gated 12,
+not-started 1 (5.06 Workday, de-scoped). Stages 1–4 unchanged 50/57,
+external gates only. No item promoted: exact-head CI on the current
+head does not exist yet, so no status changed. Registration stays
+closed, no provider is activated, recruiter/referral surfaces stay
+flagged off, no release candidate has been cut.
+
+- Inventory re-audited programmatically: counts recomputed from
+  [OWNER-ROADMAP-TRACEABILITY.json](requirements/OWNER-ROADMAP-TRACEABILITY.json)
+  agree with every current-status header (174/141/12/1); no verified
+  item carries a gap, no partial item lacks a gap or evidence, and
+  every evidence/test path exists. Gated items are 2.05, 18.07, 18.08,
+  18.09, 18.12, 19.14, 20.01, 20.07, 20.08, 21.11, 21.12, 22.05 —
+  legal, rights, paid-AI evaluation, recruiter launch and release
+  authorization gates, none closable by CI alone.
+- Next promotable, in order: 18.01 and 20.12 on exact-head CI plus
+  owner acceptance (18.01 also needs the recorded legal-launch
+  condition; both together would give 176/328, 53.7%); then 20.05
+  after its exact-candidate browser journey, and 19.18 after an
+  observed green hosted scheduled run. 17.19 needs only an evidence
+  refresh at 1,020 screens. 9.10 still needs live email delivery
+  proof and native review. Full evidence list:
+  [PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md).
+- Stale records corrected: [PRODUCTION-CHECKLIST](PRODUCTION-CHECKLIST.md)
+  now opens with the current 174/328 header and recomputed per-stage
+  table (its top entries and stage table were Batch 152 / 167-era);
+  the promotion pack no longer cites 930 screens or lists 20.12 as
+  needing baseline work — the published-guide and route-error
+  baselines landed locally, giving 1,020 screens, 26/26 route
+  patterns, 0 recorded gaps, still not CI-proven;
+  [TRACEABILITY](TRACEABILITY.md) now states the pinned
+  `scopeExclusions` are the original v12 decision while deployment of
+  the exact candidate is blocker B-05; [BLOCKERS](BLOCKERS.md) B-07
+  now records that production env values live only on the host.
+- Cross-project checks: canonical/sitemap/robots/Open Graph/JSON-LD
+  use only `careerscope.tech`, no other project domain; README
+  hard-codes no counts and states registration stays disabled; no
+  demo/AI-generated wording or owner name in user-visible copy;
+  descriptive brand image filenames. Search Console verification
+  still needs owner access; no ranking is claimed.
