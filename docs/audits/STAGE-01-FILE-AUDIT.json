@@ -2398,7 +2398,7 @@
       "observations": "Batch 141 change reviewed 2026-12-22: apps/web/src/app/(app)/dashboard/page.tsx (sidebar Help & Support row, account-menu identity, inline error dedupe, public footer, sign-in closed note, stat sublabels, sixteen visual baselines); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 141. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push.",
       "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 141 recorded in docs/PROGRESS.md; exact-head CI pending.",
       "reviewer": "Muse (Batch 168 five-agent local review)",
-      "sha256": "004bac4ee027e401396b730aba482bba311565b32b3da7678885f964d8259bcc",
+      "sha256": "a30949e32c23f8d7d9f10210591ea0e001225fc4369000dd9065c4bb7f989db3",
       "history": [
         {
           "observations": "Reviewed the full dashboard page and item 3.16 diff. Profile completeness is separate from activity-based Career Progress, derives only from the authenticated owner-scoped profile response, distinguishes loading/error/success, has accessible error recovery and progress semantics, and labels candidate background as unverified. Clean Light Navy theme applied 2026-12-18 (owner-confirmed Muse 5): token-first navy/white/blue, honest candidate-control copy, contrast AA verified, build/lint/typecheck/design-system tests pass.",
@@ -7250,7 +7250,7 @@
       "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push.",
       "evidence": "Focused tests/build/visual evidence in commit; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (Batch 168 five-agent local review)",
-      "sha256": "d5a714db1a87e2b5e1926d3c0302b7c4e262da962c9b7dc61652183d79372a9b",
+      "sha256": "cdd39d8c920a63f8a7c66f1593521812032d0b991ce8d80941025b87fbe1a184",
       "history": [
         {
           "observations": "Batch 28 change reviewed 2026-12-20: apps/web/src/lib/public-routes.test.ts (19.06/21.13 promoted on CI #1208; 18.06 public resource guides; 10.11 direct role-variant PDF export); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 28.",
@@ -8689,7 +8689,7 @@
       "observations": "Batch 129-132 change reviewed 2026-12-22: docs/API-SURFACE.md (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes.",
       "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 129-132 recorded in docs/PROGRESS.md; exact-head CI pending.",
       "reviewer": "Muse (Batch 129-132, local review)",
-      "sha256": "43c83811a6f9ba3380bf80aa7a178ff0101316710d3b99b10a3040869ca4750d",
+      "sha256": "c61d07b67227b7bceb2965f483c949c2cce1e158d9b1793dc40547ce6901437d",
       "history": [
         {
           "observations": "Batch 66 change reviewed 2026-12-21: docs/API-SURFACE.md (12.06 posting-decision notifications; stale audit-history sentence corrected); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 66.",
@@ -11869,7 +11869,7 @@
       "observations": "Self-referential audit record; integrity is checked by this gate, not reviewed as source.",
       "evidence": "",
       "reviewer": "",
-      "sha256": "c412ae85e2940a4b7ef90b8934968b86b7ddecb7b3eecdf03de9c2b222efd734",
+      "sha256": "987e269cf78b5323e319175b366df476a560655bb9cb14437fa577d7d8e2ab57",
       "history": []
     },
     {

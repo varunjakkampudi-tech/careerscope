@@ -1,5 +1,7 @@
 'use client';
 
+import '@/lib/zod-config';
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
