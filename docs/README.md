@@ -101,5 +101,6 @@ This is the single index of CareerScope documentation. Every document under
 
 ## Licenses
 
+- [ASSET-CREDITS](ASSET-CREDITS.md) - third-party asset licences (dashboard hero photograph, CC0)
 - [NOTO-OFL-1.1](licenses/NOTO-OFL-1.1.txt) - SIL Open Font License 1.1 for
   the embedded Noto font subsets used by resume PDF export

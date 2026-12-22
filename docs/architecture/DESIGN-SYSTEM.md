@@ -4,9 +4,33 @@ The web app uses the confirmed **Clean Light Navy** theme ("Muse 5") with the se
 **Mobile 1** mobile dashboard (2026-12-19) applied as one theme, one Lucide icon set and Inter
 across desktop, tablet and mobile: a pale blue-white gradient canvas, white 20px cards with soft
 navy shadows, deep navy headings, one blue accent, circular bell/avatar controls, a greeting-first
-dashboard, green match pills, one navy progress card, and a bottom tab bar on small screens
-(icon-over-label, every destination reachable). Tablet (769–1024px) collapses the sidebar to an
-icon rail. No fake streaks, scores or premium upsell from the concept image are reproduced; every
+dashboard, green match pills, a full-width hero with the glass career-journey card inside it,
+a full-width stat row, Recommended jobs and the Application Pipeline beside Upcoming
+Deadlines (real pipeline counts and saved offer decision deadlines only), a topbar search
+with the ⌘K chip opening the command palette and a generic name/role beside the avatar, and
+a five-tab bottom bar on small screens (icon-over-label, remaining destinations in the More
+sheet, every destination reachable). Tablet (768–1024px) collapses the sidebar to an
+icon rail (768px is tablet, not mobile; the bottom tab bar is below 768px), with
+tooltips naming each destination and no promo card or tagline in the rail. The
+hero artwork is a CC0 snow-mountain photograph (see `docs/ASSET-CREDITS.md`)
+fading into the white card on its left edge. Signed-in non-dashboard routes share
+the shell content measure and left edge; form routes (settings) use one
+left-aligned 960px measure for heading and panels alike, and block empty states
+are dashed cards with a tinted icon tile. The sidebar brand block is mark and
+name only (no tagline row) and its twelve real destinations fit a 900px
+viewport at 44px rows. The topbar ends bell, avatar, generic name/role and a chevron;
+theme and sign-out are labelled rows in the account menu that chevron
+opens (no location selector is faked), and below 768px the topbar is
+brand, search, bell and avatar with the same actions also in the More
+sheet. The sidebar ends with Help & Support (the real contact page;
+same row in the More sheet) and the signed-in identity sits in the
+account menu header. The public mobile header is brand and Sign in over one
+scrollable nav row, public pages end with a footer carrying the
+registration-closed note and contact address, block error states are white 20px cards with a
+tinted icon tile, like the empty states, and inline error states render
+identical what/detail halves once instead of repeating the sentence. Job
+source choices are two wide cards per row (one on a phone) and result cards
+read title-first with a green match pill and tinted skill chips. No fake streaks, scores or premium upsell from the concept image are reproduced; every
 value shown is the candidate's real data. Route loader, in-shell skeleton, error and not-found
 pages use the same card style; animations respect `prefers-reduced-motion`. This document records
 the tokens and shared pieces that exist today so new screens reuse them.

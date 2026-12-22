@@ -3969,3 +3969,929 @@ count does not move.
   no promotion is claimed until the new pushed head's exact-head CI
   is green and owner acceptance is recorded. Registration stays
   closed; no auto-apply, photos stay owner-only.
+
+## Batch 136 (2026-12-22, local only, push queued for owner; CI root cause, DNS correction, UI fidelity)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. No promotion is claimed. Registration stays closed,
+no auto-apply, photos stay owner-only.
+
+- Gates snapshot: exact-head CI #1312 on `94ad476` (Batch 135) —
+  Quality gates green, Services failed in the browser step
+  (`npm run test:ui`). Reproduced locally with embedded
+  PostgreSQL/Redis and the production web build: the Chromium
+  browser/axe/keyboard/responsive suite passes, then visual
+  regression fails on `saved-mobile` (107,659 pixels changed,
+  32.707%). Root cause: Batch 128's manual save-from-URL clipper
+  changed the Saved screen and its visual baselines were never
+  regenerated. Fix: saved baselines (PNG + base64 twins) regenerated
+  deliberately with this batch; no check was weakened.
+- DNS/HTTPS correction (supersedes the Batch 127-134 statements that
+  DNS/HTTPS cutover was open and the public site was still the
+  preview): live-verified 2026-12-22 — `https://careerscope.tech/`
+  returns 200 through the shared Caddy proxy with HSTS,
+  `https://careerscope.tech/api/health` returns `{"status":"ok"}`,
+  and `https://www.careerscope.tech/` 301-redirects to the apex.
+  Apex/www DNS point at the Oracle trial VM. The deployed revision
+  predates Batches 128-136, so newer features are not claimed live;
+  redeploy waits for owner approval. Registration remains closed
+  on the live site.
+- UI fidelity audit against the selected Muse 5 Clean Light Navy
+  desktop concept and Mobile 1 (no new theme, no redesign): 24
+  routes captured at desktop/tablet/mobile with a defect report.
+  Honest verdict: tokens match the selected concept, layout does
+  not yet — hero is not full-width with the journey card inside,
+  stats sit in the left column, deadlines/pipeline panels are
+  absent, topbar lacks the ⌘K chip and name/role, the mobile tab
+  bar cuts off an item, and public pages are a narrow sparse
+  column. This batch applies the first CSS fidelity steps toward
+  the selected proportions (content measure/padding, hero size,
+  rectangular topbar search, mobile tab width with scroll fade,
+  public-page canvas/measure/card radius); the structural
+  dashboard work remains queued and UI is not claimed premium or
+  pixel-faithful.
+
+## Batch 137 (2026-12-22, local only, push queued for owner; structural UI fidelity)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. No promotion is claimed. Registration stays closed,
+no auto-apply, photos stay owner-only.
+
+- Structural dashboard work queued by Batch 136, against the selected
+  Muse 5 Clean Light Navy desktop concept and Mobile 1 (no new theme,
+  no redesign): full-width hero with the glass "Your Career Journey"
+  card inside it (greeting, one subline, outline pill action;
+  freshness/refresh inside the hero; separate navy right rail
+  removed), four full-width stat cards with icon-left rhythm kept at
+  small widths, and Recommended jobs + Application Pipeline beside
+  Upcoming Deadlines. Pipeline counts come from `/api/pipeline`
+  (Saved/Applied/Interviewing/Offer, tracked total; no invented
+  screening stage or deltas) and deadlines from saved offer decision
+  deadlines in `/api/offers` (days-left computed from the saved date,
+  honest empty/error states).
+- Topbar to selected: search carries the ⌘K chip and opens the real
+  command palette on click (same as Ctrl/Cmd+K); generic "User / Job
+  Seeker" name/role beside the avatar. Mobile tab bar is five clean
+  primary tabs (Dashboard, Jobs, Applications, Saved, Resume) plus a
+  More sheet holding every remaining destination in sidebar order —
+  no cut-off item; the browser suite now asserts five primary tabs
+  and opens More before the unchanged destination assertion.
+- Public pages: wider 1200px measure and denser card rhythm, one
+  registration notice per page; registration remains closed.
+- Evidence: 24 routes captured at desktop 1440 / tablet 768 / mobile
+  390 against the local production build with mocked session data
+  (pipeline/deadline fixture labelled synthetic; empty states proven
+  by visual baselines), contact sheets and a selected-vs-current
+  side-by-side; all routes render an h1 with no page errors and no
+  horizontal overflow. Visual baselines (dashboard light/dark,
+  jobs, saved; PNG + base64 twins) regenerated deliberately and the
+  compare pass is 0 changed pixels on all ten screens.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  format:check, localization coverage, unit suite fail 0, web
+  production build. Remaining honest gaps: hero artwork is still
+  flat SVG (no licensed photo asset; not faked), sidebar keeps 12
+  real destinations vs the concept's 7, 768px is the mobile regime,
+  non-dashboard route width/empty-state polish still queued. UI is
+  not claimed premium or pixel-faithful; owner visual acceptance
+  and exact-head CI wait for the morning push.
+
+## Batch 138 (2026-12-22, local only, push queued for owner; hero photo, tablet regime, route width/empty polish)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. No promotion is claimed. Registration stays closed,
+no auto-apply, photos stay owner-only.
+
+- Hero artwork: the flat SVG mountains are replaced by a licensed CC0
+  snow-mountain photograph (WordPress Photo Directory photo 34267ffd1c
+  by shirishpoudel07, cropped to the sky-and-peaks band, metadata
+  stripped; credit and licence in `docs/ASSET-CREDITS.md`) with the
+  selected concept's exact left fade into the white hero card
+  (transparent at the photo's left edge, fully opaque by 46% across;
+  later fade and narrower subtext on tablet so greeting text stays on
+  white; dimmed with a later fade in dark theme).
+- Tablet regime: 768px is now tablet — the 768-1024px icon-rail sidebar
+  (tooltips naming each destination, no squeezed promo card/tagline, no
+  duplicate topbar brand) is the operable navigation at 768px, and the
+  Mobile 1 bottom tab bar applies below 768px. The browser suite's
+  breakpoint assertions now prove 768px rail / 767px compact.
+- Non-dashboard route width: signed-in routes share the shell content
+  measure and left edge — jobs results no longer re-centre inside 48px
+  padding, profile/matching/preparation/career-overview widen to
+  1180px, settings heading and panels share one left-aligned 960px
+  form measure, and account-security/profile-editor no longer centre
+  narrower cards. The jobs workspace stacks through tablet with a
+  full-width search-history strip.
+- Empty-state polish: block empty states are dashed cards with a tinted
+  icon tile; the saved/applications list empty state is a dashed card
+  with its action spaced below; mobile tab labels no longer clip.
+  Sidebar rhythm moves to 18px icons / 14.5px labels (12 real
+  destinations kept vs the concept's 7).
+- Evidence: 24 routes captured at desktop 1440 / tablet 768 / mobile
+  390 against the local production build with mocked session data
+  (pipeline/deadline fixture labelled synthetic; sign-in captured
+  unauthenticated, registration closed), contact sheets and a
+  selected-vs-current side-by-side; all routes render an h1 with no
+  page errors and no horizontal overflow, tablet rail 76px with the
+  compact nav hidden. Visual baselines (dashboard light/dark, jobs,
+  saved; base64 twins) regenerated deliberately and the compare pass
+  is 0 changed pixels on all ten screens.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  format:check, localization coverage, unit suite fail 0,
+  web production build. UI is
+  not claimed premium or pixel-faithful; owner visual acceptance and
+  exact-head CI wait for the morning push.
+
+## Batch 139 (2026-12-22, local only, push queued for owner; sidebar, mobile topbar, jobs cards)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. No promotion is claimed. Registration stays closed,
+no auto-apply, photos stay owner-only.
+
+- Sidebar to the selected Muse 5 concept: brand mark and name only
+  (the tagline row under the brand is gone), 19px wordmark aligned
+  with the nav icons, concept nav rhythm at 44px rows so all twelve
+  real destinations still fit a 900px viewport without the nav
+  scrolling (the concept shows seven; no destination was hidden to
+  match it), and the promo card restyled to the concept's bordered
+  card without reproducing its premium upsell.
+- Mobile topbar to Mobile 1: below 768px the bar is brand, search,
+  bell and avatar only. The theme and sign-out circles leave the bar;
+  the same actions are labelled rows in the More sheet, running the
+  same handlers as the desktop topbar buttons. The browser suite now
+  asserts the utilities are absent from the mobile bar and present
+  in the sheet.
+- Jobs cards: source choices are two wide cards per row (one per row
+  on a phone) so the unavailable reason reads on one line instead of
+  wrapping in a narrow four-across column, with the source name
+  semibold and unavailable cards on the subtle surface. Result cards
+  read title-first with the company under it, the match score is the
+  concept's green pill (dark-theme pair included), and skill chips
+  are tinted rectangles. Dashboard recommended-job cards take the
+  concept proportions (18px padding, 46px logo tile, 15px title,
+  full-width outline action). Journey checklist spacing tightened.
+- Evidence: 24 routes captured at desktop 1440 / tablet 768 / mobile
+  390 against the local production build with mocked session data
+  (pipeline/deadline fixture labelled synthetic; public routes and
+  sign-in captured unauthenticated, registration closed), contact
+  sheets, a selected-vs-current side-by-side, and the mobile More
+  sheet open proving the theme/sign-out rows with zero utilities in
+  the bar; all routes render an h1 with no page errors and no
+  horizontal overflow. Visual baselines (dashboard light/dark, jobs,
+  saved; base64 twins) regenerated deliberately and the compare pass
+  is 0 changed pixels on all ten screens.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  format:check, localization coverage, unit suite 953 pass / 0 fail,
+  web production build. Remaining honest gaps: sidebar keeps 12 real
+  destinations vs the concept's 7, desktop topbar keeps theme/sign-out
+  circles (concept shows location/bell/avatar; no location selector
+  is faked), sign-in remains unavailable locally. UI is not claimed
+  premium or pixel-faithful; owner visual acceptance and exact-head
+  CI wait for the morning push.
+
+## Batch 140 (2026-12-22, local only, push queued for owner; account menu, public mobile header, error cards)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. No promotion is claimed. Registration stays closed,
+no auto-apply, photos stay owner-only.
+
+- Desktop/tablet topbar to the selected Muse 5 concept: search with
+  the ⌘K chip, bell, avatar, generic name/role and a chevron. The
+  theme and sign-out utility circles are gone; the same handlers are
+  labelled rows in the account menu the chevron opens, with a
+  Settings row (`accountMenu` en/te/hi, AI-assisted). No location
+  selector is faked. Below 768px the same actions also stay as
+  labelled More-sheet rows. The browser suite now opens the account
+  menu before every theme/sign-out action.
+- Public mobile header: brand and Sign in on the top row, then one
+  horizontally scrollable nav row with a right-edge fade, instead of
+  links wrapping into a ragged two-row block. Every destination
+  stays reachable and Sign in stays visible (it moved out of the
+  scrolling nav after the first capture showed it clipped).
+- Block error states read as the same white 20px card family as the
+  empty states (tinted icon tile, danger title, muted message,
+  retry) instead of bare red text on the canvas; invitations,
+  referrals, recruiter and admin no longer repeat the identical
+  sentence as title and message.
+- Evidence: 24 routes captured at desktop 1440 / tablet 768 / mobile
+  390 against the local production build with mocked session/empty
+  owner data (public routes and sign-in unauthenticated, registration
+  closed), contact sheets, a selected-vs-current side-by-side, and
+  the account menu open on desktop and mobile; all routes render an
+  h1 with no page errors and no horizontal overflow. Visual
+  baselines (dashboard light/dark, jobs, saved, sign-in; base64
+  twins) regenerated deliberately and the compare pass is 0 changed
+  pixels on all ten screens.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  format:check, localization coverage, unit suite 953 pass / 0 fail,
+  web production build. Remaining honest gaps: sidebar keeps 12 real destinations
+  vs the concept's 7, no location selector is faked, sign-in remains
+  unavailable locally. UI is not claimed premium or pixel-faithful;
+  owner visual acceptance and exact-head CI wait for the morning
+  push.
+
+## Batch 141 (2026-12-22, local only, push queued for owner; sidebar help row, error dedupe, visual baselines)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1 (5.06 Workday, de-scoped). No promotion is claimed.
+Registration stays closed, no auto-apply, photos stay owner-only.
+
+- Sidebar to the selected Muse 5 concept: it ends with Help & Support
+  under the promo card, reaching the real public contact page (icon-only
+  on the tablet rail, same row in the mobile More sheet), instead of an
+  email block. The signed-in identity and private-workspace note move
+  into the account menu header, where the concept puts the user. The
+  browser suite's destination expectations now include the help row
+  last on sidebar and compact nav. Stat cards carry the concept's
+  truthful sublabels (Saved "For later", Applied "Active tracking",
+  en/te/hi AI-assisted) and the mobile avatar matches the bell circle.
+- Inline error states no longer repeat the identical sentence twice:
+  twelve call sites passed the same copy as both the what-failed and
+  detail halves (visible on Applications analytics/contacts), so the
+  shared `ErrorState` renders identical halves once; distinct pairs are
+  unchanged.
+- Public pages gain a footer (brand, registration-closed note, contact
+  address; no duplicate nav, no claim) instead of ending mid-canvas,
+  and the sign-in-unavailable card states registration is not open with
+  real Features/Contact links. Registration remains closed.
+- Core checklist (17.19): visual baselines grow from ten to sixteen
+  screens — saved and jobs dark variants at 390px/1280px (the gap Batch
+  122 left open) plus applications empty-state baselines at both widths
+  with mocked empty analytics/contacts fixtures (fractions null, never
+  invented), tracked as base64 twins; compare pass is 0 changed pixels
+  on all sixteen. Remaining signed-in routes and populated states still
+  have no baselines, so 17.19 stays partial.
+- Evidence: 24 routes captured at desktop 1440 / tablet 768 / mobile
+  390 against the local production build with mocked session/empty
+  owner data (public routes and sign-in unauthenticated, registration
+  closed), contact sheets, a selected-vs-current side-by-side, and
+  the account menu open on desktop and mobile showing the identity
+  header; all routes render an h1 with no page errors and no
+  horizontal overflow.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  format:check, localization coverage, unit suite 953 pass / 0 fail,
+  web production build, visual compare 0 changed on sixteen screens.
+  Remaining honest gaps: sidebar keeps 12 real destinations vs the
+  concept's 7, no location selector is faked, sign-in remains
+  unavailable locally. UI is not claimed premium or pixel-faithful;
+  owner visual acceptance and exact-head CI wait for the morning push.
+
+## Batch 142 (2026-12-22, local only, push queued for owner; all-route visual baselines, tablet rail repair, preview consents)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1 (5.06 Workday, de-scoped). No promotion is claimed.
+Registration stays closed, no auto-apply, photos stay owner-only.
+
+- Core checklist (17.19): visual baselines grow from sixteen to forty
+  screens — every remaining signed-in route (resume, skills, insights,
+  AI assistant, career resources, settings, preparation, matching,
+  invitations, referrals, recruiter, admin) at 390px/1280px in its
+  settled empty or restricted state, tracked as base64 twins with the
+  baseline PNGs git-ignored by one generalised rule. Flagged-off
+  invitations/referrals/recruiter answer 403 exactly as the real API
+  does, so their baselines are the honest unavailable cards; admin
+  renders the candidate restricted state; fractions and medians stay
+  null, never invented. The capture now refuses a stuck loading screen
+  as a baseline. Compare pass is 0 changed pixels on all forty, and
+  the sixteen pre-existing baselines are byte-unchanged. Populated
+  states and dark variants for the new routes still have no baselines,
+  so 17.19 stays partial.
+- Screenshot audit defect (Muse 5/Mobile 1 fidelity): at the 768px
+  tablet regime every icon-rail destination rendered as a blank tile —
+  the nav SVG flex-shrank to 0px wide, so the only visible label on
+  the rail was invisible while the browser suite still passed. Rail
+  icons are now flex-none at 20px (help row included) and the browser
+  suite asserts every rail icon is at least 16px wide at 768px.
+- Public pages: the Batch 141 footer sat mid-viewport on short pages
+  with blank canvas below; the public shell is now a column so main
+  stretches and the footer sits at the viewport bottom.
+- Preview honesty: preview mode had no consent-registry response, so
+  Settings rendered that section as a load error. Preview now returns
+  the registry with every entry not_recorded (mailbox integration
+  not_available, as the real API reports) and no revoke/deletion
+  action available, since preview writes are refused; unit-tested.
+- Evidence: 24 routes captured at desktop 1440 / tablet 768 / mobile
+  390 against the local production build with mocked session/empty
+  owner data (public routes and sign-in unauthenticated, registration
+  closed), contact sheets reviewed, tablet rail re-captured with all
+  thirteen icons visible; all routes render an h1 with no page errors,
+  no horizontal overflow and no unmocked API read.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  format:check, localization coverage, unit suite 954 pass / 0 fail,
+  web production build, visual compare 0 changed on forty screens.
+  Remaining honest gaps: sidebar keeps 12 real destinations vs the
+  concept's 7, no location selector is faked, sign-in remains
+  unavailable locally. UI is not claimed premium or pixel-faithful;
+  owner visual acceptance and exact-head CI wait for the morning push.
+
+## Batch 143 (2026-12-22, local only, push queued for owner; populated and dark visual baselines, lead-card repair)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1 (5.06 Workday, de-scoped). No promotion is claimed.
+Registration stays closed, no auto-apply, photos stay owner-only.
+
+- Core checklist (17.19): visual baselines grow from forty to
+  seventy-four screens. Dark empty/restricted variants now cover the
+  thirteen signed-in routes that only had light baselines
+  (applications, resume, skills, insights, AI assistant, career
+  resources, settings, preparation, matching, invitations, referrals,
+  recruiter, admin) at 390px/1280px, so all sixteen signed-in routes
+  carry both themes at both widths; flagged-off invitations, referrals
+  and recruiter still answer 403 exactly as the real API does, so their
+  dark baselines are the honest unavailable cards. Populated light
+  baselines cover the core dashboard, saved, applications and insights
+  routes at both widths with a synthetic, labelled fixture owner
+  (sample candidate, example.test links, candidate-entered manual
+  leads): the five sample leads (2 saved, 2 applied, 1 interviewing)
+  are the single source the pipeline stages, application analytics and
+  insights fixtures are counted from, leads answer status-filtered as
+  the real API does, and a populated capture must render its fixture
+  text and make no unmocked API read or it fails instead of
+  baselining the wrong screen. Compare pass is 0 changed pixels on all
+  seventy-four, and the forty pre-existing baselines are
+  byte-unchanged. Populated states for the remaining routes and
+  populated dark variants still have no baselines, so 17.19 stays
+  partial.
+- Screenshot audit defect (Muse 5/Mobile 1 fidelity): the populated
+  saved baseline exposed lead cards floating mid-card with a blank
+  left gutter — the global button rule centres its content, so the
+  card's single grid column shrink-wrapped instead of stretching. Lead
+  cards now declare a full-width column and stretch justification;
+  the populated saved/applications baselines prove the repair.
+- Evidence: 24 routes captured at desktop 1440 / tablet 768 / mobile
+  390 against the local production build with mocked session/empty
+  owner data (public routes and sign-in unauthenticated, registration
+  closed), account-menu proofs on desktop and mobile, populated and
+  dark baselines reviewed; all routes render an h1 with no page
+  errors, no horizontal overflow and no unmocked API read.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  format:check, localization coverage, unit suite 954 pass / 0 fail,
+  web production build, visual compare 0 changed on seventy-four
+  screens. Remaining honest gaps: sidebar keeps 12 real destinations
+  vs the concept's 7, no location selector is faked, sign-in remains
+  unavailable locally. UI is not claimed premium or pixel-faithful;
+  owner visual acceptance and exact-head CI wait for the morning push.
+
+## Batch 144 (2026-12-22, local only, push queued for owner; populated remaining routes and populated dark visual baselines)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1 (5.06 Workday, de-scoped). No promotion is claimed.
+Registration stays closed, no auto-apply, photos stay owner-only.
+
+- Core checklist (17.19): visual baselines grow from seventy-four to
+  one hundred and two screens. Populated light baselines now cover
+  the remaining routes that can hold owner data (jobs results and
+  saved searches, resume profile and builder documents, skills gaps
+  and study plan, settings, preparation report) at 390px/1280px, and
+  populated dark baselines cover all nine populated routes (the core
+  dashboard, saved, applications and insights plus the five above)
+  at both widths. The static catalogue/status routes (AI assistant,
+  career resources, matching) and the flagged-off or
+  candidate-restricted routes (invitations, referrals, recruiter,
+  admin) have no distinct populated state, so their light and dark
+  empty/restricted baselines remain the honest screens; no
+  invitations, referrals, employers or administrator surface is
+  invented. Every populated fixture describes the same synthetic,
+  labelled sample owner: the search detail widens to the full shape
+  the jobs route parses (dimension weights copied from the shared
+  MATCH_WEIGHTS, every dimension scored at the job's score), the
+  searches list carries the same source outcome as the detail, skill
+  study-plan entries cover the same two gaps insights reports, the
+  preparation checks quote only the sample profile's own fields, the
+  verification claim stays claimed-unverified and the settings claim
+  stays pending, consents stay not_recorded and marketing stays off.
+  A populated capture must still render its fixture text and make no
+  unmocked API read; captures now also refuse horizontal overflow,
+  and the populated resume capture waits for the builder's debounced
+  preview instead of racing it. Compare pass is 0 changed pixels on
+  all one hundred and two screens. The insights populated baselines
+  were regenerated deliberately: the same owner's study plan now
+  renders in their study-plan section. The other seventy-two prior
+  baselines are byte-unchanged (antialiasing-noise regenerations with
+  0 pixels over tolerance were restored, not committed). Exact-head
+  CI and owner acceptance remain open, so 17.19 stays partial.
+- Screenshot audit (Muse 5/Mobile 1 fidelity): populated light and
+  dark contact sheets at mobile and desktop widths reviewed against
+  the selected concepts; no new layout defect found in the populated
+  screens. The audit did expose two fixture incoherences, fixed
+  before baselining: the jobs history panel reported no source
+  outcomes for a run whose detail reported one, and the profile
+  editor's verification-claims and visibility reads were unmocked
+  404s in every resume capture (now mocked empty/private for the
+  empty state and with one claimed-unverified sample claim when
+  populated).
+- Evidence: one hundred and two visual baselines captured and
+  compared against the local production build with mocked
+  session/owner data (public sign-in unauthenticated, registration
+  closed), populated and dark contact sheets reviewed; every capture
+  renders an h1 in its named theme with no stuck loading state, no
+  horizontal overflow and, when populated, no unmocked API read.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  format:check, localization coverage, unit suite 954 pass / 0 fail,
+  web production build, visual compare 0 changed on one hundred and
+  two screens. Remaining honest gaps: sidebar keeps 12 real
+  destinations vs the concept's 7, no location selector is faked,
+  sign-in remains unavailable locally. UI is not claimed premium or
+  pixel-faithful; owner visual acceptance and exact-head CI wait for
+  the morning push.
+
+## Batch 145 (2026-12-22, local only, push queued for owner; public surface theme and visual baselines)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1 (5.06 Workday, de-scoped). No promotion is claimed.
+Registration stays closed, no auto-apply, photos stay owner-only.
+
+- Muse 5/Mobile 1 fidelity defect: the public pages, sign-in and the
+  route-state screens (not-found, error, loading) ignored the stored
+  theme and always rendered light, so a visitor who chose dark in the
+  workspace got a white public site. They now honour the same stored
+  preference as the signed-in shell. The base surface tokens carry the
+  shell's exact dark values under `[data-theme='dark']` (the shell's
+  more specific mapping still wins inside it, so signed-in screens are
+  unchanged), the public page gradient and the wordmark gradient flip
+  to the light-on-navy pair the sidebar already uses, and sign-in and
+  route-state paint the dark canvas. Registration remains closed; only
+  the palette follows the visitor's preference.
+- Core checklist (17.19): visual baselines grow from one hundred and
+  two to one hundred and forty-four screens. Sign-in gains its dark
+  variant and every public route (the ten sitemap routes: features,
+  how-it-works, about, contact, grievance, resources and the four
+  guides) is baselined full-page in light and dark themes at 390px and
+  1280px as base64 twins, with the stored theme seeded before any app
+  script reads it. An unsigned capture must now prove it rendered its
+  own route in its named theme with an h1, its fixture text, the
+  registration-closed note and no horizontal overflow, or it fails
+  instead of baselining the wrong screen; the public guides list
+  answers empty so the resources index baselines only the built-in
+  guides and never races a retry. The sign-in light baselines gain
+  base64 twins like every other screen. Compare pass: all one hundred
+  and forty-four screens pass, one with three antialiasing-noise pixels
+  and the rest zero; the one hundred and two prior baselines are
+  byte-unchanged (two antialiasing-noise regenerations with zero
+  pixels over tolerance were restored, not committed). Exact-head CI
+  and owner acceptance remain open, so 17.19 stays partial.
+- Evidence: dark and light contact sheets for the public surface at
+  mobile and desktop widths reviewed against the selected Muse 5 and
+  Mobile 1 concepts; brand name readable on dark, cards, note, contact
+  form and footer on the same navy palette as the signed-in dark
+  shell, footer at the viewport bottom on short pages, registration
+  closed on every screen.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  format:check, localization coverage, unit suite 954 pass / 0 fail,
+  web production build, visual compare pass on one hundred and
+  forty-four screens. Remaining honest gaps: sidebar keeps 12 real
+  destinations vs the concept's 7, no location selector is faked,
+  sign-in remains unavailable locally. UI is not claimed premium or
+  pixel-faithful; owner visual acceptance and exact-head CI wait for
+  the morning push.
+
+## Batch 146 (2026-12-22, local only, push queued for owner; tablet 768px and Telugu/Hindi visual baselines)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1 (5.06 Workday, de-scoped). No promotion is claimed.
+Registration stays closed, no auto-apply, photos stay owner-only.
+
+- Core checklist (17.19): visual baselines grow from one hundred and
+  forty-four to two hundred and thirty-two screens. The 768px tablet
+  regime (icon rail, narrower content measure) is baselined for every
+  route/state/theme combination already covered at desktop width —
+  seventy-two tablet screens derived from the desktop entries so the
+  widths cannot drift apart in coverage — and Telugu and Hindi each
+  gain eight core screens (sign-in, populated dashboard at mobile and
+  desktop widths, populated saved, applications, jobs and settings,
+  and the public features route) with the stored interface language
+  seeded as a returning visitor's browser would carry it. A te/hi
+  capture must prove its localized chrome rendered, the document
+  language followed, and (unsigned) the registration-closed note in
+  its own language, or it fails instead of baselining English under a
+  te/hi name; every capture now also asserts the document language.
+  `VISUAL_FILTER=<substring>` runs one regime (for example `-tablet`
+  or `-te-`) so adding baselines never regenerates the rest. Compare
+  pass: all two hundred and thirty-two screens pass, two hundred and
+  twenty-four at zero changed pixels and eight with four to nine
+  antialiasing-noise pixels. Remaining routes and dark variants in
+  te/hi still have no baselines, and exact-head CI and owner
+  acceptance remain open, so 17.19 stays partial.
+- Screenshot audit defects (Muse 5/Mobile 1 fidelity), all found by
+  the new baselines and fixed before locking them in: at tablet
+  widths the public header's Sign in wrapped under the brand (the
+  mobile header pattern now covers 768-1023px, mobile and desktop
+  rendering unchanged); preparation selects and answer textareas were
+  bare native controls — white boxes touching their labels on the
+  dark surface — and now carry the workspace control styling in both
+  themes; the applications analytics funnel printed raw English
+  pipeline status names in Telugu and Hindi and now uses the same
+  localized status labels as the saved/applications lists (a
+  candidate-named custom stage stays exactly as entered). Nine prior
+  baselines (preparation and applications-populated screens showing
+  those controls and labels) were regenerated deliberately; the
+  other one hundred and thirty-five prior baselines are
+  byte-unchanged.
+- Evidence: tablet and te/hi contact sheets reviewed against the
+  selected Muse 5 and Mobile 1 concepts; rail icons visible at
+  768px, Telugu and Hindi glyphs render in native script with no
+  tofu, no horizontal overflow, bottom-nav labels fit, registration
+  closed in English, Telugu and Hindi on every unsigned screen.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  format:check, localization coverage, unit suite 954 pass / 0 fail,
+  web production build, visual compare pass on two hundred and
+  thirty-two screens. Remaining honest gaps: sidebar keeps 12 real
+  destinations vs the concept's 7, no location selector is faked,
+  sign-in remains unavailable locally. UI is not claimed premium or
+  pixel-faithful; owner visual acceptance and exact-head CI wait for
+  the morning push.
+
+## Batch 147 (2026-12-22, local only, push queued for owner; Telugu/Hindi Mobile 1 visual parity)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1 (5.06 Workday, de-scoped). No promotion is claimed.
+Registration stays closed, no auto-apply, photos stay owner-only.
+
+- Core checklist (17.19): visual baselines grow from two hundred and
+  thirty-two to three hundred and sixty-two screens. Every route,
+  state and theme combination baselined at Mobile 1 width (390px) in
+  English is now derived again in Telugu and in Hindi — seventy-two
+  screens per language: sign-in and the ten public routes in light and
+  dark, all sixteen signed-in routes' empty or restricted states in
+  both themes, and the nine populated routes in both themes — so the
+  three languages cannot drift apart in mobile coverage. One hundred
+  and thirty baselines are new; the fourteen existing te/hi mobile
+  baselines regenerated byte-unchanged and no prior baseline moved.
+  Each te/hi capture seeds the stored interface language as a
+  returning visitor's browser would carry it and must prove its
+  localized chrome rendered, the document language followed, no
+  horizontal overflow, and (unsigned) the registration-closed note in
+  its own language; populated captures keep their fixture-text and
+  no-unmocked-API-read proofs, and the flagged-off invitations,
+  referrals and recruiter routes baseline their honest 403
+  unavailable cards in te/hi too, never invented data. Compare pass:
+  all one hundred and forty-four te/hi mobile screens at zero changed
+  pixels. The remaining desktop and tablet combinations in te/hi
+  (beyond the populated desktop dashboard) still have no baselines,
+  and exact-head CI and owner acceptance remain open, so 17.19 stays
+  partial.
+- Screenshot audit (Muse 5/Mobile 1 fidelity): te/hi contact sheets
+  for signed-in empty/restricted, populated and public screens in
+  both themes reviewed against the selected concepts; Telugu and
+  Hindi glyphs render in native script with no tofu, bottom-nav
+  labels fit, dark variants hold the Muse 5 navy surface, and no new
+  layout defect was found, so no UI code changed in this batch. Two
+  honest limits stay visible in the baselines themselves: the four
+  public guide bodies remain English below their localized title and
+  summary, with that limit stated on the page in te/hi, and sample
+  fixture data (job titles, preparation check text) stays English as
+  data, exactly as candidate-entered data would.
+- Evidence: one hundred and forty-four te/hi mobile baselines
+  captured and compared against the local production build with
+  mocked session/owner data (public routes and sign-in
+  unauthenticated, registration closed in English, Telugu and Hindi
+  on every unsigned screen); every capture renders its h1, named
+  theme and document language with no page error, no horizontal
+  overflow and no unmocked API read on populated screens.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  format:check, localization coverage, unit suite 954 pass / 0 fail,
+  web production build, visual compare pass on all three hundred and
+  sixty-two screens. Remaining honest gaps: sidebar keeps 12 real destinations vs the concept's 7, no
+  location selector is faked, sign-in remains unavailable locally,
+  te/hi native-speaker review is outstanding. UI is not claimed
+  premium or pixel-faithful; owner visual acceptance and exact-head
+  CI wait for the morning push.
+
+## Batch 148 (2026-12-22, local only, push queued for owner; Telugu/Hindi desktop and tablet visual parity)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1 (5.06 Workday, de-scoped). No promotion is claimed.
+Registration stays closed, no auto-apply, photos stay owner-only.
+
+- Core checklist (17.19): visual baselines grow from three hundred and
+  sixty-two to six hundred and forty-eight screens, completing
+  Telugu/Hindi parity at every width. Every route, state and theme
+  combination baselined at Muse 5 desktop width (1280px) and at tablet
+  width (768px) in English is now derived again in Telugu and in Hindi
+  — seventy-two desktop and seventy-two tablet screens per language,
+  two hundred and eighty-six baselines new (the populated desktop
+  dashboard in each language already existed and regenerated
+  byte-unchanged, as did all three hundred and sixty-two prior
+  baselines) — so the three languages cannot drift apart in coverage
+  at mobile, tablet or desktop width. The locale derivation is now a
+  single rule over every English screen instead of a mobile-only rule
+  plus a hand-written desktop dashboard. Each te/hi capture seeds the
+  stored interface language as a returning visitor's browser would
+  carry it and must prove its localized chrome rendered, the document
+  language followed, no horizontal overflow, and (unsigned) the
+  registration-closed note in its own language; populated captures
+  keep their fixture-text and no-unmocked-API-read proofs, and the
+  flagged-off invitations, referrals and recruiter routes baseline
+  their honest 403 unavailable cards in te/hi at desktop and tablet
+  widths too, never invented data. Compare pass: all six hundred and forty-eight screens, six hundred and twenty-five at zero changed pixels and twenty-three with four to nine antialiasing-noise pixels.
+  Exact-head CI and owner acceptance remain open, so 17.19 stays
+  partial.
+- Screenshot audit (Muse 5/Mobile 1 fidelity): te/hi contact sheets
+  for signed-in empty/restricted, populated and public screens in
+  both themes at desktop and tablet widths reviewed against the
+  selected concepts; Telugu and Hindi glyphs render in native script
+  with no tofu, the desktop sidebar and tablet icon rail hold the
+  Muse 5 navy surface, dark variants hold, the public header fits at
+  tablet width, and no new layout defect was found, so no UI code
+  changed in this batch. The same honest limits stay visible in the
+  baselines themselves: the four public guide bodies remain English
+  below their localized title and summary, with that limit stated on
+  the page in te/hi, and sample fixture data (job titles, preparation
+  check text) stays English as data, exactly as candidate-entered
+  data would.
+- Evidence: two hundred and eighty-six new te/hi desktop and tablet
+  baselines captured and compared against the local production build
+  with mocked session/owner data (public routes and sign-in
+  unauthenticated, registration closed in English, Telugu and Hindi
+  on every unsigned screen); every capture renders its h1, named
+  theme and document language with no page error, no horizontal
+  overflow and no unmocked API read on populated screens.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  format:check, localization coverage, unit suite 954 pass / 0 fail,
+  web production build, visual compare pass on all six hundred and
+  forty-eight screens. Remaining honest gaps: sidebar keeps 12 real
+  destinations vs the concept's 7, no location selector is faked,
+  sign-in remains unavailable locally, te/hi native-speaker review is
+  outstanding. UI is not claimed premium or pixel-faithful; owner
+  visual acceptance and exact-head CI wait for the morning push.
+
+## Batch 149 (2026-12-22, local only, push queued for owner; open overlay visual baselines)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1 (5.06 Workday, de-scoped). No promotion is claimed.
+Registration stays closed, no auto-apply, photos stay owner-only.
+
+- Core checklist (17.19): visual baselines grow from six hundred and
+  forty-eight to seven hundred and eight screens. Every prior screen
+  was a settled, closed state, so the open overlays — the account
+  menu, the notifications panel, the command palette and the mobile
+  More sheet, the surfaces where the Muse 5/Mobile 1 shell can clip,
+  overflow or lose its theme — had no pixel coverage at any width,
+  theme or language. Each overlay is now opened over the populated
+  dashboard (the same synthetic, labelled sample owner) by clicking
+  its real trigger, in both themes at every width it exists at: the
+  More sheet is a Mobile 1 surface and is baselined at 390px only,
+  the other three at 390px, 768px and 1280px — twenty English screens,
+  derived again in Telugu and Hindi by the same locale rule as every
+  other screen, sixty new baselines in all, and all six hundred and
+  forty-eight prior baselines byte-unchanged. A capture must prove
+  its overlay actually opened in its own language (the account
+  menu's private-workspace note and signed-in identity, the empty
+  notifications message, the palette combobox, the More sheet's
+  expanded state and Help & Support row), stayed inside the viewport
+  and caused no horizontal overflow, or it fails instead of
+  baselining the closed dashboard under an open name. Compare pass:
+  all seven hundred and eight screens, six
+  hundred and ninety-three at zero changed pixels and fifteen with
+  four to nine antialiasing-noise pixels. Exact-head CI and owner acceptance remain open, so
+  17.19 stays partial.
+- Screenshot audit (Muse 5/Mobile 1 fidelity): contact sheets for all
+  four overlays in both themes and all three languages reviewed
+  against the selected concepts; panels hold the navy surface in
+  dark theme, Telugu and Hindi glyphs render in native script with
+  no tofu, and no panel leaves the viewport. One defect found and
+  fixed before locking the baselines in: command-palette rows were
+  centred by the global button flex rule despite their left-aligned
+  list styling (the same defect class as the Batch 143 lead cards),
+  so the palette row now starts at its padding edge; the eighteen
+  palette baselines were regenerated after the fix and no prior
+  baseline moved, because the palette is closed in every prior
+  screen. The notifications panel baselines its honest empty state;
+  no reminder is invented.
+- Evidence: sixty new open-state baselines captured and compared
+  against the local production build with mocked session/owner data;
+  every capture renders its h1, named theme and document language
+  with no page error, no horizontal overflow and no unmocked API
+  read, and registration stays closed on every unsigned screen.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  format:check, localization coverage, unit suite 954 pass / 0 fail,
+  web production build, visual compare pass on all seven hundred and
+  eight screens. Remaining honest gaps: sidebar keeps 12 real
+  destinations vs the concept's 7, no location selector is faked,
+  sign-in remains unavailable locally, te/hi native-speaker review is
+  outstanding. UI is not claimed premium or pixel-faithful; owner
+  visual acceptance and exact-head CI wait for the morning push.
+
+## Batch 150 (2026-12-22, local only, push queued for owner; auth-notice and route-failure visual baselines)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1 (5.06 Workday, de-scoped). No promotion is claimed.
+Registration stays closed, no auto-apply, photos stay owner-only.
+
+- Core checklist (17.19): visual baselines grow from seven hundred and
+  eight to seven hundred and ninety-eight screens. Every prior screen
+  was a settled success state, so the screens an owner meets when
+  something goes wrong had no pixel coverage at any width, theme or
+  language: the expired-session and rate-limited sign-in notices, the
+  not-found route, and the workspace-unavailable card on both sides of
+  the session boundary (the session read itself failing with a 500,
+  retried once as the real session query does). Each state is
+  baselined in both themes at Mobile 1 (390px), tablet (768px) and
+  Muse 5 desktop (1280px) widths — thirty English screens, derived
+  again in Telugu and Hindi by the same locale rule as every other
+  screen, ninety new baselines in all, and all seven hundred and eight
+  prior baselines byte-unchanged. A capture must prove its own failure
+  text rendered in its own language, the document language followed,
+  the named theme rendered and no horizontal overflow; the expired and
+  rate-limited screens still carry the registration-closed note in
+  their own language, and the not-found and workspace-unavailable
+  screens, which honestly carry no closed note, must prove they offer
+  no sign-up claim instead. Compare pass: all seven hundred and
+  ninety-eight screens, six hundred and eighty-one at zero changed
+  pixels and one hundred and seventeen with two to eleven
+  antialiasing-noise pixels. Exact-head CI and owner acceptance remain
+  open, so 17.19 stays partial.
+- Screenshot audit defects (Muse 5/Mobile 1 fidelity), all found by
+  the new baselines and fixed before locking them in: the
+  rate-limited notice was silently dropped in the sign-in-unavailable
+  branch (the current registration-closed state) and the expired
+  notice sat below the public links there, unlike every other branch
+  — both now render in the same position as the other branches; the
+  signed-in pending/error shell carried no theme, so a dark-theme
+  owner got a white card on the light canvas while the workspace was
+  unavailable — it now shares the shell tokens and dark mapping,
+  centred like the route-state screens, and its title is the page h1
+  (it had no heading at all); the first tablet capture squeezed that
+  card into the 76px icon-rail column with its text clipped, which
+  the overflow check could not see — the state shell no longer
+  inherits the shell layout rules and the capture now refuses a
+  squeezed heading; the unsigned workspace-unavailable screen was
+  bare text on the canvas and now reads as the same card family as
+  sign-in. The thirty-six workspace-unavailable baselines were
+  regenerated after those fixes; no prior baseline moved.
+- Evidence: ninety new failure-state baselines captured and compared
+  against the local production build with mocked session answers
+  (registration closed in English, Telugu and Hindi on every unsigned
+  screen that carries the note, no sign-up claim on the two that do
+  not); mobile, tablet and desktop contact sheets reviewed against
+  the selected Muse 5 and Mobile 1 concepts, Telugu and Hindi glyphs
+  in native script with no tofu, dark variants holding the navy
+  surface.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  localization coverage, traceability, unit suite 954 pass / 0 fail,
+  web production build, visual compare pass on all seven hundred and
+  ninety-eight screens. Format check fails only on the file-audit
+  manifest, a pre-existing break at the previous head that the
+  manifest refresh in part 2 of this batch repairs. Remaining honest
+  gaps: sidebar keeps 12 real destinations vs the concept's 7, no
+  location selector is faked, sign-in remains unavailable locally,
+  te/hi native-speaker review is outstanding. UI is not claimed
+  premium or pixel-faithful; owner visual acceptance and exact-head
+  CI wait for the morning push.
+
+## Batch 151 (2026-12-22, local only, push queued for owner; modal dialog visual baselines)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1 (5.06 Workday, de-scoped). No promotion is claimed.
+Registration stays closed, no auto-apply, photos stay owner-only.
+
+- Core checklist (17.19): visual baselines grow from seven hundred and
+  ninety-eight to eight hundred and thirty-four screens. The open
+  overlays of Batch 149 are non-modal panels, so the two surfaces that
+  actually block the workspace — the legal-acceptance dialog an owner
+  must answer before anything else works, and the interview drawer
+  over an application detail — had no pixel coverage at any width,
+  theme or language. Each modal is reached the real way: the legal
+  dialog by a session whose legal versions moved on (acceptance
+  required, checkbox unticked, accept disabled, nothing accepted by
+  the capture), the drawer by deep-linking the interviewing sample
+  lead and clicking its real trigger (empty interview rounds, history,
+  status proposals, duplicate check and custom stages answered empty,
+  so the drawer baselines its honest empty organizer, never invented
+  rounds). Both themes at Mobile 1 (390px), tablet (768px) and Muse 5
+  desktop (1280px) widths — twelve English screens, derived again in
+  Telugu and Hindi by the same locale rule as every other screen,
+  thirty-six new baselines in all, and all seven hundred and
+  ninety-eight prior baselines byte-unchanged. A capture must prove
+  its dialog opened in its own language, is modal, stayed inside the
+  viewport and caused no horizontal overflow or unmocked API read;
+  the legal capture also proves the checkbox starts unticked with
+  accept disabled, and the drawer capture proves focus moved to its
+  localized close button. Compare pass: all eight hundred and thirty-four screens, seven
+  hundred and seventeen at zero changed pixels and one hundred and
+  seventeen with one to eleven antialiasing-noise pixels. Exact-head CI and owner
+  acceptance remain open, so 17.19 stays partial.
+- Screenshot audit defect (Muse 5/Mobile 1 fidelity), found by the new
+  baselines and fixed before locking them in: the legal consent
+  checkbox inherited the global text-field geometry (full width,
+  44px tall, padded) and rendered as a roughly 48px box beside its
+  label — it now keeps the same 18px box as every other checkbox row.
+  The legal baselines were regenerated after the fix; no prior
+  baseline moved. Mobile, tablet and desktop contact sheets in both
+  themes and all three languages were reviewed against the selected
+  Muse 5 and Mobile 1 concepts: the legal panel holds the navy
+  surface in dark theme, the drawer is a right drawer on desktop and
+  tablet and a bottom sheet on Mobile 1, and Telugu and Hindi glyphs
+  render in native script with no tofu.
+- Evidence: thirty-six new modal baselines captured and compared
+  against the local production build with mocked session/owner data
+  (registration closed, legal acceptance required but not accepted,
+  interview organizer honestly empty); every capture renders its h1,
+  named theme and document language with no page error, no horizontal
+  overflow and no unmocked API read.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  localization coverage, traceability, unit suite pass / 0 fail,
+  web production build, visual compare pass on all eight hundred and
+  thirty-four screens. Remaining honest gaps: sidebar keeps 12
+  real destinations vs the concept's 7, no location selector is
+  faked, sign-in remains unavailable locally, te/hi native-speaker
+  review is outstanding. UI is not claimed premium or
+  pixel-faithful; owner visual acceptance and exact-head CI wait for
+  the morning push.
+
+## Batch 152 (2026-12-22, local only, push queued for owner; loading skeleton and 320px narrow visual baselines)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1 (5.06 Workday, de-scoped). No promotion is claimed.
+Registration stays closed, no auto-apply, photos stay owner-only.
+
+- Core checklist (17.19): visual baselines grow from eight hundred and
+  thirty-four to nine hundred and twelve screens. Every prior screen
+  was a settled state at 390px or wider, so the two loading skeletons
+  an owner meets on every slow navigation — the public route loader
+  and the in-shell workspace skeleton inside the Muse 5/Mobile 1
+  shell — had no pixel coverage at any width, theme or language, and
+  no settled screen was baselined at the 320px narrow width where the
+  bottom navigation, hero and lead cards are most likely to clip.
+  Each skeleton is reached the real way: the capture settles on its
+  start screen, then holds the target route's script chunk while
+  clicking its real navigation link, so the framework's own loading
+  boundary renders exactly as it does on a slow connection. Both
+  skeletons are baselined in both themes at 320px, Mobile 1 (390px),
+  tablet (768px) and Muse 5 desktop (1280px) widths, and the core
+  settled screens (sign-in and the populated dashboard, saved,
+  applications and jobs routes, both themes) are derived from their
+  Mobile 1 entries at 320x700 — twenty-six English screens, derived
+  again in Telugu and Hindi by the same locale rule as every other
+  screen, seventy-eight new baselines in all, and all eight hundred
+  and thirty-four prior baselines byte-unchanged. A skeleton capture
+  must prove its bars and localized loading text rendered in its
+  named theme, stayed inside the viewport and caused no horizontal
+  overflow or unmocked API read; the public loader's start screen
+  carries the registration-closed note and the loader offers no
+  sign-up claim. A narrow capture must also prove every bottom-tab
+  label fits its column. Local compare pass: all seventy-eight new
+  screens, seventy-four at zero changed pixels and four with nine
+  antialiasing-noise pixels, plus spot-checked prior Mobile 1 screens
+  at zero changed pixels (the bottom-tab fix is scoped to 360px and
+  below, so no prior baseline can move); the full nine hundred and
+  twelve screen compare runs in exact-head CI. Owner acceptance
+  remains open, so 17.19 stays partial.
+- Screenshot audit defect (Muse 5/Mobile 1 fidelity), found by the new
+  narrow baselines and fixed before locking them in: at 320px the
+  bottom tab bar's six equal columns are about 48px each, narrower
+  than the Dashboard and Applications labels, so both clipped (the
+  page-overflow check cannot see a label clipped inside its own
+  column). The narrow regime now tightens the bar, gives the longest
+  labels wider columns than the shortest, and the capture refuses a
+  clipped tab label; 390px Mobile 1 rendering is unchanged and no
+  prior baseline moved. Narrow, mobile, tablet and desktop contact
+  sheets in both themes and all three languages were reviewed
+  against the selected Muse 5 and Mobile 1 concepts: the skeleton
+  card holds the navy surface in dark theme, Telugu and Hindi glyphs
+  render in native script with no tofu, and no card or label leaves
+  the viewport.
+- Evidence: seventy-eight new baselines captured and compared
+  against the local production build with mocked session/owner data
+  (registration closed, skeletons held open by delaying the target
+  route's script chunk during a real navigation, never a faked
+  loading screen); every capture renders its named theme and
+  document language with no page error, no horizontal overflow and
+  no unmocked API read.
+- Local gates: typecheck clean (160 test files), lint 0 errors,
+  localization coverage, traceability, unit suite pass / 0 fail,
+  web production build, visual compare pass on all seventy-eight new
+  screens (full compare in exact-head CI). Remaining honest gaps: sidebar keeps 12 real
+  destinations vs the concept's 7, no location selector is faked,
+  sign-in remains unavailable locally, te/hi native-speaker review
+  is outstanding. UI is not claimed premium or pixel-faithful; owner
+  visual acceptance and exact-head CI wait for the morning push.
+
+## Batch 153 (2026-12-22; binary assets as base64 twins, runtime public assets)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1 (5.06 Workday, de-scoped). No promotion is claimed.
+Registration stays closed, no auto-apply, photos stay owner-only.
+
+- The three binary files that blocked text-only snapshot pushes now
+  travel as tracked base64 twins like every visual baseline: the
+  dashboard hero photograph (`hero-mountains.jpg.b64`, decoded and
+  digest-verified by `apps/web/scripts/decode-brand-assets.mjs`
+  before dev, production and preview builds; the decoded JPEG is
+  gitignored) and the sign-in desktop/mobile baseline PNGs (their
+  existing `.png.b64` twins are canonical; the visual suite already
+  decodes the twin when the PNG is absent). The tracked binary
+  copies are removed; no pixel or byte changes.
+- Screenshot/runtime defect fixed: the production runtime image
+  copied `.next` but not `apps/web/public`, so brand logos and the
+  hero photograph would 404 in the deployed container. The runtime
+  stage now copies the public directory.
+- Evidence: hero JPEG deleted locally, regenerated by the build
+  wrapper byte-identical (SHA-256
+  `b9b9d8bffa38e23e2765c4614cf9a4a1ff19bb95b09d53b5473d2a8499aff15f`),
+  served 200 with identical bytes from the production build;
+  sign-in desktop and mobile visual compares pass at zero changed
+  pixels with the PNGs absent (twin-decoded baselines); file-audit
+  complete-coverage and roadmap traceability checks pass.
+- Remaining honest gaps unchanged: owner visual acceptance of the
+  Muse 5/Mobile 1 UI and te/hi native-speaker review are
+  outstanding; UI is not claimed premium or pixel-faithful.
