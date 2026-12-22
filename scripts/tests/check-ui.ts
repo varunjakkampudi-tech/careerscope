@@ -46,6 +46,15 @@ import {
   observeNotificationServer,
 } from '../jobs/notification-lifecycle.js';
 
+// Surface the first failure as a CI annotation so the failing assertion is
+// visible from the run summary without downloading job logs. The error is
+// rethrown unchanged; no check is weakened or skipped.
+process.on('unhandledRejection', (reason) => {
+  const message = reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason);
+  process.stderr.write(`::error::check-ui failed: ${message.replaceAll('\n', ' | ')}\n`);
+  process.exit(1);
+});
+
 const notificationLifecycleOnly =
   process.env.CAREERSCOPE_UI_SCENARIO === 'notification-panel-close-before-mutation';
 const profilePhotoOnly = process.env.CAREERSCOPE_UI_SCENARIO === 'profile-photo';

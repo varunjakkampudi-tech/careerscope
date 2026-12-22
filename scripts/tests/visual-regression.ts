@@ -2612,4 +2612,10 @@ async function main() {
   }
 }
 
-await main();
+try {
+  await main();
+} catch (error) {
+  const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  process.stderr.write(`::error::visual failed: ${message.replaceAll('\n', ' | ')}\n`);
+  throw error;
+}
