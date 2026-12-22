@@ -54,6 +54,10 @@ function vulnerableLockEntries(lock) {
       return major === 0 && minor < 25;
     }
     if (path.endsWith('/vite')) return /^8\.3\.[012]$/.test(entry.version);
+    // parse5 denial of service through incorrect low-surrogate pairing
+    // (GHSA-wp8c-jm64-5g84, high) is fixed in 8.1.1; cheerio 1.2.0 still
+    // declares parse5 ^7.3.0, so the root overrides pin the fixed chain.
+    if (/(?:^|[/])node_modules[/]parse5$/.test(path)) return belowVersion(entry.version, [8, 1, 1]);
     if (/(?:^|[/])node_modules[/]glob$/.test(path)) return belowVersion(entry.version, [14, 0, 6]);
     if (/(?:^|[/])node_modules[/]cross-spawn$/.test(path))
       return belowVersion(entry.version, [7, 1, 0]);
@@ -87,6 +91,7 @@ test('lockfile guard rejects vulnerable versions, including inherited audit chai
     'node_modules/eslint/node_modules/minimatch': { version: '11.0.7' },
     'node_modules/glob/node_modules/minimatch': { version: '11.0.7' },
     'node_modules/minimatch': { version: '10.2.6' },
+    'node_modules/parse5': { version: '7.3.0' },
   };
   assert.equal(vulnerableLockEntries({ packages }).length, Object.keys(packages).length);
   assert.deepEqual(
@@ -99,6 +104,7 @@ test('lockfile guard rejects vulnerable versions, including inherited audit chai
         'node_modules/cross-spawn': { version: '7.1.0' },
         'node_modules/glob/node_modules/minimatch': { version: '11.0.8' },
         'node_modules/eslint/node_modules/minimatch': { version: '3.1.5' },
+        'node_modules/parse5': { version: '8.1.1' },
       },
     }),
     [],
