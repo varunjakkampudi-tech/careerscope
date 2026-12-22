@@ -51,7 +51,7 @@ import {
 // rethrown unchanged; no check is weakened or skipped.
 process.on('unhandledRejection', (reason) => {
   const message = reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason);
-  process.stderr.write(`::error::check-ui failed: ${message.replaceAll('\n', ' | ')}\n`);
+  process.stdout.write(`::error::check-ui failed: ${message.replaceAll('\n', ' | ')}\n`);
   process.exit(1);
 });
 

@@ -4923,3 +4923,5 @@ Registration stays closed.
   browser and visual suites now emit their first failure as a CI
   `::error::` annotation (rethrown unchanged, no gate weakened) to
   identify the failing assertion from the run summary.
+- Batch 155 follow-up: workflow commands are only processed from
+  stdout, so the annotation emission moves from stderr to stdout.
