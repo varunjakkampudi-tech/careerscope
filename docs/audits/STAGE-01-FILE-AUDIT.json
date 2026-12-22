@@ -9716,10 +9716,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 157 change reviewed 2026-12-22: docs/PROGRESS.md (OTP journey answers shell/dashboard reads with valid empty payloads; retry storm reproduced locally); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 157.",
-      "evidence": "Local isolated-services reproduction and exact-head CI for Batch 157 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 157, local review)",
-      "sha256": "4ba53c9a399003a3700ff9e7e39fb777941689ef88e775ae5a42771561fc5138",
+      "observations": "Batch 158 change reviewed 2026-12-22: docs/PROGRESS.md (activity Retry scoped to its panel, pipeline/offers empty reads mocked; failure reproduced locally); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 158.",
+      "evidence": "Local isolated-services reproduction and exact-head CI for Batch 158 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 158, local review)",
+      "sha256": "b33b5f778fccb5162dfcfe006dad8da0bf8b8ba65b5cfe2c22b517c2f0043d77",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PROGRESS.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -10576,6 +10576,12 @@
           "evidence": "Exact-head CI annotation evidence for Batch 155 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 155/156, local review)",
           "sha256": "46d270100ea44fc06adc4f9c88dd3b0788e78e5859e2f67e443ab701895e66b9"
+        },
+        {
+          "observations": "Batch 157 change reviewed 2026-12-22: docs/PROGRESS.md (OTP journey answers shell/dashboard reads with valid empty payloads; retry storm reproduced locally); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 157.",
+          "evidence": "Local isolated-services reproduction and exact-head CI for Batch 157 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 157, local review)",
+          "sha256": "4ba53c9a399003a3700ff9e7e39fb777941689ef88e775ae5a42771561fc5138"
         }
       ]
     },
@@ -21724,9 +21730,9 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 157 change reviewed 2026-12-22: scripts/tests/check-ui.ts (OTP journey answers shell/dashboard reads with valid empty payloads; retry storm reproduced locally); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 157.",
-      "reviewer": "Muse (Batch 157, local review)",
-      "sha256": "85094e978dba3c609fac3700a399028a2052b61708adfd3fa45a2b3957f4ad98",
+      "observations": "Batch 158 change reviewed 2026-12-22: scripts/tests/check-ui.ts (activity Retry scoped to its panel, pipeline/offers empty reads mocked; failure reproduced locally); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 158.",
+      "reviewer": "Muse (Batch 158, local review)",
+      "sha256": "771a4070583f4a7b608810910917a50c03920865e4114eec579d4a3bd39c6a70",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/tests/check-ui.ts (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -22306,9 +22312,15 @@
           "evidence": "Exact-head CI annotation evidence for Batch 155 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 155/156, local review)",
           "sha256": "4507a2171c8b4537941252ddba7abd5fb30d3795ee4377373c0c8ad9e562a9ab"
+        },
+        {
+          "observations": "Batch 157 change reviewed 2026-12-22: scripts/tests/check-ui.ts (OTP journey answers shell/dashboard reads with valid empty payloads; retry storm reproduced locally); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 157.",
+          "evidence": "Local isolated-services reproduction and exact-head CI for Batch 157 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 157, local review)",
+          "sha256": "85094e978dba3c609fac3700a399028a2052b61708adfd3fa45a2b3957f4ad98"
         }
       ],
-      "evidence": "Local isolated-services reproduction and exact-head CI for Batch 157 recorded in docs/PROGRESS.md; exact-head CI pending."
+      "evidence": "Local isolated-services reproduction and exact-head CI for Batch 158 recorded in docs/PROGRESS.md; exact-head CI pending."
     },
     {
       "path": "scripts/tests/design-system-doc.test.ts",
