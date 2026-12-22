@@ -4940,3 +4940,18 @@ requests in flight`, listing the dashboard reads). The journey now
   answers those reads with valid empty payloads, the same shapes
   the visual suite mocks, so they succeed once and settle. No
   assertion or gate is weakened.
+
+## Batch 158 (2026-12-22; dashboard activity retry scoping)
+
+Verified unchanged **167/328 (50.9%)**; no promotion claimed.
+Registration stays closed.
+
+- Next exact-head CI browser failure reproduced locally: the
+  signed-in error journey clicked the first `Retry` button in DOM
+  order, which now belongs to an earlier dashboard panel (pipeline
+  and offers reads were also unmocked, so their error panels render
+  first), leaving the activity panel in its error state. The
+  journey now mocks pipeline/offers empty reads and scopes the
+  activity Retry to the activity panel. No assertion is weakened;
+  recovery into the honest empty state is still required for the
+  failure, rate-limited and offline modes.

@@ -1607,6 +1607,8 @@ try {
           '/api/searches': { items: [] },
           '/api/leads': { items: [], nextCursor: null },
           '/api/notifications': { items: [], unreadCount: 0 },
+          '/api/pipeline': { stages: [], stalledActive: 0 },
+          '/api/offers': { items: [] },
           '/api/profile/accessibility': { reducedMotion: false },
         };
         await failurePage.route('**/api/**', (route) => {
@@ -1687,7 +1689,10 @@ try {
         );
         dataMode = 'empty';
         await clickReResolving(
-          failurePage.getByRole('button', { name: 'Retry', exact: true }).first(),
+          failurePage
+            .locator('section')
+            .filter({ hasText: 'Could not load your recent activity.' })
+            .getByRole('button', { name: 'Retry', exact: true }),
           `${engine} dashboard activity retry`,
         );
         await failurePage.getByText('No activity yet.').waitFor();
@@ -1710,7 +1715,10 @@ try {
           );
           dataMode = 'empty';
           await clickReResolving(
-            failurePage.getByRole('button', { name: 'Retry', exact: true }).first(),
+            failurePage
+              .locator('section')
+              .filter({ hasText: 'Could not load your recent activity.' })
+              .getByRole('button', { name: 'Retry', exact: true }),
             `${engine} dashboard activity retry after ${mode}`,
           );
           await failurePage.getByText('No activity yet.').waitFor();
@@ -1761,6 +1769,8 @@ try {
           '/api/resumes': { enabled: true, items: [] },
           '/api/searches': { items: [] },
           '/api/leads': { items: [], nextCursor: null },
+          '/api/pipeline': { stages: [], stalledActive: 0 },
+          '/api/offers': { items: [] },
           '/api/profile/accessibility': { reducedMotion: false },
         };
         await mutationPage.route('**/api/**', (route) => {
