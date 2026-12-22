@@ -17,10 +17,13 @@ body {
   /* Inter (the embedded --font-sans) covers Latin only. Telugu and
      Devanagari fall through to these system faces instead of an arbitrary
      last-resort font, which is what causes clipped conjuncts and uneven
-     line heights in the te/hi interface. */
+     line heights in the te/hi interface. DejaVu Sans is the named symbol
+     fallback (the command-palette shortcut line's command sign): without
+     it, a machine with no other symbol face substitutes a different
+     glyph and the whole line reflows. */
   font-family:
     var(--font-sans), 'Segoe UI', 'Noto Sans Telugu', 'Noto Sans Devanagari', 'Hind', 'Mangal',
-    'Gautami', sans-serif;
+    'Gautami', 'DejaVu Sans', sans-serif;
   font-size: 14px;
   letter-spacing: 0;
 }

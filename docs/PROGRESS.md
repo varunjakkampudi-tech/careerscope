@@ -5000,3 +5000,18 @@ Registration stays closed.
   edit the workflow file. No baseline, threshold or assertion
   changes. The full 912-screen visual compare also passes
   locally.
+
+## Batch 162 (2026-12-22; named symbol fallback for command sign)
+
+Verified unchanged **167/328 (50.9%)**; no promotion claimed.
+Registration stays closed.
+
+- With Noto provisioned, exact-head CI visual comparison passed
+  906 of 912 screens; the six Telugu command-palette screens
+  diffed about 0.3-0.5% because the shortcut line's command sign
+  fell back to a different glyph on the runner and reflowed the
+  line. Reproduced exactly on the isolated container. The font
+  stack now names DejaVu Sans as the symbol fallback and CI
+  provisioning installs it; the container then matches the local
+  palette captures pixel for pixel. No baseline, threshold or
+  assertion changes.

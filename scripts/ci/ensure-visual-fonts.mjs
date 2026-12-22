@@ -34,6 +34,7 @@ if (process.env.GITHUB_ACTIONS === 'true') {
         '--no-install-recommends',
         'fonts-noto-core',
         'fonts-noto-extra',
+        'fonts-dejavu-core',
       ],
       { stdio: 'inherit' },
     );
