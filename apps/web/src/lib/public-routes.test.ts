@@ -167,7 +167,8 @@ describe('public routes', () => {
       new URL('../components/brand-logo.tsx', import.meta.url),
       'utf8',
     );
-    assert.match(brandLogo, /cs-brand-icon/); assert.match(brandLogo, /aria-hidden="true"/);
+    assert.match(brandLogo, /cs-brand-icon/);
+    assert.match(brandLogo, /aria-hidden="true"/);
     // Root metadata reuses the shared OG image instead of a second copy.
     const layout = readFileSync(new URL('../app/layout.tsx', import.meta.url), 'utf8');
     assert.match(layout, /images: \[publicOgImage\]/);
