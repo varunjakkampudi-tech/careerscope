@@ -9716,10 +9716,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 155 change reviewed 2026-12-22: docs/PROGRESS.md (browser/visual suites emit first failure as CI annotation, rethrown unchanged); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 155.",
+      "observations": "Batch 155/156 change reviewed 2026-12-22: docs/PROGRESS.md (browser/visual suites emit first failure as CI annotation, rethrown unchanged); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 155/156.",
       "evidence": "Exact-head CI annotation evidence for Batch 155 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 155, local review)",
-      "sha256": "cb794c68337f8cb5bf888e96ee819002418e25ad83386aa43ec15fd7990c4a23",
+      "reviewer": "Muse (Batch 155/156, local review)",
+      "sha256": "46d270100ea44fc06adc4f9c88dd3b0788e78e5859e2f67e443ab701895e66b9",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PROGRESS.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -21718,9 +21718,9 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 155 change reviewed 2026-12-22: scripts/tests/check-ui.ts (browser/visual suites emit first failure as CI annotation, rethrown unchanged); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 155.",
-      "reviewer": "Muse (Batch 155, local review)",
-      "sha256": "a4a332275298e83239538c089deac00086997ba3d78dbb8fbbce81c9f7dcaf28",
+      "observations": "Batch 155/156 change reviewed 2026-12-22: scripts/tests/check-ui.ts (browser/visual suites emit first failure as CI annotation, rethrown unchanged); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 155/156.",
+      "reviewer": "Muse (Batch 155/156, local review)",
+      "sha256": "4507a2171c8b4537941252ddba7abd5fb30d3795ee4377373c0c8ad9e562a9ab",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/tests/check-ui.ts (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -35059,10 +35059,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 155 change reviewed 2026-12-22: scripts/tests/visual-regression.ts (browser/visual suites emit first failure as CI annotation, rethrown unchanged); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 155.",
+      "observations": "Batch 155/156 change reviewed 2026-12-22: scripts/tests/visual-regression.ts (browser/visual suites emit first failure as CI annotation, rethrown unchanged); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 155/156.",
       "evidence": "Exact-head CI annotation evidence for Batch 155 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 155, local review)",
-      "sha256": "7691089a2f64ed69b349d1768fee5cc51d39239b62f179bef0c75f666378beca",
+      "reviewer": "Muse (Batch 155/156, local review)",
+      "sha256": "71e1f512d63acdb99acea9e42bd51d1e408ad3c1274e46aeb98de8d8cef0e252",
       "history": [
         "2026-12-21 Batch 114 review refresh",
         {
