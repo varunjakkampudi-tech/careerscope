@@ -5015,7 +5015,7 @@
       "currentStatus": "verified",
       "evidence": [
         "apps/web/src/components/brand-logo.tsx",
-        "apps/web/public/brand/logo-full.png",
+        "apps/web/public/brand/logo-full.png.b64",
         "docs/architecture/DESIGN-SYSTEM.md"
       ],
       "tests": ["scripts/tests/design-system-doc.test.ts", "scripts/tests/check-ui.ts"],
@@ -6455,7 +6455,7 @@
       "evidence": [
         "apps/web/src/app/layout.tsx",
         "apps/web/src/app/robots.ts",
-        "apps/web/public/brand/og-image.png",
+        "apps/web/public/brand/og-image.png.b64",
         "apps/web/src/lib/public-routes.ts",
         "docs/FINAL-AUDIT.md"
       ],
