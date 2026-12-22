@@ -4895,3 +4895,18 @@ Registration stays closed, no auto-apply, photos stay owner-only.
 - Remaining honest gaps unchanged: owner visual acceptance of the
   Muse 5/Mobile 1 UI and te/hi native-speaker review are
   outstanding; UI is not claimed premium or pixel-faithful.
+
+## Batch 154 (2026-12-22; exact-head CI dependency fix)
+
+Verified unchanged **167/328 (50.9%)**; partial 148, gated 12,
+not-started 1. No promotion is claimed; owner visual acceptance
+remains the recorded limit for 17.19. Registration stays closed.
+
+- Exact-head CI on the Batch 136–153 snapshot head failed only the
+  production dependency audit: parse5 7.3.0 (through cheerio) carries
+  a high-severity denial-of-service advisory fixed in 8.1.1, and
+  cheerio 1.2.0 still declares parse5 ^7.3.0. Root overrides now pin
+  parse5 ^8.1.1 with its matching parser-stream and tree-adapter
+  majors; the dependency-remediation guard rejects parse5 below
+  8.1.1 in the lockfile. Provider HTML, HTML-equivalence and
+  career-markup suites pass on the fixed chain (64 tests).

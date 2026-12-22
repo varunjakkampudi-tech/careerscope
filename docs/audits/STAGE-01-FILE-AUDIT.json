@@ -9716,10 +9716,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 153 change reviewed 2026-12-22: docs/PROGRESS.md (binary assets as base64 twins, runtime public assets); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 153.",
-      "evidence": "Focused decode/hash, build, visual and traceability checks for Batch 153 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 153, local review)",
-      "sha256": "8c19c5ca95ae4fe50b666b04f7f65a70c40f17e769c9b8a53a9c869873a9231d",
+      "observations": "Batch 154 change reviewed 2026-12-22: docs/PROGRESS.md (parse5 high-severity advisory fixed via cheerio overrides to 8.1.1 chain, lockfile guard); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 154.",
+      "evidence": "Provider HTML suites and dependency-remediation guard for Batch 154 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 154, local review)",
+      "sha256": "2a1081a89b39772a273b4f74ebd709561bcc1fb12d9f2ad395ef578c8c891685",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PROGRESS.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -10558,6 +10558,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 152 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 152, local review)",
           "sha256": "20803e8fec2a53ca55df61e962433b6a6a988a9aee0f570d7fba167513363a4a"
+        },
+        {
+          "observations": "Batch 153 change reviewed 2026-12-22: docs/PROGRESS.md (binary assets as base64 twins, runtime public assets); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 153.",
+          "evidence": "Focused decode/hash, build, visual and traceability checks for Batch 153 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 153, local review)",
+          "sha256": "8c19c5ca95ae4fe50b666b04f7f65a70c40f17e769c9b8a53a9c869873a9231d"
         }
       ]
     },
@@ -15013,7 +15019,7 @@
       "observations": "Generated file: its integrity is covered by the package manager or migration tooling and it is not hand-written source.",
       "evidence": "",
       "reviewer": "",
-      "sha256": "6c7b6edd7865803a8f8ea4a8492effd6a3caebc767d8e467ecad2547c11ff903"
+      "sha256": "36bb884302d5924d90cb3f9284b5d2050ed969da9e24a36eac51320d487d2262"
     },
     {
       "path": "package.json",
@@ -15022,10 +15028,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 129-132 change reviewed 2026-12-22: package.json (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 129-132 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 129-132, local review)",
-      "sha256": "2ee13b05c66f14c050cfed81b486042f75b8c8fb3cdfa92cd0c23929e581eea5",
+      "observations": "Batch 154 change reviewed 2026-12-22: package.json (parse5 high-severity advisory fixed via cheerio overrides to 8.1.1 chain, lockfile guard); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 154.",
+      "evidence": "Provider HTML suites and dependency-remediation guard for Batch 154 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 154, local review)",
+      "sha256": "f15bf24f878abf3801fdb6434fe48ce7527acdcd01a0cc86d2b8f7c4cf459f8e",
       "history": [
         {
           "observations": "Batch 73 change reviewed 2026-12-21: package.json (12.13 Outlook read-only integration offline parser; 19.13 provider mock testing); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 73.",
@@ -15286,6 +15292,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 125 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 125, local review)",
           "sha256": "307569e5b5e15f9088c6d6bbd55a343e8725e73923e2af8eb236839a56a20eb0"
+        },
+        {
+          "observations": "Batch 129-132 change reviewed 2026-12-22: package.json (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 129-132 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 129-132, local review)",
+          "sha256": "2ee13b05c66f14c050cfed81b486042f75b8c8fb3cdfa92cd0c23929e581eea5"
         }
       ]
     },
@@ -20470,10 +20482,18 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: scripts/ci/dependency-remediation.test.mjs",
-      "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes. Prior review SHA-256: 83165427fd5a7971853159613f108d9336692a8c92b887fcdfc2266acdaa6206. Reviewed the focused December security dependency change and associated coverage.",
-      "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
-      "sha256": "72cac39a32acd1d57cda39f5f8ffe846c2c04f3d097d6854cac41350381adf26"
+      "observations": "Batch 154 change reviewed 2026-12-22: scripts/ci/dependency-remediation.test.mjs (parse5 high-severity advisory fixed via cheerio overrides to 8.1.1 chain, lockfile guard); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 154.",
+      "evidence": "Provider HTML suites and dependency-remediation guard for Batch 154 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 154, local review)",
+      "sha256": "6be0400da7407e609c9be9fe33bcedeef1f5078ec6281e54e28a14573a13e08b",
+      "history": [
+        {
+          "observations": "Stage 1-4 closeout batch reviewed 2026-12-17: scripts/ci/dependency-remediation.test.mjs",
+          "evidence": "Complete file reviewed on 2026-11-06; SHA-256 records reviewed bytes. Prior review SHA-256: 83165427fd5a7971853159613f108d9336692a8c92b887fcdfc2266acdaa6206. Reviewed the focused December security dependency change and associated coverage.",
+          "reviewer": "Muse coordinator (2026-12-17 Stage 1-4 closeout review)",
+          "sha256": "72cac39a32acd1d57cda39f5f8ffe846c2c04f3d097d6854cac41350381adf26"
+        }
+      ]
     },
     {
       "path": "scripts/ci/generate-sbom.mjs",
