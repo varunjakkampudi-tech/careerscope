@@ -4910,3 +4910,16 @@ remains the recorded limit for 17.19. Registration stays closed.
   majors; the dependency-remediation guard rejects parse5 below
   8.1.1 in the lockfile. Provider HTML, HTML-equivalence and
   career-markup suites pass on the fixed chain (64 tests).
+
+## Batch 155 (2026-12-22; browser-suite failure annotations)
+
+Verified unchanged **167/328 (50.9%)**; no promotion claimed.
+Registration stays closed.
+
+- Exact-head CI quality gates pass on the Batch 154 head; the
+  services job still fails the browser step (`npm run test:ui`)
+  within about seventy seconds, before the visual compare can run.
+  Job logs are not readable through the available connector, so the
+  browser and visual suites now emit their first failure as a CI
+  `::error::` annotation (rethrown unchanged, no gate weakened) to
+  identify the failing assertion from the run summary.

@@ -9716,10 +9716,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 154 change reviewed 2026-12-22: docs/PROGRESS.md (parse5 high-severity advisory fixed via cheerio overrides to 8.1.1 chain, lockfile guard); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 154.",
-      "evidence": "Provider HTML suites and dependency-remediation guard for Batch 154 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 154, local review)",
-      "sha256": "2a1081a89b39772a273b4f74ebd709561bcc1fb12d9f2ad395ef578c8c891685",
+      "observations": "Batch 155 change reviewed 2026-12-22: docs/PROGRESS.md (browser/visual suites emit first failure as CI annotation, rethrown unchanged); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 155.",
+      "evidence": "Exact-head CI annotation evidence for Batch 155 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 155, local review)",
+      "sha256": "cb794c68337f8cb5bf888e96ee819002418e25ad83386aa43ec15fd7990c4a23",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PROGRESS.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -10564,6 +10564,12 @@
           "evidence": "Focused decode/hash, build, visual and traceability checks for Batch 153 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 153, local review)",
           "sha256": "8c19c5ca95ae4fe50b666b04f7f65a70c40f17e769c9b8a53a9c869873a9231d"
+        },
+        {
+          "observations": "Batch 154 change reviewed 2026-12-22: docs/PROGRESS.md (parse5 high-severity advisory fixed via cheerio overrides to 8.1.1 chain, lockfile guard); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 154.",
+          "evidence": "Provider HTML suites and dependency-remediation guard for Batch 154 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 154, local review)",
+          "sha256": "2a1081a89b39772a273b4f74ebd709561bcc1fb12d9f2ad395ef578c8c891685"
         }
       ]
     },
@@ -21712,9 +21718,9 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 142 change reviewed 2026-12-22: scripts/tests/check-ui.ts (forty visual baselines for all signed-in routes, tablet rail icon repair, public footer bottom, preview consent registry); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 142.",
-      "reviewer": "Muse (Batch 142, local review)",
-      "sha256": "a9a42f6b00640fde263ed7ee1e7f39feb0a5f92f6a221e9702886254bac08846",
+      "observations": "Batch 155 change reviewed 2026-12-22: scripts/tests/check-ui.ts (browser/visual suites emit first failure as CI annotation, rethrown unchanged); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 155.",
+      "reviewer": "Muse (Batch 155, local review)",
+      "sha256": "a4a332275298e83239538c089deac00086997ba3d78dbb8fbbce81c9f7dcaf28",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/tests/check-ui.ts (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -22282,9 +22288,15 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 141 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 141, local review)",
           "sha256": "4f4a67ea31e24bb0eafb490ff66d12c6988ec68290badb5254de2b02c66d53f0"
+        },
+        {
+          "observations": "Batch 142 change reviewed 2026-12-22: scripts/tests/check-ui.ts (forty visual baselines for all signed-in routes, tablet rail icon repair, public footer bottom, preview consent registry); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 142.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 142 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 142, local review)",
+          "sha256": "a9a42f6b00640fde263ed7ee1e7f39feb0a5f92f6a221e9702886254bac08846"
         }
       ],
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 142 recorded in docs/PROGRESS.md; exact-head CI pending."
+      "evidence": "Exact-head CI annotation evidence for Batch 155 recorded in docs/PROGRESS.md; exact-head CI pending."
     },
     {
       "path": "scripts/tests/design-system-doc.test.ts",
@@ -35047,10 +35059,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 152 change reviewed 2026-12-22: scripts/tests/visual-regression.ts (loading skeleton and 320px narrow visual baselines, bottom-tab label clipping fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 152.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 152 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 152, local review)",
-      "sha256": "8eda979792a590a6c917ed9eedd694ae9d6f6112aa79ad63b25b2c79a78aacb7",
+      "observations": "Batch 155 change reviewed 2026-12-22: scripts/tests/visual-regression.ts (browser/visual suites emit first failure as CI annotation, rethrown unchanged); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 155.",
+      "evidence": "Exact-head CI annotation evidence for Batch 155 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 155, local review)",
+      "sha256": "7691089a2f64ed69b349d1768fee5cc51d39239b62f179bef0c75f666378beca",
       "history": [
         "2026-12-21 Batch 114 review refresh",
         {
@@ -35130,6 +35142,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 151 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 151, local review)",
           "sha256": "a0306c87ae033da80845ae9a657efc91dc85a014d7eb50af4b38a936b3e1ecb2"
+        },
+        {
+          "observations": "Batch 152 change reviewed 2026-12-22: scripts/tests/visual-regression.ts (loading skeleton and 320px narrow visual baselines, bottom-tab label clipping fix); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 152.",
+          "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 152 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 152, local review)",
+          "sha256": "8eda979792a590a6c917ed9eedd694ae9d6f6112aa79ad63b25b2c79a78aacb7"
         }
       ]
     },
