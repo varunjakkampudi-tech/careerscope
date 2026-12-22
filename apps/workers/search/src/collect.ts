@@ -394,6 +394,7 @@ export function searchHandler(
         [],
         outcomes,
         search.matchingProfile?.derived ?? null,
+        search.profileRevision,
       );
     }
     if (!(await database.startSearch(command, fence))) return false;
@@ -494,6 +495,7 @@ export function searchHandler(
       result.jobs,
       outcomes,
       search.matchingProfile?.derived ?? null,
+      search.profileRevision,
     );
     // Checked after the current outcome is on record, so a streak that completes
     // on this run is counted. A source that runs without error but finds nothing

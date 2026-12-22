@@ -972,6 +972,7 @@ export class Database {
     jobs: CollectedJobInput[],
     sourceOutcomes: SourceOutcome[],
     expectedResumeDerived?: DerivedResume | null,
+    expectedProfileRevision?: number | null,
   ) {
     const validated = collectedJobsSchema.parse(jobs);
     const outcomes = sourceOutcomesSchema.parse(sourceOutcomes);
@@ -998,6 +999,7 @@ export class Database {
       collectionStatus(validated, outcomes),
       outcomes,
       expectedResumeDerived,
+      expectedProfileRevision,
     );
   }
 
@@ -1193,6 +1195,7 @@ export class Database {
     status: 'completed' | 'partial' | 'failed',
     outcomes: SourceOutcome[] | null = null,
     expectedResumeDerived?: DerivedResume | null,
+    expectedProfileRevision?: number | null,
   ): Promise<boolean> {
     const validated = collectedJobsSchema.parse(jobs);
     if (command.type !== 'search.collect') throw new Conflict('Unsupported completion type');
@@ -1201,9 +1204,19 @@ export class Database {
       await client.query('BEGIN');
       if (command.type === 'search.collect') {
         // Serialize collection settlement with resume parses and recomputations. If the worker
-        // collected against an older resume, persist a compensating recompute in this transaction.
+        // collected against an older resume or profile revision, persist a
+        // compensating recompute in this transaction. The profile check is
+        // not redundant with the recompute a profile save enqueues: that
+        // recompute can settle before these jobs exist (it snapshots a
+        // queued/running run with no jobs yet and stamps the new revision
+        // on it), after which settlement would insert jobs scored against
+        // the old profile under the new revision and nothing would ever
+        // rescore them. `undefined` means the caller did not snapshot a
+        // revision (legacy/internal callers); `null` means the run was
+        // collected with no saved profile, so a first profile created
+        // mid-collection also owes a recompute.
         await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [command.ownerId]);
-        if (expectedResumeDerived !== undefined) {
+        if (expectedResumeDerived !== undefined || expectedProfileRevision !== undefined) {
           const latestResume = await client.query<{
             uploadId: string;
             derived: DerivedResume | null;
@@ -1235,7 +1248,19 @@ export class Database {
               resumeSkillCorrectionsSchema.parse(skillRows.rows),
             );
           }
-          if (JSON.stringify(latestDerived) !== JSON.stringify(expectedResumeDerived)) {
+          let profileMoved = false;
+          if (expectedProfileRevision !== undefined) {
+            const currentProfile = await client.query<{ revision: number }>(
+              'SELECT revision FROM candidate_profiles WHERE owner_id = $1',
+              [command.ownerId],
+            );
+            profileMoved = (currentProfile.rows[0]?.revision ?? null) !== expectedProfileRevision;
+          }
+          if (
+            profileMoved ||
+            (expectedResumeDerived !== undefined &&
+              JSON.stringify(latestDerived) !== JSON.stringify(expectedResumeDerived))
+          ) {
             const recompute: Command = {
               id: randomUUID(),
               type: 'search.recompute',

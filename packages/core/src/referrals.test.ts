@@ -112,6 +112,24 @@ describe('verified referrals domain (Stage 14, flagged off)', () => {
     assert.equal(isPaidReferralSolicitation('I will pay for a referral'), true);
     assert.equal(isPaidReferralSolicitation('Referral fee is 5000'), true);
     assert.equal(isPaidReferralSolicitation('Please refer me for the backend role'), false);
+    // Bypass wording: no word "referral", split lines, spaced letters.
+    for (const message of [
+      'pay me 500',
+      'Please send money first',
+      'paid referral available',
+      'I will pay\nfor a referral',
+      'p a y me for the referral',
+      'charge is 2000',
+      'send 500 rupees to my UPI',
+      'referral for cash',
+    ])
+      assert.equal(isPaidReferralSolicitation(message), true, message);
+    for (const message of [
+      'Please send me your resume',
+      'Give me 5 minutes to check the opening',
+      'I work on the payments team and would love a referral',
+    ])
+      assert.equal(isPaidReferralSolicitation(message), false, message);
     assert.deepEqual(
       referralRequestAllowed({
         requestsToday: 0,
@@ -134,6 +152,7 @@ describe('verified referrals domain (Stage 14, flagged off)', () => {
     assert.equal(referralOutcomeTransition('unknown', 'applied'), true);
     assert.equal(referralOutcomeTransition('offer', 'applied'), false);
     assert.equal(referralOutcomeTransition('hired', 'not_progressed'), false);
+    assert.equal(referralRevocationPlan('pending').deleteMessages, true);
     assert.deepEqual(referralRevocationPlan('introduced'), {
       deleteMessages: true,
       deleteSharedDetails: true,

@@ -49,8 +49,13 @@ function fakeDatabase() {
     profilePatch: null as unknown,
     hidden: new Set<string>(),
     investigations: new Map<string, Record<string, unknown>>(),
+    queries: [] as Array<{ sql: string; params: unknown[] }>,
+    uploads: [] as Array<Record<string, unknown>>,
+    uploadsNow: null as Array<Record<string, unknown>> | null,
+    targetRoleTx: null as string | null,
   };
   const query = async (sql: string, params: unknown[] = []) => {
+    state.queries.push({ sql, params });
     if (sql.includes('access_expires_at > now()'))
       return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
     if (sql.includes('SELECT email, email_verified_at FROM users'))
@@ -70,10 +75,34 @@ function fakeDatabase() {
       return { rows: [], rowCount: 1 };
     }
     if (sql.includes('UPDATE sessions SET revoked_at')) return { rows: [], rowCount: 2 };
+    if (sql.includes('recovery_email AS "recoveryEmail"') && sql.includes('FOR UPDATE'))
+      return {
+        rows: [
+          {
+            role: state.targetRoleTx ?? state.targetRole,
+            email: 'target@example.com',
+            recoveryEmail: null,
+          },
+        ],
+        rowCount: 1,
+      };
+    if (sql.includes('FROM resume_uploads') && sql.includes('FOR UPDATE')) {
+      const rows = state.uploadsNow ?? state.uploads;
+      return { rows, rowCount: rows.length };
+    }
+    if (
+      sql.trimStart().startsWith('SELECT') &&
+      sql.includes('FROM email_change_requests WHERE owner_id = $1') &&
+      !sql.includes('current_verified_at')
+    )
+      return { rows: [], rowCount: 0 };
     if (sql.includes('SELECT role FROM users WHERE id = $1 FOR UPDATE'))
       return { rows: [{ role: state.targetRole }], rowCount: 1 };
     if (sql.includes('SELECT role FROM users WHERE id'))
-      return { rows: [{ role: state.role }], rowCount: 1 };
+      return {
+        rows: [{ role: params[0] === ownerId ? state.role : state.targetRole }],
+        rowCount: 1,
+      };
     if (sql.includes('totp_enabled_at IS NOT NULL'))
       return {
         rows: [{ role: state.targetRole, totpConfirmed: state.targetTotp }],
@@ -97,26 +126,65 @@ function fakeDatabase() {
     }
     if (sql.includes('FROM users WHERE id = $1') && sql.includes('email_verified_at'))
       return {
-        rows: [{ id: ownerId, email: 'candidate@example.com', role: state.role }],
+        rows: [
+          {
+            id: ownerId,
+            email: 'candidate@example.com',
+            role: state.role,
+            recoveryEmail: 'recovery@example.com',
+          },
+        ],
         rowCount: 1,
       };
+    if (sql.includes('FROM resume_uploads WHERE owner_id = $1') && sql.includes('sha256')) {
+      return { rows: state.uploads, rowCount: state.uploads.length };
+    }
     if (
-      sql.includes('FROM candidate_profiles') ||
-      sql.includes('FROM saved_leads') ||
-      sql.includes('FROM search_runs') ||
-      sql.includes('FROM resume_uploads') ||
-      sql.includes('FROM resume_builder_documents') ||
-      sql.includes('FROM notification_preferences') ||
-      sql.includes('FROM saved_searches') ||
-      sql.includes('FROM offers') ||
-      sql.includes('FROM interview_rounds') ||
-      sql.includes('FROM lead_status_proposals') ||
-      sql.includes('FROM skill_study_plans') ||
-      sql.includes('FROM network_contacts') ||
-      sql.includes('FROM referral_messages') ||
-      sql.includes('FROM recruiter_interview_schedules') ||
-      sql.includes('FROM recruiter_messages') ||
-      sql.includes('FROM candidate_verifications')
+      sql.trimStart().startsWith('SELECT') &&
+      (sql.includes('FROM candidate_profiles') ||
+        sql.includes('FROM account_acceptances') ||
+        sql.includes('FROM sessions') ||
+        sql.includes('FROM email_change_requests') ||
+        sql.includes('FROM profile_photos') ||
+        sql.includes('FROM application_stages') ||
+        sql.includes('FROM lead_history') ||
+        sql.includes('FROM employer_application_acknowledgements') ||
+        sql.includes('FROM job_feedback') ||
+        sql.includes('FROM search_jobs') ||
+        sql.includes('FROM run_events') ||
+        sql.includes('FROM interview_round_documents') ||
+        sql.includes('FROM resume_results') ||
+        sql.includes('FROM resume_field_corrections') ||
+        sql.includes('FROM resume_skill_corrections') ||
+        sql.includes('FROM resume_version_groups') ||
+        sql.includes('FROM job_sightings') ||
+        sql.includes('FROM notification_events') ||
+        sql.includes('FROM notification_deliveries') ||
+        sql.includes('FROM support_cases') ||
+        sql.includes('FROM candidate_consents') ||
+        sql.includes('FROM referrer_profiles') ||
+        sql.includes('FROM referral_requests') ||
+        sql.includes('FROM recruiter_invitations') ||
+        sql.includes('FROM employer_members') ||
+        sql.includes('FROM employer_member_invitations') ||
+        sql.includes('FROM ai_user_usage') ||
+        sql.includes('FROM moderated_subjects') ||
+        sql.includes('FROM content_entries') ||
+        sql.includes('FROM saved_leads') ||
+        sql.includes('FROM search_runs') ||
+        sql.includes('FROM resume_uploads') ||
+        sql.includes('FROM resume_builder_documents') ||
+        sql.includes('FROM notification_preferences') ||
+        sql.includes('FROM saved_searches') ||
+        sql.includes('FROM offers') ||
+        sql.includes('FROM interview_rounds') ||
+        sql.includes('FROM lead_status_proposals') ||
+        sql.includes('FROM skill_study_plans') ||
+        sql.includes('FROM network_contacts') ||
+        sql.includes('FROM referral_messages') ||
+        sql.includes('FROM recruiter_interview_schedules') ||
+        sql.includes('FROM recruiter_messages') ||
+        sql.includes('FROM candidate_verifications'))
     )
       return { rows: [], rowCount: 0 };
     if (sql.includes('UPDATE candidate_profiles')) {
@@ -134,6 +202,14 @@ function fakeDatabase() {
         rows: row ? [{ ownerId: row.ownerId, type: row.type, status: row.status }] : [],
         rowCount: row ? 1 : 0,
       };
+    }
+    if (sql.includes("UPDATE privacy_requests SET details = ''")) {
+      for (const row of state.privacy)
+        if (row.ownerId === params[0]) {
+          row.details = '';
+          row.resolutionNote = null;
+        }
+      return { rows: [], rowCount: 1 };
     }
     if (sql.includes('UPDATE privacy_requests') && sql.includes('handled_by')) {
       const row = state.privacy.find((entry) => entry.id === params[0])!;
@@ -313,7 +389,17 @@ function fakeDatabase() {
     }
     if (sql.includes('FROM moderation_cases')) {
       if (sql.includes('WHERE reporter_id = $1')) {
-        const rows = [...state.cases.values()].filter((row) => row.reporterId === params[0]);
+        const rows = [...state.cases.values()]
+          .filter((row) => row.reporterId === params[0])
+          .map((row) => {
+            if (sql.includes('assigned_to')) return row;
+            const { reporterId, assignedTo, decidedBy, decisionNote, ...own } = row;
+            void reporterId;
+            void assignedTo;
+            void decidedBy;
+            void decisionNote;
+            return own;
+          });
         return { rows, rowCount: rows.length };
       }
       const rows = [...state.cases.values()].filter(
@@ -380,9 +466,9 @@ function fakeDatabase() {
   return { database, state };
 }
 
-async function harness() {
+async function harness(options: Record<string, unknown> = {}) {
   const { database, state } = fakeDatabase();
-  const app = await createApp(database, origin, async () => true);
+  const app = await createApp(database, origin, async () => true, options as never);
   const session = await app.inject({ method: 'GET', url: '/api/session', headers: { cookie } });
   const csrf = session.json().csrf as string;
   const headers = { cookie, origin, 'x-csrf-token': csrf };
@@ -1039,5 +1125,260 @@ test('fraud investigation workflow: RBAC, evidence gate, decision, audit (16.08)
     assert.equal(state.hidden.size, 0);
   } finally {
     await app.close();
+  }
+});
+
+const targetId = '99999999-9999-4999-8999-999999999999';
+const erasureRow = (status = 'in_progress'): PrivacyRow => ({
+  id: '88888888-8888-4888-8888-888888888888',
+  ownerId: targetId,
+  type: 'erasure',
+  status,
+  details: '',
+  dueAt: new Date(Date.now() + 86_400_000),
+  resolvedAt: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  handledBy: null,
+  resolutionNote: null,
+});
+
+test('DSAR export covers owner tables, excludes secrets/internal fields, flags caps', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    await app.inject({ method: 'POST', url: '/api/moderation/reports', headers, payload: report });
+    const seeded = [...state.cases.values()][0]!;
+    seeded.assignedTo = targetId;
+    seeded.decidedBy = targetId;
+    seeded.decisionNote = 'internal note';
+    state.queries.length = 0;
+    const exported = await app.inject({
+      method: 'GET',
+      url: '/api/account/privacy-export',
+      headers: { cookie },
+    });
+    assert.equal(exported.statusCode, 200);
+    const bundle = exported.json();
+    assert.equal(bundle.account.recoveryEmail, 'recovery@example.com');
+    for (const section of [
+      'accountAcceptances',
+      'sessions',
+      'applicationStages',
+      'leadHistory',
+      'employerApplicationAcknowledgements',
+      'jobFeedback',
+      'searchJobs',
+      'runEvents',
+      'interviewRoundDocuments',
+      'resumeResults',
+      'resumeFieldCorrections',
+      'resumeSkillCorrections',
+      'resumeVersionGroups',
+      'jobSightings',
+      'notificationEvents',
+      'notificationDeliveries',
+      'supportCases',
+      'referralRequests',
+      'recruiterInvitations',
+      'employerMemberships',
+      'employerMemberInvitations',
+      'aiUsage',
+      'moderatedSubjects',
+      'authoredContent',
+    ])
+      assert.deepEqual(bundle[section], [], section);
+    assert.equal(bundle.pendingEmailChange, null);
+    assert.equal(bundle.profilePhoto, null);
+    assert.equal(bundle.candidateConsent, null);
+    assert.equal(bundle.referrerProfile, null);
+    assert.deepEqual(bundle.completeness.possiblyTruncatedSections, []);
+    // Own report facts only: no administrator identifiers or internal note.
+    assert.equal(bundle.moderationReports.length, 1);
+    for (const field of ['reporterId', 'assignedTo', 'decidedBy', 'decisionNote'])
+      assert.equal(field in bundle.moderationReports[0], false, field);
+    assert.equal(JSON.stringify(bundle).includes('internal note'), false);
+    // No export query selects secret/internal columns, and every data query
+    // is scoped to the authenticated owner alone (foreign-owner safety).
+    const forbidden = [
+      'password_hash',
+      'totp_secret',
+      'token_hash',
+      'parsed_text_encrypted',
+      'current_digest',
+      'new_digest',
+      'email_hash',
+      'SELECT *',
+      'decision_note',
+      'assigned_to',
+      'decided_by',
+      'bucket',
+      'sha256',
+      'object_version',
+      'idempotency',
+      'dedupe_key',
+      'last_error',
+      'opened_by',
+      'invited_by',
+      'hidden_by',
+      'spent_micro',
+    ];
+    const dataQueries = state.queries.filter(
+      (entry) => entry.sql.includes('FROM ') && !entry.sql.includes('access_expires_at'),
+    );
+    assert.ok(dataQueries.length >= 40);
+    for (const entry of dataQueries) {
+      for (const column of forbidden)
+        assert.equal(entry.sql.includes(column), false, `${column} in ${entry.sql.slice(0, 60)}`);
+      assert.deepEqual(entry.params, [ownerId], entry.sql.slice(0, 60));
+    }
+  } finally {
+    await app.close();
+  }
+});
+
+test('erasure deletes every owner table incl. outbox, then refuses a repeat', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    state.privacy.push({ ...erasureRow(), details: 'please delete everything' });
+    state.role = 'admin';
+    const id = state.privacy[0]!.id;
+    const completed = await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${id}/decision`,
+      headers,
+      payload: { action: 'complete', confirmErasure: true },
+    });
+    assert.equal(completed.statusCode, 200, completed.body);
+    for (const table of [
+      'notification_events',
+      'notification_deliveries',
+      'referral_messages',
+      'recruiter_messages',
+      'referral_requests',
+      'recruiter_invitations',
+      'lead_status_proposals',
+      'application_stages',
+      'resume_field_corrections',
+      'resume_skill_corrections',
+      'resume_version_groups',
+      'resume_builder_documents',
+      'profile_photos',
+      'notification_preferences',
+      'candidate_consents',
+      'candidate_verifications',
+      'referrer_profiles',
+      'support_cases',
+      'email_change_requests',
+      'employer_members',
+      'ai_user_usage',
+      'moderated_subjects',
+      'command_executions',
+      'outbox_events',
+      'users',
+    ])
+      assert.ok(state.deletedTables.includes(table), table);
+    assert.equal(state.deletedTables.at(-1), 'users');
+    // Proof survives, free text does not.
+    assert.equal(state.privacy[0]!.status, 'completed');
+    assert.equal(state.privacy[0]!.details, '');
+    assert.equal(state.privacy[0]!.resolutionNote, null);
+    const audit = state.audit.at(-1)!;
+    assert.equal(audit.action, 'privacy.decide');
+    assert.ok(((audit.metadata as { erasedRows: number }).erasedRows ?? 0) > 0);
+    // Idempotent: completing again deletes nothing a second time.
+    const before = [...state.deletedTables];
+    const repeat = await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${id}/decision`,
+      headers,
+      payload: { action: 'complete', confirmErasure: true },
+    });
+    assert.equal(repeat.statusCode, 409);
+    assert.deepEqual(state.deletedTables, before);
+  } finally {
+    await app.close();
+  }
+});
+
+test('erasure re-checks privilege and upload set under lock; in-flight upload is cancelled', async () => {
+  const removed: string[] = [];
+  const cancelled: string[] = [];
+  const storage = {
+    bucket: 'resumes',
+    delete: async (object: { resumeId: string }) => {
+      removed.push(object.resumeId);
+    },
+    cancelUpload: async (object: { resumeId: string }) => {
+      cancelled.push(object.resumeId);
+    },
+  };
+  const upload = (id: string, status: string, objectVersion: string | null) => ({
+    id,
+    bucket: 'resumes',
+    sha256: 'a'.repeat(64),
+    bytes: 10,
+    contentType: 'application/pdf',
+    objectVersion,
+    status,
+  });
+  // A new upload appearing after the storage scan aborts erasure untouched.
+  {
+    const { app, state, headers } = await harness({ resumeStorage: storage });
+    try {
+      state.privacy.push(erasureRow());
+      state.role = 'admin';
+      state.uploads = [upload('u1', 'queued', 'v1')];
+      state.uploadsNow = [upload('u1', 'queued', 'v1'), upload('u2', 'queued', 'v2')];
+      const response = await app.inject({
+        method: 'POST',
+        url: `/api/admin/privacy-requests/${state.privacy[0]!.id}/decision`,
+        headers,
+        payload: { action: 'complete', confirmErasure: true },
+      });
+      assert.equal(response.statusCode, 409, response.body);
+      assert.deepEqual(state.deletedTables, []);
+      assert.deepEqual(removed, ['u1']);
+    } finally {
+      await app.close();
+    }
+  }
+  // Promotion to a privileged role after the pre-check is refused in-tx.
+  {
+    const { app, state, headers } = await harness({ resumeStorage: storage });
+    try {
+      state.privacy.push(erasureRow());
+      state.role = 'admin';
+      state.targetRoleTx = 'admin';
+      const response = await app.inject({
+        method: 'POST',
+        url: `/api/admin/privacy-requests/${state.privacy[0]!.id}/decision`,
+        headers,
+        payload: { action: 'complete', confirmErasure: true },
+      });
+      assert.equal(response.statusCode, 403, response.body);
+      assert.deepEqual(state.deletedTables, []);
+    } finally {
+      await app.close();
+    }
+  }
+  // An in-flight upload (no object version) is cancelled, not orphaned.
+  {
+    const { app, state, headers } = await harness({ resumeStorage: storage });
+    try {
+      state.privacy.push(erasureRow());
+      state.role = 'admin';
+      state.uploads = [upload('u3', 'uploading', null)];
+      const response = await app.inject({
+        method: 'POST',
+        url: `/api/admin/privacy-requests/${state.privacy[0]!.id}/decision`,
+        headers,
+        payload: { action: 'complete', confirmErasure: true },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      assert.deepEqual(cancelled, ['u3']);
+      assert.ok(state.deletedTables.includes('users'));
+    } finally {
+      await app.close();
+    }
   }
 });

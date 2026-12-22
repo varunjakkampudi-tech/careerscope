@@ -101,9 +101,15 @@ existing event instead of notifying again. The in-app feed (`GET /api/notificati
 that have an `in_app` delivery; read and retired state live on the event row. Email deliveries are
 drained by the API process, which alone holds the Resend key; the publisher worker generates
 events. `deliverNext` claims one due delivery with `FOR UPDATE SKIP LOCKED` and a two minute
-lease, sends it through the registered transport and records the result. Only channels with a
-registered transport are claimed, so a deployment without an email provider leaves email pending
-(fail-closed); email still pending seven days after the event is dead-lettered as stale.
+lease, sends it through the registered transport and records the result. The claim increments
+`attempts`, and settlement is fenced on that attempt, so a worker whose lease lapsed cannot
+overwrite the worker that reclaimed the delivery. Before claiming, each candidate is revalidated
+against the owner's current preferences, marketing consent, suspension state and retirement:
+revoked or retired deliveries are suppressed, and current quiet-hours or daily-digest settings
+defer or hold email without consuming an attempt. Held digest items are revalidated the same way
+at release, and only eligible items are summarized. Only channels with a registered transport are
+claimed, so a deployment without an email provider leaves email pending (fail-closed); email still
+pending seven days after the event is dead-lettered as stale.
 
 Payload (`NotificationEvent`):
 

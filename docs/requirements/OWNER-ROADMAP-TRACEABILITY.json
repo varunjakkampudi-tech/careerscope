@@ -941,7 +941,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Stage 4 closeout bundle: new parsed rows encrypt extracted text at rest (CSP1 AES-256-GCM envelope in resume_results.parsed_text_encrypted, HKDF-separated from the file-storage key, AAD-bound to owner+upload; parsed.text stored empty; legacy plaintext rows stay readable). Cipher unit tests passed locally (round-trip, wrong owner/upload/key, tamper). Remaining gates: (1) database integration assertions for encrypted settle/read and corrections were added but not run locally (no PostgreSQL in this environment) - run test:integration in CI; (2) legacy plaintext backfill job is now built (scripts/jobs/backfill-parsed-text-encryption.ts, batched/idempotent/fail-closed, unit tests pass locally, PostgreSQL integration test wired into test:integration) but must be run once at deploy with the production storage key and a re-run must scan zero rows; derived fields/corrections are not field-encrypted; (3) host-volume encryption is a deploy-time gate (infra/checks/check-volume-encryption.sh, documented in DEPLOYMENT.md) and no production host exists, so it has never passed; (4) exact-head CI on the bundle commit. Item stays partial until all four close. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes gates (1) database integration and (4) exact-head CI. Remaining: deploy-time legacy backfill run with production key + zero-row re-run, and host-volume encryption proof on a real host (no server exists).] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining: deploy-time legacy backfill run + host-volume encryption proof (no server).]",
+      "gap": "Stage 4 closeout bundle: new parsed rows encrypt extracted text at rest (CSP1 AES-256-GCM envelope in resume_results.parsed_text_encrypted, HKDF-separated from the file-storage key, AAD-bound to owner+upload; parsed.text stored empty; legacy plaintext rows stay readable). Cipher unit tests passed locally (round-trip, wrong owner/upload/key, tamper). Remaining gates: (1) database integration assertions for encrypted settle/read and corrections were added but not run locally (no PostgreSQL in this environment) - run test:integration in CI; (2) legacy plaintext backfill job is now built (scripts/jobs/backfill-parsed-text-encryption.ts, batched/idempotent/fail-closed, unit tests pass locally, PostgreSQL integration test wired into test:integration) but must be run once at deploy with the production storage key and a re-run must scan zero rows; derived fields/corrections are not field-encrypted; (3) host-volume encryption is a deploy-time gate (infra/checks/check-volume-encryption.sh, documented in DEPLOYMENT.md) and no production host exists, so it has never passed; (4) exact-head CI on the bundle commit. Item stays partial until all four close. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes gates (1) database integration and (4) exact-head CI. Remaining: deploy-time legacy backfill run with production key + zero-row re-run, and host-volume encryption proof on a real host (no server exists).] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining: deploy-time legacy backfill run + host-volume encryption proof (no server).] [2026-12-23 correction: the '(no server)' wording above is superseded — an isolated VM deployment was live-verified 2026-12-22 on an earlier revision. Remaining is unchanged in substance: deploy-time legacy backfill with production key + zero-row re-run, and host-volume encryption proof recorded on that host. Status stays partial.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3594,7 +3594,7 @@
       "evidence": ["packages/providers/src/email/gmail.ts"],
       "tests": ["packages/providers/src/email/gmail.test.ts"],
       "externalEvidence": [],
-      "gap": "Fixture-tested Gmail alert parser exists but is disabled. Live per-user Gmail needs gmail.readonly restricted-scope OAuth verification plus paid annual Google CASA assessment (blocker B-08), itself gated on counsel legal URLs. Decision 2026-12-18: no consent flow until owner approves CASA cost. Missing: CASA approval, consent/connection UX, token lifecycle, activation evidence.",
+      "gap": "Fixture-tested Gmail alert parser exists but is disabled. Live per-user Gmail needs gmail.readonly restricted-scope OAuth verification plus paid annual Google CASA assessment (blocker B-08), itself gated on counsel legal URLs. Decision 2026-12-18: no consent flow until owner approves CASA cost. Missing: CASA approval, consent/connection UX, token lifecycle, activation evidence. [2026-12-23 correction: 'gated on counsel legal URLs' is superseded — OAuth verification is gated on owner self-approved legal text published at public HTTPS URLs (B-03); licensed counsel is optional, not a gate. CASA approval remains the cost gate. Status stays partial.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6309,7 +6309,7 @@
       ],
       "tests": ["apps/web/src/lib/public-routes.test.ts"],
       "externalEvidence": [],
-      "gap": "Public product pages exist (features/how-it-works/about) with truthful closed-registration note; root stays private sign-in. No public landing at / until legal launch; exact-head CI pending. [2026-12-22 correction: root `/` is now the public landing and sign-in moved to `/sign-in`, with 18 public-home visual baselines (930-screen set). Remaining before promotion: exact-head CI on the landing tree, owner acceptance of landing copy/claims, and an owner record that the legal-launch condition is satisfied for a landing with registration closed — otherwise this stays partial. See docs/readiness/PROMOTION-EVIDENCE-PACK.md.]",
+      "gap": "Public product pages exist (features/how-it-works/about) with truthful closed-registration note; root stays private sign-in. No public landing at / until legal launch; exact-head CI pending. [2026-12-22 correction: root `/` is now the public landing and sign-in moved to `/sign-in`, with 18 public-home visual baselines (930-screen set). Remaining before promotion: exact-head CI on the landing tree, owner acceptance of landing copy/claims, and an owner record that the legal-launch condition is satisfied for a landing with registration closed — otherwise this stays partial. See docs/readiness/PROMOTION-EVIDENCE-PACK.md.] [2026-12-23 correction: the visual set is now 1,020 screens, not the 930-screen intermediate total above. Promotion still needs exact-head CI on the landing tree, owner acceptance, and the recorded legal-launch condition. Status stays partial.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6825,7 +6825,7 @@
       "evidence": ["scripts/tests/check-performance.ts", "scripts/tests/check-soak.ts"],
       "tests": [],
       "externalEvidence": [],
-      "gap": "Isolated performance and soak scripts exist and earlier disposable-environment runs passed. They are workflow_dispatch-only, assert regression limits rather than production load targets, and were not run in this bundle; no live load evidence exists (no server).",
+      "gap": "Isolated performance and soak scripts exist and earlier disposable-environment runs passed. They are workflow_dispatch-only, assert regression limits rather than production load targets, and were not run in this bundle; no live load evidence exists (no server). [2026-12-23 correction: '(no server)' is superseded — an isolated VM deployment is live on an earlier revision; still no live load evidence against production targets, and the dispatch-only runs were not executed for the current head. Status stays partial.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -7019,7 +7019,7 @@
       ],
       "tests": ["packages/core/src/notification-delivery.test.ts"],
       "externalEvidence": [],
-      "gap": "In-app interview reminders and preferences exist; notification-delivery tests are in the unit suite. No external notification channel acceptance (email/push delivery in production) exists; no server/provider is live.",
+      "gap": "In-app interview reminders and preferences exist; notification-delivery tests are in the unit suite. No external notification channel acceptance (email/push delivery in production) exists; no server/provider is live. [2026-12-23 correction: 'no server/provider is live' is superseded — the isolated VM deployment is live on an earlier revision; no external email/push delivery acceptance in production exists yet. Status stays partial.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -7124,7 +7124,7 @@
       ],
       "tests": ["scripts/ci/check-roadmap-traceability.test.mjs"],
       "externalEvidence": [],
-      "gap": "Regression suites and a documented full-release regression list exist; focused subsets passed in this bundle. The final full regression has not been run on a release candidate and CI does not trigger on develop.",
+      "gap": "Regression suites and a documented full-release regression list exist; focused subsets passed in this bundle. The final full regression has not been run on a release candidate and CI does not trigger on develop. [2026-12-23 correction: 'CI does not trigger on develop' is false — .github/workflows/ci.yml triggers on push/pull_request to main, legacy dev and develop. Remaining: final full regression on a release candidate. Status stays partial.]",
       "scopeDisposition": "in-scope"
     },
     {

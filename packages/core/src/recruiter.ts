@@ -131,9 +131,13 @@ export function canPublishPosting(input: {
   submittedBy: string;
   approverId: string;
 }): boolean {
+  // Fail closed: a missing submitter (legacy/partial row) is not a second
+  // pair of eyes, and neither is an empty approver.
   return (
     input.verification === 'verified' &&
     employerCan(input.role, 'postings:publish') &&
+    input.submittedBy.trim() !== '' &&
+    input.approverId.trim() !== '' &&
     input.submittedBy !== input.approverId
   );
 }

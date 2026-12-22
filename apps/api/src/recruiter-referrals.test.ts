@@ -45,6 +45,7 @@ type FakeOptions = {
   } | null;
   consent?: 'discoverable' | 'not-discoverable' | 'withdrawn' | 'missing';
   existingInvitation?: boolean;
+  referralDuplicate?: boolean;
   invitation?: {
     employerId: string;
     candidateId: string;
@@ -339,14 +340,14 @@ function fakeDatabase(options: FakeOptions = {}) {
         rowCount: 1,
       };
     }
-    if (sql.includes('FROM candidate_consents c'))
-      return {
-        rows: [
-          { candidateId: otherId, skills: ['React', 'TypeScript'] },
-          { candidateId: ownerId, skills: ['React'] },
-        ],
-        rowCount: 2,
-      };
+    if (sql.includes('FROM candidate_consents c')) {
+      // Simulate the caller exclusion the SQL declares (owner_id <> $1).
+      const rows = [
+        { candidateId: otherId, skills: ['React', 'TypeScript'] },
+        { candidateId: ownerId, skills: ['React'] },
+      ].filter((row) => !sql.includes('owner_id <> $1') || row.candidateId !== params[0]);
+      return { rows, rowCount: rows.length };
+    }
     if (sql.includes('SELECT role FROM users'))
       return { rows: [{ role: options.role ?? 'candidate' }], rowCount: 1 };
     if (sql.includes('FROM candidate_consents WHERE owner_id'))
@@ -425,6 +426,10 @@ function fakeDatabase(options: FakeOptions = {}) {
       };
     if (sql.includes('count(*)::text AS count FROM referral_requests'))
       return { rows: [{ count: '0' }], rowCount: 1 };
+    if (sql.includes('candidate_id = $1 AND referrer_id = $2'))
+      return options.referralDuplicate
+        ? { rows: [{ id: invitationId }], rowCount: 1 }
+        : { rows: [], rowCount: 0 };
     if (sql.includes('INSERT INTO referral_requests')) {
       writes.push(sql);
       writeParams.push(params);
@@ -587,7 +592,19 @@ function fakeDatabase(options: FakeOptions = {}) {
       };
     if (sql.includes('count(*)::text AS count FROM employer_members'))
       return { rows: [{ count: String(members.length) }], rowCount: 1 };
-    if (sql.includes('SELECT team_role AS "teamRole" FROM employer_members')) {
+    if (
+      sql.includes('SELECT team_role AS "teamRole" FROM employer_members') ||
+      sql.includes('SELECT m.team_role AS "teamRole" FROM employer_members')
+    ) {
+      if (params.length === 1 && sql.includes("verification_status = 'verified'")) {
+        if (options.membership === false) return { rows: [], rowCount: 0 };
+        if ((options.verificationStatus ?? 'verified') !== 'verified')
+          return { rows: [], rowCount: 0 };
+        const self = members.find((entry) => entry.userId === params[0]);
+        return self
+          ? { rows: [{ teamRole: self.teamRole }], rowCount: 1 }
+          : { rows: [], rowCount: 0 };
+      }
       const member = members.find((entry) => entry.userId === params[1]);
       return member
         ? { rows: [{ teamRole: member.teamRole }], rowCount: 1 }
@@ -627,6 +644,16 @@ function fakeDatabase(options: FakeOptions = {}) {
     }
     if (sql.includes('FROM employer_members m JOIN employers e') && !sql.includes('LEFT JOIN')) {
       if (options.membership === false) return { rows: [], rowCount: 0 };
+      // Candidates-list membership binds only the caller as $1 and filters
+      // verified employers in SQL; simulate that filter too.
+      if (params.length === 1 && sql.includes("verification_status = 'verified'")) {
+        if ((options.verificationStatus ?? 'verified') !== 'verified')
+          return { rows: [], rowCount: 0 };
+        const self = members.find((member) => member.userId === params[0]);
+        return self
+          ? { rows: [{ teamRole: self.teamRole }], rowCount: 1 }
+          : { rows: [], rowCount: 0 };
+      }
       const actor = members.find((member) => member.userId === params[1]);
       return actor
         ? {
@@ -668,6 +695,8 @@ function fakeDatabase(options: FakeOptions = {}) {
         .map((member) => ({ userId: member.userId, teamRole: member.teamRole }));
       return { rows, rowCount: rows.length };
     }
+    if (sql.includes('suspended_at IS NOT NULL AS suspended FROM users'))
+      return { rows: [{ suspended: false }], rowCount: 1 };
     if (sql.includes('FROM notification_preferences preference'))
       return options.recruiterNotificationsOff
         ? {
@@ -904,6 +933,7 @@ test('recruiter and referral routes refuse while flags are off and write nothing
       { method: 'GET' as const, url: `/api/referrals/requests/${otherId}/messages` },
       { method: 'GET' as const, url: `/api/recruiter/employers/${employerId}/members` },
       { method: 'GET' as const, url: `/api/recruiter/employers/${employerId}/audit` },
+      { method: 'GET' as const, url: `/api/recruiter/employers/${employerId}/audit/export` },
       {
         method: 'POST' as const,
         url: `/api/recruiter/employers/${employerId}/members`,
@@ -984,6 +1014,16 @@ test('recruiter and referral routes refuse while flags are off and write nothing
       ),
       false,
     );
+    // Pre-database means pre-session too: with no cookie and no Origin
+    // every flagged route still answers the same 403 and issues no query
+    // at all (no session lookup, no legal-status read).
+    const queriesBefore = queries.length;
+    for (const attempt of attempts) {
+      const response = await app.inject({ ...attempt });
+      assert.equal(response.statusCode, 403, `unauthenticated ${attempt.url}`);
+    }
+    assert.equal(queries.length, queriesBefore);
+    assert.deepEqual(writes, []);
   } finally {
     await app.close();
   }
@@ -1362,14 +1402,11 @@ test('candidate matching ranks consenting candidates only when the flag is on (1
     });
     assert.equal(response.statusCode, 200);
     const items = response.json().items as Array<Record<string, unknown>>;
+    // The caller is never ranked as their own candidate.
     assert.deepEqual(
       items.map((item) => [item.candidateId, item.scorePercent]),
-      [
-        [otherId, 100],
-        [ownerId, 50],
-      ],
+      [[otherId, 100]],
     );
-    assert.deepEqual(items[1]!.missingRequired, ['TypeScript']);
     const matchQuery = queries.find((entry) => entry.sql.includes('FROM candidate_consents c'));
     assert.ok(matchQuery);
     assert.match(matchQuery.sql, /discoverable = true AND c\.withdrawn_at IS NULL/);
@@ -3857,5 +3894,220 @@ test('consenting-referrer directory lists company only, never self (14.04)', asy
     assert.doesNotMatch(directoryQuery.sql, /photo|email|full_name/i);
   } finally {
     await app.close();
+  }
+});
+
+test('candidate list needs a verified employer search member and never lists self', async () => {
+  for (const options of [
+    { membership: false },
+    { teamRole: 'viewer' },
+    { verificationStatus: 'suspended' },
+  ]) {
+    const blocked = await harness({ recruiterPortalEnabled: true, ...options });
+    try {
+      const response = await blocked.app.inject({
+        method: 'GET',
+        url: '/api/recruiter/candidates',
+        headers: blocked.headers,
+      });
+      assert.equal(response.statusCode, 403, JSON.stringify(options));
+      assert.equal(
+        blocked.queries.some((entry) => entry.sql.includes('FROM candidate_consents c')),
+        false,
+      );
+    } finally {
+      await blocked.app.close();
+    }
+  }
+  const allowed = await harness({ recruiterPortalEnabled: true, teamRole: 'recruiter' });
+  try {
+    const response = await allowed.app.inject({
+      method: 'GET',
+      url: '/api/recruiter/candidates',
+      headers: allowed.headers,
+    });
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json(), { items: [{ candidateId: otherId }] });
+    assert.doesNotMatch(JSON.stringify(response.json()), /photo|email|phone|contact/i);
+  } finally {
+    await allowed.app.close();
+  }
+});
+
+test('resume republishing needs four-eyes and a verified employer', async () => {
+  for (const options of [
+    { posting: { status: 'paused', submittedBy: ownerId } },
+    { posting: { status: 'paused', submittedBy: null } },
+    { posting: { status: 'paused', submittedBy: otherId }, verificationStatus: 'suspended' },
+    { posting: { status: 'paused', submittedBy: otherId }, teamRole: 'recruiter' },
+  ]) {
+    const blocked = await harness({ recruiterPortalEnabled: true, ...options });
+    try {
+      const response = await blocked.app.inject({
+        method: 'POST',
+        url: `/api/recruiter/postings/${postingId}/action`,
+        headers: blocked.headers,
+        payload: { action: 'resume' },
+      });
+      assert.equal(response.statusCode, 403, JSON.stringify(options));
+      assert.deepEqual(blocked.writes, []);
+    } finally {
+      await blocked.app.close();
+    }
+  }
+});
+
+test('withdrawn candidate consent blocks employer pipeline and messaging', async () => {
+  const invitation = {
+    employerId,
+    candidateId: otherId,
+    status: 'accepted',
+    pipelineStage: 'screening',
+  };
+  const { app, writes, headers } = await harness({
+    recruiterPortalEnabled: true,
+    invitation,
+    consent: 'withdrawn',
+  });
+  try {
+    const pipeline = await app.inject({
+      method: 'POST',
+      url: `/api/recruiter/invitations/${invitationId}/pipeline`,
+      headers,
+      payload: { stage: 'interview' },
+    });
+    assert.equal(pipeline.statusCode, 409);
+    const message = await app.inject({
+      method: 'POST',
+      url: `/api/recruiter/invitations/${invitationId}/messages`,
+      headers,
+      payload: { body: 'Hello again.' },
+    });
+    assert.equal(message.statusCode, 409);
+    assert.deepEqual(writes, []);
+  } finally {
+    await app.close();
+  }
+});
+
+test('referral create is audited, duplicate-open refused, paid wording pre-database', async () => {
+  const profile = {
+    verificationStatus: 'verified',
+    associationVerified: true,
+    available: true,
+    openRequests: '1',
+  };
+  const created = await harness({ referralsEnabled: true, referrerProfile: profile });
+  try {
+    const response = await created.app.inject({
+      method: 'POST',
+      url: '/api/referrals/requests',
+      headers: created.headers,
+      payload: { referrerId: otherId, message: 'Please consider my application.' },
+    });
+    assert.equal(response.statusCode, 201);
+    const audit = created.writes
+      .map((sql, index) => ({ sql, params: created.writeParams[index]! }))
+      .filter((entry) => entry.sql.includes('INSERT INTO audit_logs'));
+    assert.deepEqual(
+      audit.map((entry) => entry.params[3]),
+      ['referral.request.create'],
+    );
+    assert.doesNotMatch(audit[0]!.params[6] as string, /consider|message|email|phone/i);
+    const referralQueriesBefore = created.queries.filter((entry) =>
+      /referral_requests|referrer_profiles/.test(entry.sql),
+    ).length;
+    const paid = await created.app.inject({
+      method: 'POST',
+      url: '/api/referrals/requests',
+      headers: created.headers,
+      payload: { referrerId: otherId, message: 'pay me 500' },
+    });
+    assert.equal(paid.statusCode, 403);
+    assert.equal(
+      created.queries.filter((entry) => /referral_requests|referrer_profiles/.test(entry.sql))
+        .length,
+      referralQueriesBefore,
+    );
+  } finally {
+    await created.app.close();
+  }
+  const duplicate = await harness({
+    referralsEnabled: true,
+    referrerProfile: profile,
+    referralDuplicate: true,
+  });
+  try {
+    const response = await duplicate.app.inject({
+      method: 'POST',
+      url: '/api/referrals/requests',
+      headers: duplicate.headers,
+      payload: { referrerId: otherId },
+    });
+    assert.equal(response.statusCode, 409);
+    assert.equal(
+      duplicate.writes.some((sql) => sql.includes('INSERT INTO referral_requests')),
+      false,
+    );
+  } finally {
+    await duplicate.app.close();
+  }
+});
+
+test('referral decision is audited; terminal states erase; introduce needs recorded consent', async () => {
+  const revoke = await harness({ referralsEnabled: true });
+  try {
+    const response = await revoke.app.inject({
+      method: 'POST',
+      url: `/api/referrals/requests/${invitationId}/decision`,
+      headers: revoke.headers,
+      payload: { action: 'revoke' },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(
+      revoke.writes.some((sql) => sql.includes('DELETE FROM referral_messages')),
+      true,
+    );
+    const erase = revoke.writes.find((sql) => sql.includes('UPDATE referral_requests'));
+    assert.match(erase!, /message = ''/);
+    assert.match(erase!, /candidate_consented = false/);
+    assert.match(erase!, /outcome = 'unknown'/);
+    const audit = revoke.writes
+      .map((sql, index) => ({ sql, params: revoke.writeParams[index]! }))
+      .filter((entry) => entry.sql.includes('INSERT INTO audit_logs'));
+    assert.deepEqual(
+      audit.map((entry) => entry.params[3]),
+      ['referral.request.decision'],
+    );
+    assert.deepEqual(JSON.parse(audit[0]!.params[6] as string), {
+      action: 'revoke',
+      from: 'introduced',
+      to: 'revoked',
+    });
+  } finally {
+    await revoke.app.close();
+  }
+  const noConsent = await harness({
+    referralsEnabled: true,
+    referral: {
+      candidateId: ownerId,
+      referrerId: otherId,
+      status: 'accepted',
+      outcome: 'unknown',
+      candidateConsented: true,
+      referrerConsented: false,
+    },
+  });
+  try {
+    const response = await noConsent.app.inject({
+      method: 'POST',
+      url: `/api/referrals/requests/${invitationId}/decision`,
+      headers: noConsent.headers,
+      payload: { action: 'introduce' },
+    });
+    assert.equal(response.statusCode, 403);
+    assert.deepEqual(noConsent.writes, []);
+  } finally {
+    await noConsent.app.close();
   }
 });

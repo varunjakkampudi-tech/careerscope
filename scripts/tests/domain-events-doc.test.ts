@@ -22,7 +22,7 @@ const emitted: Record<string, string[]> = {
   ).flatMap((union) => [...union.matchAll(/'([a-z_]+)'/g)].map((match) => match[1]!)),
   'notification template': matches(
     read('packages/core/src/notification-delivery.ts'),
-    /^ {4}([a-z_]+): \{\s*(?:subject|$)/gm,
+    /^ {4}([a-z_]+): \{\n {6}subject:/gm,
   ),
   'notification channel': matches(
     read('packages/core/src/notification-delivery.ts'),

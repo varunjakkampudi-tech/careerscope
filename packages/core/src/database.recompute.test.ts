@@ -89,3 +89,87 @@ test('a recompute scored against the current corrected view settles', async () =
   assert.ok(fake.statements.includes('COMMIT'));
   assert.equal(fake.statements.includes('ROLLBACK'), false);
 });
+
+/**
+ * Collection settlement must owe a compensating recompute when the profile
+ * moved while the worker collected, not only when the resume moved: the
+ * profile save's own recompute may already have settled against the
+ * still-empty run, so settlement is the last point that can notice the
+ * jobs it inserts were scored against a superseded revision.
+ */
+function fakeCollectionDatabase(currentRevision: number | null) {
+  const ownerId = randomUUID();
+  const runId = randomUUID();
+  const statements: string[] = [];
+  const client = {
+    async query(text: string) {
+      statements.push(text);
+      if (text.includes('FROM resume_results')) return { rows: [], rowCount: 0 };
+      if (text.includes('FROM candidate_profiles'))
+        return {
+          rows: currentRevision === null ? [] : [{ revision: currentRevision }],
+          rowCount: currentRevision === null ? 0 : 1,
+        };
+      return { rows: [{ id: runId }], rowCount: 1 };
+    },
+    release() {},
+  };
+  const database = Object.create(Database.prototype) as Database;
+  Object.assign(database, { pool: { connect: async () => client } });
+  const command: Command = {
+    id: randomUUID(),
+    type: 'search.collect',
+    version: 1,
+    aggregateId: runId,
+    ownerId,
+    occurredAt: new Date().toISOString(),
+    correlationId: runId,
+  };
+  const outcomes = [
+    {
+      source: 'remoteok' as const,
+      status: 'empty' as const,
+      accepted: 0,
+      limited: false,
+      errorCode: null,
+    },
+  ];
+  return { database, command, outcomes, statements };
+}
+
+test('collection settling after a profile edit enqueues a compensating recompute', async () => {
+  const fake = fakeCollectionDatabase(5);
+  assert.equal(
+    await fake.database.completeCollection(fake.command, 1, [], fake.outcomes, null, 4),
+    true,
+  );
+  assert.equal(
+    fake.statements.filter((statement) => statement.includes('INSERT INTO outbox_events')).length,
+    1,
+  );
+  assert.ok(fake.statements.includes('COMMIT'));
+});
+
+test('collection settling against the current profile revision enqueues nothing', async () => {
+  const fake = fakeCollectionDatabase(4);
+  assert.equal(
+    await fake.database.completeCollection(fake.command, 1, [], fake.outcomes, null, 4),
+    true,
+  );
+  assert.equal(
+    fake.statements.some((statement) => statement.includes('INSERT INTO outbox_events')),
+    false,
+  );
+});
+
+test('a first profile created during collection enqueues a compensating recompute', async () => {
+  const fake = fakeCollectionDatabase(1);
+  assert.equal(
+    await fake.database.completeCollection(fake.command, 1, [], fake.outcomes, null, null),
+    true,
+  );
+  assert.equal(
+    fake.statements.filter((statement) => statement.includes('INSERT INTO outbox_events')).length,
+    1,
+  );
+});

@@ -942,6 +942,30 @@ export async function createApp(
       )
     )
       throw new HttpError(403, 'Private test access required');
+    // Stage 13/14 flag-off refusal is pre-database for EVERY recruiter/referral
+    // route: it fires here, before Origin/CSRF, the session lookup and the
+    // legal-status query below, so a disabled surface touches no table and
+    // answers the same 403 authenticated or not. Handler-level
+    // requireRecruiterPortal/requireReferrals remain as defence in depth.
+    // Route templates (not raw URLs) are matched, so ids cannot smuggle a
+    // flagged route past the gate or a public route into it.
+    if (
+      options.recruiterPortalEnabled !== true &&
+      path !== undefined &&
+      (path.startsWith('/api/recruiter/') ||
+        path === '/api/account/recruiter-consent' ||
+        path === '/api/admin/employers' ||
+        path === '/api/admin/employers/:id/verification')
+    )
+      throw new HttpError(403, 'Recruiter portal is not available');
+    if (
+      options.referralsEnabled !== true &&
+      path !== undefined &&
+      (path.startsWith('/api/referrals/') ||
+        path === '/api/admin/referrers' ||
+        path === '/api/admin/referrers/:id/verification')
+    )
+      throw new HttpError(403, 'Referrals are not available');
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && request.headers.origin !== origin) {
       throw new HttpError(403, 'Origin denied');
     }
@@ -3736,7 +3760,16 @@ export async function createApp(
            SELECT 1 FROM moderated_subjects hidden
            WHERE hidden.subject_type = 'job' AND hidden.subject_id = search_jobs.fingerprint
          )
-       ORDER BY (data->'match'->>'score')::double precision DESC NULLS LAST, id LIMIT 100`,
+       ORDER BY CASE
+                  WHEN data->'match' IS NULL OR data->'match' = 'null'::jsonb THEN 2
+                  WHEN data->'match'->>'excludedReason' IS NOT NULL THEN 1
+                  ELSE 0
+                END,
+                COALESCE(
+                  (data->'match'->'ranking'->>'hybridScore')::double precision,
+                  (data->'match'->>'score')::double precision
+                ) DESC NULLS LAST,
+                id LIMIT 100`,
       [request.ownerId, id],
     );
     return reply
@@ -3928,7 +3961,16 @@ export async function createApp(
            SELECT 1 FROM moderated_subjects hidden
            WHERE hidden.subject_type = 'job' AND hidden.subject_id = j.fingerprint
          )
-       ORDER BY (j.data->'match'->>'score')::double precision DESC NULLS LAST, j.id LIMIT 100`,
+       ORDER BY CASE
+                  WHEN j.data->'match' IS NULL OR j.data->'match' = 'null'::jsonb THEN 2
+                  WHEN j.data->'match'->>'excludedReason' IS NOT NULL THEN 1
+                  ELSE 0
+                END,
+                COALESCE(
+                  (j.data->'match'->'ranking'->>'hybridScore')::double precision,
+                  (j.data->'match'->>'score')::double precision
+                ) DESC NULLS LAST,
+                j.id LIMIT 100`,
       [request.ownerId, id],
     );
     const events = await database.pool.query<{
@@ -5355,30 +5397,75 @@ export async function createApp(
       recruiterSchedulesList,
       recruiterMessagesList,
       candidateVerification,
+      acceptancesList,
+      sessionsList,
+      pendingEmailChange,
+      profilePhoto,
+      applicationStagesList,
+      leadHistoryList,
+      acknowledgementsList,
+      jobFeedbackList,
+      searchJobsList,
+      runEventsList,
+      interviewDocumentsList,
+      resumeResultsList,
+      resumeFieldCorrectionsList,
+      resumeSkillCorrectionsList,
+      resumeVersionGroupsList,
+      jobSightingsList,
+      notificationEventsList,
+      notificationDeliveriesList,
+      supportCasesList,
+      candidateConsent,
+      referrerProfile,
+      referralRequestsList,
+      recruiterInvitationsList,
+      employerMembershipsList,
+      employerInvitationsList,
+      aiUsageList,
+      moderatedSubjectsList,
+      authoredContentList,
     ] = await Promise.all([
       database.pool.query(
         `SELECT id, email, role, email_verified_at AS "emailVerifiedAt",
+                  recovery_email AS "recoveryEmail",
+                  recovery_email_verified_at AS "recoveryEmailVerifiedAt",
+                  age_screen_passed AS "ageScreenPassed",
+                  suspended_at AS "suspendedAt",
+                  totp_enabled_at AS "totpEnabledAt",
                   created_at AS "createdAt" FROM users WHERE id = $1`,
         [ownerId],
       ),
       database.pool.query(
-        'SELECT data, revision, updated_at AS "updatedAt" FROM candidate_profiles WHERE owner_id = $1',
+        `SELECT data, revision,
+                scheduled_discovery_enabled AS "scheduledDiscoveryEnabled",
+                updated_at AS "updatedAt"
+           FROM candidate_profiles WHERE owner_id = $1`,
         [ownerId],
       ),
       database.pool.query(
-        `SELECT id, status, notes, tags, data, created_at AS "createdAt",
-                  updated_at AS "updatedAt"
+        `SELECT id, status, notes, tags, data, revision,
+                status_changed_at AS "statusChangedAt",
+                liveness_status AS "livenessStatus",
+                liveness_checked_at AS "livenessCheckedAt",
+                application_evidence AS "applicationEvidence", withdrawal,
+                custom_stage_id AS "customStageId",
+                created_at AS "createdAt", updated_at AS "updatedAt"
            FROM saved_leads WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 500`,
         [ownerId],
       ),
       database.pool.query(
-        `SELECT id, status, request, created_at AS "createdAt"
+        `SELECT id, status, request, matching_profile AS "matchingProfile",
+                profile_revision AS "profileRevision",
+                source_outcomes AS "sourceOutcomes", created_at AS "createdAt"
            FROM search_runs WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 200`,
         [ownerId],
       ),
       database.pool.query(
         `SELECT id, content_type AS "contentType", bytes, target_role AS "targetRole",
-                  version_number AS "versionNumber", status, created_at AS "createdAt"
+                  version_group_id AS "versionGroupId",
+                  version_number AS "versionNumber", status,
+                  created_at AS "createdAt", updated_at AS "updatedAt"
            FROM resume_uploads WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 100`,
         [ownerId],
       ),
@@ -5389,14 +5476,36 @@ export async function createApp(
            ORDER BY created_at DESC LIMIT 100`,
         [ownerId],
       ),
-      database.pool.query('SELECT * FROM notification_preferences WHERE owner_id = $1', [ownerId]),
+      database.pool.query(
+        `SELECT interview_reminders_in_app_enabled AS "interviewRemindersInAppEnabled",
+                interview_email_enabled AS "interviewEmailEnabled",
+                job_match_in_app_enabled AS "jobMatchInAppEnabled",
+                job_match_email_enabled AS "jobMatchEmailEnabled",
+                application_in_app_enabled AS "applicationInAppEnabled",
+                application_email_enabled AS "applicationEmailEnabled",
+                recruiter_in_app_enabled AS "recruiterInAppEnabled",
+                recruiter_email_enabled AS "recruiterEmailEnabled",
+                locale, time_zone AS "timeZone",
+                quiet_hours_enabled AS "quietHoursEnabled",
+                quiet_hours_start AS "quietHoursStart",
+                quiet_hours_end AS "quietHoursEnd",
+                digest_mode AS "digestMode", digest_time AS "digestTime",
+                job_match_threshold_percent AS "jobMatchThresholdPercent",
+                updated_at AS "updatedAt"
+           FROM notification_preferences WHERE owner_id = $1`,
+        [ownerId],
+      ),
       database.pool.query(
         `SELECT ${privacyRequestColumns} FROM privacy_requests
            WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 50`,
         [ownerId],
       ),
       database.pool.query(
-        `SELECT ${moderationCaseColumns} FROM moderation_cases
+        `SELECT id, subject_type AS "subjectType", subject_id AS "subjectId",
+                reason, details, status, decided_at AS "decidedAt",
+                appeal_reason AS "appealReason", appeal_count AS "appealCount",
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM moderation_cases
            WHERE reporter_id = $1 ORDER BY created_at DESC LIMIT 50`,
         [ownerId],
       ),
@@ -5506,7 +5615,282 @@ export async function createApp(
            FROM candidate_verifications WHERE owner_id = $1`,
         [ownerId],
       ),
+      // Remaining owner-scoped tables (DSAR completeness). Every query names
+      // its columns explicitly: digests, hashes, token material, encrypted
+      // parsed text, photo bytes and other participants' identifiers are
+      // never selected, so a future column cannot leak by default.
+      database.pool.query(
+        `SELECT id, document, version, accepted,
+                recorded_at AS "recordedAt", sequence::text AS sequence
+           FROM account_acceptances WHERE owner_id = $1
+           ORDER BY sequence ASC LIMIT 500`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, device_label AS "deviceLabel", created_at AS "createdAt",
+                last_used_at AS "lastUsedAt", expires_at AS "expiresAt",
+                access_expires_at AS "accessExpiresAt",
+                revoked_at AS "revokedAt"
+           FROM sessions WHERE owner_id = $1
+           ORDER BY created_at DESC NULLS LAST LIMIT 100`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT new_email AS "newEmail",
+                current_verified_at AS "currentVerifiedAt",
+                new_verified_at AS "newVerifiedAt",
+                expires_at AS "expiresAt", created_at AS "createdAt"
+           FROM email_change_requests WHERE owner_id = $1`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT octet_length(image) AS bytes, updated_at AS "updatedAt"
+           FROM profile_photos WHERE owner_id = $1`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, name, position, created_at AS "createdAt"
+           FROM application_stages WHERE owner_id = $1
+           ORDER BY position ASC, id ASC LIMIT 100`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, lead_id AS "leadId", revision, status,
+                previous_status AS "previousStatus",
+                notes_changed AS "notesChanged",
+                application_evidence_changed AS "applicationEvidenceChanged",
+                application_evidence AS "applicationEvidence",
+                withdrawal_changed AS "withdrawalChanged", withdrawal,
+                status_source AS "statusSource",
+                tags_changed AS "tagsChanged", tags,
+                created_at AS "createdAt"
+           FROM lead_history WHERE owner_id = $1
+           ORDER BY created_at DESC, id DESC LIMIT 1000`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, lead_id AS "leadId", received_at AS "receivedAt",
+                source, reference
+           FROM employer_application_acknowledgements WHERE owner_id = $1
+           ORDER BY received_at DESC, id DESC LIMIT 500`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, job_id AS "jobId", reason,
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM job_feedback WHERE owner_id = $1
+           ORDER BY created_at DESC LIMIT 500`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, run_id AS "runId", fingerprint, data
+           FROM search_jobs WHERE owner_id = $1 ORDER BY id ASC LIMIT 1000`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, run_id AS "runId", type, detail,
+                sequence::text AS sequence, created_at AS "createdAt"
+           FROM run_events WHERE owner_id = $1
+           ORDER BY sequence DESC LIMIT 1000`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT round_id AS "roundId", upload_id AS "uploadId",
+                created_at AS "createdAt"
+           FROM interview_round_documents WHERE owner_id = $1
+           ORDER BY created_at DESC LIMIT 500`,
+        [ownerId],
+      ),
+      // Parsed resume fields are the owner's own data and are included; the
+      // raw file and the encrypted extracted text are not.
+      database.pool.query(
+        `SELECT upload_id AS "uploadId", status, parsed,
+                error_code AS "errorCode", created_at AS "createdAt"
+           FROM resume_results WHERE owner_id = $1
+           ORDER BY created_at DESC LIMIT 100`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT upload_id AS "uploadId", field, decision, value,
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM resume_field_corrections WHERE owner_id = $1
+           ORDER BY upload_id ASC, field ASC LIMIT 1000`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT upload_id AS "uploadId", skill, decision, replacement,
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM resume_skill_corrections WHERE owner_id = $1
+           ORDER BY upload_id ASC, skill ASC LIMIT 1000`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, target_role AS "targetRole",
+                next_version_number AS "nextVersionNumber"
+           FROM resume_version_groups WHERE owner_id = $1
+           ORDER BY target_role ASC LIMIT 100`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT fingerprint, title, company,
+                first_seen_at AS "firstSeenAt", last_seen_at AS "lastSeenAt",
+                sightings, first_posted_at AS "firstPostedAt",
+                last_posted_at AS "lastPostedAt",
+                repost_count AS "repostCount", last_run_id AS "lastRunId"
+           FROM job_sightings WHERE owner_id = $1
+           ORDER BY last_seen_at DESC LIMIT 1000`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, kind, template, locale, payload,
+                created_at AS "createdAt", read_at AS "readAt",
+                retired_at AS "retiredAt"
+           FROM notification_events WHERE owner_id = $1
+           ORDER BY created_at DESC LIMIT 500`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT d.event_id AS "eventId", d.channel, d.status, d.attempts,
+                d.available_at AS "availableAt",
+                d.delivered_at AS "deliveredAt"
+           FROM notification_deliveries d
+           JOIN notification_events e ON e.id = d.event_id
+           WHERE e.owner_id = $1
+           ORDER BY d.available_at DESC LIMIT 1000`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, reason, opened_at AS "openedAt",
+                expires_at AS "expiresAt", closed_at AS "closedAt"
+           FROM support_cases WHERE owner_id = $1
+           ORDER BY opened_at DESC LIMIT 100`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT discoverable, withdrawn_at AS "withdrawnAt",
+                updated_at AS "updatedAt"
+           FROM candidate_consents WHERE owner_id = $1`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT company_name AS "companyName",
+                company_domain AS "companyDomain",
+                work_email_domain AS "workEmailDomain",
+                verification_status AS "verificationStatus",
+                association_verified AS "associationVerified", available,
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM referrer_profiles WHERE owner_id = $1`,
+        [ownerId],
+      ),
+      // The request message is the candidate's words: exported only when the
+      // owner sent it, never when they merely received it as referrer. The
+      // other participant's identifier is omitted either way.
+      database.pool.query(
+        `SELECT id,
+                CASE WHEN candidate_id = $1 THEN 'candidate' ELSE 'referrer' END
+                  AS role,
+                status,
+                CASE WHEN candidate_id = $1 THEN message END AS message,
+                candidate_consented AS "candidateConsented",
+                referrer_consented AS "referrerConsented", outcome,
+                revoked_at AS "revokedAt",
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM referral_requests
+           WHERE candidate_id = $1 OR referrer_id = $1
+           ORDER BY created_at DESC LIMIT 200`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, employer_id AS "employerId", status,
+                pipeline_stage AS "pipelineStage",
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM recruiter_invitations WHERE candidate_id = $1
+           ORDER BY created_at DESC LIMIT 200`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT employer_id AS "employerId", team_role AS "teamRole",
+                created_at AS "createdAt"
+           FROM employer_members WHERE user_id = $1
+           ORDER BY created_at ASC LIMIT 100`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT id, employer_id AS "employerId", team_role AS "teamRole",
+                status, expires_at AS "expiresAt",
+                responded_at AS "respondedAt",
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM employer_member_invitations WHERE invited_user_id = $1
+           ORDER BY created_at DESC LIMIT 100`,
+        [ownerId],
+      ),
+      // Usage counts only; internal cost figures are not the owner's data.
+      database.pool.query(
+        `SELECT usage_day::text AS "usageDay",
+                settled_attempts AS "settledAttempts",
+                updated_at AS "updatedAt"
+           FROM ai_user_usage WHERE owner_id = $1
+           ORDER BY usage_day DESC LIMIT 400`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT subject_type AS "subjectType", subject_id AS "subjectId",
+                hidden_at AS "hiddenAt"
+           FROM moderated_subjects
+           WHERE subject_type = 'account' AND subject_id = $1::text`,
+        [ownerId],
+      ),
+      database.pool.query(
+        `SELECT slug, status, published_version AS "publishedVersion",
+                published_at AS "publishedAt",
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM content_entries WHERE author_id = $1
+           ORDER BY created_at DESC LIMIT 200`,
+        [ownerId],
+      ),
     ]);
+    // A section that filled its cap may be incomplete; say so in the bundle
+    // instead of silently truncating a data-subject export.
+    const capped: Array<[string, unknown[], number]> = [
+      ['savedLeads', leads.rows, 500],
+      ['searches', searchesList.rows, 200],
+      ['resumeUploads', uploadsList.rows, 100],
+      ['resumeBuilderDocuments', builder.rows, 100],
+      ['privacyRequests', requests.rows, 50],
+      ['moderationReports', reports.rows, 50],
+      ['savedSearches', savedSearchesList.rows, 50],
+      ['offers', offersList.rows, 50],
+      ['interviewRounds', interviewRoundsList.rows, 500],
+      ['statusProposals', statusProposalsList.rows, 500],
+      ['skillStudyPlans', skillStudyPlansList.rows, 50],
+      ['networkContacts', networkContactsList.rows, 200],
+      ['referralMessagesSent', referralMessagesList.rows, 500],
+      ['recruiterInterviewSchedules', recruiterSchedulesList.rows, 200],
+      ['recruiterMessagesSent', recruiterMessagesList.rows, 500],
+      ['accountAcceptances', acceptancesList.rows, 500],
+      ['sessions', sessionsList.rows, 100],
+      ['applicationStages', applicationStagesList.rows, 100],
+      ['leadHistory', leadHistoryList.rows, 1000],
+      ['employerApplicationAcknowledgements', acknowledgementsList.rows, 500],
+      ['jobFeedback', jobFeedbackList.rows, 500],
+      ['searchJobs', searchJobsList.rows, 1000],
+      ['runEvents', runEventsList.rows, 1000],
+      ['interviewRoundDocuments', interviewDocumentsList.rows, 500],
+      ['resumeResults', resumeResultsList.rows, 100],
+      ['resumeFieldCorrections', resumeFieldCorrectionsList.rows, 1000],
+      ['resumeSkillCorrections', resumeSkillCorrectionsList.rows, 1000],
+      ['resumeVersionGroups', resumeVersionGroupsList.rows, 100],
+      ['jobSightings', jobSightingsList.rows, 1000],
+      ['notificationEvents', notificationEventsList.rows, 500],
+      ['notificationDeliveries', notificationDeliveriesList.rows, 1000],
+      ['supportCases', supportCasesList.rows, 100],
+      ['referralRequests', referralRequestsList.rows, 200],
+      ['recruiterInvitations', recruiterInvitationsList.rows, 200],
+      ['employerMemberships', employerMembershipsList.rows, 100],
+      ['employerMemberInvitations', employerInvitationsList.rows, 100],
+      ['aiUsage', aiUsageList.rows, 400],
+      ['authoredContent', authoredContentList.rows, 200],
+    ];
     const bundle = {
       exportedAt: new Date().toISOString(),
       account: account.rows[0] ?? null,
@@ -5528,6 +5912,47 @@ export async function createApp(
       recruiterInterviewSchedules: recruiterSchedulesList.rows,
       recruiterMessagesSent: recruiterMessagesList.rows,
       candidateVerification: candidateVerification.rows[0] ?? null,
+      accountAcceptances: acceptancesList.rows,
+      sessions: sessionsList.rows,
+      pendingEmailChange: pendingEmailChange.rows[0] ?? null,
+      profilePhoto: profilePhoto.rows[0] ?? null,
+      applicationStages: applicationStagesList.rows,
+      leadHistory: leadHistoryList.rows,
+      employerApplicationAcknowledgements: acknowledgementsList.rows,
+      jobFeedback: jobFeedbackList.rows,
+      searchJobs: searchJobsList.rows,
+      runEvents: runEventsList.rows,
+      interviewRoundDocuments: interviewDocumentsList.rows,
+      resumeResults: resumeResultsList.rows,
+      resumeFieldCorrections: resumeFieldCorrectionsList.rows,
+      resumeSkillCorrections: resumeSkillCorrectionsList.rows,
+      resumeVersionGroups: resumeVersionGroupsList.rows,
+      jobSightings: jobSightingsList.rows,
+      notificationEvents: notificationEventsList.rows,
+      notificationDeliveries: notificationDeliveriesList.rows,
+      supportCases: supportCasesList.rows,
+      candidateConsent: candidateConsent.rows[0] ?? null,
+      referrerProfile: referrerProfile.rows[0] ?? null,
+      referralRequests: referralRequestsList.rows,
+      recruiterInvitations: recruiterInvitationsList.rows,
+      employerMemberships: employerMembershipsList.rows,
+      employerMemberInvitations: employerInvitationsList.rows,
+      aiUsage: aiUsageList.rows,
+      moderatedSubjects: moderatedSubjectsList.rows,
+      authoredContent: authoredContentList.rows,
+      completeness: {
+        possiblyTruncatedSections: capped
+          .filter(([, rows, cap]) => rows.length >= cap)
+          .map(([section]) => section),
+        excluded: [
+          'passwords, authenticator secrets, session and one-time-code digests',
+          'raw resume file contents and encrypted extracted resume text',
+          'profile photo bytes (size and update time only)',
+          'messages and identifiers belonging to other participants',
+          'internal moderation, fraud-investigation and audit work product',
+          'internal cost figures',
+        ],
+      },
       note: 'Resume file contents, profile photo bytes, passwords, authenticator secrets and session tokens are never included.',
     };
     return reply
@@ -5551,6 +5976,12 @@ export async function createApp(
     if (!next) throw new HttpError(409, 'That decision is not available for this request');
     const ownerId = existing.rows[0].ownerId;
     const completing = input.action === 'complete';
+    // Uploads whose stored object this attempt has removed or cancelled.
+    // The transaction re-reads the upload set under lock and refuses if a
+    // new upload appeared meanwhile: deleting its row without removing its
+    // object would orphan resume content after erasure.
+    const handledUploadIds = new Set<string>();
+    const removedObjectIds = new Set<string>();
     if (completing && existing.rows[0].type === 'erasure') {
       if (input.confirmErasure !== true)
         throw new HttpError(409, 'Erasure needs explicit confirmation');
@@ -5561,10 +5992,15 @@ export async function createApp(
         'SELECT role FROM users WHERE id = $1',
         [ownerId],
       );
-      if (target.rows[0] && target.rows[0].role !== 'candidate' && actorRole !== 'super_admin')
+      if (!target.rows[0]) throw new HttpError(409, 'This account has already been erased');
+      if (target.rows[0].role !== 'candidate' && actorRole !== 'super_admin')
         throw new HttpError(403, 'Only a super admin can erase a privileged account');
       // Stored resume objects go first; if storage cannot remove them the
-      // account stays intact and the request stays open for a retry.
+      // account stays intact and the request stays open for a retry. An
+      // upload still in flight has no object version yet but may already
+      // have published its object, so it is cancelled (the marker blocks a
+      // late publish) rather than ignored. A cancelled upload's marker is
+      // an HMAC only and is reclaimed by the storage sweep.
       const stored = await database.pool.query<{
         id: string;
         bucket: string;
@@ -5572,28 +6008,38 @@ export async function createApp(
         bytes: number;
         contentType: string;
         objectVersion: string | null;
+        status: string;
       }>(
         `SELECT id, bucket, sha256, bytes, content_type AS "contentType",
-                object_version AS "objectVersion"
-         FROM resume_uploads WHERE owner_id = $1 AND object_version IS NOT NULL`,
+                object_version AS "objectVersion", status
+         FROM resume_uploads WHERE owner_id = $1`,
         [ownerId],
       );
-      if (stored.rows.length > 0) {
-        if (!options.resumeStorage)
-          throw new HttpError(503, 'Resume storage unavailable; erasure cannot complete yet');
-        for (const record of stored.rows) {
-          if (record.bucket !== options.resumeStorage.bucket || !record.objectVersion)
-            throw new HttpError(409, 'Resume storage changed; erasure cannot complete yet');
-          await options.resumeStorage.delete(
-            {
-              ownerId,
-              resumeId: record.id,
-              sha256: record.sha256,
-              bytes: record.bytes,
-              contentType: record.contentType as 'application/pdf',
-            },
-            record.objectVersion,
-            AbortSignal.timeout(15000),
+      const live = stored.rows.filter((record) => record.status !== 'cancelled');
+      if (live.length > 0 && !options.resumeStorage)
+        throw new HttpError(503, 'Resume storage unavailable; erasure cannot complete yet');
+      for (const record of stored.rows) {
+        handledUploadIds.add(record.id);
+        if (record.status === 'cancelled') continue;
+        const storage = options.resumeStorage!;
+        if (record.bucket !== storage.bucket)
+          throw new HttpError(409, 'Resume storage changed; erasure cannot complete yet');
+        const object = {
+          ownerId,
+          resumeId: record.id,
+          sha256: record.sha256,
+          bytes: record.bytes,
+          contentType: record.contentType as 'application/pdf',
+        };
+        if (record.objectVersion) {
+          await storage.delete(object, record.objectVersion, AbortSignal.timeout(15000));
+          removedObjectIds.add(record.id);
+        } else if (storage.cancelUpload) {
+          await storage.cancelUpload(object, AbortSignal.timeout(15000));
+        } else {
+          throw new HttpError(
+            409,
+            'A resume upload is still in progress; erasure cannot complete yet',
           );
         }
       }
@@ -5614,6 +6060,54 @@ export async function createApp(
       );
       if (!locked.rows[0] || privacyTransition(locked.rows[0].status, input.action) !== next)
         throw new HttpError(409, 'That decision is not available for this request');
+      // Erasure guards are re-checked under lock: the pre-transaction reads
+      // can race a role promotion, a new resume upload, or another erasure.
+      let erasureEmails: string[] = [];
+      if (completing && locked.rows[0].type === 'erasure') {
+        const targetId = locked.rows[0].ownerId;
+        if (!targetId) throw new HttpError(409, 'This account has already been erased');
+        if (targetId === request.ownerId)
+          throw new HttpError(409, 'Another administrator must complete your own erasure');
+        const target = await client.query<{
+          role: string;
+          email: string | null;
+          recoveryEmail: string | null;
+        }>(
+          `SELECT role, email, recovery_email AS "recoveryEmail"
+             FROM users WHERE id = $1 FOR UPDATE`,
+          [targetId],
+        );
+        if (!target.rows[0]) throw new HttpError(409, 'This account has already been erased');
+        if (target.rows[0].role !== 'candidate' && actorRole !== 'super_admin')
+          throw new HttpError(403, 'Only a super admin can erase a privileged account');
+        const uploadsNow = await client.query<{
+          id: string;
+          objectVersion: string | null;
+        }>(
+          `SELECT id, object_version AS "objectVersion"
+             FROM resume_uploads WHERE owner_id = $1 FOR UPDATE`,
+          [targetId],
+        );
+        for (const upload of uploadsNow.rows) {
+          if (
+            !handledUploadIds.has(upload.id) ||
+            (upload.objectVersion && !removedObjectIds.has(upload.id))
+          )
+            throw new HttpError(
+              409,
+              'Resume storage changed; erasure cannot complete yet. Retry the decision.',
+            );
+        }
+        const pending = await client.query<{ newEmail: string }>(
+          'SELECT new_email AS "newEmail" FROM email_change_requests WHERE owner_id = $1',
+          [targetId],
+        );
+        erasureEmails = [
+          target.rows[0].email,
+          target.rows[0].recoveryEmail,
+          pending.rows[0]?.newEmail ?? null,
+        ].filter((email): email is string => Boolean(email));
+      }
       const metadata: Record<string, string | number> = {
         type: locked.rows[0].type,
         from: locked.rows[0].status,
@@ -5657,40 +6151,105 @@ export async function createApp(
       );
       if (completing && locked.rows[0].type === 'erasure' && locked.rows[0].ownerId) {
         const targetId = locked.rows[0].ownerId;
-        // Child rows without ON DELETE CASCADE are removed in dependency order;
-        // cascading tables (photo, preferences, consents, builder documents,
-        // notifications, referrals, candidate attestation) follow the user
-        // row. Moderation and privacy
-        // rows keep their history with the owner link nulled.
+        // Every owner-scoped table is deleted explicitly in dependency
+        // order, including tables that would also cascade: erasure must not
+        // silently depend on a foreign key staying CASCADE, and the audit
+        // count must reflect what was actually removed. Retained by design,
+        // with the owner link nulled by their foreign keys: privacy and
+        // moderation cases, fraud investigations, employer postings and
+        // authored content; audit rows keep the actor id as proof of who
+        // acted. Messages the owner received belong to their senders and
+        // stay in those threads; the owner's sent messages are deleted.
         const deletions: Array<[string, string]> = [
-          ['interview_round_documents', 'owner_id'],
-          ['interview_rounds', 'owner_id'],
-          ['lead_history', 'owner_id'],
-          ['employer_application_acknowledgements', 'owner_id'],
-          ['job_feedback', 'owner_id'],
-          ['saved_searches', 'owner_id'],
-          ['offers', 'owner_id'],
-          ['skill_study_plans', 'owner_id'],
-          ['network_contacts', 'owner_id'],
-          ['saved_leads', 'owner_id'],
-          ['run_events', 'owner_id'],
-          ['search_jobs', 'owner_id'],
-          ['search_runs', 'owner_id'],
-          ['resume_results', 'owner_id'],
-          ['resume_uploads', 'owner_id'],
-          ['job_sightings', 'owner_id'],
-          ['candidate_profiles', 'owner_id'],
-          ['account_acceptances', 'owner_id'],
-          ['sessions', 'owner_id'],
+          [
+            'notification_dead_letters',
+            'event_id IN (SELECT id FROM notification_events WHERE owner_id = $1)',
+          ],
+          [
+            'notification_deliveries',
+            'event_id IN (SELECT id FROM notification_events WHERE owner_id = $1)',
+          ],
+          ['notification_events', 'owner_id = $1'],
+          ['referral_messages', 'sender_id = $1'],
+          ['recruiter_messages', 'sender_id = $1'],
+          ['recruiter_interview_schedules', 'candidate_id = $1 OR proposed_by = $1'],
+          ['referral_requests', 'candidate_id = $1 OR referrer_id = $1'],
+          ['recruiter_invitations', 'candidate_id = $1'],
+          ['interview_round_documents', 'owner_id = $1'],
+          ['interview_rounds', 'owner_id = $1'],
+          ['lead_status_proposals', 'owner_id = $1'],
+          ['lead_history', 'owner_id = $1'],
+          ['employer_application_acknowledgements', 'owner_id = $1'],
+          ['job_feedback', 'owner_id = $1'],
+          ['offers', 'owner_id = $1'],
+          ['saved_searches', 'owner_id = $1'],
+          ['skill_study_plans', 'owner_id = $1'],
+          ['network_contacts', 'owner_id = $1'],
+          ['saved_leads', 'owner_id = $1'],
+          ['application_stages', 'owner_id = $1'],
+          ['run_events', 'owner_id = $1'],
+          ['search_jobs', 'owner_id = $1'],
+          ['search_runs', 'owner_id = $1'],
+          ['resume_field_corrections', 'owner_id = $1'],
+          ['resume_skill_corrections', 'owner_id = $1'],
+          ['resume_results', 'owner_id = $1'],
+          ['resume_uploads', 'owner_id = $1'],
+          ['resume_version_groups', 'owner_id = $1'],
+          ['resume_builder_documents', 'owner_id = $1'],
+          ['job_sightings', 'owner_id = $1'],
+          ['candidate_profiles', 'owner_id = $1'],
+          ['profile_photos', 'owner_id = $1'],
+          ['notification_preferences', 'owner_id = $1'],
+          ['candidate_consents', 'owner_id = $1'],
+          ['candidate_verifications', 'owner_id = $1'],
+          ['referrer_profiles', 'owner_id = $1'],
+          ['support_cases', 'owner_id = $1'],
+          ['email_change_requests', 'owner_id = $1'],
+          ['employer_member_invitations', 'invited_user_id = $1'],
+          ['employer_members', 'user_id = $1'],
+          ['ai_user_usage', 'owner_id = $1'],
+          ['account_acceptances', 'owner_id = $1'],
+          ['sessions', 'owner_id = $1'],
+          ['moderated_subjects', "subject_type = 'account' AND subject_id = $1::text"],
+          // Queued commands carry the owner id in their envelope and have no
+          // foreign key to users; without this they (and their execution
+          // leases) would outlive erasure indefinitely. Upload/result rows
+          // referencing a command are already gone above.
+          [
+            'command_executions',
+            "id IN (SELECT id FROM outbox_events WHERE command->>'ownerId' = $1::text)",
+          ],
+          ['outbox_events', "command->>'ownerId' = $1::text"],
         ];
         let removed = 0;
-        for (const [table, column] of deletions) {
-          const result = await client.query(`DELETE FROM ${table} WHERE ${column} = $1`, [
-            targetId,
-          ]);
+        for (const [table, predicate] of deletions) {
+          const result = await client.query(`DELETE FROM ${table} WHERE ${predicate}`, [targetId]);
           removed += result.rowCount ?? 0;
         }
-        await client.query('DELETE FROM users WHERE id = $1', [targetId]);
+        // One-time-code challenges are keyed by an HMAC of the address, not
+        // by owner; remove the ones for every address this account held.
+        // Without the OTP secret configured they simply expire on their
+        // short lifetime instead.
+        if (options.emailOtp && erasureEmails.length > 0) {
+          const hashes = erasureEmails.map((email) =>
+            hashOtpEmail(email, options.emailOtp!.secret),
+          );
+          const challenges = await client.query(
+            'DELETE FROM email_otp_challenges WHERE email_hash = ANY($1::text[])',
+            [hashes],
+          );
+          removed += challenges.rowCount ?? 0;
+        }
+        // The request rows survive as proof (type, status, timestamps) with
+        // the owner link nulled by the user deletion, but their free text
+        // is the erased person's own words and does not survive with them.
+        await client.query(
+          `UPDATE privacy_requests SET details = '', resolution_note = NULL
+            WHERE owner_id = $1`,
+          [targetId],
+        );
+        const erased = await client.query('DELETE FROM users WHERE id = $1', [targetId]);
+        if (!erased.rowCount) throw new HttpError(409, 'This account has already been erased');
         metadata.erasedRows = removed;
       }
       await insertAuditEntry(client, {
@@ -6702,6 +7261,23 @@ export async function createApp(
       }),
     );
   };
+  // Withdrawn discoverability consent stops employer-initiated contact:
+  // pipeline moves, schedule proposals and employer messages re-check the
+  // candidate's recorded consent inside their transaction, so withdrawal
+  // wins over an earlier accepted invitation. The candidate's own writes
+  // are never blocked by their own consent state.
+  const requireActiveCandidateConsent = async (
+    writer: Pick<Database['pool'], 'query'>,
+    candidateId: string,
+  ) => {
+    const consent = await writer.query<{ discoverable: boolean; withdrawnAt: Date | null }>(
+      'SELECT discoverable, withdrawn_at AS "withdrawnAt" FROM candidate_consents WHERE owner_id = $1',
+      [candidateId],
+    );
+    const row = consent.rows[0];
+    if (!row || !row.discoverable || row.withdrawnAt !== null)
+      throw new HttpError(409, 'This candidate is no longer available');
+  };
   app.get('/api/recruiter/dashboard', async (request) => {
     requireRecruiterPortal();
     // Membership-scoped summary only (13.04): employers the caller belongs to,
@@ -7177,6 +7753,10 @@ export async function createApp(
     requireRecruiterPortal();
     const { id } = identifier.parse(request.params);
     const input = postingCreateSchema.parse(request.body);
+    if (
+      !(await consumeRateLimit(request, `recruiter-posting-create:${request.ownerId!}`, 30, 3600))
+    )
+      throw new HttpError(429, 'Too many requests');
     const client = await database.pool.connect();
     let committed = false;
     try {
@@ -7236,8 +7816,11 @@ export async function createApp(
       const next = postingTransition(posting.status, input.action);
       if (!next) throw new HttpError(409, 'This posting cannot move to that state');
       nextStatus = next;
+      // Resume is publishing again: it needs the same verified employer,
+      // publish role and second person as approve, so a paused posting can
+      // never return live on the submitter's say-so or after suspension.
       if (
-        input.action === 'approve' &&
+        (input.action === 'approve' || input.action === 'resume') &&
         !canPublishPosting({
           verification: membership.verificationStatus,
           role: membership.teamRole,
@@ -7434,13 +8017,28 @@ export async function createApp(
   });
   app.get('/api/recruiter/candidates', async (request) => {
     requireRecruiterPortal();
-    // Consenting candidates only; no photo and no contact details are ever selected here.
-    const result = await database.pool.query(
-      `SELECT c.owner_id AS "candidateId" FROM candidate_consents c
-       WHERE c.discoverable = true AND c.withdrawn_at IS NULL LIMIT 50`,
+    // Consenting candidates only, and only for a verified employer's team
+    // member with candidates:search (same gate as matching): consent to be
+    // discoverable by verified employers is not consent to be enumerated by
+    // any signed-in account. The caller is never listed. No photo and no
+    // contact details are ever selected here.
+    if (!(await consumeRateLimit(request, `recruiter-candidates:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
+    const membership = await database.pool.query<{ teamRole: EmployerTeamRole }>(
+      `SELECT m.team_role AS "teamRole" FROM employer_members m
+       JOIN employers e ON e.id = m.employer_id
+       WHERE m.user_id = $1 AND e.verification_status = 'verified'`,
+      [request.ownerId!],
     );
-    void request;
-    return { items: result.rows };
+    if (!membership.rows.some((row) => employerCan(row.teamRole, 'candidates:search')))
+      throw new HttpError(403, 'You do not have permission to do this');
+    const result = await database.pool.query<{ candidateId: string }>(
+      `SELECT c.owner_id AS "candidateId" FROM candidate_consents c
+       WHERE c.discoverable = true AND c.withdrawn_at IS NULL AND c.owner_id <> $1
+       ORDER BY c.owner_id ASC LIMIT 50`,
+      [request.ownerId!],
+    );
+    return { items: result.rows.map((row) => ({ candidateId: row.candidateId })) };
   });
   app.post('/api/recruiter/candidates/match', async (request) => {
     requireRecruiterPortal();
@@ -7464,8 +8062,9 @@ export async function createApp(
               COALESCE(p.data->'preferences'->'techStack', '[]'::jsonb) AS skills
        FROM candidate_consents c
        LEFT JOIN candidate_profiles p ON p.owner_id = c.owner_id
-       WHERE c.discoverable = true AND c.withdrawn_at IS NULL
+       WHERE c.discoverable = true AND c.withdrawn_at IS NULL AND c.owner_id <> $1
        LIMIT 500`,
+      [request.ownerId!],
     );
     const items = rankConsentingCandidates({
       requiredSkills: input.requiredSkills,
@@ -7793,6 +8392,7 @@ export async function createApp(
       const membership = await employerMembership(invitation.employerId, request.ownerId!, client);
       if (!membership || !employerCan(membership.teamRole, 'candidates:search'))
         throw new HttpError(403, 'You do not have permission to do this');
+      await requireActiveCandidateConsent(client, invitation.candidateId);
       if (
         invitation.status !== 'accepted' ||
         !pipelineTransition(invitation.pipelineStage, input.stage)
@@ -7863,6 +8463,7 @@ export async function createApp(
         );
         if (!membership || !employerCan(membership.teamRole, 'candidates:search'))
           throw new HttpError(404, 'Invitation not found');
+        await requireActiveCandidateConsent(client, invitation.candidateId);
       }
       if (invitation.status !== 'accepted')
         throw new HttpError(409, 'Messaging is not open for this invitation');
@@ -7981,6 +8582,8 @@ export async function createApp(
     // The message is the candidate's own request text, shown to the two
     // participants only; revocation has already erased it. While the
     // referrals flag is off the 403 above fires before any database touch.
+    if (!(await consumeRateLimit(request, `referral-requests:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
     const found = await database.pool.query<{
       id: string;
       role: string;
@@ -8014,129 +8617,184 @@ export async function createApp(
     const input = referralCreateSchema.parse(request.body);
     if (input.referrerId === request.ownerId!)
       throw new HttpError(400, 'You cannot request a referral from yourself');
-    const profile = await database.pool.query<{
-      verificationStatus: string;
-      associationVerified: boolean;
-      available: boolean;
-      openRequests: string;
-    }>(
-      `SELECT p.verification_status AS "verificationStatus",
-              p.association_verified AS "associationVerified", p.available,
-              (SELECT count(*) FROM referral_requests r
-               WHERE r.referrer_id = p.owner_id AND r.status IN ('pending', 'accepted'))::text AS "openRequests"
-       FROM referrer_profiles p WHERE p.owner_id = $1`,
-      [input.referrerId],
-    );
-    const referrer = profile.rows[0];
-    const today = await database.pool.query<{ count: string }>(
-      `SELECT count(*)::text AS count FROM referral_requests
-       WHERE candidate_id = $1 AND created_at >= date_trunc('day', now())`,
-      [request.ownerId!],
-    );
-    const decision = referralRequestAllowed({
-      requestsToday: Number(today.rows[0]?.count ?? 0),
-      message: input.message ?? '',
-      referrerAvailable:
-        referrer !== undefined &&
-        referrer.available &&
-        canSignalAvailability({
-          verification: referrer.verificationStatus as never,
-          associationVerified: referrer.associationVerified,
-          openRequests: Number(referrer.openRequests),
-        }),
-    });
-    if (!decision.allowed)
-      throw new HttpError(
-        decision.reason === 'rate_limit' ? 429 : 403,
-        decision.reason === 'paid_referral'
-          ? 'Paid referrals are not allowed'
-          : decision.reason === 'rate_limit'
-            ? 'Too many referral requests today'
-            : 'This referrer is not available',
+    // Paid-referral wording is refused before any database touch.
+    if (isPaidReferralSolicitation(input.message ?? ''))
+      throw new HttpError(403, 'Paid referrals are not allowed');
+    if (!(await consumeRateLimit(request, `referral-request:${request.ownerId!}`, 10, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const requestId = randomUUID();
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      // Lock the referrer profile so the open-request cap, the per-day cap
+      // and the duplicate-open check below serialise against concurrent
+      // creates instead of racing past all three.
+      const profile = await client.query<{
+        verificationStatus: string;
+        associationVerified: boolean;
+        available: boolean;
+        openRequests: string;
+      }>(
+        `SELECT p.verification_status AS "verificationStatus",
+                p.association_verified AS "associationVerified", p.available,
+                (SELECT count(*) FROM referral_requests r
+                 WHERE r.referrer_id = p.owner_id AND r.status IN ('pending', 'accepted'))::text AS "openRequests"
+         FROM referrer_profiles p WHERE p.owner_id = $1 FOR UPDATE OF p`,
+        [input.referrerId],
       );
-    const created = await database.pool.query<{ id: string; status: string }>(
-      `INSERT INTO referral_requests (id, candidate_id, referrer_id, message, candidate_consented)
-       VALUES ($1, $2, $3, $4, true) RETURNING id, status`,
-      [randomUUID(), request.ownerId!, input.referrerId, input.message ?? ''],
-    );
-    return reply.code(201).send(created.rows[0]);
+      const referrer = profile.rows[0];
+      const today = await client.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM referral_requests
+         WHERE candidate_id = $1 AND created_at >= date_trunc('day', now())`,
+        [request.ownerId!],
+      );
+      const decision = referralRequestAllowed({
+        requestsToday: Number(today.rows[0]?.count ?? 0),
+        message: input.message ?? '',
+        referrerAvailable:
+          referrer !== undefined &&
+          referrer.available &&
+          canSignalAvailability({
+            verification: referrer.verificationStatus as never,
+            associationVerified: referrer.associationVerified,
+            openRequests: Number(referrer.openRequests),
+          }),
+      });
+      if (!decision.allowed)
+        throw new HttpError(
+          decision.reason === 'rate_limit' ? 429 : 403,
+          decision.reason === 'paid_referral'
+            ? 'Paid referrals are not allowed'
+            : decision.reason === 'rate_limit'
+              ? 'Too many referral requests today'
+              : 'This referrer is not available',
+        );
+      const duplicate = await client.query(
+        `SELECT id FROM referral_requests
+         WHERE candidate_id = $1 AND referrer_id = $2
+           AND status IN ('pending', 'accepted', 'introduced')`,
+        [request.ownerId!, input.referrerId],
+      );
+      if (duplicate.rows.length > 0)
+        throw new HttpError(409, 'You already have an open request with this referrer');
+      const created = await client.query<{ id: string; status: string }>(
+        `INSERT INTO referral_requests (id, candidate_id, referrer_id, message, candidate_consented)
+         VALUES ($1, $2, $3, $4, true) RETURNING id, status`,
+        [requestId, request.ownerId!, input.referrerId, input.message ?? ''],
+      );
+      await auditRecruiterAction(
+        client,
+        request,
+        'referral.request.create',
+        'referral_request',
+        requestId,
+        { status: 'pending' },
+      );
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(201).send(created.rows[0]);
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   });
   app.post('/api/referrals/requests/:id/decision', async (request) => {
     requireReferrals();
     const { id } = identifier.parse(request.params);
     const input = referralDecisionSchema.parse(request.body);
-    const found = await database.pool.query<{
-      candidateId: string;
-      referrerId: string;
-      status: ReferralRequestStatus;
-      candidateConsented: boolean;
-      referrerConsented: boolean;
-    }>(
-      `SELECT candidate_id AS "candidateId", referrer_id AS "referrerId", status,
-              candidate_consented AS "candidateConsented",
-              referrer_consented AS "referrerConsented"
-       FROM referral_requests WHERE id = $1`,
-      [id],
-    );
-    const row = found.rows[0];
-    if (!row || (row.candidateId !== request.ownerId && row.referrerId !== request.ownerId))
-      throw new HttpError(404, 'Referral request not found');
-    const isReferrer = row.referrerId === request.ownerId;
-    const target: ReferralRequestStatus =
-      input.action === 'accept'
-        ? 'accepted'
-        : input.action === 'decline'
-          ? 'declined'
-          : input.action === 'introduce'
-            ? 'introduced'
-            : input.action === 'withdraw'
-              ? 'withdrawn'
-              : 'revoked';
-    if ((input.action === 'accept' || input.action === 'decline') && !isReferrer)
-      throw new HttpError(403, 'Only the referrer can decide this request');
-    if (!referralTransition(row.status, target))
-      throw new HttpError(409, 'This request cannot move to that state');
-    if (
-      input.action === 'introduce' &&
-      !canIntroduce({
-        status: row.status,
-        candidateConsented: row.candidateConsented,
-        referrerConsented: true,
-        revoked: false,
-      })
-    )
-      throw new HttpError(403, 'Introduction needs consent from both sides');
-    if (target === 'revoked') {
-      // Revocation erases shared details, consent flags and the whole
-      // message thread (14.06) in one transaction, keeping an audit stub.
-      const client = await database.pool.connect();
-      let committed = false;
-      try {
-        await client.query('BEGIN');
+    if (!(await consumeRateLimit(request, `referral-decision:${request.ownerId!}`, 60, 3600)))
+      throw new HttpError(429, 'Too many requests');
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      // Row-locked: a concurrent revoke/accept/message can no longer race
+      // this decision into resurrecting an erased request or writing into
+      // a deleted thread.
+      const found = await client.query<{
+        candidateId: string;
+        referrerId: string;
+        status: ReferralRequestStatus;
+        candidateConsented: boolean;
+        referrerConsented: boolean;
+      }>(
+        `SELECT candidate_id AS "candidateId", referrer_id AS "referrerId", status,
+                candidate_consented AS "candidateConsented",
+                referrer_consented AS "referrerConsented"
+         FROM referral_requests WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const row = found.rows[0];
+      if (!row || (row.candidateId !== request.ownerId && row.referrerId !== request.ownerId))
+        throw new HttpError(404, 'Referral request not found');
+      const isReferrer = row.referrerId === request.ownerId;
+      const target: ReferralRequestStatus =
+        input.action === 'accept'
+          ? 'accepted'
+          : input.action === 'decline'
+            ? 'declined'
+            : input.action === 'introduce'
+              ? 'introduced'
+              : input.action === 'withdraw'
+                ? 'withdrawn'
+                : 'revoked';
+      if ((input.action === 'accept' || input.action === 'decline') && !isReferrer)
+        throw new HttpError(403, 'Only the referrer can decide this request');
+      if (!referralTransition(row.status, target))
+        throw new HttpError(409, 'This request cannot move to that state');
+      // Introduction uses the recorded consent flags only; neither side's
+      // consent is ever assumed from the action or the actor.
+      if (
+        input.action === 'introduce' &&
+        !canIntroduce({
+          status: row.status,
+          candidateConsented: row.candidateConsented,
+          referrerConsented: row.referrerConsented,
+          revoked: false,
+        })
+      )
+        throw new HttpError(403, 'Introduction needs consent from both sides');
+      if (target === 'revoked' || target === 'withdrawn' || target === 'declined') {
+        // Terminal erasure: shared message, consent flags, outcome and the
+        // whole message thread are deleted in this transaction, keeping
+        // only the audit stub written below (ids/state, no content).
         await client.query('DELETE FROM referral_messages WHERE request_id = $1', [id]);
         await client.query(
-          `UPDATE referral_requests SET status = 'revoked', message = '',
+          `UPDATE referral_requests SET status = $2, message = '',
              candidate_consented = false, referrer_consented = false,
-             revoked_at = now(), updated_at = now() WHERE id = $1`,
-          [id],
+             outcome = 'unknown',
+             revoked_at = CASE WHEN $2 = 'revoked' THEN now() ELSE revoked_at END,
+             updated_at = now() WHERE id = $1`,
+          [id, target],
         );
-        await client.query('COMMIT');
-        committed = true;
-      } catch (error) {
-        if (!committed) await client.query('ROLLBACK').catch(() => undefined);
-        throw error;
-      } finally {
-        client.release();
+      } else {
+        await client.query(
+          `UPDATE referral_requests SET status = $2,
+             referrer_consented = CASE WHEN $3 THEN true ELSE referrer_consented END,
+             updated_at = now() WHERE id = $1`,
+          [id, target, input.action === 'accept'],
+        );
       }
-    } else {
-      await database.pool.query(
-        `UPDATE referral_requests SET status = $2,
-           referrer_consented = CASE WHEN $3 THEN true ELSE referrer_consented END,
-           updated_at = now() WHERE id = $1`,
-        [id, target, input.action === 'accept' || input.action === 'introduce'],
+      await auditRecruiterAction(
+        client,
+        request,
+        'referral.request.decision',
+        'referral_request',
+        id,
+        { action: input.action, from: row.status, to: target },
       );
+      await client.query('COMMIT');
+      committed = true;
+      return { id, status: target };
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
     }
-    return { id, status: target };
   });
   app.post('/api/referrals/requests/:id/outcome', async (request) => {
     requireReferrals();
@@ -8237,6 +8895,7 @@ export async function createApp(
         !employerCan(membership.teamRole, 'candidates:search')
       )
         throw new HttpError(403, 'You do not have permission to do this');
+      await requireActiveCandidateConsent(client, invitation.candidateId);
       if (invitation.pipelineStage !== 'screening' && invitation.pipelineStage !== 'interview')
         throw new HttpError(409, 'This invitation cannot be scheduled now');
       if (
@@ -9004,6 +9663,8 @@ export async function createApp(
     requireReferrals();
     await requirePermission(request, 'referrers:read');
     const query = referrerListQuerySchema.parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-referrers-read:${request.ownerId!}`, 120, 60)))
+      throw new HttpError(429, 'Too many requests');
     const result = await database.pool.query(
       `SELECT owner_id AS "ownerId", company_name AS "companyName",
               company_domain AS "companyDomain",

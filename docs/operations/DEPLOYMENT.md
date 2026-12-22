@@ -417,16 +417,19 @@ infra/checks/check-volume-encryption.sh /var/lib/docker "$RESUME_STORAGE_DIRECTO
 
 It exits non-zero unless each path is backed by a LUKS (`crypt`) layer or a
 filesystem-level encryption type. A failing check blocks deployment; do not
-work around it by pointing it at other paths. No production host exists yet,
-so this gate has never passed and Stage 4.02 stays partial until it does on
-the real host.
+work around it by pointing it at other paths. Corrected 2026-12-23: an
+isolated VM deployment is live (verified 2026-12-22, earlier revision), but
+this encryption gate has not been recorded as passing on that host, so
+Stage 4.02 stays partial until it passes there with evidence recorded.
 
 ---
 
 ## CI/CD
 
 GitHub Actions runs tests, type checking, linting, formatting and builds.
-Actions are pinned to commit SHAs, with Dependabot maintaining them.
+CI actions are pinned to commit SHAs, with Dependabot maintaining them;
+the Pages workflow pins checkout/setup-node the same way, while its
+configure/upload/deploy Pages actions still use version tags.
 
 It does **not** deploy. There are no deployment credentials in the repository,
 and no push, pull-request, merge, tag, schedule or upstream-workflow trigger

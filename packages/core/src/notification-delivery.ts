@@ -185,7 +185,7 @@ const footnotes: Record<NotificationLocale, string> = {
 
 /** Notification copy is deliberately fixed and cannot interpolate PII-bearing payload fields. */
 export function renderNotification(locale: NotificationLocale, template: string): RenderedMessage {
-  const message = templates[locale][template as NotificationTemplate];
+  const message = templates[locale]?.[template as NotificationTemplate];
   if (!message) throw new Error('Unsupported notification template');
   return message;
 }
@@ -275,8 +275,12 @@ export function quietHoursDefer(
   const inWindow = (minute: number) =>
     from <= to ? minute >= from && minute < to : minute >= from || minute < to;
   if (!inWindow(localMinute(now, timeZone))) return null;
-  // Re-evaluate in the user's zone after the quiet window; DST-safe by stepping to next minute.
+  // Re-evaluate in the user's zone after the quiet window; DST-safe by stepping
+  // minute boundaries, so the deferral ends at the window end itself (07:00),
+  // not at the enqueue second past it (07:00:45).
   const candidate = new Date(now.getTime() + 60_000);
+  candidate.setUTCSeconds(0, 0);
+  if (candidate.getTime() <= now.getTime()) candidate.setTime(candidate.getTime() + 60_000);
   for (let i = 0; i < 26 * 60; i++) {
     if (!inWindow(localMinute(candidate, timeZone))) return candidate;
     candidate.setTime(candidate.getTime() + 60_000);
@@ -335,6 +339,162 @@ export function emailSchedule(
   return { status: 'pending', availableAt: now };
 }
 
+/**
+ * A `notification_preferences` row as selected by the spine and the outbox,
+ * with the latest marketing consent folded in. Every preference field is
+ * nullable because claim-time reads LEFT JOIN the row: no row means the
+ * launch defaults.
+ */
+export type NotificationPreferenceRow = {
+  interviewRemindersInAppEnabled: boolean | null;
+  interviewEmailEnabled: boolean | null;
+  jobMatchInAppEnabled: boolean | null;
+  jobMatchEmailEnabled: boolean | null;
+  applicationInAppEnabled: boolean | null;
+  applicationEmailEnabled: boolean | null;
+  recruiterInAppEnabled: boolean | null;
+  recruiterEmailEnabled: boolean | null;
+  locale: NotificationLocale | null;
+  timeZone: string | null;
+  quietHoursEnabled: boolean | null;
+  quietHoursStart: string | null;
+  quietHoursEnd: string | null;
+  digestMode: 'immediate' | 'daily' | null;
+  digestTime: string | null;
+  jobMatchThresholdPercent: number | null;
+  marketingOptIn: boolean;
+};
+
+/** Preference columns for a `notification_preferences preference` join, aliased to `NotificationPreferenceRow`. */
+export const notificationPreferenceColumns = `
+  preference.interview_reminders_in_app_enabled AS "interviewRemindersInAppEnabled",
+  preference.interview_email_enabled AS "interviewEmailEnabled",
+  preference.job_match_in_app_enabled AS "jobMatchInAppEnabled",
+  preference.job_match_email_enabled AS "jobMatchEmailEnabled",
+  preference.application_in_app_enabled AS "applicationInAppEnabled",
+  preference.application_email_enabled AS "applicationEmailEnabled",
+  preference.recruiter_in_app_enabled AS "recruiterInAppEnabled",
+  preference.recruiter_email_enabled AS "recruiterEmailEnabled",
+  preference.locale, preference.time_zone AS "timeZone",
+  preference.quiet_hours_enabled AS "quietHoursEnabled",
+  preference.quiet_hours_start AS "quietHoursStart",
+  preference.quiet_hours_end AS "quietHoursEnd",
+  preference.digest_mode AS "digestMode", preference.digest_time AS "digestTime",
+  preference.job_match_threshold_percent AS "jobMatchThresholdPercent"`;
+
+/** Preferences from a stored row, or the launch defaults when no row exists. */
+export function notificationPreferencesFromRow(
+  row: NotificationPreferenceRow | null | undefined,
+): NotificationPreferences {
+  if (!row || row.locale === null) {
+    const preferences = structuredClone(defaultNotificationPreferences);
+    preferences.marketingOptIn = row?.marketingOptIn ?? false;
+    return preferences;
+  }
+  return {
+    kinds: {
+      interview: {
+        inApp: row.interviewRemindersInAppEnabled ?? true,
+        email: row.interviewEmailEnabled ?? false,
+      },
+      jobMatch: {
+        inApp: row.jobMatchInAppEnabled ?? true,
+        email: row.jobMatchEmailEnabled ?? false,
+      },
+      application: {
+        inApp: row.applicationInAppEnabled ?? true,
+        email: row.applicationEmailEnabled ?? false,
+      },
+      recruiter: {
+        inApp: row.recruiterInAppEnabled ?? true,
+        email: row.recruiterEmailEnabled ?? false,
+      },
+    },
+    locale: row.locale,
+    timeZone: row.timeZone ?? defaultNotificationPreferences.timeZone,
+    quietHours: {
+      enabled: row.quietHoursEnabled ?? false,
+      start: row.quietHoursStart ?? defaultNotificationPreferences.quietHours.start,
+      end: row.quietHoursEnd ?? defaultNotificationPreferences.quietHours.end,
+    },
+    digest: {
+      mode: row.digestMode ?? 'immediate',
+      time: row.digestTime ?? defaultNotificationPreferences.digest.time,
+    },
+    jobMatchThresholdPercent:
+      row.jobMatchThresholdPercent ?? defaultNotificationPreferences.jobMatchThresholdPercent,
+    marketingOptIn: row.marketingOptIn,
+  };
+}
+
+/** What claim-time revalidation decides for one due delivery. */
+export type NotificationDeliveryEligibility =
+  | { action: 'send' }
+  | { action: 'suppress' }
+  | { action: 'defer'; availableAt: Date }
+  | { action: 'hold'; availableAt: Date };
+
+/**
+ * Revalidates a delivery at send time, not only at enqueue time. A delivery
+ * can sit pending or held for hours (quiet hours, digest, retry backoff,
+ * worker downtime), and in that window the owner may turn the channel off,
+ * withdraw marketing consent, enable quiet hours or daily digests, be
+ * suspended, or the event may be retired (a rescheduled interview). Sending
+ * anyway would notify against the owner's current settings, so:
+ *
+ * - retired events and non-security deliveries for a suspended account are
+ *   suppressed permanently; security notices still send to a suspended
+ *   account, since they are how the owner learns about the account state;
+ * - a toggleable kind whose channel switch is now off, marketing without a
+ *   current opt-in, and channels selection never produces (`web_push`,
+ *   marketing or digest on the wrong channel) are suppressed;
+ * - email that current quiet hours or daily-digest settings would not send
+ *   yet is deferred or held instead of sent, without consuming an attempt.
+ *
+ * `applySchedule: false` skips the quiet-hours/digest decision; digest
+ * release uses it because the digest event itself is scheduled separately.
+ * A stored schedule the runtime cannot honour (for example a time zone that
+ * no longer resolves) suppresses rather than poisoning every drain pass.
+ */
+export function notificationDeliveryEligibility(input: {
+  kind: NotificationKind;
+  channel: NotificationChannel;
+  retired: boolean;
+  suspended: boolean;
+  preferences: NotificationPreferences;
+  now: Date;
+  applySchedule?: boolean;
+}): NotificationDeliveryEligibility {
+  const { kind, channel, preferences } = input;
+  if (input.retired) return { action: 'suppress' };
+  if (input.suspended && kind !== 'security') return { action: 'suppress' };
+  if (channel === 'web_push') return { action: 'suppress' };
+  if (kind === 'marketing') {
+    return channel === 'in_app' && preferences.marketingOptIn
+      ? { action: 'send' }
+      : { action: 'suppress' };
+  }
+  if (kind === 'digest' && channel !== 'email') return { action: 'suppress' };
+  const toggleable = toggleableKinds[kind];
+  if (toggleable) {
+    const switches = preferences.kinds[toggleable];
+    if (channel === 'email' && !switches.email) return { action: 'suppress' };
+    if (channel === 'in_app' && !switches.inApp) return { action: 'suppress' };
+  }
+  if (channel === 'email' && input.applySchedule !== false) {
+    let schedule: EmailSchedule;
+    try {
+      schedule = emailSchedule(kind, preferences, input.now);
+    } catch {
+      return { action: 'suppress' };
+    }
+    if (schedule.status === 'held') return { action: 'hold', availableAt: schedule.availableAt };
+    if (schedule.availableAt.getTime() > input.now.getTime())
+      return { action: 'defer', availableAt: schedule.availableAt };
+  }
+  return { action: 'send' };
+}
+
 /** One delivery row to write with an event. In-app rows are written already delivered: the event row is the feed item. */
 export type NotificationDeliveryPlan = {
   channel: NotificationChannel;
@@ -363,7 +523,34 @@ export class NotificationOutbox {
   ): Promise<EnqueuedNotification> {
     if ((event.kind as string) === 'sign_in_otp')
       throw new Error('Sign-in OTP cannot use notification outbox');
+    if (
+      ![
+        'security',
+        'application',
+        'interview',
+        'job_match',
+        'recruiter',
+        'digest',
+        'marketing',
+      ].includes(event.kind)
+    )
+      throw new Error('Unsupported notification kind');
+    // Fail at enqueue, not after five delivery attempts, when the stored copy
+    // could never render.
+    renderNotification(event.locale, event.template);
+    if (
+      event.dedupeKey !== undefined &&
+      (event.dedupeKey.length < 1 || event.dedupeKey.length > 200)
+    )
+      throw new Error('Invalid notification dedupe key');
+    if (
+      Object.values(event.payload).some((value) => typeof value !== 'string') ||
+      JSON.stringify(event.payload).length > 4096
+    )
+      throw new Error('Invalid notification payload');
     if (deliveries.length === 0) throw new Error('Notification needs at least one channel');
+    if (new Set(deliveries.map((delivery) => delivery.channel)).size !== deliveries.length)
+      throw new Error('Notification channel planned twice');
     const write = async (connection: PoolClient): Promise<EnqueuedNotification> => {
       const id = randomUUID();
       const inserted = await connection.query<{ id: string }>(
@@ -382,17 +569,23 @@ export class NotificationOutbox {
         ],
       );
       if (!inserted.rows[0]) {
-        const existing = await connection.query<{ id: string }>(
-          'SELECT id FROM notification_events WHERE owner_id = $1 AND dedupe_key = $2',
+        const existing = await connection.query<{
+          id: string;
+          kind: NotificationKind;
+          template: string;
+        }>(
+          'SELECT id, kind, template FROM notification_events WHERE owner_id = $1 AND dedupe_key = $2',
           [event.ownerId, event.dedupeKey],
         );
         if (!existing.rows[0]) throw new Error('Notification enqueue conflict could not be read');
+        // A dedupe key identifies one notification. Reusing it for a different
+        // kind or template would silently drop the second notification while
+        // reporting success, so refuse instead of returning the wrong event.
+        if (existing.rows[0].kind !== event.kind || existing.rows[0].template !== event.template)
+          throw new Error('Notification dedupe key already used for a different notification');
         return { id: existing.rows[0].id, created: false };
       }
-      const seen = new Set<NotificationChannel>();
       for (const delivery of deliveries) {
-        if (seen.has(delivery.channel)) continue;
-        seen.add(delivery.channel);
         await connection.query(
           `INSERT INTO notification_deliveries (event_id, channel, status, attempts, available_at, delivered_at)
            VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (event_id,channel) DO NOTHING`,
@@ -424,16 +617,38 @@ export class NotificationOutbox {
   }
 
   /**
-   * Claims and sends one due delivery, returning false when none is due. Only
-   * channels with a registered transport are claimed, so a deployment without
-   * an email transport leaves email pending (fail-closed) instead of burning
-   * retries; email still pending seven days after the event is dead-lettered
-   * as stale rather than sent late. Claiming uses SKIP LOCKED and a two
-   * minute lease, so concurrent workers never send the same delivery and a
-   * crashed worker's claim is retried. Failures retry with exponential
-   * backoff (at most five attempts), then the delivery is dead-lettered;
-   * `NotificationDeliveryRefused` dead-letters immediately. Error details are
-   * not stored, only a fixed message. `killEmailAndSync` skips email.
+   * Claims and sends one due delivery, returning false when nothing was due
+   * or processed. Only channels with a registered transport are claimed, so a
+   * deployment without an email transport leaves email pending (fail-closed)
+   * instead of burning retries; email still pending seven days after the
+   * event is dead-lettered as stale rather than sent late.
+   *
+   * Claiming uses SKIP LOCKED and a two minute lease. The claim increments
+   * `attempts`, and that value fences settlement: success and failure updates
+   * only apply while the row is still `sending` at the claimed attempt. A
+   * worker that stalls past its lease therefore cannot overwrite the worker
+   * that reclaimed the delivery — in particular a late failure cannot turn a
+   * delivered notification back into a retry (a duplicate send) or a dead
+   * letter. The provider idempotency key (the event id) covers the send
+   * itself when a reclaim races a send that actually landed.
+   *
+   * Before claiming, each candidate is revalidated against the owner's
+   * current preferences, marketing consent, suspension state and retirement
+   * (see `notificationDeliveryEligibility`): revoked or retired deliveries
+   * are suppressed, quiet-hours and digest settings defer or hold without
+   * consuming an attempt, and the loop moves on to the next candidate so one
+   * suppressed delivery never blocks the queue. A preference change that
+   * commits after the claim can still race the in-flight send; the claim is
+   * the authorization point, as holding the owner lock across a network call
+   * would block preference writes on transport latency.
+   *
+   * Failures retry with exponential backoff (at most five attempts, or
+   * `maxAttempts` when lower), then the delivery is dead-lettered in the same
+   * statement that settles it; `NotificationDeliveryRefused` dead-letters
+   * immediately. Rows already at the attempt cap, including a `sending` row
+   * whose lease lapsed, are dead-lettered by the sweep instead of being
+   * claimed past the cap. Error details are not stored, only a fixed
+   * message. `killEmailAndSync` skips email.
    */
   async deliverNext(
     transports: Partial<Record<NotificationChannel, NotificationTransport>>,
@@ -443,55 +658,148 @@ export class NotificationOutbox {
       (channel) => transports[channel] && !(options.killEmailAndSync && channel === 'email'),
     );
     if (channels.length === 0) return false;
+    const maxAttempts = Number.isFinite(options.maxAttempts)
+      ? Math.min(5, Math.max(1, Math.floor(options.maxAttempts!)))
+      : 5;
+    const baseDelayMs =
+      Number.isFinite(options.baseDelayMs) && options.baseDelayMs! > 0
+        ? options.baseDelayMs!
+        : 1000;
+    type Candidate = {
+      event_id: string;
+      channel: NotificationChannel;
+      attempts: number;
+      owner_id: string;
+      kind: NotificationKind;
+      template: string;
+      locale: NotificationLocale;
+      payload: Record<string, string>;
+      retired: boolean;
+      suspended: boolean;
+      preferenceLocale: NotificationLocale | null;
+    } & NotificationPreferenceRow;
     // The claim transaction ends before sending, so the database is not held open during a network call.
-    const maxAttempts = Math.min(5, Math.max(1, options.maxAttempts ?? 5));
     const client = await this.database.pool.connect();
-    let row:
-      | {
-          event_id: string;
-          channel: NotificationChannel;
-          attempts: number;
-          owner_id: string;
-          kind: NotificationKind;
-          template: string;
-          locale: NotificationLocale;
-          payload: Record<string, string>;
-        }
-      | undefined;
+    let row: Candidate | undefined;
+    let processed = false;
     try {
       await client.query('BEGIN');
+      // One sweep for exhausted and stale rows. Dead-letter rows are inserted
+      // only for rows this statement settled, so an idle drain never rescans
+      // or re-inserts the whole dead-letter history.
       await client.query(
-        "UPDATE notification_deliveries SET status='dead_letter', claimed_at=NULL, last_error='delivery failed' WHERE status='sending' AND claimed_at < now()-interval '2 minutes' AND attempts>=5",
+        `WITH exhausted AS (
+           UPDATE notification_deliveries
+           SET status='dead_letter', claimed_at=NULL, last_error='delivery failed'
+           WHERE attempts >= $1
+             AND (status='pending'
+                  OR (status='sending'
+                      AND (claimed_at IS NULL OR claimed_at < now()-interval '2 minutes')))
+           RETURNING event_id, channel, attempts
+         ), stale AS (
+           UPDATE notification_deliveries delivery
+           SET status='dead_letter', claimed_at=NULL, last_error='delivery failed'
+           FROM notification_events event
+           WHERE event.id = delivery.event_id AND delivery.channel='email'
+             AND delivery.status='pending' AND delivery.attempts < $1
+             AND event.created_at < now() - interval '7 days'
+           RETURNING delivery.event_id, delivery.channel, delivery.attempts
+         )
+         INSERT INTO notification_dead_letters (event_id, channel, attempts)
+         SELECT event_id, channel, attempts FROM exhausted WHERE attempts >= 1
+         UNION ALL
+         SELECT event_id, channel, attempts FROM stale WHERE attempts >= 1
+         ON CONFLICT (event_id, channel) DO NOTHING`,
+        [maxAttempts],
       );
-      await client.query(
-        `UPDATE notification_deliveries delivery
-         SET status='dead_letter', claimed_at=NULL, last_error='delivery failed'
-         FROM notification_events event
-         WHERE event.id = delivery.event_id AND delivery.channel='email'
-           AND delivery.status='pending' AND event.created_at < now() - interval '7 days'`,
-      );
-      await client.query(
-        "INSERT INTO notification_dead_letters (event_id,channel,attempts) SELECT event_id,channel,attempts FROM notification_deliveries WHERE status='dead_letter' AND attempts>=1 ON CONFLICT (event_id,channel) DO NOTHING",
-      );
-      const selected = await client.query<
-        typeof row extends infer T ? Exclude<T, undefined> : never
-      >(
-        `SELECT d.event_id, d.channel, d.attempts, e.owner_id, e.kind, e.template, e.locale, e.payload
-         FROM notification_deliveries d JOIN notification_events e ON e.id=d.event_id
-         WHERE (d.status='pending' OR (d.status='sending' AND d.claimed_at < now()-interval '2 minutes' AND d.attempts<5))
-           AND d.available_at<=now() AND d.channel = ANY($1::text[])
-         ORDER BY d.available_at,d.event_id FOR UPDATE OF d SKIP LOCKED LIMIT 1`,
-        [channels],
-      );
-      row = selected.rows[0];
-      if (!row) {
-        await client.query('COMMIT');
-        return false;
+      // Bounded so a backlog of suppressed or deferred rows cannot hold one
+      // claim transaction open indefinitely; the next drain continues.
+      for (let examined = 0; examined < 50 && !row; examined += 1) {
+        const selected = await client.query<Candidate>(
+          `SELECT d.event_id, d.channel, d.attempts, e.owner_id, e.kind, e.template, e.locale,
+                  e.payload, e.retired_at IS NOT NULL AS retired,
+                  owner.suspended_at IS NOT NULL AS suspended,
+                  preference.interview_reminders_in_app_enabled AS "interviewRemindersInAppEnabled",
+                  preference.interview_email_enabled AS "interviewEmailEnabled",
+                  preference.job_match_in_app_enabled AS "jobMatchInAppEnabled",
+                  preference.job_match_email_enabled AS "jobMatchEmailEnabled",
+                  preference.application_in_app_enabled AS "applicationInAppEnabled",
+                  preference.application_email_enabled AS "applicationEmailEnabled",
+                  preference.recruiter_in_app_enabled AS "recruiterInAppEnabled",
+                  preference.recruiter_email_enabled AS "recruiterEmailEnabled",
+                  preference.locale AS "preferenceLocale", preference.time_zone AS "timeZone",
+                  preference.quiet_hours_enabled AS "quietHoursEnabled",
+                  preference.quiet_hours_start AS "quietHoursStart",
+                  preference.quiet_hours_end AS "quietHoursEnd",
+                  preference.digest_mode AS "digestMode", preference.digest_time AS "digestTime",
+                  preference.job_match_threshold_percent AS "jobMatchThresholdPercent",
+                  COALESCE((
+                    SELECT acceptance.accepted FROM account_acceptances acceptance
+                    WHERE acceptance.owner_id = e.owner_id AND acceptance.document = 'marketing'
+                    ORDER BY acceptance.sequence DESC LIMIT 1
+                  ), false) AS "marketingOptIn"
+           FROM notification_deliveries d
+           JOIN notification_events e ON e.id = d.event_id
+           JOIN users owner ON owner.id = e.owner_id
+           LEFT JOIN notification_preferences preference ON preference.owner_id = e.owner_id
+           WHERE (d.status='pending'
+                  OR (d.status='sending'
+                      AND (d.claimed_at IS NULL OR d.claimed_at < now()-interval '2 minutes')))
+             AND d.attempts < $2 AND d.available_at <= now() AND d.channel = ANY($1::text[])
+           ORDER BY d.available_at, d.event_id
+           FOR UPDATE OF d SKIP LOCKED LIMIT 1`,
+          [channels, maxAttempts],
+        );
+        const candidate = selected.rows[0];
+        if (!candidate) break;
+        processed = true;
+        let eligibility: NotificationDeliveryEligibility;
+        try {
+          // Copy that can never render is suppressed now instead of burning
+          // every retry attempt on the same permanent failure.
+          renderNotification(candidate.locale, candidate.template);
+          eligibility = notificationDeliveryEligibility({
+            kind: candidate.kind,
+            channel: candidate.channel,
+            retired: candidate.retired,
+            suspended: candidate.suspended,
+            preferences: notificationPreferencesFromRow({
+              ...candidate,
+              locale: candidate.preferenceLocale,
+            }),
+            now: new Date(),
+          });
+        } catch {
+          eligibility = { action: 'suppress' };
+        }
+        if (eligibility.action === 'send') {
+          await client.query(
+            "UPDATE notification_deliveries SET status='sending', claimed_at=now(), attempts=attempts+1 WHERE event_id=$1 AND channel=$2",
+            [candidate.event_id, candidate.channel],
+          );
+          row = candidate;
+        } else if (eligibility.action === 'suppress') {
+          await client.query(
+            "UPDATE notification_deliveries SET status='dead_letter', claimed_at=NULL, last_error='delivery suppressed' WHERE event_id=$1 AND channel=$2",
+            [candidate.event_id, candidate.channel],
+          );
+          if (candidate.attempts >= 1)
+            await client.query(
+              'INSERT INTO notification_dead_letters (event_id,channel,attempts) VALUES ($1,$2,$3) ON CONFLICT (event_id,channel) DO NOTHING',
+              [candidate.event_id, candidate.channel, candidate.attempts],
+            );
+        } else {
+          await client.query(
+            'UPDATE notification_deliveries SET status=$3, claimed_at=NULL, available_at=$4 WHERE event_id=$1 AND channel=$2',
+            [
+              candidate.event_id,
+              candidate.channel,
+              eligibility.action === 'hold' ? 'held' : 'pending',
+              eligibility.availableAt,
+            ],
+          );
+        }
       }
-      await client.query(
-        "UPDATE notification_deliveries SET status='sending', claimed_at=now(), attempts=attempts+1 WHERE event_id=$1 AND channel=$2",
-        [row.event_id, row.channel],
-      );
       await client.query('COMMIT');
     } catch (error) {
       await rollback(client);
@@ -499,6 +807,8 @@ export class NotificationOutbox {
     } finally {
       client.release();
     }
+    if (!row) return processed;
+    const claimedAttempts = row.attempts + 1;
     const event: NotificationEvent = {
       id: row.event_id,
       ownerId: row.owner_id,
@@ -511,29 +821,41 @@ export class NotificationOutbox {
       const transport = transports[row.channel];
       if (!transport) throw new Error('Notification transport unavailable');
       await transport.send(event, renderNotification(event.locale, event.template));
+      // Fenced on the claimed attempt: if the lease lapsed and another worker
+      // reclaimed (or settled) this delivery, this update matches nothing.
       await this.database.pool.query(
-        "UPDATE notification_deliveries SET status='delivered', delivered_at=now(), claimed_at=NULL, last_error=NULL WHERE event_id=$1 AND channel=$2",
-        [row.event_id, row.channel],
+        "UPDATE notification_deliveries SET status='delivered', delivered_at=now(), claimed_at=NULL, last_error=NULL WHERE event_id=$1 AND channel=$2 AND status='sending' AND attempts=$3",
+        [row.event_id, row.channel, claimedAttempts],
       );
     } catch (error) {
-      const attempts = row.attempts + 1;
-      const exhausted = error instanceof NotificationDeliveryRefused || attempts >= maxAttempts;
+      const exhausted =
+        error instanceof NotificationDeliveryRefused || claimedAttempts >= maxAttempts;
       // Backoff doubles from one minute and is capped at six hours; `baseDelayMs` sets a lower bound.
-      const wait = Math.min(60_000 * 2 ** Math.max(0, attempts - 1), 6 * 60 * 60_000);
+      const wait = Math.min(60_000 * 2 ** Math.max(0, claimedAttempts - 1), 6 * 60 * 60_000);
+      const delayMs = Math.min(6 * 60 * 60_000, Math.max(baseDelayMs, wait));
+      // Settlement and its dead-letter record commit together, and only for
+      // the worker that still owns the claim.
       await this.database.pool.query(
-        "UPDATE notification_deliveries SET status=$3, claimed_at=NULL, available_at=now()+($4::int * interval '1 millisecond'), last_error='delivery failed' WHERE event_id=$1 AND channel=$2",
+        `WITH settled AS (
+           UPDATE notification_deliveries
+           SET status=$3, claimed_at=NULL,
+               available_at=now()+($4::int * interval '1 millisecond'),
+               last_error='delivery failed'
+           WHERE event_id=$1 AND channel=$2 AND status='sending' AND attempts=$5
+           RETURNING event_id, channel
+         )
+         INSERT INTO notification_dead_letters (event_id, channel, attempts)
+         SELECT event_id, channel, $5 FROM settled WHERE $6::boolean
+         ON CONFLICT (event_id, channel) DO NOTHING`,
         [
           row.event_id,
           row.channel,
           exhausted ? 'dead_letter' : 'pending',
-          Math.max(options.baseDelayMs ?? 1000, wait),
+          Math.round(delayMs),
+          claimedAttempts,
+          exhausted,
         ],
       );
-      if (exhausted)
-        await this.database.pool.query(
-          'INSERT INTO notification_dead_letters (event_id,channel,attempts) VALUES ($1,$2,$3) ON CONFLICT (event_id,channel) DO NOTHING',
-          [row.event_id, row.channel, attempts],
-        );
     }
     return true;
   }
@@ -544,8 +866,9 @@ export class NotificationOutbox {
     limit: number,
     options: { maxAttempts?: number; baseDelayMs?: number; killEmailAndSync?: boolean } = {},
   ): Promise<number> {
+    const bounded = Number.isFinite(limit) ? Math.min(1000, Math.max(0, Math.floor(limit))) : 0;
     let claimed = 0;
-    while (claimed < limit && (await this.deliverNext(transports, options))) claimed += 1;
+    while (claimed < bounded && (await this.deliverNext(transports, options))) claimed += 1;
     return claimed;
   }
 }
@@ -553,7 +876,9 @@ export class NotificationOutbox {
 /**
  * Email transport over the existing Resend provider. The recipient is the
  * owner's verified account email, looked up at send time so an address change
- * is honoured and an unverified or missing address refuses permanently. The
+ * is honoured and an unverified or missing address refuses permanently.
+ * Suspension, retirement and the owner's current email switch are rechecked
+ * in the same lookup. The
  * event id is the provider idempotency key, so a retried claim cannot send
  * twice. Copy is the fixed template in the event's stored locale.
  */
@@ -565,15 +890,43 @@ export class ResendNotificationTransport implements NotificationTransport {
 
   async send(event: NotificationEvent, message: RenderedMessage): Promise<void> {
     if (!this.provider.sendNotice) throw new Error('Notification email transport unavailable');
-    const result = await this.database.pool.query<{ email: string }>(
-      `SELECT email FROM users
-       WHERE id = $1 AND email IS NOT NULL AND email_verified_at IS NOT NULL`,
-      [event.ownerId],
+    // Rechecked at send time, narrowing the window between claim and provider
+    // call: a suspended account (security notices excepted), a retired event
+    // or an email switch turned off since enqueue refuses permanently
+    // instead of sending. Quiet hours and digest mode are not rechecked
+    // here; the claim already deferred or held, and refusing would
+    // dead-letter a delivery that should merely wait.
+    const result = await this.database.pool.query<
+      { email: string; retired: boolean | null; suspended: boolean } & NotificationPreferenceRow
+    >(
+      `SELECT users.email, stored.retired_at IS NOT NULL AS retired,
+              users.suspended_at IS NOT NULL AS suspended,
+              ${notificationPreferenceColumns},
+              COALESCE((
+                SELECT acceptance.accepted FROM account_acceptances acceptance
+                WHERE acceptance.owner_id = users.id AND acceptance.document = 'marketing'
+                ORDER BY acceptance.sequence DESC LIMIT 1
+              ), false) AS "marketingOptIn"
+       FROM users
+       LEFT JOIN notification_preferences preference ON preference.owner_id = users.id
+       LEFT JOIN notification_events stored ON stored.id = $2
+       WHERE users.id = $1 AND users.email IS NOT NULL AND users.email_verified_at IS NOT NULL`,
+      [event.ownerId, event.id],
     );
-    const email = result.rows[0]?.email;
-    if (!email) throw new NotificationDeliveryRefused();
+    const row = result.rows[0];
+    if (!row?.email || row.retired === null) throw new NotificationDeliveryRefused();
+    const eligibility = notificationDeliveryEligibility({
+      kind: event.kind,
+      channel: 'email',
+      retired: row.retired,
+      suspended: row.suspended,
+      preferences: notificationPreferencesFromRow(row),
+      now: new Date(),
+      applySchedule: false,
+    });
+    if (eligibility.action !== 'send') throw new NotificationDeliveryRefused();
     await this.provider.sendNotice({
-      email,
+      email: row.email,
       subject: message.subject,
       text: message.text,
       idempotencyKey: event.id,

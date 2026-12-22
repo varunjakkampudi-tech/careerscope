@@ -63,6 +63,9 @@ describe('recruiter portal domain (Stage 13, flagged off)', () => {
     assert.equal(canPublishPosting({ ...base, verification: 'pending' }), false);
     assert.equal(canPublishPosting({ ...base, role: 'recruiter' }), false);
     assert.equal(canPublishPosting({ ...base, approverId: 'a' }), false);
+    // Four-eyes fails closed on a missing submitter or approver.
+    assert.equal(canPublishPosting({ ...base, submittedBy: '' }), false);
+    assert.equal(canPublishPosting({ ...base, approverId: '' }), false);
   });
 
   it('candidate view is consent-gated, contact needs acceptance, photo never shown', () => {
@@ -119,6 +122,11 @@ describe('recruiter portal domain (Stage 13, flagged off)', () => {
     assert.equal(pipelineTransition('sourced', 'invited'), true);
     assert.equal(pipelineTransition('sourced', 'hired'), false);
     assert.equal(pipelineTransition('hired', 'rejected'), false);
+    // No stage skipping or backwards moves on the happy path.
+    assert.equal(pipelineTransition('invited', 'offer'), false);
+    assert.equal(pipelineTransition('screening', 'hired'), false);
+    assert.equal(pipelineTransition('interview', 'screening'), false);
+    assert.equal(pipelineTransition('offer', 'hired'), true);
     const empty = recruitingAnalytics([]);
     assert.equal(empty.hireRate, null);
     const stats = recruitingAnalytics(['hired', 'rejected', 'interview']);

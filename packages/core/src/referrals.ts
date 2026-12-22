@@ -149,14 +149,42 @@ export function canMessageReferral(status: ReferralRequestStatus): boolean {
  * a match rejects the message with a clear reason instead of shadow-filtering.
  */
 const paidReferralPatterns = [
-  /\bpay(?:ment)?\b.{0,40}\b(?:referral|refer|introduction)\b/i,
-  /\b(?:referral|refer)\b.{0,40}\b(?:fee|charge|price|cost|₹|rs\.?|inr|upi)\b/i,
-  /\b(?:fee|charge)\b.{0,40}\b(?:referral|refer)\b/i,
+  /\bpay(?:ment|ing|s)?\b[\s\S]{0,40}\b(?:referral|refer|introduction|introduce)\b/i,
+  /\b(?:referral|refer|introduction)\b[\s\S]{0,40}\b(?:fee|charge|price|cost|paid|payment|money|cash|₹|rs\.?|inr|upi)\b/i,
+  /\b(?:fee|charge|price)\b[\s\S]{0,40}\b(?:referral|refer|introduction)\b/i,
   /₹\s?\d[\d,]*\s*(?:for|to)\s*(?:refer|referral)/i,
+  /\bpaid\s+(?:referral|introduction)\b/i,
+  /\b(?:buy|sell|selling|purchase)\b[\s\S]{0,30}\b(?:referral|introduction)\b/i,
+  // Direct money solicitation in a referral thread needs no word "referral":
+  // "pay me 500", "send money", "transfer to my UPI", "cash please".
+  /\bpay\s+(?:me\s+)?(?:₹|rs\.?|inr|money|cash|\d)/i,
+  /\b(?:send|transfer|give)\s+(?:me\s+)?(?:₹|rs\.?|inr|money|cash|\d[\d,]*\s*(?:₹|rs\.?|inr|rupees?)\b)/i,
+  /\b(?:send|transfer)\b[\s\S]{0,30}\bupi\b/i,
+  /\b(?:money|cash|payment|upi)\b[\s\S]{0,30}\b(?:please|first|upfront|advance|before)\b/i,
+  /\b(?:charge|charging|fee|price)\s+(?:is\s+)?(?:₹|rs\.?|inr)?\s*\d/i,
+  /\bfor\s+(?:money|cash|a\s+fee|payment)\b/i,
 ];
 
+/**
+ * Normalise before matching so trivial obfuscation cannot bypass the check:
+ * unicode compatibility forms, zero-width characters, spaced-out letters
+ * ("p a y"), dotted letters ("p.a.y") and repeated separators all collapse
+ * to the plain wording. Newlines are preserved as spaces, so a solicitation
+ * split across lines still matches.
+ */
+function normalizePaidReferralText(message: string): string {
+  const collapsed = message
+    .normalize('NFKC')
+    .replace(/[\u200b-\u200d\ufeff]/g, '')
+    .replace(/\s+/g, ' ');
+  return collapsed.replace(/\b(?:[a-z][\s.\-_]){2,}[a-z]\b/gi, (word) =>
+    word.replace(/[\s.\-_]/g, ''),
+  );
+}
+
 export function isPaidReferralSolicitation(message: string): boolean {
-  return paidReferralPatterns.some((pattern) => pattern.test(message));
+  const text = normalizePaidReferralText(message);
+  return paidReferralPatterns.some((pattern) => pattern.test(text));
 }
 
 /** Per-candidate request rate cap, so referral spam cannot flood referrers. */
@@ -195,13 +223,13 @@ export function referralOutcomeTransition(from: ReferralOutcome, to: ReferralOut
  * Revocation/deletion: revoking a request erases the shared introduction details and
  * message thread, keeping only an anonymised audit stub (ids and timestamps).
  */
-export function referralRevocationPlan(status: ReferralRequestStatus): {
+export function referralRevocationPlan(_status: ReferralRequestStatus): {
   deleteMessages: boolean;
   deleteSharedDetails: boolean;
   keepAuditStub: boolean;
 } {
   return {
-    deleteMessages: status !== 'pending',
+    deleteMessages: true,
     deleteSharedDetails: true,
     keepAuditStub: true,
   };

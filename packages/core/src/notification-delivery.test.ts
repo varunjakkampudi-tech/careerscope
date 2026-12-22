@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   NotificationDeliveryRefused,
+  NotificationOutbox,
   RecordingNotificationTransport,
   ResendNotificationTransport,
   defaultNotificationPreferences,
@@ -10,6 +11,7 @@ import {
   isValidTimeZone,
   nextDigestInstant,
   notificationChannels,
+  notificationDeliveryEligibility,
   notificationEmailFootnote,
   quietHoursDefer,
   renderNotification,
@@ -18,6 +20,7 @@ import {
 } from './notification-delivery.js';
 import type { Database } from './database.js';
 import type { EmailNoticeMessage } from './email-otp-delivery.js';
+import { enqueueNotification } from './notifications.js';
 
 const event: NotificationEvent = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -179,7 +182,20 @@ test('recording transport captures synthetic sends for provider-free verificatio
 test('Resend transport sends fixed localized copy to the verified address with the event id as idempotency key', async () => {
   const notices: EmailNoticeMessage[] = [];
   const database = {
-    pool: { query: async () => ({ rows: [{ email: 'candidate@example.test' }] }) },
+    pool: {
+      query: async () => ({
+        rows: [
+          {
+            email: 'candidate@example.test',
+            retired: false,
+            suspended: false,
+            interviewEmailEnabled: true,
+            locale: 'te',
+            marketingOptIn: false,
+          },
+        ],
+      }),
+    },
   } as unknown as Database;
   const transport = new ResendNotificationTransport(database, {
     send: async () => {},
@@ -223,4 +239,356 @@ test('platform recovery scenarios are represented as fail-closed transport contr
     available = true;
     await send();
   }
+});
+
+test('quiet-hours deferral ends at the window end, not the enqueue second past it', () => {
+  assert.equal(
+    quietHoursDefer(new Date('2026-10-25T22:30:45Z'), 'UTC', '22:00', '07:00')?.toISOString(),
+    '2026-10-26T07:00:00.000Z',
+  );
+});
+
+test('send-time eligibility suppresses revoked, retired and suspended deliveries', () => {
+  const now = new Date('2026-10-25T12:00:00Z');
+  const emailOn = preferences();
+  emailOn.kinds.jobMatch.email = true;
+  const base = {
+    kind: 'job_match' as const,
+    channel: 'email' as const,
+    retired: false,
+    suspended: false,
+    preferences: emailOn,
+    now,
+  };
+  assert.deepEqual(notificationDeliveryEligibility(base), { action: 'send' });
+  // Channel turned off after enqueue: the pending email must not send.
+  assert.deepEqual(notificationDeliveryEligibility({ ...base, preferences: preferences() }), {
+    action: 'suppress',
+  });
+  assert.deepEqual(notificationDeliveryEligibility({ ...base, retired: true }), {
+    action: 'suppress',
+  });
+  assert.deepEqual(notificationDeliveryEligibility({ ...base, suspended: true }), {
+    action: 'suppress',
+  });
+  // Security notices still reach a suspended account and bypass quiet hours.
+  const quiet = preferences({ quietHours: { enabled: true, start: '00:00', end: '23:59' } });
+  assert.deepEqual(
+    notificationDeliveryEligibility({
+      kind: 'security',
+      channel: 'email',
+      retired: false,
+      suspended: true,
+      preferences: quiet,
+      now,
+    }),
+    { action: 'send' },
+  );
+  // Marketing needs a current opt-in and never uses email or web push.
+  assert.deepEqual(
+    notificationDeliveryEligibility({
+      kind: 'marketing',
+      channel: 'in_app',
+      retired: false,
+      suspended: false,
+      preferences: preferences(),
+      now,
+    }),
+    { action: 'suppress' },
+  );
+  assert.deepEqual(
+    notificationDeliveryEligibility({
+      kind: 'marketing',
+      channel: 'email',
+      retired: false,
+      suspended: false,
+      preferences: preferences({ marketingOptIn: true }),
+      now,
+    }),
+    { action: 'suppress' },
+  );
+  assert.deepEqual(notificationDeliveryEligibility({ ...base, channel: 'web_push' }), {
+    action: 'suppress',
+  });
+});
+
+test('send-time eligibility defers for quiet hours and holds for a daily digest', () => {
+  const now = new Date('2026-10-25T18:00:00Z'); // 23:30 IST
+  const emailOn = preferences({ quietHours: { enabled: true, start: '22:00', end: '07:00' } });
+  emailOn.kinds.jobMatch.email = true;
+  const base = {
+    kind: 'job_match' as const,
+    channel: 'email' as const,
+    retired: false,
+    suspended: false,
+    preferences: emailOn,
+    now,
+  };
+  const deferred = notificationDeliveryEligibility(base);
+  assert.equal(deferred.action, 'defer');
+  assert.equal(
+    deferred.action === 'defer' && deferred.availableAt.toISOString(),
+    '2026-10-26T01:30:00.000Z',
+  );
+  const digest = preferences({ digest: { mode: 'daily', time: '08:00' } });
+  digest.kinds.jobMatch.email = true;
+  const held = notificationDeliveryEligibility({ ...base, preferences: digest });
+  assert.equal(held.action, 'hold');
+  // Digest release rechecks suppression without re-holding the batch.
+  assert.deepEqual(
+    notificationDeliveryEligibility({ ...base, preferences: digest, applySchedule: false }),
+    { action: 'send' },
+  );
+  // A stored time zone that no longer resolves suppresses instead of
+  // poisoning every drain pass.
+  const broken = preferences({
+    timeZone: 'Not/AZone',
+    quietHours: { enabled: true, start: '22:00', end: '07:00' },
+  });
+  broken.kinds.jobMatch.email = true;
+  assert.deepEqual(notificationDeliveryEligibility({ ...base, preferences: broken }), {
+    action: 'suppress',
+  });
+});
+
+type RecordedQuery = { sql: string; params?: unknown[] };
+
+/** A claim candidate row with email enabled, patchable per test. */
+function candidateRow(patch: Record<string, unknown> = {}) {
+  return {
+    event_id: '00000000-0000-4000-8000-000000000010',
+    channel: 'email',
+    attempts: 0,
+    owner_id: event.ownerId,
+    kind: 'job_match',
+    template: 'job_match_alert',
+    locale: 'en',
+    payload: {},
+    retired: false,
+    suspended: false,
+    preferenceLocale: 'en',
+    interviewRemindersInAppEnabled: true,
+    interviewEmailEnabled: false,
+    jobMatchInAppEnabled: true,
+    jobMatchEmailEnabled: true,
+    applicationInAppEnabled: true,
+    applicationEmailEnabled: false,
+    recruiterInAppEnabled: true,
+    recruiterEmailEnabled: false,
+    timeZone: 'Asia/Kolkata',
+    quietHoursEnabled: false,
+    quietHoursStart: '22:00',
+    quietHoursEnd: '07:00',
+    digestMode: 'immediate',
+    digestTime: '08:00',
+    jobMatchThresholdPercent: 70,
+    marketingOptIn: false,
+    ...patch,
+  };
+}
+
+/**
+ * Fake pool for `deliverNext`: serves queued claim candidates, records every
+ * query, and captures the settlement query issued through `pool.query`.
+ */
+function fakeOutboxDatabase(candidates: Array<Record<string, unknown>>) {
+  const queries: RecordedQuery[] = [];
+  const queue = [...candidates];
+  const client = {
+    query: async (sql: string, params?: unknown[]) => {
+      queries.push({ sql, params });
+      if (sql.includes('FOR UPDATE OF d SKIP LOCKED'))
+        return { rows: queue.length > 0 ? [queue.shift()] : [], rowCount: 1 };
+      return { rows: [], rowCount: 1 };
+    },
+    release: () => {},
+  };
+  const database = {
+    pool: {
+      connect: async () => client,
+      query: async (sql: string, params?: unknown[]) => {
+        queries.push({ sql, params });
+        return { rows: [], rowCount: 1 };
+      },
+    },
+  } as unknown as Database;
+  return { database, queries };
+}
+
+test('deliverNext suppresses a revoked delivery and sends the next candidate', async () => {
+  const revoked = candidateRow({ jobMatchEmailEnabled: false });
+  const sendable = candidateRow({ event_id: '00000000-0000-4000-8000-000000000011' });
+  const { database, queries } = fakeOutboxDatabase([revoked, sendable]);
+  const transport = new RecordingNotificationTransport();
+  assert.equal(await new NotificationOutbox(database).deliverNext({ email: transport }), true);
+  assert.equal(transport.messages.length, 1);
+  assert.equal(transport.messages[0]?.event.id, sendable.event_id);
+  const suppressed = queries.find((query) => query.sql.includes("'delivery suppressed'"));
+  assert.deepEqual(suppressed?.params, [revoked.event_id, 'email']);
+  // Settlement is fenced on the claimed attempt, so a worker whose lease
+  // lapsed cannot overwrite the worker that reclaimed the delivery.
+  const settlement = queries.find((query) => query.sql.includes("status='delivered'"));
+  assert.match(settlement?.sql ?? '', /status='sending' AND attempts=\$3/);
+  assert.deepEqual(settlement?.params, [sendable.event_id, 'email', 1]);
+});
+
+test('deliverNext failure settlement and dead-letter insert are fenced together', async () => {
+  const { database, queries } = fakeOutboxDatabase([candidateRow({ attempts: 1 })]);
+  const refusing = {
+    send: async () => {
+      throw new NotificationDeliveryRefused();
+    },
+  };
+  assert.equal(
+    await new NotificationOutbox(database).deliverNext({ email: refusing }, { maxAttempts: 2 }),
+    true,
+  );
+  // The attempt cap reaches the sweep and the claim selection, not only the
+  // failure path, so a crashed claim at the cap is never sent again.
+  const sweep = queries.find((query) => query.sql.includes('WITH exhausted AS'));
+  assert.deepEqual(sweep?.params, [2]);
+  const selection = queries.find((query) => query.sql.includes('FOR UPDATE OF d SKIP LOCKED'));
+  assert.deepEqual(selection?.params, [['email'], 2]);
+  const settlement = queries.find((query) => query.sql.includes('WITH settled AS'));
+  assert.match(settlement?.sql ?? '', /status='sending' AND attempts=\$5/);
+  assert.match(settlement?.sql ?? '', /SELECT event_id, channel, \$5 FROM settled/);
+  assert.equal(settlement?.params?.[2], 'dead_letter');
+  assert.equal(settlement?.params?.[4], 2, 'claimed attempt fences the settlement');
+  assert.equal(settlement?.params?.[5], true);
+});
+
+test('deliverNext defers a due email that current quiet hours would not send yet', async () => {
+  const utcTime = (offsetMs: number) => new Date(Date.now() + offsetMs).toISOString().slice(11, 16);
+  const { database, queries } = fakeOutboxDatabase([
+    candidateRow({
+      timeZone: 'UTC',
+      quietHoursEnabled: true,
+      quietHoursStart: utcTime(-3_600_000),
+      quietHoursEnd: utcTime(3_600_000),
+    }),
+  ]);
+  const transport = new RecordingNotificationTransport();
+  assert.equal(await new NotificationOutbox(database).deliverNext({ email: transport }), true);
+  assert.equal(transport.messages.length, 0, 'quiet hours defer instead of sending');
+  assert.ok(
+    !queries.some((query) => query.sql.includes('attempts=attempts+1')),
+    'deferral does not consume an attempt',
+  );
+  const deferred = queries.find((query) => query.sql.includes('available_at=$4'));
+  assert.equal(deferred?.params?.[2], 'pending');
+  assert.ok((deferred?.params?.[3] as Date).getTime() > Date.now());
+});
+
+test('Resend transport refuses when the email switch was turned off after enqueue', async () => {
+  const database = {
+    pool: {
+      query: async () => ({
+        rows: [
+          {
+            email: 'candidate@example.test',
+            retired: false,
+            suspended: false,
+            interviewEmailEnabled: false,
+            locale: 'en',
+            marketingOptIn: false,
+          },
+        ],
+      }),
+    },
+  } as unknown as Database;
+  const transport = new ResendNotificationTransport(database, {
+    send: async () => {},
+    sendNotice: async () => {
+      throw new Error('must not send');
+    },
+  });
+  await assert.rejects(
+    transport.send(event, renderNotification('en', 'interview_reminder')),
+    NotificationDeliveryRefused,
+  );
+});
+
+/** Fake pool for `enqueueNotification`, routed by the query it issues. */
+function fakeEnqueueDatabase(options: {
+  suspended?: boolean;
+  existing?: { id: string; kind: string; template: string };
+  channels?: string[];
+}) {
+  const queries: RecordedQuery[] = [];
+  const client = {
+    query: async (sql: string, params?: unknown[]) => {
+      queries.push({ sql, params });
+      if (sql.includes('FROM users WHERE id'))
+        return { rows: [{ suspended: options.suspended ?? false }], rowCount: 1 };
+      if (sql.includes('FROM notification_events WHERE owner_id'))
+        return { rows: options.existing ? [options.existing] : [], rowCount: 1 };
+      if (sql.includes('FROM notification_deliveries WHERE event_id'))
+        return {
+          rows: (options.channels ?? []).map((channel) => ({ channel })),
+          rowCount: 1,
+        };
+      if (sql.includes('FROM notification_preferences')) return { rows: [], rowCount: 0 };
+      if (sql.includes('FROM account_acceptances')) return { rows: [], rowCount: 0 };
+      if (sql.includes('INSERT INTO notification_events'))
+        return { rows: [{ id: params?.[0] }], rowCount: 1 };
+      return { rows: [], rowCount: 1 };
+    },
+    release: () => {},
+  };
+  const database = {
+    pool: { connect: async () => client, query: client.query },
+  } as unknown as Database;
+  return { database, queries };
+}
+
+test('a dedupe repeat reports the existing event channels, not current preferences', async () => {
+  const { database, queries } = fakeEnqueueDatabase({
+    existing: { id: event.id, kind: 'job_match', template: 'job_match_alert' },
+    channels: ['in_app'],
+  });
+  const result = await enqueueNotification(database, {
+    ownerId: event.ownerId,
+    kind: 'job_match',
+    template: 'job_match_alert',
+    dedupeKey: 'job_match:fp-1',
+  });
+  assert.deepEqual(result, { id: event.id, created: false, channels: ['in_app'] });
+  assert.ok(!queries.some((query) => query.sql.includes('INSERT INTO notification_events')));
+});
+
+test('a dedupe key reused for a different notification is refused, not dropped', async () => {
+  const { database } = fakeEnqueueDatabase({
+    existing: { id: event.id, kind: 'job_match', template: 'job_match_alert' },
+    channels: ['in_app'],
+  });
+  await assert.rejects(
+    enqueueNotification(database, {
+      ownerId: event.ownerId,
+      kind: 'application',
+      template: 'application_reminder',
+      dedupeKey: 'job_match:fp-1',
+    }),
+    /already used for a different notification/,
+  );
+});
+
+test('enqueue suppresses non-security kinds for a suspended account, security still sends', async () => {
+  const suspended = fakeEnqueueDatabase({ suspended: true });
+  assert.equal(
+    await enqueueNotification(suspended.database, {
+      ownerId: event.ownerId,
+      kind: 'job_match',
+      template: 'job_match_alert',
+      dedupeKey: 'job_match:fp-2',
+    }),
+    null,
+  );
+  const security = await enqueueNotification(suspended.database, {
+    ownerId: event.ownerId,
+    kind: 'security',
+    template: 'account_security',
+    dedupeKey: 'security:1',
+  });
+  assert.equal(security?.created, true);
+  assert.deepEqual(security?.channels, ['in_app', 'email']);
 });

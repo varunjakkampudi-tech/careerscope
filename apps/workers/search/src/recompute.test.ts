@@ -260,9 +260,24 @@ test('exact stored inputs re-evaluate exclusions against the refreshed candidate
     true,
   );
   const saved = completion as {
-    searches: Array<{ jobs: Array<{ match: { excludedReason: string | null } }> }>;
+    searches: Array<{
+      jobs: Array<{
+        match: {
+          excludedReason: string | null;
+          score: number;
+          dimensions: Record<string, { reasonCode: string }>;
+        };
+      }>;
+    }>;
   };
   assert.equal(saved.searches[0]!.jobs[0]!.match.excludedReason, null);
+  // The excluded breakdown's zero placeholder dimensions must not be
+  // preserved into the newly eligible score.
+  assert.ok(saved.searches[0]!.jobs[0]!.match.score > 0);
+  assert.notEqual(
+    saved.searches[0]!.jobs[0]!.match.dimensions.location!.reasonCode,
+    'notScoredExcluded',
+  );
 });
 
 test('cancelled recompute does not read or commit a snapshot', async () => {
@@ -335,10 +350,13 @@ test('large owner history re-scores every stored search and job for that owner o
 
 test('stale snapshot under the owner lock commits nothing and reports retry', async () => {
   // completeResumeRecompute returns false when a newer parsed resume landed
-  // while re-scoring (the owner advisory lock check in database.ts); the
-  // handler must surface that as an uncommitted, retryable outcome.
+  // while re-scoring (the owner advisory lock check in database.ts). The
+  // handler re-snapshots a bounded number of times inside the delivery,
+  // then surfaces the still-stale outcome as uncommitted and retryable.
+  let snapshots = 0;
   const database = {
     async resumeRecomputeSnapshot() {
+      snapshots += 1;
       return { sourceUploadId: command.aggregateId, searches: [] };
     },
     async completeResumeRecompute() {
@@ -349,4 +367,160 @@ test('stale snapshot under the owner lock commits nothing and reports retry', as
     await resumeRecomputeHandler(database)(command, 1, new AbortController().signal),
     false,
   );
+  assert.equal(snapshots, 3);
+});
+
+test('a stale snapshot is re-snapshotted inside the same delivery instead of burning a queue attempt', async () => {
+  let snapshots = 0;
+  let completions = 0;
+  const database = {
+    async resumeRecomputeSnapshot() {
+      snapshots += 1;
+      return { sourceUploadId: command.aggregateId, searches: [] };
+    },
+    async completeResumeRecompute() {
+      completions += 1;
+      // First completion is fenced as stale (an edit landed mid-score);
+      // the re-snapshot that follows is current and settles.
+      return completions > 1;
+    },
+  } as unknown as Database;
+  assert.equal(
+    await resumeRecomputeHandler(database)(command, 1, new AbortController().signal),
+    true,
+  );
+  assert.equal(snapshots, 2);
+  assert.equal(completions, 2);
+});
+
+test('legacy rows re-evaluate hard gates from their stored remote and employment fields', async () => {
+  // No matchingInput: these rows predate it but still carry isRemote /
+  // employmentType. The description and location never say "remote" or
+  // "contract", so prose-only reconstruction would keep the first job
+  // excluded and miss the second job's new exclusion.
+  const description = 'Build and operate Kubernetes infrastructure. '.repeat(15);
+  const remoteOnlyProfile = matchingProfile(
+    writableProfileSchema.parse({
+      candidate: {
+        fullName: 'Synthetic Candidate',
+        email: 'synthetic@example.test',
+        location: 'Hyderabad',
+      },
+      preferences: { titles: ['Platform Engineer'], techStack: ['React'], remoteOnly: true },
+      application: {},
+    }),
+  );
+  const onsiteJob = normalizeJob(
+    {
+      source: 'remoteok',
+      sourceJobId: 'legacy-onsite',
+      title: 'Platform Engineer',
+      companyName: 'Example',
+      location: 'Hyderabad',
+      isRemote: false,
+      employmentType: 'fulltime',
+      hasFullDescription: true,
+      description,
+      sourceUrl: 'https://example.test/jobs/legacy-onsite',
+      applyUrl: 'https://example.test/apply/legacy-onsite',
+    },
+    { now: Date.parse('2026-11-01T12:00:00Z') },
+  );
+  const previouslyExcluded = scoreJob(onsiteJob, buildCandidateContext(remoteOnlyProfile), {
+    now: Date.parse('2026-11-01T12:00:00Z'),
+  });
+  assert.ok(previouslyExcluded.excludedReason);
+  const previouslyScored = scoreJob(onsiteJob, buildCandidateContext(priorProfile), {
+    now: Date.parse('2026-11-01T12:00:00Z'),
+  });
+  assert.equal(previouslyScored.excludedReason, null);
+
+  const legacyData = (overrides: Record<string, unknown>) => ({
+    fingerprint: onsiteJob.fingerprint,
+    sourceJobId: onsiteJob.sourceJobId,
+    title: onsiteJob.title,
+    company: onsiteJob.company.name,
+    location: onsiteJob.location,
+    description,
+    source: onsiteJob.source,
+    sourceUrl: onsiteJob.sourceUrl,
+    applyUrl: onsiteJob.applyUrl,
+    postedAt: onsiteJob.postedAt,
+    ...overrides,
+  });
+  let completion: unknown;
+  const database = {
+    async resumeRecomputeSnapshot() {
+      return {
+        sourceUploadId: command.aggregateId,
+        searches: [
+          {
+            id: randomUUID(),
+            createdAt: new Date('2026-11-01T12:00:00Z'),
+            status: 'completed' as const,
+            profileRevision: 2,
+            matchingProfile: remoteOnlyProfile,
+            jobs: [
+              {
+                runId: randomUUID(),
+                fingerprint: 'legacy-remote',
+                // Stored as remote at collection even though the display
+                // location is a city: the exclusion must lift, with real
+                // dimension scores rather than the excluded placeholders.
+                data: legacyData({
+                  isRemote: true,
+                  employmentType: 'fulltime',
+                  match: previouslyExcluded,
+                }),
+              },
+              {
+                runId: randomUUID(),
+                fingerprint: 'legacy-contract',
+                // Stored as contract; the profile now accepts fulltime
+                // only (the schema default), so this must newly exclude.
+                data: legacyData({
+                  isRemote: true,
+                  employmentType: 'contract',
+                  match: previouslyScored,
+                }),
+              },
+            ],
+          },
+        ],
+      };
+    },
+    async completeResumeRecompute(_command: Command, _fence: number, result: unknown) {
+      completion = result;
+      return true;
+    },
+  } as unknown as Database;
+  assert.equal(
+    await resumeRecomputeHandler(database)(command, 1, new AbortController().signal),
+    true,
+  );
+  const saved = completion as {
+    searches: Array<{
+      jobs: Array<{
+        fingerprint: string;
+        match: {
+          excludedReason: string | null;
+          score: number;
+          dimensions: Record<string, { reasonCode: string }>;
+          ranking: { hybridScore: number } | null;
+        };
+      }>;
+    }>;
+  };
+  const jobs = saved.searches[0]!.jobs;
+  // Hybrid ordering keeps the hard-excluded job last.
+  assert.deepEqual(
+    jobs.map((job) => job.fingerprint),
+    ['legacy-remote', 'legacy-contract'],
+  );
+  assert.equal(jobs[0]!.match.excludedReason, null);
+  assert.ok(jobs[0]!.match.score > 0);
+  assert.notEqual(jobs[0]!.match.dimensions.location!.reasonCode, 'notScoredExcluded');
+  assert.notEqual(jobs[0]!.match.dimensions.recency!.reasonCode, 'notScoredExcluded');
+  assert.match(jobs[1]!.match.excludedReason ?? '', /employment type/i);
+  assert.equal(jobs[1]!.match.ranking?.hybridScore, 0);
 });

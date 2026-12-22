@@ -3146,7 +3146,7 @@ function contracts(options: {
       {
         failures: [429],
         description:
-          'Instant self-service JSON bundle of account, profile, saved leads, searches, resume metadata, saved builder documents, preferences, privacy requests and reports; no completed access request is required. Never includes passwords, authenticator secrets, token digests, photo bytes or resume file contents.',
+          'Instant self-service JSON bundle of the owner-scoped account data (account, profile, leads and their history, searches, resume metadata and parsed fields, builder documents, preferences, consents, notifications, referrals, privacy requests and reports); no completed access request is required. Sections that filled their cap are named in completeness.possiblyTruncatedSections. Never includes passwords, authenticator secrets, token digests, photo bytes, raw resume file contents, other participants identifiers or internal moderation/audit work product.',
       },
     ),
     'POST /api/admin/privacy-requests/:id/decision': operation(
@@ -3171,7 +3171,7 @@ function contracts(options: {
         ),
         failures: [400, 403, 404, 409, 429, 503],
         description:
-          'Completing rectification applies the bounded profile correction. Completing erasure requires confirmErasure, a different administrator than the account owner, stored resume object removal, then deletes the account and its rows; audit proof survives.',
+          'Completing rectification applies the bounded profile correction. Completing erasure requires confirmErasure, a different administrator than the account owner, stored resume object removal (in-flight uploads are cancelled), then deletes the account, its owner-scoped rows, queued commands and one-time-code challenges in one transaction, re-checking privilege and the upload set under lock; audit proof and nulled moderation/privacy history survive.',
       },
     ),
     'GET /api/recruiter/dashboard': operation(

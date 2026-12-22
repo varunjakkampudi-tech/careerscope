@@ -5364,3 +5364,24 @@ slices, and exact-head CI on the combined tree does not exist yet.
   `og-image.png`, `landing-team.jpg`); no demo/AI-generated wording or owner
   name in the new copy. Search Console verification still needs owner
   access; no ranking is claimed.
+
+## Batch 170 (2026-12-23; checklist/CI honesty audit, local, no promotion)
+
+Verified unchanged **174/328 (53.0%)**; partial 141, gated 12,
+not-started 1, recomputed from the inventory (Stages 1–4 50/57). No item
+promoted: the latest recorded exact-head green CI (#1383 on `ce37da2`)
+predates the landing tree, the 20.05 exact-candidate journey and the
+20.12 failure-surface baselines, and owner acceptance plus the 18.01
+legal-launch record and a green hosted scheduled run for 19.18 remain
+open (see PROMOTION-EVIDENCE-PACK). Stale present-tense wording fixed
+without status changes: DEPLOY-RUNBOOK and DEPLOYMENT no longer claim no
+server/hosting-spend gate (isolated VM live-verified 2026-12-22 on an
+earlier revision; B-05 gates the exact candidate), and inventory gap
+corrections appended for 4.02, 12.12, 18.01, 19.15, 20.06 and 20.13
+(including the false "CI does not trigger on develop" and "counsel legal
+URLs" claims). CI config: the Pages workflow now scopes `pages:write` /
+`id-token:write` to the deploy job only and SHA-pins checkout/setup-node
+with `persist-credentials: false`, matching the deploy-gate test that was
+failing on the previous workflow; configure/upload/deploy Pages actions
+still use version tags. Historical batch entries keep their checkpoint
+wording.

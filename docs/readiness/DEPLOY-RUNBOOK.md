@@ -1,20 +1,26 @@
 # Server deploy runbook — one-step ready (item 4.02, blocker B-05)
 
-Status: READY TO EXECUTE when hosting spend is approved. No server exists
-today (VPS expired/destroyed 2026-11-18, owner decision not to renew).
+Status: READY TO EXECUTE for the exact candidate. Corrected 2026-12-23:
+the earlier "no server exists / hosting spend" wording is superseded —
+CareerScope runs in isolation on the shared Oracle VM behind Caddy and was
+live-verified 2026-12-22 (apex HTTPS 200, `/api/health` ok, www redirects
+to apex, registration closed) on an earlier revision. Blocker B-05 now gates
+deploying the exact candidate to that VM and recording the live proofs
+(smoke, host-volume encryption, legacy backfill, rollback), not buying a
+server. The old VPS expired 2026-11-18 and was not renewed; that is history.
 Full procedure: `docs/operations/DEPLOYMENT.md`, `HOSTINGER.md`,
 `ROLLBACK.md`, `ENV-REQUIREMENTS.md`. This pack is the exact sequence +
 4.02 evidence steps. Prepared 2026-12-18.
 
 ## Preconditions
 
-- [ ] Hosting approved/purchased (fresh VPS, Ubuntu 24.04), DNS for
-      `careerscope.tech` pointed at it, deploy user + SSH key ready
-      (values in owner's private notes, never in repo)
+- [ ] Isolated VM slot and DNS for `careerscope.tech` confirmed as live
+      (2026-12-22 verification above); deploy access ready (values in
+      owner's private notes, never in repo). No new hosting purchase.
 - [ ] Exact revision chosen from `main` with green CI recorded (SHA + run)
 - [ ] Production env values ready per `ENV-REQUIREMENTS.md`: public HTTPS
       `APP_ORIGIN`, Resend key/sender, OTP secret, legal URLs/versions
-      (only if counsel done), webhook URLs; host-generated secret files
+      (only if owner legal self-approval B-03 is done; licensed counsel optional, not a gate), webhook URLs; host-generated secret files
       created on host by `deploy.sh` — never committed
 
 ## Sequence (operator-run, from DEPLOYMENT.md)
