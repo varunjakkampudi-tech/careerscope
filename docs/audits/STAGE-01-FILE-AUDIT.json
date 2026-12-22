@@ -9716,10 +9716,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 160 change reviewed 2026-12-22: docs/PROGRESS.md (single-avatar assertions completed; Applied stat+pipeline label counted; full browser suite passed on isolated debug stack in three engines); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 160.",
-      "evidence": "Isolated debug-stack browser suite (Chromium/Firefox/WebKit) and exact-head CI for Batch 160 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 160, local review)",
-      "sha256": "f1fbde285ab07d39826178fe2fd6da7228be0ed5f78d8e830064cb945f98c564",
+      "observations": "Batch 161 change reviewed 2026-12-22: docs/PROGRESS.md (visual suite provisions Noto fonts on GitHub Actions for Telugu baselines; reproduced on isolated container at 0 changed pixels); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 161.",
+      "evidence": "Isolated container font reproduction and exact-head CI for Batch 161 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 161, local review)",
+      "sha256": "d4f96893dcbe79f1a49b4947f2d4b7ae33a48557235c2570258d49660505cc75",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: docs/PROGRESS.md (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -10594,6 +10594,18 @@
           "evidence": "Isolated debug-stack reproduction and exact-head CI for Batch 159 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 159, local review)",
           "sha256": "ec7ea6529eb98a5914a33ecbd12da741bdeabeac40c7ab2c3ceed89fbf0a3246"
+        },
+        {
+          "observations": "Batch 160 change reviewed 2026-12-22: docs/PROGRESS.md (single-avatar assertions completed; Applied stat+pipeline label counted; full browser suite passed on isolated debug stack in three engines); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 160.",
+          "evidence": "Isolated debug-stack browser suite (Chromium/Firefox/WebKit) and exact-head CI for Batch 160 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 160, local review)",
+          "sha256": "f1fbde285ab07d39826178fe2fd6da7228be0ed5f78d8e830064cb945f98c564"
+        },
+        {
+          "observations": "Batch 161 change reviewed 2026-12-22: docs/PROGRESS.md (CI installs Noto core/extra fonts for Telugu visual baselines; reproduced on isolated container at 0 changed pixels); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 161.",
+          "evidence": "Isolated container font reproduction and exact-head CI for Batch 161 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 161, local review)",
+          "sha256": "342518bb13b7f7c91870ed5c44bdd4cafb0305b501064b0708d47f493c468ee8"
         }
       ]
     },
@@ -15058,10 +15070,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 154 change reviewed 2026-12-22: package.json (parse5 high-severity advisory fixed via cheerio overrides to 8.1.1 chain, lockfile guard); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 154.",
-      "evidence": "Provider HTML suites and dependency-remediation guard for Batch 154 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 154, local review)",
-      "sha256": "f15bf24f878abf3801fdb6434fe48ce7527acdcd01a0cc86d2b8f7c4cf459f8e",
+      "observations": "Batch 161 change reviewed 2026-12-22: package.json (visual suite provisions Noto fonts on GitHub Actions for Telugu baselines; reproduced on isolated container at 0 changed pixels); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 161.",
+      "evidence": "Isolated container font reproduction and exact-head CI for Batch 161 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 161, local review)",
+      "sha256": "7d0057700285b19ae642a11187af4e3a330d8d46dc71419d88cac31a039267b2",
       "history": [
         {
           "observations": "Batch 73 change reviewed 2026-12-21: package.json (12.13 Outlook read-only integration offline parser; 19.13 provider mock testing); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 73.",
@@ -15328,6 +15340,12 @@
           "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 129-132 recorded in docs/PROGRESS.md; exact-head CI pending.",
           "reviewer": "Muse (Batch 129-132, local review)",
           "sha256": "2ee13b05c66f14c050cfed81b486042f75b8c8fb3cdfa92cd0c23929e581eea5"
+        },
+        {
+          "observations": "Batch 154 change reviewed 2026-12-22: package.json (parse5 high-severity advisory fixed via cheerio overrides to 8.1.1 chain, lockfile guard); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 154.",
+          "evidence": "Provider HTML suites and dependency-remediation guard for Batch 154 recorded in docs/PROGRESS.md; exact-head CI pending.",
+          "reviewer": "Muse (Batch 154, local review)",
+          "sha256": "f15bf24f878abf3801fdb6434fe48ce7527acdcd01a0cc86d2b8f7c4cf459f8e"
         }
       ]
     },
@@ -20524,6 +20542,18 @@
           "sha256": "72cac39a32acd1d57cda39f5f8ffe846c2c04f3d097d6854cac41350381adf26"
         }
       ]
+    },
+    {
+      "path": "scripts/ci/ensure-visual-fonts.mjs",
+      "category": "tooling-and-tests",
+      "reviewMethod": "content-read",
+      "state": "reviewed",
+      "concerns": [],
+      "findings": [],
+      "observations": "Batch 161 new file reviewed 2026-12-22: scripts/ci/ensure-visual-fonts.mjs (installs Noto core/extra on GitHub Actions only when Telugu face is missing; local no-op verified); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 161.",
+      "evidence": "Local no-op run, isolated container font reproduction and exact-head CI for Batch 161 recorded in docs/PROGRESS.md; exact-head CI pending.",
+      "reviewer": "Muse (Batch 161, local review)",
+      "sha256": "06b9dcbebcb0417d42fbec40fc74426e693e29c611b4fcc0b8d61ef167589d9a"
     },
     {
       "path": "scripts/ci/generate-sbom.mjs",

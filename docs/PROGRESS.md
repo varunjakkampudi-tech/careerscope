@@ -4982,3 +4982,21 @@ Registration stays closed.
   post-reload check) now assert the single topbar avatar, and the
   dashboard label check counts `Applied` twice: the stat card and
   the Application Pipeline stage of the same name.
+
+## Batch 161 (2026-12-22; Noto fonts for visual baselines in CI)
+
+Verified unchanged **167/328 (50.9%)**; no promotion claimed.
+Registration stays closed.
+
+- Exact-head CI then passed the full browser suite and reached
+  visual comparison, where `sign-in-te-mobile` diffed 4.191%: the
+  runner image has no Telugu font, so Chromium rendered a fallback
+  face unlike the Noto Sans Telugu the baselines were generated
+  with. Reproduced identically on an isolated container, where the
+  system Noto families match at 0 changed pixels. The visual
+  suite now provisions those families itself on GitHub Actions
+  (`scripts/ci/ensure-visual-fonts.mjs`, a local no-op), because
+  the snapshot-push integration has no workflows permission to
+  edit the workflow file. No baseline, threshold or assertion
+  changes. The full 912-screen visual compare also passes
+  locally.
