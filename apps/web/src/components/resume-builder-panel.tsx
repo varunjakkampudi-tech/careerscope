@@ -19,14 +19,22 @@ import {
 } from '../lib/api-schemas';
 import { localizedText, localizedValue, useInterfaceLocale } from '../lib/locale';
 import {
+  builderAnalysisInputKey,
+  builderBulletRewriteInputKey,
+  builderCoverLetterInputKey,
+  builderLinkedinChecklistInputKey,
+  builderPreviewInputKey,
+  builderVariantInputKey,
+  currentBuilderResult,
   documentToEditorState,
   editorStateToDocument,
   emptyBuilderEditorState,
   type BuilderDocument,
   type BuilderEditorState,
+  type KeyedBuilderResult,
 } from '../lib/resume-builder-document';
 import styles from './resume-builder-panel.module.css';
-import { NoticeState } from './ui-states';
+import { ErrorState, NoticeState } from './ui-states';
 
 type TemplateId = 'classic' | 'modern' | 'compact' | 'minimal' | 'executive';
 const templateIds: TemplateId[] = ['classic', 'modern', 'compact', 'minimal', 'executive'];
@@ -70,45 +78,87 @@ export default function ResumeBuilderPanel() {
   const [templateId, setTemplateId] = useState<TemplateId>('classic');
   const [templateNames, setTemplateNames] = useState<Record<string, string>>({});
   const [previewHtml, setPreviewHtml] = useState('');
+  // Input key of the latest preview render that failed, if any. While it
+  // matches the current inputs the preview on screen may be stale, and the
+  // panel says so instead of silently presenting the last good render.
+  const [previewFailedFor, setPreviewFailedFor] = useState<string | null>(null);
   const [jobText, setJobText] = useState('');
   const [jobRole, setJobRole] = useState('');
   const [jobOrganization, setJobOrganization] = useState('');
-  const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  // The variant is keyed to the exact document it was built from; editing
-  // the editor makes it stale and it simply stops rendering.
-  const [variant, setVariant] = useState<{
-    forDocument: string;
-    jobText: string;
-    templateId: TemplateId;
-    result: Variant;
-  } | null>(null);
-  const [letter, setLetter] = useState<CoverLetter | null>(null);
-  const [linkedin, setLinkedin] = useState<{
+  // Every computed result is keyed to the exact inputs it was computed
+  // from; editing those inputs makes it stale and it simply stops
+  // rendering instead of describing inputs it no longer matches. The
+  // variant also keeps its job text and template so its PDF export
+  // rebuilds exactly the variant on screen.
+  const [analysis, setAnalysis] = useState<KeyedBuilderResult<Analysis> | null>(null);
+  const [variant, setVariant] = useState<
+    (KeyedBuilderResult<Variant> & { jobText: string; templateId: TemplateId }) | null
+  >(null);
+  const [letter, setLetter] = useState<KeyedBuilderResult<CoverLetter> | null>(null);
+  const [linkedin, setLinkedin] = useState<KeyedBuilderResult<{
     items: { id: string; label: string; status: 'done' | 'todo'; detail: string }[];
     doneCount: number;
     total: number;
-  } | null>(null);
+  }> | null>(null);
   const [bulletText, setBulletText] = useState('');
-  const [bulletResult, setBulletResult] = useState<BulletRewrite | null>(null);
+  const [bulletResult, setBulletResult] = useState<KeyedBuilderResult<BulletRewrite> | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [saved, setSaved] = useState<
     { id: string; groupId: string; version: number; title: string; templateId: string }[]
   >([]);
   const [groupId, setGroupId] = useState<string | undefined>(undefined);
-  const [notice, setNotice] = useState('');
-  const [error, setError] = useState('');
+  // A failed saved-versions load must not read as "no saved versions yet".
+  const [savedLoadFailed, setSavedLoadFailed] = useState(false);
+  const [prefillError, setPrefillError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [previewAttempt, setPreviewAttempt] = useState(0);
+  // Notice and error are keyed to the inputs at the time of the action, so
+  // editing afterwards does not leave a stale "saved" or failure message
+  // describing inputs it no longer belongs to.
+  const [notice, setNotice] = useState<KeyedBuilderResult<string> | null>(null);
+  const [error, setError] = useState<KeyedBuilderResult<string> | null>(null);
 
   const document = useMemo(() => editorStateToDocument(state), [state]);
   const ready = document.fullName.length > 0;
 
-  const documentKey = JSON.stringify(document);
-  const activeVariant = variant?.forDocument === documentKey ? variant.result : null;
+  const variantInputKey = builderVariantInputKey(document, jobText, templateId);
+  const activeVariant = currentBuilderResult(variant, variantInputKey);
+  const activeLinkedin = currentBuilderResult(linkedin, builderLinkedinChecklistInputKey(document));
+  const activeBulletResult = currentBuilderResult(
+    bulletResult,
+    builderBulletRewriteInputKey(bulletText),
+  );
+  const previewInputKey = builderPreviewInputKey(document, templateId);
+  const previewStale = ready && previewFailedFor === previewInputKey;
+  // Every input an action can depend on; notice/error currency is judged
+  // against it (see the state declarations above).
+  const actionInputKey = JSON.stringify({
+    document,
+    templateId,
+    jobText,
+    jobRole,
+    jobOrganization,
+    bulletText,
+  });
+  const activeNotice = currentBuilderResult(notice, actionInputKey);
+  const activeError = currentBuilderResult(error, actionInputKey);
+  const analysisInputKey = builderAnalysisInputKey(document, jobText);
+  const activeAnalysis = currentBuilderResult(analysis, analysisInputKey);
+  const coverLetterInputKey = builderCoverLetterInputKey(document, {
+    role: jobRole,
+    organization: jobOrganization,
+    jobText,
+  });
+  const activeLetter = currentBuilderResult(letter, coverLetterInputKey);
 
-  // Debounced live preview. Failures stay silent here (the last good preview
-  // remains) so typing never flashes errors; explicit actions report them.
+  // Debounced live preview. The last good preview stays on screen while
+  // typing so it never flashes, but a failed render for the current inputs
+  // is reported: otherwise that preview would silently stop matching the
+  // edits. A superseded (aborted) render is not a failure.
   useEffect(() => {
     if (!ready || PREVIEW_MODE) return;
     const controller = new AbortController();
+    const inputKey = previewInputKey;
     const timer = setTimeout(() => {
       post('/resume-builder/render', { document, templateId }, controller.signal)
         .then((result) => {
@@ -116,19 +166,26 @@ export default function ResumeBuilderPanel() {
             html?: unknown;
             templates?: { id: string; name: string }[];
           };
-          if (typeof body.html === 'string') setPreviewHtml(body.html);
+          if (typeof body.html === 'string') {
+            setPreviewHtml(body.html);
+            setPreviewFailedFor((current) => (current === inputKey ? null : current));
+          } else {
+            setPreviewFailedFor(inputKey);
+          }
           if (Array.isArray(body.templates))
             setTemplateNames(
               Object.fromEntries(body.templates.map((entry) => [entry.id, entry.name])),
             );
         })
-        .catch(() => undefined);
+        .catch(() => {
+          if (!controller.signal.aborted) setPreviewFailedFor(inputKey);
+        });
     }, 700);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [document, templateId, ready]);
+  }, [document, templateId, ready, previewInputKey, previewAttempt]);
 
   // Saved versions + one-time profile prefill for an empty editor. Prefill only
   // copies the candidate's own saved profile facts; it never overwrites typing.
@@ -138,10 +195,16 @@ export default function ResumeBuilderPanel() {
     apiParsed('/resume-builder/documents', parseSavedBuilderDocuments, {
       signal: controller.signal,
     })
-      .then((result) => setSaved(result.items))
-      .catch(() => undefined);
+      .then((result) => {
+        setSavedLoadFailed(false);
+        setSaved(result.items);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSavedLoadFailed(true);
+      });
     apiJson('/profile', { signal: controller.signal })
       .then((result) => {
+        setPrefillError(false);
         const profile = (
           result as {
             profile?: {
@@ -180,17 +243,23 @@ export default function ResumeBuilderPanel() {
           };
         });
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!controller.signal.aborted) setPrefillError(true);
+      });
     return () => controller.abort();
-  }, []);
+  }, [loadAttempt]);
 
   async function run(action: string, task: () => Promise<void>) {
+    const inputKey = actionInputKey;
     setBusy(action);
-    setError('');
+    setError(null);
     try {
       await task();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('builderError'));
+      setError({
+        inputKey,
+        result: failure instanceof Error ? failure.message : t('builderError'),
+      });
     } finally {
       setBusy(null);
     }
@@ -254,10 +323,23 @@ export default function ResumeBuilderPanel() {
     <section className={styles.panel} aria-labelledby={`${idPrefix}-title`}>
       <h2 id={`${idPrefix}-title`}>{t('builderTitle')}</h2>
       <p className={styles.intro}>{t('builderIntro')}</p>
-      {error ? (
+      {activeError ? (
         <NoticeState tone="alert" className={styles.error}>
-          {error}
+          {activeError}
         </NoticeState>
+      ) : null}
+      {prefillError ? (
+        <ErrorState
+          variant="inline"
+          className={styles.error}
+          what={t('builderPrefillError')}
+          detail={t('builderPrefillError')}
+          action={
+            <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>
+              {t('retry')}
+            </button>
+          }
+        />
       ) : null}
       <div className={styles.split}>
         <div className={styles.editor}>
@@ -321,11 +403,12 @@ export default function ResumeBuilderPanel() {
               disabled={!ready || busy !== null}
               onClick={() =>
                 run('analyze', async () => {
+                  const inputKey = analysisInputKey;
                   const result = await post('/resume-builder/analyze', {
                     document,
                     jobText: jobText.trim() || undefined,
                   });
-                  setAnalysis(result as Analysis);
+                  setAnalysis({ inputKey, result: result as Analysis });
                 })
               }
             >
@@ -337,14 +420,15 @@ export default function ResumeBuilderPanel() {
               disabled={!ready || !jobText.trim() || busy !== null}
               onClick={() =>
                 run('variant', async () => {
+                  const inputKey = variantInputKey;
                   const result = await post('/resume-builder/variant', {
                     document,
-                    jobText,
+                    jobText: jobText.trim(),
                     templateId,
                   });
                   setVariant({
-                    forDocument: documentKey,
-                    jobText,
+                    inputKey,
+                    jobText: jobText.trim(),
                     templateId,
                     result: result as Variant,
                   });
@@ -359,13 +443,14 @@ export default function ResumeBuilderPanel() {
               disabled={!ready || !jobRole.trim() || busy !== null}
               onClick={() =>
                 run('letter', async () => {
+                  const inputKey = coverLetterInputKey;
                   const result = await post('/resume-builder/cover-letter', {
                     document,
                     role: jobRole.trim(),
                     organization: jobOrganization.trim() || undefined,
                     jobText: jobText.trim() || undefined,
                   });
-                  setLetter(result as CoverLetter);
+                  setLetter({ inputKey, result: result as CoverLetter });
                 })
               }
             >
@@ -423,8 +508,12 @@ export default function ResumeBuilderPanel() {
               disabled={!ready || busy !== null}
               onClick={() =>
                 run('linkedin', async () => {
+                  const inputKey = builderLinkedinChecklistInputKey(document);
                   const result = await post('/resume-builder/linkedin-checklist', { document });
-                  setLinkedin(result as typeof linkedin);
+                  setLinkedin({
+                    inputKey,
+                    result: result as NonNullable<typeof activeLinkedin>,
+                  });
                 })
               }
             >
@@ -433,18 +522,18 @@ export default function ResumeBuilderPanel() {
             </button>
           </div>
           <p className={styles.hint}>{t('builderLinkedinIntro')}</p>
-          {linkedin ? (
+          {activeLinkedin ? (
             <div className={styles.results} aria-live="polite">
               <h3>{t('builderLinkedinChecklist')}</h3>
               <p className={styles.hint}>
                 {localizedValue(
                   locale,
                   'builderLinkedinProgress',
-                  `${linkedin.doneCount}/${linkedin.total}`,
+                  `${activeLinkedin.doneCount}/${activeLinkedin.total}`,
                 )}
               </p>
               <ul>
-                {linkedin.items.map((item) => (
+                {activeLinkedin.items.map((item) => (
                   <li key={item.id}>
                     <strong>
                       {item.status === 'done' ? t('builderCheckDone') : t('builderCheckTodo')}:{' '}
@@ -466,10 +555,7 @@ export default function ResumeBuilderPanel() {
                 rows={3}
                 maxLength={600}
                 value={bulletText}
-                onChange={(event) => {
-                  setBulletText(event.target.value);
-                  setBulletResult(null);
-                }}
+                onChange={(event) => setBulletText(event.target.value)}
               />
             </div>
             <div className={styles.actions}>
@@ -478,6 +564,7 @@ export default function ResumeBuilderPanel() {
                 disabled={!bulletText.trim() || busy !== null}
                 onClick={() =>
                   run('bullet-rewrite', async () => {
+                    const inputKey = builderBulletRewriteInputKey(bulletText);
                     const result = await apiParsed(
                       '/resume-builder/bullet-rewrite',
                       parseBulletRewrite,
@@ -486,7 +573,7 @@ export default function ResumeBuilderPanel() {
                         body: JSON.stringify({ bullet: bulletText.trim() }),
                       },
                     );
-                    setBulletResult(result);
+                    setBulletResult({ inputKey, result });
                   })
                 }
               >
@@ -498,9 +585,9 @@ export default function ResumeBuilderPanel() {
                 {busy === 'bullet-rewrite' ? t('builderWorking') : t('builderBulletButton')}
               </button>
             </div>
-            {bulletResult ? (
+            {activeBulletResult ? (
               <div aria-live="polite">
-                {bulletResult.suggestion ? (
+                {activeBulletResult.suggestion ? (
                   <>
                     <div className={styles.field}>
                       <label htmlFor={`${idPrefix}-bullet-suggestion`}>
@@ -511,14 +598,14 @@ export default function ResumeBuilderPanel() {
                         className={styles.letter}
                         readOnly
                         rows={3}
-                        value={bulletResult.suggestion}
+                        value={activeBulletResult.suggestion}
                       />
                     </div>
                     <p className={styles.hint}>
-                      {bulletResult.source === 'ai'
+                      {activeBulletResult.source === 'ai'
                         ? t('builderBulletSourceAi')
                         : t('builderBulletSourceDeterministic')}
-                      {!bulletResult.ai.enabled ? ` ${t('builderBulletAiOff')}` : ''}
+                      {!activeBulletResult.ai.enabled ? ` ${t('builderBulletAiOff')}` : ''}
                     </p>
                     <p className={styles.hint}>{t('builderBulletManual')}</p>
                   </>
@@ -530,7 +617,20 @@ export default function ResumeBuilderPanel() {
           </div>
           <div className={styles.results}>
             <h3>{t('builderSavedVersions')}</h3>
-            {notice ? <NoticeState tone="status" message={notice} /> : null}
+            {activeNotice ? <NoticeState tone="status" message={activeNotice} /> : null}
+            {savedLoadFailed ? (
+              <ErrorState
+                variant="inline"
+                className={styles.error}
+                what={t('builderSavedLoadError')}
+                detail={t('builderSavedLoadError')}
+                action={
+                  <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>
+                    {t('retry')}
+                  </button>
+                }
+              />
+            ) : null}
             <div className={styles.actions}>
               <button
                 type="button"
@@ -550,15 +650,18 @@ export default function ResumeBuilderPanel() {
                     };
                     setGroupId(created.groupId);
                     setSaved((current) => [created, ...current]);
-                    setNotice(t('builderSaved'));
-                  }).catch(() => setError(t('builderSaveError')))
+                    setSavedLoadFailed(false);
+                    setNotice({ inputKey: actionInputKey, result: t('builderSaved') });
+                  })
                 }
               >
                 {busy === 'save-version' ? t('builderWorking') : t('builderSaveVersion')}
               </button>
             </div>
             {saved.length === 0 ? (
-              <p>{t('builderNoSaved')}</p>
+              savedLoadFailed ? null : (
+                <p>{t('builderNoSaved')}</p>
+              )
             ) : (
               <ul>
                 {saved.map((item) => (
@@ -597,7 +700,7 @@ export default function ResumeBuilderPanel() {
                             method: 'DELETE',
                           });
                           setSaved((current) => current.filter((entry) => entry.id !== item.id));
-                        }).catch(() => setError(t('builderDeleteError')))
+                        })
                       }
                     >
                       {t('builderDelete')}
@@ -610,6 +713,19 @@ export default function ResumeBuilderPanel() {
         </div>
         <div className={styles.previewColumn}>
           <h3>{t('builderPreview')}</h3>
+          {previewStale ? (
+            <ErrorState
+              variant="inline"
+              className={styles.error}
+              what={t('builderPreviewError')}
+              detail={t('builderPreviewError')}
+              action={
+                <button type="button" onClick={() => setPreviewAttempt((attempt) => attempt + 1)}>
+                  {t('retry')}
+                </button>
+              }
+            />
+          ) : null}
           {ready && !PREVIEW_MODE && previewHtml && activeVariant ? (
             <div>
               <h3>{t('builderCompare')}</h3>
@@ -644,21 +760,25 @@ export default function ResumeBuilderPanel() {
           ) : (
             <p className={styles.previewEmpty}>{t('builderPreviewEmpty')}</p>
           )}
-          {analysis ? (
+          {activeAnalysis ? (
             <div className={styles.results} aria-live="polite">
-              <h3>{localizedValue(locale, 'builderAtsScore', analysis.ats.score)}</h3>
+              <h3>{localizedValue(locale, 'builderAtsScore', activeAnalysis.ats.score)}</h3>
               <ul className={styles.checks}>
-                {analysis.ats.checks.map((check) => (
+                {activeAnalysis.ats.checks.map((check) => (
                   <li key={check.id} className={styles[check.status]}>
                     <strong>{check.label}</strong>
                     <span>{check.detail}</span>
                   </li>
                 ))}
               </ul>
-              {analysis.keywords ? (
+              {activeAnalysis.keywords ? (
                 <>
-                  {keywordList('builderMatched', analysis.keywords.matched, styles.chipGood)}
-                  {keywordList('builderMissing', analysis.keywords.missing, styles.chipMissing)}
+                  {keywordList('builderMatched', activeAnalysis.keywords.matched, styles.chipGood)}
+                  {keywordList(
+                    'builderMissing',
+                    activeAnalysis.keywords.missing,
+                    styles.chipMissing,
+                  )}
                 </>
               ) : null}
             </div>
@@ -686,7 +806,7 @@ export default function ResumeBuilderPanel() {
               <button
                 type="button"
                 className={styles.applyButton}
-                disabled={busy !== null || !variant}
+                disabled={busy !== null || !activeVariant}
                 onClick={() =>
                   variant &&
                   run('variant-pdf', async () => {
@@ -716,19 +836,19 @@ export default function ResumeBuilderPanel() {
               </button>
             </div>
           ) : null}
-          {letter ? (
+          {activeLetter ? (
             <div className={styles.results} aria-live="polite">
               <h3>{t('builderCoverLetterResult')}</h3>
               <textarea
                 className={styles.letter}
                 readOnly
                 rows={14}
-                value={letter.text}
+                value={activeLetter.text}
                 aria-label={t('builderCoverLetterResult')}
               />
               <h4>{t('builderUsedFacts')}</h4>
               <ul className={styles.diff}>
-                {letter.usedFacts.map((fact) => (
+                {activeLetter.usedFacts.map((fact) => (
                   <li key={fact}>{fact}</li>
                 ))}
               </ul>

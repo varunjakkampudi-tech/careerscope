@@ -1,19 +1,13 @@
 import type { Metadata } from 'next';
+import { ClipboardList, FileText, ScanSearch } from 'lucide-react';
 import PublicPage from '@/components/public-page';
-import { publicSocialMetadata, publicUrl } from '@/lib/public-routes';
+import { publicPageMetadata } from '@/lib/public-routes';
 
-export const metadata: Metadata = {
-  title: 'Features | CareerScope',
-  description:
-    'What CareerScope does for candidates — inspectable matching, candidate-controlled applications, networking contacts, a career map, ATS checks, resume templates, a LinkedIn checklist, a portfolio page and salary/equity shown only where the source discloses it — without invention.',
-  alternates: { canonical: publicUrl('/features') },
-  ...publicSocialMetadata(
-    'Features | CareerScope',
-    'What CareerScope does for candidates — inspectable matching, candidate-controlled applications, networking contacts, a career map, ATS checks, resume templates, a LinkedIn checklist, a portfolio page and salary/equity shown only where the source discloses it — without invention.',
-    '/features',
-  ),
-  robots: { index: true, follow: true },
-};
+export const metadata: Metadata = publicPageMetadata(
+  'Job matching, application tracker and resume tools | CareerScope',
+  'Inspectable job matching, a candidate-controlled application tracker, a resume builder with ATS checks, interview preparation and skill-gap planning. Registration is not open yet.',
+  '/features',
+);
 
 export default function Page() {
   return (
@@ -21,9 +15,21 @@ export default function Page() {
       titleKey="publicFeatures"
       bodyKey="publicHeroBody"
       cards={[
-        { titleKey: 'publicFeature1Title', bodyKey: 'publicFeature1Body' },
-        { titleKey: 'publicFeature2Title', bodyKey: 'publicFeature2Body' },
-        { titleKey: 'publicFeature3Title', bodyKey: 'publicFeature3Body' },
+        {
+          titleKey: 'publicFeature1Title',
+          bodyKey: 'publicFeature1Body',
+          icon: <ScanSearch size={20} />,
+        },
+        {
+          titleKey: 'publicFeature2Title',
+          bodyKey: 'publicFeature2Body',
+          icon: <ClipboardList size={20} />,
+        },
+        {
+          titleKey: 'publicFeature3Title',
+          bodyKey: 'publicFeature3Body',
+          icon: <FileText size={20} />,
+        },
       ]}
     />
   );

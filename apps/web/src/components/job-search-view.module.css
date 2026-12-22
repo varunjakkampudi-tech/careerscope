@@ -97,7 +97,7 @@
   min-height: 44px;
   padding: var(--dash-space-2) var(--dash-space-3);
   border: 1px solid var(--dash-control-border, #7186a3);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   font: inherit;
   color: var(--ink);
   background: var(--surface);
@@ -159,7 +159,7 @@
   min-height: 44px;
   padding: var(--dash-space-2) 10px;
   border: 1px solid var(--dash-control-border, #7186a3);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   font: inherit;
   color: var(--ink);
   background: var(--surface);

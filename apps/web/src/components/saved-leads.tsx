@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   Bookmark,
   CalendarClock,
+  ClipboardCheck,
   ExternalLink,
   FileText,
   History as HistoryIcon,
@@ -38,7 +39,7 @@ import {
   type LeadStatusProposal,
   type WithdrawalReason,
 } from '../lib/api-schemas';
-import { shouldSyncSelection } from '../lib/dashboard-state';
+import { panelState, saveJobIconError, shouldSyncSelection } from '../lib/dashboard-state';
 import { stageEmailTemplate } from '../lib/email-templates';
 import { useOwner, ownerKey } from '../lib/session';
 import {
@@ -240,27 +241,58 @@ export function SaveJob({
             ? 'saveJobRemovedOpen'
             : 'saveJobSavedRemove',
     );
+    // The compact control must surface the same failures as the labelled
+    // one: without this, a failed saved-state check read as "not saved"
+    // and a failed save/undo read as a click that did nothing.
+    const iconError = saveJobIconError({
+      existingError: existing.isError,
+      hasLead: Boolean(hydratedLead),
+      saveError: Boolean(save.error),
+      undoError: Boolean(undo.error),
+    });
+    const iconErrorText =
+      iconError === 'state'
+        ? localizedText(locale, 'saveJobStateError')
+        : iconError === 'save'
+          ? localizedText(locale, 'saveJobError')
+          : iconError === 'undo'
+            ? localizedText(locale, 'saveJobUndoError')
+            : null;
+    const retryIconError = () => {
+      if (iconError === 'state') void existing.refetch();
+      else if (iconError === 'save') save.mutate();
+      else if (iconError === 'undo' && hydratedLead) undo.mutate(hydratedLead);
+    };
     return (
-      <button
-        type="button"
-        className="save-job-icon"
-        lang={locale}
-        aria-label={label}
-        title={label}
-        aria-pressed={currentStatus === 'saved'}
-        disabled={save.isPending || undo.isPending || existing.isPending}
-        onClick={() => {
-          if (!hydratedLead) save.mutate();
-          else if (currentStatus === 'saved') undo.mutate(hydratedLead);
-          else onOpen(hydratedLead.id);
-        }}
-      >
-        {save.isPending || undo.isPending || existing.isPending ? (
-          <LoaderCircle size={16} className="spin" />
-        ) : (
-          <Bookmark size={16} fill={currentStatus === 'saved' ? 'currentColor' : 'none'} />
+      <span className="save-job-icon-wrap" lang={locale}>
+        <button
+          type="button"
+          className="save-job-icon"
+          aria-label={label}
+          title={label}
+          aria-pressed={currentStatus === 'saved'}
+          disabled={save.isPending || undo.isPending || existing.isPending}
+          onClick={() => {
+            if (!hydratedLead) save.mutate();
+            else if (currentStatus === 'saved') undo.mutate(hydratedLead);
+            else onOpen(hydratedLead.id);
+          }}
+        >
+          {save.isPending || undo.isPending || existing.isPending ? (
+            <LoaderCircle size={16} className="spin" />
+          ) : (
+            <Bookmark size={16} fill={currentStatus === 'saved' ? 'currentColor' : 'none'} />
+          )}
+        </button>
+        {iconErrorText && (
+          <NoticeState as="span" tone="alert" className="save-job-icon-error">
+            {iconErrorText}{' '}
+            <button type="button" className="save-undo" onClick={retryIconError}>
+              {localizedText(locale, 'retry')}
+            </button>
+          </NoticeState>
         )}
-      </button>
+      </span>
     );
   }
   return (
@@ -298,6 +330,18 @@ export function SaveJob({
         <NoticeState as="span" tone="status">
           {localizedText(locale, 'saveJobUndone')}
         </NoticeState>
+      )}
+      {existing.isError && !hydratedLead && (
+        <ErrorState
+          variant="inline"
+          what={localizedText(locale, 'saveJobStateError')}
+          detail={localizedText(locale, 'saveJobStateError')}
+          action={
+            <button type="button" onClick={() => void existing.refetch()}>
+              {localizedText(locale, 'retry')}
+            </button>
+          }
+        />
       )}
       {save.error && (
         <ErrorState
@@ -377,6 +421,18 @@ function CustomStageControl({ record, csrf }: { record: Lead; csrf: string }) {
     <section className={styles.card} aria-label={t('customStagesTitle')}>
       <h2>{t('customStagesTitle')}</h2>
       <p className={styles.muted}>{t('customStagesIntro')}</p>
+      {panelState([stages]) === 'error' && (
+        <ErrorState
+          variant="inline"
+          what={t('customStageLoadError')}
+          detail={t('customStageLoadError')}
+          action={
+            <button type="button" onClick={() => void stages.refetch()}>
+              {t('retry')}
+            </button>
+          }
+        />
+      )}
       <div className={styles.field}>
         <label htmlFor={`custom-stage-${record.id}`}>{t('customStageAssignLabel')}</label>
         <select
@@ -721,6 +777,18 @@ function LeadEditor({
                 </p>
                 <p>{localizedText(locale, 'followUpCandidateAction')}</p>
               </div>
+            )}
+            {panelState([possibleDuplicates]) === 'error' && (
+              <ErrorState
+                variant="inline"
+                what={localizedText(locale, 'duplicateWarningLoadError')}
+                detail={localizedText(locale, 'duplicateWarningLoadError')}
+                action={
+                  <button type="button" onClick={() => void possibleDuplicates.refetch()}>
+                    {localizedText(locale, 'retry')}
+                  </button>
+                }
+              />
             )}
             {(possibleDuplicates.data?.entries.length ?? 0) > 0 && (
               <section
@@ -1163,6 +1231,18 @@ function LeadEditor({
           </h2>
           <p>{localizedText(locale, 'statusProposalNote')}</p>
           {proposalNotice && <NoticeState tone="status" message={proposalNotice} />}
+          {panelState([statusProposals]) === 'error' && (
+            <ErrorState
+              variant="inline"
+              what={localizedText(locale, 'statusProposalLoadError')}
+              detail={localizedText(locale, 'statusProposalLoadError')}
+              action={
+                <button type="button" onClick={() => void statusProposals.refetch()}>
+                  {localizedText(locale, 'retry')}
+                </button>
+              }
+            />
+          )}
           {pendingProposal ? (
             <div>
               <p>
@@ -2021,7 +2101,10 @@ export default function SavedLeads({
             name="lead-search"
             maxLength={120}
             value={search}
-            placeholder={localizedText(locale, 'leadSearchPlaceholder')}
+            placeholder={localizedText(
+              locale,
+              scope === 'applications' ? 'applicationSearchPlaceholder' : 'leadSearchPlaceholder',
+            )}
             aria-label={localizedText(locale, 'leadSearchLabel')}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -2061,7 +2144,16 @@ export default function SavedLeads({
           />
         )}
       </div>
-      <div className={styles.layout}>
+      {/* An empty list has no detail column to sit beside, so the empty
+          card takes the full shell measure instead of the narrow list
+          track with blank canvas to its right. */}
+      <div
+        className={
+          leads.data?.pages[0]?.items.length === 0
+            ? `${styles.layout} ${styles.layoutEmpty}`
+            : styles.layout
+        }
+      >
         <div>
           {leads.isPending && (
             <LoadingState
@@ -2098,56 +2190,59 @@ export default function SavedLeads({
             // nothing is known beyond this status, so it stays the plain
             // "nothing here yet" message and points at the one action that
             // actually populates it.
-            <EmptyState
-              variant="inline"
-              className={styles.emptyListCard}
-              // Same condition as the copy: a populated sibling status means
-              // data exists and only THIS filtered view is empty.
-              reason={populatedSibling || debouncedSearch ? 'filtered' : 'nothing-yet'}
-              message={
-                debouncedSearch
-                  ? localizedText(locale, 'leadSearchEmpty')
-                  : scope === 'saved'
-                    ? populatedSibling
-                      ? localizedValues(locale, 'savedLeadEmptyJobsSibling', [
-                          statusLabel(locale, status),
-                          statusLabel(locale, populatedSibling),
-                        ])
-                      : localizedValue(locale, 'savedLeadEmptyJobs', statusLabel(locale, status))
-                    : populatedSibling
-                      ? localizedValues(locale, 'savedLeadEmptyLeadsSibling', [
-                          statusLabel(locale, status),
-                          statusLabel(locale, populatedSibling),
-                        ])
-                      : localizedValue(locale, 'savedLeadEmptyLeads', statusLabel(locale, status))
-              }
-            />
+            <div className={styles.emptyListCard}>
+              {scope === 'applications' ? (
+                <ClipboardCheck size={28} className={styles.emptyListIcon} aria-hidden="true" />
+              ) : (
+                <Bookmark size={28} className={styles.emptyListIcon} aria-hidden="true" />
+              )}
+              <EmptyState
+                variant="inline"
+                className={styles.emptyListMessage}
+                // Same condition as the copy: a populated sibling status means
+                // data exists and only THIS filtered view is empty.
+                reason={populatedSibling || debouncedSearch ? 'filtered' : 'nothing-yet'}
+                message={
+                  debouncedSearch
+                    ? localizedText(locale, 'leadSearchEmpty')
+                    : scope === 'saved'
+                      ? populatedSibling
+                        ? localizedValues(locale, 'savedLeadEmptyJobsSibling', [
+                            statusLabel(locale, status),
+                            statusLabel(locale, populatedSibling),
+                          ])
+                        : localizedValue(locale, 'savedLeadEmptyJobs', statusLabel(locale, status))
+                      : populatedSibling
+                        ? localizedValues(locale, 'savedLeadEmptyLeadsSibling', [
+                            statusLabel(locale, status),
+                            statusLabel(locale, populatedSibling),
+                          ])
+                        : localizedValue(locale, 'savedLeadEmptyLeads', statusLabel(locale, status))
+                }
+              />
+              {scope === 'saved' && !debouncedSearch && !populatedSibling && (
+                <Link
+                  className={`${styles.btnSecondary} ${styles.emptyListAction}`}
+                  href="/jobs"
+                  prefetch={false}
+                >
+                  {localizedText(locale, 'findJobs')}
+                </Link>
+              )}
+              {scope === 'applications' &&
+                status === 'applied' &&
+                !debouncedSearch &&
+                !populatedSibling && (
+                  <Link
+                    className={`${styles.btnSecondary} ${styles.emptyListAction}`}
+                    href="/saved"
+                    prefetch={false}
+                  >
+                    {localizedText(locale, 'savedLeadOpenSavedJobs')}
+                  </Link>
+                )}
+            </div>
           )}
-          {scope === 'saved' &&
-            !debouncedSearch &&
-            leads.data?.pages[0]?.items.length === 0 &&
-            !populatedSibling && (
-              <Link
-                className={`${styles.btnSecondary} ${styles.emptyListAction}`}
-                href="/jobs"
-                prefetch={false}
-              >
-                {localizedText(locale, 'findJobs')}
-              </Link>
-            )}
-          {scope === 'applications' &&
-            status === 'applied' &&
-            !debouncedSearch &&
-            leads.data?.pages[0]?.items.length === 0 &&
-            !populatedSibling && (
-              <Link
-                className={`${styles.btnSecondary} ${styles.emptyListAction}`}
-                href="/saved"
-                prefetch={false}
-              >
-                {localizedText(locale, 'savedLeadOpenSavedJobs')}
-              </Link>
-            )}
           <nav className={styles.list} aria-label={localizedText(locale, 'savedLeadListLabel')}>
             {leads.data?.pages
               .flatMap((page) => page.items)

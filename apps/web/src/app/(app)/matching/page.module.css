@@ -11,7 +11,7 @@
 
 .header h1 {
   margin: 0;
-  font-size: clamp(1.7rem, 4vw, 2.25rem);
+  font-size: clamp(24px, 3vw, 30px);
 }
 
 .header p,
@@ -57,7 +57,8 @@
   min-width: 0;
   padding: 14px;
   border: 1px solid var(--dash-border);
-  border-radius: 10px;
+  /* Inner-card radius shared with the jobs source cards. */
+  border-radius: 14px;
   background: var(--dash-surface-subtle);
 }
 

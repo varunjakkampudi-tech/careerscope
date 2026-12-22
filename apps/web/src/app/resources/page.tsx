@@ -1,18 +1,12 @@
 import type { Metadata } from 'next';
 import { ResourcesIndex } from '@/components/resource-guides';
-import { publicSocialMetadata, publicUrl } from '@/lib/public-routes';
+import { publicPageMetadata } from '@/lib/public-routes';
 
-export const metadata: Metadata = {
-  title: 'Resources | CareerScope',
-  description: 'CareerScope guides on resumes, matching and interview preparation.',
-  alternates: { canonical: publicUrl('/resources') },
-  ...publicSocialMetadata(
-    'Resources | CareerScope',
-    'CareerScope guides on resumes, matching and interview preparation.',
-    '/resources',
-  ),
-  robots: { index: true, follow: true },
-};
+export const metadata: Metadata = publicPageMetadata(
+  'Job search resources: resume, interview and matching guides | CareerScope',
+  'Practical CareerScope guides on resume tailoring and ATS keywords, interview preparation, how job matching works, and spotting suspicious job listings and job scams.',
+  '/resources',
+);
 
 export default function Page() {
   return <ResourcesIndex />;

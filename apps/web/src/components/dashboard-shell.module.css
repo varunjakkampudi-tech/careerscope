@@ -371,7 +371,7 @@
   align-items: center;
   gap: var(--dash-space-2);
   padding: 9px 14px;
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   border: 1px solid var(--dash-border);
   color: var(--dash-muted);
   text-decoration: none;
@@ -758,7 +758,8 @@
 .jobCard {
   background: var(--dash-surface);
   border: 1px solid var(--dash-border);
-  border-radius: 14px;
+  /* Inner card inside the 20px panel: one step down, same everywhere. */
+  border-radius: 18px;
   box-shadow: var(--shadow-card);
   padding: var(--dash-space-4);
   display: flex;
@@ -1361,9 +1362,6 @@
   font-size: 17px;
   font-weight: 700;
 }
-.jobCard {
-  border-radius: 18px;
-}
 .jobCardLogo {
   border-radius: 13px;
   background: var(--dash-accent-tint);
@@ -1689,7 +1687,7 @@
   width: 330px;
   max-width: 100%;
   padding: 16px 18px;
-  border-radius: 16px;
+  border-radius: var(--dash-card-radius);
   border: 1px solid rgb(255 255 255 / 65%);
   background: color-mix(in srgb, var(--dash-surface) 90%, transparent);
   backdrop-filter: blur(8px);
@@ -2122,7 +2120,7 @@
 }
 .jobCardFooter a {
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--control-radius);
 }
 .journeySteps {
   gap: 8px 14px;
@@ -2201,7 +2199,7 @@
   gap: 2px;
   padding: 8px;
   border: 1px solid var(--dash-border);
-  border-radius: 16px;
+  border-radius: var(--dash-card-radius);
   background: var(--dash-surface);
   color: var(--dash-ink);
   box-shadow: var(--shadow-popover);
@@ -2321,5 +2319,348 @@
     flex: none;
     width: 20px;
     height: 20px;
+  }
+}
+
+/*
+ * Desktop density vs the selected Muse 5 concept: narrower sidebar,
+ * tighter content padding/gaps, slimmer topbar search and hero. Canvas and
+ * 20px card radius stay the recorded Mobile 1 tokens at every width.
+ */
+@media (min-width: 1025px) {
+  .shell {
+    grid-template-columns: 224px minmax(0, 1fr);
+  }
+  .content {
+    padding: 20px 24px var(--dash-space-8);
+    gap: var(--dash-space-4);
+  }
+  .topbar {
+    padding: 10px 24px;
+  }
+  .topbarSearch {
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+  }
+  .nav {
+    gap: 4px;
+  }
+  .navItem {
+    font-size: 15px;
+    padding: 11px var(--dash-space-3);
+    border-radius: 10px;
+  }
+  .brandName {
+    font-size: 16px;
+  }
+  .hero {
+    min-height: 184px;
+    padding: 24px 28px;
+  }
+  .hero h1 {
+    font-size: 36px;
+    letter-spacing: -0.02em;
+  }
+  /* Selected journey card is glass over the mountain strip, not solid. */
+  .journeyCard {
+    background: color-mix(in srgb, var(--dash-surface) 85%, transparent);
+    border-color: rgb(255 255 255 / 70%);
+  }
+  .shell[data-theme='dark'] .journeyCard {
+    background: color-mix(in srgb, var(--dash-surface) 88%, transparent);
+    border-color: var(--dash-border);
+  }
+  .statCard {
+    padding: 18px;
+  }
+  .panel {
+    padding: 20px 22px;
+  }
+}
+/* Entrance matches the selected fade-out feel without opacity: transform
+   only, so text never drops below AA contrast mid-animation (axe). */
+@media (prefers-reduced-motion: no-preference) {
+  .hero,
+  .statCard,
+  .panel,
+  .aiPanel {
+    animation: dash-card-in 280ms ease-out backwards;
+  }
+  .statRow > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .statRow > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .statRow > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  @keyframes dash-card-in {
+    from {
+      transform: translateY(6px);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+}
+
+/*
+ * Journey/hero fidelity to the selected Muse 5 Clean Light Navy desktop
+ * concept + Mobile 1, measured against the 2048px reference scaled to the
+ * 1440px desktop regime: the journey card ends at its steps (progress
+ * percent beside the bar, step circles over their labels, filled blue
+ * check for a completed step), stat and panel type sit at the concept
+ * scale, pipeline stages are circled icons joined by arrows over one
+ * segmented bar with a total/updated footer, deadline tiles read month
+ * over day, the assistant panel carries the concept's pale-blue gradient,
+ * and recommended jobs are three concept cards (logo, title, company,
+ * location, disclosed pay with its source, match pill, tags, details).
+ * Every value remains the candidate's real data; no delta, streak, score
+ * or premium claim from the concept is reproduced.
+ */
+.journeyHeader {
+  display: block;
+}
+.journeyHeader h2 {
+  font-size: 16px;
+}
+.journeyHeader p {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.journeyProgressRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 14px;
+}
+.journeyProgressRow .progressBarTrack {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.journeyProgressRow strong {
+  flex: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--dash-ink);
+  font-variant-numeric: tabular-nums;
+}
+.journeySteps {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.journeySteps li {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.journeyStepIcon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--dash-control-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-solid);
+  background: transparent;
+}
+.journeySteps li[data-done='true'] {
+  color: var(--dash-ink);
+}
+.journeySteps li[data-done='true'] .journeyStepIcon {
+  background: var(--dash-accent);
+  border-color: var(--dash-accent);
+}
+.freshnessRow {
+  font-size: 11.5px;
+}
+.statValue {
+  font-size: 32px;
+}
+.statLabel {
+  font-size: 14.5px;
+}
+.statHint {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.panel h2 {
+  font-size: 18px;
+}
+.viewAllLink {
+  font-size: 13.5px;
+}
+.pipelineStrip .statIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+}
+.pipelineStageText {
+  font-size: 13px;
+}
+.pipelineStageText strong {
+  font-size: 20px;
+}
+.pipelineArrow {
+  flex: none;
+  margin-left: auto;
+  color: var(--dash-muted);
+}
+.pipelineFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--dash-muted);
+}
+.deadlineDate {
+  width: 50px;
+  padding: 7px 4px;
+  border-radius: 12px;
+  gap: 0;
+  line-height: 1.25;
+}
+.deadlineDate span {
+  font-size: 11px;
+  font-weight: 600;
+}
+.deadlineDate strong {
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.deadlineList li:nth-child(2) .deadlineDate {
+  background: #f1e9ff;
+  color: #6b38a6;
+}
+.deadlineList li:nth-child(3) .deadlineDate {
+  background: #e3f7e9;
+  color: #0d6b38;
+}
+.shell[data-theme='dark'] .deadlineList li:nth-child(2) .deadlineDate {
+  background: #34234f;
+  color: #d8baff;
+}
+.shell[data-theme='dark'] .deadlineList li:nth-child(3) .deadlineDate {
+  background: #183c30;
+  color: #96e0b7;
+}
+.aiPanel {
+  background: linear-gradient(135deg, var(--dash-accent-tint) 0%, var(--dash-surface) 68%);
+}
+.shell[data-theme='dark'] .aiPanel {
+  background: linear-gradient(135deg, #12315f 0%, var(--dash-surface) 68%);
+}
+.jobCardHeader {
+  align-items: center;
+  justify-content: space-between;
+}
+.jobCardLogo {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 18px;
+}
+.jobCardTitle {
+  font-size: 16px;
+  line-height: 1.3;
+}
+.jobCardCompany {
+  font-size: 13.5px;
+  color: var(--dash-muted);
+}
+.jobCardMeta {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 12.5px;
+}
+.jobCardMeta svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--dash-link);
+}
+.jobCardPayRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+.jobCardSalary {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.matchBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (min-width: 1025px) {
+  .hero {
+    min-height: 196px;
+    padding: 26px 30px;
+    gap: 32px;
+  }
+  .hero h1 {
+    font-size: 40px;
+  }
+  .heroSubtext {
+    font-size: 15px;
+    max-width: 44ch;
+  }
+  .journeyCard {
+    width: 320px;
+    padding: 18px 20px;
+  }
+  .statCard {
+    padding: 20px;
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  .statCard .statIcon {
+    width: 52px;
+    height: 52px;
+  }
+  .jobCardList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+  .hero h1 {
+    font-size: 36px;
+  }
+  .jobCardList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .journeySteps li {
+    font-size: 10.5px;
+  }
+  .statValue {
+    font-size: 26px;
+  }
+  .statLabel {
+    font-size: 13px;
+  }
+  .pipelineArrow {
+    display: none;
+  }
+  .panel h2 {
+    font-size: 17px;
   }
 }

@@ -12,7 +12,7 @@
   gap: var(--dash-space-2);
   min-height: 44px;
   padding: 10px 16px;
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;

@@ -7,12 +7,13 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Award,
   Bookmark,
-  CalendarClock,
   Check,
   ChevronRight,
   Circle,
   ClipboardCheck,
   FileText,
+  MapPin,
+  MoveRight,
   RefreshCw,
   Search,
   Send,
@@ -21,6 +22,7 @@ import {
   UserRound,
   Users,
 } from 'lucide-react';
+import { SOURCE_LABELS, formatSalaryLabel } from '@careerscope/shared';
 import { apiParsed } from '@/lib/api';
 import {
   parseDashboardLeadPage,
@@ -165,7 +167,7 @@ function DashboardContent() {
     return jobs
       .filter((job) => job.data.match)
       .sort((a, b) => (b.data.match!.score ?? 0) - (a.data.match!.score ?? 0))
-      .slice(0, 4);
+      .slice(0, 3);
   }, [latestDetail.data]);
 
   const topSkills = useMemo(() => {
@@ -332,7 +334,7 @@ function DashboardContent() {
           <p className={styles.heroSubtext}>{t('dashboardHeroSubtext')}</p>
           <div className={styles.heroActions}>
             <Link href="/jobs" prefetch={false} data-primary="">
-              <Search size={15} aria-hidden="true" /> {t('findJobs')}
+              <Sparkles size={15} aria-hidden="true" /> {t('findJobs')}
               <ChevronRight size={14} aria-hidden="true" />
             </Link>
             <Link href="/resume" prefetch={false} data-secondary="">
@@ -360,44 +362,41 @@ function DashboardContent() {
         </div>
         <section className={styles.journeyCard} aria-label={t('dashboardCareerProgress')}>
           <div className={styles.journeyHeader}>
-            <div>
-              <h2>{t('dashboardJourneyTitle')}</h2>
-              <p>{t('dashboardJourneySubtext')}</p>
-            </div>
-            <strong>{progressLoaded ? `${progressPercent}%` : '—'}</strong>
+            <h2>{t('dashboardJourneyTitle')}</h2>
+            <p>{t('dashboardJourneySubtext')}</p>
           </div>
           {!progressLoaded ? (
             <LoadingState variant="inline" className={styles.stateNotice} message={t('loading')} />
           ) : (
             <>
-              <div
-                className={styles.progressBarTrack}
-                role="progressbar"
-                aria-label={t('dashboardCareerProgress')}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progressPercent}
-              >
-                <div className={styles.progressBarFill} style={{ width: `${progressPercent}%` }} />
+              <div className={styles.journeyProgressRow}>
+                <div
+                  className={styles.progressBarTrack}
+                  role="progressbar"
+                  aria-label={t('dashboardCareerProgress')}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={progressPercent}
+                >
+                  <div
+                    className={styles.progressBarFill}
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+                <strong>{`${progressPercent}%`}</strong>
               </div>
               <ul className={styles.journeySteps}>
                 {checks.map((check) => (
                   <li key={check.label} data-done={check.done}>
-                    {check.done ? (
-                      <Check size={14} aria-hidden="true" className={styles.goodIcon} />
-                    ) : (
-                      <Circle size={14} aria-hidden="true" />
-                    )}
+                    <span className={styles.journeyStepIcon} aria-hidden="true">
+                      {check.done ? <Check size={13} strokeWidth={3} /> : null}
+                    </span>
                     <span>{check.label}</span>
                   </li>
                 ))}
               </ul>
             </>
           )}
-          <Link href="/resume" prefetch={false} className={styles.ctaLink}>
-            {t('dashboardImproveProfile')}
-            <ChevronRight size={14} aria-hidden="true" />
-          </Link>
         </section>
       </section>
 
@@ -449,9 +448,9 @@ function DashboardContent() {
             {!latestUsableRun ? '—' : (jobCountLabel(latestDetail.data?.jobs) ?? '—')}
           </span>
           <span className={styles.statLabel}>{t('dashboardJobsInLastSearch')}</span>
-          {!latestUsableRun && (
-            <span className={styles.statHint}>{t('dashboardRunSearchHint')}</span>
-          )}
+          <span className={styles.statHint}>
+            {latestUsableRun ? t('dashboardJobsHint') : t('dashboardRunSearchHint')}
+          </span>
         </div>
         <div className={styles.statCard}>
           <span className={styles.statIcon} data-tone="orange">
@@ -461,9 +460,9 @@ function DashboardContent() {
             {recommended[0] ? `${Math.round(recommended[0].data.match!.score * 100)}%` : '—'}
           </span>
           <span className={styles.statLabel}>{t('dashboardBestMatch')}</span>
-          {!recommended[0] && (
-            <span className={styles.statHint}>{t('dashboardRunSearchHint')}</span>
-          )}
+          <span className={styles.statHint}>
+            {recommended[0] ? t('dashboardBestMatchHint') : t('dashboardRunSearchHint')}
+          </span>
         </div>
       </div>
 
@@ -525,20 +524,6 @@ function DashboardContent() {
                       <span className={styles.jobCardLogo} aria-hidden="true">
                         {job.data.company.charAt(0).toUpperCase()}
                       </span>
-                      <div className={styles.jobCardBody}>
-                        <div className={styles.jobCardTop}>
-                          <span className={styles.jobCardTitle}>{job.data.title}</span>
-                          <span className={styles.matchBadge}>
-                            {t('dashboardMatchPercent').replace(
-                              '{value}',
-                              String(Math.round(job.data.match!.score * 100)),
-                            )}
-                          </span>
-                        </div>
-                        <span className={styles.jobCardMeta}>
-                          {job.data.company} · {job.data.location}
-                        </span>
-                      </div>
                       <SaveJob
                         jobId={job.id}
                         csrf={session.data?.csrf ?? ''}
@@ -549,6 +534,39 @@ function DashboardContent() {
                         }
                         iconOnly
                       />
+                    </div>
+                    <span className={styles.jobCardTitle}>{job.data.title}</span>
+                    <span className={styles.jobCardCompany}>{job.data.company}</span>
+                    <span className={styles.jobCardMeta}>
+                      <MapPin size={13} aria-hidden="true" />
+                      <span>
+                        {job.data.location}
+                        {job.data.isRemote ? ` · ${t('remoteLabel')}` : ''}
+                        {job.data.employmentType
+                          ? ` · ${t(`employment_${job.data.employmentType}` as Parameters<typeof localizedText>[1])}`
+                          : ''}
+                      </span>
+                    </span>
+                    <div className={styles.jobCardPayRow}>
+                      {job.data.salary ? (
+                        <span className={styles.jobCardSalary} lang="en">
+                          {formatSalaryLabel(
+                            job.data.salary,
+                            job.data.source === 'manual'
+                              ? t('manualLeadSource')
+                              : SOURCE_LABELS[job.data.source],
+                          )}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                      <span className={styles.matchBadge}>
+                        <Check size={12} aria-hidden="true" strokeWidth={3} />
+                        {t('dashboardMatchPercent').replace(
+                          '{value}',
+                          String(Math.round(job.data.match!.score * 100)),
+                        )}
+                      </span>
                     </div>
                     {job.data.match!.matchedSkills.length > 0 && (
                       <div className={styles.tagRow}>
@@ -600,21 +618,27 @@ function DashboardContent() {
             ) : (
               <>
                 <ol className={styles.pipelineStrip}>
-                  {pipelineStages.map((stage) => (
+                  {pipelineStages.map((stage, index) => (
                     <li key={stage.status}>
                       <span className={styles.statIcon} data-tone={stage.tone}>
-                        <stage.icon size={16} aria-hidden="true" />
+                        <stage.icon size={17} aria-hidden="true" />
                       </span>
                       <span className={styles.pipelineStageText}>
                         <span>{stage.label}</span>
                         <strong>{pipelineCounts.get(stage.status) ?? 0}</strong>
                       </span>
+                      {index < pipelineStages.length - 1 && (
+                        <MoveRight size={18} aria-hidden="true" className={styles.pipelineArrow} />
+                      )}
                     </li>
                   ))}
                 </ol>
-                <p className={styles.pipelineTotal}>
-                  {t('dashboardPipelineTotal').replace('{value}', String(pipelineTotal))}
-                </p>
+                <div className={styles.pipelineFooter}>
+                  <span>
+                    {t('dashboardPipelineTotal').replace('{value}', String(pipelineTotal))}
+                  </span>
+                  {lastUpdatedAt !== null && <span>{freshnessLabel(lastUpdatedAt, t)}</span>}
+                </div>
               </>
             )}
           </section>
@@ -662,11 +686,12 @@ function DashboardContent() {
                 {deadlines.map(({ offer, due, daysLeft }) => (
                   <li key={offer.id}>
                     <span className={styles.deadlineDate} aria-hidden="true">
-                      <CalendarClock size={16} />
-                      {due.toLocaleDateString(interfaceLocaleTag(locale), {
-                        month: 'short',
-                        day: 'numeric',
-                      })}
+                      <span>
+                        {due.toLocaleDateString(interfaceLocaleTag(locale), { month: 'short' })}
+                      </span>
+                      <strong>
+                        {due.toLocaleDateString(interfaceLocaleTag(locale), { day: 'numeric' })}
+                      </strong>
                     </span>
                     <span className={styles.deadlineBody}>
                       <strong>{offer.label}</strong>
@@ -703,6 +728,10 @@ function DashboardContent() {
               <span className={styles.aiBadge}>{t('dashboardAssistantNotAvailable')}</span>
             </div>
             <p className={styles.stateNotice}>{t('dashboardAssistantBody')}</p>
+            <Link href="/ai-assistant" prefetch={false} className={styles.ctaLink}>
+              {t('aiAssistant')}
+              <MoveRight size={15} aria-hidden="true" />
+            </Link>
           </section>
           <section className={styles.panel} aria-label={t('dashboardProfileCompleteness')}>
             <h2>

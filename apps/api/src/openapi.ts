@@ -1288,7 +1288,7 @@ function contracts(options: {
       {
         failures: [401, 403, 404],
         description:
-          'Requires the authenticated owner session and CSRF token. Recovery sign-in is unavailable until a new address is confirmed.',
+          'Requires the authenticated owner session and CSRF token. Recovery sign-in is unavailable until a new address is confirmed. Idempotent: a repeat answers the same and sends no further notice.',
       },
     ),
     'POST /api/recovery/request': operation(
@@ -1351,9 +1351,14 @@ function contracts(options: {
       },
     ),
     'DELETE /api/account/sessions/:id': operation(
-      'Revoke one session owned by the authenticated account',
+      'Revoke one live session owned by the authenticated account',
       { type: 'null' },
-      { code: 204, failures: [400, 404, 429] },
+      {
+        code: 204,
+        failures: [400, 404, 429],
+        description:
+          '404 when the id is unknown, belongs to another account, or is already revoked or expired; the cases are indistinguishable.',
+      },
     ),
     'GET /api/account/marketing-consent': operation(
       'Read the authenticated account’s current optional marketing preference',
@@ -2209,7 +2214,12 @@ function contracts(options: {
     ),
     'GET /api/notifications': operation(
       'List the authenticated candidate’s current in-app notifications of every kind',
-      object({ items: array(inAppNotification, { maxItems: 50 }), unreadCount: integer() }),
+      object({
+        items: array(inAppNotification, { maxItems: 50 }),
+        unreadCount: integer(),
+        totalCount: integer(),
+        truncated: bool,
+      }),
       { failures: [401, 403, 429] },
     ),
     'GET /api/notifications/preferences': operation(
@@ -2389,7 +2399,7 @@ function contracts(options: {
       failures: [400, 409, 429, 503],
     }),
     'GET /api/searches': operation(
-      'List the latest 50 searches',
+      'List the latest 50 searches, with the total run count and whether older runs were left out',
       object({
         items: array(
           object({
@@ -2400,11 +2410,13 @@ function contracts(options: {
             sourceOutcomes,
           }),
         ),
+        totalRuns: integer(),
+        truncated: bool,
       }),
       { failures: [429] },
     ),
     'GET /api/searches/:id': operation(
-      'Read a search, up to 100 ranked jobs and 100 events',
+      'Read a search, up to 100 ranked jobs and the latest 100 events, with the total event count',
       object({
         runId: uuid,
         status: searchStatus,
@@ -2429,6 +2441,8 @@ function contracts(options: {
           }),
         ),
         events: array(object({ cursor, type: text(), createdAt: timestamp, sourceProgress })),
+        totalEvents: integer(),
+        eventsTruncated: bool,
       }),
       { failures: [400, 404, 429] },
     ),
@@ -2568,6 +2582,9 @@ function contracts(options: {
           disclosedPostings: integer(),
           undisclosedPostings: integer(),
           fraction: nullable(number()),
+          sampledRows: integer(),
+          totalRows: integer(),
+          truncated: bool,
         }),
         note: text(),
       }),
@@ -4357,7 +4374,7 @@ function contracts(options: {
       {
         failures: [429],
         description:
-          'Aggregates only the caller saved leads: application funnel, disclosed-salary summary in its own currency, and missing-skill counts from stored match evidence. Not a market benchmark; undisclosed salaries are never estimated.',
+          'Aggregates only the caller saved leads (the 500 most recent; totalLeads and truncated say when older leads exist): application funnel, disclosed-salary summary in its own currency, and missing-skill counts from stored match evidence. Not a market benchmark; undisclosed salaries are never estimated.',
       },
     ),
   };

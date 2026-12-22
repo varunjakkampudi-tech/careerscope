@@ -54,6 +54,11 @@ export default function SkillsPanel() {
             <TrendingUp size={18} aria-hidden="true" /> {t('insightsSkillGaps')}
           </h2>
           <p className={styles.muted}>{t('skillsEmpty')}</p>
+          <div className={styles.actions}>
+            <Link className={styles.cardLink} href="/jobs" prefetch={false}>
+              {t('findJobs')} <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
         </section>
       )}
       {data && data.sampledLeads > 0 && (

@@ -9,8 +9,9 @@ import { publicUrl } from '@/lib/public-routes';
  * keep their own canonical article routes.
  */
 export const metadata: Metadata = {
-  title: 'Resources | CareerScope',
-  description: 'CareerScope guides on resumes, matching and interview preparation.',
+  title: 'Job search resources: resume, interview and matching guides | CareerScope',
+  description:
+    'Practical CareerScope guides on resume tailoring and ATS keywords, interview preparation, how job matching works, and spotting suspicious job listings and job scams.',
   alternates: { canonical: publicUrl('/resources') },
   robots: { index: false, follow: true },
 };

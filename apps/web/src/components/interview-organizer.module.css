@@ -50,7 +50,7 @@
   display: grid;
   gap: var(--dash-space-3);
   border: 1px solid var(--dash-border);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: var(--dash-space-4);
 }
 
@@ -122,7 +122,7 @@
   min-height: 44px;
   padding: 9px var(--dash-space-3);
   border: 1px solid var(--dash-control-border);
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   background: var(--dash-surface);
   color: var(--dash-ink);
   font: inherit;

@@ -2,9 +2,11 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import BrandLogo from './brand-logo';
 import { localizedText, useInterfaceLocale, type InterfaceMessage } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
+import { PUBLIC_ORIGIN, publicLogoImage } from '@/lib/public-routes';
 import styles from './public-page.module.css';
 
 const nav: { href: string; key: InterfaceMessage }[] = [
@@ -26,11 +28,14 @@ export default function PublicPage({
 }: {
   titleKey: InterfaceMessage;
   bodyKey: InterfaceMessage;
-  cards?: { titleKey: InterfaceMessage; bodyKey: InterfaceMessage }[];
+  // Icons arrive as rendered nodes: component functions cannot cross the
+  // server-to-client boundary (prerendering /about failed at Batch 164).
+  cards?: { titleKey: InterfaceMessage; bodyKey: InterfaceMessage; icon?: ReactNode }[];
   showContact?: boolean;
   children?: ReactNode;
 }) {
   const locale = useInterfaceLocale();
+  const pathname = usePathname();
   // Batch 145: the public shell honours the same stored Muse 5 theme as
   // the signed-in workspace instead of always rendering light.
   const { theme } = useTheme();
@@ -41,12 +46,12 @@ export default function PublicPage({
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'CareerScope',
-    url: 'https://careerscope.tech',
+    url: PUBLIC_ORIGIN,
     publisher: {
       '@type': 'Organization',
       name: 'CareerScope',
-      url: 'https://careerscope.tech',
-      logo: 'https://careerscope.tech/brand/logo-full.png',
+      url: PUBLIC_ORIGIN,
+      logo: publicLogoImage.url,
       email: 'admin@careerscope.tech',
     },
   };
@@ -58,25 +63,39 @@ export default function PublicPage({
       />
       <header className={styles.header}>
         <BrandLogo />
-        <nav aria-label={t('publicFeatures')}>
-          {nav.map((item) => (
-            <Link key={item.href} href={item.href} prefetch={false}>
-              {t(item.key)}
-            </Link>
-          ))}
+        <nav>
+          {nav.map((item) => {
+            const current =
+              pathname === item.href || pathname?.startsWith(`${item.href}/`) === true;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                prefetch={false}
+                aria-current={current ? 'page' : undefined}
+                className={current ? styles.navCurrent : undefined}
+              >
+                {t(item.key)}
+              </Link>
+            );
+          })}
         </nav>
-        <Link href="/" prefetch={false} className={styles.signIn}>
+        <Link href="/sign-in" prefetch={false} className={styles.signIn}>
           {t('publicSignIn')}
         </Link>
       </header>
       <main className={styles.main}>
         <h1>{t(titleKey)}</h1>
         <p className={styles.lead}>{t(bodyKey)}</p>
-        <p className={styles.note}>{t('publicClosedNote')}</p>
         {cards && (
           <div className={styles.cards}>
-            {cards.map((card) => (
+            {cards.map(({ icon, ...card }) => (
               <section key={card.titleKey} className={styles.card}>
+                {icon ? (
+                  <span className={styles.cardIcon} aria-hidden="true">
+                    {icon}
+                  </span>
+                ) : null}
                 <h2>{t(card.titleKey)}</h2>
                 <p>{t(card.bodyKey)}</p>
               </section>

@@ -75,7 +75,7 @@ export default function SavedSearchesPanel() {
         : t('savedSearchOff');
 
   return (
-    <section className={cardStyles.card} aria-labelledby="saved-searches-title">
+    <section className={`${cardStyles.card} ${styles.card}`} aria-labelledby="saved-searches-title">
       <h2 id="saved-searches-title">{t('savedSearchesTitle')}</h2>
       <p className={cardStyles.muted}>{t('savedSearchesIntro')}</p>
       {list.isPending && <LoadingState variant="inline" message={t('savedSearchesTitle')} />}

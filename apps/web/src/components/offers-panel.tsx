@@ -342,6 +342,18 @@ export default function OffersPanel() {
           )}
         </>
       )}
+      {guidanceFor && guidance.isError && (
+        <ErrorState
+          variant="inline"
+          what={t('offerGuidanceError')}
+          detail={t('offerGuidanceError')}
+          action={
+            <button type="button" onClick={() => void guidance.refetch()}>
+              {t('retry')}
+            </button>
+          }
+        />
+      )}
       {guidanceFor && guidance.data && (
         <div aria-live="polite">
           <h3>{t('offerNegotiation')}</h3>

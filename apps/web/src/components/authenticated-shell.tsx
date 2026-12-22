@@ -25,7 +25,7 @@ import styles from './dashboard-shell.module.css';
 // this component, and it is the only place that decides whether private
 // content may render at all. An unauthenticated or still-resolving visit
 // never reaches `children` — it sees a neutral loading state or is bounced
-// to `/`, never so much as a flash of the shell or any page's data.
+// to `/sign-in`, never so much as a flash of the shell or any page's data.
 export default function AuthenticatedShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -66,14 +66,14 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
     // was the only one that did not clear the cache. The other two — logout
     // and SESSION_EXPIRED_EVENT — both call `cache.clear()` below. A session
     // that resolves as unauthenticated WITHOUT a 401 (so the API client never
-    // dispatches the expiry event) redirected to `/` while leaving every data
+    // dispatches the expiry event) redirected to `/sign-in` while leaving every data
     // key intact, so the next owner to sign in could be served the previous
     // one's cached profile and leads. Narrow, because a 401 is the usual way
     // a session ends — but a teardown path that skips the reset is exactly the
     // kind of gap that stops being narrow after one unrelated refactor.
     if (session.isSuccess && !authenticated) {
       clearAuthQueryCache(cache);
-      router.replace('/');
+      router.replace('/sign-in');
     }
   }, [authenticated, cache, router, session.isSuccess]);
 
@@ -95,7 +95,7 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
     const onExpired = () => {
       if (hasUnsavedChanges() && !window.confirm(localizedText(locale, 'sessionExpired'))) return;
       clearAuthQueryCache(cache);
-      router.replace('/?expired=1');
+      router.replace('/sign-in?expired=1');
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
@@ -115,7 +115,7 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
       // Logout changes the owner-discovery query just as login does. Refresh
       // it explicitly after clearing private cached state.
       await session.refetch();
-      router.replace('/');
+      router.replace('/sign-in');
     },
   });
 

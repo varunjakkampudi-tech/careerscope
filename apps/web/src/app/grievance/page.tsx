@@ -1,18 +1,12 @@
 import type { Metadata } from 'next';
 import PublicPage from '@/components/public-page';
-import { publicSocialMetadata, publicUrl } from '@/lib/public-routes';
+import { publicPageMetadata } from '@/lib/public-routes';
 
-export const metadata: Metadata = {
-  title: 'Grievance process | CareerScope',
-  description: 'How to raise a problem with CareerScope and what happens next.',
-  alternates: { canonical: publicUrl('/grievance') },
-  ...publicSocialMetadata(
-    'Grievance process | CareerScope',
-    'How to raise a problem with CareerScope and what happens next.',
-    '/grievance',
-  ),
-  robots: { index: true, follow: true },
-};
+export const metadata: Metadata = publicPageMetadata(
+  'Grievance process | CareerScope',
+  'How to raise a problem with CareerScope by email, what acknowledgement and reference you receive, and what happens next.',
+  '/grievance',
+);
 
 export default function Page() {
   return <PublicPage titleKey="publicGrievance" bodyKey="publicGrievanceBody" showContact />;

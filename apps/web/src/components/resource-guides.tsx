@@ -15,6 +15,7 @@ import { parsePublishedGuide, parsePublishedGuides } from '@/lib/api-schemas';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
 import { publishedGuides } from '@/lib/content-registry';
 import { resourceGuideRoute, type ResourceGuide } from '@/lib/resource-guides';
+import { PUBLIC_ORIGIN, publicLogoImage, publicOgImage } from '@/lib/public-routes';
 import styles from './public-page.module.css';
 
 export function ResourcesIndex() {
@@ -76,13 +77,39 @@ export function ResourceGuideView({ guide }: { guide: ResourceGuide }) {
             '@type': 'Article',
             headline: guide.metaTitle,
             description: guide.metaDescription,
-            url: `https://careerscope.tech${resourceGuideRoute(guide)}`,
+            url: `${PUBLIC_ORIGIN}${resourceGuideRoute(guide)}`,
+            mainEntityOfPage: `${PUBLIC_ORIGIN}${resourceGuideRoute(guide)}`,
+            image: publicOgImage.url,
             inLanguage: 'en',
+            isPartOf: { '@type': 'WebSite', name: 'CareerScope', url: PUBLIC_ORIGIN },
             publisher: {
               '@type': 'Organization',
               name: 'CareerScope',
-              logo: 'https://careerscope.tech/brand/logo-full.png',
+              logo: publicLogoImage.url,
             },
+          }),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              {
+                '@type': 'ListItem',
+                position: 1,
+                name: 'Resources',
+                item: `${PUBLIC_ORIGIN}/resources`,
+              },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: guide.metaTitle,
+                item: `${PUBLIC_ORIGIN}${resourceGuideRoute(guide)}`,
+              },
+            ],
           }),
         }}
       />
@@ -144,7 +171,10 @@ function PublishedGuideArticle() {
       )}
       {guide.data && (
         <>
-          <p className={styles.note}>{t('publicGuideEnglishOnly')}</p>
+          {/* The published snapshot carries its own title and summary, so
+              the note must not claim they follow the interface language
+              the way the built-in guides' localized titles do. */}
+          <p className={styles.note}>{t('publicGuidePublishedEnglishOnly')}</p>
           <article lang="en" className={styles.article}>
             <h2>{guide.data.guide.title}</h2>
             <p>{guide.data.guide.summary}</p>

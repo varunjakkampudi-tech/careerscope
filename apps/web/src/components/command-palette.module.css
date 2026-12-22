@@ -13,7 +13,7 @@
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--card-radius);
   box-shadow: var(--shadow-popover);
   padding: 14px;
 }
@@ -22,7 +22,7 @@
   box-sizing: border-box;
   padding: var(--dash-space-3) 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   background: var(--surface);
   color: var(--ink);
   font: inherit;

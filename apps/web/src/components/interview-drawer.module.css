@@ -19,15 +19,22 @@
   background: var(--dash-surface);
   color: var(--dash-ink);
   box-shadow: var(--shadow-card);
-  animation: drawer-slide-in 220ms ease-out;
 }
 
-@keyframes drawer-slide-in {
-  from {
-    transform: translateX(48px);
+/* Entrance is opt-in under no-preference (design-system rule 6), on top of
+   the global reduced-motion guards in globals.css. */
+@media (prefers-reduced-motion: no-preference) {
+  .drawer {
+    animation: drawer-slide-in 220ms ease-out;
   }
-  to {
-    transform: translateX(0);
+
+  @keyframes drawer-slide-in {
+    from {
+      transform: translateX(48px);
+    }
+    to {
+      transform: translateX(0);
+    }
   }
 }
 
@@ -63,7 +70,7 @@
   height: 44px;
   padding: var(--dash-space-2);
   border: 1px solid var(--dash-control-border);
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   background: var(--dash-surface);
   color: var(--dash-ink);
   cursor: pointer;
@@ -96,16 +103,21 @@
     width: 100vw;
     height: auto;
     max-height: 92dvh;
-    border-radius: 16px 16px 0 0;
-    animation-name: drawer-sheet-in;
+    border-radius: var(--dash-card-radius) var(--dash-card-radius) 0 0;
   }
 
-  @keyframes drawer-sheet-in {
-    from {
-      transform: translateY(48px);
+  @media (prefers-reduced-motion: no-preference) {
+    .drawer {
+      animation-name: drawer-sheet-in;
     }
-    to {
-      transform: translateY(0);
+
+    @keyframes drawer-sheet-in {
+      from {
+        transform: translateY(48px);
+      }
+      to {
+        transform: translateY(0);
+      }
     }
   }
 

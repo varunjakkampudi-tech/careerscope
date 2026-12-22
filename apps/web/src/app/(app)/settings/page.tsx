@@ -31,19 +31,23 @@ export default function SettingsPage() {
         </button>
       </header>
       <InterfaceLanguagePreference />
-      <Suspense fallback={<LoadingState message="Loading account security…" />}>
+      <Suspense fallback={<LoadingState message={localizedText(locale, 'loading')} />}>
         <AccountSecurity csrf={session.data?.csrf ?? ''} onBusyChange={setSigningOut} />
       </Suspense>
-      <Suspense fallback={<LoadingState message="Loading notification preferences…" />}>
+      <Suspense
+        fallback={
+          <LoadingState message={localizedText(locale, 'notificationPreferencesLoading')} />
+        }
+      >
         <NotificationPreferences />
       </Suspense>
-      <Suspense fallback={<LoadingState message="Loading consents…" />}>
+      <Suspense fallback={<LoadingState message={localizedText(locale, 'consentLoading')} />}>
         <ConsentRegistry />
       </Suspense>
-      <Suspense fallback={<LoadingState message="Loading profile claim review…" />}>
+      <Suspense fallback={<LoadingState message={localizedText(locale, 'loading')} />}>
         <CandidateVerification />
       </Suspense>
-      <Suspense fallback={<LoadingState message="Loading privacy…" />}>
+      <Suspense fallback={<LoadingState message={localizedText(locale, 'loading')} />}>
         <PrivacyPanel />
       </Suspense>
     </div>

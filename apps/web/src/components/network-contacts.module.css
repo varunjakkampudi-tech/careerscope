@@ -71,7 +71,7 @@
   min-height: 44px;
   padding: 9px 11px;
   border: 1px solid var(--dash-control-border, #7186a3);
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   background: var(--surface);
   color: var(--ink);
   font: inherit;
@@ -85,7 +85,7 @@
 .secondary {
   min-height: 44px;
   padding: 9px 14px;
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   cursor: pointer;
   border: 1px solid var(--dash-control-border, #7186a3);
   background: var(--surface);
@@ -99,8 +99,16 @@
   border-color: var(--dash-accent, #0b5ce6);
   color: #fff;
 }
-.primary:disabled,
 .secondary:disabled {
-  opacity: 0.55;
+  /* Explicit AA colours instead of opacity dimming, matching the
+     shared button system (styles/button.module.css). */
+  color: var(--dash-muted);
+  background: var(--dash-surface-subtle);
+  cursor: not-allowed;
+}
+.primary:disabled {
+  color: var(--dash-on-accent);
+  background: #41597a;
+  border-color: #41597a;
   cursor: not-allowed;
 }

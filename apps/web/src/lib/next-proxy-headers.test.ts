@@ -20,3 +20,30 @@ test('the Next rewrite proxy adds no peer-forwarding headers', () => {
   );
   assert.match(source, /headers: \{\s*'x-forwarded-host': req\.headers\.host/);
 });
+
+// The web app must not be weaker than the production proxy: the isolation
+// headers Caddy sets are also set by Next itself, and both keep the
+// microphone available to this origin only (voice practice speech
+// recognition) instead of disabling it outright.
+test('web and proxy security headers agree, microphone self-only', () => {
+  const nextConfig = readFileSync(new URL('../../next.config.ts', import.meta.url), 'utf8');
+  const caddy = readFileSync(
+    new URL('../../../../infra/caddy/Caddyfile.production', import.meta.url),
+    'utf8',
+  );
+  for (const header of [
+    'Cross-Origin-Opener-Policy',
+    'Cross-Origin-Resource-Policy',
+    'Permissions-Policy',
+    'X-Content-Type-Options',
+    'Referrer-Policy',
+    'X-Frame-Options',
+  ]) {
+    assert.ok(nextConfig.includes(header), `next.config.ts is missing ${header}`);
+    assert.ok(caddy.includes(header), `Caddyfile.production is missing ${header}`);
+  }
+  assert.match(nextConfig, /microphone=\(self\)/);
+  assert.match(caddy, /microphone=\(self\)/);
+  assert.doesNotMatch(nextConfig, /microphone=\(\)/);
+  assert.doesNotMatch(caddy, /microphone=\(\)/);
+});

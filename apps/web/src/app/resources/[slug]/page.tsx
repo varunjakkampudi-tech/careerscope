@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ResourceGuideView } from '@/components/resource-guides';
-import { publicSocialMetadata, publicUrl, type PublicRoute } from '@/lib/public-routes';
+import { publicPageMetadata, type PublicRoute } from '@/lib/public-routes';
 import { publishedGuides } from '@/lib/content-registry';
 import { resourceGuideBySlug, resourceGuideRoute } from '@/lib/resource-guides';
 
@@ -21,18 +21,12 @@ export async function generateMetadata({
   const guide = resourceGuideBySlug(slug);
   if (!guide) return {};
   const route = resourceGuideRoute(guide) as PublicRoute;
-  return {
-    title: `${guide.metaTitle} | CareerScope`,
-    description: guide.metaDescription,
-    alternates: { canonical: publicUrl(route) },
-    ...publicSocialMetadata(
-      `${guide.metaTitle} | CareerScope`,
-      guide.metaDescription,
-      route,
-      'article',
-    ),
-    robots: { index: true, follow: true },
-  };
+  return publicPageMetadata(
+    `${guide.metaTitle} | CareerScope`,
+    guide.metaDescription,
+    route,
+    'article',
+  );
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

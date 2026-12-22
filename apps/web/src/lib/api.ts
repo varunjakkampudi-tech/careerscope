@@ -384,6 +384,14 @@ export function previewResponse(path: string, method: string, body?: unknown): u
         coverage: { withStatusChangedAt: 0, total: 0, fraction: null },
         stalled: 0,
         thresholds: { savedDays: 7, appliedInterviewingDays: 14 },
+        followUps: {
+          items: [],
+          totalDue: 0,
+          truncated: 0,
+          excludedUndated: 0,
+          byAction: {},
+          thresholdsDays: { saved: 7, applied: 14, interviewing: 14, offer: 3 },
+        },
       };
     case '/market/trends':
       return {

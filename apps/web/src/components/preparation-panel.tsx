@@ -36,6 +36,7 @@ import {
   type VoiceActivity,
   type VoiceCapabilities,
 } from '../lib/voice-practice';
+import { panelState, practiceInputKey, submittedResultIsCurrent } from '../lib/dashboard-state';
 import { ownerKey, useSession } from '../lib/session';
 import { EmptyState, ErrorState, LoadingState, NoticeState } from './ui-states';
 
@@ -238,6 +239,18 @@ function JobSpecificPractice({ owner }: { owner: string | undefined }) {
         <Briefcase size={18} aria-hidden="true" /> {t('jobPrepTitle')}
       </h2>
       <p className="muted">{t('jobPrepIntro')}</p>
+      {panelState([leads]) === 'error' && (
+        <ErrorState
+          variant="inline"
+          what={t('preparationLeadsError')}
+          detail={t('preparationLeadsError')}
+          action={
+            <button type="button" onClick={() => void leads.refetch()}>
+              {t('retry')}
+            </button>
+          }
+        />
+      )}
       {leads.data && leads.data.length === 0 ? (
         <p className="muted">{t('jobPrepEmpty')}</p>
       ) : (
@@ -257,7 +270,18 @@ function JobSpecificPractice({ owner }: { owner: string | undefined }) {
           </select>
         </div>
       )}
-      {questions.isError && <NoticeState tone="alert" message={t('jobPrepError')} />}
+      {questions.isError && (
+        <ErrorState
+          variant="inline"
+          what={t('jobPrepError')}
+          detail={t('jobPrepError')}
+          action={
+            <button type="button" onClick={() => void questions.refetch()}>
+              {t('retry')}
+            </button>
+          }
+        />
+      )}
       {questions.data && (
         <>
           <p className="muted">{questions.data.sourceLabel}</p>
@@ -324,20 +348,29 @@ function MockPractice({ owner }: { owner: string | undefined }) {
     gcTime: 0,
   });
   const review = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (input: {
+      key: string;
+      leadId: string;
+      answers: Array<{ questionId: string; answer: string }>;
+    }) =>
       parseMockInterviewReview(
         await apiJson('/preparation/mock-interview/review', {
           method: 'POST',
-          body: JSON.stringify({
-            leadId: leadId || undefined,
-            answers: (session.data?.questions ?? []).map((item) => ({
-              questionId: item.id,
-              answer: answers[item.id] ?? '',
-            })),
-          }),
+          body: JSON.stringify({ leadId: input.leadId || undefined, answers: input.answers }),
         }),
       ),
   });
+  const reviewInput = {
+    leadId,
+    answers: (session.data?.questions ?? []).map((item) => ({
+      questionId: item.id,
+      answer: answers[item.id] ?? '',
+    })),
+  };
+  const reviewKey = practiceInputKey([
+    reviewInput.leadId,
+    ...reviewInput.answers.flatMap((item) => [item.questionId, item.answer]),
+  ]);
   return (
     <section aria-labelledby="mock-interview-heading">
       <h2 id="mock-interview-heading">
@@ -345,6 +378,18 @@ function MockPractice({ owner }: { owner: string | undefined }) {
       </h2>
       <p className="muted">{t('mockIntro')}</p>
       <p className="muted">{t('voiceNote')}</p>
+      {panelState([leads]) === 'error' && (
+        <ErrorState
+          variant="inline"
+          what={t('preparationLeadsError')}
+          detail={t('preparationLeadsError')}
+          action={
+            <button type="button" onClick={() => void leads.refetch()}>
+              {t('retry')}
+            </button>
+          }
+        />
+      )}
       <div>
         <label htmlFor="mock-interview-source">{t('mockSource')}</label>
         <select
@@ -363,7 +408,18 @@ function MockPractice({ owner }: { owner: string | undefined }) {
           ))}
         </select>
       </div>
-      {session.isError && <NoticeState tone="alert" message={t('mockError')} />}
+      {session.isError && (
+        <ErrorState
+          variant="inline"
+          what={t('mockError')}
+          detail={t('mockError')}
+          action={
+            <button type="button" onClick={() => void session.refetch()}>
+              {t('retry')}
+            </button>
+          }
+        />
+      )}
       {session.data && (
         <>
           <ol className="preparation-list">
@@ -400,11 +456,12 @@ function MockPractice({ owner }: { owner: string | undefined }) {
           <button
             type="button"
             disabled={session.data.questions.length === 0 || review.isPending}
-            onClick={() => review.mutate()}
+            onClick={() => review.mutate({ key: reviewKey, ...reviewInput })}
           >
             {t('mockReview')}
           </button>
-          {review.data && (
+          {review.isError && <NoticeState tone="alert" message={t('preparationReviewError')} />}
+          {review.data && submittedResultIsCurrent(review.variables?.key, reviewKey) && (
             <>
               <p>
                 {t('mockCoverage')}: {review.data.practiceCoverage.covered}/
@@ -611,6 +668,8 @@ function PracticeSection({
   introKey,
   answerKey,
   items,
+  loadFailed,
+  onRetryLoad,
   reviewPath,
   idField,
 }: {
@@ -619,6 +678,8 @@ function PracticeSection({
   introKey: 'technicalPrepIntro' | 'behavioralPrepIntro';
   answerKey: 'technicalPrepAnswer' | 'behavioralPrepAnswer';
   items: PracticeItem[];
+  loadFailed: boolean;
+  onRetryLoad: () => void;
   reviewPath: string;
   idField: 'exerciseId' | 'questionId';
 }) {
@@ -627,20 +688,33 @@ function PracticeSection({
   const [itemId, setItemId] = useState('');
   const [answer, setAnswer] = useState('');
   const review = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (input: { key: string; itemId: string; answer: string }) =>
       parsePreparationReview(
         await apiJson(reviewPath, {
           method: 'POST',
-          body: JSON.stringify({ [idField]: itemId, answer }),
+          body: JSON.stringify({ [idField]: input.itemId, answer: input.answer }),
         }),
       ),
   });
+  const reviewKey = practiceInputKey([kind, itemId, answer]);
   const selected = items.find((item) => item.id === itemId);
   const headingId = `${kind}-prep-heading`;
   return (
     <section aria-labelledby={headingId}>
       <h2 id={headingId}>{t(titleKey)}</h2>
       <p className="muted">{t(introKey)}</p>
+      {loadFailed && (
+        <ErrorState
+          variant="inline"
+          what={t('preparationCatalogueError')}
+          detail={t('preparationCatalogueError')}
+          action={
+            <button type="button" onClick={onRetryLoad}>
+              {t('retry')}
+            </button>
+          }
+        />
+      )}
       <div>
         <label htmlFor={`${kind}-prep-item`}>{t(titleKey)}</label>
         <select
@@ -676,10 +750,15 @@ function PracticeSection({
           onChange={(event) => setAnswer(event.target.value)}
         />
       </div>
-      <button type="button" disabled={!itemId || review.isPending} onClick={() => review.mutate()}>
+      <button
+        type="button"
+        disabled={!itemId || review.isPending}
+        onClick={() => review.mutate({ key: reviewKey, itemId, answer })}
+      >
         {t('systemDesignReview')}
       </button>
-      {review.data && (
+      {review.isError && <NoticeState tone="alert" message={t('preparationReviewError')} />}
+      {review.data && submittedResultIsCurrent(review.variables?.key, reviewKey) && (
         <>
           <h3>{t('systemDesignCovered')}</h3>
           <ul>
@@ -721,6 +800,8 @@ function TechnicalPractice({ owner }: { owner: string | undefined }) {
       titleKey="technicalPrepTitle"
       introKey="technicalPrepIntro"
       answerKey="technicalPrepAnswer"
+      loadFailed={panelState([exercises]) === 'error'}
+      onRetryLoad={() => void exercises.refetch()}
       reviewPath="/preparation/technical/review"
       idField="exerciseId"
       items={(exercises.data?.exercises ?? []).map((item) => ({
@@ -748,6 +829,8 @@ function BehavioralPractice({ owner }: { owner: string | undefined }) {
       titleKey="behavioralPrepTitle"
       introKey="behavioralPrepIntro"
       answerKey="behavioralPrepAnswer"
+      loadFailed={panelState([questions]) === 'error'}
+      onRetryLoad={() => void questions.refetch()}
       reviewPath="/preparation/behavioral/review"
       idField="questionId"
       items={(questions.data?.questions ?? []).map((item) => ({
@@ -774,19 +857,32 @@ function SystemDesignPractice({ owner }: { owner: string | undefined }) {
     gcTime: 0,
   });
   const review = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (input: { key: string; exerciseId: string; answer: string }) =>
       parseSystemDesignReview(
         await apiJson('/preparation/system-design/review', {
           method: 'POST',
-          body: JSON.stringify({ exerciseId, answer }),
+          body: JSON.stringify({ exerciseId: input.exerciseId, answer: input.answer }),
         }),
       ),
   });
+  const reviewKey = practiceInputKey([exerciseId, answer]);
   const selected = exercises.data?.exercises.find((item) => item.id === exerciseId);
   return (
     <section aria-labelledby="system-design-heading">
       <h2 id="system-design-heading">{t('systemDesignTitle')}</h2>
       <p className="muted">{t('systemDesignIntro')}</p>
+      {panelState([exercises]) === 'error' && (
+        <ErrorState
+          variant="inline"
+          what={t('preparationCatalogueError')}
+          detail={t('preparationCatalogueError')}
+          action={
+            <button type="button" onClick={() => void exercises.refetch()}>
+              {t('retry')}
+            </button>
+          }
+        />
+      )}
       <div>
         <label htmlFor="system-design-exercise">{t('systemDesignTitle')}</label>
         <select
@@ -830,11 +926,12 @@ function SystemDesignPractice({ owner }: { owner: string | undefined }) {
       <button
         type="button"
         disabled={!exerciseId || review.isPending}
-        onClick={() => review.mutate()}
+        onClick={() => review.mutate({ key: reviewKey, exerciseId, answer })}
       >
         {t('systemDesignReview')}
       </button>
-      {review.data && (
+      {review.isError && <NoticeState tone="alert" message={t('preparationReviewError')} />}
+      {review.data && submittedResultIsCurrent(review.variables?.key, reviewKey) && (
         <>
           <h3>{t('systemDesignCovered')}</h3>
           <ul>
@@ -880,19 +977,20 @@ function AnswerDrafts() {
   const [company, setCompany] = useState('');
   const [draft, setDraft] = useState('');
   const create = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (input: { key: string; kind: string; jobTitle: string; company: string }) =>
       parseAnswerDraft(
         await apiJson('/application-answers/draft', {
           method: 'POST',
           body: JSON.stringify({
-            kind,
-            jobTitle: jobTitle.trim() || undefined,
-            company: company.trim() || undefined,
+            kind: input.kind,
+            jobTitle: input.jobTitle.trim() || undefined,
+            company: input.company.trim() || undefined,
           }),
         }),
       ),
     onSuccess: (data) => setDraft(data.draft),
   });
+  const draftKey = practiceInputKey([kind, jobTitle.trim(), company.trim()]);
   return (
     <section aria-labelledby="answer-drafts-heading">
       <h2 id="answer-drafts-heading">{t('answerTitle')}</h2>
@@ -925,10 +1023,15 @@ function AnswerDrafts() {
           onChange={(event) => setCompany(event.target.value)}
         />
       </div>
-      <button type="button" disabled={create.isPending} onClick={() => create.mutate()}>
+      <button
+        type="button"
+        disabled={create.isPending}
+        onClick={() => create.mutate({ key: draftKey, kind, jobTitle, company })}
+      >
         {t('answerDraft')}
       </button>
-      {create.data && (
+      {create.isError && <NoticeState tone="alert" message={t('answerDraftError')} />}
+      {create.data && submittedResultIsCurrent(create.variables?.key, draftKey) && (
         <>
           <div>
             <label htmlFor="answer-result">{t('answerResult')}</label>

@@ -27,6 +27,7 @@ import {
   jobFeedbackOpensModerationCase,
   jobFeedbackReasonSchema,
   skillGapSummary,
+  salarySchema,
   resumeFieldCorrectionsSchema,
   resumeSkillCorrectionsSchema,
   resumeImportFieldsSchema,
@@ -673,6 +674,19 @@ const providerKind = (source: SourceId) =>
           ? ('scrape' as const)
           : ('email' as const);
 
+/**
+ * Per-route body limits for the core-flow writes whose own schemas allow
+ * more than the 16 KiB default: a full profile, a resume-builder document
+ * plus a 20,000-character job text, 20,000-character practice answers,
+ * 10,000-character notes/descriptions and multi-byte text all exceed it, so
+ * schema-valid payloads were refused with 413 before validation ever ran.
+ * The default stays small for every other route (auth included); these
+ * routes are authenticated, CSRF-checked and rate-limited.
+ */
+const profileBodyLimit = 262_144;
+const resumeBuilderBodyLimit = 524_288;
+const interviewBodyLimit = 131_072;
+const longTextBodyLimit = 65_536;
 const identifier = z.object({ id: z.string().uuid() });
 const jobIdentifier = z.object({ jobId: z.string().uuid() });
 const idempotencyKey = z.string().regex(/^[a-zA-Z0-9_-]{8,128}$/);
@@ -888,8 +902,13 @@ export async function createApp(
         'req.headers.cookie',
         'req.headers.authorization',
         'req.headers.x-careerscope-staging-key',
+        'req.headers.x-csrf-token',
         'password',
         'token',
+        'secret',
+        'otp',
+        'code',
+        'csrf',
         'sessionId',
         'session_id',
       ],
@@ -1021,6 +1040,10 @@ export async function createApp(
     STATUS_PROPOSAL_DECIDED: 'This suggestion was already decided.',
     STATUS_PROPOSAL_STALE:
       'This application changed since the suggestion was made. Paste the text again.',
+    RESUME_VERSION_CONFLICT:
+      'This resume version series is unavailable. Refresh and check the latest parsed version first.',
+    SKILL_NOT_PARSED:
+      'A skill correction must name a skill parsed from this resume. Refresh the parsed skills and try again.',
   };
   app.setErrorHandler((error, request, reply) => {
     const frameworkStatus =
@@ -1439,6 +1462,10 @@ export async function createApp(
   const totpCodeSchema = z.object({ code: z.string().regex(/^\d{6}$/) }).strict();
   app.post('/api/account/totp/setup', async (request) => {
     if (!options.emailOtp) throw new HttpError(404, 'Authenticator setup is unavailable');
+    // Each call mints and returns a fresh enrolment secret; bound it like the
+    // confirm route so a stolen session cannot churn secrets unbounded.
+    if (!(await consumeRateLimit(request, `totp:setup:owner:${request.ownerId!}`, 5, 3600)))
+      throw new HttpError(429, 'Too many attempts. Try again later.');
     const email = await primaryEmailOf(request.ownerId!);
     if (!email) throw new HttpError(409, 'Authenticator setup is unavailable for this account');
     const result = await beginTotpEnrolment(
@@ -1602,8 +1629,10 @@ export async function createApp(
   app.delete('/api/account/recovery-email', async (request) => {
     if (!options.emailOtp) throw new HttpError(404, 'Recovery is unavailable');
     const primary = await primaryEmailOf(request.ownerId!);
-    await removeRecoveryEmail(database, request.ownerId!);
-    if (primary)
+    // Idempotent: removing when none is configured still answers
+    // { configured: false }, but sends no notice — nothing was removed.
+    const removed = await removeRecoveryEmail(database, request.ownerId!);
+    if (removed && primary)
       sendAccountNotice(
         request.log,
         primary,
@@ -1975,8 +2004,9 @@ export async function createApp(
       throw new HttpError(429, 'Too many attempts');
     const { id } = z.object({ id: z.string().uuid() }).parse(request.params);
     const current = request.session;
-    // The UPDATE is scoped to the caller's own sessions, so an unknown id and another user's id are
-    // indistinguishable: both are 404 and neither reveals whether the id exists for someone else.
+    // The UPDATE is scoped to the caller's own live sessions, so an unknown id, another user's
+    // id and an already revoked or expired id are indistinguishable: all are 404 and none reveals
+    // whether the id exists for someone else.
     if (!(await auth.revokeSession(request.ownerId!, id)))
       throw new HttpError(404, 'Session not found');
     if (current?.sessionId === id) clearSessionCookies(reply);
@@ -2196,12 +2226,16 @@ export async function createApp(
   // the text is classified in memory and never stored or logged, and a
   // suggested status changes nothing until the candidate approves it on
   // the lead through the candidate-approved proposal flow (12.16).
-  app.post('/api/account/email-classification', async (request) => {
-    const input = classifyEmailSchema.parse(request.body);
-    if (!(await consumeRateLimit(request, `email-classification:${request.ownerId!}`, 30, 60)))
-      throw new HttpError(429, 'Too many classification requests');
-    return classifyApplicationEmail(input.text);
-  });
+  app.post(
+    '/api/account/email-classification',
+    { bodyLimit: longTextBodyLimit },
+    async (request) => {
+      const input = classifyEmailSchema.parse(request.body);
+      if (!(await consumeRateLimit(request, `email-classification:${request.ownerId!}`, 30, 60)))
+        throw new HttpError(429, 'Too many classification requests');
+      return classifyApplicationEmail(input.text);
+    },
+  );
   await app.register(async (photos) => {
     photos.addContentTypeParser(
       [...profilePhotoContentTypes],
@@ -2561,17 +2595,21 @@ export async function createApp(
       throw new HttpError(429, 'Too many preparation requests');
     return { exercises: SYSTEM_DESIGN_EXERCISES };
   });
-  app.post('/api/preparation/system-design/review', async (request) => {
-    const input = z
-      .object({ exerciseId: z.string().trim().min(1).max(60), answer: z.string().max(20000) })
-      .strict()
-      .parse(request.body);
-    if (!(await consumeRateLimit(request, `system-design-review:${request.ownerId!}`, 30, 60)))
-      throw new HttpError(429, 'Too many preparation requests');
-    const exercise = getSystemDesignExercise(input.exerciseId);
-    if (!exercise) throw new HttpError(404, 'Exercise not found');
-    return reviewSystemDesignAnswer(exercise, input.answer);
-  });
+  app.post(
+    '/api/preparation/system-design/review',
+    { bodyLimit: longTextBodyLimit },
+    async (request) => {
+      const input = z
+        .object({ exerciseId: z.string().trim().min(1).max(60), answer: z.string().max(20000) })
+        .strict()
+        .parse(request.body);
+      if (!(await consumeRateLimit(request, `system-design-review:${request.ownerId!}`, 30, 60)))
+        throw new HttpError(429, 'Too many preparation requests');
+      const exercise = getSystemDesignExercise(input.exerciseId);
+      if (!exercise) throw new HttpError(404, 'Exercise not found');
+      return reviewSystemDesignAnswer(exercise, input.answer);
+    },
+  );
   // Technical (11.07) and behavioral (11.08) preparation: deterministic
   // catalogue + rules-based STAR/rubric coverage review. No model call, no
   // score, nothing stored.
@@ -2581,34 +2619,42 @@ export async function createApp(
       throw new HttpError(429, 'Too many preparation requests');
     return { exercises: TECHNICAL_EXERCISES };
   });
-  app.post('/api/preparation/technical/review', async (request) => {
-    const input = z
-      .object({ exerciseId: z.string().trim().min(1).max(60), answer: z.string().max(20000) })
-      .strict()
-      .parse(request.body);
-    if (!(await consumeRateLimit(request, `technical-prep-review:${request.ownerId!}`, 30, 60)))
-      throw new HttpError(429, 'Too many preparation requests');
-    const exercise = getTechnicalExercise(input.exerciseId);
-    if (!exercise) throw new HttpError(404, 'Exercise not found');
-    return reviewTechnicalAnswer(exercise, input.answer);
-  });
+  app.post(
+    '/api/preparation/technical/review',
+    { bodyLimit: longTextBodyLimit },
+    async (request) => {
+      const input = z
+        .object({ exerciseId: z.string().trim().min(1).max(60), answer: z.string().max(20000) })
+        .strict()
+        .parse(request.body);
+      if (!(await consumeRateLimit(request, `technical-prep-review:${request.ownerId!}`, 30, 60)))
+        throw new HttpError(429, 'Too many preparation requests');
+      const exercise = getTechnicalExercise(input.exerciseId);
+      if (!exercise) throw new HttpError(404, 'Exercise not found');
+      return reviewTechnicalAnswer(exercise, input.answer);
+    },
+  );
   app.get('/api/preparation/behavioral', async (request) => {
     z.object({}).strict().parse(request.query);
     if (!(await consumeRateLimit(request, `behavioral-prep:${request.ownerId!}`, 30, 60)))
       throw new HttpError(429, 'Too many preparation requests');
     return { questions: BEHAVIORAL_QUESTIONS };
   });
-  app.post('/api/preparation/behavioral/review', async (request) => {
-    const input = z
-      .object({ questionId: z.string().trim().min(1).max(60), answer: z.string().max(20000) })
-      .strict()
-      .parse(request.body);
-    if (!(await consumeRateLimit(request, `behavioral-prep-review:${request.ownerId!}`, 30, 60)))
-      throw new HttpError(429, 'Too many preparation requests');
-    const question = getBehavioralQuestion(input.questionId);
-    if (!question) throw new HttpError(404, 'Question not found');
-    return reviewBehavioralAnswer(question, input.answer);
-  });
+  app.post(
+    '/api/preparation/behavioral/review',
+    { bodyLimit: longTextBodyLimit },
+    async (request) => {
+      const input = z
+        .object({ questionId: z.string().trim().min(1).max(60), answer: z.string().max(20000) })
+        .strict()
+        .parse(request.body);
+      if (!(await consumeRateLimit(request, `behavioral-prep-review:${request.ownerId!}`, 30, 60)))
+        throw new HttpError(429, 'Too many preparation requests');
+      const question = getBehavioralQuestion(input.questionId);
+      if (!question) throw new HttpError(404, 'Question not found');
+      return reviewBehavioralAnswer(question, input.answer);
+    },
+  );
   // Mock interview practice (11.10): deterministic ordered session from the
   // caller's own saved posting (owner-scoped, foreign lead is 404) or the
   // generic catalogue. No model call — the gateway stays disabled and an
@@ -2636,32 +2682,36 @@ export async function createApp(
       throw new HttpError(429, 'Too many preparation requests');
     return mockSessionFor(request.ownerId!, query.leadId);
   });
-  app.post('/api/preparation/mock-interview/review', async (request) => {
-    const input = z
-      .object({
-        leadId: z.string().uuid().optional(),
-        answers: z
-          .array(
-            z
-              .object({
-                questionId: z.string().trim().min(1).max(60),
-                answer: z.string().max(5000),
-              })
-              .strict(),
-          )
-          .max(8),
-      })
-      .strict()
-      .parse(request.body);
-    if (!(await consumeRateLimit(request, `mock-interview-review:${request.ownerId!}`, 30, 60)))
-      throw new HttpError(429, 'Too many preparation requests');
-    const session = await mockSessionFor(request.ownerId!, input.leadId);
-    try {
-      return reviewMockInterview(session, input.answers);
-    } catch {
-      throw new HttpError(400, 'Answers must match the practice session questions');
-    }
-  });
+  app.post(
+    '/api/preparation/mock-interview/review',
+    { bodyLimit: interviewBodyLimit },
+    async (request) => {
+      const input = z
+        .object({
+          leadId: z.string().uuid().optional(),
+          answers: z
+            .array(
+              z
+                .object({
+                  questionId: z.string().trim().min(1).max(60),
+                  answer: z.string().max(5000),
+                })
+                .strict(),
+            )
+            .max(8),
+        })
+        .strict()
+        .parse(request.body);
+      if (!(await consumeRateLimit(request, `mock-interview-review:${request.ownerId!}`, 30, 60)))
+        throw new HttpError(429, 'Too many preparation requests');
+      const session = await mockSessionFor(request.ownerId!, input.leadId);
+      try {
+        return reviewMockInterview(session, input.answers);
+      } catch {
+        throw new HttpError(400, 'Answers must match the practice session questions');
+      }
+    },
+  );
   app.post('/api/application-answers/draft', async (request) => {
     const input = z
       .object({
@@ -2697,7 +2747,7 @@ export async function createApp(
     if (!(await consumeRateLimit(request, `resume-builder:${request.ownerId!}`, 120, 60)))
       throw new HttpError(429, 'Too many resume builder requests');
   };
-  app.post('/api/resume-builder/render', async (request) => {
+  app.post('/api/resume-builder/render', { bodyLimit: resumeBuilderBodyLimit }, async (request) => {
     await resumeBuilderBudget(request);
     const { document, templateId } = resumeBuilderRenderSchema.parse(request.body);
     return {
@@ -2707,32 +2757,44 @@ export async function createApp(
       text: renderResumeText(document),
     };
   });
-  app.post('/api/resume-builder/analyze', async (request) => {
-    await resumeBuilderBudget(request);
-    const { document, jobText } = resumeBuilderAnalyzeSchema.parse(request.body);
-    return {
-      ats: analyzeResumeAts(document),
-      keywords: jobText ? compareResumeKeywords(document, jobText) : null,
-    };
-  });
-  app.post('/api/resume-builder/variant', async (request) => {
-    await resumeBuilderBudget(request);
-    const { document, jobText, templateId } = resumeBuilderVariantSchema.parse(request.body);
-    const variant = buildJobResumeVariant(document, jobText);
-    return {
-      ...variant,
-      templateId,
-      html: renderResumeHtml(variant.document, templateId),
-      text: renderResumeText(variant.document),
-    };
-  });
-  app.post('/api/resume-builder/cover-letter', async (request) => {
-    await resumeBuilderBudget(request);
-    const { document, role, organization, jobText } = resumeBuilderCoverLetterSchema.parse(
-      request.body,
-    );
-    return buildCoverLetter(document, { role, organization, jobText });
-  });
+  app.post(
+    '/api/resume-builder/analyze',
+    { bodyLimit: resumeBuilderBodyLimit },
+    async (request) => {
+      await resumeBuilderBudget(request);
+      const { document, jobText } = resumeBuilderAnalyzeSchema.parse(request.body);
+      return {
+        ats: analyzeResumeAts(document),
+        keywords: jobText ? compareResumeKeywords(document, jobText) : null,
+      };
+    },
+  );
+  app.post(
+    '/api/resume-builder/variant',
+    { bodyLimit: resumeBuilderBodyLimit },
+    async (request) => {
+      await resumeBuilderBudget(request);
+      const { document, jobText, templateId } = resumeBuilderVariantSchema.parse(request.body);
+      const variant = buildJobResumeVariant(document, jobText);
+      return {
+        ...variant,
+        templateId,
+        html: renderResumeHtml(variant.document, templateId),
+        text: renderResumeText(variant.document),
+      };
+    },
+  );
+  app.post(
+    '/api/resume-builder/cover-letter',
+    { bodyLimit: resumeBuilderBodyLimit },
+    async (request) => {
+      await resumeBuilderBudget(request);
+      const { document, role, organization, jobText } = resumeBuilderCoverLetterSchema.parse(
+        request.body,
+      );
+      return buildCoverLetter(document, { role, organization, jobText });
+    },
+  );
   // Bullet rewrite suggestion (10.07) with AI quota/cost status (10.14).
   // Authenticated + CSRF via the shared hook, rate-limited per candidate.
   // The gateway is disabled unless the API process was explicitly configured
@@ -2811,46 +2873,62 @@ export async function createApp(
   // job variant as /variant (existing facts reordered, nothing invented)
   // and renders that document with the deterministic PDF exporter, so the
   // candidate need not apply the variant to the editor first.
-  app.post('/api/resume-builder/variant/export.pdf', async (request, reply) => {
-    await resumeBuilderBudget(request);
-    const { document, jobText, templateId } = resumeBuilderVariantSchema.parse(request.body);
-    const variant = buildJobResumeVariant(document, jobText);
-    return reply
-      .header('Content-Type', 'application/pdf')
-      .header('Content-Disposition', 'attachment; filename="resume-job-version.pdf"')
-      .send(Buffer.from(renderResumePdf(variant.document, templateId)));
-  });
+  app.post(
+    '/api/resume-builder/variant/export.pdf',
+    { bodyLimit: resumeBuilderBodyLimit },
+    async (request, reply) => {
+      await resumeBuilderBudget(request);
+      const { document, jobText, templateId } = resumeBuilderVariantSchema.parse(request.body);
+      const variant = buildJobResumeVariant(document, jobText);
+      return reply
+        .header('Content-Type', 'application/pdf')
+        .header('Content-Disposition', 'attachment; filename="resume-job-version.pdf"')
+        .send(Buffer.from(renderResumePdf(variant.document, templateId)));
+    },
+  );
   // Batch 130: personal portfolio export + LinkedIn profile review
   // checklist, both deterministic and stateless from the candidate's own
   // document. The portfolio is a single HTML file the candidate hosts
   // themselves; CareerScope does not publish it or access LinkedIn.
-  app.post('/api/resume-builder/portfolio', async (request, reply) => {
-    await resumeBuilderBudget(request);
-    const { document } = resumeBuilderAnalyzeSchema.parse(request.body);
-    return reply
-      .header('Content-Type', 'text/html; charset=utf-8')
-      .header('Content-Disposition', 'attachment; filename="portfolio.html"')
-      .send(renderPortfolioHtml(document));
-  });
-  app.post('/api/resume-builder/linkedin-checklist', async (request) => {
-    await resumeBuilderBudget(request);
-    const { document } = resumeBuilderAnalyzeSchema.parse(request.body);
-    const items = linkedinProfileChecklist(document);
-    return {
-      items,
-      doneCount: items.filter((item) => item.status === 'done').length,
-      total: items.length,
-      note: 'Derived only from your resume document. CareerScope does not access LinkedIn; compare your profile yourself and make any change there.',
-    };
-  });
-  app.post('/api/resume-builder/export.pdf', async (request, reply) => {
-    await resumeBuilderBudget(request);
-    const { document, templateId } = resumeBuilderRenderSchema.parse(request.body);
-    return reply
-      .header('Content-Type', 'application/pdf')
-      .header('Content-Disposition', 'attachment; filename="resume.pdf"')
-      .send(Buffer.from(renderResumePdf(document, templateId)));
-  });
+  app.post(
+    '/api/resume-builder/portfolio',
+    { bodyLimit: resumeBuilderBodyLimit },
+    async (request, reply) => {
+      await resumeBuilderBudget(request);
+      const { document } = resumeBuilderAnalyzeSchema.parse(request.body);
+      return reply
+        .header('Content-Type', 'text/html; charset=utf-8')
+        .header('Content-Disposition', 'attachment; filename="portfolio.html"')
+        .send(renderPortfolioHtml(document));
+    },
+  );
+  app.post(
+    '/api/resume-builder/linkedin-checklist',
+    { bodyLimit: resumeBuilderBodyLimit },
+    async (request) => {
+      await resumeBuilderBudget(request);
+      const { document } = resumeBuilderAnalyzeSchema.parse(request.body);
+      const items = linkedinProfileChecklist(document);
+      return {
+        items,
+        doneCount: items.filter((item) => item.status === 'done').length,
+        total: items.length,
+        note: 'Derived only from your resume document. CareerScope does not access LinkedIn; compare your profile yourself and make any change there.',
+      };
+    },
+  );
+  app.post(
+    '/api/resume-builder/export.pdf',
+    { bodyLimit: resumeBuilderBodyLimit },
+    async (request, reply) => {
+      await resumeBuilderBudget(request);
+      const { document, templateId } = resumeBuilderRenderSchema.parse(request.body);
+      return reply
+        .header('Content-Type', 'application/pdf')
+        .header('Content-Disposition', 'attachment; filename="resume.pdf"')
+        .send(Buffer.from(renderResumePdf(document, templateId)));
+    },
+  );
   // Saved builder versions (10.02): immutable, owner-scoped, append-only history.
   // Saving into an existing group appends the next version under an advisory lock;
   // a group id that belongs to another owner is indistinguishable from a new group
@@ -2867,58 +2945,62 @@ export async function createApp(
     );
     return { items: result.rows };
   });
-  app.post('/api/resume-builder/documents', async (request, reply) => {
-    await resumeBuilderBudget(request);
-    const input = resumeBuilderSaveSchema.parse(request.body);
-    const groupId = input.groupId ?? randomUUID();
-    const title =
-      input.title ??
-      (input.document.headline
-        ? `${input.document.fullName} — ${input.document.headline}`.slice(0, 160)
-        : input.document.fullName);
-    const client = await database.pool.connect();
-    let committed = false;
-    try {
-      await client.query('BEGIN');
-      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
-        `resume-builder:${request.ownerId!}:${groupId}`,
-      ]);
-      const count = await client.query<{ total: string }>(
-        'SELECT count(*)::text AS total FROM resume_builder_documents WHERE owner_id = $1',
-        [request.ownerId!],
-      );
-      if (Number(count.rows[0]?.total ?? 0) >= 100)
-        throw new HttpError(
-          409,
-          'Saved resume version limit reached. Delete an old version first.',
+  app.post(
+    '/api/resume-builder/documents',
+    { bodyLimit: resumeBuilderBodyLimit },
+    async (request, reply) => {
+      await resumeBuilderBudget(request);
+      const input = resumeBuilderSaveSchema.parse(request.body);
+      const groupId = input.groupId ?? randomUUID();
+      const title =
+        input.title ??
+        (input.document.headline
+          ? `${input.document.fullName} — ${input.document.headline}`.slice(0, 160)
+          : input.document.fullName);
+      const client = await database.pool.connect();
+      let committed = false;
+      try {
+        await client.query('BEGIN');
+        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+          `resume-builder:${request.ownerId!}:${groupId}`,
+        ]);
+        const count = await client.query<{ total: string }>(
+          'SELECT count(*)::text AS total FROM resume_builder_documents WHERE owner_id = $1',
+          [request.ownerId!],
         );
-      const created = await client.query(
-        `INSERT INTO resume_builder_documents
+        if (Number(count.rows[0]?.total ?? 0) >= 100)
+          throw new HttpError(
+            409,
+            'Saved resume version limit reached. Delete an old version first.',
+          );
+        const created = await client.query(
+          `INSERT INTO resume_builder_documents
            (id, owner_id, group_id, version, title, template_id, document)
          SELECT $1, $2, $3,
                 COALESCE((SELECT max(version) FROM resume_builder_documents
                           WHERE owner_id = $2 AND group_id = $3), 0) + 1,
                 $4, $5, $6::jsonb
          RETURNING ${resumeBuilderDocumentColumns}`,
-        [
-          randomUUID(),
-          request.ownerId!,
-          groupId,
-          title,
-          input.templateId,
-          JSON.stringify(input.document),
-        ],
-      );
-      await client.query('COMMIT');
-      committed = true;
-      return reply.code(201).send(created.rows[0]);
-    } catch (error) {
-      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
-      throw error;
-    } finally {
-      client.release();
-    }
-  });
+          [
+            randomUUID(),
+            request.ownerId!,
+            groupId,
+            title,
+            input.templateId,
+            JSON.stringify(input.document),
+          ],
+        );
+        await client.query('COMMIT');
+        committed = true;
+        return reply.code(201).send(created.rows[0]);
+      } catch (error) {
+        if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
+  );
   app.get('/api/resume-builder/documents/:id', async (request) => {
     await resumeBuilderBudget(request);
     const { id } = identifier.parse(request.params);
@@ -2950,10 +3032,12 @@ export async function createApp(
       status: string;
       salary: unknown;
       missingSkills: unknown;
+      totalLeads: string;
     }>(
       `SELECT status,
               data->'salary' AS salary,
-              data->'match'->'missingSkills' AS "missingSkills"
+              data->'match'->'missingSkills' AS "missingSkills",
+              count(*) OVER ()::text AS "totalLeads"
        FROM saved_leads WHERE owner_id = $1
        ORDER BY created_at DESC, id DESC LIMIT 500`,
       [request.ownerId!],
@@ -2967,15 +3051,21 @@ export async function createApp(
       annualMax: null,
       raw: null,
     };
-    const postings = result.rows.map((row) => ({
-      salary:
-        row.salary && typeof row.salary === 'object'
-          ? ({ ...emptySalary, ...(row.salary as Record<string, unknown>) } as Salary)
-          : emptySalary,
-      missingSkills: Array.isArray(row.missingSkills)
-        ? row.missingSkills.filter((skill): skill is string => typeof skill === 'string')
-        : [],
-    }));
+    // Stored salary JSON is re-validated, never cast: a malformed row counts
+    // as undisclosed instead of feeding strings or invented figures into the
+    // disclosed-salary summary. Partial, because legacy rows may simply lack
+    // fields a current row always carries; present fields must still be the
+    // right type.
+    const postings = result.rows.map((row) => {
+      const salary = salarySchema.partial().safeParse(row.salary);
+      return {
+        salary: salary.success ? { ...emptySalary, ...salary.data } : emptySalary,
+        missingSkills: Array.isArray(row.missingSkills)
+          ? row.missingSkills.filter((skill): skill is string => typeof skill === 'string')
+          : [],
+      };
+    });
+    const totalLeads = Number(result.rows[0]?.totalLeads ?? 0);
     return {
       insights: careerInsights({
         applications: result.rows.map((row) => ({ status: row.status })),
@@ -2983,9 +3073,13 @@ export async function createApp(
       }),
       skillGaps: skillGapSummary(postings),
       sampledLeads: result.rows.length,
+      // The sample is the 500 most recent leads; say so when older leads
+      // exist instead of presenting a partial funnel as the whole pipeline.
+      totalLeads,
+      truncated: totalLeads > result.rows.length,
     };
   });
-  app.put('/api/profile', async (request) => {
+  app.put('/api/profile', { bodyLimit: profileBodyLimit }, async (request) => {
     if (!(await consumeRateLimit(request, `profile:${request.ownerId!}`, 30, 60)))
       throw new HttpError(429, 'Too many profile updates');
     let profilePayload: unknown = request.body;
@@ -3177,9 +3271,14 @@ export async function createApp(
     try {
       await client.query('BEGIN');
       await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [request.ownerId!]);
-      const existing = await client.query<{ count: string; duplicate: boolean }>(
+      const existing = await client.query<{
+        count: string;
+        duplicate: boolean;
+        nextPosition: number;
+      }>(
         `SELECT count(*)::text AS count,
-                bool_or(lower(btrim(name)) = lower($2)) AS duplicate
+                bool_or(lower(btrim(name)) = lower($2)) AS duplicate,
+                COALESCE(max(position), -1) + 1 AS "nextPosition"
          FROM application_stages WHERE owner_id = $1`,
         [request.ownerId!, name],
       );
@@ -3198,7 +3297,9 @@ export async function createApp(
         `INSERT INTO application_stages (id, owner_id, name, position)
          VALUES ($1, $2, $3, $4)
          RETURNING id, name, position, created_at AS "createdAt"`,
-        [id, request.ownerId!, name, count],
+        // After the current maximum, not the row count: deleting a stage
+        // leaves a gap, and the count would reuse a live stage's position.
+        [id, request.ownerId!, name, existing.rows[0]?.nextPosition ?? count],
       );
       await client.query('COMMIT');
       committed = true;
@@ -3229,19 +3330,25 @@ export async function createApp(
       .parse(request.body);
     if (!(await consumeRateLimit(request, `leads:${request.ownerId!}`, 60, 60)))
       throw new HttpError(429, 'Too many lead updates');
-    if (input.customStageId) {
-      const stage = await database.pool.query(
-        'SELECT id FROM application_stages WHERE id = $1 AND owner_id = $2',
-        [input.customStageId, request.ownerId!],
-      );
-      if (!stage.rows[0]) throw new HttpError(404, 'Stage not found');
-    }
+    // One statement: the stage-ownership check is part of the update, so a
+    // stage deleted between a separate check and the write cannot turn this
+    // into a foreign-key 500, and another owner's stage is never assignable.
     const updated = await database.pool.query(
       `UPDATE saved_leads SET custom_stage_id = $3, updated_at = now()
-       WHERE owner_id = $1 AND id = $2`,
+       WHERE owner_id = $1 AND id = $2
+         AND ($3::uuid IS NULL OR EXISTS (
+           SELECT 1 FROM application_stages stage
+           WHERE stage.id = $3 AND stage.owner_id = $1
+         ))`,
       [request.ownerId!, id, input.customStageId],
     );
-    if (!updated.rowCount) throw new HttpError(404, 'Lead not found');
+    if (!updated.rowCount) {
+      const lead = await database.pool.query(
+        'SELECT id FROM saved_leads WHERE owner_id = $1 AND id = $2',
+        [request.ownerId!, id],
+      );
+      throw new HttpError(404, lead.rows[0] ? 'Stage not found' : 'Lead not found');
+    }
     const lead = await leads.get(request.ownerId!, id);
     if (!lead) throw new HttpError(404, 'Lead not found');
     return lead;
@@ -3259,7 +3366,7 @@ export async function createApp(
   });
   // Batch 128 manual clipper: candidate-entered title/company/link only.
   // Saving does not fetch or scrape the pasted page.
-  app.post('/api/leads/manual', async (request) => {
+  app.post('/api/leads/manual', { bodyLimit: longTextBodyLimit }, async (request) => {
     if (!(await consumeRateLimit(request, `leads:${request.ownerId!}`, 60, 60)))
       throw new HttpError(429, 'Too many lead updates');
     return leads.saveManual(request.ownerId!, request.body);
@@ -3319,7 +3426,7 @@ export async function createApp(
     if (!history) throw new HttpError(404, 'Lead not found');
     return history;
   });
-  app.put('/api/leads/:id', async (request) => {
+  app.put('/api/leads/:id', { bodyLimit: longTextBodyLimit }, async (request) => {
     const { id } = identifier.parse(request.params);
     if (!(await consumeRateLimit(request, `leads:${request.ownerId!}`, 60, 60)))
       throw new HttpError(429, 'Too many lead updates');
@@ -3345,14 +3452,18 @@ export async function createApp(
   // the lead. No mailbox is read, nothing is applied anywhere, and the
   // pasted text is never stored — only its classification, matched
   // signals, hash and length.
-  app.post('/api/leads/:id/status-proposals', async (request, reply) => {
-    const { id } = identifier.parse(request.params);
-    if (!(await consumeRateLimit(request, `lead-status-proposals:${request.ownerId!}`, 30, 3600)))
-      throw new HttpError(429, 'Too many status suggestions');
-    const proposal = await leads.createStatusProposal(request.ownerId!, id, request.body);
-    if (!proposal) throw new HttpError(404, 'Lead not found');
-    return reply.code(201).send(proposal);
-  });
+  app.post(
+    '/api/leads/:id/status-proposals',
+    { bodyLimit: longTextBodyLimit },
+    async (request, reply) => {
+      const { id } = identifier.parse(request.params);
+      if (!(await consumeRateLimit(request, `lead-status-proposals:${request.ownerId!}`, 30, 3600)))
+        throw new HttpError(429, 'Too many status suggestions');
+      const proposal = await leads.createStatusProposal(request.ownerId!, id, request.body);
+      if (!proposal) throw new HttpError(404, 'Lead not found');
+      return reply.code(201).send(proposal);
+    },
+  );
   app.get('/api/leads/:id/status-proposals', async (request) => {
     await readBudget(request, 'leads-read', 240);
     const { id } = identifier.parse(request.params);
@@ -3400,7 +3511,7 @@ export async function createApp(
     if (!items) throw new HttpError(404, 'Application not found');
     return { items };
   });
-  app.post('/api/leads/:id/interviews', async (request) => {
+  app.post('/api/leads/:id/interviews', { bodyLimit: interviewBodyLimit }, async (request) => {
     const { id } = identifier.parse(request.params);
     if (!(await consumeRateLimit(request, `interviews:${request.ownerId!}`, 30, 60)))
       throw new HttpError(429, 'Too many interview updates');
@@ -3408,7 +3519,7 @@ export async function createApp(
     if (!round) throw new HttpError(404, 'Application not found');
     return round;
   });
-  app.put('/api/interviews/:id', async (request) => {
+  app.put('/api/interviews/:id', { bodyLimit: interviewBodyLimit }, async (request) => {
     const { id } = identifier.parse(request.params);
     if (!(await consumeRateLimit(request, `interviews:${request.ownerId!}`, 30, 60)))
       throw new HttpError(429, 'Too many interview updates');
@@ -3420,11 +3531,16 @@ export async function createApp(
   // sent and no calendar account is connected or synced.
   app.get('/api/interviews/calendar.ics', async (request, reply) => {
     await readBudget(request, 'interviews-calendar', 30);
-    const rounds = await interviews.listAll(request.ownerId!);
-    return reply
-      .header('content-type', 'text/calendar; charset=utf-8')
-      .header('content-disposition', 'attachment; filename="careerscope-interviews.ics"')
-      .send(buildInterviewCalendar(rounds, new Date()));
+    const { rounds, truncated } = await interviews.listAll(request.ownerId!);
+    return (
+      reply
+        .header('content-type', 'text/calendar; charset=utf-8')
+        .header('content-disposition', 'attachment; filename="careerscope-interviews.ics"')
+        // Never silent about a bounded export: upcoming rounds are always
+        // included first, and this header says when older rounds were left out.
+        .header('x-careerscope-truncated', truncated ? 'true' : 'false')
+        .send(buildInterviewCalendar(rounds, new Date()))
+    );
   });
   app.get('/api/notifications', async (request) => {
     await readBudget(request, 'notifications-read', 120);
@@ -3495,16 +3611,24 @@ export async function createApp(
       status: string;
       createdAt: Date;
       sourceOutcomes: unknown;
+      totalRuns: string;
     }>(
-      `SELECT id, request, status, created_at AS "createdAt", source_outcomes AS "sourceOutcomes"
+      `SELECT id, request, status, created_at AS "createdAt", source_outcomes AS "sourceOutcomes",
+              count(*) OVER ()::text AS "totalRuns"
       FROM search_runs WHERE owner_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50`,
       [request.ownerId],
     );
+    const totalRuns = Number(result.rows[0]?.totalRuns ?? 0);
     return {
-      items: result.rows.map(({ sourceOutcomes, ...run }) => {
+      items: result.rows.map(({ sourceOutcomes, totalRuns: _totalRuns, ...run }) => {
         const parsed = sourceOutcomesSchema.safeParse(sourceOutcomes);
         return { ...run, sourceOutcomes: parsed.success ? parsed.data : null };
       }),
+      // History is bounded to the 50 newest runs; say so instead of
+      // presenting a partial history as the whole of it. Older runs stay
+      // reachable by id and removable through clear-history.
+      totalRuns,
+      truncated: totalRuns > result.rows.length,
     };
   });
   app.put('/api/search-jobs/:id/feedback', async (request, reply) => {
@@ -3802,11 +3926,21 @@ export async function createApp(
       type: string;
       createdAt: Date;
       detail: unknown;
+      totalEvents: string;
     }>(
-      `SELECT sequence::text AS cursor, type, created_at AS "createdAt", detail
-      FROM run_events WHERE owner_id = $1 AND run_id = $2 ORDER BY sequence LIMIT 100`,
+      // Latest 100 events, returned chronologically: the oldest 100 would
+      // hide the terminal event and the freshest per-source progress behind
+      // early progress noise on a long run. The total says when the window
+      // is partial instead of truncating silently.
+      `SELECT cursor, type, "createdAt", detail, "totalEvents" FROM (
+         SELECT sequence::text AS cursor, type, created_at AS "createdAt", detail,
+                sequence, count(*) OVER ()::text AS "totalEvents"
+         FROM run_events WHERE owner_id = $1 AND run_id = $2
+         ORDER BY sequence DESC LIMIT 100
+       ) latest ORDER BY sequence`,
       [request.ownerId, id],
     );
+    const totalEvents = Number(events.rows[0]?.totalEvents ?? 0);
     return {
       runId: id,
       status: search.status,
@@ -3835,10 +3969,12 @@ export async function createApp(
               : null,
         };
       }),
-      events: events.rows.map(({ detail, ...event }) => ({
+      events: events.rows.map(({ detail, totalEvents: _totalEvents, ...event }) => ({
         ...event,
         sourceProgress: parseSourceProgressDetail(detail),
       })),
+      totalEvents,
+      eventsTruncated: totalEvents > events.rows.length,
     };
   });
   // Stage 12 saved searches: the candidate's own named queries with a
@@ -3900,7 +4036,17 @@ export async function createApp(
         input.alertEnabled ?? null,
       ],
     );
-    if (!updated.rows[0]) throw new HttpError(404, 'Saved search not found');
+    if (!updated.rows[0]) {
+      // The update also refuses a name another of the owner's saved searches
+      // already uses; that is a conflict, not a missing record.
+      const existing = await database.pool.query(
+        'SELECT id FROM saved_searches WHERE owner_id = $1 AND id = $2',
+        [request.ownerId!, id],
+      );
+      if (existing.rows[0])
+        throw new HttpError(409, 'A saved search with this name already exists');
+      throw new HttpError(404, 'Saved search not found');
+    }
     return updated.rows[0];
   });
   app.delete('/api/saved-searches/:id', async (request, reply) => {

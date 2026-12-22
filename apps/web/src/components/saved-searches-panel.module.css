@@ -1,4 +1,11 @@
 /* Saved searches panel: Clean Light Navy / Mobile 1 tokens. */
+/* Card rhythm override for the shared insights card: the selected
+   theme's 20px radius and a clear gap below the search workspace. */
+.card {
+  border-radius: var(--dash-card-radius);
+  margin-top: var(--dash-space-5);
+}
+
 .form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
@@ -21,7 +28,7 @@
   min-height: 44px;
   padding: 9px var(--dash-space-3);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   background: var(--surface);
   color: var(--ink);
   font: inherit;

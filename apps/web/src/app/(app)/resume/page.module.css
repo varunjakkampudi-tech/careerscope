@@ -13,7 +13,7 @@
   min-height: 44px;
 }
 
-@media (max-width: 599px) {
+@media (max-width: 600px) {
   .resumePage :global(.profile-page .section-heading) {
     flex-direction: column;
     gap: var(--dash-space-2);

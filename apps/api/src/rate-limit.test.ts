@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createApp } from './app.js';
 import type { Database } from '@careerscope/core';
@@ -228,4 +230,59 @@ test('OTP verification fails closed with a sanitized 503 when the shared limiter
   } finally {
     await app.close();
   }
+});
+
+test('authenticator setup is rate-limited before any secret is minted', async () => {
+  const ownerId = '11111111-1111-4111-8111-111111111111';
+  const accessToken = 'a'.repeat(64);
+  const csrf = createHash('sha256').update(`csrf:${accessToken}`).digest('hex');
+  let userQueries = 0;
+  const database = {
+    pool: {
+      query: async (sql: string) => {
+        if (sql.includes('access_expires_at > now()'))
+          return { rows: [{ id: '22222222-2222-4222-8222-222222222222', owner_id: ownerId }] };
+        userQueries += 1;
+        return { rows: [{ email: 'candidate@example.test' }] };
+      },
+    },
+  } as unknown as Database;
+  const app = await createApp(
+    database,
+    'http://localhost:5280',
+    async (key) => !key.startsWith('totp:setup:'),
+    {
+      emailOtp: {
+        secret: new Uint8Array(32).fill(7),
+        provider: { send: async () => undefined },
+      },
+    },
+  );
+  try {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/account/totp/setup',
+      headers: {
+        origin: 'http://localhost:5280',
+        cookie: `careerscope_v2_session=${accessToken}`,
+        'x-csrf-token': csrf,
+      },
+      payload: {},
+    });
+    assert.equal(response.statusCode, 429);
+    assert.doesNotMatch(response.body, /otpauth|secret/i);
+    // Refused by the limiter before the enrolment lookup ran.
+    assert.equal(userQueries, 0);
+  } finally {
+    await app.close();
+  }
+});
+
+test('the shared limiter repairs a counter with no TTL instead of locking out forever', () => {
+  const runtime = readFileSync(
+    new URL('../../../packages/core/src/runtime.ts', import.meta.url),
+    'utf8',
+  );
+  assert.match(runtime, /redis\.call\('TTL', KEYS\[1\]\) < 0/);
+  assert.match(runtime, /redis\.call\('EXPIRE', KEYS\[1\], ARGV\[1\]\)/);
 });

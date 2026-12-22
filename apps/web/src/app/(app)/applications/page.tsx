@@ -20,9 +20,10 @@ function ApplicationsWorkspace() {
   const session = useSession();
   return (
     <>
-      <ApplicationAnalytics />
-      <EmailClassifier />
-      <NetworkContacts />
+      {/* The tracked-applications workspace carries the page h1, so it
+          leads the route like every other signed-in screen; analytics,
+          the email check and contacts are supporting panels below it
+          instead of three h2 panels above the page title. */}
       <SavedLeads
         scope="applications"
         csrf={session.data?.csrf ?? ''}
@@ -31,6 +32,9 @@ function ApplicationsWorkspace() {
         onDirty={setHasUnsavedChanges}
         onBack={() => router.push('/dashboard')}
       />
+      <ApplicationAnalytics />
+      <EmailClassifier />
+      <NetworkContacts />
     </>
   );
 }

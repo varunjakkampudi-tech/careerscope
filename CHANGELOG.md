@@ -13,6 +13,32 @@ version is actually tagged under the release process.
 
 ## [Unreleased]
 
+### Fixed
+
+- The last silent failures in the core flow now speak up. If your
+  saved resume-builder versions or profile details cannot load, or
+  the builder preview cannot update, the screen says so and offers a
+  retry instead of showing an empty list, an empty form or an
+  out-of-date preview; a LinkedIn checklist also disappears when you
+  edit the document it checked. The compact save button on dashboard
+  job cards now shows saved-state, save and undo errors with a
+  retry, like the full save button. Empty Career insights, Skills
+  and application-analytics states now offer Find jobs as the next
+  step. Wording is available in English, Telugu and Hindi, and
+  registration stays closed.
+
+- Preparation practice no longer fails silently: if your saved jobs
+  or a practice list cannot load, or a coverage check or answer
+  draft cannot complete, the screen now says so and offers a retry
+  instead of showing an empty picker or doing nothing. A review or
+  draft also disappears when you change the exercise, job or answer
+  it belonged to, so an old result is never shown for new input.
+  The same silent-failure fix covers custom stages, status
+  suggestions, the possible-duplicate check, the saved-state check
+  on a job card and offer negotiation guidance. Wording is
+  available in English, Telugu and Hindi, and registration stays
+  closed.
+
 ### Added
 
 - Loading, error and notice states now come from one shared

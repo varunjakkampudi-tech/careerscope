@@ -1,0 +1,268 @@
+/* Application analytics: the same white 20px panel card as the email-check
+   and contacts panels below it on /applications, instead of bare heading
+   and text on the canvas. Layout only; surface colours come from the
+   shared panel composition. */
+.card {
+  composes: panel from '../styles/surface.module.css';
+  padding: var(--dash-space-5);
+  margin-top: var(--dash-space-5);
+  min-width: 0;
+}
+
+.card h2 {
+  margin: 0 0 var(--dash-space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--dash-space-2);
+  font-size: 18px;
+}
+
+.card h2 svg {
+  color: var(--dash-accent);
+}
+
+.card h3 {
+  margin: var(--dash-space-4) 0 var(--dash-space-2);
+  font-size: 16px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--dash-muted);
+  font-size: 13px;
+}
+
+/* Next step out of the empty analytics state, same accent link treatment
+   as the follow-up queue's open action. */
+.emptyAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: var(--dash-space-3);
+  padding: 10px 16px;
+  border-radius: var(--control-radius);
+  background: var(--dash-accent);
+  color: var(--dash-on-accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.emptyAction:hover {
+  background: var(--dash-accent-hover);
+}
+
+.emptyAction:focus-visible {
+  outline: 3px solid var(--dash-focus);
+  outline-offset: 3px;
+}
+
+/* Follow-up queue (9.10): same Clean Light Navy panel rhythm as the rest of
+   /applications — dash space scale, accent tint icon tiles, pill badges,
+   44px touch targets, and a single-column stack on Mobile 1 widths. */
+.followUps {
+  margin-top: var(--dash-space-5);
+  padding-top: var(--dash-space-5);
+  border-top: 1px solid var(--dash-border);
+  min-width: 0;
+}
+
+.followUpHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dash-space-3);
+  flex-wrap: wrap;
+}
+
+.followUpHeader h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--dash-space-2);
+}
+
+.followUpHeader h3 svg {
+  color: var(--dash-accent);
+}
+
+.dueCount {
+  composes: pill from '../styles/pill.module.css';
+  background: var(--dash-accent-tint);
+  color: var(--dash-accent-hover);
+}
+
+.followUpNote {
+  margin: var(--dash-space-2) 0 0;
+  color: var(--dash-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dash-space-2);
+  margin-top: var(--dash-space-4);
+}
+
+.chip {
+  composes: btnSecondary from '../styles/button.module.css';
+  min-height: 44px;
+  border-radius: 999px;
+  padding: 10px 16px;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--dash-accent);
+  border-color: var(--dash-accent);
+  color: var(--dash-on-accent);
+}
+
+.chip[aria-pressed='true']:hover {
+  background: var(--dash-accent-hover);
+}
+
+.filterEmpty {
+  margin: var(--dash-space-4) 0 0;
+  padding: var(--dash-space-5);
+  border: 1px dashed var(--dash-accent-tint-border);
+  border-radius: var(--dash-card-radius);
+  color: var(--dash-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.followUpList {
+  list-style: none;
+  margin: var(--dash-space-4) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--dash-space-3);
+}
+
+.followUpItem {
+  display: flex;
+  align-items: center;
+  gap: var(--dash-space-4);
+  padding: var(--dash-space-4);
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-card-radius);
+  background: var(--dash-surface-subtle);
+  min-width: 0;
+}
+
+/* Entrance motion is transform-only and opt-in under no-preference
+   (design-system rule 6): an opacity fade drops text below WCAG AA
+   contrast mid-flight. */
+@media (prefers-reduced-motion: no-preference) {
+  .followUpItem {
+    animation: followUpIn 240ms ease-out;
+  }
+
+  @keyframes followUpIn {
+    from {
+      transform: translateY(4px);
+    }
+    to {
+      transform: none;
+    }
+  }
+}
+
+.followUpMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.followUpAction {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--dash-ink);
+}
+
+.followUpJob {
+  margin: var(--dash-space-1) 0 0;
+  font-size: 14px;
+  color: var(--dash-ink);
+  overflow-wrap: anywhere;
+}
+
+.followUpMeta {
+  margin: var(--dash-space-2) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dash-space-2);
+  color: var(--dash-muted);
+  font-size: 13px;
+}
+
+.priority {
+  composes: pillStatus from '../styles/pill.module.css';
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.priority-high {
+  background: var(--dash-status-rejected-bg);
+  color: var(--dash-status-rejected-fg);
+}
+
+.priority-medium {
+  background: var(--dash-accent-tint);
+  color: var(--dash-accent-hover);
+}
+
+.priority-low {
+  background: var(--dash-status-saved-bg);
+  color: var(--dash-status-saved-fg);
+}
+
+.openLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--control-radius);
+  background: var(--dash-accent);
+  color: var(--dash-on-accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background-color 120ms;
+}
+
+.openLink:hover {
+  background: var(--dash-accent-hover);
+}
+
+.openLink:focus-visible {
+  outline: 3px solid var(--dash-focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .openLink {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .followUpItem {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--dash-space-3);
+  }
+
+  .priority {
+    align-self: flex-start;
+  }
+
+  .openLink {
+    justify-content: center;
+  }
+}

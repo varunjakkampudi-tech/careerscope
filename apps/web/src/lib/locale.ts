@@ -747,6 +747,12 @@ const messages = {
     builderVersion: 'Version {value}',
     builderSaveError: 'The version could not be saved. Try again.',
     builderDeleteError: 'The version could not be deleted. Try again.',
+    builderSavedLoadError:
+      'Your saved versions could not be loaded. They are not deleted; try again.',
+    builderPrefillError:
+      'Your profile details could not be loaded to fill this form. You can type them yourself or try again.',
+    builderPreviewError:
+      'The preview could not be updated, so it may not match your latest changes. Try again.',
     builderBulletTitle: 'Bullet wording suggestion',
     builderBulletIntro:
       'AI wording help is off unless it has been enabled for this deployment. Either way, the suggestion only rewords your bullet and invents no facts; if AI is enabled, this one bullet is sent to the AI provider under zero-data-retention routing. Your bullet is not stored.',
@@ -939,6 +945,8 @@ const messages = {
     dashboardJobsInLastSearch: 'Jobs in last search',
     dashboardRunSearchHint: 'Run a search to see this',
     dashboardBestMatch: 'Best match this search',
+    dashboardJobsHint: 'From your last search',
+    dashboardBestMatchHint: 'Based on your profile',
     dashboardStatCouldNotLoad: 'Could not load',
     dashboardRecommendedTitle: 'Recommended jobs for you',
     dashboardViewAllJobs: 'View all jobs',
@@ -1134,6 +1142,8 @@ const messages = {
     saveJobSavedUndo: 'Saved. Undo?',
     saveJobUndone: 'Undone — moved to Archived.',
     saveJobError: 'Could not save this job.',
+    saveJobStateError:
+      'Could not check whether this job is already saved. Saving again is safe; it will not create a duplicate.',
     saveJobUndoError: 'Could not undo that save.',
     savedLeadDetailsLabel: 'Lead details',
     savedLeadLocationNotProvided: 'Location not provided',
@@ -1255,6 +1265,7 @@ const messages = {
     customStageNone: 'No custom stage',
     customStageError:
       'That stage change could not be saved. Names must be unique and cannot match a built-in status.',
+    customStageLoadError: 'Could not load your custom stages. Try again.',
     savedLeadStatusGroupLabel: 'Lead status',
     savedLeadLoadingLeads: 'Loading leads...',
     savedLeadLoadApplicationsError: 'Could not load your applications.',
@@ -1793,14 +1804,41 @@ const messages = {
       'Based only on acknowledgements you recorded; missing records stay unknown, not rejections.',
     analyticsMedianDays: 'Median days in current status',
     analyticsCoverage: 'Coverage',
-    analyticsStalled: 'Needs your attention',
-    analyticsStalledNote:
-      'Saved for 7+ days or applied/interviewing for 14+ days without a status change. This is a prompt for your action, not an employer decision.',
+    followUpQueueHeading: 'Follow-up queue',
+    followUpQueueNote:
+      'Dated next actions from your own recorded statuses: saved after 7 days, applied or interviewing after 14 days, offers after 3 days. This is a prompt for your action, not an employer decision, and CareerScope never contacts anyone for you.',
+    followUpQueueEmpty:
+      'Nothing is due. When a saved, applied, interviewing or offer job passes its follow-up date, it will appear here.',
+    followUpQueueFilterEmpty:
+      'No follow-ups at this priority. Choose another priority to see the rest.',
+    followUpFilterAll: 'All',
+    followUpPriorityHigh: 'High priority',
+    followUpPriorityMedium: 'Medium priority',
+    followUpPriorityLow: 'Low priority',
+    followUpPriorityGeneric: 'Priority',
+    followUpActionDecideOrApply: 'Decide or apply',
+    followUpActionCheckStatus: 'Check the application status',
+    followUpActionWithEmployer: 'Follow up with the employer',
+    followUpActionAfterInterview: 'Follow up after the interview',
+    followUpActionReviewOffer: 'Review the offer',
+    followUpActionGeneric: 'Review this job',
+    followUpDueOn: 'Due {value}',
+    followUpDueToday: 'Due today',
+    followUpOverdue: '{value} days overdue',
+    followUpDaysInStatus: '{value} days in this status',
+    followUpTotalDue: '{value} due',
+    followUpMoreDue:
+      '{value} more follow-ups are due beyond this list. Update a status and this list will refresh.',
+    followUpUndated:
+      '{value} jobs have no status-change date, so no follow-up date can be shown for them.',
+    followUpOpen: 'Open',
+    followUpUntitled: 'Untitled job',
     analyticsDays: '{value} days',
     duplicateWarningHeading: 'Possible duplicate application',
     duplicateWarningBody:
       'Another lead looks like the same role at the same company. This is only a warning — nothing is blocked or changed automatically.',
     duplicateWarningStatus: 'Status: {value}',
+    duplicateWarningLoadError: 'Could not check for a possible duplicate application. Try again.',
     followUpNoteSaved:
       'No status change since {value}. Saved jobs are flagged for your review after 7 days.',
     followUpNoteApplied:
@@ -1862,9 +1900,11 @@ const messages = {
     statusProposalRejected: 'Suggestion rejected. Your status is unchanged.',
     statusProposalError:
       'No clear status update was found in that text. Check the text or update the status yourself.',
+    statusProposalLoadError: 'Could not load status suggestions for this lead. Try again.',
     statusProposalHistory: 'You approved this status from pasted application text',
     leadSearchLabel: 'Search notes, title, company or tags',
     leadSearchPlaceholder: 'Search saved jobs…',
+    applicationSearchPlaceholder: 'Search applications…',
     leadSearchEmpty: 'No jobs in this status match your search.',
     bulkArchiveListed: 'Archive listed saved jobs',
     manualLeadHeading: 'Save a job you found',
@@ -2127,6 +2167,7 @@ const messages = {
     offerCompare: 'Compare selected two',
     offerNegotiation: 'Negotiation guidance',
     offerNegotiationIntro: 'Calculated from your numbers only — not market data.',
+    offerGuidanceError: 'Could not load negotiation guidance for that offer. Try again.',
     offerCompareHint:
       'Select two offers to compare. Different currencies need your own dated exchange rate.',
     offerError: 'Could not save that offer. Check the fields and try again.',
@@ -2191,6 +2232,9 @@ const messages = {
     jobPrepLead: 'Your saved job',
     jobPrepEmpty: 'Save a job first. Its practice questions will appear here.',
     jobPrepError: 'Could not load questions for that saved job. Try again.',
+    preparationLeadsError: 'Could not load your saved jobs. Try again.',
+    preparationCatalogueError: 'Could not load the practice list. Try again.',
+    preparationReviewError: 'Could not check your answer. Your answer is still here; try again.',
     mockTitle: 'Mock interview practice',
     mockIntro:
       'Practise a full session in order, from one of your saved jobs or the general set. Write each answer, then check your practice coverage. Answers are not stored.',
@@ -2221,6 +2265,7 @@ const messages = {
     answerDraft: 'Create draft',
     answerResult: 'Your draft (edit before use)',
     answerMissing: 'Confirm these facts',
+    answerDraftError: 'Could not create the draft. Your details are still here; try again.',
     adminUsers: 'Users',
     adminUserSearch: 'Search by email or user ID',
     adminSuspend: 'Suspend',
@@ -2345,6 +2390,19 @@ const messages = {
     publicGrievance: 'Grievance process',
     publicResources: 'Resources',
     publicSignIn: 'Sign in',
+    publicLandingPill: 'Private career workspace',
+    publicLandingTitleLead: 'Your career, clearly in ',
+    publicLandingTitleFocus: 'focus',
+    publicLandingSub:
+      'Find roles that fit, track every application, and prepare with confidence — privately, at your pace.',
+    publicLandingExplore: 'Explore features',
+    publicLandingOpeningSoon: 'Registration opening soon.',
+    publicLandingCardResumeTitle: 'Resume, honestly tailored',
+    publicLandingCardResumeBody: 'ATS checks built only from facts you provide.',
+    publicLandingCardInterviewTitle: 'Interview, calmly prepared',
+    publicLandingCardInterviewBody: 'Focused practice, one step at a time.',
+    publicLandingCardFocusTitle: 'Applications, in one place',
+    publicLandingCardFocusBody: 'Track every stage yourself, end to end.',
     publicHeroTitle: 'Your private workspace for a calmer job search',
     publicHeroBody:
       'Find roles that fit, save the ones worth your time, and track every application yourself. Nothing is sent or shared on your behalf — you decide what to apply to, and when.',
@@ -2393,6 +2451,7 @@ const messages = {
     publicGuideNotFound: 'This guide is not available.',
     publicGuideEnglishOnly:
       'The guide title and summary follow your interface language. The full guide text below is currently in English only.',
+    publicGuidePublishedEnglishOnly: 'The full guide text below is currently in English only.',
     publicGuideMatchingTitle: 'How CareerScope matching works',
     publicGuideMatchingSummary:
       'What a match score is built from, why unknown details stay unknown, and why CareerScope never applies on your behalf.',
@@ -3180,6 +3239,12 @@ const messages = {
     builderVersion: 'వెర్షన్ {value}',
     builderSaveError: 'వెర్షన్ సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.',
     builderDeleteError: 'వెర్షన్ తొలగించబడలేదు. మళ్ళీ ప్రయత్నించండి.',
+    builderSavedLoadError:
+      'మీ సేవ్ చేసిన వెర్షన్లు లోడ్ కాలేదు. అవి తొలగించబడలేదు; మళ్ళీ ప్రయత్నించండి.',
+    builderPrefillError:
+      'ఈ ఫారమ్ నింపడానికి మీ ప్రొఫైల్ వివరాలు లోడ్ కాలేదు. మీరే టైప్ చేయవచ్చు లేదా మళ్ళీ ప్రయత్నించండి.',
+    builderPreviewError:
+      'ప్రివ్యూ నవీకరించబడలేదు, కాబట్టి అది మీ తాజా మార్పులకు సరిపోకపోవచ్చు. మళ్ళీ ప్రయత్నించండి.',
     builderBulletTitle: 'బుల్లెట్ పదాల సూచన',
     builderBulletIntro:
       'ఈ విస్తరణ కోసం ప్రత్యేకంగా ప్రారంభిస్తే తప్ప AI పదాల సహాయం ఆఫ్‌లో ఉంటుంది. ఏదైనా, సూచన మీ బుల్లెట్‌ను మాత్రమే మళ్లీ వ్రాస్తుంది, కొత్త వివరాలు కల్పించదు; AI ప్రారంభమైతే, ఈ ఒక్క బుల్లెట్ డేటా నిల్వ లేని మార్గంలో AI ప్రొవైడర్‌కు పంపబడుతుంది. మీ బుల్లెట్ నిల్వ చేయబడదు.',
@@ -3371,6 +3436,8 @@ const messages = {
     dashboardJobsInLastSearch: 'చివరి శోధనలో ఉద్యోగాలు',
     dashboardRunSearchHint: 'దీన్ని చూడటానికి శోధన చేయండి',
     dashboardBestMatch: 'ఈ శోధనలో ఉత్తమ సరిపోలిక',
+    dashboardJobsHint: 'మీ చివరి శోధన నుండి',
+    dashboardBestMatchHint: 'మీ ప్రొఫైల్ ఆధారంగా',
     dashboardStatCouldNotLoad: 'లోడ్ చేయలేకపోయింది',
     dashboardRecommendedTitle: 'మీ కోసం సిఫార్సు చేసిన ఉద్యోగాలు',
     dashboardViewAllJobs: 'అన్ని ఉద్యోగాలను చూడండి',
@@ -3570,6 +3637,8 @@ const messages = {
     saveJobSavedUndo: 'సేవ్ చేయబడింది. రద్దు చేయాలా?',
     saveJobUndone: 'రద్దు చేయబడింది — ఆర్కైవ్‌కు తరలించబడింది.',
     saveJobError: 'ఈ ఉద్యోగాన్ని సేవ్ చేయలేకపోయింది.',
+    saveJobStateError:
+      'ఈ ఉద్యోగం ఇప్పటికే సేవ్ అయిందో లేదో తనిఖీ చేయలేకపోయాం. మళ్లీ సేవ్ చేయడం సురక్షితం; నకలు ఏర్పడదు.',
     saveJobUndoError: 'ఆ సేవ్‌ను రద్దు చేయలేకపోయింది.',
     savedLeadDetailsLabel: 'లీడ్ వివరాలు',
     savedLeadLocationNotProvided: 'స్థానం ఇవ్వబడలేదు',
@@ -3695,6 +3764,7 @@ const messages = {
     customStageNone: 'కస్టమ్ దశ లేదు',
     customStageError:
       'ఆ దశ మార్పు సేవ్ కాలేదు. పేర్లు ప్రత్యేకంగా ఉండాలి మరియు అంతర్నిర్మిత స్థితితో సరిపోలకూడదు.',
+    customStageLoadError: 'మీ కస్టమ్ దశలు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి.',
     savedLeadStatusGroupLabel: 'లీడ్ స్థితి',
     savedLeadLoadingLeads: 'లీడ్‌లు లోడ్ అవుతున్నాయి...',
     savedLeadLoadApplicationsError: 'మీ దరఖాస్తులను లోడ్ చేయలేకపోయింది.',
@@ -4235,14 +4305,42 @@ const messages = {
       'మీరు నమోదు చేసిన గుర్తింపుల ఆధారంగా మాత్రమే; నమోదు లేనివి తెలియనివే, తిరస్కరణలు కావు.',
     analyticsMedianDays: 'ప్రస్తుత స్థితిలో మధ్యస్థ రోజులు',
     analyticsCoverage: 'కవరేజ్',
-    analyticsStalled: 'మీ దృష్టి అవసరం',
-    analyticsStalledNote:
-      'స్థితి మారకుండా 7+ రోజులు సేవ్ చేసినవి లేదా 14+ రోజులు దరఖాస్తు/ఇంటర్వ్యూలో ఉన్నవి. ఇది మీ చర్య కోసం సూచన, యజమాని నిర్ణయం కాదు.',
+    followUpQueueHeading: 'ఫాలో-అప్ క్యూ',
+    followUpQueueNote:
+      'మీరు నమోదు చేసిన స్థితుల నుండి తేదీతో కూడిన తదుపరి చర్యలు: సేవ్ చేసినవి 7 రోజుల తర్వాత, దరఖాస్తు/ఇంటర్వ్యూ 14 రోజుల తర్వాత, ఆఫర్లు 3 రోజుల తర్వాత. ఇది మీ చర్య కోసం సూచన, యజమాని నిర్ణయం కాదు; CareerScope మీ తరఫున ఎవరినీ సంప్రదించదు.',
+    followUpQueueEmpty:
+      'ఇప్పుడు ఏదీ బకాయి లేదు. సేవ్, దరఖాస్తు, ఇంటర్వ్యూ లేదా ఆఫర్ ఉద్యోగం ఫాలో-అప్ తేదీ దాటినప్పుడు ఇక్కడ కనిపిస్తుంది.',
+    followUpQueueFilterEmpty:
+      'ఈ ప్రాధాన్యతలో ఫాలో-అప్‌లు లేవు. మిగిలినవి చూడటానికి మరో ప్రాధాన్యతను ఎంచుకోండి.',
+    followUpFilterAll: 'అన్నీ',
+    followUpPriorityHigh: 'అధిక ప్రాధాన్యత',
+    followUpPriorityMedium: 'మధ్యస్థ ప్రాధాన్యత',
+    followUpPriorityLow: 'తక్కువ ప్రాధాన్యత',
+    followUpPriorityGeneric: 'ప్రాధాన్యత',
+    followUpActionDecideOrApply: 'నిర్ణయించండి లేదా దరఖాస్తు చేయండి',
+    followUpActionCheckStatus: 'దరఖాస్తు స్థితిని తనిఖీ చేయండి',
+    followUpActionWithEmployer: 'యజమానిని ఫాలో-అప్ చేయండి',
+    followUpActionAfterInterview: 'ఇంటర్వ్యూ తర్వాత ఫాలో-అప్ చేయండి',
+    followUpActionReviewOffer: 'ఆఫర్‌ను సమీక్షించండి',
+    followUpActionGeneric: 'ఈ ఉద్యోగాన్ని సమీక్షించండి',
+    followUpDueOn: 'గడువు {value}',
+    followUpDueToday: 'ఈరోజే గడువు',
+    followUpOverdue: '{value} రోజులు ఆలస్యం',
+    followUpDaysInStatus: 'ఈ స్థితిలో {value} రోజులు',
+    followUpTotalDue: '{value} బకాయి',
+    followUpMoreDue:
+      'ఈ జాబితాకు మించి మరో {value} ఫాలో-అప్‌లు బకాయి ఉన్నాయి. స్థితిని నవీకరిస్తే ఈ జాబితా మారుతుంది.',
+    followUpUndated:
+      '{value} ఉద్యోగాలకు స్థితి మారిన తేదీ లేదు, కాబట్టి వాటికి ఫాలో-అప్ తేదీ చూపలేము.',
+    followUpOpen: 'తెరవండి',
+    followUpUntitled: 'పేరు లేని ఉద్యోగం',
     analyticsDays: '{value} రోజులు',
     duplicateWarningHeading: 'సాధ్యమైన నకలు దరఖాస్తు',
     duplicateWarningBody:
       'మరో లీడ్ అదే కంపెనీలో అదే పాత్రలా కనిపిస్తోంది. ఇది హెచ్చరిక మాత్రమే — ఏదీ నిరోధించబడదు లేదా స్వయంచాలకంగా మారదు.',
     duplicateWarningStatus: 'స్థితి: {value}',
+    duplicateWarningLoadError:
+      'సాధ్యమైన నకలు దరఖాస్తు కోసం తనిఖీ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.',
     followUpNoteSaved:
       '{value} నుండి స్థితి మారలేదు. సేవ్ చేసిన ఉద్యోగాలు 7 రోజుల తర్వాత మీ సమీక్ష కోసం గుర్తించబడతాయి.',
     followUpNoteApplied:
@@ -4303,9 +4401,11 @@ const messages = {
     statusProposalRejected: 'సూచన తిరస్కరించబడింది. మీ స్థితి మారలేదు.',
     statusProposalError:
       'ఆ వచనంలో స్పష్టమైన స్థితి నవీకరణ కనిపించలేదు. వచనాన్ని చూడండి లేదా స్థితిని మీరే నవీకరించండి.',
+    statusProposalLoadError: 'ఈ లీడ్ కోసం స్థితి సూచనలు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి.',
     statusProposalHistory: 'అతికించిన దరఖాస్తు వచనం నుండి ఈ స్థితిని మీరు ఆమోదించారు',
     leadSearchLabel: 'గమనికలు, శీర్షిక, కంపెనీ లేదా ట్యాగ్‌లను వెతకండి',
     leadSearchPlaceholder: 'సేవ్ చేసిన ఉద్యోగాలను వెతకండి…',
+    applicationSearchPlaceholder: 'దరఖాస్తులను వెతకండి…',
     leadSearchEmpty: 'ఈ స్థితిలో మీ శోధనకు సరిపోయే ఉద్యోగాలు లేవు.',
     bulkArchiveListed: 'జాబితాలోని సేవ్ చేసిన ఉద్యోగాలను ఆర్కైవ్ చేయండి',
     manualLeadHeading: 'మీరు కనుగొన్న ఉద్యోగాన్ని సేవ్ చేయండి',
@@ -4583,6 +4683,7 @@ const messages = {
     offerCompare: 'ఎంచుకున్న రెండింటిని పోల్చండి',
     offerNegotiation: 'చర్చల మార్గదర్శకత్వం',
     offerNegotiationIntro: 'మీ సంఖ్యల నుండి మాత్రమే లెక్కించబడింది — మార్కెట్ డేటా కాదు.',
+    offerGuidanceError: 'ఆ ఆఫర్ కోసం చర్చల మార్గదర్శనం లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి.',
     offerCompareHint:
       'పోల్చడానికి రెండు ఆఫర్లను ఎంచుకోండి. వేర్వేరు కరెన్సీలకు మీ స్వంత తేదీతో కూడిన మారకపు రేటు అవసరం.',
     offerError: 'ఆ ఆఫర్‌ను సేవ్ చేయలేకపోయాము. ఫీల్డ్‌లను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
@@ -4647,6 +4748,10 @@ const messages = {
     jobPrepLead: 'మీ సేవ్ చేసిన ఉద్యోగం',
     jobPrepEmpty: 'ముందు ఒక ఉద్యోగాన్ని సేవ్ చేయండి. దాని అభ్యాస ప్రశ్నలు ఇక్కడ కనిపిస్తాయి.',
     jobPrepError: 'ఆ సేవ్ చేసిన ఉద్యోగం కోసం ప్రశ్నలు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి.',
+    preparationLeadsError: 'మీ సేవ్ చేసిన ఉద్యోగాలు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి.',
+    preparationCatalogueError: 'అభ్యాస జాబితా లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి.',
+    preparationReviewError:
+      'మీ సమాధానాన్ని తనిఖీ చేయలేకపోయాం. మీ సమాధానం ఇక్కడే ఉంది; మళ్లీ ప్రయత్నించండి.',
     mockTitle: 'మాక్ ఇంటర్వ్యూ అభ్యాసం',
     mockIntro:
       'మీ సేవ్ చేసిన ఉద్యోగాలలో ఒకదాని నుండి లేదా సాధారణ సెట్ నుండి పూర్తి సెషన్‌ను వరుసగా అభ్యాసం చేయండి. ప్రతి సమాధానం రాసి, మీ అభ్యాస కవరేజీ చూడండి. సమాధానాలు నిల్వ చేయబడవు.',
@@ -4677,6 +4782,7 @@ const messages = {
     answerDraft: 'ముసాయిదా చేయండి',
     answerResult: 'మీ ముసాయిదా (వాడే ముందు సవరించండి)',
     answerMissing: 'ఈ వివరాలు నిర్ధారించండి',
+    answerDraftError: 'ముసాయిదా చేయలేకపోయాం. మీ వివరాలు ఇక్కడే ఉన్నాయి; మళ్లీ ప్రయత్నించండి.',
     adminUsers: 'వినియోగదారులు',
     adminUserSearch: 'ఇమెయిల్ లేదా వినియోగదారు ID తో వెతకండి',
     adminSuspend: 'నిలిపివేయండి',
@@ -4800,6 +4906,19 @@ const messages = {
     publicGrievance: 'ఫిర్యాదు ప్రక్రియ',
     publicResources: 'వనరులు',
     publicSignIn: 'సైన్ ఇన్',
+    publicLandingPill: 'ప్రైవేట్ కెరీర్ వర్క్‌స్పేస్',
+    publicLandingTitleLead: 'మీ కెరీర్, స్పష్టంగా ',
+    publicLandingTitleFocus: 'ఫోకస్‌లో',
+    publicLandingSub:
+      'సరిపోయే ఉద్యోగాలు కనుగొనండి, ప్రతి దరఖాస్తును ట్రాక్ చేయండి, నమ్మకంతో సిద్ధం కావండి — ప్రైవేట్‌గా, మీ వేగంతో.',
+    publicLandingExplore: 'ఫీచర్లు చూడండి',
+    publicLandingOpeningSoon: 'రిజిస్ట్రేషన్ త్వరలో ప్రారంభం.',
+    publicLandingCardResumeTitle: 'రెజ్యూమే, నిజాయితీగా',
+    publicLandingCardResumeBody: 'మీరు ఇచ్చిన వివరాలతోనే ATS తనిఖీలు.',
+    publicLandingCardInterviewTitle: 'ఇంటర్వ్యూ, ప్రశాంతంగా',
+    publicLandingCardInterviewBody: 'ఒక్కో అడుగుతో కేంద్రీకృత సాధన.',
+    publicLandingCardFocusTitle: 'దరఖాస్తులు, ఒకే చోట',
+    publicLandingCardFocusBody: 'ప్రతి దశను మీరే ట్రాక్ చేయండి.',
     publicHeroTitle: 'ప్రశాంతమైన ఉద్యోగ శోధన కోసం మీ ప్రైవేట్ వర్క్‌స్పేస్',
     publicHeroBody:
       'సరిపోయే ఉద్యోగాలను కనుగొనండి, విలువైనవి సేవ్ చేయండి, ప్రతి దరఖాస్తును మీరే ట్రాక్ చేయండి. మీ తరఫున ఏదీ పంపబడదు లేదా పంచుకోబడదు — దేనికి, ఎప్పుడు దరఖాస్తు చేయాలో మీరే నిర్ణయిస్తారు.',
@@ -4848,6 +4967,8 @@ const messages = {
     publicGuideNotFound: 'ఈ గైడ్ అందుబాటులో లేదు.',
     publicGuideEnglishOnly:
       'మార్గదర్శక శీర్షిక, సారాంశం మీ ఇంటర్‌ఫేస్ భాషలో ఉంటాయి. కింద ఉన్న పూర్తి మార్గదర్శక పాఠ్యం ప్రస్తుతం ఇంగ్లీషులో మాత్రమే ఉంది.',
+    publicGuidePublishedEnglishOnly:
+      'కింద ఉన్న పూర్తి మార్గదర్శక పాఠ్యం ప్రస్తుతం ఇంగ్లీషులో మాత్రమే ఉంది.',
     publicGuideMatchingTitle: 'CareerScope మ్యాచింగ్ ఎలా పనిచేస్తుంది',
     publicGuideMatchingSummary:
       'మ్యాచ్ స్కోర్ దేని ఆధారంగా వస్తుంది, తెలియని వివరాలు ఎందుకు తెలియనివిగానే ఉంటాయి, CareerScope మీ తరఫున ఎందుకు ఎప్పుడూ దరఖాస్తు చేయదు.',
@@ -5634,6 +5755,12 @@ const messages = {
     builderVersion: 'संस्करण {value}',
     builderSaveError: 'संस्करण सहेजा नहीं जा सका। फिर प्रयास करें।',
     builderDeleteError: 'संस्करण हटाया नहीं जा सका। फिर प्रयास करें।',
+    builderSavedLoadError:
+      'आपके सहेजे संस्करण लोड नहीं हो सके। वे हटाए नहीं गए हैं; फिर प्रयास करें।',
+    builderPrefillError:
+      'यह फ़ॉर्म भरने के लिए आपका प्रोफ़ाइल विवरण लोड नहीं हो सका। आप स्वयं लिख सकते हैं या फिर प्रयास करें।',
+    builderPreviewError:
+      'पूर्वावलोकन अपडेट नहीं हो सका, इसलिए यह आपके नवीनतम बदलावों से मेल नहीं खा सकता। फिर प्रयास करें।',
     builderBulletTitle: 'बुलेट शब्द सुझाव',
     builderBulletIntro:
       'जब तक इस तैनाती के लिए विशेष रूप से चालू न किया जाए, AI शब्द सहायता बंद रहती है। किसी भी स्थिति में सुझाव केवल आपके बुलेट को फिर से लिखता है और कोई तथ्य नहीं बनाता; यदि AI चालू है, तो यह एक बुलेट शून्य-डेटा-धारण मार्ग से AI प्रदाता को भेजा जाता है। आपका बुलेट संग्रहीत नहीं किया जाता।',
@@ -5824,6 +5951,8 @@ const messages = {
     dashboardJobsInLastSearch: 'पिछली खोज में नौकरियाँ',
     dashboardRunSearchHint: 'इसे देखने के लिए खोज चलाएँ',
     dashboardBestMatch: 'इस खोज में सबसे अच्छा मेल',
+    dashboardJobsHint: 'आपकी पिछली खोज से',
+    dashboardBestMatchHint: 'आपकी प्रोफ़ाइल के आधार पर',
     dashboardStatCouldNotLoad: 'लोड नहीं हो सका',
     dashboardRecommendedTitle: 'आपके लिए सुझाई गई नौकरियाँ',
     dashboardViewAllJobs: 'सभी नौकरियाँ देखें',
@@ -6022,6 +6151,8 @@ const messages = {
     saveJobSavedUndo: 'सहेजा गया। पूर्ववत करें?',
     saveJobUndone: 'पूर्ववत किया गया — संग्रहित में ले जाया गया।',
     saveJobError: 'यह नौकरी सहेजी नहीं जा सकी।',
+    saveJobStateError:
+      'यह जाँचा नहीं जा सका कि यह नौकरी पहले से सहेजी है या नहीं। फिर सहेजना सुरक्षित है; डुप्लिकेट नहीं बनेगा।',
     saveJobUndoError: 'वह सहेजना पूर्ववत नहीं किया जा सका।',
     savedLeadDetailsLabel: 'लीड विवरण',
     savedLeadLocationNotProvided: 'स्थान नहीं दिया गया',
@@ -6143,6 +6274,7 @@ const messages = {
     customStageNone: 'कोई कस्टम चरण नहीं',
     customStageError:
       'वह चरण परिवर्तन सहेजा नहीं जा सका। नाम अद्वितीय होने चाहिए और अंतर्निहित स्थिति से मेल नहीं खाना चाहिए।',
+    customStageLoadError: 'आपके कस्टम चरण लोड नहीं हुए। फिर प्रयास करें।',
     savedLeadStatusGroupLabel: 'लीड स्थिति',
     savedLeadLoadingLeads: 'लीड लोड हो रही हैं...',
     savedLeadLoadApplicationsError: 'आपके आवेदन लोड नहीं हो सके।',
@@ -6684,14 +6816,41 @@ const messages = {
       'केवल आपके दर्ज किए गए acknowledgements पर आधारित; दर्ज न होना अज्ञात है, अस्वीकृति नहीं।',
     analyticsMedianDays: 'वर्तमान स्थिति में माध्यिका दिन',
     analyticsCoverage: 'कवरेज',
-    analyticsStalled: 'आपके ध्यान की ज़रूरत',
-    analyticsStalledNote:
-      'स्थिति बदले बिना 7+ दिन सहेजी या 14+ दिन आवेदन/इंटरव्यू में। यह आपके कार्य के लिए संकेत है, नियोक्ता का निर्णय नहीं।',
+    followUpQueueHeading: 'फ़ॉलो-अप कतार',
+    followUpQueueNote:
+      'आपकी दर्ज स्थितियों से तारीख़ सहित अगले कदम: सहेजी नौकरियाँ 7 दिन बाद, आवेदन/इंटरव्यू 14 दिन बाद, ऑफ़र 3 दिन बाद। यह आपके कार्य के लिए संकेत है, नियोक्ता का निर्णय नहीं, और CareerScope आपकी ओर से किसी से संपर्क नहीं करता।',
+    followUpQueueEmpty:
+      'अभी कुछ भी बकाया नहीं है। जब सहेजी, आवेदन, इंटरव्यू या ऑफ़र नौकरी अपनी फ़ॉलो-अप तारीख़ पार करेगी, वह यहाँ दिखेगी।',
+    followUpQueueFilterEmpty:
+      'इस प्राथमिकता पर कोई फ़ॉलो-अप नहीं है। बाकी देखने के लिए दूसरी प्राथमिकता चुनें।',
+    followUpFilterAll: 'सभी',
+    followUpPriorityHigh: 'उच्च प्राथमिकता',
+    followUpPriorityMedium: 'मध्यम प्राथमिकता',
+    followUpPriorityLow: 'कम प्राथमिकता',
+    followUpPriorityGeneric: 'प्राथमिकता',
+    followUpActionDecideOrApply: 'निर्णय लें या आवेदन करें',
+    followUpActionCheckStatus: 'आवेदन की स्थिति जाँचें',
+    followUpActionWithEmployer: 'नियोक्ता से फ़ॉलो-अप करें',
+    followUpActionAfterInterview: 'इंटरव्यू के बाद फ़ॉलो-अप करें',
+    followUpActionReviewOffer: 'ऑफ़र की समीक्षा करें',
+    followUpActionGeneric: 'इस नौकरी की समीक्षा करें',
+    followUpDueOn: 'देय {value}',
+    followUpDueToday: 'आज देय',
+    followUpOverdue: '{value} दिन देर',
+    followUpDaysInStatus: 'इस स्थिति में {value} दिन',
+    followUpTotalDue: '{value} बकाया',
+    followUpMoreDue:
+      'इस सूची से आगे {value} और फ़ॉलो-अप बकाया हैं। स्थिति अपडेट करें और यह सूची बदल जाएगी।',
+    followUpUndated:
+      '{value} नौकरियों की स्थिति बदलने की तारीख़ नहीं है, इसलिए उनके लिए फ़ॉलो-अप तारीख़ नहीं दिखाई जा सकती।',
+    followUpOpen: 'खोलें',
+    followUpUntitled: 'बिना शीर्षक नौकरी',
     analyticsDays: '{value} दिन',
     duplicateWarningHeading: 'संभावित डुप्लिकेट आवेदन',
     duplicateWarningBody:
       'एक और लीड उसी कंपनी में वही भूमिका लगती है। यह केवल चेतावनी है — कुछ भी रोका या अपने आप बदला नहीं जाता।',
     duplicateWarningStatus: 'स्थिति: {value}',
+    duplicateWarningLoadError: 'संभावित डुप्लिकेट आवेदन की जाँच नहीं हो सकी। फिर प्रयास करें।',
     followUpNoteSaved:
       '{value} से स्थिति नहीं बदली। सहेजी नौकरियाँ 7 दिन बाद आपकी समीक्षा के लिए चिह्नित होती हैं।',
     followUpNoteApplied:
@@ -6752,9 +6911,11 @@ const messages = {
     statusProposalRejected: 'सुझाव अस्वीकार हुआ। आपकी स्थिति नहीं बदली।',
     statusProposalError:
       'उस पाठ में स्पष्ट स्थिति बदलाव नहीं मिला। पाठ जाँचें या स्थिति स्वयं बदलें।',
+    statusProposalLoadError: 'इस लीड के लिए स्थिति सुझाव लोड नहीं हुए। फिर प्रयास करें।',
     statusProposalHistory: 'आपने चिपकाए आवेदन पाठ से यह स्थिति स्वीकृत की',
     leadSearchLabel: 'नोट्स, शीर्षक, कंपनी या टैग खोजें',
     leadSearchPlaceholder: 'सहेजी नौकरियाँ खोजें…',
+    applicationSearchPlaceholder: 'आवेदन खोजें…',
     leadSearchEmpty: 'इस स्थिति में आपकी खोज से मेल खाने वाली कोई नौकरी नहीं है।',
     bulkArchiveListed: 'सूची में दिख रही सहेजी नौकरियाँ आर्काइव करें',
     manualLeadHeading: 'अपनी मिली नौकरी सहेजें',
@@ -7023,6 +7184,7 @@ const messages = {
     offerCompare: 'चुने हुए दो की तुलना करें',
     offerNegotiation: 'बातचीत मार्गदर्शन',
     offerNegotiationIntro: 'केवल आपके आंकड़ों से गणना — बाज़ार डेटा नहीं।',
+    offerGuidanceError: 'उस ऑफ़र के लिए बातचीत मार्गदर्शन लोड नहीं हुआ। फिर प्रयास करें।',
     offerCompareHint:
       'तुलना के लिए दो ऑफ़र चुनें। अलग मुद्राओं के लिए आपकी अपनी दिनांकित विनिमय दर चाहिए।',
     offerError: 'वह ऑफ़र सहेजा नहीं जा सका। फ़ील्ड जाँचकर फिर प्रयास करें।',
@@ -7088,6 +7250,9 @@ const messages = {
     jobPrepLead: 'आपकी सहेजी नौकरी',
     jobPrepEmpty: 'पहले एक नौकरी सहेजें। उसके अभ्यास प्रश्न यहाँ दिखेंगे।',
     jobPrepError: 'उस सहेजी नौकरी के प्रश्न लोड नहीं हुए। फिर प्रयास करें।',
+    preparationLeadsError: 'आपकी सहेजी नौकरियाँ लोड नहीं हुईं। फिर प्रयास करें।',
+    preparationCatalogueError: 'अभ्यास सूची लोड नहीं हुई। फिर प्रयास करें।',
+    preparationReviewError: 'आपका उत्तर जाँचा नहीं जा सका। आपका उत्तर यहीं है; फिर प्रयास करें।',
     mockTitle: 'मॉक साक्षात्कार अभ्यास',
     mockIntro:
       'अपनी सहेजी नौकरियों में से एक या सामान्य सेट से पूरा सत्र क्रम में अभ्यास करें। हर उत्तर लिखें, फिर अपना अभ्यास कवरेज देखें। उत्तर संग्रहीत नहीं होते।',
@@ -7117,6 +7282,7 @@ const messages = {
     answerDraft: 'ड्राफ्ट बनाएं',
     answerResult: 'आपका ड्राफ्ट (उपयोग से पहले बदलें)',
     answerMissing: 'इन तथ्यों की पुष्टि करें',
+    answerDraftError: 'ड्राफ्ट नहीं बन सका। आपका विवरण यहीं है; फिर प्रयास करें।',
     adminUsers: 'उपयोगकर्ता',
     adminUserSearch: 'ईमेल या उपयोगकर्ता ID से खोजें',
     adminSuspend: 'निलंबित करें',
@@ -7240,6 +7406,19 @@ const messages = {
     publicGrievance: 'शिकायत प्रक्रिया',
     publicResources: 'संसाधन',
     publicSignIn: 'साइन इन',
+    publicLandingPill: 'निजी करियर वर्कस्पेस',
+    publicLandingTitleLead: 'आपका करियर, स्पष्ट रूप से ',
+    publicLandingTitleFocus: 'फोकस में',
+    publicLandingSub:
+      'उपयुक्त भूमिकाएँ खोजें, हर आवेदन ट्रैक करें और आत्मविश्वास से तैयारी करें — निजी रूप से, अपनी गति से।',
+    publicLandingExplore: 'फ़ीचर देखें',
+    publicLandingOpeningSoon: 'पंजीकरण जल्द शुरू होगा।',
+    publicLandingCardResumeTitle: 'रिज़्यूमे, ईमानदारी से',
+    publicLandingCardResumeBody: 'केवल आपके दिए तथ्यों से ATS जाँच।',
+    publicLandingCardInterviewTitle: 'इंटरव्यू, शांत तैयारी',
+    publicLandingCardInterviewBody: 'एक-एक कदम, केंद्रित अभ्यास।',
+    publicLandingCardFocusTitle: 'आवेदन, एक ही जगह',
+    publicLandingCardFocusBody: 'हर चरण खुद ट्रैक करें।',
     publicHeroTitle: 'शांत नौकरी खोज के लिए आपका निजी कार्यक्षेत्र',
     publicHeroBody:
       'अपने लिए सही भूमिकाएँ खोजें, उपयोगी भूमिकाएँ सहेजें और हर आवेदन को स्वयं ट्रैक करें। आपकी ओर से कुछ भी भेजा या साझा नहीं किया जाता — किसके लिए और कब आवेदन करना है, यह आप तय करते हैं।',
@@ -7288,6 +7467,7 @@ const messages = {
     publicGuideNotFound: 'यह गाइड उपलब्ध नहीं है।',
     publicGuideEnglishOnly:
       'मार्गदर्शिका का शीर्षक और सारांश आपकी इंटरफ़ेस भाषा में हैं। नीचे दिया पूरा मार्गदर्शिका पाठ अभी केवल अंग्रेज़ी में है।',
+    publicGuidePublishedEnglishOnly: 'नीचे दिया पूरा मार्गदर्शिका पाठ अभी केवल अंग्रेज़ी में है।',
     publicGuideMatchingTitle: 'CareerScope मैचिंग कैसे काम करती है',
     publicGuideMatchingSummary:
       'मैच स्कोर किस पर आधारित होता है, अज्ञात विवरण अज्ञात क्यों रहते हैं, और CareerScope आपकी ओर से कभी आवेदन क्यों नहीं करता।',

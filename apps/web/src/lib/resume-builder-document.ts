@@ -183,6 +183,99 @@ function formatDates(entry: { startDate?: string; endDate?: string; current?: bo
   return entry.startDate ?? end ?? '';
 }
 
+/**
+ * A computed builder result (ATS analysis, cover letter, job variant,
+ * LinkedIn checklist, bullet suggestion) together with the
+ * key of the exact inputs it was computed from. Editing any of those inputs
+ * changes the current key, so the stored result stops being current and is
+ * no longer shown as if it described the edited inputs; reverting to the
+ * exact same inputs makes it current again, because it does describe them.
+ */
+export interface KeyedBuilderResult<T> {
+  inputKey: string;
+  result: T;
+}
+
+/** The stored result only while `inputKey` still matches what produced it. */
+export function currentBuilderResult<T>(
+  stored: KeyedBuilderResult<T> | null,
+  inputKey: string,
+): T | null {
+  return stored?.inputKey === inputKey ? stored.result : null;
+}
+
+/**
+ * Key of the inputs the ATS/keyword analysis is computed from: the document
+ * and the job text, normalised exactly as the analyze request sends them
+ * (job text trimmed, empty sent as absent), so edits that do not change the
+ * request do not discard a still-valid analysis.
+ */
+export function builderAnalysisInputKey(document: BuilderDocument, jobText: string): string {
+  return JSON.stringify({ document, jobText: jobText.trim() || undefined });
+}
+
+/**
+ * Key of the inputs the cover letter is computed from: the document, role,
+ * organization and job text, normalised exactly as the cover-letter request
+ * sends them (each trimmed, empty organization/job text sent as absent).
+ */
+export function builderCoverLetterInputKey(
+  document: BuilderDocument,
+  inputs: { role: string; organization: string; jobText: string },
+): string {
+  return JSON.stringify({
+    document,
+    role: inputs.role.trim(),
+    organization: inputs.organization.trim() || undefined,
+    jobText: inputs.jobText.trim() || undefined,
+  });
+}
+
+/**
+ * Key of the inputs a job-specific variant is computed from: the document,
+ * the job text and the template it is rendered with. Keying only to the
+ * document left the previous job's highlighted/missing keywords, diff and
+ * rendered HTML (and its Apply/PDF actions) on screen after the job text or
+ * template changed. Job text is trimmed exactly as the variant request and
+ * the API schema trim it.
+ */
+export function builderVariantInputKey(
+  document: BuilderDocument,
+  jobText: string,
+  templateId: string,
+): string {
+  return JSON.stringify({ document, jobText: jobText.trim(), templateId });
+}
+
+/**
+ * Key of the inputs the LinkedIn profile checklist is computed from: the
+ * document alone. Without it, editing the resume after running the
+ * checklist left ready/to-do items describing the previous document.
+ */
+export function builderLinkedinChecklistInputKey(document: BuilderDocument): string {
+  return JSON.stringify({ document });
+}
+
+/**
+ * Key of the bullet a wording suggestion was computed from, trimmed exactly
+ * as the bullet-rewrite request sends it. Clearing the suggestion on edit
+ * was not enough: editing while a request was in flight cleared nothing,
+ * and the arriving suggestion then described the previous bullet.
+ */
+export function builderBulletRewriteInputKey(bullet: string): string {
+  return JSON.stringify({ bullet: bullet.trim() });
+}
+
+/**
+ * Key of the inputs the live preview is rendered from: the document and the
+ * template. A failed render for the current key means the preview still on
+ * screen may not match the latest edits, which the panel must say instead
+ * of silently presenting the last good render as current.
+ */
+export function builderPreviewInputKey(document: BuilderDocument, templateId: string): string {
+  return JSON.stringify({ document, templateId });
+}
+
 /** Serialises a document (e.g. a job-specific variant) back into editor fields. */
 export function documentToEditorState(document: BuilderDocument): BuilderEditorState {
   return {

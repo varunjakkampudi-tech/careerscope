@@ -15,6 +15,7 @@ import { apiParsed } from '@/lib/api';
 import { parseEmailClassification } from '@/lib/api-schemas';
 import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
 import styles from './insights-admin.module.css';
+import ownStyles from './email-classifier.module.css';
 import { ErrorState, NoticeState } from './ui-states';
 
 const categoryKeys = {
@@ -59,8 +60,12 @@ export default function EmailClassifier() {
   });
   const result = classify.data;
   return (
-    <section className={styles.card} aria-labelledby="email-check-title" lang={locale}>
-      <h2 id="email-check-title">
+    <section
+      className={`${styles.card} ${ownStyles.card}`}
+      aria-labelledby="email-check-title"
+      lang={locale}
+    >
+      <h2 id="email-check-title" className={ownStyles.heading}>
         <MailSearch size={18} aria-hidden="true" /> {t('emailCheckTitle')}
       </h2>
       <p className={styles.muted}>{t('emailCheckIntro')}</p>

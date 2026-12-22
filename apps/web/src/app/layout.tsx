@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import Providers, { PreviewBanner } from './providers';
+import { publicOgImage } from '../lib/public-routes';
 
 // One real, embedded web font for the entire app (CS-13/design-parity work,
 // 2026-09-23): the previous `font-family: 'Avenir Next', 'Segoe UI', sans-serif`
@@ -14,27 +15,25 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swa
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://careerscope.tech'),
+  applicationName: 'CareerScope',
   title: 'CareerScope | Search Workspace',
-  description: 'Private CareerScope search workspace',
+  // Fallback copy for routes without their own metadata: same
+  // registration-closed wording as the public product pages, with no
+  // claim that registration is open.
+  description: 'Private CareerScope search workspace. Registration is not open yet.',
   openGraph: {
     title: 'CareerScope',
-    description: 'Your private workspace for a calmer job search',
+    description: 'Your private workspace for a calmer job search. Registration is not open yet.',
     siteName: 'CareerScope',
+    locale: 'en_IN',
     type: 'website',
-    images: [
-      {
-        url: 'https://careerscope.tech/brand/logo-full.png',
-        width: 480,
-        height: 480,
-        alt: 'CareerScope',
-      },
-    ],
+    images: [publicOgImage],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'CareerScope',
-    description: 'Your private workspace for a calmer job search',
-    images: ['https://careerscope.tech/brand/logo-full.png'],
+    description: 'Your private workspace for a calmer job search. Registration is not open yet.',
+    images: [{ url: publicOgImage.url, alt: publicOgImage.alt }],
   },
   robots: { index: false, follow: false },
 };

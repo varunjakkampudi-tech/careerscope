@@ -6,12 +6,13 @@
  * undisclosed salaries are never estimated and no market benchmark is claimed.
  */
 import { useQuery } from '@tanstack/react-query';
+import { BarChart3 } from 'lucide-react';
 import { apiParsed } from '@/lib/api';
 import { parseInsights, parseMarketTrends, parseSalaryBenchmarks } from '@/lib/api-schemas';
 import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
 import { SkillGapList, SkillStudyPlanSection, useSkillStudyPlan } from './skill-study-plan';
-import { ErrorState, LoadingState } from './ui-states';
+import { EmptyState, ErrorState, LoadingState } from './ui-states';
 import styles from './insights-admin.module.css';
 
 export default function InsightsPanel() {
@@ -59,7 +60,7 @@ export default function InsightsPanel() {
         <h1>{t('insightsTitle')}</h1>
         <p className={styles.intro}>{t('insightsIntro')}</p>
       </header>
-      {query.isPending && <LoadingState variant="inline" message={t('insightsTitle')} />}
+      {query.isPending && <LoadingState variant="inline" message={t('loading')} />}
       {query.error && (
         <ErrorState
           variant="inline"
@@ -73,9 +74,13 @@ export default function InsightsPanel() {
         />
       )}
       {data && data.sampledLeads === 0 && (
-        <section className={styles.card}>
-          <p className={styles.muted}>{t('insightsEmpty')}</p>
-        </section>
+        <EmptyState
+          reason="nothing-yet"
+          icon={BarChart3}
+          title={t('insightsTitle')}
+          description={t('insightsEmpty')}
+          action={{ label: t('findJobs'), href: '/jobs' }}
+        />
       )}
       {data && data.sampledLeads > 0 && (
         <>

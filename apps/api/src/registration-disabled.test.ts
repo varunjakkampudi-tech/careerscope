@@ -346,7 +346,8 @@ test('the web app has no registration, invite, OAuth or waitlist route', () => {
     }
   };
   walk(appDir, '');
-  assert.ok(routes.includes('/'), 'route walk must find the sign-in page');
+  assert.ok(routes.includes('/'), 'route walk must find the public landing page');
+  assert.ok(routes.includes('/sign-in'), 'route walk must find the sign-in page');
   for (const route of routes) {
     assert.doesNotMatch(
       route,
@@ -361,8 +362,14 @@ test('the web app has no registration, invite, OAuth or waitlist route', () => {
   assert.match(form, /useState<'sign-in' \| 'sign-up'>\('sign-in'\)/);
   assert.match(form, /registrationEnabled && !codeSent && legalDocuments/);
   assert.doesNotMatch(form, /useSearchParams|searchParams|location\.search/);
-  const page = read('apps/web/src/app/page.tsx');
+  const page = read('apps/web/src/app/sign-in/page.tsx');
   assert.match(page, /registrationEnabled=\{session\.data\?\.registrationEnabled === true\}/);
+  // The root landing explains the product and states registration is
+  // closed; it offers no account creation and links sign-in secondarily.
+  const landing = read('apps/web/src/components/public-landing.tsx');
+  assert.match(landing, /publicClosedNote/);
+  assert.match(landing, /href="\/sign-in"/);
+  assert.doesNotMatch(landing, /sign-up|Create an account|registrationEnabled/);
 });
 
 test('the OpenAPI document publishes no registration route and reports signup disabled', async () => {

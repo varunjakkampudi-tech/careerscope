@@ -437,8 +437,8 @@ function JobSearchWorkspace() {
       source.close();
       // Single centralized handler now (AuthenticatedShell listens for
       // SESSION_EXPIRED_EVENT) — Independent Reviewer finding 3, 2026-09-23:
-      // this used to also call router.replace('/?expired=1') itself while
-      // AuthenticatedShell separately replaced to plain '/' on the same
+      // this used to also call router.replace('/sign-in?expired=1') itself while
+      // AuthenticatedShell separately replaced to plain '/sign-in' on the same
       // tick, a last-write-wins race that could silently drop the query
       // param. One dispatch, one listener, one redirect target.
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));

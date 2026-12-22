@@ -700,7 +700,11 @@ const dashboardSearchDetailSchema = z.object({
         title: z.string(),
         company: z.string(),
         location: z.string(),
+        source: z.union([searchSourceSchema, z.literal('manual')]),
         sourceUrl: z.string(),
+        isRemote: z.boolean().optional(),
+        employmentType: z.enum(EMPLOYMENT_TYPES).nullable().optional(),
+        salary: salarySchema.optional(),
         match: z.object({ score: z.number(), matchedSkills: z.array(z.string()) }).nullable(),
       }),
     }),
@@ -912,6 +916,43 @@ export const parseApplicationAnalytics = parser(
     }),
     stalled: z.number(),
     thresholds: z.object({ savedDays: z.number(), appliedInterviewingDays: z.number() }),
+    // Dated, prioritised follow-up queue (9.10) planned by the API from the
+    // candidate's own recorded state. The default keeps payloads from
+    // before the queue existed parseable as an honest empty queue.
+    followUps: z
+      .object({
+        items: z.array(
+          z.object({
+            leadId: z.string().nullable(),
+            title: z.string().nullable(),
+            company: z.string().nullable(),
+            status: z.string(),
+            action: z.string(),
+            dueAt: z.string(),
+            daysInStatus: z.number(),
+            daysOverdue: z.number(),
+            priority: z.string(),
+          }),
+        ),
+        totalDue: z.number(),
+        truncated: z.number(),
+        excludedUndated: z.number(),
+        byAction: z.record(z.string(), z.number()),
+        thresholdsDays: z.object({
+          saved: z.number(),
+          applied: z.number(),
+          interviewing: z.number(),
+          offer: z.number(),
+        }),
+      })
+      .default({
+        items: [],
+        totalDue: 0,
+        truncated: 0,
+        excludedUndated: 0,
+        byAction: {},
+        thresholdsDays: { saved: 7, applied: 14, interviewing: 14, offer: 3 },
+      }),
   }),
 );
 
