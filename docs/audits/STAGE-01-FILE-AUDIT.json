@@ -171,10 +171,10 @@
           "remediation": "Browser expression changed to all for every non-manual event; regression test check-browser-coverage.test.mjs (3 pass); docs/operations/CI-CD.md updated."
         }
       ],
-      "observations": "Develop trigger/target-branch change reviewed 2026-12-17; audit gate unchanged. | 2026-12-18: Web start step resolves next from apps/web/node_modules after Next 16.5.3 de-hoisting. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
+      "observations": "Develop trigger/target-branch change reviewed 2026-12-17; audit gate unchanged. | 2026-12-18: Web start step resolves next from apps/web/node_modules after Next 16.5.3 de-hoisting. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-23 against remote develop workflow (full local gate in Quality, pinned Pages actions).",
       "evidence": "Official immutable actions/setup-node v7.2.0 release and exact upstream comparison; local workflow policy checks verified, exact hosted CI pending.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "5921dbdbdb58ce3dce3efe03b5390984f57e9e5751b875d6c858aa9b59272909",
+      "sha256": "4489f02ae17625ff99dbc15a33b49776846de7353b87b44b5cd3b66a7532413d",
       "history": [
         {
           "path": ".github/workflows/ci.yml",
@@ -205,10 +205,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "GitHub Pages frontend preview workflow 2026-12-19: static export from develop, no secrets, pages/id-token write only. | 2026-12-19: preview export upload path fixes reviewed (CI #1149 manifest sync). Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push. Batch 170 checklist/CI honesty audit re-reviewed: stale server/CI wording corrected, Pages token scoped, counts unchanged 174/328. Re-reviewed 2026-12-23: Pages permissions scoped per job and actions pinned (browser-applied workflow fix); manifest hash refreshed to the deployed workflow bytes. Checklist unchanged 174/328.",
+      "observations": "GitHub Pages frontend preview workflow 2026-12-19: static export from develop, no secrets, pages/id-token write only. | 2026-12-19: preview export upload path fixes reviewed (CI #1149 manifest sync). Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push. Batch 170 checklist/CI honesty audit re-reviewed: stale server/CI wording corrected, Pages token scoped, counts unchanged 174/328. Re-reviewed 2026-12-23: Pages permissions scoped per job and actions pinned (browser-applied workflow fix); manifest hash refreshed to the deployed workflow bytes. Checklist unchanged 174/328. Re-reviewed 2026-12-23 against remote develop workflow (full local gate in Quality, pinned Pages actions).",
       "evidence": "Workflow run + live URL verification.",
       "reviewer": "Muse (2026-12-23 CI root-cause fix review)",
-      "sha256": "53694459c593c618e2bb0ec8f02fb396558f3b03318df2965669e2320cfbefae",
+      "sha256": "0efcfa13c336dd03d7598a8b79f445c6441ebd3f949b3b0da96fe149ed8d1503",
       "history": [
         "2026-12-22 Batch 168 five-agent merge review refresh",
         "2026-12-23 CI root-cause fix review refresh"
