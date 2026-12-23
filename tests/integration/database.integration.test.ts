@@ -5967,7 +5967,10 @@ test('Batch 35: candidate-approved pasted status (12.16); fraud investigation co
       }),
       (error: unknown) => error instanceof Conflict && error.code === 'STATUS_PROPOSAL_UNCLEAR',
     );
-    assert.deepEqual(await leads.listStatusProposals(ownerId, leadId), []);
+    assert.deepEqual(await leads.listStatusProposals(ownerId, leadId), {
+      items: [],
+      truncated: false,
+    });
     // A foreign lead is indistinguishable from a missing one.
     assert.equal(
       await leads.createStatusProposal(otherOwner, leadId, {
