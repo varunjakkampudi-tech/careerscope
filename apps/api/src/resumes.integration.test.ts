@@ -797,8 +797,8 @@ test(
         });
         assert.equal(unknownDelete.statusCode, 404);
         assert.deepEqual(
-          { ...unknownDelete.json(), requestId: 'x' },
-          { ...foreignDelete.json(), requestId: 'x' },
+          { ...(unknownDelete.json() as Record<string, unknown>), requestId: 'x' },
+          { ...(foreignDelete.json() as Record<string, unknown>), requestId: 'x' },
         );
         assert.ok(await uploads.get(owner.id, upload.id));
 

@@ -2805,7 +2805,7 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
         const result = await database.getSearch(ownerId, queued.id);
         assert.equal(result?.status, allFailed ? 'failed' : 'partial');
         assert.deepEqual(
-          result?.sourceOutcomes.map(({ durationMs: _durationMs, ...rest }) => rest),
+          result?.sourceOutcomes?.map(({ durationMs: _durationMs, ...rest }) => rest),
           allFailed ? failedOutcomes : outcomes,
         );
         // Per-source progress (8.06): each source that ran has a started
