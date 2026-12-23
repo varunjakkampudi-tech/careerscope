@@ -33,8 +33,18 @@ const publicLink = z
   .url()
   .max(4096)
   .refine((value) => {
-    const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password;
+    // The refinement also runs for values the base URL check already
+    // refused, so parsing must fail as a validation issue, never throw
+    // out of safeParse as a server fault that escapes the caller's
+    // per-job rejection. No whitespace/backslash rule here, unlike the
+    // candidate-typed links: this schema also reads stored provider rows,
+    // and tightening it would make a legacy lead unreadable.
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password;
+    } catch {
+      return false;
+    }
   }, 'Job links must use HTTPS without credentials');
 
 /** One job as stored for a run. `.strict()` rejects unknown keys so worker output cannot smuggle extra fields. */

@@ -8,11 +8,11 @@
   records only explicit user actions or verified permitted provider events.
 - Off-host backup, live firewall verification, screen-reader review and
   production smoke testing require the target environment and human evidence.
-- Web content security policy (CS-54): production scripts are restricted to build-time SHA-256
+- Web content security policy: production scripts are restricted to build-time SHA-256
   hashes, so there is no script `'unsafe-inline'`, and a production build without hashes fails.
   Styles still allow `'unsafe-inline'` (React inline `style` attributes). Development and test
   servers keep script `'unsafe-inline'` for hot reload.
-- Matching and preparation are deterministic. External AI execution is currently removed.
+- Matching and preparation use fixed rules. AI help is off unless it is switched on.
 - The admin test identity is isolated from candidate data; it does not enable
   a privileged admin control plane. Hosted test mode is not a public authentication system.
 

@@ -407,3 +407,22 @@ test('skill correction for an unparsed skill explains the conflict', async () =>
     await app.close();
   }
 });
+
+test('manual lead save refuses a scheme-less link with 400, not a server fault', async () => {
+  const { app, headers } = await authedApp();
+  try {
+    // The common paste has no scheme; the URL refinement must answer a
+    // validation failure instead of throwing out of safeParse as a 500.
+    for (const url of ['jobs.example.test/roles/1', 'https://jobs.example.test/a b']) {
+      const refused = await app.inject({
+        method: 'POST',
+        url: '/api/leads/manual',
+        headers,
+        payload: { title: 'Frontend Engineer', company: 'Example Labs', url },
+      });
+      assert.equal(refused.statusCode, 400, refused.body);
+    }
+  } finally {
+    await app.close();
+  }
+});

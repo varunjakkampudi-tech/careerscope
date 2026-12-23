@@ -349,7 +349,8 @@ export function previewResponse(path: string, method: string, body?: unknown): u
   // is saved or sent anywhere.
   if (route === '/resume-builder/bullet-rewrite' && method === 'POST')
     return previewBulletRewriteResponse(body);
-  if (method !== 'GET') throw new ApiError(503, 'Preview only: changes are not saved.');
+  if (method !== 'GET')
+    throw new ApiError(503, 'Changes cannot be saved while registration is closed.');
   switch (route) {
     case '/session':
       return {
@@ -523,7 +524,7 @@ export function previewResponse(path: string, method: string, body?: unknown): u
         company: null,
         questions: [],
         totalSuggestedMinutes: 0,
-        limitations: ['Preview only: backend is not connected yet.'],
+        limitations: ['Not available while registration is closed.'],
       };
     case '/admin/ai-usage':
       return {
@@ -541,9 +542,9 @@ export function previewResponse(path: string, method: string, body?: unknown): u
         billing: {
           configured: false,
           charges: 'none',
-          note: 'Preview only: backend is not connected yet.',
+          note: 'Not available while registration is closed.',
         },
-        unknowns: ['Preview only: backend is not connected yet.'],
+        unknowns: ['Not available while registration is closed.'],
       };
     case '/admin/release-status':
       return {
@@ -555,17 +556,25 @@ export function previewResponse(path: string, method: string, body?: unknown): u
           permittedLaunchSources: 0,
           launchSourceCandidates: 0,
           gate: 'B-06',
-          note: 'Preview only: backend is not connected yet.',
+          note: 'Not available while registration is closed.',
         },
-        legal: { gate: 'B-03', state: 'paused-by-owner', note: 'Preview only.' },
-        checklist: { counts: null, state: 'unknown-at-runtime', note: 'Preview only.' },
+        legal: {
+          gate: 'B-03',
+          state: 'paused-by-owner',
+          note: 'Not available while registration is closed.',
+        },
+        checklist: {
+          counts: null,
+          state: 'unknown-at-runtime',
+          note: 'Not available while registration is closed.',
+        },
         rollback: {
           documentedProcedure: true,
           procedureDoc: 'docs/operations/ROLLBACK.md',
           provenOnHost: 'unknown',
-          note: 'Preview only.',
+          note: 'Not available while registration is closed.',
         },
-        unknowns: ['Preview only: backend is not connected yet.'],
+        unknowns: ['Not available while registration is closed.'],
       };
     case '/admin/system-health':
       return {
@@ -590,31 +599,31 @@ export function previewResponse(path: string, method: string, body?: unknown): u
             enabled: false,
             source: 'environment',
             mutable: false,
-            note: 'Preview only: backend is not connected yet.',
+            note: 'Not available while registration is closed.',
           },
           {
             key: 'registration.effective',
             enabled: false,
             source: 'runtime',
             mutable: false,
-            note: 'Preview only: backend is not connected yet.',
+            note: 'Not available while registration is closed.',
           },
           {
             key: 'RECRUITER_PORTAL_ENABLED',
             enabled: false,
             source: 'environment',
             mutable: false,
-            note: 'Preview only: backend is not connected yet.',
+            note: 'Not available while registration is closed.',
           },
           {
             key: 'REFERRALS_ENABLED',
             enabled: false,
             source: 'environment',
             mutable: false,
-            note: 'Preview only: backend is not connected yet.',
+            note: 'Not available while registration is closed.',
           },
         ],
-        unknowns: ['Preview only: backend is not connected yet.'],
+        unknowns: ['Not available while registration is closed.'],
       };
     case '/admin/providers':
       return {
@@ -630,7 +639,7 @@ export function previewResponse(path: string, method: string, body?: unknown): u
           credential: { required: false, names: [], configured: null },
           health: 'unknown',
           mutable: false,
-          note: 'Preview only: backend is not connected yet.',
+          note: 'Not available while registration is closed.',
         })),
         summary: {
           total: 4,
@@ -642,7 +651,7 @@ export function previewResponse(path: string, method: string, body?: unknown): u
           healthUnknown: 4,
         },
         gate: 'B-06',
-        unknowns: ['Preview only: backend is not connected yet.'],
+        unknowns: ['Not available while registration is closed.'],
       };
     case '/admin/users':
       return { items: [] };
@@ -725,7 +734,7 @@ export function previewResponse(path: string, method: string, body?: unknown): u
           company: 'Preview company',
           sourceLabel: 'Generated from your saved posting: Preview role at Preview company',
           skillsAvailable: false,
-          limitations: ['Preview only: backend is not connected yet.'],
+          limitations: ['Not available while registration is closed.'],
           questions: [],
         };
       // Employer postings list: flagged off; preview must not invent postings.
@@ -733,7 +742,7 @@ export function previewResponse(path: string, method: string, body?: unknown): u
         throw new ApiError(403, 'Recruiter portal is not available');
       if (route.startsWith('/leads/')) return { items: [], nextCursor: null };
       if (route.startsWith('/interviews')) return { items: [] };
-      throw new ApiError(503, 'Preview only: backend is not connected yet.');
+      throw new ApiError(503, 'Not available while registration is closed.');
   }
 }
 

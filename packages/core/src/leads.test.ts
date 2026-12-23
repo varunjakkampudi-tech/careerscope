@@ -637,3 +637,79 @@ test('pasted-text classifier does not call a deferred outcome a rejection', () =
     'interviewing',
   );
 });
+
+test('manual clipper refuses a scheme-less or malformed link as validation, never a throw', () => {
+  // The common paste has no scheme. The URL refinement also runs for values
+  // the base URL check refused, so it must answer a validation failure
+  // instead of throwing a TypeError the API would surface as a 500.
+  for (const url of [
+    'jobs.example.test/roles/1',
+    'not a url',
+    'https://jobs.example.test/a b',
+    'https://jobs.example.test\\roles\\1',
+  ]) {
+    assert.equal(manualLeadSchema.safeParse({ title: 'x', company: 'y', url }).success, false, url);
+  }
+  // Same guard on the collected-job link: a malformed provider link is a
+  // per-job validation failure the collector can skip, not a throw.
+  assert.equal(
+    collectedJobSchema.safeParse({
+      fingerprint: 'synthetic-job',
+      title: 'Synthetic engineer',
+      company: 'Synthetic company',
+      location: 'Remote',
+      description: 'Synthetic description',
+      source: 'remoteok',
+      sourceUrl: 'jobs.example.test/source',
+      applyUrl: 'https://jobs.example.test/apply',
+      postedAt: null,
+    }).success,
+    false,
+  );
+});
+
+test('status-proposal list discloses when older proposals fall off the page', async () => {
+  const leadRow = {
+    id: 'lead-1',
+    data: {
+      fingerprint: 'synthetic-job',
+      title: 'Synthetic engineer',
+      company: 'Synthetic company',
+      location: 'Remote',
+      description: 'Synthetic description',
+      source: 'remoteok',
+      sourceUrl: 'https://jobs.example.test/source',
+      applyUrl: 'https://jobs.example.test/apply',
+      postedAt: null,
+      isRemote: false,
+    },
+    notes: '',
+    tags: [],
+    status: 'applied',
+    customStageId: null,
+    customStageName: null,
+    applicationEvidence: null,
+    withdrawal: null,
+    employerAcknowledgement: null,
+    livenessStatus: 'unknown',
+    livenessCheckedAt: null,
+    revision: 1,
+    createdAt: new Date('2026-12-01T00:00:00Z'),
+    updatedAt: new Date('2026-12-01T00:00:00Z'),
+    statusChangedAt: new Date('2026-12-01T00:00:00Z'),
+  };
+  const proposals = Array.from({ length: 21 }, (_, index) => ({ id: `proposal-${index}` }));
+  const database = {
+    pool: {
+      query: async (sql: string) => {
+        if (sql.includes('lead_status_proposals'))
+          return { rows: proposals, rowCount: proposals.length };
+        return { rows: [leadRow], rowCount: 1 };
+      },
+    },
+  };
+  const repository = new LeadRepository(database as never);
+  const page = await repository.listStatusProposals('owner-1', 'lead-1');
+  assert.equal(page?.items.length, 20);
+  assert.equal(page?.truncated, true);
+});

@@ -2145,8 +2145,12 @@ function contracts(options: {
     ),
     'GET /api/leads/:id/status-proposals': operation(
       'List status proposals for your lead, newest first (12.16)',
-      object({ items: array(leadStatusProposal) }),
-      { failures: [400, 401, 403, 404, 429] },
+      object({ items: array(leadStatusProposal), truncated: bool }),
+      {
+        failures: [400, 401, 403, 404, 429],
+        description:
+          'The 20 newest proposals; truncated says when older proposals exist beyond that page. The pending proposal is always the newest, so it is never the one hidden.',
+      },
     ),
     'POST /api/leads/:id/status-proposals/:proposalId/decision': operation(
       'Approve or reject a status proposal for your lead (12.16)',

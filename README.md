@@ -11,10 +11,7 @@ Deterministic matching, provenance-aware listings, private encrypted resumes,
 and explicit candidate-confirmed application states. No automatic
 applications, no guessed provider data, no fabricated employer events.
 
-> Status: active development on `develop`. Checklist progress and honest
-> deployment-readiness percentage live in
-> [docs/PRODUCTION-CHECKLIST.md](docs/PRODUCTION-CHECKLIST.md). Registration
-> stays disabled until owner self-approved legal text (B-03) and public URLs exist.
+> Status: in active development. Registration is currently closed.
 
 CareerScope is a candidate-controlled job discovery and application-tracking
 product. It combines deterministic resume and job matching with

@@ -174,8 +174,23 @@ export const manualLeadSchema = z
       .url()
       .max(4096)
       .refine((value) => {
-        const url = new URL(value);
-        return url.protocol === 'https:' && !url.username && !url.password;
+        // The refinement also runs for values the base URL check already
+        // refused (a scheme-less "jobs.example.test/roles/1" paste is the
+        // common case), so parsing must fail as a validation issue, never
+        // throw out of safeParse as a server fault. Whitespace and
+        // backslashes are refused too: the URL parser percent-encodes a
+        // literal space and treats a backslash as a path separator, so the
+        // stored text would not be the URL that actually opens (the same
+        // rule profile links already enforce).
+        if (/[\s\\]/.test(value)) return false;
+        try {
+          const url = new URL(value);
+          return (
+            url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password
+          );
+        } catch {
+          return false;
+        }
       }, 'Job links must use HTTPS without credentials'),
     description: z
       .string()
@@ -939,8 +954,15 @@ export class LeadRepository {
    * lead is not the owner's. Classification only — the pasted text was
    * never stored, so there is nothing raw to return.
    */
-  async listStatusProposals(ownerId: string, leadId: string): Promise<LeadStatusProposal[] | null> {
+  async listStatusProposals(
+    ownerId: string,
+    leadId: string,
+  ): Promise<{ items: LeadStatusProposal[]; truncated: boolean } | null> {
     if (!(await this.get(ownerId, leadId))) return null;
+    // One row past the page: proposals accumulate with every paste, so the
+    // 20-row bound must say when older proposals were left out instead of
+    // presenting a partial history as the whole of it. The pending
+    // proposal is always the newest, so it is never the one hidden.
     const result = await this.database.pool.query<LeadStatusProposal>(
       `SELECT id, lead_id AS "leadId", proposed_status AS "proposedStatus", confidence,
               signals, snippet_hash AS "snippetHash", snippet_length AS "snippetLength",
@@ -948,10 +970,10 @@ export class LeadRepository {
               created_at AS "createdAt", decided_at AS "decidedAt"
        FROM lead_status_proposals
        WHERE owner_id = $1 AND lead_id = $2
-       ORDER BY created_at DESC, id DESC LIMIT 20`,
+       ORDER BY created_at DESC, id DESC LIMIT 21`,
       [ownerId, leadId],
     );
-    return result.rows;
+    return { items: result.rows.slice(0, 20), truncated: result.rows.length > 20 };
   }
 
   /**

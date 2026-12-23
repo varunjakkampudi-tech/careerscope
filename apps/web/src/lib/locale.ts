@@ -755,7 +755,7 @@ const messages = {
       'The preview could not be updated, so it may not match your latest changes. Try again.',
     builderBulletTitle: 'Bullet wording suggestion',
     builderBulletIntro:
-      'AI wording help is off unless it has been enabled for this deployment. Either way, the suggestion only rewords your bullet and invents no facts; if AI is enabled, this one bullet is sent to the AI provider under zero-data-retention routing. Your bullet is not stored.',
+      'AI wording help is off unless it has been switched on. Either way, the suggestion only rewords your bullet and invents no facts; if AI is on, this one bullet is sent to an AI provider that must not retain it. Your bullet is not stored.',
     builderBulletLabel: 'One resume bullet',
     builderBulletButton: 'Suggest wording',
     builderBulletSuggestion: 'Suggested wording',
@@ -818,7 +818,7 @@ const messages = {
     notificationChannelInApp: 'In CareerScope',
     notificationChannelEmail: 'Email',
     notificationEmailNote:
-      'Email goes to your verified account address and is sent only when email delivery is configured for this deployment. Push notifications are not available.',
+      'Email goes to your verified account address when email delivery is switched on. Push notifications are not available.',
     notificationSecurityNote:
       'Account security notices always appear in CareerScope and by email; they cannot be turned off.',
     notificationLocaleLabel: 'Notification language',
@@ -991,7 +991,7 @@ const messages = {
     dashboardAssistantTitle: 'AI Career Assistant',
     dashboardAssistantNotAvailable: 'Not available yet',
     dashboardAssistantBody:
-      "CareerScope's AI features are not enabled in this build. When available, this will use only the deterministic evidence already shown on this page — never a replacement for it.",
+      'AI help is currently off. The evidence already shown on this page stands on its own — nothing replaces it.',
     dashboardQuickActions: 'Quick actions',
     dashboardSearchJobs: 'Search jobs',
     dashboardViewSavedJobs: 'View saved jobs',
@@ -1267,7 +1267,7 @@ const messages = {
     savedLeadInsightsLabel: 'AI insights',
     savedLeadInsightsHeading: 'AI Insights & Suggestions',
     savedLeadNotAvailableYet: 'Not available yet',
-    savedLeadInsightsUnavailable: "CareerScope's AI features are not enabled in this build.",
+    savedLeadInsightsUnavailable: 'AI help is currently off.',
     savedLeadDiscardConfirm: 'Discard unsaved changes to this saved job?',
     savedLeadBackToSearch: 'Back to search',
     savedLeadsHeading: 'Saved Leads',
@@ -1523,7 +1523,7 @@ const messages = {
     matchingLimitSnippet:
       'When a full job description is unavailable, the score is capped at 80% and marked as low confidence. A high score therefore should not be inferred from a short snippet.',
     matchingLimitRules:
-      'Matching uses the deterministic scoring rules identified with each result. AI assistance is not enabled in this build and does not change these scores.',
+      'Matching uses the fixed scoring rules identified with each result. AI help is currently off and does not change these scores.',
     matchingLimitChanges:
       'Scores can change when your saved profile, the job information, or the scoring version changes. Use the match breakdown to see the evidence for an individual job.',
     matchingBackLink: 'Return to job discovery',
@@ -2322,16 +2322,15 @@ const messages = {
     adminHealthChannels: 'Notification channels',
     adminHealthDeadLetters: 'Notification dead letters',
     adminFlagsTitle: 'Feature flags (read-only)',
-    adminFlagsNote:
-      'Current flag values only. Flags change through deployment settings, not from this page.',
+    adminFlagsNote: 'Current values only. These settings cannot be changed from this page.',
     adminProvidersTitle: 'Job providers (read-only)',
     adminProvidersNote:
-      'Every known job source with its permitted-use status and activation state. This page cannot enable or activate a provider; that needs permitted-use evidence (B-06). Credential values are never shown.',
+      'Every known job source with its permitted-use status and activation state. This page cannot enable or activate a provider; that needs permitted-use evidence. Credential values are never shown.',
     adminProviderPermitted: 'Permitted',
     adminProviderNotPermitted: 'Not permitted',
     adminProviderNotLaunch: 'Not a launch candidate',
     adminProviderEnabled: 'Enabled',
-    adminProviderBlocked: 'Blocked: permitted-use evidence pending (B-06)',
+    adminProviderBlocked: 'Blocked: permitted-use evidence pending',
     adminProviderCredential: 'Credential',
     adminProviderCredentialConfigured: 'Configured',
     adminProviderCredentialMissing: 'Not configured',
@@ -2415,7 +2414,7 @@ const messages = {
     publicLandingTitleLead: 'Your next job, planned ',
     publicLandingTitleFocus: 'step by step',
     publicLandingSub:
-      'A calm career coach built for Indian professionals. Map your next role, sharpen your resume, and practice for interviews without guesswork.',
+      'A calm career workspace built for Indian professionals. Map your next role, sharpen your resume, and practice for interviews without guesswork.',
     publicLandingExplore: 'Explore features',
     publicLandingOpeningSoon:
       'Registration is not open yet. Sign in if you already have access, or explore the product first.',
@@ -2442,7 +2441,7 @@ const messages = {
     publicPathsEyebrow: 'Career paths',
     publicPathsTitle: 'Clear tracks for core roles',
     publicPathsLead:
-      'See what hiring teams in Bengaluru, Hyderabad, Chennai, and remote roles actually look for at each level.',
+      'Explore common career tracks for roles in Bengaluru, Hyderabad, Chennai, and remote work, level by level.',
     publicPathSoftwareTitle: 'Software Engineering',
     publicPathSoftwareBody: 'Backend systems, distributed architecture, and staff-level growth.',
     publicPathDataTitle: 'Data & AI',
@@ -2460,7 +2459,7 @@ const messages = {
     publicToolRoadmapTitle: 'Career roadmap',
     publicToolRoadmapBody: 'Clear milestones from your current role to your target level.',
     publicToolResumeTitle: 'Resume check',
-    publicToolResumeBody: 'Line-by-line feedback matched to real hiring rubrics.',
+    publicToolResumeBody: 'Line-by-line feedback on clarity, structure and evidence.',
     publicToolInterviewTitle: 'Interview prep',
     publicToolInterviewBody: 'Role-specific prompts and structured STAR frameworks.',
     publicToolSkillsTitle: 'Skill gaps',
@@ -2477,13 +2476,13 @@ const messages = {
     publicStep3Body:
       'Rehearse role-specific interview questions and sharpen your story before you apply.',
     publicTrustIndiaTitle: 'Built for India',
-    publicTrustIndiaBody:
-      'Made for Indian professionals and the roles hiring teams here actually open.',
+    publicTrustIndiaBody: 'Made for Indian professionals planning their next role.',
     publicTrustPrivateTitle: 'Private by default',
     publicTrustPrivateBody:
       'Your resume and career notes stay confidential and under your control.',
     publicTrustStandardsTitle: 'Real hiring standards',
-    publicTrustStandardsBody: 'Grounded in actual role expectations rather than generic templates.',
+    publicTrustStandardsBody:
+      'Focused on the skills and evidence each role asks for, rather than generic templates.',
     publicFooterTagline:
       'A calm career platform for Indian professionals planning their next step with clarity.',
     publicFooterProduct: 'Product',
@@ -2570,7 +2569,7 @@ const messages = {
     assistantStatusOff:
       'AI help is off. No AI provider is used, and the tools below work with built-in rules only.',
     assistantStatusOn:
-      'AI help is switched on for this deployment. It is used only where a tool below says so, and only when you ask.',
+      'AI help is switched on. It is used only where a tool below says so, and only when you ask.',
     assistantStatusUnknown: 'AI status could not be confirmed, so treat AI help as off.',
     assistantStatusLoading: 'Checking AI status…',
     assistantToolsTitle: 'Tools in your workspace',
@@ -2587,9 +2586,9 @@ const messages = {
       'See exactly how a match score is built, what each part weighs, and where the limits are.',
     assistantNoAutoApply:
       'CareerScope never applies for jobs on your behalf. You review every job and apply yourself.',
-    previewOnly: 'Preview only.',
+    previewOnly: 'Registration is not open yet.',
     previewBannerBody:
-      'This is the CareerScope frontend for UI review — registration and sign-in are disabled, no data is collected or saved, and the backend launches later.',
+      'Sign-in is also unavailable here, and nothing you enter is collected or saved.',
   },
   te: {
     recoveryVerify: 'రికవరీ కోడ్‌తో సైన్ ఇన్ చేయండి',
@@ -3337,7 +3336,7 @@ const messages = {
       'ప్రివ్యూ నవీకరించబడలేదు, కాబట్టి అది మీ తాజా మార్పులకు సరిపోకపోవచ్చు. మళ్ళీ ప్రయత్నించండి.',
     builderBulletTitle: 'బుల్లెట్ పదాల సూచన',
     builderBulletIntro:
-      'ఈ విస్తరణ కోసం ప్రత్యేకంగా ప్రారంభిస్తే తప్ప AI పదాల సహాయం ఆఫ్‌లో ఉంటుంది. ఏదైనా, సూచన మీ బుల్లెట్‌ను మాత్రమే మళ్లీ వ్రాస్తుంది, కొత్త వివరాలు కల్పించదు; AI ప్రారంభమైతే, ఈ ఒక్క బుల్లెట్ డేటా నిల్వ లేని మార్గంలో AI ప్రొవైడర్‌కు పంపబడుతుంది. మీ బుల్లెట్ నిల్వ చేయబడదు.',
+      'AI పదాల సహాయం ఆన్ చేస్తే తప్ప ఆఫ్‌లో ఉంటుంది. ఏదైనా, సూచన మీ బుల్లెట్‌ను మాత్రమే మళ్లీ వ్రాస్తుంది, కొత్త వివరాలు కల్పించదు; AI ఆన్‌లో ఉంటే, ఈ ఒక్క బుల్లెట్ దాన్ని నిల్వ చేయకూడని AI ప్రొవైడర్‌కు పంపబడుతుంది. మీ బుల్లెట్ నిల్వ చేయబడదు.',
     builderBulletLabel: 'ఒక రెజ్యూమే బుల్లెట్',
     builderBulletButton: 'పదాలు సూచించండి',
     builderBulletSuggestion: 'సూచించిన పదాలు',
@@ -3400,7 +3399,7 @@ const messages = {
     notificationChannelInApp: 'CareerScopeలో',
     notificationChannelEmail: 'ఇమెయిల్',
     notificationEmailNote:
-      'ఇమెయిల్ మీ ధృవీకరించిన ఖాతా చిరునామాకు వెళుతుంది; ఈ డిప్లాయ్‌మెంట్‌కు ఇమెయిల్ డెలివరీ కాన్ఫిగర్ చేసినప్పుడే పంపబడుతుంది. పుష్ నోటిఫికేషన్‌లు అందుబాటులో లేవు.',
+      'ఇమెయిల్ డెలివరీ ఆన్‌లో ఉన్నప్పుడు ఇమెయిల్ మీ ధృవీకరించిన ఖాతా చిరునామాకు వెళుతుంది. పుష్ నోటిఫికేషన్‌లు అందుబాటులో లేవు.',
     notificationSecurityNote:
       'ఖాతా భద్రతా నోటీసులు ఎల్లప్పుడూ CareerScopeలో మరియు ఇమెయిల్ ద్వారా వస్తాయి; వాటిని ఆపలేరు.',
     notificationLocaleLabel: 'నోటిఫికేషన్ భాష',
@@ -3572,7 +3571,7 @@ const messages = {
     dashboardAssistantTitle: 'AI కెరీర్ సహాయకుడు',
     dashboardAssistantNotAvailable: 'ఇంకా అందుబాటులో లేదు',
     dashboardAssistantBody:
-      'ఈ బిల్డ్‌లో CareerScope AI లక్షణాలు ప్రారంభించబడలేదు. అందుబాటులో ఉన్నప్పుడు, ఇది ఈ పేజీలో ఇప్పటికే చూపిన నిర్ణయాత్మక సాక్ష్యాన్ని మాత్రమే ఉపయోగిస్తుంది — దానికి ప్రత్యామ్నాయం ఎప్పుడూ కాదు.',
+      'AI సహాయం ప్రస్తుతం ఆఫ్‌లో ఉంది. ఈ పేజీలో ఇప్పటికే చూపిన సాక్ష్యం దానంతట అదే నిలుస్తుంది — దాని స్థానంలో మరేదీ రాదు.',
     dashboardQuickActions: 'త్వరిత చర్యలు',
     dashboardSearchJobs: 'ఉద్యోగాలను శోధించండి',
     dashboardViewSavedJobs: 'సేవ్ చేసిన ఉద్యోగాలను చూడండి',
@@ -3857,7 +3856,7 @@ const messages = {
     savedLeadInsightsLabel: 'AI అంతర్దృష్టులు',
     savedLeadInsightsHeading: 'AI అంతర్దృష్టులు మరియు సూచనలు',
     savedLeadNotAvailableYet: 'ఇంకా అందుబాటులో లేదు',
-    savedLeadInsightsUnavailable: 'ఈ బిల్డ్‌లో CareerScope AI ఫీచర్లు ప్రారంభించబడలేదు.',
+    savedLeadInsightsUnavailable: 'AI సహాయం ప్రస్తుతం ఆఫ్‌లో ఉంది.',
     savedLeadDiscardConfirm: 'ఈ సేవ్ చేసిన ఉద్యోగానికి సేవ్ చేయని మార్పులను విస్మరించాలా?',
     savedLeadBackToSearch: 'శోధనకు తిరిగి వెళ్లండి',
     savedLeadsHeading: 'సేవ్ చేసిన లీడ్‌లు',
@@ -4117,7 +4116,7 @@ const messages = {
     matchingLimitSnippet:
       'పూర్తి ఉద్యోగ వివరణ అందుబాటులో లేనప్పుడు, స్కోరు 80% వద్ద పరిమితం చేయబడి తక్కువ విశ్వాసంగా గుర్తించబడుతుంది. కాబట్టి చిన్న స్నిప్పెట్ నుండి అధిక స్కోరును ఊహించకూడదు.',
     matchingLimitRules:
-      'సరిపోలిక ప్రతి ఫలితంతో గుర్తించిన నిర్ణయాత్మక స్కోరింగ్ నియమాలను ఉపయోగిస్తుంది. ఈ బిల్డ్‌లో AI సహాయం ప్రారంభించబడలేదు మరియు ఈ స్కోర్లను మార్చదు.',
+      'సరిపోలిక ప్రతి ఫలితంతో గుర్తించిన స్థిర స్కోరింగ్ నియమాలను ఉపయోగిస్తుంది. AI సహాయం ప్రస్తుతం ఆఫ్‌లో ఉంది మరియు ఈ స్కోర్లను మార్చదు.',
     matchingLimitChanges:
       'మీ సేవ్ చేసిన ప్రొఫైల్, ఉద్యోగ సమాచారం లేదా స్కోరింగ్ వెర్షన్ మారినప్పుడు స్కోర్లు మారవచ్చు. ఒక ఉద్యోగానికి సంబంధించిన ఆధారాలను చూడటానికి సరిపోలిక వివరాలను ఉపయోగించండి.',
     matchingBackLink: 'ఉద్యోగ ఆవిష్కరణకు తిరిగి వెళ్లండి',
@@ -4930,16 +4929,15 @@ const messages = {
     adminHealthChannels: 'నోటిఫికేషన్ ఛానళ్లు',
     adminHealthDeadLetters: 'నోటిఫికేషన్ డెడ్ లెటర్లు',
     adminFlagsTitle: 'ఫీచర్ ఫ్లాగ్‌లు (చదవడానికి మాత్రమే)',
-    adminFlagsNote:
-      'ప్రస్తుత ఫ్లాగ్ విలువలు మాత్రమే. ఫ్లాగ్‌లు ఈ పేజీ నుండి కాకుండా డిప్లాయ్‌మెంట్ సెట్టింగ్‌ల ద్వారా మారతాయి.',
+    adminFlagsNote: 'ప్రస్తుత విలువలు మాత్రమే. ఈ సెట్టింగ్‌లను ఈ పేజీ నుండి మార్చలేరు.',
     adminProvidersTitle: 'ఉద్యోగ ప్రొవైడర్లు (చదవడానికి మాత్రమే)',
     adminProvidersNote:
-      'తెలిసిన ప్రతి ఉద్యోగ మూలం, దాని అనుమతి స్థితి మరియు యాక్టివేషన్ స్థితితో. ఈ పేజీ ప్రొవైడర్‌ను ప్రారంభించలేదు; దానికి అనుమతి సాక్ష్యం కావాలి (B-06). క్రెడెన్షియల్ విలువలు ఎప్పుడూ చూపబడవు.',
+      'తెలిసిన ప్రతి ఉద్యోగ మూలం, దాని అనుమతి స్థితి మరియు యాక్టివేషన్ స్థితితో. ఈ పేజీ ప్రొవైడర్‌ను ప్రారంభించలేదు; దానికి అనుమతి సాక్ష్యం కావాలి. క్రెడెన్షియల్ విలువలు ఎప్పుడూ చూపబడవు.',
     adminProviderPermitted: 'అనుమతించబడింది',
     adminProviderNotPermitted: 'అనుమతించబడలేదు',
     adminProviderNotLaunch: 'ప్రారంభ అభ్యర్థి కాదు',
     adminProviderEnabled: 'ప్రారంభించబడింది',
-    adminProviderBlocked: 'నిలిపివేయబడింది: అనుమతి సాక్ష్యం పెండింగ్‌లో ఉంది (B-06)',
+    adminProviderBlocked: 'నిలిపివేయబడింది: అనుమతి సాక్ష్యం పెండింగ్‌లో ఉంది',
     adminProviderCredential: 'క్రెడెన్షియల్',
     adminProviderCredentialConfigured: 'కాన్ఫిగర్ చేయబడింది',
     adminProviderCredentialMissing: 'కాన్ఫిగర్ చేయలేదు',
@@ -5022,7 +5020,7 @@ const messages = {
     publicLandingTitleLead: 'మీ తదుపరి ఉద్యోగం, ',
     publicLandingTitleFocus: 'దశలవారీగా ప్రణాళిక',
     publicLandingSub:
-      'భారతీయ నిపుణుల కోసం రూపొందించిన ప్రశాంతమైన కెరీర్ కోచ్. మీ తదుపరి పాత్రను మ్యాప్ చేయండి, రెజ్యూమేను మెరుగుపరచండి, ఊహాగానాలు లేకుండా ఇంటర్వ్యూల కోసం సాధన చేయండి.',
+      'భారతీయ నిపుణుల కోసం రూపొందించిన ప్రశాంతమైన కెరీర్ వర్క్‌స్పేస్. మీ తదుపరి పాత్రను మ్యాప్ చేయండి, రెజ్యూమేను మెరుగుపరచండి, ఊహాగానాలు లేకుండా ఇంటర్వ్యూల కోసం సాధన చేయండి.',
     publicLandingExplore: 'ఫీచర్లు చూడండి',
     publicLandingOpeningSoon:
       'రిజిస్ట్రేషన్ ఇంకా ప్రారంభం కాలేదు. మీకు ఇప్పటికే యాక్సెస్ ఉంటే సైన్ ఇన్ చేయండి, లేదా ముందు ఉత్పత్తిని చూడండి.',
@@ -5049,7 +5047,7 @@ const messages = {
     publicPathsEyebrow: 'కెరీర్ మార్గాలు',
     publicPathsTitle: 'ప్రధాన పాత్రలకు స్పష్టమైన ట్రాక్‌లు',
     publicPathsLead:
-      'బెంగళూరు, హైదరాబాద్, చెన్నై మరియు రిమోట్ పాత్రల్లో నియామక బృందాలు ప్రతి స్థాయిలో ఏమి చూస్తాయో తెలుసుకోండి.',
+      'బెంగళూరు, హైదరాబాద్, చెన్నై మరియు రిమోట్ పని కోసం సాధారణ కెరీర్ ట్రాక్‌లను స్థాయి వారీగా చూడండి.',
     publicPathSoftwareTitle: 'సాఫ్ట్‌వేర్ ఇంజనీరింగ్',
     publicPathSoftwareBody:
       'బ్యాకెండ్ సిస్టమ్‌లు, డిస్ట్రిబ్యూటెడ్ ఆర్కిటెక్చర్ మరియు స్టాఫ్-స్థాయి ఎదుగుదల.',
@@ -5068,7 +5066,7 @@ const messages = {
     publicToolRoadmapTitle: 'కెరీర్ రోడ్‌మ్యాప్',
     publicToolRoadmapBody: 'మీ ప్రస్తుత పాత్ర నుండి లక్ష్య స్థాయి వరకు స్పష్టమైన మైలురాళ్లు.',
     publicToolResumeTitle: 'రెజ్యూమే తనిఖీ',
-    publicToolResumeBody: 'వాస్తవ నియామక ప్రమాణాలకు సరిపోయే వరుసవారీ అభిప్రాయం.',
+    publicToolResumeBody: 'స్పష్టత, నిర్మాణం మరియు సాక్ష్యంపై వరుసవారీ అభిప్రాయం.',
     publicToolInterviewTitle: 'ఇంటర్వ్యూ సన్నాహం',
     publicToolInterviewBody: 'పాత్ర-నిర్దిష్ట ప్రశ్నలు మరియు నిర్మాణాత్మక STAR ఫ్రేమ్‌వర్క్‌లు.',
     publicToolSkillsTitle: 'నైపుణ్య లోట్లు',
@@ -5085,11 +5083,12 @@ const messages = {
     publicStep3Body:
       'దరఖాస్తుకు ముందు పాత్ర-నిర్దిష్ట ఇంటర్వ్యూ ప్రశ్నలను సాధన చేసి మీ కథను మెరుగుపరచండి.',
     publicTrustIndiaTitle: 'భారతదేశం కోసం నిర్మించబడింది',
-    publicTrustIndiaBody: 'భారతీయ నిపుణుల కోసం మరియు ఇక్కడి నియామక బృందాలు తెరిచే పాత్రల కోసం.',
+    publicTrustIndiaBody: 'తదుపరి పాత్రను ప్రణాళిక చేసే భారతీయ నిపుణుల కోసం.',
     publicTrustPrivateTitle: 'డిఫాల్ట్‌గా ప్రైవేట్',
     publicTrustPrivateBody: 'మీ రెజ్యూమే మరియు కెరీర్ నోట్స్ గోప్యంగా, మీ నియంత్రణలోనే ఉంటాయి.',
     publicTrustStandardsTitle: 'వాస్తవ నియామక ప్రమాణాలు',
-    publicTrustStandardsBody: 'సాధారణ టెంప్లేట్‌ల కంటే వాస్తవ పాత్ర అంచనాల ఆధారంగా.',
+    publicTrustStandardsBody:
+      'సాధారణ టెంప్లేట్‌ల కంటే, ప్రతి పాత్ర అడిగే నైపుణ్యాలు మరియు సాక్ష్యంపై దృష్టి.',
     publicFooterTagline:
       'తదుపరి దశను స్పష్టతతో ప్రణాళిక చేసే భారతీయ నిపుణుల కోసం ప్రశాంతమైన కెరీర్ ప్లాట్‌ఫారమ్.',
     publicFooterProduct: 'ఉత్పత్తి',
@@ -5177,7 +5176,7 @@ const messages = {
     assistantStatusOff:
       'AI సహాయం ఆఫ్‌లో ఉంది. ఏ AI ప్రొవైడర్‌ను ఉపయోగించడం లేదు, కింది సాధనాలు అంతర్నిర్మిత నియమాలతో మాత్రమే పనిచేస్తాయి.',
     assistantStatusOn:
-      'ఈ డిప్లాయ్‌మెంట్ కోసం AI సహాయం ఆన్‌లో ఉంది. కింది సాధనం చెప్పిన చోట మాత్రమే, మీరు అడిగినప్పుడు మాత్రమే దీన్ని ఉపయోగిస్తారు.',
+      'AI సహాయం ఆన్‌లో ఉంది. కింది సాధనం చెప్పిన చోట మాత్రమే, మీరు అడిగినప్పుడు మాత్రమే దీన్ని ఉపయోగిస్తారు.',
     assistantStatusUnknown:
       'AI స్థితిని నిర్ధారించలేకపోయింది, కాబట్టి AI సహాయం ఆఫ్‌లో ఉన్నట్లు భావించండి.',
     assistantStatusLoading: 'AI స్థితిని తనిఖీ చేస్తోంది…',
@@ -5195,9 +5194,9 @@ const messages = {
       'సరిపోలిక స్కోరు ఎలా నిర్మించబడుతుందో, ప్రతి భాగం ఎంత బరువు కలిగి ఉందో మరియు పరిమితులు ఎక్కడ ఉన్నాయో ఖచ్చితంగా చూడండి.',
     assistantNoAutoApply:
       'CareerScope మీ తరపున ఎప్పుడూ ఉద్యోగాలకు దరఖాస్తు చేయదు. మీరు ప్రతి ఉద్యోగాన్ని సమీక్షించి మీరే దరఖాస్తు చేస్తారు.',
-    previewOnly: 'ప్రివ్యూ మాత్రమే.',
+    previewOnly: 'నమోదు ఇంకా ప్రారంభం కాలేదు.',
     previewBannerBody:
-      'ఇది UI సమీక్ష కోసం CareerScope ఫ్రంట్‌ఎండ్ — నమోదు మరియు సైన్-ఇన్ నిలిపివేయబడ్డాయి, డేటా సేకరించబడదు లేదా సేవ్ చేయబడదు, బ్యాక్‌ఎండ్ తర్వాత ప్రారంభమవుతుంది.',
+      'ఇక్కడ సైన్-ఇన్ కూడా అందుబాటులో లేదు, మీరు నమోదు చేసేది ఏదీ సేకరించబడదు లేదా సేవ్ చేయబడదు.',
   },
   hi: {
     recoveryVerify: 'रिकवरी कोड से साइन इन करें',
@@ -5943,7 +5942,7 @@ const messages = {
       'पूर्वावलोकन अपडेट नहीं हो सका, इसलिए यह आपके नवीनतम बदलावों से मेल नहीं खा सकता। फिर प्रयास करें।',
     builderBulletTitle: 'बुलेट शब्द सुझाव',
     builderBulletIntro:
-      'जब तक इस तैनाती के लिए विशेष रूप से चालू न किया जाए, AI शब्द सहायता बंद रहती है। किसी भी स्थिति में सुझाव केवल आपके बुलेट को फिर से लिखता है और कोई तथ्य नहीं बनाता; यदि AI चालू है, तो यह एक बुलेट शून्य-डेटा-धारण मार्ग से AI प्रदाता को भेजा जाता है। आपका बुलेट संग्रहीत नहीं किया जाता।',
+      'AI शब्द सहायता बंद रहती है, जब तक उसे चालू न किया जाए। किसी भी स्थिति में सुझाव केवल आपके बुलेट को फिर से लिखता है और कोई तथ्य नहीं बनाता; यदि AI चालू है, तो यह एक बुलेट ऐसे AI प्रदाता को भेजा जाता है जिसे उसे रखना नहीं चाहिए। आपका बुलेट संग्रहीत नहीं किया जाता।',
     builderBulletLabel: 'एक रिज़्यूमे बुलेट',
     builderBulletButton: 'शब्द सुझाएँ',
     builderBulletSuggestion: 'सुझाए गए शब्द',
@@ -6006,7 +6005,7 @@ const messages = {
     notificationChannelInApp: 'CareerScope में',
     notificationChannelEmail: 'ईमेल',
     notificationEmailNote:
-      'ईमेल आपके सत्यापित खाता पते पर जाता है और तभी भेजा जाता है जब इस डिप्लॉयमेंट के लिए ईमेल डिलीवरी कॉन्फ़िगर हो। पुश सूचनाएँ उपलब्ध नहीं हैं।',
+      'ईमेल डिलीवरी चालू होने पर ईमेल आपके सत्यापित खाता पते पर जाता है। पुश सूचनाएँ उपलब्ध नहीं हैं।',
     notificationSecurityNote:
       'खाता सुरक्षा नोटिस हमेशा CareerScope में और ईमेल से आते हैं; इन्हें बंद नहीं किया जा सकता।',
     notificationLocaleLabel: 'सूचना भाषा',
@@ -6177,7 +6176,7 @@ const messages = {
     dashboardAssistantTitle: 'AI करियर सहायक',
     dashboardAssistantNotAvailable: 'अभी उपलब्ध नहीं है',
     dashboardAssistantBody:
-      'इस बिल्ड में CareerScope की AI सुविधाएँ सक्षम नहीं हैं। उपलब्ध होने पर, यह केवल इस पृष्ठ पर पहले से दिखाए गए निर्धारणात्मक प्रमाण का उपयोग करेगा — कभी उसका विकल्प नहीं बनेगा।',
+      'AI सहायता अभी बंद है। इस पृष्ठ पर पहले से दिखाया गया प्रमाण अपने आप में पर्याप्त है — उसका कोई विकल्प नहीं है।',
     dashboardQuickActions: 'त्वरित कार्रवाइयाँ',
     dashboardSearchJobs: 'नौकरियाँ खोजें',
     dashboardViewSavedJobs: 'सहेजी गई नौकरियाँ देखें',
@@ -6457,7 +6456,7 @@ const messages = {
     savedLeadInsightsLabel: 'AI अंतर्दृष्टि',
     savedLeadInsightsHeading: 'AI अंतर्दृष्टि और सुझाव',
     savedLeadNotAvailableYet: 'अभी उपलब्ध नहीं है',
-    savedLeadInsightsUnavailable: 'इस बिल्ड में CareerScope की AI सुविधाएँ सक्षम नहीं हैं।',
+    savedLeadInsightsUnavailable: 'AI सहायता अभी बंद है।',
     savedLeadDiscardConfirm: 'इस सहेजी नौकरी में बिना सहेजे परिवर्तन छोड़ें?',
     savedLeadBackToSearch: 'खोज पर वापस जाएँ',
     savedLeadsHeading: 'सहेजी गई लीड',
@@ -6717,7 +6716,7 @@ const messages = {
     matchingLimitSnippet:
       'जब पूरा नौकरी विवरण उपलब्ध नहीं होता, तो स्कोर 80% पर सीमित रहता है और कम-विश्वास के रूप में चिह्नित होता है। इसलिए छोटे स्निपेट से उच्च स्कोर का अनुमान नहीं लगाना चाहिए।',
     matchingLimitRules:
-      'मिलान प्रत्येक परिणाम के साथ पहचाने गए निर्धारक स्कोरिंग नियमों का उपयोग करता है। इस बिल्ड में AI सहायता सक्षम नहीं है और इन स्कोरों को नहीं बदलती।',
+      'मिलान प्रत्येक परिणाम के साथ पहचाने गए स्थिर स्कोरिंग नियमों का उपयोग करता है। AI सहायता अभी बंद है और इन स्कोरों को नहीं बदलती।',
     matchingLimitChanges:
       'जब आपकी सहेजी गई प्रोफ़ाइल, नौकरी की जानकारी या स्कोरिंग संस्करण बदलता है तो स्कोर बदल सकते हैं। किसी एक नौकरी के प्रमाण देखने के लिए मिलान विवरण का उपयोग करें।',
     matchingBackLink: 'नौकरी खोज पर वापस जाएँ',
@@ -7520,16 +7519,15 @@ const messages = {
     adminHealthChannels: 'सूचना चैनल',
     adminHealthDeadLetters: 'सूचना डेड लेटर',
     adminFlagsTitle: 'फ़ीचर फ़्लैग (केवल पढ़ने के लिए)',
-    adminFlagsNote:
-      'केवल वर्तमान फ़्लैग मान। फ़्लैग इस पेज से नहीं, डिप्लॉयमेंट सेटिंग से बदलते हैं।',
+    adminFlagsNote: 'केवल वर्तमान मान। ये सेटिंग इस पेज से नहीं बदली जा सकतीं।',
     adminProvidersTitle: 'जॉब प्रदाता (केवल पढ़ने के लिए)',
     adminProvidersNote:
-      'हर ज्ञात जॉब स्रोत, उसकी अनुमति स्थिति और सक्रियण स्थिति के साथ। यह पेज किसी प्रदाता को चालू या सक्रिय नहीं कर सकता; उसके लिए अनुमति साक्ष्य चाहिए (B-06)। क्रेडेंशियल मान कभी नहीं दिखाए जाते।',
+      'हर ज्ञात जॉब स्रोत, उसकी अनुमति स्थिति और सक्रियण स्थिति के साथ। यह पेज किसी प्रदाता को चालू या सक्रिय नहीं कर सकता; उसके लिए अनुमति साक्ष्य चाहिए। क्रेडेंशियल मान कभी नहीं दिखाए जाते।',
     adminProviderPermitted: 'अनुमत',
     adminProviderNotPermitted: 'अनुमत नहीं',
     adminProviderNotLaunch: 'लॉन्च उम्मीदवार नहीं',
     adminProviderEnabled: 'चालू',
-    adminProviderBlocked: 'रोका गया: अनुमति साक्ष्य लंबित है (B-06)',
+    adminProviderBlocked: 'रोका गया: अनुमति साक्ष्य लंबित है',
     adminProviderCredential: 'क्रेडेंशियल',
     adminProviderCredentialConfigured: 'कॉन्फ़िगर किया गया',
     adminProviderCredentialMissing: 'कॉन्फ़िगर नहीं किया गया',
@@ -7612,7 +7610,7 @@ const messages = {
     publicLandingTitleLead: 'आपकी अगली नौकरी, ',
     publicLandingTitleFocus: 'कदम-दर-कदम योजनाबद्ध',
     publicLandingSub:
-      'भारतीय पेशेवरों के लिए बना एक शांत करियर कोच। अपनी अगली भूमिका तय करें, रिज़्यूमे निखारें और बिना अंदाज़े के इंटरव्यू का अभ्यास करें।',
+      'भारतीय पेशेवरों के लिए बना एक शांत करियर कार्यक्षेत्र। अपनी अगली भूमिका तय करें, रिज़्यूमे निखारें और बिना अंदाज़े के इंटरव्यू का अभ्यास करें।',
     publicLandingExplore: 'फ़ीचर देखें',
     publicLandingOpeningSoon:
       'पंजीकरण अभी खुला नहीं है। यदि आपके पास पहले से पहुँच है तो साइन इन करें, या पहले उत्पाद देखें।',
@@ -7639,7 +7637,7 @@ const messages = {
     publicPathsEyebrow: 'करियर पथ',
     publicPathsTitle: 'मुख्य भूमिकाओं के लिए स्पष्ट ट्रैक',
     publicPathsLead:
-      'देखें कि बेंगलुरु, हैदराबाद, चेन्नई और रिमोट भूमिकाओं में नियुक्ति टीमें हर स्तर पर क्या देखती हैं।',
+      'बेंगलुरु, हैदराबाद, चेन्नई और रिमोट काम के लिए सामान्य करियर ट्रैक स्तर-दर-स्तर देखें।',
     publicPathSoftwareTitle: 'सॉफ़्टवेयर इंजीनियरिंग',
     publicPathSoftwareBody: 'बैकएंड सिस्टम, डिस्ट्रिब्यूटेड आर्किटेक्चर और स्टाफ़-स्तर की वृद्धि।',
     publicPathDataTitle: 'डेटा और AI',
@@ -7657,7 +7655,7 @@ const messages = {
     publicToolRoadmapTitle: 'करियर रोडमैप',
     publicToolRoadmapBody: 'आपकी वर्तमान भूमिका से लक्ष्य स्तर तक स्पष्ट पड़ाव।',
     publicToolResumeTitle: 'रिज़्यूमे जाँच',
-    publicToolResumeBody: 'वास्तविक नियुक्ति मानदंडों से मेल खाती पंक्ति-दर-पंक्ति प्रतिक्रिया।',
+    publicToolResumeBody: 'स्पष्टता, संरचना और प्रमाण पर पंक्ति-दर-पंक्ति प्रतिक्रिया।',
     publicToolInterviewTitle: 'इंटरव्यू तैयारी',
     publicToolInterviewBody: 'भूमिका-विशिष्ट प्रश्न और संरचित STAR ढाँचे।',
     publicToolSkillsTitle: 'कौशल अंतर',
@@ -7674,12 +7672,12 @@ const messages = {
     publicStep3Body:
       'आवेदन से पहले भूमिका-विशिष्ट इंटरव्यू प्रश्नों का अभ्यास करें और अपनी कहानी निखारें।',
     publicTrustIndiaTitle: 'भारत के लिए बना',
-    publicTrustIndiaBody:
-      'भारतीय पेशेवरों और यहाँ की नियुक्ति टीमों द्वारा खोली जाने वाली भूमिकाओं के लिए।',
+    publicTrustIndiaBody: 'अपनी अगली भूमिका की योजना बना रहे भारतीय पेशेवरों के लिए।',
     publicTrustPrivateTitle: 'डिफ़ॉल्ट रूप से निजी',
     publicTrustPrivateBody: 'आपका रिज़्यूमे और करियर नोट्स गोपनीय और आपके नियंत्रण में रहते हैं।',
     publicTrustStandardsTitle: 'वास्तविक नियुक्ति मानक',
-    publicTrustStandardsBody: 'सामान्य टेम्पलेट के बजाय वास्तविक भूमिका अपेक्षाओं पर आधारित।',
+    publicTrustStandardsBody:
+      'सामान्य टेम्पलेट के बजाय हर भूमिका के लिए ज़रूरी कौशल और प्रमाण पर ध्यान।',
     publicFooterTagline:
       'अगला कदम स्पष्टता से योजनाबद्ध करने वाले भारतीय पेशेवरों के लिए एक शांत करियर मंच।',
     publicFooterProduct: 'उत्पाद',
@@ -7766,7 +7764,7 @@ const messages = {
     assistantStatusOff:
       'AI सहायता बंद है। किसी AI प्रदाता का उपयोग नहीं होता, और नीचे के साधन केवल अंतर्निहित नियमों से काम करते हैं।',
     assistantStatusOn:
-      'इस परिनियोजन के लिए AI सहायता चालू है। इसका उपयोग केवल वहीं होता है जहाँ नीचे का कोई साधन ऐसा कहता है, और केवल जब आप पूछते हैं।',
+      'AI सहायता चालू है। इसका उपयोग केवल वहीं होता है जहाँ नीचे का कोई साधन ऐसा कहता है, और केवल जब आप पूछते हैं।',
     assistantStatusUnknown: 'AI स्थिति की पुष्टि नहीं हो सकी, इसलिए AI सहायता को बंद मानें।',
     assistantStatusLoading: 'AI स्थिति जाँची जा रही है…',
     assistantToolsTitle: 'आपके कार्यक्षेत्र के साधन',
@@ -7783,9 +7781,9 @@ const messages = {
       'देखें कि मिलान स्कोर ठीक कैसे बनता है, हर भाग का भार कितना है, और सीमाएँ कहाँ हैं।',
     assistantNoAutoApply:
       'CareerScope आपकी ओर से कभी नौकरियों के लिए आवेदन नहीं करता। आप हर नौकरी की समीक्षा करते हैं और स्वयं आवेदन करते हैं।',
-    previewOnly: 'केवल पूर्वावलोकन।',
+    previewOnly: 'पंजीकरण अभी खुला नहीं है।',
     previewBannerBody:
-      'यह UI समीक्षा के लिए CareerScope फ्रंटएंड है — पंजीकरण और साइन-इन अक्षम हैं, कोई डेटा एकत्र या सहेजा नहीं जाता, और बैकएंड बाद में शुरू होगा।',
+      'यहाँ साइन-इन भी उपलब्ध नहीं है, और आप जो भी दर्ज करते हैं वह एकत्र या सहेजा नहीं जाता।',
   },
 } as const;
 

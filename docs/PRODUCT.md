@@ -19,10 +19,10 @@ of scope.
 | Async and storage  | Transactional outbox, private Redis/BullMQ, publisher, search and files workers, encrypted private resume files                            |
 | Hosting            | Single-host Docker and Caddy configuration; see [DEPLOYMENT](operations/DEPLOYMENT.md). No live deployment is inferred from the repository |
 | Roles              | Candidate journeys are implemented; recruiter, admin and super-admin roles are planned. The admin test label is not staff authorization    |
-| Languages          | English UI today; Telugu and Hindi are planned and localization is incomplete                                                              |
+| Languages          | English, Telugu and Hindi UI                                                                                                               |
 | Browser targets    | Chromium, Firefox and WebKit; real Android Chrome, iOS Safari and screen-reader acceptance is tracked separately                           |
 | Layout targets     | 320 to 1920 px wide, portrait and landscape, 200% and 400% zoom                                                                            |
-| Public SEO         | The private workspace is `noindex`; public job pages require rights-cleared content                                                        |
+| Public SEO         | Public pages are indexable; the signed-in workspace is private and `noindex`                                                               |
 | Data classes       | Identity and session secrets; private profile, preference, resume and application records; source and job data; operational and audit data |
 | Providers          | See [PROVIDERS](PROVIDERS.md); optional integrations stay disabled until their gates pass                                                  |
 | Recovery           | One-hour RPO and four-hour RTO targets (no backup exists yet; see [HOSTINGER](operations/HOSTINGER.md))                                    |

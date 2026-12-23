@@ -9,7 +9,7 @@
  */
 
 import type { RawJob, SourceId } from '@careerscope/shared';
-import { load } from 'cheerio';
+import { parse, serialize } from 'parse5';
 import { htmlToText } from '../html.js';
 
 /** Only mail from these sender domains is parsed; everything else is ignored. */
@@ -75,39 +75,71 @@ export function jobLink(value: string): { url: string; publisher: string; id: st
  * low-confidence snippet: an alert email carries only a teaser, never a full
  * description.
  */
+type Node = {
+  nodeName: string;
+  tagName?: string;
+  attrs?: { name: string; value: string }[];
+  childNodes?: Node[];
+  parentNode?: Node;
+  value?: string;
+};
+const REMOVED = new Set(['script', 'style', 'footer', 'blockquote']);
+function prune(node: Node): void {
+  if (!node.childNodes) return;
+  node.childNodes = node.childNodes.filter((c) => !REMOVED.has(c.tagName ?? ''));
+  for (const c of node.childNodes) {
+    c.parentNode = node;
+    prune(c);
+  }
+}
+function walk(node: Node, out: Node[] = []): Node[] {
+  out.push(node);
+  for (const c of node.childNodes ?? []) walk(c, out);
+  return out;
+}
+function textOf(node: Node): string {
+  if (node.nodeName === '#text') return node.value ?? '';
+  return (node.childNodes ?? []).map(textOf).join('');
+}
+function attr(node: Node, name: string): string {
+  return node.attrs?.find((a) => a.name === name)?.value ?? '';
+}
+
 export function parseAlertHtml(bodies: readonly string[], source: SourceId): RawJob[] {
   const jobs = new Map<string, RawJob>();
   for (const html of bodies) {
-    const document = load(html);
-    document('script, style, footer, blockquote').remove();
-    document('a[href]').each((_index, element) => {
-      const anchor = document(element);
-      const link = jobLink(anchor.attr('href') ?? '');
-      if (!link || jobs.has(link.url)) return;
-      const titleText = anchor.text().replace(/\s+/g, ' ').trim();
+    const document = parse(html) as unknown as Node;
+    prune(document);
+    const anchors = walk(document).filter((n) => n.tagName === 'a' && attr(n, 'href'));
+    for (const anchor of anchors) {
+      const link = jobLink(attr(anchor, 'href'));
+      if (!link || jobs.has(link.url)) continue;
+      const titleText = textOf(anchor).replace(/\s+/g, ' ').trim();
       if (
         titleText.length < 4 ||
         /^(view|apply|see|explore|click|learn|more|job details)\b/i.test(titleText)
       )
-        return;
-
-      // Climb to the largest ancestor that still holds exactly one distinct job link. That element is
-      // the job card, and its text lines hold the company and location next to the title.
-      let card = anchor.parent();
+        continue;
+      let card = anchor.parentNode ?? anchor;
       for (let depth = 0; depth < 6; depth += 1) {
-        const parent = card.parent();
-        if (!parent.length || parent.is('body, html') || card.is('tr, li, article')) break;
+        const parent = card.parentNode;
+        if (
+          !parent ||
+          parent.tagName === 'body' ||
+          parent.tagName === 'html' ||
+          ['tr', 'li', 'article'].includes(card.tagName ?? '')
+        )
+          break;
         const targets = new Set(
-          parent
-            .find('a[href]')
-            .toArray()
-            .map((child) => jobLink(document(child).attr('href') ?? '')?.url)
+          walk(parent)
+            .filter((n) => n.tagName === 'a' && attr(n, 'href'))
+            .map((child) => jobLink(attr(child, 'href'))?.url)
             .filter(Boolean),
         );
         if (targets.size !== 1) break;
         card = parent;
       }
-      const lines = htmlToText(card.html())
+      const lines = htmlToText(serialize(card as never))
         .split('\n')
         .map((line) => line.trim())
         .filter(Boolean);
@@ -123,7 +155,7 @@ export function parseAlertHtml(bodies: readonly string[], source: SourceId): Raw
         companyName.length > 160 ||
         /^(view|apply|see|unsubscribe|http|\d|location\s*:)\b/i.test(companyName)
       )
-        return;
+        continue;
       const location = lines
         .find((line) => /^location\s*:/i.test(line))
         ?.replace(/^location\s*:\s*/i, '');
@@ -136,13 +168,12 @@ export function parseAlertHtml(bodies: readonly string[], source: SourceId): Raw
         ...(location ? { location } : {}),
         ...(salary ? { salaryRaw: salary.replace(/^[^:]+:\s*/, '') } : {}),
         description: lines.slice(0, 40).join('\n').slice(0, 6000),
-        // An alert email carries only a teaser, so these leads stay capped by the low-confidence ceiling.
         hasFullDescription: false,
         applyUrl: link.url,
         sourceUrl: link.url,
         sourcePublisher: link.publisher,
       });
-    });
+    }
   }
   return [...jobs.values()];
 }

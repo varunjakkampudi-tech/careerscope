@@ -267,8 +267,8 @@ export function navKeyForPath(pathname: string): NavKey {
 }
 
 // A real initials avatar derived from the signed-in owner's own verified contact
-// (never a fabricated photo/portrait of anyone) — ChatGPT-reviewed choice,
-// 2026-09-23, for the avatar position both the sidebar footer and topbar
+// (never a fabricated photo/portrait of anyone), for the avatar position
+// both the sidebar footer and topbar
 // show in the owner-supplied design. Falls back to a generic mark when the
 // identity genuinely isn't available yet (still loading, or none returned).
 function initialsFrom(identity: string | undefined) {

@@ -3685,9 +3685,9 @@ export async function createApp(
   app.get('/api/leads/:id/status-proposals', async (request) => {
     await readBudget(request, 'leads-read', 240);
     const { id } = identifier.parse(request.params);
-    const items = await leads.listStatusProposals(request.ownerId!, id);
-    if (!items) throw new HttpError(404, 'Lead not found');
-    return { items };
+    const proposals = await leads.listStatusProposals(request.ownerId!, id);
+    if (!proposals) throw new HttpError(404, 'Lead not found');
+    return proposals;
   });
   app.post('/api/leads/:id/status-proposals/:proposalId/decision', async (request) => {
     const { id, proposalId } = z

@@ -407,7 +407,7 @@ supplies both when private resume storage is configured.
 | PUT    | `/api/leads/:id`                                       | yes                                                                               | yes  |
 | POST   | `/api/leads/:id/acknowledgement`                       | yes                                                                               | yes  | `200 Lead` with latest `employerAcknowledgement`  |
 | POST   | `/api/leads/:id/status-proposals`                      | yes                                                                               | yes  | `201 LeadStatusProposal` from pasted text (12.16) |
-| GET    | `/api/leads/:id/status-proposals`                      | yes                                                                               | no   | `200 { items: LeadStatusProposal[] }`             |
+| GET    | `/api/leads/:id/status-proposals`                      | yes                                                                               | no   | `200 { items: LeadStatusProposal[], truncated }`  |
 | POST   | `/api/leads/:id/status-proposals/:proposalId/decision` | yes                                                                               | yes  | `200 { lead, proposal }` (12.16)                  |
 | GET    | `/api/leads/:id/interview-questions`                   | yes                                                                               | no   |
 
