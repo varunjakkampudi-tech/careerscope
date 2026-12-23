@@ -2403,7 +2403,7 @@
       "observations": "Reviewed 2026-12-23 Fresh Path integration finish: new file from slices A-F / stitch visual regime, content read and re-attested after baseline recapture and full local gates; registration closed, checklist stays 174/328.",
       "evidence": "Visual compare 0 diff (1020 standard + 9 stitch core); unit/domain/lint/format/typecheck/traceability/localization/privacy/secrets gates pass locally; exact-head CI pending.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "15bb02904b3b1f1b1fc951f6950f1019310bcd5b0c61fce5de99ab41de40cbef"
+      "sha256": "cbe37cc940eb372ac69d0c42b04dfc62ce45e42c9f6cc59fb247ba07b9aa4d7d"
     },
     {
       "path": "apps/web/src/app/(app)/dashboard/page.tsx",
@@ -22604,7 +22604,7 @@
       "findings": [],
       "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push.",
       "reviewer": "Muse (Batch 168 five-agent local review)",
-      "sha256": "04dada0232dfed5d5e9ab9fb749d8f03a37a5a85a15e67d2ef54eed434124c82",
+      "sha256": "513bd86b04e034a053af7ae603a428b61d6c814ca6169a0bc35585869510511e",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/tests/check-ui.ts (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
