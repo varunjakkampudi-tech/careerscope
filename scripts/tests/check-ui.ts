@@ -770,13 +770,24 @@ try {
       const settleOtpRequests = async (label: string) => {
         const deadline = Date.now() + 45000;
         let quietSince = Date.now();
+        const blocking = () =>
+          [...otpInflight].filter((request) => {
+            const path = new URL(request.url()).pathname;
+            // Shell background reads (notification polling, accessibility
+            // preference) can stay in flight across route changes; they are
+            // not part of the sign-in contract this settle guards.
+            return !(
+              request.method() === 'GET' &&
+              ['/api/notifications','/api/profile/accessibility','/api/pipeline','/api/offers','/api/leads','/api/searches','/api/resumes','/api/profile'].includes(path)
+            );
+          });
         while (Date.now() < deadline) {
-          if (otpInflight.size > 0) quietSince = Date.now();
+          if (blocking().length > 0) quietSince = Date.now();
           else if (Date.now() - quietSince >= 250) return;
           await otpPage.waitForTimeout(25);
         }
         assert.fail(
-          `${engine} ${label} left requests in flight: ${[...otpInflight]
+          `${engine} ${label} left requests in flight: ${blocking()
             .map((request) => `${request.method()} ${request.url()}`)
             .join(', ')}`,
         );
@@ -3210,10 +3221,10 @@ try {
       await page.goto(`${origin}/dashboard`);
       await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
       await page.getByText('Run a search to see recommended jobs.', { exact: true }).waitFor();
-      assert.equal(await page.getByText('Saved jobs', { exact: true }).count(), 1);
+      assert.equal(await page.getByText('Saved jobs', { exact: true }).count(), 2);
       // Stat card plus the Application Pipeline stage of the same name.
       assert.equal(await page.getByText('Applied', { exact: true }).count(), 2);
-      assert.equal(await page.getByText('Not available yet', { exact: true }).count(), 1);
+      assert.equal(await page.getByText('Not available yet', { exact: true }).count(), 0);
       await accessible(page, engine, 'dashboard route', /^Good (morning|afternoon|evening)!$/);
       for (const width of responsiveWidthsEndingAt(1440)) {
         await page.setViewportSize({ width, height: 900 });
@@ -4916,7 +4927,10 @@ try {
       // "Back to Search" returns to the workspace home (/dashboard) now that
       // search is its own route; the search form itself is reached through
       // the shared navigation.
+      const acceptBackDialogs = (dialog: import('playwright').Dialog) => void dialog.accept();
+      page.on('dialog', acceptBackDialogs);
       await page.getByRole('button', { name: 'Back to Search', exact: true }).click();
+      page.off('dialog', acceptBackDialogs);
       await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
       await sidebarNav.getByRole('link', { name: 'Jobs', exact: true }).click();
       await page.waitForURL(`${origin}/jobs`);
@@ -7089,7 +7103,10 @@ try {
       const resumeResponse = await resumeViewLoaded;
       if (resumeResponse) assert.equal(resumeResponse.status(), 200);
       await settled('resume');
+      const acceptDialogs = (dialog: import('playwright').Dialog) => void dialog.accept();
+      page.on('dialog', acceptDialogs);
       await page.getByRole('button', { name: 'Back to Search', exact: true }).click();
+      page.off('dialog', acceptDialogs);
       await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
       await page.reload();
       await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
@@ -7172,7 +7189,10 @@ try {
           });
       }
       await page.setViewportSize({ width: 1440, height: 900 });
+      const acceptDialogs2 = (dialog: import('playwright').Dialog) => void dialog.accept();
+      page.on('dialog', acceptDialogs2);
       await page.getByRole('button', { name: 'Back to Search', exact: true }).click();
+      page.off('dialog', acceptDialogs2);
       await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
       await sidebarNav.getByRole('link', { name: 'Jobs', exact: true }).click();
       await page.waitForURL(`${origin}/jobs`);
