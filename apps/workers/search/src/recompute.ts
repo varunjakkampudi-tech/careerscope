@@ -131,6 +131,9 @@ function rescoreSnapshot(snapshot: RecomputeSnapshot) {
                 // newly eligible listing scored as if those dimensions
                 // had failed.
                 if (previous.excludedReason) return rescored;
+                // Exact inputs rescore every dimension: preserved location/
+                // compensation/recency would ignore changed preferences.
+                if (input.exact) return rescored;
                 // Preserved legacy dimensions keep their score/reason but
                 // take current weights, so combine() stays on v3 weights.
                 const dimensions = {

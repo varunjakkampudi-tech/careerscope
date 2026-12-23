@@ -13,6 +13,8 @@ Tests: `packages/core/src/outbox.integration.test.ts` (failure injection),
    transaction. A command exists if and only if its run exists.
 2. The publisher (`publishPending`) reads unpublished rows, sends them to Redis,
    then sets `published_at`. Redis is only a transport, never the source of truth.
+   Each row is attempted in isolation, so one poison row cannot starve later
+   commands; both queue transports send idempotently under the command id.
 3. A worker (`consumeMessage`) checks the message against the stored command,
    takes a fenced lease (`command_executions`: `claim`, `renew`, `release`),
    runs the handler, and settles in a single transaction that re-checks the

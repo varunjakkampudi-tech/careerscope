@@ -72,3 +72,73 @@ test('AI usage registry names invalid config and unwired state honestly (16.17)'
   assert.equal(unwired.gateway.enabled, false);
   assert.equal(unwired.ledger, null);
 });
+
+test('AI usage registry re-bounds caller-supplied facts (16.17)', () => {
+  const usage = buildAdminAiUsage({
+    status: {
+      enabled: true,
+      reason: null,
+      issues: ['AI_MODEL', 'sk-1234567890abcdef'],
+      model: 'not a model!',
+      budget: { capMicroUsd: 5_000_000, spentMicroUsd: -1, remainingMicroUsd: 5_000_000 },
+    },
+    credentialConfigured: true,
+  });
+  assert.equal(usage.limits.configuredCapMicroUsd, 1_000_000);
+  assert.equal(usage.ledger, null);
+  assert.equal(usage.model, null);
+  assert.deepEqual(usage.gateway.configIssues, ['AI_MODEL']);
+  assert.equal(JSON.stringify(usage).includes('sk-1234567890abcdef'), false);
+});
+
+test('AI usage registry rebuilds the durable ledger field by field', () => {
+  const usage = buildAdminAiUsage({
+    status: {
+      enabled: true,
+      reason: null,
+      issues: [],
+      model: 'example/model',
+      budget: { capMicroUsd: 500_000, spentMicroUsd: 400_000, remainingMicroUsd: 900_000 },
+    },
+    credentialConfigured: 'yes' as never,
+    durableLedger: {
+      scope: 'durable',
+      entries: -3,
+      totalCostMicroUsd: -1,
+      lastRecordedAt: 'not-a-timestamp',
+      secret: 'must-not-appear',
+    } as never,
+  });
+  // Remaining is clamped to what the cap leaves after spend.
+  assert.equal(usage.ledger?.remainingMicroUsd, 100_000);
+  assert.equal(usage.credential.configured, null);
+  assert.deepEqual(usage.durableLedger, {
+    scope: 'durable',
+    entries: 0,
+    totalCostMicroUsd: 1_000_000,
+    lastRecordedAt: null,
+  });
+  assert.equal(JSON.stringify(usage).includes('must-not-appear'), false);
+});
+
+test('AI usage registry never echoes an impossible durable timestamp', () => {
+  for (const lastRecordedAt of ['2026-02-30T00:00:00Z', '2026-01-01T24:00:00Z']) {
+    const usage = buildAdminAiUsage({
+      status: null,
+      credentialConfigured: null,
+      durableLedger: { scope: 'durable', entries: 1, totalCostMicroUsd: 5, lastRecordedAt },
+    });
+    assert.equal(usage.durableLedger?.lastRecordedAt, null, lastRecordedAt);
+  }
+  const usage = buildAdminAiUsage({
+    status: null,
+    credentialConfigured: null,
+    durableLedger: {
+      scope: 'durable',
+      entries: 1,
+      totalCostMicroUsd: 5,
+      lastRecordedAt: '2026-02-28T23:59:59.123456+05:30',
+    },
+  });
+  assert.equal(usage.durableLedger?.lastRecordedAt, '2026-02-28T23:59:59.123456+05:30');
+});

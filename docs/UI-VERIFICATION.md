@@ -204,3 +204,59 @@ guarantee for every browser version or physical device. Actual iOS/Android devic
 browser extensions, assistive technology and production TLS/proxy behavior need
 separate deployment/device testing. The script expects a same-origin build, not a
 build configured with an external `VITE_API_BASE_URL`.
+
+## Stitch v2 visual regression (1440/768/390 + design diff)
+
+The standard suite above baselines every route/state/theme/language at
+1280/768/390/320 against itself. The Stitch regime extends the same
+harness (`scripts/tests/visual-regression.ts`, matrix in
+`scripts/tests/visual-stitch-matrix.ts`) for the v2 "Fresh Path" design
+implementation:
+
+```sh
+npm run build && npm run start:web   # production server on 5280
+npm run test:visual:stitch:core      # landing, dashboard, sign-in x 1440/768/390
+npm run test:visual:stitch           # full matrix: 26 routes + 14 states x 3 widths (120 screens)
+```
+
+- Every app route (design route map `/app/<route>` = app `/<route>`) is
+  captured settled/populated at desktop 1440x900, tablet 768x1024 and
+  mobile 390x844, plus the states the harness can force through its
+  existing mocks: loading (route + workspace + guide), empty
+  (dashboard, saved, missing guide), error (route boundary, workspace
+  unavailable, expired session, rate-limited sign-in), 404, sign-in
+  validation (invalid email refused by the form), OTP success
+  (check-your-inbox code step) and the legal-acceptance modal. Dark
+  theme and Telugu/Hindi stay covered by the standard suite.
+- Self-regression baselines live in `scripts/tests/visual-baselines-stitch/`
+  as tracked `.png.b64` twins, like the main baselines. Landing,
+  dashboard and sign-in baselines are committed; the remaining matrix
+  rows report `missing-baseline` (never a pass) until they are written
+  with `VISUAL_REGIME=stitch VISUAL_UPDATE=1` on the CI image after the
+  design lands, after which `VISUAL_REQUIRE_BASELINES=1` makes a missing
+  baseline fail.
+- Landing and dashboard are also compared with the downloaded Stitch v2
+  screenshots in `scripts/tests/visual-design-reference/` (landing
+  desktop, dashboard desktop + mobile; tablet and landing-mobile
+  screenshots were not downloaded and report `missing-reference`).
+  Dummy data in the design (greeting name, target role, hero photograph
+  and preview cards, activity chart, avatar initials, and the broken
+  logo image inside the Stitch export) is masked with recorded reasons;
+  the masked share and the height delta are reported beside the diff,
+  and everything outside the masks is compared honestly. The design
+  diff is report-only until `VISUAL_DESIGN_MAX_DIFF_PCT` sets a gate.
+- Every run writes `test-results/visual-report-<regime>.json` and `.md`
+  (diff % per route and viewport; `VISUAL_REPORT_JSON`/`VISUAL_REPORT_MD`
+  override, `none` disables) and prints the summary. The self-regression
+  gate defaults are unchanged (channel tolerance 8, max diff 0.05%) and
+  can be overridden explicitly with `VISUAL_CHANNEL_TOLERANCE` /
+  `VISUAL_MAX_DIFF_PCT`; effective values are recorded in the report.
+  A run collects every screen's result, then exits non-zero on any
+  gated failure.
+- CI runs the core scope on pull requests and pushes to
+  main/develop and the full matrix on the nightly schedule, appending
+  the Markdown summary to the step summary.
+- Recorded gaps: onboarding, offline and maintenance design screens
+  have no app route yet; no Stitch screenshot is downloaded for
+  sign-in, tablet dashboard or mobile landing. Closing a gap means
+  adding the route/screenshot and its matrix row, never faking a pass.

@@ -90,7 +90,7 @@ See [DEPENDENCY-EXCEPTIONS](security/DEPENDENCY-EXCEPTIONS.md) for the older
 advisory's closure record.
 
 Review: Dependabot (`.github/dependabot.yml`) opens weekly npm, GitHub Actions
-and Docker update pull requests into `dev`. The nightly CI audit and
+and Docker update pull requests into `develop`. The nightly CI audit and
 `npm run security:check` are re-read at each release; closed exceptions are
 reopened if a later scan reports the advisory again.
 

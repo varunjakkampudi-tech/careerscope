@@ -63,8 +63,11 @@ Each row names the repository behavior, evidence, and remaining gap. Status valu
 - **Recovery replies (2.17):** the anonymous recovery routes return the same response whether or not
   an account or recovery address exists, and every rejected code returns the same 401.
 - **Terms re-acceptance (2.11):** only a recorded earlier version forces acceptance. An account with
-  no record is not forced, because it predates the record. Reads stay open. Every other change returns
-  403 until the account accepts.
+  no record is not forced, because it predates the record. Reads stay open, and privacy-rights or
+  exposure-reducing changes (privacy-request filing/withdrawal, consent withdrawal, session
+  revocation, recovery-address removal, authenticator enrolment) are never conditioned on
+  acceptance. Every other change, including granting a consent, returns 403 until the account
+  accepts.
 - **Step-up (2.18):** the sign-in itself is an email code, so a further step-up for new devices would
   add no check. Threshold-based step-up is not built.
 - **Second email provider (B-02):** owner decision, recorded in the stage 02 close-out: no second

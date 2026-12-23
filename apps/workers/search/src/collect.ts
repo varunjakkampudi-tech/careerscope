@@ -49,6 +49,15 @@ const providerFactories = {
   workable: createWorkableProvider,
 };
 
+/**
+ * Postings examined per source before the walk stops. Providers are asked
+ * for at most 100 results, so this is generous headroom for invalid rows —
+ * but without a bound a provider yielding invalid postings forever (each
+ * one skipped, none counted toward the collected cap) loops on microtasks
+ * and starves the very timeout timer meant to stop it.
+ */
+const MAX_EXAMINED_PER_SOURCE = 1_000;
+
 /** Dot-joined field paths of a Zod validation error; empty for any other error. Never includes values. */
 function issuePaths(error: unknown): string[] {
   const issues = (error as { issues?: unknown } | null)?.issues;
@@ -73,7 +82,15 @@ function normalizeListing(raw: Parameters<typeof normalizeJob>[0], now: number) 
     postedAt: normalized.postedAt,
     isRemote: normalized.isRemote,
     employmentType: normalized.employmentType,
+    // Validate every field buildJobs later stores, here where a failure
+    // skips only this posting. Salary/company-website/matching-input
+    // defects previously surfaced in buildJobs and failed the whole run.
+    salary: normalized.salary,
+    companyWebsite: normalized.company.website?.startsWith('https://')
+      ? normalized.company.website
+      : null,
     match: null,
+    matchingInput: normalized,
   });
   return normalized;
 }
@@ -167,7 +184,9 @@ export async function collect(
         description: normalized.descriptionText,
         source: normalized.source,
         sourceUrl: normalized.sourceUrl,
-        sourceLinks: sourceLinks.get(normalized) ?? [],
+        // Schema caps stored links at 500; a fingerprint group larger
+        // than that keeps its earliest links instead of failing the run.
+        sourceLinks: (sourceLinks.get(normalized) ?? []).slice(0, 500),
         applyUrl: normalized.applyUrl,
         postedAt: normalized.postedAt,
         isRemote: normalized.isRemote,
@@ -181,12 +200,23 @@ export async function collect(
       });
     });
     if (!candidate) {
+      // No profile means no match score to order by (every match is
+      // null), so freshness decides — the same signal provider ranking
+      // uses under a cap. Fingerprint order is hash order: slicing at
+      // 100 in that order kept an arbitrary subset and buried the
+      // newest postings. Undated postings sort last; fingerprint is
+      // only the deterministic tie-break.
+      const postedMs = (value: string | null) => {
+        const at = value ? Date.parse(value) : NaN;
+        return Number.isFinite(at) ? at : Number.NEGATIVE_INFINITY;
+      };
       return scored
-        .sort(
-          (left, right) =>
-            (right.match?.score ?? 0) - (left.match?.score ?? 0) ||
-            left.fingerprint.localeCompare(right.fingerprint),
-        )
+        .sort((left, right) => {
+          const leftAt = postedMs(left.postedAt);
+          const rightAt = postedMs(right.postedAt);
+          if (leftAt !== rightAt) return rightAt - leftAt;
+          return left.fingerprint.localeCompare(right.fingerprint);
+        })
         .slice(0, 100);
     }
     // Hybrid ordering (7.15): the nine-dimension score stays the headline
@@ -214,7 +244,9 @@ export async function collect(
       await options.onSourceStart(provider.id as SourceOutcome['source']);
       combined.throwIfAborted();
     }
+    const sourceStartedAt = performance.now();
     let collected = 0;
+    let examined = 0;
     let detailed = 0;
     let limited = false;
     let skipped = 0;
@@ -246,6 +278,7 @@ export async function collect(
         context,
       )) {
         sourceSignal.throwIfAborted();
+        examined += 1;
         try {
           if (raw.source !== provider.id) throw new Error('Source attribution mismatch');
           let normalized = normalizeListing(raw, now);
@@ -272,9 +305,17 @@ export async function collect(
           // logging any posting content.
           skipped += 1;
           for (const path of issuePaths(error)) skippedPaths.add(path);
+          if (examined >= MAX_EXAMINED_PER_SOURCE) {
+            limited = true;
+            break;
+          }
           continue;
         }
         if (collected >= 100) break;
+        if (examined >= MAX_EXAMINED_PER_SOURCE) {
+          limited = true;
+          break;
+        }
       }
       sourceSignal.throwIfAborted();
     } catch {
@@ -301,6 +342,9 @@ export async function collect(
         status: errorCode ? 'failed' : collected === 0 ? 'empty' : 'completed',
         accepted: collected,
         limited: limited || collected >= 100,
+        // Source-health reads latestDurationMs; it stayed null forever
+        // because collection never recorded the per-source elapsed time.
+        durationMs: Math.min(120_000, Math.max(0, Math.round(performance.now() - sourceStartedAt))),
         errorCode,
       }),
     );

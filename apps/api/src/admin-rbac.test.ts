@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Database } from '@careerscope/core';
+import { hashOtpEmail, type Database } from '@careerscope/core';
 import { createApp } from './app.js';
 
 /**
@@ -14,6 +14,7 @@ const cookie = `careerscope_v2_session=${'a'.repeat(64)}`;
 const ownerId = '11111111-1111-4111-8111-111111111111';
 const sessionId = '22222222-2222-4222-8222-222222222222';
 const caseId = '33333333-3333-4333-8333-333333333333';
+const moderatorId = '44444444-4444-4444-8444-444444444444';
 
 type CaseRow = {
   id: string;
@@ -39,6 +40,7 @@ type PrivacyRow = {
 function fakeDatabase() {
   const state = {
     role: 'candidate',
+    actorId: ownerId,
     cases: new Map<string, CaseRow>(),
     privacy: [] as PrivacyRow[],
     audit: [] as Array<Record<string, unknown>>,
@@ -47,17 +49,20 @@ function fakeDatabase() {
     targetSuspended: false,
     deletedTables: [] as string[],
     profilePatch: null as unknown,
-    hidden: new Set<string>(),
+    outbox: [] as Array<Record<string, unknown>>,
+    hidden: new Map<string, string>(),
     investigations: new Map<string, Record<string, unknown>>(),
     queries: [] as Array<{ sql: string; params: unknown[] }>,
     uploads: [] as Array<Record<string, unknown>>,
     uploadsNow: null as Array<Record<string, unknown>> | null,
     targetRoleTx: null as string | null,
+    targetEmail: 'target@example.com',
+    targetRecoveryEmail: null as string | null,
   };
   const query = async (sql: string, params: unknown[] = []) => {
     state.queries.push({ sql, params });
     if (sql.includes('access_expires_at > now()'))
-      return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
+      return { rows: [{ id: sessionId, owner_id: state.actorId }], rowCount: 1 };
     if (sql.includes('SELECT email, email_verified_at FROM users'))
       return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };
     if (sql.includes('suspended_at IS NOT NULL AS suspended'))
@@ -72,6 +77,7 @@ function fakeDatabase() {
     if (sql.includes('password_hash = NULL')) {
       state.targetRole = 'candidate';
       state.targetTotp = false;
+      if (sql.includes('recovery_email = NULL')) state.targetRecoveryEmail = null;
       return { rows: [], rowCount: 1 };
     }
     if (sql.includes('UPDATE sessions SET revoked_at')) return { rows: [], rowCount: 2 };
@@ -80,8 +86,8 @@ function fakeDatabase() {
         rows: [
           {
             role: state.targetRoleTx ?? state.targetRole,
-            email: 'target@example.com',
-            recoveryEmail: null,
+            email: state.targetEmail,
+            recoveryEmail: state.targetRecoveryEmail,
           },
         ],
         rowCount: 1,
@@ -89,6 +95,12 @@ function fakeDatabase() {
     if (sql.includes('FROM resume_uploads') && sql.includes('FOR UPDATE')) {
       const rows = state.uploadsNow ?? state.uploads;
       return { rows, rowCount: rows.length };
+    }
+    if (sql.includes('SELECT 1 FROM search_runs'))
+      return { rows: [{ '?column?': 1 }], rowCount: 1 };
+    if (sql.includes('INSERT INTO outbox_events')) {
+      state.outbox.push(JSON.parse(params[1] as string) as Record<string, unknown>);
+      return { rows: [], rowCount: 1 };
     }
     if (
       sql.trimStart().startsWith('SELECT') &&
@@ -100,7 +112,7 @@ function fakeDatabase() {
       return { rows: [{ role: state.targetRole }], rowCount: 1 };
     if (sql.includes('SELECT role FROM users WHERE id'))
       return {
-        rows: [{ role: params[0] === ownerId ? state.role : state.targetRole }],
+        rows: [{ role: params[0] === state.actorId ? state.role : state.targetRole }],
         rowCount: 1,
       };
     if (sql.includes('totp_enabled_at IS NOT NULL'))
@@ -170,6 +182,7 @@ function fakeDatabase() {
         sql.includes('FROM ai_user_usage') ||
         sql.includes('FROM moderated_subjects') ||
         sql.includes('FROM content_entries') ||
+        sql.includes('FROM employer_postings') ||
         sql.includes('FROM saved_leads') ||
         sql.includes('FROM search_runs') ||
         sql.includes('FROM resume_uploads') ||
@@ -193,7 +206,12 @@ function fakeDatabase() {
     }
     if (sql.startsWith('DELETE FROM ')) {
       state.deletedTables.push(sql.split(' ')[2]!);
-      if (sql.includes('moderated_subjects')) state.hidden.delete(`${params[0]}:${params[1]}`);
+      if (sql.includes('moderated_subjects')) {
+        if (sql.includes("subject_type IN ('account', 'profile')")) {
+          state.hidden.delete(`account:${params[0]}`);
+          state.hidden.delete(`profile:${params[0]}`);
+        } else state.hidden.delete(`${params[0]}:${params[1]}`);
+      }
       return { rows: [], rowCount: 1 };
     }
     if (sql.includes('SELECT owner_id AS "ownerId", type, status FROM privacy_requests')) {
@@ -250,17 +268,40 @@ function fakeDatabase() {
         rowCount: row && row.reporterId === params[1] ? 1 : 0,
       };
     }
-    if (sql.includes('subject_type AS "subjectType"') && sql.includes('FOR UPDATE')) {
+    if (sql.includes('pg_advisory_xact_lock')) return { rows: [{}], rowCount: 1 };
+    if (sql.includes("status = 'actioned'") && sql.includes('id <> $3')) {
+      const rows = [...state.cases.values()]
+        .filter(
+          (row) =>
+            row.subjectType === params[0] &&
+            row.subjectId === params[1] &&
+            row.id !== params[2] &&
+            row.status === 'actioned',
+        )
+        .map((row) => ({ id: row.id, decidedBy: row.decidedBy ?? null }));
+      return { rows: rows.slice(0, 1), rowCount: Math.min(rows.length, 1) };
+    }
+    if (
+      sql.includes('subject_type AS "subjectType"') &&
+      sql.includes('FROM moderation_cases WHERE id = $1')
+    ) {
       const row = state.cases.get(params[0] as string);
       return {
         rows: row
-          ? [{ status: row.status, subjectType: row.subjectType, subjectId: row.subjectId }]
+          ? [
+              {
+                status: row.status,
+                reporterId: row.reporterId,
+                subjectType: row.subjectType,
+                subjectId: row.subjectId,
+              },
+            ]
           : [],
         rowCount: row ? 1 : 0,
       };
     }
     if (sql.includes('INSERT INTO moderated_subjects')) {
-      state.hidden.add(`${params[0]}:${params[1]}`);
+      state.hidden.set(`${params[0]}:${params[1]}`, params[2] as string);
       return { rows: [], rowCount: 1 };
     }
     if (sql.includes('DELETE FROM moderated_subjects')) {
@@ -272,6 +313,15 @@ function fakeDatabase() {
       row.status = 'appealed';
       row.appealReason = params[1];
       row.appealCount += 1;
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes("UPDATE moderation_cases SET details = ''")) {
+      for (const row of state.cases.values())
+        if (row.reporterId === params[0]) {
+          row.details = '';
+          row.appealReason = null;
+          row.appealCount = 0;
+        }
       return { rows: [], rowCount: 1 };
     }
     if (sql.includes('UPDATE moderation_cases')) {
@@ -287,9 +337,30 @@ function fakeDatabase() {
     }
     // Fraud investigations (16.08): checked before the generic moderation
     // reads because the investigation columns embed an evidence subquery.
-    if (sql.includes('SELECT id FROM moderation_cases WHERE id = $1 FOR UPDATE')) {
+    if (sql.includes('reporter_id AS "reporterId" FROM moderation_cases')) {
       const row = state.cases.get(params[0] as string);
-      return { rows: row ? [{ id: row.id }] : [], rowCount: row ? 1 : 0 };
+      return {
+        rows: row ? [{ reporterId: row.reporterId }] : [],
+        rowCount: row ? 1 : 0,
+      };
+    }
+    if (sql.includes('JOIN moderation_cases mc') && sql.includes('WHERE inv.id = $1')) {
+      const row = state.investigations.get(params[0] as string);
+      const moderationCase = row ? state.cases.get(row.moderationCaseId as string) : undefined;
+      return {
+        rows: row
+          ? [
+              {
+                status: row.status,
+                moderationCaseId: row.moderationCaseId,
+                reporterId: moderationCase?.reporterId,
+                subjectType: moderationCase?.subjectType,
+                subjectId: moderationCase?.subjectId,
+              },
+            ]
+          : [],
+        rowCount: row ? 1 : 0,
+      };
     }
     if (sql.includes('FROM fraud_investigations') && sql.includes('moderation_case_id = $1')) {
       const rows = [...state.investigations.values()].filter(
@@ -367,10 +438,25 @@ function fakeDatabase() {
         const row = state.investigations.get(params[0] as string);
         return { rows: row ? [row] : [], rowCount: row ? 1 : 0 };
       }
-      const rows = [...state.investigations.values()].filter(
-        (row) => params[0] === null || row.status === params[0],
-      );
+      // Simulate the separation-of-duties list filter the SQL declares:
+      // the reporter and an account/profile subject never list the
+      // investigation (evidence notes stay internal).
+      const rows = [...state.investigations.values()].filter((row) => {
+        if (params[0] !== null && row.status !== params[0]) return false;
+        if (!sql.includes('mc.reporter_id <> $3')) return true;
+        const moderationCase = state.cases.get(row.moderationCaseId as string);
+        if (!moderationCase) return false;
+        if (moderationCase.reporterId === params[2]) return false;
+        return !(
+          (moderationCase.subjectType === 'account' || moderationCase.subjectType === 'profile') &&
+          moderationCase.subjectId === params[2]
+        );
+      });
       return { rows: rows.slice(0, params[1] as number), rowCount: rows.length };
+    }
+    if (sql.includes('SELECT id FROM moderation_cases WHERE id = $1 FOR UPDATE')) {
+      const row = state.cases.get(params[0] as string);
+      return { rows: row ? [{ id: row.id }] : [], rowCount: row ? 1 : 0 };
     }
     if (sql.includes('INSERT INTO audit_logs')) {
       state.audit.push({
@@ -402,9 +488,16 @@ function fakeDatabase() {
           });
         return { rows, rowCount: rows.length };
       }
-      const rows = [...state.cases.values()].filter(
-        (row) => params[0] === null || row.status === params[0],
-      );
+      const rows = [...state.cases.values()].filter((row) => {
+        if (params[0] !== null && row.status !== params[0]) return false;
+        // Simulate the separation-of-duties queue filter the SQL declares.
+        if (!sql.includes('reporter_id <> $3')) return true;
+        if (row.reporterId === params[2]) return false;
+        return !(
+          (row.subjectType === 'account' || row.subjectType === 'profile') &&
+          row.subjectId === params[2]
+        );
+      });
       return { rows: rows.slice(0, params[1] as number), rowCount: rows.length };
     }
     if (sql.includes('INSERT INTO privacy_requests')) {
@@ -550,6 +643,8 @@ test('a moderator works the queue and every decision writes an audit entry', asy
   try {
     await app.inject({ method: 'POST', url: '/api/moderation/reports', headers, payload: report });
     const id = [...state.cases.keys()][0]!;
+    // A moderator other than the reporter works the queue (separation of duties).
+    state.actorId = moderatorId;
     state.role = 'moderator';
 
     const queue = await app.inject({
@@ -588,7 +683,7 @@ test('a moderator works the queue and every decision writes an audit entry', asy
     assert.equal(state.hidden.size, 1);
     assert.deepEqual(state.audit[1], {
       ...state.audit[1],
-      actorId: ownerId,
+      actorId: moderatorId,
       actorRole: 'moderator',
       action: 'moderation.decision',
       targetType: 'moderation_case',
@@ -644,6 +739,7 @@ test('the reporter can appeal once; an admin reads audit and privacy queues', as
     });
     assert.equal(earlyAppeal.statusCode, 409);
 
+    state.actorId = moderatorId;
     state.role = 'moderator';
     for (const action of ['start_review', 'dismiss'] as const)
       await app.inject({
@@ -653,6 +749,7 @@ test('the reporter can appeal once; an admin reads audit and privacy queues', as
         payload: { action },
       });
 
+    state.actorId = ownerId;
     state.role = 'candidate';
     const appeal = await app.inject({
       method: 'POST',
@@ -664,6 +761,7 @@ test('the reporter can appeal once; an admin reads audit and privacy queues', as
     assert.equal(appeal.json().status, 'appealed');
     assert.equal(state.audit.at(-1)?.action, 'moderation.appeal');
 
+    state.actorId = moderatorId;
     state.role = 'moderator';
     for (const action of ['reopen', 'dismiss'] as const) {
       const response = await app.inject({
@@ -674,6 +772,7 @@ test('the reporter can appeal once; an admin reads audit and privacy queues', as
       });
       assert.equal(response.statusCode, 200, action);
     }
+    state.actorId = ownerId;
     state.role = 'candidate';
     const secondAppeal = await app.inject({
       method: 'POST',
@@ -817,14 +916,33 @@ test('admin surface: me, own reports, role assignment guards and audit', async (
     });
     assert.equal(assigned.statusCode, 200);
     assert.equal(state.targetRole, 'moderator');
+    // Promotion revokes the target's live sessions (the fake reports two), so the next sign-in
+    // must complete the authenticator step-up for the privileged role.
+    assert.deepEqual(assigned.json(), { id: targetId, role: 'moderator', sessionsRevoked: 2 });
     assert.equal(state.audit.at(-1)?.action, 'roles.assign');
+    assert.equal((state.audit.at(-1)?.metadata as { sessionsRevoked?: number }).sessionsRevoked, 2);
+    const sessionRevokes = () =>
+      state.queries.filter((query) => query.sql.includes('UPDATE sessions SET revoked_at')).length;
+    const revokesAfterPromotion = sessionRevokes();
+    const demoted = await app.inject({
+      method: 'POST',
+      url: `/api/admin/users/${targetId}/role`,
+      headers,
+      payload: { role: 'candidate' },
+    });
+    assert.equal(demoted.statusCode, 200);
+    assert.deepEqual(demoted.json(), { id: targetId, role: 'candidate', sessionsRevoked: 0 });
+    assert.equal(sessionRevokes(), revokesAfterPromotion, 'demotion revokes no sessions');
   } finally {
     await app.close();
   }
 });
 
 test('user management: suspend/reinstate and credential reset guards and audit', async () => {
-  const { app, state, headers } = await harness();
+  const otpSecret = Buffer.alloc(32, 7);
+  const { app, state, headers } = await harness({
+    emailOtp: { secret: otpSecret, provider: { send: async () => undefined } },
+  });
   try {
     const targetId = '44444444-4444-4444-8444-444444444444';
     const asCandidate = await app.inject({
@@ -871,6 +989,7 @@ test('user management: suspend/reinstate and credential reset guards and audit',
     });
     assert.equal(peerReset.statusCode, 403);
     state.role = 'super_admin';
+    state.targetRecoveryEmail = 'target-recovery@example.com';
     const unconfirmed = await app.inject({
       method: 'POST',
       url: `/api/admin/users/${targetId}/reset-credentials`,
@@ -885,9 +1004,38 @@ test('user management: suspend/reinstate and credential reset guards and audit',
       payload: { confirm: true },
     });
     assert.equal(reset.statusCode, 200);
-    assert.deepEqual(reset.json(), { id: targetId, role: 'candidate', sessionsRevoked: 2 });
+    assert.deepEqual(reset.json(), {
+      id: targetId,
+      role: 'candidate',
+      sessionsRevoked: 2,
+      recoveryEmailCleared: true,
+      otpChallengesInvalidated: 1,
+    });
     assert.equal(state.targetRole, 'candidate');
+    // The recovery address is cleared and pending one-time-code challenges for both the sign-in
+    // and the former recovery address are deleted in the same transaction.
+    assert.equal(state.targetRecoveryEmail, null);
+    const resetUpdate = state.queries.find((query) => query.sql.includes('password_hash = NULL'));
+    assert.ok(resetUpdate?.sql.includes('recovery_email = NULL'));
+    assert.ok(resetUpdate?.sql.includes('recovery_email_verified_at = NULL'));
+    const challengeDelete = state.queries.find((query) =>
+      query.sql.includes('DELETE FROM email_otp_challenges'),
+    );
+    assert.deepEqual(challengeDelete?.params[0], [
+      hashOtpEmail('target@example.com', otpSecret),
+      hashOtpEmail('target-recovery@example.com', otpSecret),
+    ]);
+    assert.ok(
+      state.queries.some((query) => query.sql.includes('DELETE FROM email_change_requests')),
+      'pending email change invalidated',
+    );
     assert.equal(state.audit.at(-1)?.action, 'users.reset_credentials');
+    const resetMetadata = state.audit.at(-1)?.metadata as {
+      recoveryEmailCleared?: boolean;
+      otpChallengesInvalidated?: number;
+    };
+    assert.equal(resetMetadata.recoveryEmailCleared, true);
+    assert.equal(resetMetadata.otpChallengesInvalidated, 1);
   } finally {
     await app.close();
   }
@@ -955,6 +1103,11 @@ test('DSAR execution: withdraw, instant export, rectification patch, erasure gua
     assert.equal(completed.statusCode, 200);
     assert.equal(completed.json().status, 'completed');
     assert.deepEqual(state.profilePatch, [null, null, 'Hyderabad']);
+    // Location rectification is matching-relevant: exactly one durable
+    // recompute is enqueued in the same transaction.
+    assert.equal(state.outbox.length, 1);
+    assert.equal(state.outbox[0]?.type, 'search.recompute');
+    assert.equal(state.outbox[0]?.ownerId, ownerId);
     assert.equal(state.audit.at(-1)?.action, 'privacy.decide');
 
     // Erasure of the acting admin's own account is refused; unconfirmed too.
@@ -1025,6 +1178,7 @@ test('fraud investigation workflow: RBAC, evidence gate, decision, audit (16.08)
     });
     assert.equal(forbiddenList.statusCode, 403);
 
+    state.actorId = moderatorId;
     state.role = 'moderator';
     // Secret-shaped summary text is refused and stores nothing.
     const secret = await app.inject({
@@ -1128,6 +1282,217 @@ test('fraud investigation workflow: RBAC, evidence gate, decision, audit (16.08)
   }
 });
 
+test('separation of duties: a moderator cannot decide or investigate their own report', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    await app.inject({ method: 'POST', url: '/api/moderation/reports', headers, payload: report });
+    const id = [...state.cases.keys()][0]!;
+
+    // The reporter, now holding the moderator role, still cannot work it.
+    state.role = 'moderator';
+    for (const action of ['start_review', 'dismiss'] as const) {
+      const decision = await app.inject({
+        method: 'POST',
+        url: `/api/admin/moderation/${id}/decision`,
+        headers,
+        payload: { action },
+      });
+      assert.equal(decision.statusCode, 403, action);
+    }
+    const ownInvestigation = await app.inject({
+      method: 'POST',
+      url: `/api/admin/moderation/${id}/investigations`,
+      headers,
+      payload: { summary: 'Looking into my own report' },
+    });
+    assert.equal(ownInvestigation.statusCode, 403);
+    assert.equal(state.cases.get(id)?.status, 'open');
+    assert.equal(state.investigations.size, 0);
+    assert.equal(state.audit.length, 0);
+
+    // Another moderator opens the investigation; the reporter still cannot
+    // add evidence to it or decide it.
+    state.actorId = moderatorId;
+    const opened = await app.inject({
+      method: 'POST',
+      url: `/api/admin/moderation/${id}/investigations`,
+      headers,
+      payload: { summary: 'Deposit requests reported by two candidates' },
+    });
+    assert.equal(opened.statusCode, 201);
+    const investigationId = opened.json().id as string;
+
+    state.actorId = ownerId;
+    const ownEvidence = await app.inject({
+      method: 'POST',
+      url: `/api/admin/investigations/${investigationId}/evidence`,
+      headers,
+      payload: { note: 'Evidence on my own report' },
+    });
+    assert.equal(ownEvidence.statusCode, 403);
+    const ownTransition = await app.inject({
+      method: 'POST',
+      url: `/api/admin/investigations/${investigationId}/transition`,
+      headers,
+      payload: { action: 'start' },
+    });
+    assert.equal(ownTransition.statusCode, 403);
+    assert.equal(state.investigations.get(investigationId)?.status, 'open');
+    assert.deepEqual(state.investigations.get(investigationId)?.evidence, []);
+
+    // Reading is separation-of-duties too: the reporter's list hides the
+    // investigation (and its evidence), the other moderator's shows it.
+    const ownList = await app.inject({
+      method: 'GET',
+      url: '/api/admin/investigations',
+      headers: { cookie },
+    });
+    assert.equal(ownList.statusCode, 200);
+    assert.deepEqual(ownList.json().items, []);
+    state.actorId = moderatorId;
+    const otherList = await app.inject({
+      method: 'GET',
+      url: '/api/admin/investigations',
+      headers: { cookie },
+    });
+    assert.equal(otherList.json().items.length, 1);
+    assert.equal(otherList.json().items[0].id, investigationId);
+
+    // The other moderator can do both.
+    const evidence = await app.inject({
+      method: 'POST',
+      url: `/api/admin/investigations/${investigationId}/evidence`,
+      headers,
+      payload: { note: 'Posting asks for a refundable deposit before interview' },
+    });
+    assert.equal(evidence.statusCode, 201);
+  } finally {
+    await app.close();
+  }
+});
+
+test('separation of duties: a moderator cannot decide or investigate a case about themselves', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    // Someone else reports the moderator's own account.
+    await app.inject({
+      method: 'POST',
+      url: '/api/moderation/reports',
+      headers,
+      payload: {
+        subjectType: 'account',
+        subjectId: moderatorId,
+        reason: 'harassment',
+        details: 'Abusive messages from this account',
+      },
+    });
+    const id = [...state.cases.keys()][0]!;
+
+    // The subject, holding the moderator role, cannot bury the case.
+    state.actorId = moderatorId;
+    state.role = 'moderator';
+    for (const action of ['start_review', 'dismiss'] as const) {
+      const decision = await app.inject({
+        method: 'POST',
+        url: `/api/admin/moderation/${id}/decision`,
+        headers,
+        payload: { action },
+      });
+      assert.equal(decision.statusCode, 403, action);
+    }
+    const ownInvestigation = await app.inject({
+      method: 'POST',
+      url: `/api/admin/moderation/${id}/investigations`,
+      headers,
+      payload: { summary: 'Looking into the case about me' },
+    });
+    assert.equal(ownInvestigation.statusCode, 403);
+    assert.equal(state.cases.get(id)?.status, 'open');
+    assert.equal(state.investigations.size, 0);
+    assert.equal(state.audit.length, 0);
+  } finally {
+    await app.close();
+  }
+});
+
+test('dismissing one case never unhides a subject another case still actions', async () => {
+  const { app, state, headers } = await harness();
+  const decide = async (id: string, action: string) =>
+    app.inject({
+      method: 'POST',
+      url: `/api/admin/moderation/${id}/decision`,
+      headers,
+      payload: { action },
+    });
+  try {
+    // Three reports about the same subject.
+    for (let index = 0; index < 3; index += 1)
+      await app.inject({
+        method: 'POST',
+        url: '/api/moderation/reports',
+        headers,
+        payload: report,
+      });
+    const [first, second, third] = [...state.cases.keys()] as [string, string, string];
+
+    state.actorId = moderatorId;
+    state.role = 'moderator';
+    for (const id of [first, second]) {
+      assert.equal((await decide(id, 'start_review')).statusCode, 200);
+      const actioned = await decide(id, 'action');
+      assert.equal(actioned.json().subjectHidden, true);
+    }
+    assert.equal(state.hidden.get('job:job-123'), second);
+
+    // Dismissing a case that never actioned the subject keeps it hidden
+    // (the hide is re-pointed at the earliest remaining actioned case).
+    assert.equal((await decide(third, 'start_review')).statusCode, 200);
+    const dismissedThird = await decide(third, 'dismiss');
+    assert.equal(dismissedThird.statusCode, 200);
+    assert.equal(dismissedThird.json().subjectHidden, true);
+    assert.equal(state.hidden.get('job:job-123'), first);
+
+    // The reporter appeals the second case; on reopen and dismissal the
+    // subject stays hidden under the first, still-actioned case.
+    state.actorId = ownerId;
+    state.role = 'candidate';
+    const appeal = await app.inject({
+      method: 'POST',
+      url: `/api/moderation/reports/${second}/appeal`,
+      headers,
+      payload: { reason: 'Please look again' },
+    });
+    assert.equal(appeal.statusCode, 200);
+    state.actorId = moderatorId;
+    state.role = 'moderator';
+    assert.equal((await decide(second, 'reopen')).statusCode, 200);
+    const dismissedSecond = await decide(second, 'dismiss');
+    assert.equal(dismissedSecond.statusCode, 200);
+    assert.equal(dismissedSecond.json().subjectHidden, true);
+    assert.equal(state.hidden.get('job:job-123'), first);
+    assert.equal((state.audit.at(-1)?.metadata as { subjectHidden: boolean }).subjectHidden, true);
+
+    // Only when the last actioned case is dismissed does the subject return.
+    state.actorId = ownerId;
+    state.role = 'candidate';
+    await app.inject({
+      method: 'POST',
+      url: `/api/moderation/reports/${first}/appeal`,
+      headers,
+      payload: { reason: 'Please look again' },
+    });
+    state.actorId = moderatorId;
+    state.role = 'moderator';
+    assert.equal((await decide(first, 'reopen')).statusCode, 200);
+    const dismissedFirst = await decide(first, 'dismiss');
+    assert.equal(dismissedFirst.statusCode, 200);
+    assert.equal(dismissedFirst.json().subjectHidden, false);
+    assert.equal(state.hidden.size, 0);
+  } finally {
+    await app.close();
+  }
+});
+
 const targetId = '99999999-9999-4999-8999-999999999999';
 const erasureRow = (status = 'in_progress'): PrivacyRow => ({
   id: '88888888-8888-4888-8888-888888888888',
@@ -1151,6 +1516,7 @@ test('DSAR export covers owner tables, excludes secrets/internal fields, flags c
     seeded.assignedTo = targetId;
     seeded.decidedBy = targetId;
     seeded.decisionNote = 'internal note';
+    seeded.details = 'Asks for a fee; my password: hunter2';
     state.queries.length = 0;
     const exported = await app.inject({
       method: 'GET',
@@ -1185,6 +1551,7 @@ test('DSAR export covers owner tables, excludes secrets/internal fields, flags c
       'aiUsage',
       'moderatedSubjects',
       'authoredContent',
+      'submittedPostings',
     ])
       assert.deepEqual(bundle[section], [], section);
     assert.equal(bundle.pendingEmailChange, null);
@@ -1197,6 +1564,14 @@ test('DSAR export covers owner tables, excludes secrets/internal fields, flags c
     for (const field of ['reporterId', 'assignedTo', 'decidedBy', 'decisionNote'])
       assert.equal(field in bundle.moderationReports[0], false, field);
     assert.equal(JSON.stringify(bundle).includes('internal note'), false);
+    // Secret-shaped free text the owner typed is redacted in the bundle and
+    // the sanitisation is stated, not silent.
+    assert.equal(JSON.stringify(bundle).includes('hunter2'), false);
+    assert.ok(bundle.completeness.sanitisation.redactedFields >= 1);
+    assert.equal(typeof bundle.completeness.sanitisation.truncatedFields, 'number');
+    assert.ok(
+      bundle.completeness.excluded.some((entry: string) => entry.includes('resolution notes')),
+    );
     // No export query selects secret/internal columns, and every data query
     // is scoped to the authenticated owner alone (foreign-owner safety).
     const forbidden = [
@@ -1380,5 +1755,196 @@ test('erasure re-checks privilege and upload set under lock; in-flight upload is
     } finally {
       await app.close();
     }
+  }
+});
+
+test('reopening an investigation cannot create a second active one on the case', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    await app.inject({ method: 'POST', url: '/api/moderation/reports', headers, payload: report });
+    const id = [...state.cases.keys()][0]!;
+    state.actorId = moderatorId;
+    state.role = 'moderator';
+    const opened = await app.inject({
+      method: 'POST',
+      url: `/api/admin/moderation/${id}/investigations`,
+      headers,
+      payload: { summary: 'First look' },
+    });
+    const firstId = opened.json().id as string;
+    await app.inject({
+      method: 'POST',
+      url: `/api/admin/investigations/${firstId}/evidence`,
+      headers,
+      payload: { note: 'Deposit requested before interview' },
+    });
+    await app.inject({
+      method: 'POST',
+      url: `/api/admin/investigations/${firstId}/transition`,
+      headers,
+      payload: { action: 'decide', outcome: 'inconclusive' },
+    });
+    // A fresh investigation opens while the first is decided...
+    const second = await app.inject({
+      method: 'POST',
+      url: `/api/admin/moderation/${id}/investigations`,
+      headers,
+      payload: { summary: 'Second look' },
+    });
+    assert.equal(second.statusCode, 201);
+    // ...so reopening the first would leave two active: refused.
+    const reopen = await app.inject({
+      method: 'POST',
+      url: `/api/admin/investigations/${firstId}/transition`,
+      headers,
+      payload: { action: 'reopen' },
+    });
+    assert.equal(reopen.statusCode, 409);
+    assert.equal(state.investigations.get(firstId)?.status, 'decided');
+  } finally {
+    await app.close();
+  }
+});
+
+test('moderation queue reading is separation-of-duties; own list hides internal fields', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    // A workable case, a case about the moderator, and the moderator's own report.
+    await app.inject({ method: 'POST', url: '/api/moderation/reports', headers, payload: report });
+    await app.inject({
+      method: 'POST',
+      url: '/api/moderation/reports',
+      headers,
+      payload: { subjectType: 'account', subjectId: moderatorId, reason: 'harassment' },
+    });
+    state.actorId = moderatorId;
+    state.role = 'moderator';
+    await app.inject({
+      method: 'POST',
+      url: '/api/moderation/reports',
+      headers,
+      payload: { subjectType: 'job', subjectId: 'job-999', reason: 'spam' },
+    });
+    const queue = await app.inject({
+      method: 'GET',
+      url: '/api/admin/moderation',
+      headers: { cookie },
+    });
+    assert.equal(queue.statusCode, 200);
+    // Neither the case about the moderator (reporter identity/details) nor
+    // their own report is readable from the queue.
+    assert.deepEqual(
+      queue.json().items.map((item: { subjectId: string }) => item.subjectId),
+      ['job-123'],
+    );
+
+    // The reporter's own list carries their facts only, never the internal
+    // assignment, decider or decision note (as in the DSAR export).
+    const workable = [...state.cases.values()].find((row) => row.subjectId === 'job-123')!;
+    workable.assignedTo = moderatorId;
+    workable.decidedBy = moderatorId;
+    workable.decisionNote = 'internal note';
+    state.actorId = ownerId;
+    state.role = 'candidate';
+    const own = await app.inject({
+      method: 'GET',
+      url: '/api/moderation/reports',
+      headers: { cookie },
+    });
+    assert.equal(own.statusCode, 200);
+    assert.equal(own.json().items.length, 2);
+    for (const field of ['reporterId', 'assignedTo', 'decidedBy', 'decisionNote'])
+      assert.equal(field in own.json().items[0], false, field);
+    assert.equal(JSON.stringify(own.json()).includes('internal note'), false);
+  } finally {
+    await app.close();
+  }
+});
+
+test('privacy request creation serialises the one-open-request check', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/account/privacy-requests',
+      headers,
+      payload: { type: 'access' },
+    });
+    assert.equal(created.statusCode, 201);
+    const lockIndex = state.queries.findIndex(
+      (entry) =>
+        entry.sql.includes('pg_advisory_xact_lock') &&
+        String(entry.params[0]).startsWith('privacy-requests:'),
+    );
+    const insertIndex = state.queries.findIndex((entry) =>
+      entry.sql.includes('INSERT INTO privacy_requests'),
+    );
+    assert.ok(lockIndex >= 0, 'advisory lock taken');
+    assert.ok(lockIndex < insertIndex, 'lock precedes the insert');
+  } finally {
+    await app.close();
+  }
+});
+
+test('investigation evidence is capped at the readable bound', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    await app.inject({ method: 'POST', url: '/api/moderation/reports', headers, payload: report });
+    const id = [...state.cases.keys()][0]!;
+    state.actorId = moderatorId;
+    state.role = 'moderator';
+    const opened = await app.inject({
+      method: 'POST',
+      url: `/api/admin/moderation/${id}/investigations`,
+      headers,
+      payload: { summary: 'Deposit requests' },
+    });
+    const investigationId = opened.json().id as string;
+    const evidence = state.investigations.get(investigationId)?.evidence as unknown[];
+    for (let index = 0; index < 50; index += 1)
+      evidence.push({ id: `evidence-${index}`, note: 'note', authorId: moderatorId });
+    const refused = await app.inject({
+      method: 'POST',
+      url: `/api/admin/investigations/${investigationId}/evidence`,
+      headers,
+      payload: { note: 'One note too many' },
+    });
+    assert.equal(refused.statusCode, 409);
+    assert.equal(evidence.length, 50);
+  } finally {
+    await app.close();
+  }
+});
+
+test('erasure scrubs the erased reporter text and profile hide', async () => {
+  const { app, state, headers } = await harness();
+  try {
+    state.privacy.push(erasureRow());
+    state.cases.set(caseId, {
+      id: caseId,
+      reporterId: targetId,
+      subjectType: 'job',
+      subjectId: 'job-123',
+      reason: 'scam',
+      details: 'my own words with personal detail',
+      status: 'dismissed',
+      appealReason: 'my appeal words',
+      appealCount: 1,
+    });
+    state.hidden.set(`account:${targetId}`, caseId);
+    state.hidden.set(`profile:${targetId}`, caseId);
+    state.role = 'admin';
+    const completed = await app.inject({
+      method: 'POST',
+      url: `/api/admin/privacy-requests/${state.privacy[0]!.id}/decision`,
+      headers,
+      payload: { action: 'complete', confirmErasure: true },
+    });
+    assert.equal(completed.statusCode, 200, completed.body);
+    assert.equal(state.cases.get(caseId)?.details, '');
+    assert.equal(state.cases.get(caseId)?.appealReason, null);
+    assert.equal(state.hidden.size, 0);
+  } finally {
+    await app.close();
   }
 });

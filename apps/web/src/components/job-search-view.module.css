@@ -239,3 +239,44 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Fresh Path (Stitch v2) page layer: mint selected surfaces, warm
+   hairlines, teal focus. Layout/data unchanged. */
+.sourceOptions label {
+  border-radius: 16px;
+  border-color: #e7e2d9;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+.sourceOptions label:has(input:checked) {
+  border-color: #0b6b5b;
+  background: #e6f4ef;
+}
+.sourceOptions label:has(input:focus-visible) {
+  outline: 3px solid #0b6b5b;
+  outline-offset: 2px;
+}
+.discoverySelect,
+.resultFilters select,
+.resultFilters input {
+  border-radius: 12px;
+}
+.discoverySelect:focus-visible,
+.resultFilters select:focus-visible,
+.resultFilters input:focus-visible {
+  outline: 3px solid #0b6b5b;
+  outline-offset: 2px;
+}
+:global([data-theme='dark']) .sourceOptions label {
+  border-color: #26382f;
+}
+:global([data-theme='dark']) .sourceOptions label:has(input:checked) {
+  border-color: #5fd3b3;
+  background: #17352b;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sourceOptions label {
+    transition: none;
+  }
+}

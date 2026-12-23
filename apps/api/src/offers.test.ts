@@ -32,66 +32,72 @@ interface OfferRow {
 
 function offersDatabase() {
   const rows = new Map<string, OfferRow>();
-  return {
+  const queries: string[] = [];
+  const query = async (sql: string, params: unknown[] = []) => {
+    queries.push(sql);
+    if (sql.includes('access_expires_at > now()'))
+      return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
+    if (sql.includes('FROM users'))
+      return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };
+    if (sql.includes('FROM saved_leads')) {
+      const owned = params[0] === ownerId && params[1] === leadId;
+      return { rows: owned ? [{ '?column?': 1 }] : [], rowCount: owned ? 1 : 0 };
+    }
+    if (sql.includes('INSERT INTO offers')) {
+      const row: OfferRow = {
+        id: params[0] as string,
+        label: params[2] as string,
+        currency: params[3] as string,
+        components: JSON.parse(params[4] as string) as { baseSalary: number },
+        leadId: params[5] as string | null,
+        decisionStatus: params[6] as string,
+        decisionDeadline: params[7] as string | null,
+        negotiationNote: params[8] as string,
+        createdAt: new Date('2026-12-20T00:00:00Z'),
+        updatedAt: new Date('2026-12-20T00:00:00Z'),
+      };
+      rows.set(row.id, row);
+      return { rows: [row], rowCount: 1 };
+    }
+    if (sql.includes('UPDATE offers')) {
+      const row = rows.get(params[1] as string);
+      if (!row) return { rows: [], rowCount: 0 };
+      if (params[5]) row.leadId = params[6] as string | null;
+      if (params[7]) row.decisionStatus = params[7] as string;
+      if (params[8]) row.decisionDeadline = params[9] as string | null;
+      if (params[10] !== null) row.negotiationNote = params[10] as string;
+      return { rows: [row], rowCount: 1 };
+    }
+    if (sql.includes('FROM offers')) {
+      const found = params.length >= 2 ? rows.get(params[1] as string) : undefined;
+      const selected = params.length >= 2 ? (found ? [found] : []) : [...rows.values()];
+      return { rows: selected, rowCount: selected.length };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+  const database = {
     pool: {
-      query: async (sql: string, params: unknown[] = []) => {
-        if (sql.includes('access_expires_at > now()'))
-          return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
-        if (sql.includes('FROM users'))
-          return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };
-        if (sql.includes('FROM saved_leads')) {
-          const owned = params[0] === ownerId && params[1] === leadId;
-          return { rows: owned ? [{ '?column?': 1 }] : [], rowCount: owned ? 1 : 0 };
-        }
-        if (sql.includes('INSERT INTO offers')) {
-          const row: OfferRow = {
-            id: params[0] as string,
-            label: params[2] as string,
-            currency: params[3] as string,
-            components: JSON.parse(params[4] as string) as { baseSalary: number },
-            leadId: params[5] as string | null,
-            decisionStatus: params[6] as string,
-            decisionDeadline: params[7] as string | null,
-            negotiationNote: params[8] as string,
-            createdAt: new Date('2026-12-20T00:00:00Z'),
-            updatedAt: new Date('2026-12-20T00:00:00Z'),
-          };
-          rows.set(row.id, row);
-          return { rows: [row], rowCount: 1 };
-        }
-        if (sql.includes('UPDATE offers')) {
-          const row = rows.get(params[1] as string);
-          if (!row) return { rows: [], rowCount: 0 };
-          if (params[5]) row.leadId = params[6] as string | null;
-          if (params[7]) row.decisionStatus = params[7] as string;
-          if (params[8]) row.decisionDeadline = params[9] as string | null;
-          if (params[10] !== null) row.negotiationNote = params[10] as string;
-          return { rows: [row], rowCount: 1 };
-        }
-        if (sql.includes('FROM offers')) {
-          const found = params.length >= 2 ? rows.get(params[1] as string) : undefined;
-          const selected = params.length >= 2 ? (found ? [found] : []) : [...rows.values()];
-          return { rows: selected, rowCount: selected.length };
-        }
-        return { rows: [], rowCount: 0 };
-      },
+      query,
+      connect: async () => ({ query, release: () => undefined }),
     },
   } as unknown as Database;
+  return { database, queries };
 }
 
 async function authedApp() {
-  const app = await createApp(offersDatabase(), origin, async () => true);
+  const { database, queries } = offersDatabase();
+  const app = await createApp(database, origin, async () => true);
   const session = await app.inject({
     method: 'GET',
     url: '/api/session',
     headers: { cookie: sessionCookie },
   });
   const headers = { cookie: sessionCookie, origin, 'x-csrf-token': session.json().csrf as string };
-  return { app, headers };
+  return { app, headers, queries };
 }
 
 test('offer create stores decision tracking and refuses a lead the candidate does not own', async () => {
-  const { app, headers } = await authedApp();
+  const { app, headers, queries } = await authedApp();
   try {
     const stranger = await app.inject({
       method: 'POST',
@@ -119,6 +125,11 @@ test('offer create stores decision tracking and refuses a lead the candidate doe
       },
     });
     assert.equal(created.statusCode, 201);
+    // Cap count+insert serialise per owner (parallel bursts cannot pass 20):
+    // the advisory lock is taken before the insert, inside one transaction.
+    const lockAt = queries.findIndex((sql) => sql.includes('pg_advisory_xact_lock'));
+    const insertAt = queries.findIndex((sql) => sql.includes('INSERT INTO offers'));
+    assert.ok(lockAt >= 0 && insertAt > lockAt, 'advisory lock precedes offer insert');
     const body = created.json();
     assert.equal(body.leadId, leadId);
     assert.equal(body.decisionStatus, 'negotiating');

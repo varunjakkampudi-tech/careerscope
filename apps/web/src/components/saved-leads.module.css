@@ -827,3 +827,72 @@
 .emptyListAction {
   margin-top: var(--dash-space-1);
 }
+
+/* Fresh Path (Stitch v2) page layer for /saved + /applications:
+   white 16px cards, warm hairlines, mint company tile, teal focus.
+   Board/list behaviour and real lead data unchanged. */
+.header,
+.card {
+  border-radius: 16px;
+  border-color: #e7e2d9;
+}
+.companyTile {
+  border-radius: 14px;
+  background: #e6f4ef;
+  color: #0b6b5b;
+}
+.headerText h1 {
+  letter-spacing: -0.02em;
+}
+.evidenceForm input:focus-visible,
+.evidenceForm select:focus-visible {
+  outline: 3px solid #0b6b5b;
+  outline-offset: 2px;
+}
+:global([data-theme='dark']) .header,
+:global([data-theme='dark']) .card {
+  border-color: #26382f;
+}
+:global([data-theme='dark']) .companyTile {
+  background: #17352b;
+  color: #5fd3b3;
+}
+.tab[aria-pressed='true'] {
+  background: #0b6b5b;
+  color: #ffffff;
+}
+.tab:focus-visible,
+.leadCard:focus-visible {
+  outline: 3px solid #0b6b5b;
+  outline-offset: 2px;
+}
+.leadCard {
+  border-radius: 16px;
+}
+.leadCard[aria-current='true'] {
+  border-color: #0b6b5b;
+  box-shadow: 0 0 0 1px #0b6b5b;
+  background: #e6f4ef;
+}
+.leadSearch input {
+  border-radius: 12px;
+  border-color: #e7e2d9;
+}
+.tag {
+  background: #e6f4ef;
+  border-color: #c8e6da;
+  color: #0b6b5b;
+}
+:global([data-theme='dark']) .leadCard[aria-current='true'] {
+  border-color: #5fd3b3;
+  box-shadow: 0 0 0 1px #5fd3b3;
+  background: #17352b;
+}
+:global([data-theme='dark']) .tag {
+  background: #17352b;
+  border-color: #24503f;
+  color: #5fd3b3;
+}
+:global([data-theme='dark']) .leadSearch input {
+  border-color: #26382f;
+}

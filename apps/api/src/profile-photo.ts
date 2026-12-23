@@ -28,6 +28,10 @@ export async function normalizeProfilePhoto(
     !Buffer.isBuffer(input) ||
     input.length === 0 ||
     input.length > maximumProfilePhotoUploadBytes ||
+    // A non-finite or non-positive output bound would compare false against
+    // every size and silently disable the storage limit.
+    !Number.isSafeInteger(maximumOutputBytes) ||
+    maximumOutputBytes < 1 ||
     !contentType ||
     !Object.hasOwn(formats, contentType)
   )

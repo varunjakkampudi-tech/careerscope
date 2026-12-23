@@ -32,10 +32,13 @@ function csvCell(value: string | Date | null): string {
   // operators. Prefix those values as text, including when whitespace/control
   // characters precede the operator. CSV quoting alone does not prevent this.
   let firstContent = 0;
-  while (
-    firstContent < text.length &&
-    (text.charCodeAt(firstContent) <= 0x20 || text.charCodeAt(firstContent) === 0x7f)
-  ) {
+  while (firstContent < text.length) {
+    const char = text[firstContent]!;
+    // ASCII controls/space, Unicode whitespace (NBSP, ideographic space,
+    // BOM, line/paragraph separators) and zero-width characters: a
+    // spreadsheet that trims any of these before parsing would otherwise
+    // see the formula operator first.
+    if (!/[\p{Cc}\s\u200b-\u200d\u2060\ufeff]/u.test(char)) break;
     firstContent++;
   }
   const firstCharacter = text[firstContent];
@@ -47,6 +50,10 @@ function csvCell(value: string | Date | null): string {
 export function applicationsCsv(records: readonly LeadRecord[]): string {
   const rows = records.map((record) => {
     const evidence = record.applicationEvidence;
+    // The column is labelled UTC, but `appliedAt` is stored as the
+    // candidate typed it, offset included ("2026-10-20T17:30:00+05:30"):
+    // export the same instant in UTC instead of relabelling local time.
+    const appliedAt = evidence ? new Date(evidence.appliedAt) : null;
     return [
       record.data.title,
       record.data.company,
@@ -55,7 +62,7 @@ export function applicationsCsv(records: readonly LeadRecord[]): string {
       record.data.applyUrl,
       record.status,
       record.statusChangedAt,
-      evidence?.appliedAt ?? null,
+      appliedAt && Number.isFinite(appliedAt.getTime()) ? appliedAt : (evidence?.appliedAt ?? null),
       evidence?.method ?? null,
       evidence?.confirmation ?? null,
       evidence?.confidence ?? null,
@@ -66,5 +73,8 @@ export function applicationsCsv(records: readonly LeadRecord[]): string {
       record.notes,
     ] as const;
   });
-  return [columns, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  // UTF-8 BOM so spreadsheet apps render Telugu/Hindi names correctly.
+  return (
+    '\uFEFF' + [columns, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
+  );
 }

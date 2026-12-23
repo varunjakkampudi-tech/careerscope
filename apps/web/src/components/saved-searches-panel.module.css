@@ -45,3 +45,21 @@
   margin: var(--dash-space-3) 0 0;
   color: var(--danger-text);
 }
+
+/* Fresh Path (Stitch v2) page layer. */
+.card {
+  border-radius: 16px;
+  border-color: #e7e2d9;
+}
+.form input,
+.form select {
+  border-radius: 12px;
+}
+.form input:focus-visible,
+.form select:focus-visible {
+  outline: 3px solid #0b6b5b;
+  outline-offset: 2px;
+}
+:global([data-theme='dark']) .card {
+  border-color: #26382f;
+}

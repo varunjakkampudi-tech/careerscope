@@ -108,6 +108,16 @@ test('env config fails closed on any invalid setting, naming variables only', ()
     }).enabled,
     false,
   );
+  // A zero price on only one side also fails closed: that side could still
+  // be billed, so the reservation would understate the worst case.
+  for (const zeroSide of [
+    { AI_INPUT_PRICE_USD_PER_MILLION_TOKENS: '0' },
+    { AI_OUTPUT_PRICE_USD_PER_MILLION_TOKENS: '0' },
+  ]) {
+    const config = parseAiGatewayConfig({ ...valid, ...zeroSide });
+    assert.equal(config.enabled, false, JSON.stringify(zeroSide));
+    assert.deepEqual(config.enabled === false ? config.issues : [], Object.keys(zeroSide));
+  }
   // ...but a :free model may declare zero prices.
   assert.equal(
     parseAiGatewayConfig({
@@ -417,4 +427,237 @@ test('ledger reserves, settles and blocks at the cap including zero-cost calls',
   const full = new AiBudgetLedger(100, 100);
   assert.equal(full.reserve(0), null);
   assert.throws(() => new AiBudgetLedger(1_000_001), RangeError);
+});
+
+test('oversized provider body is refused while streaming, not buffered whole', async () => {
+  let cancelled = false;
+  const chunk = new TextEncoder().encode('x'.repeat(40_000));
+  const gateway = new AiGateway(enabledConfig({ maxRetries: 0 }), {
+    fetchFn: async () =>
+      new Response(
+        new ReadableStream({
+          pull(controller) {
+            controller.enqueue(chunk);
+          },
+          cancel() {
+            cancelled = true;
+          },
+        }),
+        { status: 200 },
+      ),
+    sleep: async () => undefined,
+  });
+  const result = await gateway.complete(request);
+  assert.equal(result.status, 'fallback');
+  assert.equal(result.status === 'fallback' && result.reason, 'invalid-response');
+  assert.equal(cancelled, true);
+});
+
+test('non-finite maxOutputTokens clamps to the configured cap, never NaN', async () => {
+  const gateway = new AiGateway(enabledConfig(), {
+    fetchFn: async () => okResponse(),
+    sleep: async () => undefined,
+  });
+  const worst = gateway.worstCaseCostMicroUsd({ prompt: 'x', maxOutputTokens: Number.NaN });
+  assert.ok(Number.isInteger(worst) && worst > 0);
+  const result = await gateway.complete({ ...request, maxOutputTokens: Number.NaN });
+  assert.equal(result.status, 'ok');
+});
+
+test('implausible provider cost never settles as zero/Infinity spend', async () => {
+  const gateway = new AiGateway(enabledConfig({ maxRetries: 0 }), {
+    fetchFn: async () =>
+      okResponse({ usage: { prompt_tokens: 1e20, completion_tokens: 7, cost: 1e308 } }),
+    sleep: async () => undefined,
+  });
+  const result = await gateway.complete(request);
+  assert.equal(result.status, 'ok');
+  assert.ok(Number.isFinite(result.usage.costMicroUsd) && result.usage.costMicroUsd > 0);
+  assert.equal(result.usage.promptTokens, null);
+  const ledger = new AiBudgetLedger(1000, 0);
+  const id = ledger.reserve(100)!;
+  ledger.settle(id, Number.POSITIVE_INFINITY);
+  assert.equal(ledger.spentMicroUsd, 100);
+});
+
+test('throwing sleep returns fallback and releases the reservation', async () => {
+  const gateway = new AiGateway(enabledConfig(), {
+    fetchFn: async () => new Response(null, { status: 500 }),
+    sleep: async () => {
+      throw new Error('sleep failed');
+    },
+  });
+  const result = await gateway.complete(request);
+  assert.equal(result.status, 'fallback');
+  const budget = gateway.status().budget!;
+  assert.equal(budget.remainingMicroUsd + budget.spentMicroUsd, budget.capMicroUsd);
+});
+
+test('invalid settle amounts charge the reservation, only exact zero releases', () => {
+  for (const actual of [-5, 0.5, Number.NaN]) {
+    const ledger = new AiBudgetLedger(1_000, 0);
+    const id = ledger.reserve(100)!;
+    ledger.settle(id, actual);
+    assert.equal(ledger.spentMicroUsd, 100, String(actual));
+    assert.equal(ledger.reservedMicroUsd, 0);
+  }
+  const ledger = new AiBudgetLedger(1_000, 0);
+  ledger.settle(ledger.reserve(100)!, 0);
+  assert.equal(ledger.spentMicroUsd, 0);
+});
+
+test('truncated/filtered provider replies fall back instead of passing as output', async () => {
+  for (const finishReason of ['length', 'content_filter', 'tool_calls', 'error']) {
+    const gateway = new AiGateway(enabledConfig({ maxRetries: 0 }), {
+      fetchFn: async () =>
+        okResponse({
+          choices: [{ message: { content: 'Partial bullet' }, finish_reason: finishReason }],
+        }),
+    });
+    const result = await gateway.complete(request);
+    assert.equal(result.status, 'fallback', finishReason);
+    assert.equal(result.status === 'fallback' && result.reason, 'invalid-response');
+    assert.ok(result.usage.costMicroUsd > 0, 'a billed attempt still settles');
+  }
+  const stopped = new AiGateway(enabledConfig({ maxRetries: 0 }), {
+    fetchFn: async () =>
+      okResponse({ choices: [{ message: { content: 'Done bullet' }, finish_reason: 'stop' }] }),
+  });
+  assert.equal((await stopped.complete(request)).status, 'ok');
+});
+
+test('Retry-After HTTP-date is honoured and broken clocks cannot throw', async () => {
+  const sleeps: number[] = [];
+  let calls = 0;
+  const nowMs = Date.parse('2026-12-23T00:00:00Z');
+  const gateway = new AiGateway(enabledConfig({ maxRetries: 1 }), {
+    now: () => nowMs,
+    sleep: async (ms) => {
+      sleeps.push(ms);
+    },
+    fetchFn: async () => {
+      calls += 1;
+      if (calls === 1)
+        return new Response(null, {
+          status: 429,
+          headers: { 'retry-after': new Date(nowMs + 2_000).toUTCString() },
+        });
+      return okResponse();
+    },
+  });
+  assert.equal((await gateway.complete(request)).status, 'ok');
+  assert.deepEqual(sleeps, [2_000]);
+  const brokenClock = new AiGateway(enabledConfig({ maxRetries: 0 }), {
+    now: () => Number.MAX_SAFE_INTEGER,
+    random: () => Number.NaN,
+    fetchFn: async () => okResponse(),
+  });
+  assert.equal((await brokenClock.complete(request)).status, 'ok');
+});
+
+test('a hand-built enabled config that bypasses env parsing still fails closed', async () => {
+  let calls = 0;
+  const fetchFn = async () => {
+    calls += 1;
+    return okResponse();
+  };
+  for (const overrides of [
+    { inputPriceMicroUsdPerMillionTokens: 0 },
+    { outputPriceMicroUsdPerMillionTokens: 0 },
+    { budgetMicroUsd: 2_000_000 },
+    { spentSeedMicroUsd: 2_000_000 },
+    { maxRetries: 99 },
+    { maxOutputTokens: 100_000 },
+    { timeoutMs: 0 },
+    { model: 'bad model!' },
+    { apiKey: 'short' },
+  ] as Array<Partial<AiEnabledConfig>>) {
+    const gateway = new AiGateway(enabledConfig(overrides), { fetchFn });
+    assert.equal(gateway.status().enabled, false, JSON.stringify(overrides));
+    assert.equal(gateway.status().reason, 'invalid-config');
+    const result = await gateway.complete(request);
+    assert.equal(result.status === 'fallback' && result.reason, 'invalid-config');
+  }
+  assert.equal(calls, 0);
+});
+
+test('under-reported provider cost settles at the token-derived floor', async () => {
+  const gateway = new AiGateway(enabledConfig({ maxRetries: 0 }), {
+    fetchFn: async () =>
+      okResponse({ usage: { prompt_tokens: 100_000, completion_tokens: 100_000, cost: 0 } }),
+  });
+  const result = await gateway.complete(request);
+  assert.equal(result.status, 'ok');
+  // 100k tokens at $0.10/M + 100k at $0.40/M = 10,000 + 40,000 micro-USD,
+  // never the reported zero.
+  assert.equal(result.usage.costMicroUsd, 50_000);
+  assert.equal(result.usage.costSource, 'estimate');
+  assert.equal(gateway.status().budget?.spentMicroUsd, 50_000);
+});
+
+test('408 retries as possibly billed instead of a free final error', async () => {
+  let calls = 0;
+  const gateway = new AiGateway(enabledConfig({ maxRetries: 1 }), {
+    fetchFn: async () => {
+      calls += 1;
+      return calls === 1 ? new Response(null, { status: 408 }) : okResponse();
+    },
+    sleep: async () => undefined,
+  });
+  const result = await gateway.complete(request);
+  assert.equal(result.status, 'ok');
+  assert.equal(calls, 2);
+  const estimate = estimateAiAttemptCostMicroUsd(enabledConfig(), '\n' + request.prompt, 256);
+  assert.equal(result.usage.costMicroUsd, estimate + 200);
+  assert.equal(result.usage.costSource, 'mixed');
+});
+
+test('preview redaction covers labelled credentials and short token shapes', () => {
+  const redacted = redactSensitiveText(
+    'password: hunter2 jwt ' +
+      'eyJhbGciOiJIUzI1NiJ9' +
+      '.eyJzdWIiOiIxIn0.signature slack xoxb-' +
+      '1234567890',
+  );
+  assert.equal(redacted.includes('hunter2'), false);
+  assert.equal(redacted.includes('eyJhbGciOiJIUzI1NiJ9'), false);
+  assert.equal(redacted.includes('xoxb-' + '1234567890'), false);
+  assert.equal(redactSensitiveText('hello world', Number.NaN), 'hello world');
+});
+
+test('a tokenless tiny reported cost settles at the estimate, never near-free', async () => {
+  for (const usage of [
+    { cost: 0.000001 },
+    { prompt_tokens: 0, completion_tokens: 0, cost: 0.000001 },
+    { prompt_tokens: 42, cost: 0.000001 },
+  ]) {
+    const gateway = new AiGateway(enabledConfig({ maxRetries: 0 }), {
+      fetchFn: async () => okResponse({ usage }),
+    });
+    const result = await gateway.complete(request);
+    assert.equal(result.status, 'ok');
+    const estimate = estimateAiAttemptCostMicroUsd(enabledConfig(), '\n' + request.prompt, 256);
+    assert.equal(result.usage.costMicroUsd, estimate, JSON.stringify(usage));
+    assert.equal(result.usage.costSource, 'estimate');
+  }
+});
+
+test('redacted previews never split a surrogate pair at the bound', () => {
+  const preview = redactSensitiveText(`${'word '.repeat(23)}abcd\u{1f600} tail`, 120);
+  assert.equal(preview, `${'word '.repeat(23)}abcd…`);
+});
+
+test('redactSensitiveText covers key-material and PIN assignments', () => {
+  const redacted = redactSensitiveText(
+    'encryptionKey=abc123 signing key: xyz masterKey=m userPin=1234',
+  );
+  for (const secret of ['abc123', 'xyz', 'masterKey=m', '1234'])
+    assert.equal(redacted.includes(secret), false, secret);
+});
+
+test('preview redaction covers prose credential assignments', () => {
+  const redacted = redactSensitiveText('password is hunter2secret and otp was 123456');
+  assert.equal(redacted.includes('hunter2secret'), false);
+  assert.equal(redacted.includes('123456'), false);
+  assert.equal(redactSensitiveText('password is required'), 'password is required');
 });

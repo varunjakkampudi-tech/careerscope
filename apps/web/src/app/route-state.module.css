@@ -1,0 +1,221 @@
+/* Fresh Path v2 system states (Stitch sys-loading / sys-errors /
+   sys-access-empty / sys-feedback boards): warm white canvas, white
+   20px card, hairline border, mint icon circle, one teal primary
+   action, white secondary. Page-level only; globals stay slice A's. */
+.page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+  background: #fffcf7;
+  color: #101828;
+}
+.card {
+  width: min(480px, 100%);
+  background: #ffffff;
+  border: 1px solid #e7e2d9;
+  border-radius: 20px;
+  box-shadow:
+    0 1px 2px rgb(16 24 40 / 4%),
+    0 12px 32px rgb(16 24 40 / 6%);
+  padding: 40px 32px;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.iconCircle {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: #e6f4ef;
+  color: #0b6b5b;
+  display: grid;
+  place-items: center;
+  margin-top: 8px;
+}
+.iconCircleAmber {
+  background: #fef3c7;
+  color: #92400e;
+}
+.card h1 {
+  font-family:
+    'Plus Jakarta Sans',
+    Inter,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin: 4px 0 0;
+  color: #101828;
+}
+.card p {
+  color: #475467;
+  margin: 0;
+  line-height: 1.55;
+  max-width: 36ch;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 12px;
+  width: 100%;
+}
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+.primary {
+  background: #0b6b5b;
+  border: 1px solid #0b6b5b;
+  color: #ffffff;
+}
+.primary:hover {
+  background: #08574a;
+  border-color: #08574a;
+}
+.secondary {
+  background: #ffffff;
+  border: 1px solid #d0d5dd;
+  color: #101828;
+}
+.secondary:hover {
+  background: #f7f4ee;
+}
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 3px solid #0b6b5b;
+  outline-offset: 3px;
+}
+.ring {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  border: 4px solid #e6f4ef;
+  border-top-color: #0b6b5b;
+  border-right-color: #f2a93b;
+  animation: route-state-spin 800ms linear infinite;
+}
+.skeleton {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.skeleton span {
+  display: block;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f7f4ee, #e6f4ef, #f7f4ee);
+  background-size: 200% 100%;
+  animation: route-state-shimmer 1400ms ease-in-out infinite;
+}
+.skeleton span:nth-child(2) {
+  width: 72%;
+  justify-self: center;
+}
+.skeleton span:nth-child(3) {
+  width: 48%;
+  justify-self: center;
+}
+.inlineCard {
+  margin: 8px auto;
+}
+@keyframes route-state-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes route-state-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+@media (max-width: 480px) {
+  .card {
+    padding: 32px 20px;
+  }
+  .actions {
+    flex-direction: column;
+  }
+  .primary,
+  .secondary {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    animation: route-state-in 320ms ease both;
+  }
+  @keyframes route-state-in {
+    from {
+      transform: translateY(8px);
+    }
+    to {
+      transform: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring,
+  .skeleton span {
+    animation: none;
+  }
+}
+/* Dark: deep-teal counterpart, AA text on card (#e6f4ef on #102a24,
+   #b9d6cc on #102a24 both > 7:1). */
+.page[data-theme='dark'] {
+  background: #07130f;
+  color: #e6f4ef;
+}
+.page[data-theme='dark'] .card {
+  background: #102a24;
+  border-color: #1e4038;
+  box-shadow: none;
+}
+.page[data-theme='dark'] .card h1 {
+  color: #e6f4ef;
+}
+.page[data-theme='dark'] .card p {
+  color: #b9d6cc;
+}
+.page[data-theme='dark'] .secondary {
+  background: #102a24;
+  border-color: #2c574c;
+  color: #e6f4ef;
+}
+.page[data-theme='dark'] .primary:focus-visible,
+.page[data-theme='dark'] .secondary:focus-visible {
+  outline-color: #7fd1be;
+}
+/* In-shell loading card follows the shell theme ancestor instead. */
+:global([data-theme='dark']) .card {
+  background: #102a24;
+  border-color: #1e4038;
+  box-shadow: none;
+}
+:global([data-theme='dark']) .card h1 {
+  color: #e6f4ef;
+}
+:global([data-theme='dark']) .card p {
+  color: #b9d6cc;
+}

@@ -231,16 +231,13 @@ export function parseAiGatewayConfig(source: Record<string, string | undefined>)
       : parseUsdToMicro(source.AI_OUTPUT_PRICE_USD_PER_MILLION_TOKENS);
   if (outputPrice === null || outputPrice > priceCeilingMicro)
     issues.push('AI_OUTPUT_PRICE_USD_PER_MILLION_TOKENS');
-  // Zero prices would defeat pre-call reservation for a paid model. Only a
-  // `:free` model may declare them; even then actual reported cost is charged.
-  if (
-    inputPrice === 0 &&
-    outputPrice === 0 &&
-    MODEL_PATTERN.test(model) &&
-    !model.endsWith(':free')
-  ) {
-    issues.push('AI_INPUT_PRICE_USD_PER_MILLION_TOKENS');
-    issues.push('AI_OUTPUT_PRICE_USD_PER_MILLION_TOKENS');
+  // A zero price on either side would defeat pre-call reservation for a paid
+  // model: the unpriced side could still be billed, so the reservation would
+  // understate the worst case. Only a `:free` model may declare zero prices;
+  // even then actual reported cost is charged.
+  if (MODEL_PATTERN.test(model) && !model.endsWith(':free')) {
+    if (inputPrice === 0) issues.push('AI_INPUT_PRICE_USD_PER_MILLION_TOKENS');
+    if (outputPrice === 0) issues.push('AI_OUTPUT_PRICE_USD_PER_MILLION_TOKENS');
   }
 
   const timeoutMs =
@@ -371,8 +368,12 @@ export class AiBudgetLedger {
     if (reserved === undefined) return;
     this.#open.delete(reservationId);
     this.#reservedMicroUsd -= reserved;
+    // Only an exact zero releases the reservation unspent. A non-finite,
+    // fractional or negative actual is a caller/accounting bug and must
+    // never settle as zero spend: charge the full reservation instead.
     if (Number.isInteger(actualMicroUsd) && actualMicroUsd > 0)
       this.#spentMicroUsd += actualMicroUsd;
+    else if (actualMicroUsd !== 0) this.#spentMicroUsd += reserved;
   }
 
   snapshot(): { capMicroUsd: number; spentMicroUsd: number; remainingMicroUsd: number } {
@@ -391,16 +392,44 @@ export class AiBudgetLedger {
  * defence for opt-in previews; the default is to log no content at all.
  */
 export function redactSensitiveText(text: string, maxLength = 120): string {
-  const redacted = text
+  const bound = Number.isInteger(maxLength) && maxLength > 0 ? Math.min(maxLength, 2_000) : 120;
+  const redacted = (typeof text === 'string' ? text : '')
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
     .replace(/https?:\/\/\S+/gi, '[url]')
     .replace(/\bBearer\s+\S+/gi, 'Bearer [redacted]')
+    // Labelled credentials ("password: hunter2") and token shapes the
+    // generic opaque-token rule below would miss because they are short.
+    .replace(
+      /\b(?:password|passwd|passphrase|totp|otp|secret|token|api[-_ ]?key|private[-_ ]?key|encryption[-_ ]?key|signing[-_ ]?key|master[-_ ]?key|pin)\s*[:=]\s*\S+/gi,
+      '[redacted]',
+    )
+    // Camel-case labelled assignments (`encryptionKey=…`, `userPin=…`).
+    .replace(
+      /\b[A-Za-z]*(?:[Ee]ncryption|[Ss]igning|[Mm]aster|[Pp]rivate|[Aa]pi|[Aa]ccess)Key\s*[:=]\s*\S+/g,
+      '[redacted]',
+    )
+    .replace(/\b[A-Za-z]*Pin\s*[:=]\s*\S+/g, '[redacted]')
+    // Prose copula assignments ("password is hunter2") disclose the same
+    // credential as the colon form; ordinary predicates stay readable.
+    .replace(
+      /\b(?:password|passwd|passphrase|totp|otp|secret|token|api[-_ ]?key|private[-_ ]?key|encryption[-_ ]?key|signing[-_ ]?key|master[-_ ]?key|pin)\s+(?:is|was)\s+(?!(?:required|needed|missing|expired|invalid|incorrect|reset|changed|protected|enabled|disabled|the|a|an|not|never|always)\b)\S+/gi,
+      '[redacted]',
+    )
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[redacted]')
+    .replace(/\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g, '[redacted]')
+    .replace(/\bxox[baprs]-[A-Za-z0-9-]{8,}/g, '[redacted]')
+    .replace(/\bAIza[A-Za-z0-9_-]{20,}/g, '[redacted]')
     .replace(/\b(?:sk|pk|rk|xai|ghp|gho|github_pat)[-_][A-Za-z0-9_-]{8,}\b/g, '[redacted]')
     .replace(/\+?\d[\d\s()-]{6,}\d/g, '[number]')
     .replace(/\b[A-Za-z0-9+/=_-]{32,}\b/g, '[token]')
     .replace(/\s+/g, ' ')
     .trim();
-  return redacted.length > maxLength ? redacted.slice(0, maxLength) + '…' : redacted;
+  if (redacted.length <= bound) return redacted;
+  // Never split a surrogate pair at the bound: a lone high surrogate is
+  // not valid text for a log pipeline to store or a reader to parse.
+  const bounded = redacted.slice(0, bound);
+  const last = bounded.charCodeAt(bounded.length - 1);
+  return (last >= 0xd800 && last <= 0xdbff ? bounded.slice(0, -1) : bounded) + '…';
 }
 
 type ProviderReply =
@@ -430,6 +459,81 @@ function nonNegativeNumber(value: unknown): number | null {
 }
 
 /**
+ * Re-validates a hand-built enabled config. `parseAiGatewayConfig` is the
+ * env path, but the constructor is public: a config assembled in code
+ * with a zero price on a paid model, an over-cap budget, unbounded
+ * retries or a malformed model/key must fail closed to disabled exactly
+ * like a bad environment, never call a provider on unreserved spend.
+ * Bounds are the dangerous edges, not the env defaults (a short timeout
+ * in a test harness is legitimate; a negative or hour-long one is not).
+ */
+function validateGatewayConfig(config: AiGatewayConfig): AiGatewayConfig {
+  if (!config || typeof config !== 'object')
+    return { enabled: false, reason: 'invalid-config', issues: ['AI_GATEWAY_ENABLED'] };
+  if (!config.enabled) {
+    return {
+      enabled: false,
+      reason: config.reason === 'invalid-config' ? 'invalid-config' : 'disabled',
+      issues: (Array.isArray(config.issues) ? config.issues : []).filter(
+        (issue) => typeof issue === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(issue),
+      ),
+    };
+  }
+  const issues: string[] = [];
+  if (
+    typeof config.apiKey !== 'string' ||
+    config.apiKey.length < 16 ||
+    config.apiKey.length > 512 ||
+    /\s/.test(config.apiKey)
+  )
+    issues.push('OPENROUTER_API_KEY');
+  const modelValid =
+    typeof config.model === 'string' &&
+    MODEL_PATTERN.test(config.model) &&
+    !config.model.includes('..') &&
+    !config.model.includes('//');
+  if (!modelValid) issues.push('AI_MODEL');
+  if (
+    !Number.isInteger(config.budgetMicroUsd) ||
+    config.budgetMicroUsd <= 0 ||
+    config.budgetMicroUsd > AI_GATEWAY_HARD_CAP_MICRO_USD
+  )
+    issues.push('AI_TOTAL_BUDGET_USD');
+  if (
+    !Number.isInteger(config.spentSeedMicroUsd) ||
+    config.spentSeedMicroUsd < 0 ||
+    (Number.isInteger(config.budgetMicroUsd) && config.spentSeedMicroUsd > config.budgetMicroUsd)
+  )
+    issues.push('AI_BUDGET_SPENT_USD');
+  const priceCeilingMicro = 1_000 * MICRO_USD_PER_USD;
+  const priceValid = (value: number) =>
+    Number.isInteger(value) && value >= 0 && value <= priceCeilingMicro;
+  if (!priceValid(config.inputPriceMicroUsdPerMillionTokens))
+    issues.push('AI_INPUT_PRICE_USD_PER_MILLION_TOKENS');
+  if (!priceValid(config.outputPriceMicroUsdPerMillionTokens))
+    issues.push('AI_OUTPUT_PRICE_USD_PER_MILLION_TOKENS');
+  if (modelValid && !config.model.endsWith(':free')) {
+    if (config.inputPriceMicroUsdPerMillionTokens === 0)
+      issues.push('AI_INPUT_PRICE_USD_PER_MILLION_TOKENS');
+    if (config.outputPriceMicroUsdPerMillionTokens === 0)
+      issues.push('AI_OUTPUT_PRICE_USD_PER_MILLION_TOKENS');
+  }
+  if (!Number.isInteger(config.timeoutMs) || config.timeoutMs <= 0 || config.timeoutMs > 60_000)
+    issues.push('AI_REQUEST_TIMEOUT_MS');
+  if (!Number.isInteger(config.maxRetries) || config.maxRetries < 0 || config.maxRetries > 2)
+    issues.push('AI_MAX_RETRIES');
+  if (
+    !Number.isInteger(config.maxOutputTokens) ||
+    config.maxOutputTokens < 1 ||
+    config.maxOutputTokens > 1_024
+  )
+    issues.push('AI_MAX_OUTPUT_TOKENS');
+  if (issues.length > 0)
+    return { enabled: false, reason: 'invalid-config', issues: [...new Set(issues)] };
+  return config;
+}
+
+/**
  * The gateway. `complete` never throws for configuration, budget, provider
  * or network problems: it returns a fallback reason and the caller produces
  * its deterministic result instead.
@@ -440,10 +544,10 @@ export class AiGateway {
   readonly #deps: AiGatewayDependencies;
 
   constructor(config: AiGatewayConfig, deps: AiGatewayDependencies = {}) {
-    this.#config = config;
-    this.#deps = deps;
-    this.#ledger = config.enabled
-      ? new AiBudgetLedger(config.budgetMicroUsd, config.spentSeedMicroUsd)
+    this.#config = validateGatewayConfig(config);
+    this.#deps = deps ?? {};
+    this.#ledger = this.#config.enabled
+      ? new AiBudgetLedger(this.#config.budgetMicroUsd, this.#config.spentSeedMicroUsd)
       : null;
   }
 
@@ -470,6 +574,30 @@ export class AiGateway {
       model: this.#config.model,
       budget: this.#ledger?.snapshot() ?? null,
     };
+  }
+
+  /**
+   * Worst-case settled cost of one complete() call in micro-USD: the same
+   * per-attempt estimate complete() reserves, for every allowed attempt.
+   * Callers that enforce a separate (for example per-user) quota must
+   * reserve this amount atomically before calling, or concurrent requests
+   * can each pass a read-only quota check and collectively overspend it.
+   * Zero when the gateway is disabled, because no provider call can bill.
+   */
+  worstCaseCostMicroUsd(
+    request: Pick<AiCompletionRequest, 'system' | 'prompt' | 'maxOutputTokens'>,
+  ): number {
+    if (!this.#config.enabled) return 0;
+    const config = this.#config;
+    const maxOutputTokens = clampOutputTokens(config, request?.maxOutputTokens);
+    const attemptEstimate = estimateAiAttemptCostMicroUsd(
+      config,
+      `${typeof request?.system === 'string' ? request.system : ''}\n${
+        typeof request?.prompt === 'string' ? request.prompt : ''
+      }`,
+      maxOutputTokens,
+    );
+    return attemptEstimate * (config.maxRetries + 1);
   }
 
   async complete(request: AiCompletionRequest): Promise<AiCompletionResult> {
@@ -555,10 +683,7 @@ export class AiGateway {
       });
 
     const config = this.#config;
-    const maxOutputTokens = Math.min(
-      config.maxOutputTokens,
-      Math.max(1, Math.floor(request.maxOutputTokens ?? config.maxOutputTokens)),
-    );
+    const maxOutputTokens = clampOutputTokens(config, request.maxOutputTokens);
     const temperature =
       typeof request.temperature === 'number' && Number.isFinite(request.temperature)
         ? Math.min(1, Math.max(0, request.temperature))
@@ -580,13 +705,37 @@ export class AiGateway {
       attempts += 1;
       const reply = await this.#callProvider(config, system, prompt, maxOutputTokens, temperature);
       if (reply.kind === 'ok') {
-        const settled = possiblyBilledMicroUsd + (reply.costMicroUsd ?? attemptEstimate);
+        // Provider-reported cost is floored at the token-derived cost at
+        // the configured prices, and a reported zero on a priced model
+        // with no token counts charges the estimate: an under-reported
+        // (or zero) cost must never settle as free spend and defeat the
+        // cap. Overstating against a promo price only exhausts the
+        // internal budget sooner — the fail-closed direction.
+        const tokenDerivedMicroUsd =
+          tokenCostMicro(reply.promptTokens ?? 0, config.inputPriceMicroUsdPerMillionTokens) +
+          tokenCostMicro(reply.completionTokens ?? 0, config.outputPriceMicroUsdPerMillionTokens);
+        // A non-empty prompt and reply cannot have cost zero tokens on
+        // either side. When a token count is missing or zero, a tiny
+        // reported cost is unverifiable and must not settle near-free
+        // against the cap: charge the conservative estimate instead.
+        const tokenCountsUsable =
+          reply.promptTokens !== null &&
+          reply.promptTokens > 0 &&
+          reply.completionTokens !== null &&
+          reply.completionTokens > 0;
+        const reportedMicroUsd =
+          reply.costMicroUsd === null || !tokenCountsUsable
+            ? Math.max(reply.costMicroUsd ?? 0, attemptEstimate)
+            : Math.max(reply.costMicroUsd, tokenDerivedMicroUsd);
+        const attemptSettledMicroUsd =
+          reportedMicroUsd === 0 && attemptEstimate > 0 ? attemptEstimate : reportedMicroUsd;
+        const settled = possiblyBilledMicroUsd + attemptSettledMicroUsd;
         this.#ledger.settle(reservation, settled);
         return finish('ok', {
           attempts,
           costMicroUsd: settled,
           costSource:
-            reply.costMicroUsd === null
+            reply.costMicroUsd === null || attemptSettledMicroUsd > reply.costMicroUsd
               ? 'estimate'
               : possiblyBilledMicroUsd > 0
                 ? 'mixed'
@@ -606,7 +755,18 @@ export class AiGateway {
           ...(reply.errorName ? { errorName: reply.errorName } : {}),
         });
       }
-      await this.#sleep(this.#backoffMs(attempt, reply.retryAfterMs));
+      try {
+        await this.#sleep(this.#backoffMs(attempt, reply.retryAfterMs));
+      } catch {
+        // A failing injected sleep/random must not leak the reservation or
+        // break the fallback contract.
+        this.#ledger.settle(reservation, possiblyBilledMicroUsd);
+        return finish('unavailable', {
+          attempts,
+          costMicroUsd: possiblyBilledMicroUsd,
+          costSource: possiblyBilledMicroUsd > 0 ? 'estimate' : 'none',
+        });
+      }
     }
     // Unreachable: the loop always returns on its last attempt.
     this.#ledger.settle(reservation, possiblyBilledMicroUsd);
@@ -658,22 +818,32 @@ export class AiGateway {
           kind: 'retryable',
           reason: 'unavailable',
           possiblyBilled: false,
-          retryAfterMs: retryAfterMs(response.headers.get('retry-after')),
+          retryAfterMs: retryAfterMs(response.headers.get('retry-after'), this.#now()),
         };
       if (response.status >= 500)
         return {
           kind: 'retryable',
           reason: 'unavailable',
           possiblyBilled: true,
-          retryAfterMs: retryAfterMs(response.headers.get('retry-after')),
+          retryAfterMs: retryAfterMs(response.headers.get('retry-after'), this.#now()),
+        };
+      // Request-timeout/conflict/too-early: the provider may already have
+      // processed (and billed) the generation, so these retry like a 5xx
+      // with the estimate charged, never as a free final error.
+      if (response.status === 408 || response.status === 409 || response.status === 425)
+        return {
+          kind: 'retryable',
+          reason: 'unavailable',
+          possiblyBilled: true,
+          retryAfterMs: retryAfterMs(response.headers.get('retry-after'), this.#now()),
         };
       if (response.status === 402)
         return { kind: 'final', reason: 'budget-exhausted', possiblyBilled: false };
       if (response.status !== 200)
         return { kind: 'final', reason: 'provider-error', possiblyBilled: false };
 
-      const bodyText = await response.text();
-      if (bodyText.length > MAX_RESPONSE_CHARS)
+      const bodyText = await readBoundedBody(response);
+      if (bodyText === null)
         return { kind: 'final', reason: 'invalid-response', possiblyBilled: true };
       let body: unknown;
       try {
@@ -703,13 +873,18 @@ export class AiGateway {
   #backoffMs(attempt: number, retryAfter: number | null): number {
     if (retryAfter !== null) return Math.min(retryAfter, MAX_BACKOFF_MS);
     const base = 250 * 2 ** attempt;
-    const jitter = Math.floor((this.#deps.random ?? Math.random)() * 100);
+    const roll = (this.#deps.random ?? Math.random)();
+    const jitter = Number.isFinite(roll) ? Math.floor(Math.min(1, Math.max(0, roll)) * 100) : 0;
     return Math.min(base + jitter, MAX_BACKOFF_MS);
   }
 
   #now(): number {
     const value = (this.#deps.now ?? Date.now)();
-    return Number.isFinite(value) ? value : Date.now();
+    // Clamp into the representable Date range so usage timestamps can
+    // never throw and break the fallback contract.
+    return Number.isFinite(value)
+      ? Math.min(8_640_000_000_000_000, Math.max(-8_640_000_000_000_000, value))
+      : Date.now();
   }
 
   async #sleep(ms: number): Promise<void> {
@@ -719,9 +894,55 @@ export class AiGateway {
   }
 }
 
-function retryAfterMs(header: string | null): number | null {
-  if (!header || !/^\d{1,6}$/.test(header.trim())) return null;
-  return Number(header.trim()) * 1_000;
+function clampOutputTokens(config: AiEnabledConfig, requested: number | undefined): number {
+  const value =
+    typeof requested === 'number' && Number.isFinite(requested)
+      ? Math.floor(requested)
+      : config.maxOutputTokens;
+  return Math.min(config.maxOutputTokens, Math.max(1, value));
+}
+
+/**
+ * Reads a provider body with a hard byte bound. `response.text()` would
+ * buffer an unbounded body before the length check could refuse it, so a
+ * broken or hostile endpoint could exhaust memory on a paid-path call;
+ * streaming stops (and cancels) as soon as the bound is crossed. Returns
+ * null when the body is over the bound.
+ */
+async function readBoundedBody(response: Response): Promise<string | null> {
+  if (!response.body) {
+    const text = await response.text();
+    return text.length > MAX_RESPONSE_CHARS ? null : text;
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream: true });
+      if (text.length > MAX_RESPONSE_CHARS) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+    }
+    text += decoder.decode();
+    return text.length > MAX_RESPONSE_CHARS ? null : text;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+function retryAfterMs(header: string | null, nowMs: number): number | null {
+  if (!header) return null;
+  const value = header.trim();
+  if (/^\d{1,6}$/.test(value)) return Number(value) * 1_000;
+  // The HTTP-date form is equally valid; ignoring it would retry sooner
+  // than the provider asked. A past date means retry without extra delay.
+  const at = Date.parse(value);
+  if (!Number.isFinite(at)) return null;
+  return Math.max(0, at - nowMs);
 }
 
 function parseProviderBody(body: unknown): {
@@ -737,6 +958,17 @@ function parseProviderBody(body: unknown): {
   const choices = record.choices;
   if (!Array.isArray(choices) || choices.length === 0) return null;
   const first = choices[0] as Record<string, unknown> | null;
+  // A truncated, filtered or tool-call reply is not a completed answer:
+  // its partial/refusal text must fall back, never pass as model output.
+  const finishReason =
+    typeof first === 'object' && first !== null ? first.finish_reason : undefined;
+  if (
+    finishReason !== undefined &&
+    finishReason !== null &&
+    finishReason !== 'stop' &&
+    finishReason !== 'end_turn'
+  )
+    return null;
   const message =
     typeof first === 'object' && first !== null
       ? (first.message as Record<string, unknown> | null)
@@ -748,9 +980,14 @@ function parseProviderBody(body: unknown): {
     typeof record.usage === 'object' && record.usage !== null
       ? (record.usage as Record<string, unknown>)
       : {};
-  const promptTokens = nonNegativeNumber(usage.prompt_tokens);
-  const completionTokens = nonNegativeNumber(usage.completion_tokens);
-  const costUsd = nonNegativeNumber(usage.cost);
+  // Implausible usage is unusable, not zero: 1e308 USD would overflow to
+  // Infinity micro-USD and settle as no spend. Null cost charges the
+  // conservative estimate instead; token counts are likewise bounded.
+  const bounded = (value: number | null, max: number) =>
+    value === null || value > max ? null : value;
+  const promptTokens = bounded(nonNegativeNumber(usage.prompt_tokens), 10_000_000);
+  const completionTokens = bounded(nonNegativeNumber(usage.completion_tokens), 10_000_000);
+  const costUsd = bounded(nonNegativeNumber(usage.cost), 1_000_000);
   return {
     text: content.trim(),
     promptTokens: promptTokens === null ? null : Math.round(promptTokens),

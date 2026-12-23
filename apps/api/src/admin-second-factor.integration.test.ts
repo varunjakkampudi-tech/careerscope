@@ -110,6 +110,9 @@ test(
         ownerId,
       ]);
       assert.equal(await setAccountRole(database, email, 'admin'), true);
+      // Promotion revokes the session established at the lower role, so privileged access needs a
+      // fresh sign-in with the authenticator step-up.
+      assert.equal(await auth.session(credentials.accessToken), null, 'promotion revoked session');
 
       // Sign-in: the email code alone is refused; a wrong authenticator code is refused; a fresh code works.
       // Each call must send a new email code, so a refusal is about the authenticator, not a spent code.

@@ -56,6 +56,22 @@ function fakeDatabase() {
           rowCount: 1,
         };
       if (text.includes('FROM search_runs')) return { rows: [], rowCount: 0 };
+      if (text.includes('INSERT INTO saved_searches'))
+        return {
+          rows: [
+            {
+              id: savedSearchId,
+              name: 'React roles',
+              query: 'react developer',
+              schedule: 'daily',
+              alertEnabled: true,
+              lastAlertedAt: null,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            },
+          ],
+          rowCount: 1,
+        };
       return { rows: [], rowCount: 1 };
     },
     release() {},
@@ -272,6 +288,61 @@ test('renaming a saved search onto an existing name is a 409, not a 404', async 
       payload: { name: 'Already used' },
     });
     assert.equal(response.statusCode, 409, response.body);
+  } finally {
+    await app.close();
+  }
+});
+
+test('saved-search create serialises the cap count and insert per owner', async () => {
+  const { app, headers, statements } = await authedApp();
+  try {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/saved-searches',
+      headers,
+      payload: { name: 'React roles', query: 'react developer' },
+    });
+    assert.equal(created.statusCode, 201, created.body);
+    // Count-then-insert in one statement still races under read-committed:
+    // two creates can both count 19 and both insert past the cap. The
+    // advisory lock must precede the insert, inside one transaction.
+    const lockAt = statements.findIndex((sql) => sql.includes('pg_advisory_xact_lock'));
+    const insertAt = statements.findIndex((sql) => sql.includes('INSERT INTO saved_searches'));
+    assert.ok(lockAt >= 0 && insertAt > lockAt, 'advisory lock precedes saved-search insert');
+  } finally {
+    await app.close();
+  }
+});
+
+test('saved-search patch refuses dead queries and restarts the alert clock on edit', async () => {
+  const { app, headers, statements } = await authedApp();
+  try {
+    for (const payload of [
+      { query: 'a' },
+      { query: 'react\u0000developer' },
+      { name: 'Re\u0000act' },
+    ]) {
+      const refused = await app.inject({
+        method: 'PATCH',
+        url: `/api/saved-searches/${savedSearchId}`,
+        headers,
+        payload,
+      });
+      assert.equal(refused.statusCode, 400, refused.body);
+    }
+    const edited = await app.inject({
+      method: 'PATCH',
+      url: `/api/saved-searches/${savedSearchId}`,
+      headers,
+      payload: { query: 'typescript developer', alertEnabled: true },
+    });
+    // The fake update matches nothing and the row exists: a 409, and
+    // the statement itself carries the alert-clock restart so an edit
+    // or re-enable cannot alert immediately on stale results.
+    assert.equal(edited.statusCode, 409, edited.body);
+    const update = statements.find((statement) => statement.includes('UPDATE saved_searches'));
+    assert.ok(update?.includes('last_alerted_at = CASE'), 'patch restarts the alert clock');
+    assert.ok(update?.includes('THEN now() ELSE last_alerted_at END'));
   } finally {
     await app.close();
   }

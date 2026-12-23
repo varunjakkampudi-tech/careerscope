@@ -111,6 +111,24 @@ const SYSTEM_PROMPT =
   'bullet marker, no trailing full stop.';
 
 /**
+ * Worst-case cost of the AI path for this bullet, for atomic quota
+ * reservation before the call. Zero when the bullet has no usable text
+ * (no provider call is made) or the gateway is disabled.
+ */
+export function bulletRewriteWorstCaseMicroUsd(
+  bullet: string,
+  gateway: Pick<AiGateway, 'worstCaseCostMicroUsd'>,
+): number {
+  const deterministic = deterministicBulletRewrite(bullet);
+  if (deterministic.suggestion === null) return 0;
+  return gateway.worstCaseCostMicroUsd({
+    system: SYSTEM_PROMPT,
+    prompt: deterministic.suggestion,
+    maxOutputTokens: 160,
+  });
+}
+
+/**
  * Suggests a rewrite through the gateway, falling back to the deterministic
  * rules whenever the gateway is disabled/unavailable/out of budget or its
  * output fails validation. The gateway is injected so tests (and the

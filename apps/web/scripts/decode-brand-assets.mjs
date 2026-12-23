@@ -13,11 +13,11 @@ const assets = [
   ['landing-resume.jpg', 'bb183682d79bd1ac3340f27a67e73ff3205f0d79727082c6092e9e854f4c20ad'],
   ['landing-interview.jpg', 'd5301fc829cbc18dc9f9b1a5ef4c3716145d0e6d5b21d364b1490717ac7e5c38'],
   ['landing-focus.jpg', 'd0a150f2b38f07fdd1d94dc77ed980a3a8fb3e8ed8ff5a9b6bf999e06a85c1cf'],
-  ['logo-icon.png', 'fb59c44f09ff1b0be9985451ace9ed7d6d00dc716c780013c036edd2277bea0a'],
-  ['logo-icon-transparent.png', 'd23169e998f8fb0729f8a7d9b3d257429f77daa1ab94a89447d4dcab94b14636'],
-  ['logo-full.png', '8939076922da9a9638c752d731fdaea25c98a4e0cf02a955bbd61028e5a1f6fe'],
-  ['logo-full-transparent.png', 'd4b34cce9749f17f213ef63e187468454ea6af15d4326de358b89f262622547f'],
-  ['og-image.png', '8a62ed7f65da33e15e3180e6758c9295ac8603960bdb3f4b0235a16e981e161b'],
+  ['logo-icon.png', '5881b726ea106e7231237e7e4566eb74cb62abc705f300aa539d9abf6428fa29'],
+  ['logo-icon-transparent.png', 'c45a9cced3349694ccbeaee72ab71656b3dca8e4fc9346318b1fd0144837caa5'],
+  ['logo-full.png', 'd9e43d0ce30c515f4040526f1a5017404df691238fb55d666591d8eb7e23675b'],
+  ['logo-full-transparent.png', 'dfaa492ad8e30d7bf47bf24aedabf5e13a77b69dad94d6f016b7475ab238b77d'],
+  ['og-image.png', 'e3f82f2beba68db447ad4538a997cacf747ca4330f707d70e9ce22866b970219'],
 ];
 export async function decodeBrandAssets(root) {
   for (const [name, sha256] of assets) {

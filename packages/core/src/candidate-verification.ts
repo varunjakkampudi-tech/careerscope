@@ -70,6 +70,15 @@ export function candidateClaimDecisionTransition(
 }
 
 /**
+ * Separation of duties: an administrator can never decide their own claim.
+ * Privileged accounts keep `verification:request`, so an admin can attest
+ * like any candidate — but a different administrator must review it.
+ */
+export function canDecideCandidateClaim(input: { actorId: string; ownerId: string }): boolean {
+  return input.actorId !== input.ownerId;
+}
+
+/**
  * Normalise the optional attestation statement: trimmed, bounded, and
  * empty when absent. Returns null when it exceeds the bound, so callers
  * refuse instead of silently truncating what the candidate attested.

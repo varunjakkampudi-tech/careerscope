@@ -27,6 +27,8 @@ const foreignSessionId = '66666666-6666-4666-8666-666666666666';
 const unknownId = '77777777-7777-4777-8777-777777777777';
 const ownSavedSearchId = '88888888-8888-4888-8888-888888888888';
 const foreignSavedSearchId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const ownResumeId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const foreignResumeId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 interface SessionRow {
   ownerId: string;
@@ -47,8 +49,60 @@ function fakeDatabase() {
     [foreignSavedSearchId, otherId],
   ]);
   const state = { recoveryConfigured: true };
+  const resumes = new Map<string, string>([
+    [ownResumeId, ownerId],
+    [foreignResumeId, otherId],
+  ]);
+  // The resume delete runs in a transaction on a pooled client. The fake
+  // honours the owner predicate only when the SQL carries it, so dropping
+  // the owner scope from the lock or the delete fails the resume test.
+  const resumeClient = {
+    query: async (sql: string, params: unknown[] = []) => {
+      if (sql.includes('FROM resume_uploads') && sql.includes('FOR UPDATE')) {
+        const [rowOwnerId, id] = params as [string, string];
+        const rowOwner = resumes.get(id);
+        const matches =
+          rowOwner !== undefined && (!sql.includes('owner_id') || rowOwner === rowOwnerId);
+        if (!matches) return { rows: [], rowCount: 0 };
+        return {
+          rows: [
+            {
+              id,
+              ownerId: rowOwner,
+              bucket: 'synthetic-resumes',
+              sha256: 'a'.repeat(64),
+              bytes: 100,
+              contentType: 'application/pdf',
+              targetRole: null,
+              versionGroupId: id,
+              versionNumber: 1,
+              objectVersion: 'synthetic-version',
+              commandId: null,
+              status: 'queued',
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            },
+          ],
+          rowCount: 1,
+        };
+      }
+      if (sql.includes('SELECT status FROM resume_results'))
+        return { rows: [{ status: 'rejected' }], rowCount: 1 };
+      if (sql.includes('DELETE FROM resume_uploads')) {
+        const [rowOwnerId, id] = params as [string, string];
+        const rowOwner = resumes.get(id);
+        if (rowOwner === undefined || (sql.includes('owner_id') && rowOwner !== rowOwnerId))
+          return { rows: [], rowCount: 0 };
+        resumes.delete(id);
+        return { rows: [], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 1 };
+    },
+    release: () => undefined,
+  };
   const database = {
     pool: {
+      connect: async () => resumeClient,
       query: async (sql: string, params: unknown[] = []) => {
         // Live-session lookup by token (auth hook).
         if (sql.includes('token_hash') && sql.includes('access_expires_at > now()'))
@@ -88,13 +142,24 @@ function fakeDatabase() {
       },
     },
   } as unknown as Database;
-  return { database, sessions, savedSearches, state };
+  return { database, sessions, savedSearches, resumes, state };
 }
 
 async function authedApp() {
   const fake = fakeDatabase();
   const notices: string[] = [];
+  const deletedObjects: string[] = [];
   const app = await createApp(fake.database, origin, async () => true, {
+    resumeStorage: {
+      bucket: 'synthetic-resumes',
+      initialize: async () => undefined,
+      put: async () => 'synthetic-version',
+      get: async () => Buffer.alloc(0),
+      recoverVersion: async () => null,
+      delete: async (object) => {
+        deletedObjects.push(object.resumeId);
+      },
+    },
     emailOtp: {
       secret: new Uint8Array(32),
       provider: {
@@ -107,7 +172,7 @@ async function authedApp() {
   });
   const session = await app.inject({ method: 'GET', url: '/api/session', headers: { cookie } });
   const headers = { cookie, origin, 'x-csrf-token': session.json().csrf as string };
-  return { app, headers, notices, ...fake };
+  return { app, headers, notices, deletedObjects, ...fake };
 }
 
 test('DELETE session: foreign, unknown, revoked and expired ids share one 404', async () => {
@@ -182,6 +247,33 @@ test('DELETE saved search: foreign, unknown and repeat ids share one 404', async
 
     assert.equal((await remove(ownSavedSearchId)).statusCode, 204);
     const repeat = await remove(ownSavedSearchId);
+    assert.equal(repeat.statusCode, 404);
+    assert.equal(repeat.json().message, foreign.json().message);
+  } finally {
+    await app.close();
+  }
+});
+
+test('DELETE resume: foreign, unknown and repeat ids share one 404', async () => {
+  const { app, headers, resumes, deletedObjects } = await authedApp();
+  try {
+    const remove = (id: string) =>
+      app.inject({ method: 'DELETE', url: `/api/resumes/${id}`, headers });
+
+    const foreign = await remove(foreignResumeId);
+    const unknown = await remove(unknownId);
+    assert.equal(foreign.statusCode, 404);
+    assert.equal(unknown.statusCode, 404);
+    assert.equal(foreign.json().code, unknown.json().code);
+    assert.equal(foreign.json().message, unknown.json().message);
+    assert.equal(resumes.get(foreignResumeId), otherId, 'foreign resume untouched');
+    assert.deepEqual(deletedObjects, [], 'no stored object removed for a 404');
+
+    assert.equal((await remove(ownResumeId)).statusCode, 204);
+    assert.equal(resumes.has(ownResumeId), false);
+    assert.deepEqual(deletedObjects, [ownResumeId]);
+
+    const repeat = await remove(ownResumeId);
     assert.equal(repeat.statusCode, 404);
     assert.equal(repeat.json().message, foreign.json().message);
   } finally {

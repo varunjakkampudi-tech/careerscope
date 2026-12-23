@@ -127,11 +127,15 @@ US$1 hard cap per UTC day. The owner-scoped `ai_user_usage` counter
 (migration 0033) stores the day, settled cost and attempt count only —
 never prompt or response text — and cascade-deletes with the account;
 it is disclosed in the privacy notice draft. The bullet-rewrite route
-checks the counter only when the gateway is enabled, so a disabled
-gateway reads and writes nothing. An exhausted account receives the
+reserves the request's worst-case cost against the counter in one
+atomic conditional upsert before any provider call, then settles the
+reservation to the actual cost by delta, so concurrent requests cannot
+collectively overspend the quota; a reservation orphaned by a crash
+stays counted for the day (fail-closed). Reservation runs only when the
+gateway is enabled, so a disabled gateway reads and writes nothing. An
+account whose quota cannot cover the reservation receives the
 deterministic suggestion with `budget-exhausted` and no provider call;
-settled cost from an enabled call is added to the counter, malformed
-recorded spend fails closed, and the response reports
+malformed recorded spend fails closed, and the response reports
 `ai.quota.userDaily` (cap/spent/remaining, scope `per-user-daily`).
 The gateway remains disabled by default and no paid activation is
 implied.

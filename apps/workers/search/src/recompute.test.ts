@@ -65,7 +65,7 @@ function fakeJob() {
       location: 'Remote',
       isRemote: true,
       hasFullDescription: true,
-      description: 'Build and operate Kubernetes infrastructure. '.repeat(15),
+      description: 'On-site in Hyderabad. Build and operate Kubernetes infrastructure. '.repeat(15),
       sourceUrl: 'https://example.test/jobs/platform',
       applyUrl: 'https://example.test/apply/platform',
     },
@@ -192,7 +192,7 @@ test('exact stored inputs re-evaluate exclusions against the refreshed candidate
       location: 'Hyderabad',
       isRemote: false,
       hasFullDescription: true,
-      description: 'Build and operate Kubernetes infrastructure. '.repeat(15),
+      description: 'On-site in Hyderabad. Build and operate Kubernetes infrastructure. '.repeat(15),
       sourceUrl: 'https://example.test/jobs/onsite',
       applyUrl: 'https://example.test/apply/onsite',
     },
@@ -426,9 +426,11 @@ test('legacy rows re-evaluate hard gates from their stored remote and employment
     },
     { now: Date.parse('2026-11-01T12:00:00Z') },
   );
-  const previouslyExcluded = scoreJob(onsiteJob, buildCandidateContext(remoteOnlyProfile), {
-    now: Date.parse('2026-11-01T12:00:00Z'),
-  });
+  const previouslyExcluded = scoreJob(
+    { ...onsiteJob, descriptionText: `On-site in Hyderabad. ${description}` },
+    buildCandidateContext(remoteOnlyProfile),
+    { now: Date.parse('2026-11-01T12:00:00Z') },
+  );
   assert.ok(previouslyExcluded.excludedReason);
   const previouslyScored = scoreJob(onsiteJob, buildCandidateContext(priorProfile), {
     now: Date.parse('2026-11-01T12:00:00Z'),

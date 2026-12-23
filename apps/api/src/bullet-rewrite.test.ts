@@ -23,27 +23,39 @@ const ownerId = '11111111-1111-4111-8111-111111111111';
 const sessionId = '22222222-2222-4222-8222-222222222222';
 const url = '/api/resume-builder/bullet-rewrite';
 
-function fakeDatabase(userSpentMicroUsd = 0) {
+function fakeDatabase(initialUserSpentMicroUsd = 0) {
   const queries: string[] = [];
   const userUsageInserts: unknown[][] = [];
+  // Stateful counter modelling the atomic reserve/settle SQL: a
+  // reservation only lands when it fits under the cap, settling applies
+  // the (actual - reserved) delta.
+  let userSpentMicroUsd = initialUserSpentMicroUsd;
   const query = async (sql: string, params?: unknown[]) => {
     queries.push(sql);
     if (sql.includes('access_expires_at > now()'))
       return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
     if (sql.includes('FROM users'))
       return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };
+    if (sql.includes('INSERT INTO ai_user_usage')) {
+      userUsageInserts.push(params ?? []);
+      const reserve = Number(params?.[2] ?? 0);
+      const cap = Number(params?.[3] ?? 50_000);
+      if (userSpentMicroUsd + reserve > cap) return { rows: [], rowCount: 0 };
+      userSpentMicroUsd += reserve;
+      return { rows: [{ spentMicroUsd: userSpentMicroUsd }], rowCount: 1 };
+    }
+    if (sql.includes('UPDATE ai_user_usage')) {
+      userSpentMicroUsd = Math.max(
+        0,
+        userSpentMicroUsd + Number(params?.[2] ?? 0) - Number(params?.[3] ?? 0),
+      );
+      return { rows: [{ spentMicroUsd: userSpentMicroUsd }], rowCount: 1 };
+    }
     if (sql.includes('FROM ai_user_usage'))
       return {
         rows: userSpentMicroUsd > 0 ? [{ spentMicroUsd: userSpentMicroUsd }] : [],
         rowCount: userSpentMicroUsd > 0 ? 1 : 0,
       };
-    if (sql.includes('INSERT INTO ai_user_usage')) {
-      userUsageInserts.push(params ?? []);
-      return {
-        rows: [{ spentMicroUsd: userSpentMicroUsd + Number(params?.[2] ?? 0) }],
-        rowCount: 1,
-      };
-    }
     return { rows: [], rowCount: 0 };
   };
   const database = {
@@ -269,7 +281,10 @@ test('enabled gateway output that invents facts is rejected with cost and quota 
     });
     assert.equal(userUsageInserts.length, 1);
     assert.equal(userUsageInserts[0]?.[0], ownerId);
-    assert.equal(userUsageInserts[0]?.[2], 100);
+    // The insert reserves the estimated worst case before the call;
+    // settling adjusts by delta to the 100 actual provider cost.
+    assert.ok(Number(userUsageInserts[0]?.[2]) > 0);
+    assert.equal(userUsageInserts[0]?.[3], 50_000);
     // Zero-data-retention routing is pinned on the provider request.
     assert.deepEqual(sentBody.provider, { zdr: true, data_collection: 'deny' });
     assert.doesNotMatch(response.body, /test-only-key|example\/cheap-model/);
@@ -281,7 +296,7 @@ test('enabled gateway output that invents facts is rejected with cost and quota 
 test('exhausted per-user daily quota makes no provider call and falls back deterministically', async () => {
   const config: AiEnabledConfig = {
     enabled: true,
-    apiKey: 'test-only-key',
+    apiKey: 'test-only-key-0123456789',
     model: 'example/cheap-model',
     budgetMicroUsd: 1_000_000,
     spentSeedMicroUsd: 0,
@@ -322,7 +337,149 @@ test('exhausted per-user daily quota makes no provider call and falls back deter
       remainingMicroUsd: 0,
       scope: 'per-user-daily',
     });
-    assert.equal(userUsageInserts.length, 0);
+    assert.equal(userUsageInserts.length, 1); // reservation attempted, did not fit
+  } finally {
+    await app.close();
+  }
+});
+
+test('concurrent requests cannot collectively overspend the per-user daily quota', async () => {
+  const config: AiEnabledConfig = {
+    enabled: true,
+    apiKey: 'test-only-key-0123456789',
+    model: 'example/cheap-model',
+    budgetMicroUsd: 1_000_000,
+    spentSeedMicroUsd: 0,
+    inputPriceMicroUsdPerMillionTokens: 100_000,
+    outputPriceMicroUsdPerMillionTokens: 100_000,
+    timeoutMs: 1_000,
+    maxRetries: 0,
+    maxOutputTokens: 256,
+  };
+  let calls = 0;
+  const gateway = new AiGateway(config, {
+    fetchFn: async () => {
+      calls += 1;
+      // Hold the provider call open so both requests overlap: with the
+      // old read-check-record flow both would pass the quota check.
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: 'Maintained billing API' } }],
+          usage: { prompt_tokens: 10, completion_tokens: 5, cost: 0.00001 },
+        }),
+        { status: 200 },
+      );
+    },
+    sleep: async () => undefined,
+  });
+  // Worst case per request is ~29 micro-USD; 49,950 + 29 fits once only.
+  const { app, headers } = await authedApp({ aiGateway: gateway, userSpentMicroUsd: 49_950 });
+  try {
+    const payload = { bullet: 'responsible for maintaining billing API' };
+    const [first, second] = await Promise.all([
+      app.inject({ method: 'POST', url, headers, payload }),
+      app.inject({ method: 'POST', url, headers, payload }),
+    ]);
+    assert.equal(first.statusCode, 200);
+    assert.equal(second.statusCode, 200);
+    assert.equal(calls, 1);
+    const reasons = [first.json().fallbackReason, second.json().fallbackReason];
+    assert.equal(reasons.filter((reason) => reason === null).length, 1);
+    assert.equal(reasons.filter((reason) => reason === 'budget-exhausted').length, 1);
+  } finally {
+    await app.close();
+  }
+});
+
+test('a billed zero-price call still records the per-user daily quota', async () => {
+  const config: AiEnabledConfig = {
+    enabled: true,
+    apiKey: 'test-only-key-0123456789',
+    model: 'example/free-model:free',
+    budgetMicroUsd: 1_000_000,
+    spentSeedMicroUsd: 0,
+    inputPriceMicroUsdPerMillionTokens: 0,
+    outputPriceMicroUsdPerMillionTokens: 0,
+    timeoutMs: 1_000,
+    maxRetries: 0,
+    maxOutputTokens: 256,
+  };
+  const gateway = new AiGateway(config, {
+    fetchFn: async () =>
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: 'Maintained billing API' } }],
+          usage: { prompt_tokens: 10, completion_tokens: 5, cost: 0.0001 },
+        }),
+        { status: 200 },
+      ),
+    sleep: async () => undefined,
+  });
+  const { app, headers } = await authedApp({ aiGateway: gateway });
+  try {
+    const response = await app.inject({
+      method: 'POST',
+      url,
+      headers,
+      payload: { bullet: 'responsible for maintaining billing API' },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.json().ai.requestCostMicroUsd, 100);
+    assert.deepEqual(response.json().ai.quota.userDaily, {
+      capMicroUsd: 50_000,
+      spentMicroUsd: 100,
+      remainingMicroUsd: 49_900,
+      scope: 'per-user-daily',
+    });
+  } finally {
+    await app.close();
+  }
+});
+
+test('an exhausted daily quota stops even zero-price provider calls', async () => {
+  // A :free model reserves nothing, but a billed call is recorded against
+  // the quota afterwards; once that quota is exhausted the next request
+  // must not make another provider call just because its worst case is 0.
+  const config: AiEnabledConfig = {
+    enabled: true,
+    apiKey: 'test-only-key-0123456789',
+    model: 'example/free-model:free',
+    budgetMicroUsd: 1_000_000,
+    spentSeedMicroUsd: 0,
+    inputPriceMicroUsdPerMillionTokens: 0,
+    outputPriceMicroUsdPerMillionTokens: 0,
+    timeoutMs: 1_000,
+    maxRetries: 0,
+    maxOutputTokens: 256,
+  };
+  let calls = 0;
+  const gateway = new AiGateway(config, {
+    fetchFn: async () => {
+      calls += 1;
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: 'Maintained billing API' } }],
+          usage: { prompt_tokens: 10, completion_tokens: 5, cost: 0.0001 },
+        }),
+        { status: 200 },
+      );
+    },
+    sleep: async () => undefined,
+  });
+  const { app, headers } = await authedApp({ aiGateway: gateway, userSpentMicroUsd: 50_000 });
+  try {
+    const response = await app.inject({
+      method: 'POST',
+      url,
+      headers,
+      payload: { bullet: 'responsible for maintaining billing API' },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(calls, 0);
+    assert.equal(response.json().source, 'deterministic');
+    assert.equal(response.json().fallbackReason, 'budget-exhausted');
+    assert.equal(response.json().ai.requestCostMicroUsd, 0);
   } finally {
     await app.close();
   }

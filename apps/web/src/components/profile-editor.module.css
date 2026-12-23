@@ -187,3 +187,153 @@
     background: var(--surface);
   }
 }
+
+/* Fresh Path v2 (Stitch 3286983778051890016) page-level token scope:
+   warm white #FFFCF7, ink #101828, teal #0B6B5B, amber #F2A93B,
+   mint #E6F4EF, hairline #E7E2D9. Slice A owns globals/shell; these
+   match the board so merging is visually a no-op. Dark inherits the
+   shell tokens unchanged. */
+.scope {
+  --dash-canvas: #fffcf7;
+  --dash-surface: #ffffff;
+  --dash-ink: #101828;
+  --dash-muted: #475467;
+  --dash-border: #e7e2d9;
+  --dash-accent: #0b6b5b;
+  --dash-accent-hover: #08574a;
+  --dash-link: #0b6b5b;
+  --dash-accent-tint: #e6f4ef;
+  --dash-accent-tint-border: #bfe3d8;
+  --dash-surface-subtle: #f7f4ee;
+  --dash-control-border: #667085;
+  --dash-focus: #0b6b5b;
+  --dash-card-radius: 16px;
+  --canvas: #fffcf7;
+  --surface: #ffffff;
+  --surface-subtle: #f7f4ee;
+  --ink: #101828;
+  --muted: #475467;
+  --border: #e7e2d9;
+  --accent: #0b6b5b;
+  --accent-hover: #08574a;
+  --accent-solid: #0b6b5b;
+  --accent-solid-hover: #08574a;
+  --accent-tint: #e6f4ef;
+  --accent-tint-border: #bfe3d8;
+  --card-radius: 16px;
+  --control-radius: 12px;
+  --focus: #0b6b5b;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 4%), 0 8px 24px rgb(16 24 40 / 5%);
+  color: var(--dash-ink);
+}
+:global([data-theme='dark']) .scope {
+  --dash-canvas: inherit;
+  --dash-surface: inherit;
+  --dash-ink: inherit;
+  --dash-muted: inherit;
+  --dash-border: inherit;
+  --dash-accent: inherit;
+  --dash-accent-hover: inherit;
+  --dash-link: inherit;
+  --dash-accent-tint: inherit;
+  --dash-accent-tint-border: inherit;
+  --dash-surface-subtle: inherit;
+  --dash-control-border: inherit;
+  --dash-focus: inherit;
+  --dash-card-radius: inherit;
+  --canvas: inherit;
+  --surface: inherit;
+  --surface-subtle: inherit;
+  --ink: inherit;
+  --muted: inherit;
+  --border: inherit;
+  --accent: inherit;
+  --accent-hover: inherit;
+  --accent-solid: inherit;
+  --accent-solid-hover: inherit;
+  --accent-tint: inherit;
+  --accent-tint-border: inherit;
+  --card-radius: inherit;
+  --control-radius: inherit;
+  --focus: inherit;
+  --shadow-card: inherit;
+  color: inherit;
+}
+.scope h1,
+.scope h2,
+.scope h3 {
+  font-family:
+    'Plus Jakarta Sans',
+    Inter,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 767px) {
+  /* Last card/button stays clear of the fixed mobile bottom tab bar
+     (shell reserves its height; this is breathing room + safe area). */
+  .scope {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+.onboarding {
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+}
+.stepNumber {
+  background: var(--dash-accent-tint);
+  border-color: var(--dash-accent-tint-border);
+  color: #08574a;
+}
+:global([data-theme='dark']) .stepNumber {
+  background: var(--dash-surface-subtle);
+  color: var(--dash-ink);
+}
+.progressList [aria-current='step'] .stepNumber {
+  background: var(--dash-accent);
+  border-color: var(--dash-accent);
+  color: #ffffff;
+}
+.saveNotice {
+  padding: 12px 16px;
+  border: 1px solid var(--dash-accent-tint-border);
+  border-radius: 12px;
+  background: var(--dash-accent-tint);
+  color: #08574a;
+  font-weight: 600;
+}
+:global([data-theme='dark']) .saveNotice {
+  background: var(--dash-surface-subtle);
+  color: var(--dash-ink);
+}
+.photoActions > label,
+.photoActions > button {
+  min-height: 44px;
+  border-radius: 12px;
+  border-color: #d0d5dd;
+  font-weight: 600;
+}
+.scope input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.scope select,
+.scope textarea {
+  min-height: 48px;
+  border-radius: 12px;
+}
+.scope input:focus-visible,
+.scope select:focus-visible,
+.scope textarea:focus-visible {
+  outline: 3px solid var(--dash-focus);
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  /* Sticky step actions must sit above the fixed mobile bottom tab
+     bar (~72px + safe area), not underneath it. */
+  .stepActions {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 24px rgb(16 24 40 / 8%);
+  }
+}

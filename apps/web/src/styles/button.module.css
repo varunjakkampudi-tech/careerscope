@@ -11,7 +11,7 @@
   justify-content: center;
   gap: var(--dash-space-2);
   min-height: 44px;
-  padding: 10px 16px;
+  padding: 10px 18px;
   border-radius: var(--control-radius);
   font-size: 14px;
   line-height: 20px;
@@ -37,7 +37,7 @@
 }
 .btnPrimary:disabled {
   color: var(--dash-on-accent);
-  background: #41597a;
+  background: #5c665f;
 }
 .btnPrimary:hover:not(:disabled) {
   background: var(--dash-accent-hover);
@@ -46,7 +46,11 @@
   composes: btn;
   background: var(--dash-surface);
   color: var(--dash-ink);
-  border-color: var(--dash-control-border);
+  border-color: var(--dash-border);
+}
+.btnSecondary:hover:not(:disabled) {
+  border-color: var(--dash-accent);
+  color: var(--dash-link);
 }
 .btn:focus-visible {
   outline: 3px solid var(--dash-focus);

@@ -1,171 +1,273 @@
-/* Batch 142: short public pages ended with the footer mid-viewport and
-   blank canvas below it; the shell is a column so main stretches and the
-   footer sits at the viewport bottom. */
+/* Fresh Path public pages. Page-level tokens only (slice A owns
+   globals.css and the shell). Class names cards/card/guideLink/note/
+   article/contact/contactForm are shared with resource-guides and the
+   contact form, so they stay stable. */
+
 .page {
+  --fp-bg: #fffcf7;
+  --fp-surface: #fff;
+  --fp-ink: #101828;
+  --fp-muted: #475467;
+  --fp-border: #e7e2d9;
+  --fp-teal: #0b6b5b;
+  --fp-teal-hover: #09594c;
+  --fp-amber: #f2a93b;
+  --fp-mint: #e6f4ef;
+  --fp-shadow: 0 1px 2px rgb(16 24 40 / 5%), 0 12px 32px rgb(16 24 40 / 7%);
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: linear-gradient(180deg, #e9f1fe 0, #f4f8ff 320px, #f8fafd 100%);
-  color: var(--ink);
+  background: var(--fp-bg);
+  color: var(--fp-ink);
+  font-family: Inter, var(--font-sans), system-ui, sans-serif;
 }
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px clamp(16px, 5vw, 56px);
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
+.page[data-theme='dark'] {
+  --fp-bg: #0c1a17;
+  --fp-surface: #12241f;
+  --fp-ink: #f2f7f4;
+  --fp-muted: #b9cdc4;
+  --fp-border: #24443a;
+  --fp-teal: #128a73;
+  --fp-teal-hover: #17a184;
+  --fp-mint: #16332a;
+  --fp-shadow: none;
 }
-.header nav {
-  margin-left: auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  align-items: center;
+.page :global(.cs-brand-ring) {
+  stroke: var(--fp-teal);
 }
-.header a {
-  color: var(--ink);
-  text-decoration: none;
-  font-size: 14px;
+.page :global(.cs-brand-needle-ne) {
+  fill: var(--fp-amber);
 }
-.header a:hover {
-  color: var(--accent);
-  text-decoration: underline;
+.page :global(.cs-brand-needle-sw) {
+  fill: var(--fp-teal);
 }
-.signIn {
-  background: var(--accent-solid);
-  color: var(--on-solid) !important;
-  padding: 9px 16px;
-  border-radius: var(--control-radius);
-  font-weight: 600;
+.page :global(.cs-brand-career),
+.page :global(.cs-brand-scope) {
+  color: var(--fp-ink);
 }
+.page h1,
+.page h2,
+.page h3 {
+  font-family: 'Plus Jakarta Sans', Inter, var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+.page a:focus-visible,
+.page button:focus-visible,
+.page select:focus-visible,
+.page textarea:focus-visible {
+  outline: 2px solid var(--fp-teal);
+  outline-offset: 3px;
+}
+
 .main {
   flex: 1;
-  width: 100%;
-  box-sizing: border-box;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: clamp(32px, 7vw, 72px) 20px 72px;
+  display: flex;
+  flex-direction: column;
 }
-.main h1 {
-  font-size: clamp(30px, 5vw, 48px);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
+.heroBand {
+  background: var(--fp-bg);
+  border-bottom: 1px solid var(--fp-border);
+}
+.heroInner,
+.bodyInner,
+.ctaInner {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding-inline: clamp(20px, 4vw, 56px);
+  box-sizing: border-box;
+}
+.heroInner {
+  padding-block: clamp(44px, 5.5vw, 76px) clamp(40px, 5vw, 64px);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 7px 14px;
+  border: 1px solid var(--fp-border);
+  border-radius: 999px;
+  background: var(--fp-mint);
+  color: var(--fp-teal);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.page[data-theme='dark'] .pill,
+.page[data-theme='dark'] .cardIcon,
+.page[data-theme='dark'] .guideLink,
+.page[data-theme='dark'] .contact a {
+  color: #7fd8c2;
+}
+.pillDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fp-amber);
+}
+.heroInner h1 {
+  margin: 0;
+  max-width: 20ch;
+  font-size: clamp(38px, 4.4vw, 60px);
+  font-weight: 750;
+  line-height: 1.1;
   text-wrap: balance;
-  margin: 0 0 18px;
 }
 .lead {
-  font-size: 18px;
+  margin: 22px 0 0;
+  max-width: 68ch;
+  font-size: 18.5px;
   line-height: 1.65;
-  color: var(--muted);
-  max-width: 720px;
+  color: var(--fp-muted);
 }
-.note {
-  margin-top: 22px;
-  padding: 14px 16px;
-  border: 1px solid var(--accent-tint-border);
-  background: var(--accent-tint);
-  border-radius: var(--control-radius);
-  max-width: 720px;
+
+.bodyBand {
+  flex: 1;
+  background: var(--fp-surface);
+}
+.bodyInner {
+  padding-block: clamp(44px, 5.5vw, 72px);
 }
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-  gap: 16px;
-  margin-top: 36px;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 24px;
 }
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
-  padding: 24px;
-  box-shadow: var(--shadow-card);
+  padding: 30px;
+  border: 1px solid var(--fp-border);
+  border-radius: 16px;
+  background: var(--fp-bg);
+  box-shadow: var(--fp-shadow);
+}
+.cardIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: var(--fp-mint);
+  color: var(--fp-teal);
 }
 .card h2 {
-  margin: 0 0 10px;
-  font-size: 18px;
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 700;
 }
 .card p {
   margin: 0;
-  color: var(--muted);
-  line-height: 1.6;
-}
-.contact {
-  margin-top: 28px;
-  font-size: 18px;
-  font-weight: 600;
-}
-.contact a {
-  color: var(--accent);
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--fp-muted);
 }
 .guideLink {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 14px;
-  color: var(--accent);
-  font-weight: 600;
+  gap: 7px;
+  margin-top: 18px;
+  color: var(--fp-teal);
+  font-weight: 650;
   text-decoration: none;
 }
 .guideLink:hover {
   text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.note {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 13px 18px;
+  border: 1px solid var(--fp-border);
+  border-radius: 12px;
+  background: var(--fp-mint);
+  color: var(--fp-ink);
+  font-size: 15px;
+  line-height: 1.55;
 }
 .article {
-  margin-top: 36px;
-  max-width: 760px;
+  max-width: 820px;
+  margin-top: 28px;
 }
 .article h2 {
-  font-size: 22px;
-  margin: 32px 0 10px;
+  margin: 36px 0 12px;
+  font-size: 24px;
+  font-weight: 700;
 }
 .article p,
 .article li {
-  color: var(--muted);
-  line-height: 1.7;
+  font-size: 16.5px;
+  line-height: 1.75;
+  color: var(--fp-muted);
 }
 .article ul {
-  padding-left: 22px;
+  padding-left: 24px;
 }
+.contact {
+  margin: 32px 0 0;
+  font-size: 18px;
+  font-weight: 650;
+}
+.contact a {
+  color: var(--fp-teal);
+  text-decoration: none;
+}
+.contact a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Contact: mint intro strip over the mailto composer. The form collects
+   nothing (it opens the visitor's own mail app), so there are no name
+   or email fields to style. */
 .contactForm {
-  margin-top: 36px;
-  max-width: 720px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
-  padding: 24px;
-  box-shadow: var(--shadow-card);
+  max-width: 860px;
+  overflow: hidden;
+  border: 1px solid var(--fp-border);
+  border-radius: 20px;
+  background: var(--fp-surface);
+  box-shadow: var(--fp-shadow);
 }
 .contactForm h2 {
-  margin: 0 0 10px;
-  font-size: 22px;
+  margin: 0;
+  padding: 30px 34px 0;
+  font-size: 26px;
+  font-weight: 700;
 }
-.contactForm p {
-  color: var(--muted);
-  line-height: 1.6;
+.contactForm > p {
+  margin: 12px 0 0;
+  padding-inline: 34px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--fp-muted);
 }
 .contactForm form {
   display: grid;
-  gap: 16px;
-  margin-top: 18px;
+  gap: 20px;
+  padding: 28px 34px 34px;
 }
 .contactForm label {
   display: grid;
-  gap: 8px;
-  font-weight: 600;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 650;
 }
 .contactForm select,
 .contactForm textarea {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid var(--border);
-  border-radius: var(--control-radius);
-  background: var(--canvas);
-  color: var(--ink);
-  padding: 11px 12px;
+  padding: 13px 16px;
+  border: 1px solid var(--fp-border);
+  border-radius: 12px;
+  background: var(--fp-surface);
+  color: var(--fp-ink);
   font: inherit;
   font-weight: 400;
+}
+.contactForm select {
+  min-height: 52px;
 }
 .contactForm textarea {
   resize: vertical;
@@ -173,237 +275,117 @@
 .contactHint {
   margin: 0;
   font-size: 14px;
+  color: var(--fp-muted);
 }
 .contactForm button {
   justify-self: start;
+  min-height: 54px;
+  padding: 0 30px;
   border: 0;
-  border-radius: var(--control-radius);
-  background: var(--accent-solid);
-  color: var(--on-solid);
-  padding: 11px 18px;
+  border-radius: 12px;
+  background: var(--fp-teal);
+  color: #fff;
   font: inherit;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 650;
   cursor: pointer;
 }
+.contactForm button:hover:not(:disabled) {
+  background: var(--fp-teal-hover);
+}
 .contactForm button:disabled {
-  /* Explicit AA colours instead of opacity dimming, matching the
-     shared button system (styles/button.module.css). */
   cursor: not-allowed;
-  color: var(--on-solid);
-  background: #41597a;
+  background: #667085;
+  color: #fff;
 }
 
-/* Batch 137 public density: hero band + tighter, wider card rhythm. */
-.main {
-  max-width: 1200px;
-  padding: clamp(28px, 5vw, 52px) 24px 64px;
+.ctaBand {
+  background: var(--fp-mint);
+  border-top: 1px solid var(--fp-border);
 }
-.main h1 {
-  max-width: 20ch;
-}
-.lead {
-  max-width: 68ch;
-}
-.note {
-  display: inline-block;
-  margin-top: 18px;
-}
-.cards {
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 18px;
-  margin-top: 32px;
-}
-.card {
-  padding: 26px;
-}
-.card h2 {
-  font-size: 17px;
-  letter-spacing: -0.01em;
-}
-.article,
-.contactForm {
-  max-width: 820px;
-}
-@media (max-width: 640px) {
-  .header {
-    padding: 14px 16px;
-  }
-  .header nav {
-    gap: 10px;
-  }
-  .main {
-    padding: 28px 16px 56px;
-  }
-  .lead {
-    font-size: 16px;
-  }
-}
-
-/*
- * Batch 140 public mobile header: brand on its own row, then one
- * horizontally scrollable nav row (every destination reachable, Sign in
- * last) instead of links wrapping into a ragged two-row block.
- */
-/* Batch 146: at tablet widths (768-1024px) brand, nav and Sign in no
-   longer fit one row and Sign in wrapped under the brand; the mobile
-   header pattern (brand + Sign in row, nav row under it) covers the
-   tablet regime too. Mobile and desktop rendering are unchanged. */
-@media (max-width: 1024px) {
-  .header {
-    position: relative;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding: 14px 16px 12px;
-  }
-  .header nav {
-    min-width: 0;
-    max-width: 100%;
-    flex-wrap: nowrap;
-    gap: 18px;
-    overflow-x: auto;
-    padding-bottom: 2px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .header nav::-webkit-scrollbar {
-    display: none;
-  }
-  .header nav a {
-    flex: none;
-    white-space: nowrap;
-    padding-block: 4px;
-  }
-  .header nav a:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  /* Sign in stays visible beside the brand; the nav row scrolls under it. */
-  .signIn {
-    position: absolute;
-    top: 14px;
-    right: 16px;
-    padding: 8px 14px !important;
-  }
-  .header nav {
-    mask-image: linear-gradient(90deg, #000 88%, transparent);
-    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
-  }
-}
-
-/* Batch 141 public footer: brand, registration-closed note, contact. */
-.footer {
+.ctaInner {
   display: flex;
   flex-wrap: wrap;
+  gap: 24px 48px;
   align-items: center;
-  gap: 12px 24px;
-  padding: 22px clamp(16px, 5vw, 56px);
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 13px;
+  justify-content: space-between;
+  padding-block: 48px;
 }
-.footer p {
+.ctaInner h2 {
   margin: 0;
-  flex: 1;
-  min-width: min(320px, 100%);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 750;
 }
-.footer a {
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: none;
+.ctaInner p {
+  margin: 10px 0 0;
+  max-width: 56ch;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--fp-muted);
 }
-.footer a:hover {
-  text-decoration: underline;
+.ctaActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
 }
-
-/* Batch 145: public pages honour the stored Muse 5 theme. The header,
-   cards, note, form and footer already read the base tokens, which now
-   carry the shell's dark values; only the page gradient and the
-   wordmark gradient are light-specific and flip here. */
-.page[data-theme='dark'] {
-  background: linear-gradient(180deg, #0a1e42 0, #081831 320px, #061226 100%);
-}
-.page[data-theme='dark'] :global(.brand-logo-name) {
-  background: linear-gradient(100deg, #ffffff 0%, #8ab6ff 82%);
-  background-clip: text;
-  -webkit-background-clip: text;
-}
-
-@media (min-width: 768px) and (max-width: 1024px) {
-  .header {
-    padding: 16px 24px 12px;
-  }
-  .signIn {
-    top: 16px;
-    right: 24px;
-  }
-  /* The full nav fits at tablet width; no scroll fade is needed. */
-  .header nav {
-    mask-image: none;
-    -webkit-mask-image: none;
-  }
-}
-
-/* Current public destination: accent text, underline and aria-current
-   together, so position is never carried by colour alone. */
-.header nav a.navCurrent {
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-/* Card icon tile matching the signed-in stat-card rhythm: tinted
-   rounded square, accent Lucide glyph. */
-.cardIcon {
+.primary,
+.secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 14px;
+  min-height: 54px;
+  padding: 0 30px;
   border-radius: 12px;
-  background: var(--accent-tint);
-  border: 1px solid var(--accent-tint-border);
-  color: var(--accent);
+  font-size: 16px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.primary {
+  background: var(--fp-teal);
+  color: #fff;
+}
+.primary:hover {
+  background: var(--fp-teal-hover);
+}
+.secondary {
+  border: 1px solid var(--fp-border);
+  background: var(--fp-surface);
+  color: var(--fp-ink);
+}
+.secondary:hover {
+  border-color: var(--fp-teal);
+  color: var(--fp-teal);
 }
 
-/* Public landing (root): explore links are the primary path while
-   registration is closed; sign-in stays a quiet secondary link. */
-.landingLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  margin-top: 28px;
-}
-.landingLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 16px;
-  border: 1px solid var(--accent-tint-border);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: none;
-}
-.landingLink:hover {
-  text-decoration: underline;
-}
-.landingSignIn {
-  color: var(--muted);
-  font-weight: 600;
-  text-decoration: none;
-  padding: 10px 6px;
-}
-.landingSignIn:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-.landingLink:focus-visible,
-.landingSignIn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+@media (max-width: 640px) {
+  .heroInner,
+  .bodyInner,
+  .ctaInner {
+    padding-inline: 16px;
+  }
+  .heroInner {
+    padding-block: 38px 40px;
+  }
+  .lead {
+    font-size: 16.5px;
+  }
+  .card {
+    padding: 24px;
+  }
+  .contactForm h2 {
+    padding: 24px 22px 0;
+  }
+  .contactForm > p {
+    padding-inline: 22px;
+  }
+  .contactForm form {
+    padding: 24px 22px 26px;
+  }
+  .contactForm button,
+  .ctaActions,
+  .primary,
+  .secondary {
+    width: 100%;
+    box-sizing: border-box;
+  }
 }

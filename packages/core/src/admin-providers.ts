@@ -71,8 +71,45 @@ export interface AdminProviders {
 
 /** Builds the read-only admin provider registry from caller-supplied facts. */
 export function buildAdminProviders(inputs: readonly AdminProviderInput[]): AdminProviders {
-  const providers = inputs.map((input): AdminProviderEntry => {
-    const enabled = input.launchCandidate && input.permitted && input.implemented;
+  // One entry per source: a duplicated input must not double-count the
+  // registry, and credential entries are names only — anything that is
+  // not an environment-variable-shaped name is dropped, never echoed.
+  const seen = new Set<string>();
+  const uniqueInputs = inputs.filter((input) => {
+    if (seen.has(input.source)) return false;
+    seen.add(input.source);
+    return true;
+  });
+  const providers = uniqueInputs.map((rawInput): AdminProviderEntry => {
+    // Caller facts are re-checked strictly: a truthy non-boolean
+    // (`'false'`, `1`) from a miswired caller must never read as
+    // permitted/implemented, and credential names are deduplicated.
+    const input = {
+      ...rawInput,
+      launchCandidate: rawInput.launchCandidate === true,
+      permitted: rawInput.permitted === true,
+      implemented: rawInput.implemented === true,
+      credentialConfigured:
+        rawInput.credentialConfigured === true
+          ? true
+          : rawInput.credentialConfigured === false
+            ? false
+            : null,
+      credentialNames: [
+        ...new Set(
+          (Array.isArray(rawInput.credentialNames) ? rawInput.credentialNames : []).filter(
+            (name) => typeof name === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(name),
+          ),
+        ),
+      ],
+    };
+    // A provider that needs a credential nobody configured cannot run, so
+    // it is not enabled however permitted it is; unknown (null) is not
+    // configured either.
+    const credentialReady =
+      input.credentialNames.length === 0 || input.credentialConfigured === true;
+    const enabled =
+      input.launchCandidate && input.permitted && input.implemented && credentialReady;
     return {
       source: input.source,
       label: input.label,
@@ -103,7 +140,9 @@ export function buildAdminProviders(inputs: readonly AdminProviderInput[]): Admi
           ? 'Not a launch candidate, so candidate discovery cannot use it; no activation is offered here (B-06).'
           : enabled
             ? 'Permitted for candidate discovery by current policy evidence; health is not measured by this view.'
-            : 'Launch candidate without current permitted-use evidence, so it stays disabled (B-06); credentials alone never activate it.',
+            : input.permitted && !credentialReady
+              ? 'Permitted launch candidate, but a required credential is not configured, so it cannot run and stays disabled.'
+              : 'Launch candidate without current permitted-use evidence, so it stays disabled (B-06); credentials alone never activate it.',
     };
   });
   return {

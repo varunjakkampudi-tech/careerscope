@@ -1,39 +1,38 @@
 # Design system
 
-The web app uses the confirmed **Clean Light Navy** theme ("Muse 5") with the selected
-**Mobile 1** mobile dashboard (2026-12-19) applied as one theme, one Lucide icon set and Inter
-across desktop, tablet and mobile: a pale blue-white gradient canvas, white 20px cards with soft
-navy shadows, deep navy headings, one blue accent, circular bell/avatar controls, a greeting-first
-dashboard, green match pills, a full-width hero with the glass career-journey card inside it,
-a full-width stat row, Recommended jobs and the Application Pipeline beside Upcoming
-Deadlines (real pipeline counts and saved offer decision deadlines only), a topbar search
-with the ⌘K chip opening the command palette and a generic name/role beside the avatar, and
-a five-tab bottom bar on small screens (icon-over-label, remaining destinations in the More
-sheet, every destination reachable). Tablet (768–1024px) collapses the sidebar to an
-icon rail (768px is tablet, not mobile; the bottom tab bar is below 768px), with
-tooltips naming each destination and no promo card or tagline in the rail. The
-hero artwork is a CC0 snow-mountain photograph (see `docs/ASSET-CREDITS.md`)
-fading into the white card on its left edge. Signed-in non-dashboard routes share
-the shell content measure and left edge; form routes (settings) use one
-left-aligned 960px measure for heading and panels alike, and block empty states
-are dashed cards with a tinted icon tile. The sidebar brand block is mark and
-name only (no tagline row) and its twelve real destinations fit a 900px
-viewport at 44px rows. The topbar ends bell, avatar, generic name/role and a chevron;
-theme and sign-out are labelled rows in the account menu that chevron
-opens (no location selector is faked), and below 768px the topbar is
-brand, search, bell and avatar with the same actions also in the More
-sheet. The sidebar ends with Help & Support (the real contact page;
-same row in the More sheet) and the signed-in identity sits in the
-account menu header. The public mobile header is brand and Sign in over one
-scrollable nav row, public pages end with a footer carrying the
-registration-closed note and contact address, block error states are white 20px cards with a
-tinted icon tile, like the empty states, and inline error states render
-identical what/detail halves once instead of repeating the sentence. Job
-source choices are two wide cards per row (one on a phone) and result cards
-read title-first with a green match pill and tinted skill chips. No fake streaks, scores or premium upsell from the concept image are reproduced; every
-value shown is the candidate's real data. Route loader, in-shell skeleton, error and not-found
-pages use the same card style; animations respect `prefers-reduced-motion`. This document records
-the tokens and shared pieces that exist today so new screens reuse them.
+The web app uses the **Fresh Path v2** theme (approved 2026-12-23) across
+desktop, tablet and mobile: a warm white (`#fffcf7`) canvas, white 16px cards
+with warm hairline (`#e7e2d9`) borders and soft shadows, ink (`#101828`)
+headings in Plus Jakarta Sans, Inter body text, one deep teal (`#0b6b5b`)
+primary, amber (`#f2a93b`) used sparingly for dots and progress accents, and
+soft mint (`#e6f4ef`) active/badge surfaces. Buttons and inputs use a 12px
+radius and 44px minimum targets. The logo is an inline SVG teal rounded
+square with a white C arc and an amber upward path and dot, readable at
+16px; the same artwork ships as the favicon, brand SVGs/PNGs, manifest icons
+and the Open Graph card. The signed-in shell is a white sidebar (mint active
+item, deep-teal text) with a hairline topbar; tablet (768–1024px) collapses
+the sidebar to an icon rail (768px is tablet, not mobile; the bottom tab bar
+is below 768px) and small screens get a five-tab bottom bar (icon over
+label, remaining destinations in the More sheet, every destination
+reachable). The topbar ends bell, avatar, generic name/role and a chevron;
+theme and sign-out are labelled rows in the account menu that chevron opens
+(no location selector is faked), and below 768px the topbar is brand, search,
+bell and avatar with the same actions also in the More sheet. The sidebar
+ends with Help & Support (the real contact page; same row in the More sheet)
+and the signed-in identity sits in the account menu header. The public
+header is brand, nav and a teal Sign in action — registration is closed, so
+no Request access / Get started action is offered anywhere; public pages end
+with a footer carrying the registration-closed note and contact address.
+Block error and empty states are white 16px cards with a mint icon tile, and
+inline error states render identical what/detail halves once instead of
+repeating the sentence. Job result cards read title-first with a mint match
+pill and mint skill chips. No fake streaks, scores, names or premium upsell
+from any concept image are reproduced; every value shown is the candidate's
+real data. Route loader, in-shell skeleton, error and not-found pages use
+the same card style; entrance motion is transform-only and animations
+respect `prefers-reduced-motion` and the in-app reduced-motion setting.
+This document records the tokens and shared pieces that exist today so new
+screens reuse them.
 
 Source files, all under `apps/web/src`:
 
@@ -52,48 +51,55 @@ Tokens are CSS custom properties. Use a token instead of a literal colour or spa
 Defined on `.shell` in `dashboard-shell.module.css`, which wraps every signed-in route. The dark
 values apply under `.shell[data-theme='dark']`. These are the primary tokens for new work.
 
-| Group           | Tokens                                                                                                                                              |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Surfaces        | `--dash-canvas` (`#eef4fe`), `--dash-surface` (`#ffffff`), `--dash-surface-subtle` (`#f2f6fc`)                                                      |
-| Text            | `--dash-ink` (`#0a1f44`), `--dash-muted` (`#4d607c`), `--dash-link` (`#0b5ce6`), `--dash-on-accent` (`#ffffff`)                                     |
-| Lines and focus | `--dash-border` (`#e3eaf4`), `--dash-control-border` (`#7186a3`), `--dash-focus` (`#0b5ce6`)                                                        |
-| Accent          | `--dash-accent` (`#0b5ce6`), `--dash-accent-hover` (`#0952c9`), `--dash-accent-tint` (`#e8f1fe`), `--dash-accent-tint-border` (`#c3d9fb`)           |
-| Sidebar         | `--dash-sidebar` (`#061a3d`), `--dash-sidebar-ink` (`#e8eef9`), `--dash-sidebar-muted` (`#a9bcda`), `--dash-sidebar-active` (`#0b5ce6`, solid blue) |
-| Shape           | `--dash-card-radius` (20px)                                                                                                                         |
-| Spacing         | `--dash-space-1` 4px, `-2` 8px, `-3` 12px, `-4` 16px, `-5` 20px, `-6` 24px, `-8` 32px, `-10` 40px, `-12` 48px                                       |
-| Lead status     | `--dash-status-<status>-bg` and `-fg` for `saved`, `applied`, `interviewing`, `offer`, `rejected`, `archived`, `withdrawn`                          |
+| Group           | Tokens                                                                                                                                                                |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surfaces        | `--dash-canvas` (`#fffcf7`), `--dash-surface` (`#ffffff`), `--dash-surface-subtle` (`#e6f4ef`)                                                                        |
+| Text            | `--dash-ink` (`#101828`), `--dash-muted` (`#475467`), `--dash-link` (`#0b6b5b`), `--dash-on-accent` (`#ffffff`)                                                       |
+| Lines and focus | `--dash-border` (`#e7e2d9`), `--dash-control-border` (`#857a68`), `--dash-focus` (`#0b6b5b`)                                                                          |
+| Accent          | `--dash-accent` (`#0b6b5b`), `--dash-accent-hover` (`#08594c`), `--dash-accent-tint` (`#e6f4ef`), `--dash-accent-tint-border` (`#bfe0d4`), `--dash-amber` (`#f2a93b`) |
+| Sidebar         | `--dash-sidebar` (`#ffffff`), `--dash-sidebar-ink` (`#101828`), `--dash-sidebar-muted` (`#475467`), `--dash-sidebar-active` (`#e6f4ef`, mint)                         |
+| Shape           | `--dash-card-radius` (16px)                                                                                                                                           |
+| Spacing         | `--dash-space-1` 4px, `-2` 8px, `-3` 12px, `-4` 16px, `-5` 20px, `-6` 24px, `-8` 32px, `-10` 40px, `-12` 48px                                                         |
+| Lead status     | `--dash-status-<status>-bg` and `-fg` for `saved`, `applied`, `interviewing`, `offer`, `rejected`, `archived`, `withdrawn`                                            |
 
 ### Base and semantic tokens (`:root` in `globals.css`)
 
-| Token                  | Light value                                                    | Dark value                     | Use                                                                     |
-| ---------------------- | -------------------------------------------------------------- | ------------------------------ | ----------------------------------------------------------------------- |
-| `--canvas`             | `#eef4fe`                                                      | `#061226`                      | Page background (older screens)                                         |
-| `--surface`            | `#fff`                                                         | `#0a1e42`                      | Card background (older screens)                                         |
-| `--surface-subtle`     | `#f2f6fc`                                                      | `#10264e`                      | Subtle fills (AI note, chips, counts)                                   |
-| `--ink`                | `#0a1f44`                                                      | `#e8eef9`                      | Body text (older screens)                                               |
-| `--muted`              | `#4d607c`                                                      | `#a9bcda`                      | Secondary text (older screens)                                          |
-| `--border`             | `#e3eaf4`                                                      | `#1d335c`                      | Hairlines (older screens)                                               |
-| `--accent`             | `#0b5ce6`                                                      | `#8ab6ff`                      | Accent text/links; light 5.69:1 on white, dark 6.27:1+ on dark surfaces |
-| `--accent-hover`       | `#0952c9`                                                      | `#a8c8ff`                      | Accent hover (text/links)                                               |
-| `--accent-solid`       | `#0b5ce6`                                                      | same                           | Solid accent fills (primary buttons); white text on it 5.69:1           |
-| `--accent-solid-hover` | `#0952c9`                                                      | same                           | Solid accent fill hover                                                 |
-| `--accent-tint`        | `#e8f1fe`                                                      | `#12315f`                      | Selected-item and chip backgrounds                                      |
-| `--accent-tint-border` | `#c3d9fb`                                                      | `#274a7d`                      | Border on accent-tint fills                                             |
-| `--good`               | `#157539`                                                      | `#5fd68f`                      | Success text and borders                                                |
-| `--danger-text`        | `#b3261e`                                                      | `#f6b3bf`                      | Error text and icons                                                    |
-| `--warning-text`       | `#8a4b00`                                                      | `#f2c14e`                      | Warning / partial-status text                                           |
-| `--flag-text`          | `#914309`                                                      | `#f2c14e`                      | Match-flag text                                                         |
-| `--excluded-text`      | `#9c2b22`                                                      | `#f6b3bf`                      | Excluded-match text on `--excluded-surface`                             |
-| `--excluded-surface`   | `#fde8e6`                                                      | `#3a1620`                      | Excluded-match fill                                                     |
-| `--failed-text`        | `#a62424`                                                      | `#f6b3bf`                      | Failed-status and alert text                                            |
-| `--danger-solid`       | `#b42318`                                                      | same                           | Solid destructive fills such as the unread badge                        |
-| `--on-solid`           | `#fff`                                                         | same                           | Text on a solid accent, danger or dark fill                             |
-| `--shadow-card`        | `0 1px 2px rgb(10 31 68 / 4%), 0 10px 28px rgb(10 31 68 / 6%)` | `none`                         | Resting card elevation                                                  |
-| `--shadow-popover`     | `0 12px 32px rgb(10 31 68 / 16%)`                              | `0 12px 32px rgb(0 0 0 / 45%)` | Floating panels                                                         |
-| `--card-radius`        | `20px`                                                         | same                           | Card corner radius (matches `--dash-card-radius`)                       |
-| `--control-radius`     | `12px`                                                         | same                           | Button/input/select/textarea corner radius                              |
-| `--focus`              | `#0b5ce6`                                                      | `#8ab6ff`                      | Focus ring outside the shell; deep blue is under 3:1 on dark surfaces   |
-| `--font-sans`          | Inter, set by `next/font`                                      | same                           | Body font; defined by `app/layout.tsx`, read in `styles/reset.css`      |
+| Token                  | Light value                                                   | Dark value                     | Use                                                                  |
+| ---------------------- | ------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------- |
+| `--canvas`             | `#fffcf7`                                                     | `#0c1714`                      | Warm page background                                                 |
+| `--surface`            | `#fff`                                                        | `#13211c`                      | Card background                                                      |
+| `--surface-subtle`     | `#e6f4ef`                                                     | `#1a2e26`                      | Mint fills (chips, counts, callouts)                                 |
+| `--ink`                | `#101828`                                                     | `#f4f7f5`                      | Body and heading text                                                |
+| `--muted`              | `#475467`                                                     | `#bccdc5`                      | Secondary text (7.5:1 on the warm canvas)                            |
+| `--border`             | `#e7e2d9`                                                     | `#2a4036`                      | Warm hairlines                                                       |
+| `--accent`             | `#0b6b5b`                                                     | `#63d6ba`                      | Accent text/links; light 6.28:1 on canvas, dark mint-teal past AA    |
+| `--accent-hover`       | `#08594c`                                                     | `#8ae6cf`                      | Accent hover (text/links)                                            |
+| `--accent-solid`       | `#0b6b5b`                                                     | same                           | Solid accent fills (primary buttons); white text on it 6.43:1        |
+| `--accent-solid-hover` | `#08594c`                                                     | same                           | Solid accent fill hover                                              |
+| `--accent-tint`        | `#e6f4ef`                                                     | `#17362c`                      | Mint selected-item and badge backgrounds                             |
+| `--accent-tint-border` | `#bfe0d4`                                                     | `#2f5a4b`                      | Border on mint fills                                                 |
+| `--teal`               | `#0b6b5b`                                                     | `#63d6ba`                      | Named Fresh Path teal for new work                                   |
+| `--teal-hover`         | `#08594c`                                                     | `#8ae6cf`                      | Named teal hover                                                     |
+| `--amber`              | `#f2a93b`                                                     | same                           | Dots/progress accents only — never body text (fails AA as text)      |
+| `--mint`               | `#e6f4ef`                                                     | `#17362c`                      | Named mint surface                                                   |
+| `--hairline`           | `#e7e2d9`                                                     | `#2a4036`                      | Named hairline border                                                |
+| `--control-border`     | `#857a68`                                                     | `#7d9489`                      | Input/select boundary (3:1+ non-text contrast)                       |
+| `--good`               | `#0b6b5b`                                                     | `#63d6ba`                      | Success text and borders                                             |
+| `--danger-text`        | `#b3261e`                                                     | `#f6b3bf`                      | Error text and icons                                                 |
+| `--warning-text`       | `#8a4b00`                                                     | `#f2c14e`                      | Warning / partial-status text                                        |
+| `--flag-text`          | `#8a4b00`                                                     | `#f2c14e`                      | Match-flag text                                                      |
+| `--excluded-text`      | `#9c2b22`                                                     | `#f6b3bf`                      | Excluded-match text on `--excluded-surface`                          |
+| `--excluded-surface`   | `#fde8e6`                                                     | `#3a1d20`                      | Excluded-match fill                                                  |
+| `--failed-text`        | `#a62424`                                                     | `#f6b3bf`                      | Failed-status and alert text                                         |
+| `--danger-solid`       | `#b42318`                                                     | same                           | Solid destructive fills such as the unread badge                     |
+| `--on-solid`           | `#fff`                                                        | same                           | Text on a solid accent, danger or dark fill                          |
+| `--shadow-card`        | `0 1px 2px rgb(16 24 40 / 4%), 0 8px 24px rgb(16 24 40 / 5%)` | `none`                         | Resting card elevation                                               |
+| `--shadow-popover`     | `0 12px 32px rgb(16 24 40 / 16%)`                             | `0 12px 32px rgb(0 0 0 / 45%)` | Floating panels                                                      |
+| `--card-radius`        | `16px`                                                        | same                           | Card corner radius (matches `--dash-card-radius`)                    |
+| `--control-radius`     | `12px`                                                        | same                           | Button/input/select/textarea corner radius                           |
+| `--focus`              | `#0b6b5b`                                                     | `#63d6ba`                      | Focus ring outside the shell                                         |
+| `--font-sans`          | Inter, set by `next/font`                                     | same                           | Body font; defined by `app/layout.tsx`, read in `styles/reset.css`   |
+| `--font-display`       | Plus Jakarta Sans, set by `next/font`                         | same                           | Heading font; defined by `app/layout.tsx`, read in `app/globals.css` |
 
 The older screens (`globals.css`) use `--canvas`, `--surface`, `--ink`, `--muted` and `--border`.
 Since Batch 145 the base tokens carry their own dark values (above), identical to the shell's
@@ -101,10 +107,12 @@ dark `--dash-*` palette, so public, sign-in and route-state screens honour the s
 inside the shell the more specific `--dash-*` mapping still wins. Prefer the `--dash-*` tokens
 in new CSS modules.
 
-Dark theme stays navy-tinted rather than grey: canvas `#061226`, surface `#0a1e42`, ink `#e8eef9`,
-muted `#a9bcda`, border `#1d335c`, link, focus and accent text `#8ab6ff` (the deep blue is
-2.26-2.89:1 as text on dark surfaces and fails WCAG AA; solid fills keep `#0b5ce6` via
-`--accent-solid`/`--dash-accent`), sidebar `#04122c` with the same solid blue active item.
+Dark theme stays deep green-tinted rather than grey: canvas `#0c1714`, surface `#13211c`, ink
+`#f4f7f5`, muted `#bccdc5`, border `#2a4036`, link, focus and accent text `#63d6ba` (deep teal
+is too dark as text on dark surfaces and fails WCAG AA; solid fills keep `#0b6b5b` via
+`--accent-solid`/`--dash-accent`), sidebar `#0f1e18` with the same mint active item. Both
+fonts are self-hosted by `next/font` at build time, so the CSP `font-src 'self'` holds with
+no runtime font CDN.
 
 ## Shared components
 
@@ -156,27 +164,27 @@ asset that metadata or structured data references are exported once from
 `apps/web/src/lib/public-routes.test.ts`, so a renamed or resized asset fails a test
 instead of silently breaking a shared link or a search result.
 
-| Asset                       | Size     | Used as                                                                                                                                                     |
-| --------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `logo-icon-transparent.png` | 240×202  | Header/sidebar/footer mark in `BrandLogo`, decorative (`alt=""`) beside the text wordmark, which stays Latin-script in every interface language             |
-| `logo-full.png`             | 480×480  | Publisher logo in WebSite/Article structured data, via the `publicLogoImage` export                                                                         |
-| `logo-full-transparent.png` | 480×480  | Logo in sign-in code email, when a public HTTPS origin is configured                                                                                        |
-| `og-image.png`              | 1200×630 | Open Graph and Twitter card image on every public page and the root metadata fallback, via the `publicOgImage` export; also the landing sitemap image entry |
-| `landing-team.jpg`          | 837×486  | Landing hero photograph, decorative                                                                                                                         |
-| `landing-resume.jpg`        | 504×220  | Landing card photograph (resume guide), decorative                                                                                                          |
-| `landing-interview.jpg`     | 501×220  | Landing card photograph (interview guide), decorative                                                                                                       |
-| `landing-focus.jpg`         | 502×220  | Landing card photograph (features), decorative                                                                                                              |
-| `hero-mountains.jpg`        | 1600×688 | Dashboard hero photograph (CC0; see `docs/ASSET-CREDITS.md`), decoded at build time from its tracked `.b64` twin against a pinned digest                    |
+| Asset                       | Size     | Used as                                                                                                                                                                                                                                       |
+| --------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `logo-icon-transparent.png` | 512×512  | Fresh Path mark (teal rounded square, white C arc, amber path and dot); header/sidebar/footer render the same artwork as inline SVG in `BrandLogo`, decorative beside the text wordmark, which stays Latin-script in every interface language |
+| `logo-full.png`             | 1096×256 | Publisher logo in WebSite/Article structured data, via the `publicLogoImage` export                                                                                                                                                           |
+| `logo-full-transparent.png` | 1096×256 | Logo in sign-in code email, when a public HTTPS origin is configured                                                                                                                                                                          |
+| `og-image.png`              | 1200×630 | Open Graph and Twitter card image on every public page and the root metadata fallback, via the `publicOgImage` export; also the landing sitemap image entry                                                                                   |
+| `landing-team.jpg`          | 837×486  | Landing hero photograph, decorative                                                                                                                                                                                                           |
+| `landing-resume.jpg`        | 504×220  | Landing card photograph (resume guide), decorative                                                                                                                                                                                            |
+| `landing-interview.jpg`     | 501×220  | Landing card photograph (interview guide), decorative                                                                                                                                                                                         |
+| `landing-focus.jpg`         | 502×220  | Landing card photograph (features), decorative                                                                                                                                                                                                |
+| `hero-mountains.jpg`        | 1600×688 | Dashboard hero photograph (CC0; see `docs/ASSET-CREDITS.md`), decoded at build time from its tracked `.b64` twin against a pinned digest                                                                                                      |
 
-The favicon is `apps/web/src/app/icon.svg`. No screen hand-copies a brand filename
+The favicon is `apps/web/src/app/icon.svg` and the install manifest is `apps/web/src/app/manifest.ts` (warm background, teal theme colour, the 512px mark and the SVG mark as icons). No screen hand-copies a brand filename
 that has an export: structured data reads `publicLogoImage.url`, social metadata
 reads `publicOgImage`, and the root layout fallback reuses the same export, so
 schema, metadata and the asset on disk cannot drift apart. Each landing photograph
 sits beside a `.b64` twin of the same bytes, so text-only snapshot pushes carry
 them exactly; only the dashboard hero is decoded from its twin at build time.
 
-The public landing at `/` (Landing 1) is a light navy/blue, photo-led hero in the
-Clean Light Navy theme: pill, one headline ("Your career, clearly in focus."), one
+The public landing at `/` is a warm Fresh Path, photo-led hero: pill, one
+headline, one
 subline, Sign in as the primary action with Explore features secondary, the
 registration-opening-soon note, the hero photograph, and three photo cards linking
 to the resume guide, the interview guide and features. It carries its own header,

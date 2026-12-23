@@ -1,0 +1,20 @@
+/* Fresh Path (Stitch v2) route wrapper: page rhythm only.
+   Component surfaces live in their own modules. */
+.page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  .page {
+    gap: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page *,
+  .page *::before,
+  .page *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

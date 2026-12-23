@@ -12,7 +12,7 @@
  */
 
 import { AI_GATEWAY_HARD_CAP_MICRO_USD, type AiGateway } from './ai-gateway.js';
-import type { AiUsageLedgerSummary } from './ai-usage-ledger.js';
+import { isAiUsageTimestamp, type AiUsageLedgerSummary } from './ai-usage-ledger.js';
 
 /** The secret-free status shape `AiGateway.status()` already returns. */
 export type AiGatewayStatus = ReturnType<AiGateway['status']>;
@@ -73,6 +73,47 @@ export interface AdminAiUsage {
 export function buildAdminAiUsage(input: AdminAiUsageInput): AdminAiUsage {
   const status = input.status;
   const enabled = status?.enabled === true;
+  // Caller-supplied facts are re-bounded here: a miswired status must
+  // never present a cap above the hard ceiling, negative spend, a
+  // secret-shaped config issue or a non-identifier model.
+  const boundedMicroUsd = (value: number | undefined): number | null =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 0
+      ? Math.min(value, AI_GATEWAY_HARD_CAP_MICRO_USD)
+      : null;
+  const configuredCapMicroUsd = enabled ? boundedMicroUsd(status.budget?.capMicroUsd) : null;
+  const spentMicroUsd = enabled ? boundedMicroUsd(status.budget?.spentMicroUsd) : null;
+  const rawRemainingMicroUsd = enabled ? boundedMicroUsd(status.budget?.remainingMicroUsd) : null;
+  // Remaining can never exceed what the cap leaves after spend; an
+  // inconsistent caller figure is clamped down, never presented as room.
+  const remainingMicroUsd =
+    rawRemainingMicroUsd !== null && configuredCapMicroUsd !== null && spentMicroUsd !== null
+      ? Math.min(rawRemainingMicroUsd, Math.max(0, configuredCapMicroUsd - spentMicroUsd))
+      : rawRemainingMicroUsd;
+  const model =
+    enabled &&
+    typeof status.model === 'string' &&
+    /^[A-Za-z0-9][A-Za-z0-9._~:/-]{0,127}$/.test(status.model)
+      ? status.model
+      : null;
+  // The durable summary is rebuilt field by field like the in-process
+  // ledger: a miswired caller object must not echo extra fields, a
+  // negative total, or a non-timestamp into the admin view. A malformed
+  // total reads as the hard cap, never as safely low spend.
+  const durable = input.durableLedger;
+  const durableLedger: AiUsageLedgerSummary | null = durable
+    ? {
+        scope: 'durable',
+        entries:
+          Number.isSafeInteger(durable.entries) && durable.entries >= 0 ? durable.entries : 0,
+        totalCostMicroUsd:
+          Number.isSafeInteger(durable.totalCostMicroUsd) && durable.totalCostMicroUsd >= 0
+            ? durable.totalCostMicroUsd
+            : AI_GATEWAY_HARD_CAP_MICRO_USD,
+        // Real calendar instants only: an ISO-shaped impossibility
+        // (30 February, hour 24) is malformed, not a fact to present.
+        lastRecordedAt: isAiUsageTimestamp(durable.lastRecordedAt) ? durable.lastRecordedAt : null,
+      }
+    : null;
   return {
     gateway: {
       enabled,
@@ -83,27 +124,36 @@ export function buildAdminAiUsage(input: AdminAiUsageInput): AdminAiUsage {
           : status.reason === 'invalid-config'
             ? 'invalid-config'
             : 'disabled',
-      configIssues: status ? [...status.issues] : [],
+      configIssues:
+        status && Array.isArray(status.issues)
+          ? status.issues.filter(
+              (issue) => typeof issue === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(issue),
+            )
+          : [],
       mutable: false,
     },
     provider: enabled ? 'openrouter' : null,
-    model: enabled ? status.model : null,
-    credential: { name: 'OPENROUTER_API_KEY', configured: input.credentialConfigured },
+    model,
+    credential: {
+      name: 'OPENROUTER_API_KEY',
+      configured:
+        input.credentialConfigured === true
+          ? true
+          : input.credentialConfigured === false
+            ? false
+            : null,
+    },
     limits: {
       hardCapMicroUsd: AI_GATEWAY_HARD_CAP_MICRO_USD,
-      configuredCapMicroUsd: enabled ? (status.budget?.capMicroUsd ?? null) : null,
+      configuredCapMicroUsd,
       zeroDataRetentionRequired: true,
       dataCollection: 'deny',
     },
     ledger:
-      enabled && status.budget
-        ? {
-            scope: 'in-process',
-            spentMicroUsd: status.budget.spentMicroUsd,
-            remainingMicroUsd: status.budget.remainingMicroUsd,
-          }
+      spentMicroUsd !== null && remainingMicroUsd !== null
+        ? { scope: 'in-process', spentMicroUsd, remainingMicroUsd }
         : null,
-    durableLedger: input.durableLedger ?? null,
+    durableLedger,
     billing: {
       configured: false,
       charges: 'none',

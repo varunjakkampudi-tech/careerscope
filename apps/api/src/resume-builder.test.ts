@@ -290,12 +290,16 @@ test('saved builder versions append immutably and insights aggregate own leads',
       missingSkills: ['GraphQL'],
     },
   ];
+  const lockKeys: unknown[] = [];
   const query = async (sql: string, params: unknown[] = []) => {
     if (sql.includes('access_expires_at > now()'))
       return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
     if (sql.includes('FROM users'))
       return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };
-    if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+    if (sql.includes('pg_advisory_xact_lock')) {
+      lockKeys.push(params[0]);
+      return { rows: [], rowCount: 1 };
+    }
     if (sql.includes('count(*)::text AS total FROM resume_builder_documents'))
       return { rows: [{ total: String(saved.length) }], rowCount: 1 };
     if (sql.includes('INSERT INTO resume_builder_documents')) {
@@ -391,6 +395,32 @@ test('saved builder versions append immutably and insights aggregate own leads',
       headers: { cookie: sessionCookie },
     });
     assert.equal(missing.statusCode, 404);
+    // The saved-version limit counts all of the owner's groups, so saves
+    // into different groups must take the same owner-scoped advisory lock;
+    // a per-group lock would let concurrent saves both pass the count.
+    const otherGroup = await app.inject({
+      method: 'POST',
+      url: '/api/resume-builder/documents',
+      headers,
+      payload: { document, templateId: 'classic' },
+    });
+    assert.equal(otherGroup.statusCode, 201);
+    assert.ok(lockKeys.length >= 3);
+    // The derived title is bounded to 160 characters; an astral character
+    // straddling the bound must not be cut into a lone surrogate.
+    const astral = await app.inject({
+      method: 'POST',
+      url: '/api/resume-builder/documents',
+      headers,
+      payload: {
+        document: { fullName: 'A'.repeat(120), headline: `${'B'.repeat(36)}\u{1F600} tail` },
+        templateId: 'classic',
+      },
+    });
+    assert.equal(astral.statusCode, 201);
+    assert.ok(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(astral.json().title), astral.json().title);
+    assert.ok(astral.json().title.includes('\u{1F600}'));
+    assert.deepEqual([...new Set(lockKeys)], [`resume-builder:${ownerId}`]);
 
     const insights = await app.inject({
       method: 'GET',
@@ -401,9 +431,30 @@ test('saved builder versions append immutably and insights aggregate own leads',
     assert.equal(insights.json().sampledLeads, 2);
     assert.equal(insights.json().insights.applicationsByStatus.applied, 1);
     assert.equal(insights.json().insights.salaryDisclosedPostings, 1);
-    assert.equal(insights.json().insights.medianAnnualDisclosed, 1200000);
+    // One disclosed range (₹9–12 LPA): median is its midpoint, never the ceiling.
+    assert.equal(insights.json().insights.medianAnnualDisclosed, 1050000);
     assert.equal(insights.json().skillGaps[0].skill, 'GraphQL');
     assert.equal(insights.json().skillGaps[0].postings, 2);
+  } finally {
+    await app.close();
+  }
+});
+
+test('saving a builder document with unstorable text answers 400, not a storage fault', async () => {
+  const { app, headers } = await authedApp();
+  try {
+    for (const payload of [
+      { document: { fullName: 'Candidate\u0000Example' }, templateId: 'classic' },
+      { document, title: 'Saved \uD800version', templateId: 'classic' },
+    ]) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/resume-builder/documents',
+        headers,
+        payload,
+      });
+      assert.equal(response.statusCode, 400, response.body);
+    }
   } finally {
     await app.close();
   }

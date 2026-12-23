@@ -15,3 +15,21 @@ describe('custom application stages (9.05)', () => {
       assert.equal(normalizeCustomStageName(reserved), null);
   });
 });
+
+describe('custom application stage name bounds', () => {
+  it('counts characters, not UTF-16 units, and refuses control characters', () => {
+    assert.equal(normalizeCustomStageName('🙂'.repeat(21)), '🙂'.repeat(21));
+    assert.equal(normalizeCustomStageName('🙂'.repeat(41)), null);
+    assert.equal(normalizeCustomStageName('Final\u0000round'), null);
+  });
+
+  it('refuses invisible format characters that shadow a built-in or duplicate name', () => {
+    // A zero-width space makes "Saved" look exactly like the built-in
+    // status while comparing unequal to it, and a bidi override can
+    // visually reorder a stage name into a different one.
+    assert.equal(normalizeCustomStageName('Saved\u200b'), null);
+    assert.equal(normalizeCustomStageName('Phone\u200bscreen'), null);
+    assert.equal(normalizeCustomStageName('Phone\u202escreen'), null);
+    assert.equal(normalizeCustomStageName('Final\u00adround'), null);
+  });
+});

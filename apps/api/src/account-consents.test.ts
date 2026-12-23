@@ -63,9 +63,12 @@ function fakeDatabase(rows: {
   return { database, queries };
 }
 
-async function harness(rows: Parameters<typeof fakeDatabase>[0]) {
+async function harness(
+  rows: Parameters<typeof fakeDatabase>[0],
+  options: Parameters<typeof createApp>[3] = {},
+) {
   const { database, queries } = fakeDatabase(rows);
-  const app = await createApp(database, origin, async () => true, {});
+  const app = await createApp(database, origin, async () => true, options);
   return { app, queries };
 }
 
@@ -115,7 +118,7 @@ test('consent registry returns the owner stored states with revoke endpoints', a
       body: { optIn: false },
       available: true,
     });
-    // Recruiter portal is off by default, so that revocation is unavailable.
+    // Nothing was recorded, so there is nothing to revoke yet.
     assert.equal(body.consents[1].revoke.available, false);
     assert.deepEqual(body.consents[3].channels, {
       interview: { inApp: true, email: false },
@@ -250,5 +253,106 @@ test('consent receipt downloads the same registry as dated evidence (12.17)', as
     assert.equal('email' in body, false);
   } finally {
     await app.close();
+  }
+});
+
+test('recruiter consent withdrawal works while the portal flag is off; granting refuses', async () => {
+  const { app, queries } = await harness({
+    recruiter: [{ discoverable: true, withdrawnAt: null, updatedAt: '2026-12-20T10:00:00.000Z' }],
+  });
+  try {
+    // Registry reports the granted consent as revocable with the flag off
+    // (default options), because withdrawal never depends on the flag.
+    const registry = await app.inject({
+      method: 'GET',
+      url: '/api/account/consents',
+      headers: { cookie },
+    });
+    assert.equal(registry.statusCode, 200);
+    assert.equal(registry.json().consents[1].state, 'granted');
+    assert.equal(registry.json().consents[1].revoke.available, true);
+
+    const session = await app.inject({ method: 'GET', url: '/api/session', headers: { cookie } });
+    const headers = { cookie, origin, 'x-csrf-token': session.json().csrf as string };
+    const withdrawn = await app.inject({
+      method: 'PUT',
+      url: '/api/account/recruiter-consent',
+      headers,
+      payload: { discoverable: false },
+    });
+    assert.equal(withdrawn.statusCode, 200, withdrawn.body);
+    assert.deepEqual(withdrawn.json(), { discoverable: false });
+    const upsert = queries.find((entry) => entry.sql.includes('INSERT INTO candidate_consents'));
+    assert.ok(upsert);
+    assert.deepEqual(upsert.params, [ownerId, false]);
+
+    // Granting while the flag is off still refuses, before any consent write.
+    const before = queries.filter((entry) =>
+      entry.sql.includes('INSERT INTO candidate_consents'),
+    ).length;
+    const granted = await app.inject({
+      method: 'PUT',
+      url: '/api/account/recruiter-consent',
+      headers,
+      payload: { discoverable: true },
+    });
+    assert.equal(granted.statusCode, 403);
+    assert.equal(
+      queries.filter((entry) => entry.sql.includes('INSERT INTO candidate_consents')).length,
+      before,
+    );
+    // Unauthenticated withdrawal is still refused (session/CSRF not bypassed).
+    const anonymous = await app.inject({
+      method: 'PUT',
+      url: '/api/account/recruiter-consent',
+      payload: { discoverable: false },
+    });
+    assert.equal(anonymous.statusCode, 403);
+  } finally {
+    await app.close();
+  }
+});
+
+test('re-affirming marketing opt-in records the current version, same version does not', async () => {
+  const registrationPolicy = {
+    termsVersion: 'terms-1',
+    termsUrl: 'https://careerscope.test/terms',
+    privacyVersion: 'privacy-1',
+    privacyUrl: 'https://careerscope.test/privacy',
+    marketingVersion: 'marketing-2',
+  };
+  for (const [storedVersion, expectInsert] of [
+    ['marketing-1', true],
+    ['marketing-2', false],
+  ] as const) {
+    const { app, queries } = await harness(
+      {
+        marketing: [
+          { accepted: true, version: storedVersion, recordedAt: '2026-12-20T10:00:00.000Z' },
+        ],
+      },
+      { registrationPolicy },
+    );
+    try {
+      const session = await app.inject({
+        method: 'GET',
+        url: '/api/session',
+        headers: { cookie },
+      });
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/account/marketing-consent',
+        headers: { cookie, origin, 'x-csrf-token': session.json().csrf as string },
+        payload: { optIn: true },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      const inserts = queries.filter((entry) =>
+        entry.sql.includes('INSERT INTO account_acceptances'),
+      );
+      assert.equal(inserts.length, expectInsert ? 1 : 0, storedVersion);
+      if (expectInsert) assert.equal(inserts[0]!.params[2], 'marketing-2');
+    } finally {
+      await app.close();
+    }
   }
 });

@@ -367,7 +367,13 @@ test('the web app has no registration, invite, OAuth or waitlist route', () => {
   // The root landing explains the product and states registration is
   // closed; it offers no account creation and links sign-in secondarily.
   const landing = read('apps/web/src/components/public-landing.tsx');
-  assert.match(landing, /publicClosedNote/);
+  // Fresh Path landing states the closed note through its own key; the
+  // catalogue copy must still say registration is not open.
+  assert.match(landing, /publicLandingOpeningSoon/);
+  assert.match(
+    read('apps/web/src/lib/locale.ts'),
+    /publicLandingOpeningSoon:\s*\n?\s*'Registration is not open yet\./,
+  );
   assert.match(landing, /href="\/sign-in"/);
   assert.doesNotMatch(landing, /sign-up|Create an account|registrationEnabled/);
 });

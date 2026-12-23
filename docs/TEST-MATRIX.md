@@ -143,7 +143,7 @@ Follow-up run 43168678740 on a93faa97b1b0d628b6b25bccae568836a59cd6f2: productio
 
 Stage 06 item 6.06, provider URL shape: normalization accepts an absolute HTTP(S) listing URL, emits HTTPS, rejects credential-bearing or missing source values, and falls back to the validated source when an application destination is invalid. Fixtures use local synthetic inputs and make no URL requests. This checks URL shape, not whether a listing is open or accepts applications; owner acceptance is unchanged.
 
-Stage 04 item 4.10, concurrent delete (engineering evidence only): a synthetic, owner-authenticated PostgreSQL integration fixture observes the second deletion waiting on the first row lock while storage removal is held. Resume metadata remains visible until the storage callback completes; both deletes then return the same 204 with a single version-scoped storage removal. The other owner’s record remains intact. This does not simulate a storage provider or transaction-commit outage.
+Stage 04 item 4.10, concurrent delete (engineering evidence only): a synthetic, owner-authenticated PostgreSQL integration fixture observes the second deletion waiting on the owner advisory lock (taken before the row lock) while storage removal is held. Resume metadata remains visible until the storage callback completes; both deletes then return the same 204 with a single version-scoped storage removal. The other owner’s record remains intact. This does not simulate a storage provider or transaction-commit outage.
 
 ## Owner roadmap: Stage 07 evidence
 

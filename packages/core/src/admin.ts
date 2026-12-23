@@ -93,6 +93,10 @@ export function isPrivilegedRole(role: AccountRole): boolean {
 
 /** The full effective permission set of a role, in hierarchy order. */
 export function permissionsFor(role: AccountRole): Permission[] {
+  // An unknown stored role holds no permissions at all. Walking the
+  // hierarchy without this guard would never break and would grant the
+  // full set — the exact opposite of failing closed.
+  if (!isAccountRole(role)) return [];
   const granted: Permission[] = [];
   for (const level of accountRoles) {
     granted.push(...rolePermissions[level]);
@@ -166,7 +170,55 @@ export function moderationTransition(
   status: ModerationStatus,
   action: ModerationAction,
 ): ModerationStatus | null {
+  // Unknown stored values fail closed instead of throwing on the lookup
+  // (or resolving through the object prototype, e.g. `__proto__`).
+  if (!moderationStatuses.includes(status) || !moderationActions.includes(action)) return null;
   return moderationTransitions[status][action] ?? null;
+}
+
+/**
+ * Separation of duties: the reporter of a case can never work it, and neither
+ * can the person the case is about. Holding `moderation:decide` does not let
+ * a moderator (or admin) decide, reopen or investigate their own report — or
+ * dismiss a case whose subject is their own account/profile, which would let
+ * a privileged subject bury a complaint about themselves. Another moderator
+ * must pick it up. The reporter's own appeal is unaffected; it is not a
+ * moderation decision. Other subject kinds (job, message, service, other)
+ * name things, not the actor, so they never conflict by identifier alone.
+ */
+export function canModerateCase(input: {
+  actorId: string;
+  // Null once the reporter's account is erased (the FK nulls out): a
+  // deleted reporter cannot be the live actor, so that alone is no
+  // conflict, while the subject check below still applies.
+  reporterId: string | null;
+  subjectType?: ModerationSubjectType;
+  subjectId?: string;
+}): boolean {
+  // Identifiers compare trimmed: a whitespace variant of the same id is
+  // still the same person, and an empty actor id conflicts with everything
+  // rather than moderating as nobody.
+  const actorId = typeof input.actorId === 'string' ? input.actorId.trim() : '';
+  const reporterId = typeof input.reporterId === 'string' ? input.reporterId.trim() : null;
+  // Separation of duties cannot be verified against a malformed (empty)
+  // reporter, so that conflicts with everyone rather than with nobody.
+  if (actorId === '' || reporterId === '' || actorId === reporterId) return false;
+  // An unrecognised stored subject type cannot prove the case is about a
+  // thing rather than the actor, so it conflicts like an unknown status
+  // elsewhere in this module instead of skipping the subject check.
+  if (input.subjectType !== undefined && !moderationSubjectTypes.includes(input.subjectType))
+    return false;
+  const subjectId = typeof input.subjectId === 'string' ? input.subjectId.trim() : '';
+  if (input.subjectType === 'account' || input.subjectType === 'profile') {
+    // A case about an account/profile whose subject is missing might be
+    // about the actor; only a known, different subject clears the check.
+    if (subjectId === '' || subjectId === actorId) return false;
+  } else if (input.subjectType === undefined && subjectId !== '' && subjectId === actorId) {
+    // No subject kind was supplied, so a subject identifier equal to the
+    // actor cannot be dismissed as naming a thing, not the actor.
+    return false;
+  }
+  return true;
 }
 
 /** Privacy (data-subject) request kinds: access, erasure and rectification. */
@@ -203,6 +255,8 @@ export function privacyTransition(
   status: PrivacyRequestStatus,
   action: PrivacyRequestAction,
 ): PrivacyRequestStatus | null {
+  if (!privacyRequestStatuses.includes(status) || !privacyRequestActions.includes(action))
+    return null;
   return privacyTransitions[status][action] ?? null;
 }
 
@@ -225,7 +279,11 @@ export function isPrivacyRequestOverdue(
   dueAt: Date,
   now: Date,
 ): boolean {
-  return isPrivacyRequestOpen(status) && now.getTime() > dueAt.getTime();
+  if (!isPrivacyRequestOpen(status)) return false;
+  // An unreadable due date (or clock) on an open request cannot prove the
+  // statutory window is still running, so it reads as overdue, not safe.
+  if (!Number.isFinite(dueAt.getTime()) || !Number.isFinite(now.getTime())) return true;
+  return now.getTime() > dueAt.getTime();
 }
 
 /** One append-only audit-log row, ready to insert. `metadata` is already secret-redacted. */
@@ -244,7 +302,7 @@ const auditTargetTypePattern = /^[a-z][a-z0-9_-]{0,63}$/;
 
 /** Keys whose values must never reach the audit log, however deeply nested. */
 const secretKeyPattern =
-  /(password|passwd|secret|token|otp|totp|cookie|authorization|api[-_]?key|credential|session|private[-_]?key|seed|mnemonic)/i;
+  /(password|passwd|passphrase|secret|token|otp|totp|cookie|authorization|bearer|api[-_]?key|access[-_]?key|encryption[-_]?key|signing[-_]?key|master[-_]?key|credential|session|private[-_]?key|seed|mnemonic|recovery[-_]?code|backup[-_]?code|(^|[-_])pin($|[-_A-Z])|pin$|(^|[-_])(auth(?!or)|jwt|salt)($|[-_A-Z])|auth(?!or)[A-Z]|(^|[-_])hash(?!tag)($|[-_A-Z])|[a-z]Hash($|[-_A-Z]))/i;
 
 /** Secret shapes that must not survive inside an otherwise innocent string value. */
 const secretValuePatterns: readonly RegExp[] = [
@@ -252,11 +310,47 @@ const secretValuePatterns: readonly RegExp[] = [
   /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi,
   // JSON Web Tokens.
   /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,
-  // Provider-style API keys.
-  /\b(?:sk|rk|pk)-[A-Za-z0-9_-]{8,}/g,
+  // Provider-style API keys, hyphen and underscore forms (`sk-…`, `sk_live_…`).
+  /\b(?:sk|rk|pk|xai)[-_][A-Za-z0-9_-]{8,}/g,
+  /\b(?:whsec|hf|glpat|npm|sbp)[-_][A-Za-z0-9_-]{8,}/g,
+  // Source-control, chat and cloud access tokens.
+  /\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{8,}/g,
+  /\bxox[baprs]-[A-Za-z0-9-]{8,}/g,
+  /\bAIza[A-Za-z0-9_-]{20,}/g,
+  /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g,
+  // Labelled credential assignments inside free text: "password: hunter2"
+  // under an innocent key is still a credential, not a note.
+  /\b(?:password|passwd|passphrase|totp|otp|secret|token|api[-_ ]?key|private[-_ ]?key|encryption[-_ ]?key|signing[-_ ]?key|master[-_ ]?key|recovery[-_ ]?code|pin)\s*[:=]\s*\S+/gi,
+  // Camel-case labelled assignments (`encryptionKey=…`, `userPin=…`): the
+  // word boundary above never fires inside a camel-case identifier.
+  /\b[A-Za-z]*(?:[Ee]ncryption|[Ss]igning|[Mm]aster|[Pp]rivate|[Aa]pi|[Aa]ccess)Key\s*[:=]\s*\S+/g,
+  /\b[A-Za-z]*Pin\s*[:=]\s*\S+/g,
+  // Labelled assignments in prose ("password is hunter2", "otp was
+  // 123456"): the copula form is the same credential disclosure as the
+  // colon form. Ordinary predicate words ("password is required/expired")
+  // are not values and stay readable.
+  /\b(?:password|passwd|passphrase|totp|otp|secret|token|api[-_ ]?key|private[-_ ]?key|encryption[-_ ]?key|signing[-_ ]?key|master[-_ ]?key|recovery[-_ ]?code|pin)\s+(?:is|was)\s+(?!(?:required|needed|missing|expired|invalid|incorrect|reset|changed|protected|enabled|disabled|the|a|an|not|never|always)\b)\S+/gi,
+  // PEM private-key blocks and credentialed URLs.
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g,
+  /\b[a-z][a-z0-9+.-]*:\/\/[^\s/@:]+:[^\s/@]+@/gi,
 ];
 
 export const auditRedacted = '[redacted]';
+
+/**
+ * Count/flag metadata about a secret-named thing (`sessionsRevoked: 2`,
+ * `otpChallengesInvalidated: 1`, `totpConfirmed: true`) is not itself a
+ * secret. The exception is typed: only a number/boolean under a
+ * count/flag-shaped key survives; a string under the same key redacts.
+ */
+function isCountOrFlagEntry(key: string, entry: unknown): boolean {
+  return (
+    (typeof entry === 'number' || typeof entry === 'boolean') &&
+    /(count|revoked|invalidated|cleared|confirmed|enabled|configured|present|required|verified|at)$/i.test(
+      key,
+    )
+  );
+}
 
 // Bounds mirror the `audit_logs_metadata_bounded` check (4096 bytes) with headroom, so a
 // built entry always inserts: deep or wide metadata is cut down, never rejected, because
@@ -267,18 +361,33 @@ const maxMetadataItems = 20;
 const maxMetadataString = 500;
 const maxMetadataBytes = 3500;
 
+/**
+ * Bounds a string without splitting a surrogate pair: a lone high
+ * surrogate serialises as an unpaired `\udXXX` escape, which a jsonb
+ * audit column (or a JSON reader) rejects, so the truncation itself
+ * must never manufacture one from a valid astral character.
+ */
+function truncateBounded(value: string, maxLength: number): string {
+  const bounded = value.slice(0, maxLength);
+  const last = bounded.charCodeAt(bounded.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? bounded.slice(0, -1) : bounded;
+}
+
 function redactString(value: string): string {
   let redacted = value;
   for (const pattern of secretValuePatterns) redacted = redacted.replace(pattern, auditRedacted);
   return redacted.length > maxMetadataString
-    ? `${redacted.slice(0, maxMetadataString)}…`
+    ? `${truncateBounded(redacted, maxMetadataString)}…`
     : redacted;
 }
 
 function redactValue(value: unknown, depth: number): unknown {
   if (typeof value === 'string') return redactString(value);
-  if (typeof value === 'number' || typeof value === 'boolean' || value === null) return value;
-  if (value instanceof Date) return value.toISOString();
+  // A non-finite number would serialise as null and read as a real value.
+  if (typeof value === 'number') return Number.isFinite(value) ? value : auditRedacted;
+  if (typeof value === 'boolean' || value === null) return value;
+  if (value instanceof Date)
+    return Number.isFinite(value.getTime()) ? value.toISOString() : auditRedacted;
   if (typeof value === 'bigint') return value.toString();
   if (depth >= maxMetadataDepth) return auditRedacted;
   if (Array.isArray(value))
@@ -288,7 +397,19 @@ function redactValue(value: unknown, depth: number): unknown {
     const redacted: Record<string, unknown> = {};
     for (const [key, entry] of entries) {
       if (entry === undefined) continue;
-      redacted[key] = secretKeyPattern.test(key) ? auditRedacted : redactValue(entry, depth + 1);
+      // A secret can hide in the key itself, and `__proto__` must be stored
+      // as data, never assigned through the prototype setter (which would
+      // silently drop the entry and mutate the result's prototype).
+      const safeKey = redactString(key) === key ? key : auditRedacted;
+      Object.defineProperty(redacted, safeKey, {
+        value:
+          secretKeyPattern.test(key) && !isCountOrFlagEntry(key, entry)
+            ? auditRedacted
+            : redactValue(entry, depth + 1),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     }
     return redacted;
   }
@@ -311,6 +432,162 @@ export function redactAuditMetadata(
 }
 
 /**
+ * DSAR export sanitisation (16.10): the export queries name their columns, but
+ * several owner sections are JSON documents or free text (profile data, lead
+ * notes/data, search requests, builder documents, parsed resume fields,
+ * notification payloads, messages). A secret the owner pasted into a note, or
+ * a nested field a future writer adds to one of those documents, must not ride
+ * out in the bundle just because its column was allowlisted. This pass runs
+ * over the assembled bundle: secret-named keys, secret-shaped values, labelled
+ * credential assignments, binary/photo/resume-file payloads and long base64
+ * blobs are redacted; strings, depth, width and array length are bounded with
+ * an explicit truncation marker, never silently. Ordinary free text is kept
+ * verbatim (control characters aside) — it is the owner's own data.
+ * Redaction/truncation counts are returned so the bundle can state plainly
+ * that sanitisation happened instead of pretending completeness.
+ */
+export const privacyExportMaxStringLength = 20000;
+const privacyExportMaxDepth = 12;
+const privacyExportMaxKeys = 200;
+const privacyExportMaxItems = 1000;
+export const privacyExportTruncated = '[truncated in export]';
+
+const privacyExportSecretKeyPattern =
+  /(password|passwd|passphrase|secret|token|otp|totp|cookie|authorization|bearer|api[-_]?key|access[-_]?key|signing[-_]?key|encryption[-_]?key|master[-_]?key|credential|session[-_]?(id|token)|private[-_]?key|seed|mnemonic|recovery[-_]?code|backup[-_]?code|(^|[-_])pin($|[-_A-Z])|pin$|digest|parsed[-_]?text[-_]?encrypted|photo[-_]?(bytes|data)|image[-_]?(bytes|data)|fingerprint|snippet[-_]?hash|raw[-_]?(resume|file|text)|resume[-_]?(file|bytes|content)|file[-_]?(bytes|content)|base64|(^|[-_])(auth(?!or)|jwt|salt)($|[-_A-Z])|auth(?!or)[A-Z]|(^|[-_])hash(?!tag)($|[-_A-Z])|[a-z]Hash($|[-_A-Z]))/i;
+
+const privacyExportSecretValuePatterns: readonly RegExp[] = [
+  ...secretValuePatterns,
+  // Labelled credential assignments inside free text: "password: hunter2".
+  /\b(password|passwd|totp|otp|secret|token|api[-_ ]?key|private[-_ ]?key)\s*[:=]\s*\S+/gi,
+  // Embedded binary payloads (photo/resume bytes) as data URIs, with or
+  // without parameters before the base64 marker
+  // (`data:image/png;charset=utf-8;base64,…`).
+  /data:(?:image|application|audio|video)\/[A-Za-z0-9.+-]+(?:;[A-Za-z0-9.+-]+=[^;,]+)*;base64,[A-Za-z0-9+/=_-]+/g,
+];
+
+export interface SanitisedPrivacyExport {
+  value: unknown;
+  redactedCount: number;
+  truncatedCount: number;
+}
+
+export function sanitisePrivacyExport(input: unknown): SanitisedPrivacyExport {
+  let redactedCount = 0;
+  let truncatedCount = 0;
+  const cleanString = (value: string): string => {
+    // A standalone long base64/base64url blob is a binary payload, not
+    // free text — including the line-wrapped form PEM-style writers emit
+    // (long unbroken lines only, so spaced ordinary text never matches).
+    const blobLines = value.trim().split(/\r?\n/);
+    if (
+      value.length >= 2000 &&
+      blobLines.every((line) => /^[A-Za-z0-9+/_-]+={0,2}$/.test(line)) &&
+      (blobLines.length === 1 || blobLines.every((line) => line.length >= 40))
+    ) {
+      redactedCount += 1;
+      return auditRedacted;
+    }
+    let cleaned = [...value]
+      .filter((char) => {
+        const code = char.codePointAt(0) ?? 0;
+        return (code >= 0x20 && code !== 0x7f) || char === '\n' || char === '\r' || char === '\t';
+      })
+      .join('');
+    for (const pattern of privacyExportSecretValuePatterns) {
+      pattern.lastIndex = 0;
+      cleaned = cleaned.replace(pattern, (match, label?: string) => {
+        redactedCount += 1;
+        return typeof label === 'string' && match.toLowerCase().startsWith(label.toLowerCase())
+          ? `${label}: ${auditRedacted}`
+          : auditRedacted;
+      });
+    }
+    if (cleaned.length > privacyExportMaxStringLength) {
+      truncatedCount += 1;
+      cleaned = `${truncateBounded(cleaned, privacyExportMaxStringLength)}…${privacyExportTruncated}`;
+    }
+    return cleaned;
+  };
+  const walk = (value: unknown, depth: number): unknown => {
+    if (typeof value === 'string') return cleanString(value);
+    // A non-finite number would serialise as null and read as a real value.
+    if (typeof value === 'number')
+      return Number.isFinite(value) ? value : ((redactedCount += 1), auditRedacted);
+    if (typeof value === 'boolean' || value === null) return value;
+    if (value instanceof Date) {
+      if (!Number.isFinite(value.getTime())) {
+        redactedCount += 1;
+        return auditRedacted;
+      }
+      return value.toISOString();
+    }
+    if (typeof value === 'bigint') return value.toString();
+    if (value instanceof Uint8Array) {
+      redactedCount += 1;
+      return auditRedacted;
+    }
+    if (depth >= privacyExportMaxDepth) {
+      truncatedCount += 1;
+      return privacyExportTruncated;
+    }
+    if (Array.isArray(value)) {
+      const items = value.slice(0, privacyExportMaxItems).map((item) => walk(item, depth + 1));
+      if (value.length > privacyExportMaxItems) {
+        truncatedCount += 1;
+        items.push(privacyExportTruncated);
+      }
+      return items;
+    }
+    if (typeof value === 'object') {
+      // A serialised Buffer (`{type:'Buffer',data:[137,80,…]}`) is binary
+      // payload in JSON clothing; the byte array must not ride out just
+      // because it is numbers instead of a base64 string.
+      const record = value as Record<string, unknown>;
+      if (
+        record.type === 'Buffer' &&
+        Array.isArray(record.data) &&
+        record.data.every(
+          (byte) => Number.isInteger(byte) && (byte as number) >= 0 && (byte as number) <= 255,
+        )
+      ) {
+        redactedCount += 1;
+        return auditRedacted;
+      }
+      const entries = Object.entries(record);
+      const cleaned: Record<string, unknown> = {};
+      for (const [key, entry] of entries.slice(0, privacyExportMaxKeys)) {
+        if (entry === undefined) continue;
+        // A secret-shaped key is redacted as a key too, and `__proto__` is
+        // stored as data rather than assigned through the prototype setter.
+        const keyCleaned = cleanString(key);
+        const safeKey = keyCleaned === key ? key : auditRedacted;
+        // totpEnabledAt is a timestamp fact, not authenticator material.
+        const cleanedEntry =
+          key !== 'totpEnabledAt' &&
+          privacyExportSecretKeyPattern.test(key) &&
+          !isCountOrFlagEntry(key, entry)
+            ? ((redactedCount += 1), auditRedacted)
+            : walk(entry, depth + 1);
+        Object.defineProperty(cleaned, safeKey, {
+          value: cleanedEntry,
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      }
+      if (entries.length > privacyExportMaxKeys) {
+        truncatedCount += 1;
+        cleaned[privacyExportTruncated] = true;
+      }
+      return cleaned;
+    }
+    redactedCount += 1;
+    return auditRedacted;
+  };
+  return { value: walk(input, 0), redactedCount, truncatedCount };
+}
+
+/**
  * Builds one audit entry, validating the action/target shape and redacting metadata.
  * Throws on a malformed action or target type: those are programmer errors in a fixed set of
  * call sites, and a silently dropped or garbled audit row is worse than a loud failure.
@@ -328,11 +605,23 @@ export function buildAuditEntry(input: {
     throw new TypeError(`Invalid audit action: ${input.action}`);
   if (!auditTargetTypePattern.test(input.targetType))
     throw new TypeError(`Invalid audit target type: ${input.targetType}`);
+  // Identifiers are stored verbatim, so they must be bounded, free of
+  // whitespace/control characters and never secret-shaped themselves.
+  const validIdentifier = (value: string, maxLength: number) =>
+    value.length > 0 &&
+    value.length <= maxLength &&
+    ![...value].some((char) => {
+      const point = char.codePointAt(0) ?? 0;
+      return point <= 0x20 || point === 0x7f;
+    }) &&
+    redactString(value) === value;
+  if (!validIdentifier(input.actorId, 256)) throw new TypeError('Invalid audit actor id');
+  if (!isAccountRole(input.actorRole)) throw new TypeError('Invalid audit actor role');
   const targetId = input.targetId ?? null;
-  if (targetId !== null && (targetId.length === 0 || targetId.length > 256))
+  if (targetId !== null && !validIdentifier(targetId, 256))
     throw new TypeError('Invalid audit target id');
   const requestId = input.requestId ?? null;
-  if (requestId !== null && (requestId.length === 0 || requestId.length > 128))
+  if (requestId !== null && !validIdentifier(requestId, 128))
     throw new TypeError('Invalid audit request id');
   return {
     actorId: input.actorId,
@@ -401,6 +690,14 @@ export function moderationQualitySummary(
   for (const row of rows) {
     if (!Number.isInteger(row.count) || row.count < 0)
       throw new TypeError('Invalid moderation outcome count');
+    // Unknown stored enum values must not silently become NaN buckets.
+    if (
+      !moderationStatuses.includes(row.status) ||
+      !moderationReasons.includes(row.reason) ||
+      !moderationSubjectTypes.includes(row.subjectType) ||
+      typeof row.appealed !== 'boolean'
+    )
+      throw new TypeError('Invalid moderation outcome row');
     total += row.count;
     byStatus[row.status] += row.count;
     byReason[row.reason] += row.count;
@@ -477,6 +774,8 @@ export function investigationTransition(
   status: InvestigationStatus,
   action: InvestigationAction,
 ): InvestigationStatus | null {
+  if (!investigationStatuses.includes(status) || !investigationActions.includes(action))
+    return null;
   return investigationTransitions[status][action] ?? null;
 }
 
@@ -509,11 +808,23 @@ export function investigationText(
   maxLength: number,
   required: boolean,
 ): string | null {
+  // A malformed bound (NaN, fractional, non-positive) refuses everything:
+  // `length > NaN` is false, which would silently unbound the field.
+  if (!Number.isInteger(maxLength) || maxLength <= 0) return null;
   if (value === undefined || value === null) return required ? null : '';
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   if (trimmed.length === 0) return required ? null : '';
   if (trimmed.length > maxLength) return null;
+  // Control characters (NUL above all) cannot be stored and never belong
+  // in evidence text; tab and newline are the only ones allowed through.
+  if (
+    [...trimmed].some((char) => {
+      const point = char.codePointAt(0) ?? 0;
+      return (point < 0x20 && char !== '\t' && char !== '\n' && char !== '\r') || point === 0x7f;
+    })
+  )
+    return null;
   for (const pattern of investigationSecretPatterns) {
     pattern.lastIndex = 0;
     if (pattern.test(trimmed)) return null;

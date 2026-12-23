@@ -8,6 +8,7 @@ import EmailClassifier from '@/components/email-classifier';
 import NetworkContacts from '@/components/network-contacts';
 import { useSession } from '@/lib/session';
 import { setHasUnsavedChanges } from '@/lib/unsaved-changes';
+import styles from './page.module.css';
 
 // CS-50, honest v1: real leads filtered to the four "you applied" statuses,
 // reusing SavedLeads (the same real data, status control and dated history
@@ -19,7 +20,7 @@ function ApplicationsWorkspace() {
   const params = useSearchParams();
   const session = useSession();
   return (
-    <>
+    <div className={styles.page}>
       {/* The tracked-applications workspace carries the page h1, so it
           leads the route like every other signed-in screen; analytics,
           the email check and contacts are supporting panels below it
@@ -35,7 +36,7 @@ function ApplicationsWorkspace() {
       <ApplicationAnalytics />
       <EmailClassifier />
       <NetworkContacts />
-    </>
+    </div>
   );
 }
 

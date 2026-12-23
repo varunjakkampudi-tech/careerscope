@@ -104,3 +104,77 @@ test('credential values can never appear in the admin provider view (16.13)', ()
     );
   }
 });
+
+test('admin providers dedupe sources and drop non-name credential entries (16.13)', () => {
+  const result = buildAdminProviders([
+    ...inputs,
+    inputs[0]!,
+    {
+      source: 'custom',
+      label: 'Custom',
+      kind: 'api',
+      launchCandidate: false,
+      permitted: false,
+      implemented: true,
+      credentialNames: ['CUSTOM_API_KEY', 'sk-1234567890abcdef'],
+      credentialConfigured: true,
+    },
+  ]);
+  assert.equal(result.summary.total, 6);
+  assert.deepEqual(
+    result.providers.find((provider) => provider.source === 'custom')?.credential.names,
+    ['CUSTOM_API_KEY'],
+  );
+  assert.equal(JSON.stringify(result).includes('sk-1234567890abcdef'), false);
+});
+
+test('truthy non-booleans never enable a provider and credential names dedupe', () => {
+  const result = buildAdminProviders([
+    {
+      source: 'miswired',
+      label: 'Miswired',
+      kind: 'api',
+      launchCandidate: 'true',
+      permitted: 1,
+      implemented: 'yes',
+      credentialNames: ['MISWIRED_API_KEY', 'MISWIRED_API_KEY'],
+      credentialConfigured: 'yes',
+    } as never,
+  ]);
+  assert.equal(result.providers[0]?.enabled, false);
+  assert.equal(result.providers[0]?.launchCandidate, false);
+  assert.deepEqual(result.providers[0]?.credential.names, ['MISWIRED_API_KEY']);
+  assert.equal(result.providers[0]?.credential.configured, null);
+  assert.equal(result.summary.enabled, 0);
+});
+
+test('a permitted provider without its required credential is not enabled', () => {
+  const result = buildAdminProviders([
+    {
+      source: 'needs-key',
+      label: 'Needs Key',
+      kind: 'api',
+      launchCandidate: true,
+      permitted: true,
+      implemented: true,
+      credentialNames: ['NEEDS_KEY_API_KEY'],
+      credentialConfigured: false,
+    },
+    {
+      source: 'unknown-key',
+      label: 'Unknown Key',
+      kind: 'api',
+      launchCandidate: true,
+      permitted: true,
+      implemented: true,
+      credentialNames: ['UNKNOWN_KEY_API_KEY'],
+      credentialConfigured: null,
+    },
+  ]);
+  assert.deepEqual(
+    result.providers.map((provider) => provider.enabled),
+    [false, false],
+  );
+  assert.equal(result.summary.enabled, 0);
+  assert.match(result.providers[0]?.note ?? '', /credential/i);
+});

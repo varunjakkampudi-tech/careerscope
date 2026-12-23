@@ -1,0 +1,281 @@
+/* Fresh Path sign-in. Page-level tokens and scoped overrides of the
+   shared .login card only; globals.css and the shell stay with slice A.
+   Registration is closed, so the panel states that plainly and the only
+   actions are sign-in (existing access) or Explore. */
+
+.page {
+  --fp-bg: #fffcf7;
+  --fp-surface: #fff;
+  --fp-ink: #101828;
+  --fp-muted: #475467;
+  --fp-border: #e7e2d9;
+  --fp-teal: #0b6b5b;
+  --fp-teal-hover: #09594c;
+  --fp-amber: #f2a93b;
+  --fp-mint: #e6f4ef;
+  --fp-shadow: 0 1px 2px rgb(16 24 40 / 5%), 0 12px 32px rgb(16 24 40 / 7%);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--fp-bg);
+  color: var(--fp-ink);
+  font-family: Inter, var(--font-sans), system-ui, sans-serif;
+}
+.page[data-theme='dark'] {
+  --fp-bg: #0c1a17;
+  --fp-surface: #12241f;
+  --fp-ink: #f2f7f4;
+  --fp-muted: #b9cdc4;
+  --fp-border: #24443a;
+  --fp-teal: #128a73;
+  --fp-teal-hover: #17a184;
+  --fp-mint: #16332a;
+  --fp-shadow: none;
+}
+.page :global(.cs-brand-ring) {
+  stroke: var(--fp-teal);
+}
+.page :global(.cs-brand-needle-ne) {
+  fill: var(--fp-amber);
+}
+.page :global(.cs-brand-needle-sw) {
+  fill: var(--fp-teal);
+}
+.page :global(.cs-brand-career),
+.page :global(.cs-brand-scope) {
+  color: var(--fp-ink);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px clamp(20px, 4vw, 56px);
+  border-bottom: 1px solid var(--fp-border);
+  background: var(--fp-surface);
+}
+.brand {
+  text-decoration: none;
+}
+.mode {
+  color: var(--fp-muted);
+  font-size: 14px;
+  font-weight: 550;
+}
+.explore {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 1px solid var(--fp-border);
+  border-radius: 12px;
+  background: var(--fp-surface);
+  color: var(--fp-ink);
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.explore:hover {
+  border-color: var(--fp-teal);
+  color: var(--fp-teal);
+}
+.page a:focus-visible,
+.page button:focus-visible,
+.page input:focus-visible {
+  outline: 2px solid var(--fp-teal);
+  outline-offset: 3px;
+}
+
+.main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(36px, 5vw, 72px) clamp(20px, 4vw, 56px);
+  box-sizing: border-box;
+}
+.panel {
+  padding: clamp(28px, 3.5vw, 44px);
+  border: 1px solid var(--fp-border);
+  border-radius: 20px;
+  background: var(--fp-mint);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 22px;
+  padding: 7px 14px;
+  border: 1px solid var(--fp-border);
+  border-radius: 999px;
+  background: var(--fp-surface);
+  color: var(--fp-teal);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.page[data-theme='dark'] .pill {
+  color: #7fd8c2;
+}
+.pillDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fp-amber);
+}
+.panelTitle {
+  margin: 0;
+  max-width: 14ch;
+  font-family: 'Plus Jakarta Sans', Inter, var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(34px, 3.6vw, 48px);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.panelBody {
+  margin: 18px 0 0;
+  max-width: 48ch;
+  font-size: 17px;
+  line-height: 1.62;
+  color: var(--fp-muted);
+}
+.panelPhoto {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-top: 28px;
+  overflow: hidden;
+  border: 1px solid var(--fp-border);
+  border-radius: 16px;
+  background: var(--fp-surface);
+}
+.panelPhoto img {
+  object-fit: cover;
+}
+.panelNote {
+  margin: 22px 0 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--fp-muted);
+}
+
+.formColumn {
+  min-width: 0;
+}
+/* The shared account form card, restyled in place. */
+.page :global(.login) {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: clamp(28px, 3.5vw, 44px);
+  border: 1px solid var(--fp-border);
+  border-radius: 20px;
+  background: var(--fp-surface);
+  box-shadow: var(--fp-shadow);
+  color: var(--fp-ink);
+}
+.page :global(.login h1) {
+  margin: 0 0 14px;
+  font-family: 'Plus Jakarta Sans', Inter, var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.page :global(.login label) {
+  font-size: 15px;
+  font-weight: 650;
+}
+.page :global(.login input:not([type='checkbox'])) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 54px;
+  padding: 13px 16px;
+  border: 1px solid var(--fp-border);
+  border-radius: 12px;
+  background: var(--fp-surface);
+  color: var(--fp-ink);
+  font: inherit;
+}
+.page :global(.login input:focus) {
+  border-color: var(--fp-teal);
+}
+.page :global(.login button) {
+  min-height: 54px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.page :global(.login button.primary) {
+  border: 0;
+  background: var(--fp-teal);
+  color: #fff;
+}
+.page :global(.login button.primary:hover:not(:disabled)) {
+  background: var(--fp-teal-hover);
+}
+.page :global(.login button.primary:disabled) {
+  background: #667085;
+  color: #fff;
+}
+.page :global(.login button:not(.primary)) {
+  border: 1px solid var(--fp-border);
+  background: var(--fp-surface);
+  color: var(--fp-ink);
+}
+.page :global(.login button:not(.primary):hover:not(:disabled)) {
+  border-color: var(--fp-teal);
+  color: var(--fp-teal);
+}
+.page :global(.login-links a) {
+  color: var(--fp-teal);
+}
+.page :global(.state) {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 32px;
+  border: 1px solid var(--fp-border);
+  border-radius: 20px;
+  background: var(--fp-surface);
+  box-shadow: var(--fp-shadow);
+}
+
+@media (max-width: 1024px) {
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    padding-block: 32px 48px;
+  }
+  .panelPhoto {
+    aspect-ratio: 16 / 8;
+  }
+}
+@media (max-width: 640px) {
+  .header {
+    padding: 12px 16px;
+    gap: 12px;
+  }
+  .mode {
+    display: none;
+  }
+  .explore {
+    min-height: 42px;
+    padding: 0 16px;
+  }
+  .main {
+    padding: 24px 16px 44px;
+    gap: 24px;
+  }
+  .panel {
+    padding: 24px 20px;
+  }
+  .page :global(.login) {
+    margin: 0;
+    padding: 26px 20px;
+  }
+}

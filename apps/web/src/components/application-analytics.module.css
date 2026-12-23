@@ -266,3 +266,39 @@
     justify-content: center;
   }
 }
+
+/* Fresh Path (Stitch v2) page layer. */
+.card {
+  border-radius: 16px;
+  border-color: #e7e2d9;
+}
+.chip {
+  border-radius: 999px;
+}
+.chip[aria-pressed='true'] {
+  background: #e6f4ef;
+  color: #0b6b5b;
+  border-color: #c8e6da;
+}
+:global([data-theme='dark']) .card {
+  border-color: #26382f;
+}
+:global([data-theme='dark']) .chip[aria-pressed='true'] {
+  background: #17352b;
+  color: #5fd3b3;
+  border-color: #24503f;
+}
+.chip[aria-pressed='true']:hover {
+  background: #d8eee4;
+  color: #095a4c;
+}
+.emptyAction {
+  background: #0b6b5b;
+  border-radius: 12px;
+}
+.emptyAction:hover {
+  background: #095a4c;
+}
+.emptyAction:focus-visible {
+  outline-color: #0b6b5b;
+}

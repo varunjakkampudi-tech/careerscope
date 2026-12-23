@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  canDecideCandidateClaim,
   canSubmitCandidateClaim,
   canWithdrawCandidateClaim,
   candidateClaimDecisionTransition,
@@ -42,6 +43,11 @@ test('admin decisions: review, suspend, and administrator-only reinstatement to 
       assert.equal(candidateClaimDecisionTransition(status, decision), false);
   for (const decision of ['verified_claim', 'rejected', 'suspended'] as const)
     assert.equal(candidateClaimDecisionTransition('suspended', decision), false);
+});
+
+test('separation of duties: an administrator can never decide their own claim', () => {
+  assert.equal(canDecideCandidateClaim({ actorId: 'user-1', ownerId: 'user-1' }), false);
+  assert.equal(canDecideCandidateClaim({ actorId: 'user-2', ownerId: 'user-1' }), true);
 });
 
 test('attestation statement is trimmed and bounded, never silently truncated', () => {

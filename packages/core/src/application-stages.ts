@@ -23,7 +23,18 @@ const reservedStageNames = new Set([
 /** Normalised stage name, or null when empty, overlong or reserved. */
 export function normalizeCustomStageName(value: string): string | null {
   const name = value.trim().replace(/\s+/g, ' ');
-  if (name.length === 0 || name.length > customStageNameMaxLength) return null;
+  // Characters, not UTF-16 units: a 21-emoji name is 21 characters, and the
+  // API promises a 1-40 character bound. Control characters that whitespace
+  // collapsing did not absorb (for example NUL) are refused outright.
+  if (Array.from(name).length === 0 || Array.from(name).length > customStageNameMaxLength)
+    return null;
+  if (/\p{Cc}/u.test(name)) return null;
+  // Invisible format characters (zero-width space, word joiner, BOM, soft
+  // hyphen) and bidi controls: "Saved\u200b" renders exactly like the
+  // built-in status while comparing unequal to it, and a bidi override can
+  // visually reorder a name into another one. Joiners that Indic scripts
+  // use (ZWNJ/ZWJ) stay allowed.
+  if (/[\u00ad\u200b\u2060\ufeff\u202a-\u202e\u2066-\u2069]/u.test(name)) return null;
   if (reservedStageNames.has(name.toLowerCase())) return null;
   return name;
 }

@@ -15,6 +15,7 @@ const cookie = `careerscope_v2_session=${'a'.repeat(64)}`;
 const ownerId = '11111111-1111-4111-8111-111111111111';
 const sessionId = '22222222-2222-4222-8222-222222222222';
 const unknownId = '33333333-3333-4333-8333-333333333333';
+const adminId = '44444444-4444-4444-8444-444444444444';
 
 type ClaimRow = {
   ownerId: string;
@@ -30,6 +31,7 @@ type ClaimRow = {
 function fakeDatabase() {
   const state = {
     role: 'candidate',
+    actorId: ownerId,
     claims: new Map<string, ClaimRow>(),
     audit: [] as Array<{ action: string; metadata: string }>,
   };
@@ -39,7 +41,7 @@ function fakeDatabase() {
   };
   const query = async (sql: string, params: unknown[] = []) => {
     if (sql.includes('access_expires_at > now()'))
-      return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
+      return { rows: [{ id: sessionId, owner_id: state.actorId }], rowCount: 1 };
     if (sql.includes('SELECT role FROM users WHERE id'))
       return { rows: [{ role: state.role }], rowCount: 1 };
     if (sql.includes('FROM users'))
@@ -183,7 +185,23 @@ test('submit, admin review to verified_claim, suspend; resubmission cannot clear
       assert.equal(decide.statusCode, 403, role);
     }
 
+    // Separation of duties: the claimant, now an admin, cannot decide the
+    // claim they submitted; another administrator must review it.
     state.role = 'admin';
+    const ownDecision = await app.inject({
+      method: 'POST',
+      url: `/api/admin/candidates/${ownerId}/verification`,
+      headers,
+      payload: { decision: 'verified_claim' },
+    });
+    assert.equal(ownDecision.statusCode, 403);
+    assert.equal(state.claims.get(ownerId)?.status, 'pending');
+    assert.deepEqual(
+      state.audit.map((entry) => entry.action),
+      ['candidate.verification.request'],
+    );
+
+    state.actorId = adminId;
     const queue = await app.inject({
       method: 'GET',
       url: '/api/admin/candidates?status=pending',
@@ -219,6 +237,7 @@ test('submit, admin review to verified_claim, suspend; resubmission cannot clear
     });
     assert.equal(suspended.statusCode, 200);
 
+    state.actorId = ownerId;
     state.role = 'candidate';
     const resubmit = await app.inject({
       method: 'POST',
@@ -236,8 +255,17 @@ test('submit, admin review to verified_claim, suspend; resubmission cannot clear
     assert.equal(withdraw.statusCode, 409);
 
     // Only an administrator can reinstate a suspended claim to pending
-    // review; reinstatement is not a reviewed claim.
+    // review; reinstatement is not a reviewed claim. The claimant-admin
+    // cannot reinstate their own claim either.
     state.role = 'admin';
+    const ownReinstate = await app.inject({
+      method: 'POST',
+      url: `/api/admin/candidates/${ownerId}/verification`,
+      headers,
+      payload: { decision: 'pending' },
+    });
+    assert.equal(ownReinstate.statusCode, 403);
+    state.actorId = adminId;
     const reinstated = await app.inject({
       method: 'POST',
       url: `/api/admin/candidates/${ownerId}/verification`,
@@ -290,6 +318,7 @@ test('rejection allows re-submit; withdrawal clears the attestation and allows r
       headers,
       payload: attestation,
     });
+    state.actorId = adminId;
     state.role = 'admin';
     const unknown = await app.inject({
       method: 'POST',
@@ -306,6 +335,7 @@ test('rejection allows re-submit; withdrawal clears the attestation and allows r
     });
     assert.equal(rejected.statusCode, 200);
 
+    state.actorId = ownerId;
     state.role = 'candidate';
     const resubmitted = await app.inject({
       method: 'POST',

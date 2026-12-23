@@ -10,6 +10,8 @@ import {
   readAiUsageLedgerSummary,
   readAiUserDailySpend,
   recordAiUserDailySpend,
+  reserveAiUserDailySpend,
+  settleAiUserDailySpend,
 } from './ai-usage-ledger.js';
 
 const settled: AiUsageRecord = {
@@ -46,8 +48,20 @@ describe('durable AI usage ledger (10.14/16.17)', () => {
     assert.equal(aiUsageLedgerEntry({ ...settled, outcome: 'disabled', attempts: 0 }), null);
     assert.equal(aiUsageLedgerEntry({ ...settled, feature: 'Bad Feature!' }), null);
     assert.equal(aiUsageLedgerEntry({ ...settled, costMicroUsd: -1 }), null);
-    assert.equal(aiUsageLedgerEntry({ ...settled, costMicroUsd: 1_000_001 }), null);
     assert.equal(aiUsageLedgerEntry({ ...settled, spentMicroUsd: 1.5 }), null);
+  });
+
+  it('clamps an overspend to the cap instead of dropping the record', () => {
+    // Provider-reported cost can beat the reservation; the durable row must
+    // still show the cap was reached after a restart, not vanish.
+    const entry = aiUsageLedgerEntry({
+      ...settled,
+      costMicroUsd: 1_250_000,
+      spentMicroUsd: 1_250_000,
+      remainingMicroUsd: 0,
+    });
+    assert.equal(entry?.costMicroUsd, 1_000_000);
+    assert.equal(entry?.spentAfterMicroUsd, 1_000_000);
   });
 
   it('appends through the injected query and reads durable totals', async () => {
@@ -108,7 +122,11 @@ describe('durable AI usage ledger (10.14/16.17)', () => {
     assert.equal(await recordAiUserDailySpend(query, 'owner-1', '2026-12-21', 100), 350);
     assert.equal(await recordAiUserDailySpend(query, 'owner-1', '2026-12-21', 0), null);
     assert.equal(await recordAiUserDailySpend(query, 'owner-1', '2026-12-21', -5), null);
-    assert.equal(calls.filter((call) => call.sql.includes('INSERT')).length, 1);
+    // An overspend is clamped and recorded, so the quota still exhausts.
+    assert.equal(await recordAiUserDailySpend(query, 'owner-1', '2026-12-21', 2_000_000), 350);
+    assert.deepEqual(calls.at(-1)?.params, ['owner-1', '2026-12-21', 1_000_000]);
+    assert.ok(calls.at(-1)?.sql.includes('LEAST(1000000'));
+    assert.equal(calls.filter((call) => call.sql.includes('INSERT')).length, 2);
     assert.deepEqual(calls[0]?.params, ['owner-1', '2026-12-21']);
     assert.deepEqual(calls[1]?.params, ['owner-1', '2026-12-21', 100]);
     const empty = async () => ({ rows: [] });
@@ -118,5 +136,128 @@ describe('durable AI usage ledger (10.14/16.17)', () => {
       await readAiUserDailySpend(malformed, 'owner-1', '2026-12-21'),
       AI_USER_DAILY_QUOTA_MICRO_USD,
     );
+  });
+  it('reserves atomically under the cap and settles by delta', async () => {
+    const calls: Array<{ sql: string; params?: unknown[] }> = [];
+    let spent = 49_950;
+    const query = async (sql: string, params?: unknown[]) => {
+      calls.push({ sql, params });
+      if (sql.includes('INSERT INTO ai_user_usage')) {
+        const reserve = Number(params?.[2]);
+        const cap = Number(params?.[3]);
+        if (spent + reserve > cap) return { rows: [] };
+        spent += reserve;
+        return { rows: [{ spentMicroUsd: spent }] };
+      }
+      if (sql.includes('UPDATE ai_user_usage')) {
+        spent = Math.max(0, spent + Number(params?.[2]) - Number(params?.[3]));
+        return { rows: [{ spentMicroUsd: spent }] };
+      }
+      return { rows: [] };
+    };
+    // Only one 40 micro-USD reservation fits under the 50,000 cap.
+    assert.equal(await reserveAiUserDailySpend(query, 'owner-1', '2026-12-21', 40), 49_990);
+    assert.equal(await reserveAiUserDailySpend(query, 'owner-1', '2026-12-21', 40), null);
+    assert.ok(calls[0]?.sql.includes('WHERE ai_user_usage.spent_micro_usd'));
+    // Settling refunds the unused part of the reservation.
+    assert.equal(await settleAiUserDailySpend(query, 'owner-1', '2026-12-21', 40, 15), 49_965);
+    // Malformed or over-cap reservations never reach the database.
+    const before = calls.length;
+    assert.equal(await reserveAiUserDailySpend(query, 'owner-1', '2026-12-21', 0), null);
+    assert.equal(await reserveAiUserDailySpend(query, 'owner-1', '2026-12-21', 50_001), null);
+    assert.equal(await settleAiUserDailySpend(query, 'owner-1', '2026-12-21', 40, -1), null);
+    assert.equal(calls.length, before);
+  });
+});
+
+describe('AI ledger fail-closed hardening', () => {
+  it('refuses unknown cost sources and malformed usage days without querying', async () => {
+    assert.equal(aiUsageLedgerEntry({ ...settled, costSource: 'bogus' as never }), null);
+    let queried = false;
+    const query = async () => {
+      queried = true;
+      return { rows: [{ spentMicroUsd: 0 }] };
+    };
+    for (const day of ['2026-02-30', '23-12-2026', 'not-a-day', '']) {
+      assert.equal(
+        await readAiUserDailySpend(query, 'owner-1', day),
+        AI_USER_DAILY_QUOTA_MICRO_USD,
+      );
+      assert.equal(await recordAiUserDailySpend(query, 'owner-1', day, 100), null);
+      assert.equal(await reserveAiUserDailySpend(query, 'owner-1', day, 100), null);
+      assert.equal(await settleAiUserDailySpend(query, 'owner-1', day, 100, 50), null);
+    }
+    assert.equal(queried, false);
+  });
+  it('malformed durable aggregates never present spend as safely low', async () => {
+    const summary = await readAiUsageLedgerSummary(async () => ({
+      rows: [{ entries: 'bogus', totalCostMicroUsd: 'bogus', lastRecordedAt: null }],
+    }));
+    assert.equal(summary.entries, 0);
+    assert.equal(summary.totalCostMicroUsd, 1_000_000);
+  });
+});
+
+describe('AI ledger reservation settlement bounds', () => {
+  it('an over-quota settle claim never refunds other reservations', async () => {
+    let queried = false;
+    const query = async () => {
+      queried = true;
+      return { rows: [{ spentMicroUsd: 0 }] };
+    };
+    // A reservation above the daily quota can never have been taken, so
+    // settling it must not apply a huge negative delta to the counter.
+    assert.equal(await settleAiUserDailySpend(query, 'owner-1', '2026-12-21', 1_000_000, 0), null);
+    assert.equal(await settleAiUserDailySpend(query, '', '2026-12-21', 40, 0), null);
+    assert.equal(await reserveAiUserDailySpend(query, '', '2026-12-21', 40), null);
+    assert.equal(
+      await readAiUserDailySpend(query, '', '2026-12-21'),
+      AI_USER_DAILY_QUOTA_MICRO_USD,
+    );
+    assert.equal(queried, false);
+    // An unreadable clock yields no quota day, and quota reads fail closed.
+    assert.equal(aiUsageDay(new Date(Number.NaN)), '');
+    assert.equal(
+      await readAiUserDailySpend(query, 'owner-1', aiUsageDay(new Date(Number.NaN))),
+      AI_USER_DAILY_QUOTA_MICRO_USD,
+    );
+    assert.equal(queried, false);
+  });
+
+  it('a malformed durable timestamp is never echoed as a fact', async () => {
+    const summary = await readAiUsageLedgerSummary(async () => ({
+      rows: [{ entries: '2', totalCostMicroUsd: '500', lastRecordedAt: 'yesterday-ish' }],
+    }));
+    assert.equal(summary.entries, 2);
+    assert.equal(summary.totalCostMicroUsd, 500);
+    assert.equal(summary.lastRecordedAt, null);
+  });
+});
+
+describe('ai usage ledger malformed-record hardening', () => {
+  it('a missing or malformed record records nothing instead of throwing', () => {
+    assert.equal(aiUsageLedgerEntry(null as never), null);
+    assert.equal(aiUsageLedgerEntry(undefined as never), null);
+    // A numeric feature must not coerce through the pattern test.
+    assert.equal(aiUsageLedgerEntry({ ...settled, feature: 123 as never }), null);
+    assert.notEqual(aiUsageLedgerEntry(settled), null);
+  });
+
+  it('an impossible durable timestamp is never echoed as a fact', async () => {
+    for (const lastRecordedAt of [
+      '2026-02-30T00:00:00Z',
+      '2026-04-31T12:00:00+05:30',
+      '2026-01-01T24:00:00Z',
+      '2026-01-01T00:00:00+99:99',
+    ]) {
+      const summary = await readAiUsageLedgerSummary(async () => ({
+        rows: [{ entries: '1', totalCostMicroUsd: '5', lastRecordedAt }],
+      }));
+      assert.equal(summary.lastRecordedAt, null, lastRecordedAt);
+    }
+    const summary = await readAiUsageLedgerSummary(async () => ({
+      rows: [{ entries: '1', totalCostMicroUsd: '5', lastRecordedAt: '2024-02-29T00:00:00Z' }],
+    }));
+    assert.equal(summary.lastRecordedAt, '2024-02-29T00:00:00Z');
   });
 });

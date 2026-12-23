@@ -11,6 +11,9 @@ import { useSession } from '@/lib/session';
 import { clearAuthQueryCache } from '@/lib/query-cache';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
 import { useTheme } from '@/lib/theme';
+import Image from 'next/image';
+import Link from 'next/link';
+import styles from './sign-in.module.css';
 
 function SignIn() {
   const router = useRouter();
@@ -36,51 +39,80 @@ function SignIn() {
   }, [authenticated, router, session.isSuccess]);
 
   return (
-    <div className="auth-shell" data-theme={theme}>
+    <div className={`auth-shell ${styles.page}`} data-theme={theme} lang={locale}>
       <a className="skip-link" href="#workspace-content">
         {t('skipContent')}
       </a>
-      <header className="topbar">
-        <BrandLogo />
-        <span className="brand-version">
+      <header className={styles.header}>
+        <Link href="/" prefetch={false} className={styles.brand} aria-label={t('brandName')}>
+          <BrandLogo />
+        </Link>
+        <span className={styles.mode}>
           {session.data?.testUsersEnabled
             ? t('testModeBrandVersion')
             : session.data?.emailOtpEnabled
               ? t('secureEmailSignIn')
               : t('signInUnavailable')}
         </span>
+        <Link href="/features" prefetch={false} className={styles.explore}>
+          {t('publicLandingExplore')}
+        </Link>
       </header>
-      <main id="workspace-content" tabIndex={-1}>
-        {session.isPending ? (
-          <LoadingState message={t('loadingWorkspace')} />
-        ) : session.isError ? (
-          <div className="state">
-            <h1>{t('workspaceUnavailable')}</h1>
-            <NoticeState tone="alert" message={t('localServiceError')} />
-            <button onClick={() => session.refetch()}>
-              <RefreshCw size={16} />
-              {t('retry')}
-            </button>
+      <main id="workspace-content" tabIndex={-1} className={styles.main}>
+        <aside className={styles.panel}>
+          <p className={styles.pill}>
+            <span className={styles.pillDot} aria-hidden="true" />
+            {t('publicLandingPill')}
+          </p>
+          <p className={styles.panelTitle}>
+            {t('publicLandingTitleLead')}
+            {t('publicLandingTitleFocus')}.
+          </p>
+          <p className={styles.panelBody}>{t('publicLandingSub')}</p>
+          <div className={styles.panelPhoto}>
+            <Image
+              src="/brand/landing-team.jpg"
+              alt=""
+              aria-hidden="true"
+              fill
+              sizes="(max-width: 1024px) 100vw, 560px"
+              draggable={false}
+            />
           </div>
-        ) : authenticated ? null : (
-          <AccountForm
-            testUsersEnabled={session.data?.testUsersEnabled === true}
-            emailOtpEnabled={session.data?.emailOtpEnabled === true}
-            accounts={session.data?.testAccounts}
-            registrationEnabled={session.data?.registrationEnabled === true}
-            legalDocuments={session.data?.legalDocuments}
-            expired={expired}
-            notice={notice}
-            onAuthenticated={async () => {
-              clearAuthQueryCache(cache);
-              // Authentication changes the identity discovered by this shared
-              // query. Refresh it explicitly after the authenticated shell
-              // clears private cache entries at the session boundary.
-              await session.refetch();
-              router.replace('/dashboard');
-            }}
-          />
-        )}
+          <p className={styles.panelNote}>{t('publicClosedNote')}</p>
+        </aside>
+        <div className={styles.formColumn}>
+          {session.isPending ? (
+            <LoadingState message={t('loadingWorkspace')} />
+          ) : session.isError ? (
+            <div className="state">
+              <h1>{t('workspaceUnavailable')}</h1>
+              <NoticeState tone="alert" message={t('localServiceError')} />
+              <button onClick={() => session.refetch()}>
+                <RefreshCw size={16} />
+                {t('retry')}
+              </button>
+            </div>
+          ) : authenticated ? null : (
+            <AccountForm
+              testUsersEnabled={session.data?.testUsersEnabled === true}
+              emailOtpEnabled={session.data?.emailOtpEnabled === true}
+              accounts={session.data?.testAccounts}
+              registrationEnabled={session.data?.registrationEnabled === true}
+              legalDocuments={session.data?.legalDocuments}
+              expired={expired}
+              notice={notice}
+              onAuthenticated={async () => {
+                clearAuthQueryCache(cache);
+                // Authentication changes the identity discovered by this shared
+                // query. Refresh it explicitly after the authenticated shell
+                // clears private cache entries at the session boundary.
+                await session.refetch();
+                router.replace('/dashboard');
+              }}
+            />
+          )}
+        </div>
       </main>
     </div>
   );

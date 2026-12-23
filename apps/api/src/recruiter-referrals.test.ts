@@ -75,6 +75,7 @@ type FakeOptions = {
     openRequests: string;
   } | null;
   applicants?: Array<Record<string, unknown>>;
+  candidateSuspended?: boolean;
   employerAudit?: Array<Record<string, unknown>>;
   candidateInvitations?: Array<Record<string, unknown>>;
   recruiterMessages?: Array<{
@@ -136,6 +137,7 @@ function fakeDatabase(options: FakeOptions = {}) {
   };
   let teamInvitations = (options.teamInvitations ?? []).map((entry) => ({ ...entry }));
   let postingActionCount = 0;
+  let employerDecisionCount = 0;
   let invitation =
     options.invitation === undefined
       ? { employerId, candidateId: ownerId, status: 'sent', pipelineStage: 'invited' }
@@ -222,7 +224,7 @@ function fakeDatabase(options: FakeOptions = {}) {
         );
         return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
       }
-      if (sql.includes('WHERE id = $1 FOR UPDATE')) {
+      if (sql.includes('WHERE id = $1 FOR UPDATE') || sql.includes('WHERE id = $1')) {
         const found = teamInvitations.find((entry) => entry.id === params[0]);
         return { rows: found ? [found] : [], rowCount: found ? 1 : 0 };
       }
@@ -234,6 +236,41 @@ function fakeDatabase(options: FakeOptions = {}) {
     }
     if (sql.includes('SELECT email, email_verified_at FROM users'))
       return { rows: [{ email: null, email_verified_at: null }], rowCount: 1 };
+    if (
+      sql.includes(
+        'SELECT verification_status AS "verificationStatus" FROM employers WHERE id = $1',
+      ) &&
+      !sql.includes('FOR UPDATE')
+    )
+      return {
+        rows: [{ verificationStatus: options.verificationStatus ?? 'verified' }],
+        rowCount: 1,
+      };
+    if (sql.includes('FROM referrer_profiles WHERE owner_id = $1') && !sql.includes('FOR UPDATE'))
+      return referrerProfile
+        ? {
+            rows: [
+              {
+                verificationStatus: referrerProfile.verificationStatus,
+                associationVerified: referrerProfile.associationVerified,
+              },
+            ],
+            rowCount: 1,
+          }
+        : { rows: [], rowCount: 0 };
+    if (sql.includes('UPDATE employers SET verification_status')) {
+      writes.push(sql);
+      writeParams.push(params);
+      employerDecisionCount += 1;
+      return {
+        rows: [
+          {
+            updatedAt: new Date(Date.UTC(2026, 11, 21, 11, employerDecisionCount)).toISOString(),
+          },
+        ],
+        rowCount: 1,
+      };
+    }
     if (sql.includes('LEFT JOIN employer_postings'))
       return {
         rows: [
@@ -696,7 +733,10 @@ function fakeDatabase(options: FakeOptions = {}) {
       return { rows, rowCount: rows.length };
     }
     if (sql.includes('suspended_at IS NOT NULL AS suspended FROM users'))
-      return { rows: [{ suspended: false }], rowCount: 1 };
+      return {
+        rows: [{ suspended: options.candidateSuspended === true && params[0] !== ownerId }],
+        rowCount: 1,
+      };
     if (sql.includes('FROM notification_preferences preference'))
       return options.recruiterNotificationsOff
         ? {
@@ -1149,6 +1189,47 @@ test('employer create and posting writes record audit entries without personal d
       from: 'draft',
       to: 'pending_approval',
     });
+  } finally {
+    await app.close();
+  }
+});
+
+test('employer domain is stored normalised and non-bare domains are refused', async () => {
+  const { app, writes, writeParams, headers } = await harness({ recruiterPortalEnabled: true });
+  try {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/recruiter/employers',
+      headers,
+      payload: { name: 'Example Employer', domain: ' www.Example.COM. ' },
+    });
+    assert.equal(created.statusCode, 201);
+    const inserts = writes
+      .map((sql, index) => ({ sql, params: writeParams[index]! }))
+      .filter((entry) => entry.sql.includes('INSERT INTO employers'));
+    assert.equal(inserts.length, 1);
+    assert.equal(inserts[0]!.params[2], 'example.com');
+
+    for (const domain of [
+      'example.com/path',
+      'https://example.com',
+      'exam ple.com',
+      'example .com',
+      'example.com:8080',
+      'person@example.com',
+      'example',
+      'example..com',
+    ]) {
+      const refused = await app.inject({
+        method: 'POST',
+        url: '/api/recruiter/employers',
+        headers,
+        payload: { name: 'Example Employer', domain },
+      });
+      assert.equal(refused.statusCode, 400, domain);
+    }
+    // No refused domain wrote an employer, membership or audit row.
+    assert.equal(writes.filter((sql) => sql.includes('INSERT INTO employers')).length, 1);
   } finally {
     await app.close();
   }
@@ -1638,6 +1719,12 @@ test('admin verification queue and decision notify employer owners and admins (1
     recruiterPortalEnabled: true,
     role: 'admin',
     verificationStatus: 'pending',
+    // The deciding administrator is not a member of this employer
+    // (separation of duties); its own admin/recruiter are the recipients.
+    members: [
+      { userId: otherId, teamRole: 'admin' },
+      { userId: thirdId, teamRole: 'recruiter' },
+    ],
   });
   try {
     const queue = await app.inject({
@@ -1674,17 +1761,20 @@ test('admin verification queue and decision notify employer owners and admins (1
     const events = writes
       .map((sql, index) => ({ sql, params: writeParams[index]! }))
       .filter((entry) => entry.sql.includes('INSERT INTO notification_events'));
-    // Default members are an admin and a recruiter: only the admin is
+    // Members are an admin and a recruiter: only the admin is
     // a recipient, the recruiter member is not notified.
     assert.deepEqual(
       events.map((entry) => entry.params[1]),
-      [ownerId],
+      [otherId],
     );
     for (const entry of events) {
       assert.equal(entry.params[2], 'recruiter');
       assert.equal(entry.params[3], 'recruiter_update');
       assert.deepEqual(JSON.parse(entry.params[5] as string), { employerId });
-      assert.equal(entry.params[6], `recruiter:employer:${employerId}:verification:verified`);
+      assert.match(
+        entry.params[6] as string,
+        new RegExp(`^recruiter:employer:${employerId}:verification:verified:`),
+      );
     }
     const deliveries = writes.filter((sql) => sql.includes('INSERT INTO notification_deliveries'));
     assert.equal(deliveries.length, 1);
@@ -1741,6 +1831,7 @@ test('admin decision refuses illegal transitions and non-admins, and honours rec
     role: 'admin',
     verificationStatus: 'verified',
     recruiterNotificationsOff: true,
+    members: [{ userId: otherId, teamRole: 'owner' }],
   });
   try {
     const response = await suspended.app.inject({
@@ -1970,12 +2061,14 @@ test('verified employer invites a consenting candidate, audited in one transacti
       status: 'sent',
       pipelineStage: 'invited',
     });
-    // Consent is the only candidate data read: no identity, contact or photo.
+    // Consent (plus the suspended-account exclusion) is the only candidate
+    // data read: no identity, contact or photo columns are selected.
     const consentQuery = queries.find((entry) =>
       entry.sql.includes('FROM candidate_consents WHERE owner_id'),
     );
     assert.ok(consentQuery);
-    assert.doesNotMatch(consentQuery.sql, /users|profile_photos|email|phone/);
+    assert.match(consentQuery.sql, /suspended_at IS NULL/);
+    assert.doesNotMatch(consentQuery.sql, /profile_photos|email|phone/);
     for (const entry of queries.filter((item) => item.sql.includes('recruiter_invitations')))
       assert.doesNotMatch(entry.sql, /profile_photos|email|phone/);
   } finally {
@@ -2353,7 +2446,11 @@ test('recruiter scheduling proposes only for accepted invitations and candidate 
     status: 'proposed',
     startsAt: startsAt.toISOString(),
   };
-  const candidate = await harness({ recruiterPortalEnabled: true, schedule });
+  const candidate = await harness({
+    recruiterPortalEnabled: true,
+    schedule,
+    invitation: { ...accepted, candidateId: ownerId },
+  });
   try {
     const response = await candidate.app.inject({
       method: 'POST',
@@ -2892,13 +2989,13 @@ test('admin referrer decision verifies association only on domain match', async 
     assert.equal(queue.json().referrers[0].workEmailDomain, 'example.com');
     const decision = await matched.app.inject({
       method: 'POST',
-      url: `/api/admin/referrers/${ownerId}/verification`,
+      url: `/api/admin/referrers/${otherId}/verification`,
       headers: matched.headers,
       payload: { decision: 'verified' },
     });
     assert.equal(decision.statusCode, 200);
     assert.deepEqual(decision.json(), {
-      ownerId,
+      ownerId: otherId,
       verificationStatus: 'verified',
       associationVerified: true,
     });
@@ -2921,14 +3018,14 @@ test('admin referrer decision verifies association only on domain match', async 
   try {
     const decision = await mismatched.app.inject({
       method: 'POST',
-      url: `/api/admin/referrers/${ownerId}/verification`,
+      url: `/api/admin/referrers/${otherId}/verification`,
       headers: mismatched.headers,
       payload: { decision: 'verified' },
     });
     assert.equal(decision.json().associationVerified, false);
     const illegal = await mismatched.app.inject({
       method: 'POST',
-      url: `/api/admin/referrers/${ownerId}/verification`,
+      url: `/api/admin/referrers/${otherId}/verification`,
       headers: mismatched.headers,
       payload: { decision: 'rejected' },
     });
@@ -2947,6 +3044,51 @@ test('admin referrer decision verifies association only on domain match', async 
     assert.equal(queue.statusCode, 403);
   } finally {
     await candidate.app.close();
+  }
+});
+
+test('separation of duties: an admin cannot verify their own employer or referrer profile', async () => {
+  // Default members include the caller: deciding this employer's
+  // verification would be self-verification, whatever the team role.
+  const employer = await harness({
+    recruiterPortalEnabled: true,
+    role: 'admin',
+    verificationStatus: 'pending',
+  });
+  try {
+    const response = await employer.app.inject({
+      method: 'POST',
+      url: `/api/admin/employers/${employerId}/verification`,
+      headers: employer.headers,
+      payload: { decision: 'verified' },
+    });
+    assert.equal(response.statusCode, 403);
+    assert.deepEqual(employer.writes, []);
+  } finally {
+    await employer.app.close();
+  }
+
+  const referrer = await harness({
+    referralsEnabled: true,
+    role: 'admin',
+    referrerProfile: {
+      verificationStatus: 'pending',
+      associationVerified: false,
+      available: false,
+      openRequests: '0',
+    },
+  });
+  try {
+    const response = await referrer.app.inject({
+      method: 'POST',
+      url: `/api/admin/referrers/${ownerId}/verification`,
+      headers: referrer.headers,
+      payload: { decision: 'verified' },
+    });
+    assert.equal(response.statusCode, 403);
+    assert.deepEqual(referrer.writes, []);
+  } finally {
+    await referrer.app.close();
   }
 });
 
@@ -4109,5 +4251,403 @@ test('referral decision is audited; terminal states erase; introduce needs recor
     assert.deepEqual(noConsent.writes, []);
   } finally {
     await noConsent.app.close();
+  }
+});
+
+test('suspended employer/referrer standing stops contact, safe exits stay open', async () => {
+  // Employer suspended after the invitation was accepted: pipeline moves
+  // and messages are refused, withdrawing the invitation still works.
+  const suspendedEmployer = await harness({
+    recruiterPortalEnabled: true,
+    verificationStatus: 'suspended',
+    invitation: {
+      employerId,
+      candidateId: otherId,
+      status: 'accepted',
+      pipelineStage: 'screening',
+    },
+  });
+  try {
+    const pipeline = await suspendedEmployer.app.inject({
+      method: 'POST',
+      url: `/api/recruiter/invitations/${invitationId}/pipeline`,
+      headers: suspendedEmployer.headers,
+      payload: { stage: 'interview' },
+    });
+    assert.equal(pipeline.statusCode, 409);
+    const message = await suspendedEmployer.app.inject({
+      method: 'POST',
+      url: `/api/recruiter/invitations/${invitationId}/messages`,
+      headers: suspendedEmployer.headers,
+      payload: { body: 'Hello again' },
+    });
+    assert.equal(message.statusCode, 409);
+    assert.equal(
+      suspendedEmployer.writes.some(
+        (sql) => sql.includes('INSERT INTO recruiter_messages') || sql.includes('pipeline_stage'),
+      ),
+      false,
+    );
+    const withdraw = await suspendedEmployer.app.inject({
+      method: 'POST',
+      url: `/api/recruiter/invitations/${invitationId}/withdraw`,
+      headers: suspendedEmployer.headers,
+      payload: {},
+    });
+    assert.equal(withdraw.statusCode, 200);
+  } finally {
+    await suspendedEmployer.app.close();
+  }
+
+  // Candidate cannot accept (or confirm a schedule) into a suspended
+  // employer, but declining stays open.
+  const candidateSide = await harness({
+    recruiterPortalEnabled: true,
+    verificationStatus: 'suspended',
+    invitation: { employerId, candidateId: ownerId, status: 'sent', pipelineStage: 'invited' },
+  });
+  try {
+    const accept = await candidateSide.app.inject({
+      method: 'POST',
+      url: `/api/recruiter/invitations/${invitationId}/decision`,
+      headers: candidateSide.headers,
+      payload: { action: 'accept' },
+    });
+    assert.equal(accept.statusCode, 409);
+    const decline = await candidateSide.app.inject({
+      method: 'POST',
+      url: `/api/recruiter/invitations/${invitationId}/decision`,
+      headers: candidateSide.headers,
+      payload: { action: 'decline' },
+    });
+    assert.equal(decline.statusCode, 200);
+  } finally {
+    await candidateSide.app.close();
+  }
+
+  // Referrer suspended after the request: accept/introduce/message are
+  // refused, revoking (which erases the thread) still works.
+  const suspendedReferrer = await harness({
+    referralsEnabled: true,
+    referrerProfile: {
+      verificationStatus: 'suspended',
+      associationVerified: false,
+      available: false,
+      openRequests: '1',
+    },
+    referral: {
+      candidateId: otherId,
+      referrerId: ownerId,
+      status: 'pending',
+      outcome: 'unknown',
+      candidateConsented: true,
+      referrerConsented: false,
+    },
+  });
+  try {
+    const accept = await suspendedReferrer.app.inject({
+      method: 'POST',
+      url: `/api/referrals/requests/${invitationId}/decision`,
+      headers: suspendedReferrer.headers,
+      payload: { action: 'accept' },
+    });
+    assert.equal(accept.statusCode, 409);
+    assert.equal(
+      suspendedReferrer.writes.some((sql) => sql.includes('UPDATE referral_requests SET status')),
+      false,
+    );
+    const revoke = await suspendedReferrer.app.inject({
+      method: 'POST',
+      url: `/api/referrals/requests/${invitationId}/decision`,
+      headers: suspendedReferrer.headers,
+      payload: { action: 'revoke' },
+    });
+    assert.equal(revoke.statusCode, 200);
+  } finally {
+    await suspendedReferrer.app.close();
+  }
+
+  const suspendedThread = await harness({
+    referralsEnabled: true,
+    referrerProfile: {
+      verificationStatus: 'suspended',
+      associationVerified: false,
+      available: false,
+      openRequests: '1',
+    },
+    referral: {
+      candidateId: ownerId,
+      referrerId: otherId,
+      status: 'accepted',
+      outcome: 'unknown',
+      candidateConsented: true,
+      referrerConsented: true,
+    },
+  });
+  try {
+    const message = await suspendedThread.app.inject({
+      method: 'POST',
+      url: `/api/referrals/requests/${invitationId}/messages`,
+      headers: suspendedThread.headers,
+      payload: { body: 'Any update?' },
+    });
+    assert.equal(message.statusCode, 409);
+    assert.equal(
+      suspendedThread.writes.some((sql) => sql.includes('INSERT INTO referral_messages')),
+      false,
+    );
+  } finally {
+    await suspendedThread.app.close();
+  }
+});
+
+test('schedule accept rechecks the invitation; applicant skills stop on suspension', async () => {
+  const startsAt = new Date(Date.now() + 86_400_000);
+  const schedule = {
+    invitationId,
+    employerId,
+    candidateId: ownerId,
+    status: 'proposed',
+    startsAt: startsAt.toISOString(),
+  };
+  // The employer withdrew the invitation after proposing: confirming is
+  // refused and writes nothing, while declining stays an open safe exit.
+  const withdrawn = await harness({
+    recruiterPortalEnabled: true,
+    schedule,
+    invitation: {
+      employerId,
+      candidateId: ownerId,
+      status: 'withdrawn',
+      pipelineStage: 'withdrawn',
+    },
+  });
+  try {
+    const accept = await withdrawn.app.inject({
+      method: 'POST',
+      url: `/api/recruiter/schedules/${scheduleId}/decision`,
+      headers: withdrawn.headers,
+      payload: { action: 'accept' },
+    });
+    assert.equal(accept.statusCode, 409);
+    assert.deepEqual(withdrawn.writes, []);
+    const decline = await withdrawn.app.inject({
+      method: 'POST',
+      url: `/api/recruiter/schedules/${scheduleId}/decision`,
+      headers: withdrawn.headers,
+      payload: { action: 'decline' },
+    });
+    assert.equal(decline.statusCode, 200);
+    assert.equal(decline.json().status, 'declined');
+  } finally {
+    await withdrawn.app.close();
+  }
+  // A suspended employer keeps its pipeline rows but loses candidate
+  // skills: discoverability consent was given to verified employers.
+  const suspended = await harness({
+    recruiterPortalEnabled: true,
+    teamRole: 'recruiter',
+    verificationStatus: 'suspended',
+  });
+  try {
+    const response = await suspended.app.inject({
+      method: 'GET',
+      url: `/api/recruiter/employers/${employerId}/applicants`,
+      headers: suspended.headers,
+    });
+    assert.equal(response.statusCode, 200);
+    assert.ok(
+      response.json().items.every((item: { skills: string[] }) => item.skills.length === 0),
+    );
+  } finally {
+    await suspended.app.close();
+  }
+});
+
+test('recruiting analytics refuses unknown stored pipeline stages', async () => {
+  const { app, headers } = await harness({
+    recruiterPortalEnabled: true,
+    teamRole: 'admin',
+    pipeline: [
+      { stage: 'hired', count: 1 },
+      { stage: 'bogus-stage', count: 2 },
+    ],
+  });
+  try {
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/recruiter/analytics?employerId=${employerId}`,
+      headers,
+    });
+    // Unknown rows are never silently dropped from totals presented as exact.
+    assert.equal(response.statusCode, 409);
+  } finally {
+    await app.close();
+  }
+});
+
+test('suspended candidate stops referral contact and applicant skills', async () => {
+  const referralSide = await harness({
+    referralsEnabled: true,
+    candidateSuspended: true,
+    referral: {
+      candidateId: otherId,
+      referrerId: ownerId,
+      status: 'pending',
+      outcome: 'unknown',
+      candidateConsented: true,
+      referrerConsented: false,
+    },
+  });
+  try {
+    const accept = await referralSide.app.inject({
+      method: 'POST',
+      url: `/api/referrals/requests/${invitationId}/decision`,
+      headers: referralSide.headers,
+      payload: { action: 'accept' },
+    });
+    assert.equal(accept.statusCode, 409);
+    assert.equal(
+      referralSide.writes.some((sql) => sql.includes('UPDATE referral_requests SET status')),
+      false,
+    );
+    // Declining stays an open safe exit.
+    const decline = await referralSide.app.inject({
+      method: 'POST',
+      url: `/api/referrals/requests/${invitationId}/decision`,
+      headers: referralSide.headers,
+      payload: { action: 'decline' },
+    });
+    assert.equal(decline.statusCode, 200);
+  } finally {
+    await referralSide.app.close();
+  }
+
+  const thread = await harness({
+    referralsEnabled: true,
+    candidateSuspended: true,
+    referral: {
+      candidateId: otherId,
+      referrerId: ownerId,
+      status: 'accepted',
+      outcome: 'unknown',
+      candidateConsented: true,
+      referrerConsented: true,
+    },
+  });
+  try {
+    const message = await thread.app.inject({
+      method: 'POST',
+      url: `/api/referrals/requests/${invitationId}/messages`,
+      headers: thread.headers,
+      payload: { body: 'Hello again' },
+    });
+    assert.equal(message.statusCode, 409);
+    assert.equal(
+      thread.writes.some((sql) => sql.includes('INSERT INTO referral_messages')),
+      false,
+    );
+  } finally {
+    await thread.app.close();
+  }
+
+  const applicants = await harness({
+    recruiterPortalEnabled: true,
+    teamRole: 'recruiter',
+    verificationStatus: 'verified',
+    applicants: [
+      {
+        id: invitationId,
+        candidateId: otherId,
+        status: 'accepted',
+        pipelineStage: 'screening',
+        createdAt: '2026-12-20T10:00:00.000Z',
+        updatedAt: '2026-12-20T11:00:00.000Z',
+        discoverable: true,
+        withdrawnAt: null,
+        candidateSuspended: true,
+        skills: ['React'],
+      },
+    ],
+  });
+  try {
+    const response = await applicants.app.inject({
+      method: 'GET',
+      url: `/api/recruiter/employers/${employerId}/applicants`,
+      headers: applicants.headers,
+    });
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json().items[0].skills, []);
+    const query = applicants.queries.find((entry) =>
+      entry.sql.includes('LEFT JOIN candidate_consents'),
+    );
+    assert.match(query?.sql ?? '', /suspended_at/);
+  } finally {
+    await applicants.app.close();
+  }
+});
+
+test('referral open-request cap counts introduced requests everywhere', async () => {
+  const { app, headers, queries } = await harness({ referralsEnabled: true });
+  try {
+    await app.inject({ method: 'GET', url: '/api/referrals/directory', headers });
+    await app.inject({ method: 'GET', url: '/api/referrals/profile', headers });
+    const counts = queries.filter((entry) => entry.sql.includes('count(*) FROM referral_requests'));
+    assert.ok(counts.length >= 2);
+    for (const entry of counts) assert.match(entry.sql, /'pending', 'accepted', 'introduced'/);
+  } finally {
+    await app.close();
+  }
+});
+
+test('employer audit cursor beyond bigint is a 400, not a database error', async () => {
+  const { app, headers } = await harness({ recruiterPortalEnabled: true, teamRole: 'admin' });
+  try {
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/recruiter/employers/${employerId}/audit?before=${'9'.repeat(30)}`,
+      headers,
+    });
+    assert.equal(response.statusCode, 400);
+  } finally {
+    await app.close();
+  }
+});
+
+test('team invitation respond locks the employer before the invitation', async () => {
+  const { app, headers, queries } = await harness({
+    recruiterPortalEnabled: true,
+    members: [{ userId: otherId, teamRole: 'owner' }],
+    teamInvitations: [
+      {
+        id: invitationId,
+        employerId,
+        userId: ownerId,
+        teamRole: 'recruiter',
+        status: 'pending',
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      },
+    ],
+  });
+  try {
+    const response = await app.inject({
+      method: 'POST',
+      url: `/api/recruiter/member-invitations/${invitationId}/respond`,
+      headers,
+      payload: { decision: 'accept' },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    const employerLock = queries.findIndex((entry) =>
+      entry.sql.includes('SELECT id FROM employers WHERE id = $1 FOR UPDATE'),
+    );
+    const invitationLock = queries.findIndex(
+      (entry) =>
+        entry.sql.includes('FROM employer_member_invitations') &&
+        entry.sql.includes('WHERE id = $1 FOR UPDATE'),
+    );
+    assert.ok(employerLock >= 0 && invitationLock >= 0);
+    assert.ok(employerLock < invitationLock, 'employer lock precedes invitation lock');
+  } finally {
+    await app.close();
   }
 });

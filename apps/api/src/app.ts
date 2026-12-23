@@ -57,6 +57,7 @@ import {
   SecondFactorRejectedError,
   beginTotpEnrolment,
   buildAuditEntry,
+  accountRoles,
   can,
   isAccountRole,
   isPrivacyRequestOverdue,
@@ -65,6 +66,7 @@ import {
   moderationSubjectTypes,
   moderationQualitySummary,
   moderationTransition,
+  canModerateCase,
   investigationActions,
   investigationDecisionNoteMaxLength,
   investigationEvidenceMaxLength,
@@ -79,7 +81,8 @@ import {
   privacyRequestDueAt,
   privacyRequestStatuses,
   privacyRequestTypes,
-  savedSearchSchedules,
+  savedSearchCreateSchema,
+  savedSearchPatchSchema,
   type AccountRole,
   type AuditEntry,
   type ModerationReason,
@@ -134,13 +137,18 @@ import {
   aiUserDailyQuota,
   readAiUserDailySpend,
   recordAiUserDailySpend,
+  reserveAiUserDailySpend,
+  settleAiUserDailySpend,
   buildMockInterviewSession,
   buildConsentRegistry,
+  sanitisePrivacyExport,
   classifyApplicationEmail,
   classifyEmailSchema,
   reviewMockInterview,
   AI_GATEWAY_HARD_CAP_MICRO_USD,
   createAiGatewayFromEnv,
+  bulletRewriteWorstCaseMicroUsd,
+  deterministicBulletRewrite,
   suggestBulletRewrite,
   type AiGateway,
   type AiGatewayStatus,
@@ -180,6 +188,7 @@ import {
   renderResumeText,
   resumeDocumentSchema,
   resumeTemplateIdSchema,
+  hasUnstorableResumeText,
   canIntroduce,
   canMessageReferral,
   canScheduleRecruiterInterview,
@@ -194,6 +203,7 @@ import {
   referrerVerificationTransition,
   canSubmitCandidateClaim,
   canWithdrawCandidateClaim,
+  canDecideCandidateClaim,
   candidateClaimDecisions,
   candidateClaimDecisionTransition,
   candidateClaimStatementMaxLength,
@@ -436,24 +446,6 @@ const privacyRequestCreateSchema = z
 const privacyListQuerySchema = z
   .object({ status: z.enum(privacyRequestStatuses).optional(), limit: listLimitSchema })
   .strict();
-/** Saved-search bodies (Stage 12). Schedule enum comes from core. */
-const savedSearchCreateSchema = z
-  .object({
-    name: z.string().trim().min(1).max(80),
-    query: z.string().trim().min(1).max(200),
-    schedule: z.enum(savedSearchSchedules).default('daily'),
-    alertEnabled: z.boolean().default(true),
-  })
-  .strict();
-const savedSearchPatchSchema = z
-  .object({
-    name: z.string().trim().min(1).max(80).optional(),
-    query: z.string().trim().min(1).max(200).optional(),
-    schedule: z.enum(savedSearchSchedules).optional(),
-    alertEnabled: z.boolean().optional(),
-  })
-  .strict()
-  .refine((value) => Object.keys(value).length > 0);
 /** Administrator DSAR decision. Erasure needs an explicit confirmation flag; rectification
  * carries only the bounded candidate fields an administrator may correct. */
 const privacyDecisionSchema = z
@@ -552,15 +544,23 @@ const notificationPreferencesResponse = (preferences: NotificationPreferences) =
 /** Coarse "Browser on Platform" label for the session list, derived from the user agent. Never stored with more detail than this. */
 const deviceName = (userAgent: string | undefined) => {
   if (!userAgent) return 'Unknown device';
-  const browser = /Edg\//.test(userAgent)
+  // Order matters: Edge, Opera and Samsung Internet user agents also carry
+  // a Chrome token, and the iOS browsers carry a Safari token, so the
+  // specific tokens (including the Android/iOS Edge and Chrome/Firefox
+  // forms) are matched before the generic ones they embed.
+  const browser = /Edg(?:A|iOS)?\//.test(userAgent)
     ? 'Edge'
-    : /Firefox\//.test(userAgent)
-      ? 'Firefox'
-      : /Chrome\//.test(userAgent)
-        ? 'Chrome'
-        : /Safari\//.test(userAgent)
-          ? 'Safari'
-          : 'Unknown browser';
+    : /OPR\/|Opera/.test(userAgent)
+      ? 'Opera'
+      : /SamsungBrowser\//.test(userAgent)
+        ? 'Samsung Internet'
+        : /Firefox\/|FxiOS\//.test(userAgent)
+          ? 'Firefox'
+          : /Chrome\/|CriOS\//.test(userAgent)
+            ? 'Chrome'
+            : /Safari\//.test(userAgent)
+              ? 'Safari'
+              : 'Unknown browser';
   const platform = /Android/i.test(userAgent)
     ? 'Android'
     : /iPhone|iPad|iPod/i.test(userAgent)
@@ -642,7 +642,15 @@ const bulletRewriteSchema = z
   .strict();
 const resumeBuilderSaveSchema = z
   .object({
-    title: z.string().trim().min(1).max(160).optional(),
+    // The title lands in a text column, which cannot hold a NUL or a lone
+    // surrogate; refuse both here (400) instead of failing the insert (500).
+    title: z
+      .string()
+      .trim()
+      .min(1)
+      .max(160)
+      .refine((value) => !hasUnstorableResumeText(value))
+      .optional(),
     groupId: z.string().uuid().optional(),
     document: resumeDocumentSchema,
     templateId: resumeTemplateIdSchema.default('classic'),
@@ -802,6 +810,19 @@ export async function createApp(
       throw new HttpError(503, 'Service temporarily unavailable');
     }
   };
+  // Consumes rate-limit buckets one at a time, in the order given, and stops at
+  // the first refusal. Callers list the narrowest, caller-scoped bucket first
+  // (per-IP / per-owner / per-address-and-IP) and the shared per-address bucket
+  // last, so a caller who is already over their own limit cannot keep burning
+  // a victim's shared budget on every further attempt, which parallel
+  // consumption allowed.
+  const consumeSequentially = async (
+    buckets: ReadonlyArray<readonly [string, number, number, boolean?]>,
+  ): Promise<boolean> => {
+    for (const [key, limit, seconds, peek] of buckets)
+      if (!(await rateLimit(key, limit, seconds, peek))) return false;
+    return true;
+  };
   // Password login exists only for isolated test fixtures and is refused alongside any runtime auth mode.
   const harnessPasswordLogin =
     options.testHarnessPasswordLogin === true &&
@@ -836,13 +857,67 @@ export async function createApp(
       'New sign-in to your CareerScope account',
       `Your CareerScope account was signed in from ${label ?? 'a new device'} at ${new Date().toISOString()}. If this was not you, sign out of your other sessions in account settings and secure your email account.`,
     );
-  // Routes that stay open to a signed-in account that owes a terms acceptance: the acceptance itself and sign-out.
-  const legalExemptPaths = new Set([
-    '/api/account/legal/accept',
-    '/api/logout',
-    '/api/session/logout',
-    '/api/session/refresh',
-  ]);
+  // Mutations that stay open to a signed-in account that owes a terms
+  // acceptance. Exercising a privacy right or reducing exposure must never
+  // be conditioned on accepting new terms: filing or withdrawing a privacy
+  // (DSAR) request, withdrawing a consent, revoking sessions, removing the
+  // recovery address and enrolling an authenticator all stay available, as
+  // do the acceptance itself and sign-out. Granting a consent is not
+  // exempt, so the consent checks are direction-aware and read the parsed
+  // body; the gate therefore runs as a preHandler, after body parsing,
+  // while session, Origin and CSRF checks stay in onRequest.
+  const legalGateExempt = (request: FastifyRequest): boolean => {
+    const path = request.routeOptions.url;
+    const method = request.method;
+    if (
+      method === 'POST' &&
+      (path === '/api/account/legal/accept' ||
+        path === '/api/logout' ||
+        path === '/api/session/logout' ||
+        path === '/api/session/refresh' ||
+        path === '/api/account/privacy-requests' ||
+        path === '/api/account/privacy-requests/:id/withdraw' ||
+        path === '/api/account/sessions/revoke-others' ||
+        path === '/api/account/totp/setup' ||
+        path === '/api/account/totp/confirm')
+    )
+      return true;
+    if (
+      method === 'DELETE' &&
+      (path === '/api/account/sessions/:id' || path === '/api/account/recovery-email')
+    )
+      return true;
+    const body = request.body;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
+    const fields = body as Record<string, unknown>;
+    if (method === 'POST' && path === '/api/account/marketing-consent')
+      return fields.optIn === false;
+    if (method === 'PUT' && path === '/api/account/recruiter-consent')
+      return fields.discoverable === false;
+    if (method === 'PUT' && path === '/api/profile/scheduled-discovery')
+      return fields.enabled === false;
+    if (method === 'PUT' && path === '/api/notifications/preferences') {
+      // The consent-registry revocation body: only channel switches, every
+      // one off. Any other field (locale, digest, a channel left on) is a
+      // preference change and stays behind the gate.
+      if (Object.keys(fields).length !== 1 || !('kinds' in fields)) return false;
+      const kinds = fields.kinds;
+      if (!kinds || typeof kinds !== 'object' || Array.isArray(kinds)) return false;
+      const switches = Object.values(kinds as Record<string, unknown>);
+      return (
+        switches.length > 0 &&
+        switches.every(
+          (kind) =>
+            kind !== null &&
+            typeof kind === 'object' &&
+            !Array.isArray(kind) &&
+            (kind as Record<string, unknown>).inApp === false &&
+            (kind as Record<string, unknown>).email === false,
+        )
+      );
+    }
+    return false;
+  };
   const registrationPolicy = options.registrationPolicy
     ? z
         .object({
@@ -944,16 +1019,20 @@ export async function createApp(
       throw new HttpError(403, 'Private test access required');
     // Stage 13/14 flag-off refusal is pre-database for EVERY recruiter/referral
     // route: it fires here, before Origin/CSRF, the session lookup and the
-    // legal-status query below, so a disabled surface touches no table and
+    // legal-acceptance gate, so a disabled surface touches no table and
     // answers the same 403 authenticated or not. Handler-level
     // requireRecruiterPortal/requireReferrals remain as defence in depth.
     // Route templates (not raw URLs) are matched, so ids cannot smuggle a
     // flagged route past the gate or a public route into it.
+    // One deliberate exception: PUT /api/account/recruiter-consent is the
+    // owner's own consent record, and withdrawing consent must stay possible
+    // while the portal is off — the handler refuses only granting
+    // (discoverable: true) while the flag is off, before touching the
+    // database, and still requires session, Origin and CSRF as normal.
     if (
       options.recruiterPortalEnabled !== true &&
       path !== undefined &&
       (path.startsWith('/api/recruiter/') ||
-        path === '/api/account/recruiter-consent' ||
         path === '/api/admin/employers' ||
         path === '/api/admin/employers/:id/verification')
     )
@@ -1011,17 +1090,20 @@ export async function createApp(
     ) {
       throw new HttpError(403, 'CSRF check failed');
     }
-    // An account must accept changed terms or privacy versions before it can change anything (2.11).
-    // Reads stay available so the client can show the acceptance step. Sign-out and the acceptance
-    // route itself are never blocked.
-    if (
-      registrationPolicy &&
-      !['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&
-      !legalExemptPaths.has(path ?? '') &&
-      (await legalStatus(database, request.ownerId!, registrationPolicy)).required
-    ) {
+  });
+  // An account must accept changed terms or privacy versions before it can
+  // change anything else (2.11). Reads stay available so the client can
+  // show the acceptance step, and the rights/security mutations in
+  // `legalGateExempt` are never blocked. This runs as a preHandler because
+  // the consent-withdrawal exemptions need the parsed body to tell granting
+  // from withdrawing; session, Origin and CSRF were already enforced in
+  // onRequest, and public routes have no owner to gate.
+  app.addHook('preHandler', async (request) => {
+    if (!registrationPolicy || !request.ownerId) return;
+    if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return;
+    if (legalGateExempt(request)) return;
+    if ((await legalStatus(database, request.ownerId, registrationPolicy)).required)
       throw new HttpError(403, 'Accept the updated terms to continue');
-    }
   });
   // Correlation without private data: route templates only, never URLs or bodies.
   app.addHook('onResponse', async (request, reply) => {
@@ -1224,13 +1306,14 @@ export async function createApp(
 
     let emailAllowed: boolean;
     try {
-      const limits = await Promise.all([
-        rateLimit(`otp:request:email-cooldown:${emailHash}`, 1, 60),
-        rateLimit(`otp:request:email-hour:${emailHash}`, 5, 3600),
-        rateLimit(`otp:request:email-day:${emailHash}`, 10, 86400),
-        rateLimit(otpSendThrottleKey(emailHash), otpSendThrottleBudget, 86400, true),
+      // Sequential, shortest window first: rapid repeats are refused by the
+      // cooldown and must not also burn the hour and day budgets.
+      emailAllowed = await consumeSequentially([
+        [`otp:request:email-cooldown:${emailHash}`, 1, 60],
+        [`otp:request:email-hour:${emailHash}`, 5, 3600],
+        [`otp:request:email-day:${emailHash}`, 10, 86400],
+        [otpSendThrottleKey(emailHash), otpSendThrottleBudget, 86400, true],
       ]);
-      emailAllowed = limits.every(Boolean);
     } catch {
       request.log.error({ requestId: request.id }, 'OTP abuse protection unavailable');
       throw new HttpError(503, 'Sign-in is temporarily unavailable');
@@ -1321,16 +1404,17 @@ export async function createApp(
     const ipHash = createHash('sha256').update(request.ip).digest('hex');
     let allowed: boolean;
     try {
-      const limits = await Promise.all([
-        rateLimit(`otp:verify:ip:${ipHash}`, 30, 600),
-        // Per-attempt budget is scoped to address AND client so one caller
-        // cannot exhaust a victim's budget; the higher per-address backstop
-        // keeps guessing across many IPs bounded.
-        rateLimit(`otp:verify:email-ip:${emailHash}:${ipHash}`, 5, 600),
-        rateLimit(`otp:verify:email:${emailHash}`, 30, 600),
-        rateLimit(otpFailureKey(emailHash, ipHash), otpFailureBudget, 86400, true),
+      // Sequential, caller-scoped first. The per-attempt budget is scoped to
+      // address AND client so one caller cannot exhaust a victim's budget;
+      // the higher per-address backstop keeps guessing across many IPs
+      // bounded, and is only consumed by attempts that pass both narrower
+      // buckets, so one attacker cannot burn it alone.
+      allowed = await consumeSequentially([
+        [`otp:verify:ip:${ipHash}`, 30, 600],
+        [`otp:verify:email-ip:${emailHash}:${ipHash}`, 5, 600],
+        [`otp:verify:email:${emailHash}`, 30, 600],
+        [otpFailureKey(emailHash, ipHash), otpFailureBudget, 86400, true],
       ]);
-      allowed = limits.every(Boolean);
     } catch {
       request.log.error({ requestId: request.id }, 'OTP abuse protection unavailable');
       throw new HttpError(503, 'Sign-in is temporarily unavailable');
@@ -1349,16 +1433,16 @@ export async function createApp(
     );
     // Checked before the session exists, so this sign-in does not count as a known device.
     // Best effort: a failed check sends no alert, but the failure is logged rather than silently dropped.
-    const newDevice =
-      intent === 'sign-in'
-        ? await auth.isNewDevice(email, label).catch((error: unknown) => {
-            request.log.warn(
-              { requestId: request.id, ...describeError(error) },
-              'New-device check unavailable',
-            );
-            return false;
-          })
-        : false;
+    // Both intents: sign-up for an address that already has an account signs
+    // into that account, so it needs the same alert. A genuinely new account
+    // has no sessions yet, so isNewDevice returns false for it.
+    const newDevice = await auth.isNewDevice(email, label).catch((error: unknown) => {
+      request.log.warn(
+        { requestId: request.id, ...describeError(error) },
+        'New-device check unavailable',
+      );
+      return false;
+    });
 
     let challengeId: string | null;
     try {
@@ -1497,6 +1581,35 @@ export async function createApp(
       options.emailOtp.secret,
     );
     if (!confirmed) throw new HttpError(400, 'The code is not valid. Check the app and try again.');
+    // Enrolling an authenticator is a security change: every other session is
+    // signed out (the current one stays) and the primary address is told, so a
+    // stolen session cannot silently add its own second factor. Enrolment has
+    // already committed, so a revocation failure is logged and the notice
+    // still goes out rather than reporting the enrolment as failed.
+    let othersRevoked = false;
+    try {
+      othersRevoked = await auth.revokeOtherSessions(
+        request.ownerId!,
+        request.cookies[sessionCookie] ?? '',
+      );
+    } catch {
+      othersRevoked = false;
+    }
+    if (!othersRevoked)
+      request.log.warn(
+        { requestId: request.id },
+        'Authenticator enrolled without revoking other sessions',
+      );
+    const primary = await primaryEmailOf(request.ownerId!);
+    if (primary)
+      sendAccountNotice(
+        request.log,
+        primary,
+        'Authenticator added to your CareerScope account',
+        `An authenticator app was confirmed for your CareerScope account.${
+          othersRevoked ? ' Your other sessions were signed out.' : ''
+        } If this was not you, sign out of your other sessions in account settings and secure your email account.`,
+      );
     return { enrolled: true };
   });
   // Lost-email recovery (item 2.17). A recovery address is confirmed with a code sent to it. Recovery
@@ -1670,12 +1783,10 @@ export async function createApp(
     const primaryHash = hashOtpEmail(primary, options.emailOtp.secret);
     let allowed: boolean;
     try {
-      allowed = (
-        await Promise.all([
-          rateLimit(`recovery:request:ip:${ipHash}`, 10, 3600),
-          rateLimit(`recovery:request:email:${primaryHash}`, 5, 3600),
-        ])
-      ).every(Boolean);
+      allowed = await consumeSequentially([
+        [`recovery:request:ip:${ipHash}`, 10, 3600],
+        [`recovery:request:email:${primaryHash}`, 5, 3600],
+      ]);
     } catch {
       request.log.error({ requestId: request.id }, 'Recovery abuse protection unavailable');
       throw new HttpError(503, 'Recovery is temporarily unavailable');
@@ -1737,12 +1848,14 @@ export async function createApp(
     const primaryHash = hashOtpEmail(primary, options.emailOtp.secret);
     let allowed: boolean;
     try {
-      allowed = (
-        await Promise.all([
-          rateLimit(`recovery:verify:ip:${ipHash}`, 30, 600),
-          rateLimit(`recovery:verify:email:${primaryHash}`, 10, 600),
-        ])
-      ).every(Boolean);
+      // Sequential, caller-scoped first, mirroring OTP verification: the
+      // address-and-client bucket stops one caller burning the shared
+      // per-address recovery budget.
+      allowed = await consumeSequentially([
+        [`recovery:verify:ip:${ipHash}`, 30, 600],
+        [`recovery:verify:email-ip:${primaryHash}:${ipHash}`, 5, 600],
+        [`recovery:verify:email:${primaryHash}`, 10, 600],
+      ]);
     } catch {
       request.log.error({ requestId: request.id }, 'Recovery abuse protection unavailable');
       throw new HttpError(503, 'Recovery is temporarily unavailable');
@@ -1778,6 +1891,8 @@ export async function createApp(
                 options.emailOtp!.secret,
               );
               if (claim === 'rejected') throw new SecondFactorRejectedError();
+              // Recovery means the sign-in mailbox may be compromised, so every other live
+              // session is revoked in this transaction; only the recovered session survives.
               credentials = await auth.loginWithVerifiedEmailInTransaction(
                 client,
                 primary,
@@ -1786,6 +1901,7 @@ export async function createApp(
                   refreshToken: request.cookies[refreshCookie],
                 },
                 label,
+                { revokeOtherSessions: true },
               );
             },
           });
@@ -1807,7 +1923,7 @@ export async function createApp(
       request.log,
       primary,
       'Your CareerScope account was recovered',
-      `Your CareerScope account was signed in with your recovery address from ${label ?? 'a device'} at ${new Date().toISOString()}. If this was not you, sign out of your other sessions and secure your email account.`,
+      `Your CareerScope account was signed in with your recovery address from ${label ?? 'a device'} at ${new Date().toISOString()}. Your other sessions were signed out. If this was not you, secure your email account and change your sign-in email.`,
     );
     setSessionCookies(reply, credentials, new URL(origin).protocol === 'https:');
     return { authenticated: true };
@@ -1820,13 +1936,11 @@ export async function createApp(
     const targetHash = hashOtpEmail(newEmail, options.emailOtp.secret);
     let allowed: boolean;
     try {
-      allowed = (
-        await Promise.all([
-          rateLimit(`email-change:request:owner:${request.ownerId!}`, 3, 3600),
-          rateLimit(`email-change:request:ip:${ipHash}`, 10, 3600),
-          rateLimit(`email-change:request:target:${targetHash}`, 5, 3600),
-        ])
-      ).every(Boolean);
+      allowed = await consumeSequentially([
+        [`email-change:request:owner:${request.ownerId!}`, 3, 3600],
+        [`email-change:request:ip:${ipHash}`, 10, 3600],
+        [`email-change:request:target:${targetHash}`, 5, 3600],
+      ]);
     } catch {
       request.log.error({ requestId: request.id }, 'Email-change abuse protection unavailable');
       throw new HttpError(503, 'Email change is temporarily unavailable');
@@ -1886,12 +2000,10 @@ export async function createApp(
     const ipHash = createHash('sha256').update(request.ip).digest('hex');
     let allowed: boolean;
     try {
-      allowed = (
-        await Promise.all([
-          rateLimit(`email-change:verify:owner:${request.ownerId!}`, 10, 600),
-          rateLimit(`email-change:verify:ip:${ipHash}`, 30, 600),
-        ])
-      ).every(Boolean);
+      allowed = await consumeSequentially([
+        [`email-change:verify:owner:${request.ownerId!}`, 10, 600],
+        [`email-change:verify:ip:${ipHash}`, 30, 600],
+      ]);
     } catch {
       request.log.error({ requestId: request.id }, 'Email-change abuse protection unavailable');
       throw new HttpError(503, 'Email change is temporarily unavailable');
@@ -2115,7 +2227,15 @@ export async function createApp(
         [request.ownerId!],
       );
       const previous = current.rows[0];
-      if ((previous?.accepted ?? false) !== optIn) {
+      // Re-affirming an opt-in after the marketing version changed records
+      // consent to the current version; otherwise the ledger would keep
+      // showing agreement to a superseded text the owner just re-approved.
+      const versionChanged =
+        optIn &&
+        previous?.accepted === true &&
+        registrationPolicy !== undefined &&
+        previous.version !== registrationPolicy.marketingVersion;
+      if ((previous?.accepted ?? false) !== optIn || versionChanged) {
         const version = optIn ? registrationPolicy?.marketingVersion : previous?.version;
         if (!version) throw new HttpError(404, 'Marketing preferences unavailable');
         await client.query(
@@ -2204,7 +2324,6 @@ export async function createApp(
             updatedAt: new Date(recruiterRow.updatedAt),
           }
         : null,
-      recruiterPortalEnabled: options.recruiterPortalEnabled === true,
       scheduledDiscovery: profileRow ? { enabled: profileRow.scheduledDiscoveryEnabled } : null,
       notifications: preferencesRow
         ? {
@@ -2566,7 +2685,10 @@ export async function createApp(
       if (!(await consumeRateLimit(request, `resume-delete:${request.ownerId!}`, 20, 60)))
         throw new HttpError(429, 'Too many requests');
       const { id } = identifier.parse(request.params);
-      await uploads.deleteSettled(request.ownerId!, id, async (record) => {
+      // deleteSettled is owner-scoped and answers false when no row matched,
+      // so a foreign id and a nonexistent id share this one 404 and neither
+      // reveals whether the resume exists.
+      const deleted = await uploads.deleteSettled(request.ownerId!, id, async (record) => {
         if (record.bucket !== options.resumeStorage!.bucket || !record.objectVersion)
           throw new HttpError(409, 'Resume storage changed');
         await options.resumeStorage!.delete(
@@ -2581,6 +2703,7 @@ export async function createApp(
           AbortSignal.timeout(15000),
         );
       });
+      if (!deleted) throw new HttpError(404, 'Resume not found');
       return reply.code(204).send();
     });
   });
@@ -2843,34 +2966,88 @@ export async function createApp(
     if (!(await consumeRateLimit(request, `bullet-rewrite:${request.ownerId!}`, 30, 60)))
       throw new HttpError(429, 'Too many bullet rewrite requests');
     // Per-user daily quota (10.14): one account may spend at most its
-    // daily share of the shared hard cap. The check runs only when the
-    // gateway is enabled, so a disabled gateway still writes and reads
-    // nothing; an exhausted account gets the deterministic suggestion
-    // with fallbackReason budget-exhausted and no provider call.
+    // daily share of the shared hard cap. The request's worst-case cost
+    // is reserved atomically before any provider call and settled to the
+    // actual cost afterwards, so concurrent requests cannot each pass a
+    // read-only check and collectively overspend the quota. Reservation
+    // runs only when the gateway is enabled, so a disabled gateway still
+    // writes and reads nothing; an account whose quota cannot cover the
+    // reservation gets the deterministic suggestion with fallbackReason
+    // budget-exhausted and no provider call.
     const usageDay = aiUsageDay(new Date());
+    const query = (sql: string, params?: unknown[]) => database.pool.query(sql, params);
     let userSpentMicroUsd = 0;
     let quotaExhausted = false;
+    let reservedMicroUsd = 0;
     if (aiGateway.status().enabled) {
-      userSpentMicroUsd = await readAiUserDailySpend(
-        (sql, params) => database.pool.query(sql, params),
+      const worstCaseMicroUsd = bulletRewriteWorstCaseMicroUsd(input.bullet, aiGateway);
+      if (worstCaseMicroUsd === 0) {
+        // No reservation can be taken (unusable bullet or zero prices);
+        // report the recorded counter without reserving anything. A
+        // zero-price call can still be billed by the provider and recorded
+        // afterwards, so an already-exhausted daily quota must stop the
+        // call here too — otherwise billed zero-price calls would keep
+        // running past the per-user cap they already exhausted. An
+        // unusable bullet makes no call either way and keeps its plain
+        // deterministic result.
+        userSpentMicroUsd = await readAiUserDailySpend(query, request.ownerId!, usageDay);
+        if (
+          aiUserDailyQuota(userSpentMicroUsd).exhausted &&
+          deterministicBulletRewrite(input.bullet).suggestion !== null
+        )
+          quotaExhausted = true;
+      } else {
+        const reserved = await reserveAiUserDailySpend(
+          query,
+          request.ownerId!,
+          usageDay,
+          worstCaseMicroUsd,
+        );
+        if (reserved === null) {
+          quotaExhausted = true;
+          userSpentMicroUsd = await readAiUserDailySpend(query, request.ownerId!, usageDay);
+        } else {
+          reservedMicroUsd = worstCaseMicroUsd;
+          userSpentMicroUsd = reserved;
+        }
+      }
+    }
+    let result;
+    try {
+      result = quotaExhausted
+        ? {
+            ...(await suggestBulletRewrite(input.bullet, createAiGatewayFromEnv({}))),
+            fallbackReason: 'budget-exhausted' as const,
+          }
+        : await suggestBulletRewrite(input.bullet, aiGateway);
+    } catch (error) {
+      // Refund the reservation in full; nothing settled, nothing billed
+      // through this route's accounting.
+      if (reservedMicroUsd > 0)
+        await settleAiUserDailySpend(query, request.ownerId!, usageDay, reservedMicroUsd, 0).catch(
+          () => null,
+        );
+      throw error;
+    }
+    if (reservedMicroUsd > 0) {
+      const settled = await settleAiUserDailySpend(
+        query,
         request.ownerId!,
         usageDay,
+        reservedMicroUsd,
+        result.costMicroUsd,
       );
-      quotaExhausted = aiUserDailyQuota(userSpentMicroUsd).exhausted;
-    }
-    const result = quotaExhausted
-      ? {
-          ...(await suggestBulletRewrite(input.bullet, createAiGatewayFromEnv({}))),
-          fallbackReason: 'budget-exhausted' as const,
-        }
-      : await suggestBulletRewrite(input.bullet, aiGateway);
-    if (!quotaExhausted && result.costMicroUsd > 0) {
+      if (settled !== null) userSpentMicroUsd = settled;
+    } else if (aiGateway.status().enabled && result.costMicroUsd > 0) {
+      // A zero worst case (zero-price model) reserved nothing, but the
+      // provider still reported a billed cost: record it against the
+      // per-user quota or repeated billed calls would never count there.
       const recorded = await recordAiUserDailySpend(
-        (sql, params) => database.pool.query(sql, params),
+        query,
         request.ownerId!,
         usageDay,
         result.costMicroUsd,
-      );
+      ).catch(() => null);
       if (recorded !== null) userSpentMicroUsd = recorded;
     }
     const userQuota = aiUserDailyQuota(userSpentMicroUsd);
@@ -2989,14 +3166,21 @@ export async function createApp(
       const title =
         input.title ??
         (input.document.headline
-          ? `${input.document.fullName} — ${input.document.headline}`.slice(0, 160)
+          ? // Slice by code point: the title bound counts characters, and a
+            // UTF-16 slice can cut an astral character into a lone surrogate.
+            [...`${input.document.fullName} — ${input.document.headline}`].slice(0, 160).join('')
           : input.document.fullName);
       const client = await database.pool.connect();
       let committed = false;
       try {
         await client.query('BEGIN');
+        // Owner-scoped, not group-scoped: the saved-version limit below
+        // counts every group the owner has, so concurrent saves into
+        // different groups must serialise against each other or both can
+        // pass the count check and exceed the limit. The same lock also
+        // serialises the per-group version sequence computed on insert.
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
-          `resume-builder:${request.ownerId!}:${groupId}`,
+          `resume-builder:${request.ownerId!}`,
         ]);
         const count = await client.query<{ total: string }>(
           'SELECT count(*)::text AS total FROM resume_builder_documents WHERE owner_id = $1',
@@ -4049,18 +4233,43 @@ export async function createApp(
     if (!(await consumeRateLimit(request, `saved-search-create:${request.ownerId!}`, 20, 3600)))
       throw new HttpError(429, 'Too many saved searches. Try again later.');
     const input = savedSearchCreateSchema.parse(request.body);
-    // Cap and insert in one statement so concurrent creates cannot pass 20.
-    const created = await database.pool.query(
-      `INSERT INTO saved_searches (id, owner_id, name, query, schedule, alert_enabled)
-       SELECT $1, $2, $3, $4, $5, $6
-       WHERE (SELECT count(*) FROM saved_searches WHERE owner_id = $2) < 20
-       ON CONFLICT (owner_id, lower(name)) DO NOTHING
-       RETURNING ${savedSearchColumns}`,
-      [randomUUID(), request.ownerId, input.name, input.query, input.schedule, input.alertEnabled],
-    );
-    if (!created.rows[0])
-      throw new HttpError(409, 'Saved search limit reached or that name is already used');
-    return reply.code(201).send(created.rows[0]);
+    // The 20-search cap is a count-then-insert: one statement alone does
+    // not serialise it, because two concurrent creates can both count 19
+    // under read-committed and both insert. Serialise this owner's
+    // creates on an advisory lock, exactly as offer creation does.
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `saved-searches:${request.ownerId!}`,
+      ]);
+      const created = await client.query(
+        `INSERT INTO saved_searches (id, owner_id, name, query, schedule, alert_enabled)
+         SELECT $1, $2, $3, $4, $5, $6
+         WHERE (SELECT count(*) FROM saved_searches WHERE owner_id = $2) < 20
+         ON CONFLICT (owner_id, lower(name)) DO NOTHING
+         RETURNING ${savedSearchColumns}`,
+        [
+          randomUUID(),
+          request.ownerId,
+          input.name,
+          input.query,
+          input.schedule,
+          input.alertEnabled,
+        ],
+      );
+      if (!created.rows[0])
+        throw new HttpError(409, 'Saved search limit reached or that name is already used');
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(201).send(created.rows[0]);
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   });
   app.patch('/api/saved-searches/:id', async (request) => {
     if (!(await consumeRateLimit(request, `saved-search-update:${request.ownerId!}`, 60, 3600)))
@@ -4068,10 +4277,22 @@ export async function createApp(
     const { id } = identifier.parse(request.params);
     const input = savedSearchPatchSchema.parse(request.body);
     const updated = await database.pool.query(
+      // Changing the query, changing the schedule to an alerting one, or
+      // switching alerts back on restarts the alert clock, exactly as
+      // creation does: without that, a search edited or re-enabled after
+      // weeks disabled was immediately due and alerted on up to eight
+      // days of results the candidate had just seen, instead of one
+      // schedule interval later. A rename alone keeps the clock.
       `UPDATE saved_searches
        SET name = COALESCE($3, name), query = COALESCE($4, query),
            schedule = COALESCE($5, schedule),
-           alert_enabled = COALESCE($6, alert_enabled), updated_at = now()
+           alert_enabled = COALESCE($6, alert_enabled),
+           last_alerted_at = CASE
+             WHEN ($4::text IS NOT NULL AND $4 <> query)
+               OR ($5::text IS NOT NULL AND $5 <> schedule AND $5 <> 'off')
+               OR ($6::boolean IS TRUE AND NOT alert_enabled)
+             THEN now() ELSE last_alerted_at END,
+           updated_at = now()
        WHERE owner_id = $1 AND id = $2
          AND NOT EXISTS (
            SELECT 1 FROM saved_searches other
@@ -4152,26 +4373,44 @@ export async function createApp(
       throw new HttpError(429, 'Too many offers. Try again later.');
     const input = offerCreateSchema.parse(request.body);
     await requireOwnedLead(request.ownerId!, input.leadId);
-    const created = await database.pool.query<StoredOffer>(
-      `INSERT INTO offers (id, owner_id, label, currency, components,
-         lead_id, decision_status, decision_deadline, negotiation_note)
-       SELECT $1, $2, $3, $4, $5::jsonb, $6, $7, $8::date, $9
-       WHERE (SELECT count(*) FROM offers WHERE owner_id = $2) < 20
-       RETURNING ${offerColumns}`,
-      [
-        randomUUID(),
-        request.ownerId,
-        input.label,
-        input.currency,
-        JSON.stringify(input.components),
-        input.leadId ?? null,
-        input.decisionStatus ?? 'pending',
-        input.decisionDeadline ?? null,
-        input.negotiationNote ?? '',
-      ],
-    );
-    if (!created.rows[0]) throw new HttpError(409, 'Offer limit reached (20)');
-    return reply.code(201).send(offerWithBreakdown(created.rows[0]));
+    // The 20-offer cap is a count-then-insert: serialise this owner's
+    // creates on an advisory lock so a parallel burst cannot each count
+    // 19 and all insert past the cap.
+    const client = await database.pool.connect();
+    let committed = false;
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `offers:${request.ownerId!}`,
+      ]);
+      const created = await client.query<StoredOffer>(
+        `INSERT INTO offers (id, owner_id, label, currency, components,
+           lead_id, decision_status, decision_deadline, negotiation_note)
+         SELECT $1, $2, $3, $4, $5::jsonb, $6, $7, $8::date, $9
+         WHERE (SELECT count(*) FROM offers WHERE owner_id = $2) < 20
+         RETURNING ${offerColumns}`,
+        [
+          randomUUID(),
+          request.ownerId,
+          input.label,
+          input.currency,
+          JSON.stringify(input.components),
+          input.leadId ?? null,
+          input.decisionStatus ?? 'pending',
+          input.decisionDeadline ?? null,
+          input.negotiationNote ?? '',
+        ],
+      );
+      if (!created.rows[0]) throw new HttpError(409, 'Offer limit reached (20)');
+      await client.query('COMMIT');
+      committed = true;
+      return reply.code(201).send(offerWithBreakdown(created.rows[0]));
+    } catch (error) {
+      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   });
   app.patch('/api/offers/:id', async (request) => {
     if (!(await consumeRateLimit(request, `offer-update:${request.ownerId!}`, 60, 3600)))
@@ -4393,8 +4632,10 @@ export async function createApp(
     request: FastifyRequest,
     permission: Permission,
   ): Promise<AccountRole> => {
+    // Suspension is re-checked with the role: a session resolved just
+    // before suspension must not carry a privileged action through.
     const result = await database.pool.query<{ role: string }>(
-      'SELECT role FROM users WHERE id = $1',
+      'SELECT role FROM users WHERE id = $1 AND suspended_at IS NULL',
       [request.ownerId!],
     );
     const role = result.rows[0]?.role;
@@ -4504,12 +4745,18 @@ export async function createApp(
     const query = moderationListQuerySchema.parse(request.query);
     if (!(await consumeRateLimit(request, `admin-moderation-read:${request.ownerId!}`, 120, 60)))
       throw new HttpError(429, 'Too many requests');
-    // Oldest first: this is a work queue, not a feed.
+    // Oldest first: this is a work queue, not a feed. Separation of
+    // duties covers reading the queue too, exactly as investigations:
+    // a moderator never lists their own report, or a case whose subject
+    // is their own account/profile (reporter identity and details would
+    // otherwise reach the person complained about).
     const result = await database.pool.query(
       `SELECT ${moderationCaseColumns} FROM moderation_cases
        WHERE ($1::text IS NULL OR status = $1)
+         AND (reporter_id IS NULL OR reporter_id <> $3)
+         AND NOT (subject_type IN ('account', 'profile') AND subject_id = $3::text)
        ORDER BY created_at ASC, id ASC LIMIT $2`,
-      [query.status ?? null, query.limit],
+      [query.status ?? null, query.limit, request.ownerId!],
     );
     return { items: result.rows };
   });
@@ -4542,17 +4789,45 @@ export async function createApp(
     let committed = false;
     try {
       await client.query('BEGIN');
+      // Decisions on cases about the same subject are serialised on a
+      // per-subject advisory lock (taken before the case row lock, so two
+      // decisions can never deadlock on each other's rows): whether a
+      // dismissal may unhide the subject depends on the other cases, and
+      // that answer must not change mid-transaction. The subject of a case
+      // never changes, so the unlocked read only picks the lock key.
+      const subject = await client.query<{ subjectType: string; subjectId: string }>(
+        `SELECT subject_type AS "subjectType", subject_id AS "subjectId"
+         FROM moderation_cases WHERE id = $1`,
+        [id],
+      );
+      if (!subject.rows[0]) throw new HttpError(404, 'Moderation case not found');
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `moderation-subject:${subject.rows[0].subjectType}:${subject.rows[0].subjectId}`,
+      ]);
       const found = await client.query<{
         status: ModerationStatus;
+        reporterId: string | null;
         subjectType: string;
         subjectId: string;
       }>(
-        `SELECT status, subject_type AS "subjectType", subject_id AS "subjectId"
+        `SELECT status, reporter_id AS "reporterId",
+                subject_type AS "subjectType", subject_id AS "subjectId"
          FROM moderation_cases WHERE id = $1 FOR UPDATE`,
         [id],
       );
       const current = found.rows[0];
       if (!current) throw new HttpError(404, 'Moderation case not found');
+      // Separation of duties: nobody decides (or reopens) their own report,
+      // or a case whose subject is their own account/profile.
+      if (
+        !canModerateCase({
+          actorId: request.ownerId!,
+          reporterId: current.reporterId,
+          subjectType: current.subjectType as ModerationSubjectType,
+          subjectId: current.subjectId,
+        })
+      )
+        throw new HttpError(403, 'You cannot decide a case you reported or that is about you');
       const next = moderationTransition(current.status, input.action);
       if (!next) throw new HttpError(409, 'This case cannot move to that state');
       if (next === 'actioned' || next === 'dismissed') {
@@ -4574,8 +4849,11 @@ export async function createApp(
       // Hide/restore effect (16.07): an actioned case hides its subject from
       // candidate surfaces (for jobs, the fingerprint filtered by market,
       // search and alert reads); a dismissal — including an appeal overturned
-      // on reopen — removes the hide and restores visibility. Same
-      // transaction as the decision and its audit entry.
+      // on reopen — restores visibility only when no other case about the
+      // same subject is still actioned. Several reports can action one
+      // subject, so dismissing one must not unhide what another still
+      // actions: the hide then stays and is re-pointed at a remaining
+      // actioned case. Same transaction as the decision and its audit entry.
       let subjectHidden: boolean | null = null;
       if (next === 'actioned') {
         await client.query(
@@ -4587,11 +4865,34 @@ export async function createApp(
         );
         subjectHidden = true;
       } else if (next === 'dismissed') {
-        await client.query(
-          'DELETE FROM moderated_subjects WHERE subject_type = $1 AND subject_id = $2',
-          [current.subjectType, current.subjectId],
+        const remaining = await client.query<{ id: string; decidedBy: string | null }>(
+          `SELECT id, decided_by AS "decidedBy" FROM moderation_cases
+           WHERE subject_type = $1 AND subject_id = $2 AND id <> $3 AND status = 'actioned'
+           ORDER BY decided_at ASC NULLS LAST, id ASC LIMIT 1`,
+          [current.subjectType, current.subjectId, id],
         );
-        subjectHidden = false;
+        const stillActioned = remaining.rows[0];
+        if (stillActioned) {
+          await client.query(
+            `INSERT INTO moderated_subjects (subject_type, subject_id, case_id, hidden_by)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (subject_type, subject_id) DO UPDATE
+             SET case_id = EXCLUDED.case_id`,
+            [
+              current.subjectType,
+              current.subjectId,
+              stillActioned.id,
+              stillActioned.decidedBy ?? request.ownerId!,
+            ],
+          );
+          subjectHidden = true;
+        } else {
+          await client.query(
+            'DELETE FROM moderated_subjects WHERE subject_type = $1 AND subject_id = $2',
+            [current.subjectType, current.subjectId],
+          );
+          subjectHidden = false;
+        }
       }
       await insertAuditEntry(
         client,
@@ -4655,10 +4956,28 @@ export async function createApp(
     let committed = false;
     try {
       await client.query('BEGIN');
-      const found = await client.query('SELECT id FROM moderation_cases WHERE id = $1 FOR UPDATE', [
-        id,
-      ]);
+      const found = await client.query<{
+        reporterId: string | null;
+        subjectType: ModerationSubjectType;
+        subjectId: string;
+      }>(
+        `SELECT reporter_id AS "reporterId", subject_type AS "subjectType",
+                subject_id AS "subjectId"
+         FROM moderation_cases WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
       if (!found.rows[0]) throw new HttpError(404, 'Moderation case not found');
+      // Separation of duties: nobody investigates their own report, or a
+      // case whose subject is their own account/profile.
+      if (
+        !canModerateCase({
+          actorId: request.ownerId!,
+          reporterId: found.rows[0].reporterId,
+          subjectType: found.rows[0].subjectType,
+          subjectId: found.rows[0].subjectId,
+        })
+      )
+        throw new HttpError(403, 'You cannot investigate a case you reported or that is about you');
       const active = await client.query(
         `SELECT id FROM fraud_investigations
          WHERE moderation_case_id = $1 AND status IN ('open', 'in_progress')`,
@@ -4701,11 +5020,18 @@ export async function createApp(
       !(await consumeRateLimit(request, `admin-investigations-read:${request.ownerId!}`, 120, 60))
     )
       throw new HttpError(429, 'Too many requests');
+    // Separation of duties covers reading too: evidence notes are internal
+    // work product that must never reach the reporter or the subject, so a
+    // moderator who reported a case (or is its account/profile subject)
+    // does not see that case's investigation in the list at all.
     const result = await database.pool.query(
       `SELECT ${investigationColumns} FROM fraud_investigations inv
+       JOIN moderation_cases mc ON mc.id = inv.moderation_case_id
        WHERE ($1::text IS NULL OR inv.status = $1)
+         AND (mc.reporter_id IS NULL OR mc.reporter_id <> $3)
+         AND NOT (mc.subject_type IN ('account', 'profile') AND mc.subject_id = $3::text)
        ORDER BY inv.created_at ASC, inv.id ASC LIMIT $2`,
-      [query.status ?? null, query.limit],
+      [query.status ?? null, query.limit, request.ownerId!],
     );
     return { items: result.rows };
   });
@@ -4725,13 +5051,42 @@ export async function createApp(
     let committed = false;
     try {
       await client.query('BEGIN');
-      const found = await client.query<{ status: InvestigationStatus }>(
-        'SELECT status FROM fraud_investigations WHERE id = $1 FOR UPDATE',
+      const found = await client.query<{
+        status: InvestigationStatus;
+        reporterId: string | null;
+        subjectType: ModerationSubjectType;
+        subjectId: string;
+      }>(
+        `SELECT inv.status, mc.reporter_id AS "reporterId",
+                mc.subject_type AS "subjectType", mc.subject_id AS "subjectId"
+         FROM fraud_investigations inv
+         JOIN moderation_cases mc ON mc.id = inv.moderation_case_id
+         WHERE inv.id = $1 FOR UPDATE OF inv`,
         [id],
       );
       if (!found.rows[0]) throw new HttpError(404, 'Investigation not found');
+      // Separation of duties: nobody investigates their own report, or a
+      // case whose subject is their own account/profile.
+      if (
+        !canModerateCase({
+          actorId: request.ownerId!,
+          reporterId: found.rows[0].reporterId,
+          subjectType: found.rows[0].subjectType,
+          subjectId: found.rows[0].subjectId,
+        })
+      )
+        throw new HttpError(403, 'You cannot investigate a case you reported or that is about you');
       if (found.rows[0].status !== 'open' && found.rows[0].status !== 'in_progress')
         throw new HttpError(409, 'Evidence can only be added to an active investigation');
+      // Evidence is returned bounded to the first 50 notes; accepting a
+      // 51st would store a note no reader can ever see, so the cap is
+      // enforced on write instead of silently hiding evidence.
+      const evidenceCount = await client.query<{ count: number }>(
+        'SELECT count(*)::int AS count FROM fraud_investigation_evidence WHERE investigation_id = $1',
+        [id],
+      );
+      if ((evidenceCount.rows[0]?.count ?? 0) >= 50)
+        throw new HttpError(409, 'This investigation already holds the maximum evidence notes');
       const evidenceId = randomUUID();
       await client.query(
         `INSERT INTO fraud_investigation_evidence (id, investigation_id, author_id, note)
@@ -4785,14 +5140,52 @@ export async function createApp(
     let committed = false;
     try {
       await client.query('BEGIN');
-      const found = await client.query<{ status: InvestigationStatus }>(
-        'SELECT status FROM fraud_investigations WHERE id = $1 FOR UPDATE',
+      const found = await client.query<{
+        status: InvestigationStatus;
+        moderationCaseId: string;
+        reporterId: string | null;
+        subjectType: ModerationSubjectType;
+        subjectId: string;
+      }>(
+        `SELECT inv.status, inv.moderation_case_id AS "moderationCaseId",
+                mc.reporter_id AS "reporterId",
+                mc.subject_type AS "subjectType", mc.subject_id AS "subjectId"
+         FROM fraud_investigations inv
+         JOIN moderation_cases mc ON mc.id = inv.moderation_case_id
+         WHERE inv.id = $1 FOR UPDATE OF inv`,
         [id],
       );
       const current = found.rows[0];
       if (!current) throw new HttpError(404, 'Investigation not found');
+      // Separation of duties: nobody investigates their own report, or a
+      // case whose subject is their own account/profile.
+      if (
+        !canModerateCase({
+          actorId: request.ownerId!,
+          reporterId: current.reporterId,
+          subjectType: current.subjectType,
+          subjectId: current.subjectId,
+        })
+      )
+        throw new HttpError(403, 'You cannot investigate a case you reported or that is about you');
       const next = investigationTransition(current.status, input.action);
       if (!next) throw new HttpError(409, 'This investigation cannot move to that state');
+      if (input.action === 'reopen') {
+        // One active investigation per case, on reopen too: a second
+        // investigation may have been opened while this one was decided
+        // or closed. The case row lock serialises against that create.
+        await client.query('SELECT id FROM moderation_cases WHERE id = $1 FOR UPDATE', [
+          current.moderationCaseId,
+        ]);
+        const active = await client.query(
+          `SELECT id FROM fraud_investigations
+           WHERE moderation_case_id = $1 AND id <> $2
+             AND status IN ('open', 'in_progress')`,
+          [current.moderationCaseId, id],
+        );
+        if (active.rows[0])
+          throw new HttpError(409, 'This case already has an active investigation');
+      }
       if (input.action === 'decide') {
         const evidence = await client.query<{ count: number }>(
           'SELECT count(*)::int AS count FROM fraud_investigation_evidence WHERE investigation_id = $1',
@@ -4885,30 +5278,47 @@ export async function createApp(
     if (!(await consumeRateLimit(request, `privacy-request:${request.ownerId!}`, 5, 86400)))
       throw new HttpError(429, 'Too many privacy requests. Try again later.');
     // One open request per kind: a duplicate adds no information and would split the
-    // response. The NOT EXISTS guard makes the check and the insert one atomic statement.
-    const created = await database.pool.query<{
-      id: string;
-      type: string;
-      status: PrivacyRequestStatus;
-      dueAt: Date;
-      createdAt: Date;
-    }>(
-      `INSERT INTO privacy_requests (id, owner_id, type, details, due_at)
+    // response. NOT EXISTS alone does not serialise two concurrent creates
+    // (both can observe no open row), so the check-and-insert runs under a
+    // per-owner advisory lock in one transaction.
+    const client = await database.pool.connect();
+    let created;
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `privacy-requests:${request.ownerId!}:${input.type}`,
+      ]);
+      created = await client.query<{
+        id: string;
+        type: string;
+        status: PrivacyRequestStatus;
+        dueAt: Date;
+        createdAt: Date;
+      }>(
+        `INSERT INTO privacy_requests (id, owner_id, type, details, due_at)
        SELECT $1, $2, $3, $4, $5
        WHERE NOT EXISTS (
          SELECT 1 FROM privacy_requests
          WHERE owner_id = $2 AND type = $3 AND status IN ('received', 'in_progress')
        )
        RETURNING id, type, status, due_at AS "dueAt", created_at AS "createdAt"`,
-      [
-        randomUUID(),
-        request.ownerId!,
-        input.type,
-        input.details ?? '',
-        privacyRequestDueAt(new Date()),
-      ],
-    );
-    if (!created.rows[0]) throw new HttpError(409, 'You already have an open request of this kind');
+        [
+          randomUUID(),
+          request.ownerId!,
+          input.type,
+          input.details ?? '',
+          privacyRequestDueAt(new Date()),
+        ],
+      );
+      if (!created.rows[0])
+        throw new HttpError(409, 'You already have an open request of this kind');
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
     return reply.code(201).send(withOverdue(created.rows[0]));
   });
   app.get('/api/account/privacy-requests', async (request) => {
@@ -4974,9 +5384,15 @@ export async function createApp(
               totp_enabled_at IS NOT NULL AS "totpConfirmed",
               suspended_at IS NOT NULL AS suspended
        FROM users
-       WHERE ($1::text IS NULL OR email ILIKE '%' || $1 || '%' OR id::text = $1)
-       ORDER BY created_at DESC, id DESC LIMIT $2`,
-      [query.q || null, query.limit],
+       WHERE ($1::text IS NULL OR email ILIKE '%' || $1 || '%' ESCAPE '\\' OR id::text = $2)
+       ORDER BY created_at DESC, id DESC LIMIT $3`,
+      // Escape LIKE wildcards so a search for "%" or "_" is a literal
+      // search, never a match-every-account enumeration.
+      [
+        query.q ? query.q.replace(/[\\%_]/g, (ch) => `\\${ch}`) : null,
+        query.q || null,
+        query.limit,
+      ],
     );
     return { items: result.rows };
   });
@@ -5134,8 +5550,10 @@ export async function createApp(
     });
   });
   app.get('/api/admin/me', async (request) => {
+    if (!(await consumeRateLimit(request, `admin-me-read:${request.ownerId!}`, 120, 60)))
+      throw new HttpError(429, 'Too many requests');
     const result = await database.pool.query<{ role: string }>(
-      'SELECT role FROM users WHERE id = $1',
+      'SELECT role FROM users WHERE id = $1 AND suspended_at IS NULL',
       [request.ownerId!],
     );
     const role = result.rows[0]?.role;
@@ -5146,8 +5564,15 @@ export async function createApp(
     await requirePermission(request, 'moderation:report');
     if (!(await consumeRateLimit(request, `moderation-own-read:${request.ownerId!}`, 60, 60)))
       throw new HttpError(429, 'Too many requests');
+    // The reporter's own facts only: assignment, decider and the internal
+    // decision note are administrator work product, exactly as excluded
+    // from the DSAR export.
     const result = await database.pool.query(
-      `SELECT ${moderationCaseColumns} FROM moderation_cases
+      `SELECT id, subject_type AS "subjectType", subject_id AS "subjectId",
+              reason, details, status, decided_at AS "decidedAt",
+              appeal_reason AS "appealReason", appeal_count AS "appealCount",
+              created_at AS "createdAt", updated_at AS "updatedAt"
+       FROM moderation_cases
        WHERE reporter_id = $1 ORDER BY created_at DESC, id DESC LIMIT 50`,
       [request.ownerId!],
     );
@@ -5176,18 +5601,38 @@ export async function createApp(
           'That account must confirm an authenticator before it can hold a privileged role',
         );
       await client.query('UPDATE users SET role = $2 WHERE id = $1', [id, input.role]);
-      await insertAuditEntry(client, {
-        actorId: request.ownerId!,
-        actorRole,
-        action: 'roles.assign',
-        targetType: 'user',
-        targetId: id,
-        metadata: { from: target.rows[0].role, to: input.role },
-        requestId: request.id,
-      });
+      // A promotion revokes every live session of the target in the same transaction: a session
+      // established at the lower role never presented the authenticator code the higher role
+      // requires, so it must not silently gain the new permissions. The target signs in again
+      // and completes the second-factor step-up.
+      const fromRole = target.rows[0].role;
+      const promotion = isAccountRole(fromRole)
+        ? accountRoles.indexOf(input.role) > accountRoles.indexOf(fromRole)
+        : input.role !== 'candidate';
+      let sessionsRevoked = 0;
+      if (promotion) {
+        const revoked = await client.query(
+          `UPDATE sessions SET revoked_at = COALESCE(revoked_at, now())
+           WHERE owner_id = $1 AND revoked_at IS NULL`,
+          [id],
+        );
+        sessionsRevoked = revoked.rowCount ?? 0;
+      }
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole,
+          action: 'roles.assign',
+          targetType: 'user',
+          targetId: id,
+          metadata: { from: fromRole, to: input.role, sessionsRevoked },
+          requestId: request.id,
+        }),
+      );
       await client.query('COMMIT');
       committed = true;
-      return { id, role: input.role };
+      return { id, role: input.role, sessionsRevoked };
     } catch (error) {
       if (!committed) await client.query('ROLLBACK').catch(() => undefined);
       throw error;
@@ -5200,9 +5645,12 @@ export async function createApp(
   // Nobody acts on their own account; a privileged target needs a super admin,
   // so an admin cannot lock out a peer. Suspension revokes every live session
   // in the same transaction and sign-in/session resolution refuse suspended
-  // accounts (auth.ts). Credential reset clears the password and authenticator
-  // and demotes a privileged account to candidate (the TOTP check constraint
-  // requires it); the person signs back in with an email code and re-enrols.
+  // accounts (auth.ts). Credential reset clears the password and authenticator,
+  // demotes a privileged account to candidate (the TOTP check constraint
+  // requires it), clears the recovery address and invalidates every pending
+  // one-time-code challenge for the account's addresses, so no code issued
+  // before the reset — sign-in, recovery or email-change — can be used after
+  // it; the person signs back in with a fresh email code and re-enrols.
   // Both actions are audited in the same transaction; no secret is returned.
   const requireManageableTarget = (actorRole: AccountRole, targetRole: string) => {
     if (!isAccountRole(targetRole)) throw new HttpError(409, 'Account role is not recognised');
@@ -5240,15 +5688,18 @@ export async function createApp(
         );
         sessionsRevoked = revoked.rowCount ?? 0;
       }
-      await insertAuditEntry(client, {
-        actorId: request.ownerId!,
-        actorRole,
-        action: 'users.suspend',
-        targetType: 'user',
-        targetId: id,
-        metadata: { from: target.rows[0].suspended, to: input.suspended, sessionsRevoked },
-        requestId: request.id,
-      });
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole,
+          action: 'users.suspend',
+          targetType: 'user',
+          targetId: id,
+          metadata: { from: target.rows[0].suspended, to: input.suspended, sessionsRevoked },
+          requestId: request.id,
+        }),
+      );
       await client.query('COMMIT');
       committed = true;
       return { id, suspended: input.suspended, sessionsRevoked };
@@ -5273,8 +5724,13 @@ export async function createApp(
     let committed = false;
     try {
       await client.query('BEGIN');
-      const target = await client.query<{ role: string }>(
-        'SELECT role FROM users WHERE id = $1 FOR UPDATE',
+      const target = await client.query<{
+        role: string;
+        email: string | null;
+        recoveryEmail: string | null;
+      }>(
+        `SELECT role, email, recovery_email AS "recoveryEmail"
+         FROM users WHERE id = $1 FOR UPDATE`,
         [id],
       );
       if (!target.rows[0]) throw new HttpError(404, 'User not found');
@@ -5282,7 +5738,8 @@ export async function createApp(
       await client.query(
         `UPDATE users
          SET password_hash = NULL, totp_secret_enc = NULL, totp_enabled_at = NULL,
-             totp_last_counter = NULL, role = 'candidate'
+             totp_last_counter = NULL, role = 'candidate',
+             recovery_email = NULL, recovery_email_verified_at = NULL
          WHERE id = $1`,
         [id],
       );
@@ -5291,22 +5748,58 @@ export async function createApp(
          WHERE owner_id = $1 AND revoked_at IS NULL`,
         [id],
       );
-      await insertAuditEntry(client, {
-        actorId: request.ownerId!,
-        actorRole,
-        action: 'users.reset_credentials',
-        targetType: 'user',
-        targetId: id,
-        metadata: {
-          fromRole: target.rows[0].role,
-          toRole: 'candidate',
-          sessionsRevoked: revoked.rowCount ?? 0,
-        },
-        requestId: request.id,
-      });
+      // One-time-code challenges are keyed by an HMAC of the address, not by
+      // owner; delete the ones for the sign-in and (former) recovery
+      // addresses. Without the OTP secret configured they cannot be located
+      // and simply expire on their short lifetime instead.
+      let otpChallengesInvalidated = 0;
+      const challengeEmails = [target.rows[0].email, target.rows[0].recoveryEmail].filter(
+        (email): email is string => Boolean(email),
+      );
+      if (options.emailOtp && challengeEmails.length > 0) {
+        const hashes = [
+          ...new Set(challengeEmails.map((email) => hashOtpEmail(email, options.emailOtp!.secret))),
+        ];
+        const challenges = await client.query(
+          'DELETE FROM email_otp_challenges WHERE email_hash = ANY($1::text[])',
+          [hashes],
+        );
+        otpChallengesInvalidated = challenges.rowCount ?? 0;
+      }
+      // A pending email change carries its own codes; it must not survive the
+      // reset either.
+      const emailChange = await client.query(
+        'DELETE FROM email_change_requests WHERE owner_id = $1',
+        [id],
+      );
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole,
+          action: 'users.reset_credentials',
+          targetType: 'user',
+          targetId: id,
+          metadata: {
+            fromRole: target.rows[0].role,
+            toRole: 'candidate',
+            sessionsRevoked: revoked.rowCount ?? 0,
+            recoveryEmailCleared: target.rows[0].recoveryEmail !== null,
+            otpChallengesInvalidated,
+            emailChangeRequestsInvalidated: emailChange.rowCount ?? 0,
+          },
+          requestId: request.id,
+        }),
+      );
       await client.query('COMMIT');
       committed = true;
-      return { id, role: 'candidate', sessionsRevoked: revoked.rowCount ?? 0 };
+      return {
+        id,
+        role: 'candidate',
+        sessionsRevoked: revoked.rowCount ?? 0,
+        recoveryEmailCleared: target.rows[0].recoveryEmail !== null,
+        otpChallengesInvalidated,
+      };
     } catch (error) {
       if (!committed) await client.query('ROLLBACK').catch(() => undefined);
       throw error;
@@ -5326,6 +5819,8 @@ export async function createApp(
   // route and stay governed by the published retention wording.
   app.post('/api/account/privacy-requests/:id/withdraw', async (request) => {
     await requirePermission(request, 'privacy:request');
+    if (!(await consumeRateLimit(request, `privacy-withdraw:${request.ownerId!}`, 20, 3600)))
+      throw new HttpError(429, 'Too many requests');
     const { id } = identifier.parse(request.params);
     const updated = await database.pool.query(
       `UPDATE privacy_requests
@@ -5339,6 +5834,8 @@ export async function createApp(
   });
   app.get('/api/account/privacy-requests/:id/receipt', async (request, reply) => {
     await requirePermission(request, 'privacy:request');
+    if (!(await consumeRateLimit(request, `privacy-receipt:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many requests');
     const { id } = identifier.parse(request.params);
     // Deletion/consent evidence (12.17): the owner can download a receipt
     // for their own request at any status. It carries request facts only —
@@ -5425,6 +5922,7 @@ export async function createApp(
       aiUsageList,
       moderatedSubjectsList,
       authoredContentList,
+      submittedPostingsList,
     ] = await Promise.all([
       database.pool.query(
         `SELECT id, email, role, email_verified_at AS "emailVerifiedAt",
@@ -5837,14 +6335,33 @@ export async function createApp(
         `SELECT subject_type AS "subjectType", subject_id AS "subjectId",
                 hidden_at AS "hiddenAt"
            FROM moderated_subjects
-           WHERE subject_type = 'account' AND subject_id = $1::text`,
+           WHERE subject_type IN ('account', 'profile') AND subject_id = $1::text`,
         [ownerId],
       ),
+      // Authored content is the owner's own free text: draft and published
+      // wording are both included, not just slug/status metadata.
       database.pool.query(
-        `SELECT slug, status, published_version AS "publishedVersion",
+        `SELECT slug, status, title, summary,
+                meta_title AS "metaTitle", meta_description AS "metaDescription",
+                sections, published_title AS "publishedTitle",
+                published_summary AS "publishedSummary",
+                published_meta_title AS "publishedMetaTitle",
+                published_meta_description AS "publishedMetaDescription",
+                published_sections AS "publishedSections",
+                published_version AS "publishedVersion",
                 published_at AS "publishedAt",
                 created_at AS "createdAt", updated_at AS "updatedAt"
            FROM content_entries WHERE author_id = $1
+           ORDER BY created_at DESC LIMIT 200`,
+        [ownerId],
+      ),
+      // Postings the owner submitted are their own free text too; the
+      // approver identifier is an administrator reference and is omitted.
+      database.pool.query(
+        `SELECT id, employer_id AS "employerId", title, description, status,
+                expires_at AS "expiresAt",
+                created_at AS "createdAt", updated_at AS "updatedAt"
+           FROM employer_postings WHERE submitted_by = $1
            ORDER BY created_at DESC LIMIT 200`,
         [ownerId],
       ),
@@ -5890,6 +6407,7 @@ export async function createApp(
       ['employerMemberInvitations', employerInvitationsList.rows, 100],
       ['aiUsage', aiUsageList.rows, 400],
       ['authoredContent', authoredContentList.rows, 200],
+      ['submittedPostings', submittedPostingsList.rows, 200],
     ];
     const bundle = {
       exportedAt: new Date().toISOString(),
@@ -5940,6 +6458,7 @@ export async function createApp(
       aiUsage: aiUsageList.rows,
       moderatedSubjects: moderatedSubjectsList.rows,
       authoredContent: authoredContentList.rows,
+      submittedPostings: submittedPostingsList.rows,
       completeness: {
         possiblyTruncatedSections: capped
           .filter(([, rows, cap]) => rows.length >= cap)
@@ -5949,16 +6468,27 @@ export async function createApp(
           'raw resume file contents and encrypted extracted resume text',
           'profile photo bytes (size and update time only)',
           'messages and identifiers belonging to other participants',
-          'internal moderation, fraud-investigation and audit work product',
-          'internal cost figures',
+          'internal moderation, fraud-investigation and audit work product (including moderation decision notes and privacy-request resolution notes, which are administrator work product; the request outcome and dates are included)',
+          'internal cost figures, delivery error details and support-case opener references',
+          'internal identifiers: request fingerprints/hashes, idempotency and dedupe keys, storage bucket/object references',
+          'secret-shaped values found inside free text or JSON documents are redacted, and over-long values are truncated with a marker (see completeness.sanitisation)',
         ],
       },
       note: 'Resume file contents, profile photo bytes, passwords, authenticator secrets and session tokens are never included.',
     };
+    // Final pass over the assembled bundle: JSON/free-text sections are
+    // bounded and secret-shaped content is redacted (see admin.ts), with the
+    // counts stated in completeness instead of silently altering the export.
+    const sanitised = sanitisePrivacyExport(bundle);
+    const exportBundle = sanitised.value as typeof bundle;
+    (exportBundle.completeness as Record<string, unknown>).sanitisation = {
+      redactedFields: sanitised.redactedCount,
+      truncatedFields: sanitised.truncatedCount,
+    };
     return reply
       .header('content-type', 'application/json; charset=utf-8')
       .header('content-disposition', 'attachment; filename="careerscope-export.json"')
-      .send(JSON.stringify(bundle, null, 2));
+      .send(JSON.stringify(exportBundle, null, 2));
   });
   app.post('/api/admin/privacy-requests/:id/decision', async (request) => {
     const actorRole = await requirePermission(request, 'privacy:decide');
@@ -6137,6 +6667,32 @@ export async function createApp(
         if (!corrected.rowCount)
           throw new HttpError(409, 'This account has no profile to correct yet');
         metadata.correctedFields = Object.keys(patch).join(',');
+        // Location is matching-relevant: a rectified location must rescore
+        // stored matches exactly like a profile save does (7.12), otherwise
+        // matches stay stale until some unrelated trigger. Same durable
+        // command, same transaction; name/phone corrections enqueue nothing.
+        if (patch.location !== undefined) {
+          const searches = await client.query(
+            `SELECT 1 FROM search_runs WHERE owner_id = $1
+             AND status IN ('queued', 'running', 'completed', 'partial') LIMIT 1`,
+            [locked.rows[0].ownerId],
+          );
+          if (searches.rowCount) {
+            const recompute = {
+              id: randomUUID(),
+              type: 'search.recompute',
+              version: 1,
+              aggregateId: locked.rows[0].ownerId,
+              ownerId: locked.rows[0].ownerId,
+              occurredAt: new Date().toISOString(),
+              correlationId: locked.rows[0].ownerId,
+            };
+            await client.query('INSERT INTO outbox_events (id, command) VALUES ($1, $2::jsonb)', [
+              recompute.id,
+              JSON.stringify(recompute),
+            ]);
+          }
+        }
       }
       const updated = await client.query(
         `UPDATE privacy_requests
@@ -6210,7 +6766,10 @@ export async function createApp(
           ['ai_user_usage', 'owner_id = $1'],
           ['account_acceptances', 'owner_id = $1'],
           ['sessions', 'owner_id = $1'],
-          ['moderated_subjects', "subject_type = 'account' AND subject_id = $1::text"],
+          [
+            'moderated_subjects',
+            "subject_type IN ('account', 'profile') AND subject_id = $1::text",
+          ],
           // Queued commands carry the owner id in their envelope and have no
           // foreign key to users; without this they (and their execution
           // leases) would outlive erasure indefinitely. Upload/result rows
@@ -6248,19 +6807,34 @@ export async function createApp(
             WHERE owner_id = $1`,
           [targetId],
         );
+        // Moderation cases the erased person reported survive as queue
+        // records with the reporter link nulled, but their own report and
+        // appeal words do not survive with them (appeal_count resets so
+        // the appeal-reason check constraint still holds).
+        await client.query(
+          `UPDATE moderation_cases SET details = '', appeal_reason = NULL, appeal_count = 0
+            WHERE reporter_id = $1`,
+          [targetId],
+        );
         const erased = await client.query('DELETE FROM users WHERE id = $1', [targetId]);
         if (!erased.rowCount) throw new HttpError(409, 'This account has already been erased');
         metadata.erasedRows = removed;
       }
-      await insertAuditEntry(client, {
-        actorId: request.ownerId!,
-        actorRole,
-        action: 'privacy.decide',
-        targetType: 'privacy_request',
-        targetId: id,
-        metadata,
-        requestId: request.id,
-      });
+      // Through buildAuditEntry like every other privileged write, so
+      // metadata redaction and identifier validation can never be
+      // bypassed by this route.
+      await insertAuditEntry(
+        client,
+        buildAuditEntry({
+          actorId: request.ownerId!,
+          actorRole,
+          action: 'privacy.decide',
+          targetType: 'privacy_request',
+          targetId: id,
+          metadata,
+          requestId: request.id,
+        }),
+      );
       await client.query('COMMIT');
       committed = true;
       return withOverdue(updated.rows[0] as never);
@@ -6425,6 +6999,8 @@ export async function createApp(
   app.get('/api/admin/candidates', async (request) => {
     await requirePermission(request, 'candidates:read');
     const query = candidateClaimListQuerySchema.parse(request.query);
+    if (!(await consumeRateLimit(request, `admin-candidates-read:${request.ownerId!}`, 120, 60)))
+      throw new HttpError(429, 'Too many requests');
     const result = await database.pool.query(
       `SELECT owner_id AS "ownerId", ${candidateClaimColumns}
        FROM candidate_verifications
@@ -6438,6 +7014,10 @@ export async function createApp(
     const role = await requirePermission(request, 'candidates:decide');
     const { id } = identifier.parse(request.params);
     const input = candidateClaimDecisionSchema.parse(request.body);
+    // Separation of duties: an administrator never decides their own claim;
+    // a different administrator must review it.
+    if (!canDecideCandidateClaim({ actorId: request.ownerId!, ownerId: id }))
+      throw new HttpError(403, 'You cannot decide your own verification claim');
     if (!(await consumeRateLimit(request, `admin-candidates-decide:${request.ownerId!}`, 60, 60)))
       throw new HttpError(429, 'Too many verification decisions');
     const client = await database.pool.connect();
@@ -6749,7 +7329,8 @@ export async function createApp(
   });
 
   // Stage 13/14: recruiter portal and verified referrals, feature-flagged OFF by default.
-  // While a flag is off every route below refuses with 403 before touching the database,
+  // While a flag is off every route below refuses with 403 before touching the database
+  // (except withdrawing one's own recruiter consent, which is always allowed),
   // so no recruiter/referral surface exists in production until the operator enables it
   // after owner self-approved legal text is published (B-03) and a consent model are in place. Candidate
   // consent is written only by the candidate; photos are never exposed to recruiters.
@@ -6842,7 +7423,8 @@ export async function createApp(
         .max(500)
         .refine((value) => {
           try {
-            return new URL(value).protocol === 'https:';
+            const url = new URL(value);
+            return url.protocol === 'https:' && !url.username && !url.password;
           } catch {
             return false;
           }
@@ -7108,6 +7690,22 @@ export async function createApp(
     let committed = false;
     try {
       await client.query('BEGIN');
+      // Lock order matches invite/revoke (employer row first, then the
+      // invitation): the unlocked read only picks the employer lock key
+      // and the invited-account check, then the row is re-read locked.
+      // The reverse order deadlocked against a concurrent revoke.
+      const peek = await client.query<{ employerId: string; userId: string }>(
+        `SELECT employer_id AS "employerId", invited_user_id AS "userId"
+         FROM employer_member_invitations WHERE id = $1`,
+        [id],
+      );
+      // Only the invited account may respond; anyone else gets a plain 404
+      // so invitation existence is never confirmed to a third party.
+      if (!peek.rows[0] || peek.rows[0].userId !== request.ownerId!)
+        throw new HttpError(404, 'Invitation not found');
+      await client.query('SELECT id FROM employers WHERE id = $1 FOR UPDATE', [
+        peek.rows[0].employerId,
+      ]);
       const found = await client.query<{
         employerId: string;
         userId: string;
@@ -7121,13 +7719,8 @@ export async function createApp(
         [id],
       );
       const invitation = found.rows[0];
-      // Only the invited account may respond; anyone else gets a plain 404
-      // so invitation existence is never confirmed to a third party.
       if (!invitation || invitation.userId !== request.ownerId!)
         throw new HttpError(404, 'Invitation not found');
-      await client.query('SELECT id FROM employers WHERE id = $1 FOR UPDATE', [
-        invitation.employerId,
-      ]);
       if (
         invitation.status === 'pending' &&
         teamInvitationIsExpired(new Date(invitation.expiresAt), new Date())
@@ -7243,9 +7836,10 @@ export async function createApp(
     targetId: string,
     metadata: Record<string, unknown>,
   ): Promise<void> => {
-    const result = await writer.query<{ role: string }>('SELECT role FROM users WHERE id = $1', [
-      request.ownerId!,
-    ]);
+    const result = await writer.query<{ role: string }>(
+      'SELECT role FROM users WHERE id = $1 AND suspended_at IS NULL',
+      [request.ownerId!],
+    );
     const role = result.rows[0]?.role;
     if (!isAccountRole(role)) throw new HttpError(403, 'You do not have permission to do this');
     await insertAuditEntry(
@@ -7271,11 +7865,63 @@ export async function createApp(
     candidateId: string,
   ) => {
     const consent = await writer.query<{ discoverable: boolean; withdrawnAt: Date | null }>(
-      'SELECT discoverable, withdrawn_at AS "withdrawnAt" FROM candidate_consents WHERE owner_id = $1',
+      `SELECT discoverable, withdrawn_at AS "withdrawnAt" FROM candidate_consents WHERE owner_id = $1
+         AND EXISTS (SELECT 1 FROM users u
+                     WHERE u.id = candidate_consents.owner_id AND u.suspended_at IS NULL)`,
       [candidateId],
     );
     const row = consent.rows[0];
     if (!row || !row.discoverable || row.withdrawnAt !== null)
+      throw new HttpError(409, 'This candidate is no longer available');
+  };
+  // Suspension must actually stop contact, not only new invitations: an
+  // employer or referrer whose verification was suspended (or never
+  // completed) cannot keep moving candidates, messaging them, accepting
+  // or introducing referrals on the strength of an earlier acceptance.
+  // Safe exits stay open: declining, withdrawing, revoking and cancelling
+  // never call these guards.
+  const requireVerifiedEmployer = async (
+    writer: Pick<Database['pool'], 'query'>,
+    employerId: string,
+  ) => {
+    const result = await writer.query<{ verificationStatus: string }>(
+      'SELECT verification_status AS "verificationStatus" FROM employers WHERE id = $1',
+      [employerId],
+    );
+    if (result.rows[0]?.verificationStatus !== 'verified')
+      throw new HttpError(409, 'This employer is not currently verified');
+  };
+  const requireVerifiedReferrer = async (
+    writer: Pick<Database['pool'], 'query'>,
+    referrerId: string,
+  ) => {
+    const result = await writer.query<{
+      verificationStatus: string;
+      associationVerified: boolean;
+    }>(
+      `SELECT verification_status AS "verificationStatus",
+              association_verified AS "associationVerified"
+       FROM referrer_profiles WHERE owner_id = $1
+         AND EXISTS (SELECT 1 FROM users u
+                     WHERE u.id = referrer_profiles.owner_id AND u.suspended_at IS NULL)`,
+      [referrerId],
+    );
+    const row = result.rows[0];
+    if (!row || row.verificationStatus !== 'verified' || !row.associationVerified)
+      throw new HttpError(409, 'This referrer is not currently verified');
+  };
+  // A suspended candidate is not contactable through referrals either:
+  // accepting, introducing or messaging on their thread stops, while
+  // decline/withdraw/revoke safe exits never call this guard.
+  const requireActiveReferralCandidate = async (
+    writer: Pick<Database['pool'], 'query'>,
+    candidateId: string,
+  ) => {
+    const result = await writer.query<{ suspended: boolean }>(
+      'SELECT suspended_at IS NOT NULL AS suspended FROM users WHERE id = $1',
+      [candidateId],
+    );
+    if (!result.rows[0] || result.rows[0].suspended)
       throw new HttpError(409, 'This candidate is no longer available');
   };
   app.get('/api/recruiter/dashboard', async (request) => {
@@ -7283,6 +7929,8 @@ export async function createApp(
     // Membership-scoped summary only (13.04): employers the caller belongs to,
     // with posting counts by the schema's actual statuses. No candidate,
     // contact or photo data is selected here.
+    if (!(await consumeRateLimit(request, `recruiter-dashboard:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
     const result = await database.pool.query<{
       id: string;
       name: string;
@@ -7360,9 +8008,12 @@ export async function createApp(
     const knownStages = new Set<string>(pipelineStages);
     const stages: PipelineStage[] = [];
     for (const row of result.rows) {
-      if (!knownStages.has(row.stage)) continue;
-      for (let index = 0; index < Number(row.count); index += 1)
-        stages.push(row.stage as PipelineStage);
+      // An unknown stored stage or malformed count must not be silently
+      // dropped from totals presented as exact; refuse the read instead.
+      const count = Number(row.count);
+      if (!knownStages.has(row.stage) || !Number.isInteger(count) || count < 0 || count > 100_000)
+        throw new HttpError(409, 'Pipeline data is not recognised');
+      for (let index = 0; index < count; index += 1) stages.push(row.stage as PipelineStage);
     }
     return { employerId: query.employerId, ...recruitingAnalytics(stages) };
   });
@@ -7374,7 +8025,10 @@ export async function createApp(
     // invitation id, the candidate reference id only, status, pipeline
     // stage and timestamps. Skills come from the candidate's own profile
     // preferences and are shown only while the candidate's recorded
-    // consent is discoverable and not withdrawn; consentState is derived
+    // consent is discoverable and not withdrawn AND this employer is
+    // currently verified — consent was given to verified employers, so a
+    // suspension stops candidate data here exactly as in search/match;
+    // consentState is derived
     // from that recorded row (discoverable / withdrawn / not_recorded)
     // and is never inferred from the invitation. Name, photo and contact
     // details are never selected. While the portal flag is off the 403
@@ -7394,12 +8048,16 @@ export async function createApp(
       updatedAt: Date;
       discoverable: boolean | null;
       withdrawnAt: Date | null;
+      candidateSuspended: boolean;
       skills: unknown;
     }>(
       `SELECT i.id, i.candidate_id AS "candidateId", i.status,
               i.pipeline_stage AS "pipelineStage",
               i.created_at AS "createdAt", i.updated_at AS "updatedAt",
               c.discoverable, c.withdrawn_at AS "withdrawnAt",
+              EXISTS (SELECT 1 FROM users u
+                      WHERE u.id = i.candidate_id
+                        AND u.suspended_at IS NOT NULL) AS "candidateSuspended",
               COALESCE(p.data->'preferences'->'techStack', '[]'::jsonb) AS skills
        FROM recruiter_invitations i
        LEFT JOIN candidate_consents c ON c.owner_id = i.candidate_id
@@ -7427,7 +8085,10 @@ export async function createApp(
           updatedAt: row.updatedAt,
           consentState,
           skills:
-            consentState === 'discoverable' && Array.isArray(row.skills)
+            membership.verificationStatus === 'verified' &&
+            consentState === 'discoverable' &&
+            row.candidateSuspended !== true &&
+            Array.isArray(row.skills)
               ? row.skills.filter((skill): skill is string => typeof skill === 'string')
               : [],
         };
@@ -7529,6 +8190,12 @@ export async function createApp(
   app.post('/api/recruiter/employers', async (request, reply) => {
     requireRecruiterPortal();
     const input = employerCreateSchema.parse(request.body);
+    // The claimed domain is stored only in its bare normalised form (case,
+    // surrounding spaces, one leading www. and one trailing dot removed);
+    // a scheme, path, port or inner spaces are refused, so the stored
+    // domain can be compared with referrer/work-email domains as-is.
+    const domain = normalizeCompanyDomain(input.domain);
+    if (!domain) throw new HttpError(400, 'Enter a valid company domain');
     if (!(await consumeRateLimit(request, `recruiter-employer:${request.ownerId!}`, 5, 86400)))
       throw new HttpError(429, 'Too many requests');
     const employerId = randomUUID();
@@ -7538,7 +8205,7 @@ export async function createApp(
       await client.query('INSERT INTO employers (id, name, domain) VALUES ($1, $2, $3)', [
         employerId,
         input.name,
-        input.domain.toLowerCase(),
+        domain,
       ]);
       await client.query(
         "INSERT INTO employer_members (employer_id, user_id, team_role) VALUES ($1, $2, 'owner')",
@@ -7644,6 +8311,7 @@ export async function createApp(
     const client = await database.pool.connect();
     let committed = false;
     let recipients: string[] = [];
+    let decisionAt = '';
     try {
       await client.query('BEGIN');
       const found = await client.query<{ verificationStatus: EmployerVerificationStatus }>(
@@ -7654,10 +8322,23 @@ export async function createApp(
       if (!current) throw new HttpError(404, 'Employer not found');
       if (!employerVerificationTransition(current.verificationStatus, input.decision))
         throw new HttpError(409, 'This employer cannot move to that verification state');
-      await client.query(
-        'UPDATE employers SET verification_status = $2, updated_at = now() WHERE id = $1',
+      // Separation of duties: an administrator who belongs to the employer
+      // (any team role) never decides its verification — self-verification
+      // would unlock publishing and candidate access for their own team.
+      const membership = await client.query(
+        'SELECT 1 FROM employer_members WHERE employer_id = $1 AND user_id = $2',
+        [id, request.ownerId!],
+      );
+      if (membership.rows[0])
+        throw new HttpError(403, 'You cannot decide verification for an employer you belong to');
+      const updatedEmployer = await client.query<{ updatedAt: Date }>(
+        `UPDATE employers SET verification_status = $2, updated_at = now()
+         WHERE id = $1 RETURNING updated_at AS "updatedAt"`,
         [id, input.decision],
       );
+      decisionAt = updatedEmployer.rows[0]?.updatedAt
+        ? new Date(updatedEmployer.rows[0].updatedAt).toISOString()
+        : '';
       await insertAuditEntry(
         client,
         buildAuditEntry({
@@ -7692,8 +8373,9 @@ export async function createApp(
     // per-owner advisory lock (preferences, quiet hours and digest holding
     // resolve there), and no in-transaction path is exported. A notification
     // failure therefore cannot roll back the audited decision; it is logged
-    // with the request id only. The dedupe key is per employer and decision,
-    // so a repeated decision in a later cycle does not notify again.
+    // with the request id only. The dedupe key carries the decision time,
+    // so the same decision in a later cycle (verified, suspended, verified
+    // again) notifies again instead of being swallowed as a duplicate.
     for (const recipient of recipients) {
       try {
         await enqueueNotification(database, {
@@ -7701,7 +8383,7 @@ export async function createApp(
           kind: 'recruiter',
           template: 'recruiter_update',
           payload: { employerId: id },
-          dedupeKey: `recruiter:employer:${id}:verification:${input.decision}`,
+          dedupeKey: `recruiter:employer:${id}:verification:${input.decision}:${decisionAt}`,
         });
       } catch {
         request.log.error(
@@ -7792,6 +8474,10 @@ export async function createApp(
     requireRecruiterPortal();
     const { id } = identifier.parse(request.params);
     const input = postingActionSchema.parse(request.body);
+    if (
+      !(await consumeRateLimit(request, `recruiter-posting-action:${request.ownerId!}`, 60, 3600))
+    )
+      throw new HttpError(429, 'Too many requests');
     const client = await database.pool.connect();
     let committed = false;
     let recipients: string[] = [];
@@ -7830,9 +8516,14 @@ export async function createApp(
       )
         throw new HttpError(403, 'Publishing needs a verified employer and a second approver');
       const updated = await client.query<{ updatedAt: Date }>(
+        // Returning to draft through `edit` clears submitter/approver
+        // exactly like the field-edit route, so approval (four-eyes
+        // included) always starts fresh.
         `UPDATE employer_postings SET status = $2,
-           submitted_by = CASE WHEN $3 = 'submit' THEN $4 ELSE submitted_by END,
-           approved_by = CASE WHEN $3 = 'approve' THEN $4 ELSE approved_by END,
+           submitted_by = CASE WHEN $3 = 'submit' THEN $4
+                               WHEN $3 = 'edit' THEN NULL ELSE submitted_by END,
+           approved_by = CASE WHEN $3 = 'approve' THEN $4
+                              WHEN $3 = 'edit' THEN NULL ELSE approved_by END,
            updated_at = now() WHERE id = $1
          RETURNING updated_at AS "updatedAt"`,
         [id, next, input.action, request.ownerId!],
@@ -7983,8 +8674,14 @@ export async function createApp(
     }
   });
   app.put('/api/account/recruiter-consent', async (request) => {
-    requireRecruiterPortal();
     const input = consentSchema.parse(request.body);
+    // Granting discoverability needs the portal; withdrawing it never
+    // does. Both directions share one rate-limit bucket: withdrawal stays
+    // available while the flag is off, but repeated writes cannot flood
+    // the audit log unbounded.
+    if (input.discoverable) requireRecruiterPortal();
+    if (!(await consumeRateLimit(request, `recruiter-consent:${request.ownerId!}`, 30, 3600)))
+      throw new HttpError(429, 'Too many requests');
     const client = await database.pool.connect();
     let committed = false;
     try {
@@ -8034,6 +8731,7 @@ export async function createApp(
       throw new HttpError(403, 'You do not have permission to do this');
     const result = await database.pool.query<{ candidateId: string }>(
       `SELECT c.owner_id AS "candidateId" FROM candidate_consents c
+       JOIN users u ON u.id = c.owner_id AND u.suspended_at IS NULL
        WHERE c.discoverable = true AND c.withdrawn_at IS NULL AND c.owner_id <> $1
        ORDER BY c.owner_id ASC LIMIT 50`,
       [request.ownerId!],
@@ -8061,6 +8759,7 @@ export async function createApp(
       `SELECT c.owner_id AS "candidateId",
               COALESCE(p.data->'preferences'->'techStack', '[]'::jsonb) AS skills
        FROM candidate_consents c
+       JOIN users u ON u.id = c.owner_id AND u.suspended_at IS NULL
        LEFT JOIN candidate_profiles p ON p.owner_id = c.owner_id
        WHERE c.discoverable = true AND c.withdrawn_at IS NULL AND c.owner_id <> $1
        LIMIT 500`,
@@ -8156,7 +8855,9 @@ export async function createApp(
       )
         throw new HttpError(403, 'You do not have permission to do this');
       const consent = await client.query<{ discoverable: boolean; withdrawnAt: Date | null }>(
-        'SELECT discoverable, withdrawn_at AS "withdrawnAt" FROM candidate_consents WHERE owner_id = $1',
+        `SELECT discoverable, withdrawn_at AS "withdrawnAt" FROM candidate_consents WHERE owner_id = $1
+           AND EXISTS (SELECT 1 FROM users u
+                       WHERE u.id = candidate_consents.owner_id AND u.suspended_at IS NULL)`,
         [input.candidateId],
       );
       const consentRow = consent.rows[0];
@@ -8250,6 +8951,7 @@ export async function createApp(
         !pipelineTransition(invitation.pipelineStage, targetStage)
       )
         throw new HttpError(409, 'This invitation cannot move to that state');
+      if (input.action === 'accept') await requireVerifiedEmployer(client, invitation.employerId);
       await client.query(
         'UPDATE recruiter_invitations SET status = $2, pipeline_stage = $3, updated_at = now() WHERE id = $1',
         [id, target, targetStage],
@@ -8392,6 +9094,8 @@ export async function createApp(
       const membership = await employerMembership(invitation.employerId, request.ownerId!, client);
       if (!membership || !employerCan(membership.teamRole, 'candidates:search'))
         throw new HttpError(403, 'You do not have permission to do this');
+      if (membership.verificationStatus !== 'verified')
+        throw new HttpError(409, 'This employer is not currently verified');
       await requireActiveCandidateConsent(client, invitation.candidateId);
       if (
         invitation.status !== 'accepted' ||
@@ -8465,6 +9169,7 @@ export async function createApp(
           throw new HttpError(404, 'Invitation not found');
         await requireActiveCandidateConsent(client, invitation.candidateId);
       }
+      await requireVerifiedEmployer(client, invitation.employerId);
       if (invitation.status !== 'accepted')
         throw new HttpError(409, 'Messaging is not open for this invitation');
       const count = await client.query<{ count: string }>(
@@ -8507,6 +9212,8 @@ export async function createApp(
     // invitation is accepted (a hired or rejected pipeline stage keeps
     // the accepted status, so the thread stays readable then).
     // Non-participants and non-accepted invitations are a plain 404.
+    if (!(await consumeRateLimit(request, `recruiter-message-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
     const { id } = identifier.parse(request.params);
     const found = await database.pool.query<{
       employerId: string;
@@ -8558,13 +9265,14 @@ export async function createApp(
       `SELECT p.owner_id AS reference, p.company_name AS "companyName",
               p.company_domain AS "companyDomain"
        FROM referrer_profiles p
+       JOIN users u ON u.id = p.owner_id AND u.suspended_at IS NULL
        WHERE p.available = true
          AND p.verification_status = 'verified'
          AND p.association_verified = true
          AND p.owner_id <> $1
          AND (SELECT count(*) FROM referral_requests r
               WHERE r.referrer_id = p.owner_id
-                AND r.status IN ('pending', 'accepted')) < ${maxOpenReferralRequests}
+                AND r.status IN ('pending', 'accepted', 'introduced')) < ${maxOpenReferralRequests}
          AND ($2::text IS NULL OR p.company_name ILIKE $2 ESCAPE '\\'
               OR p.company_domain ILIKE $2 ESCAPE '\\')
        ORDER BY p.company_name ASC, p.owner_id ASC
@@ -8627,9 +9335,15 @@ export async function createApp(
     let committed = false;
     try {
       await client.query('BEGIN');
-      // Lock the referrer profile so the open-request cap, the per-day cap
-      // and the duplicate-open check below serialise against concurrent
-      // creates instead of racing past all three.
+      // Serialise this candidate's creates first: the per-day cap counts
+      // across every referrer, so locking only one referrer profile would
+      // let concurrent requests to different referrers each pass it.
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `referral-requests:${request.ownerId!}`,
+      ]);
+      // Lock the referrer profile so the open-request cap and the
+      // duplicate-open check below serialise against concurrent creates
+      // instead of racing past them.
       const profile = await client.query<{
         verificationStatus: string;
         associationVerified: boolean;
@@ -8639,8 +9353,11 @@ export async function createApp(
         `SELECT p.verification_status AS "verificationStatus",
                 p.association_verified AS "associationVerified", p.available,
                 (SELECT count(*) FROM referral_requests r
-                 WHERE r.referrer_id = p.owner_id AND r.status IN ('pending', 'accepted'))::text AS "openRequests"
-         FROM referrer_profiles p WHERE p.owner_id = $1 FOR UPDATE OF p`,
+                 WHERE r.referrer_id = p.owner_id AND r.status IN ('pending', 'accepted', 'introduced'))::text AS "openRequests"
+         FROM referrer_profiles p WHERE p.owner_id = $1
+           AND EXISTS (SELECT 1 FROM users u
+                       WHERE u.id = p.owner_id AND u.suspended_at IS NULL)
+         FOR UPDATE OF p`,
         [input.referrerId],
       );
       const referrer = profile.rows[0];
@@ -8745,6 +9462,10 @@ export async function createApp(
         throw new HttpError(403, 'Only the referrer can decide this request');
       if (!referralTransition(row.status, target))
         throw new HttpError(409, 'This request cannot move to that state');
+      if (input.action === 'accept' || input.action === 'introduce') {
+        await requireVerifiedReferrer(client, row.referrerId);
+        await requireActiveReferralCandidate(client, row.candidateId);
+      }
       // Introduction uses the recorded consent flags only; neither side's
       // consent is ever assumed from the action or the actor.
       if (
@@ -8972,6 +9693,8 @@ export async function createApp(
     // Schedule list (13.13): participants only — the invited candidate or
     // an employer team member with candidates:search. Everyone else gets
     // a plain 404, so proposals and their details cannot be probed.
+    if (!(await consumeRateLimit(request, `recruiter-schedule-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
     const { id } = identifier.parse(request.params);
     const found = await database.pool.query<{ employerId: string; candidateId: string }>(
       `SELECT employer_id AS "employerId", candidate_id AS "candidateId"
@@ -9050,6 +9773,25 @@ export async function createApp(
         !recruiterScheduleTransition(schedule.status, target)
       )
         throw new HttpError(409, 'This interview schedule cannot move to that state');
+      if (input.action === 'accept') {
+        await requireVerifiedEmployer(client, schedule.employerId);
+        // The invitation must still be accepted in a schedulable stage:
+        // a proposal made before the employer withdrew the invitation
+        // (or the pipeline moved on) cannot be confirmed into a live
+        // interview afterwards. Decline/cancel stay open as safe exits.
+        const invitation = await client.query<{ status: string; pipelineStage: string }>(
+          `SELECT status, pipeline_stage AS "pipelineStage"
+           FROM recruiter_invitations WHERE id = $1 FOR UPDATE`,
+          [schedule.invitationId],
+        );
+        const current = invitation.rows[0];
+        if (
+          !current ||
+          current.status !== 'accepted' ||
+          (current.pipelineStage !== 'screening' && current.pipelineStage !== 'interview')
+        )
+          throw new HttpError(409, 'This interview schedule cannot move to that state');
+      }
       await client.query(
         'UPDATE recruiter_interview_schedules SET status = $2, updated_at = now() WHERE id = $1',
         [id, target],
@@ -9114,6 +9856,8 @@ export async function createApp(
         throw new HttpError(404, 'Referral request not found');
       if (!canMessageReferral(row.status) || !row.candidateConsented || !row.referrerConsented)
         throw new HttpError(409, 'Messaging is not open for this request');
+      await requireVerifiedReferrer(client, row.referrerId);
+      await requireActiveReferralCandidate(client, row.candidateId);
       const count = await client.query<{ count: string }>(
         'SELECT count(*)::text AS count FROM referral_messages WHERE request_id = $1',
         [id],
@@ -9149,6 +9893,8 @@ export async function createApp(
     // Thread read (14.06): participants only, and only while the request
     // is accepted, introduced or completed. A revoked request (thread
     // deleted) and non-participants are a plain 404.
+    if (!(await consumeRateLimit(request, `referral-message-read:${request.ownerId!}`, 60, 60)))
+      throw new HttpError(429, 'Too many requests');
     const { id } = identifier.parse(request.params);
     const found = await database.pool.query<{
       candidateId: string;
@@ -9276,7 +10022,13 @@ export async function createApp(
     requireRecruiterPortal();
     const { id } = identifier.parse(request.params);
     const { before } = z
-      .object({ before: z.string().regex(/^\d+$/).optional() })
+      .object({
+        // Bounded so the ::bigint cast can never overflow into a 500.
+        before: z
+          .string()
+          .regex(/^\d{1,18}$/)
+          .optional(),
+      })
       .strict()
       .parse(request.query);
     if (!(await consumeRateLimit(request, `recruiter-audit-read:${request.ownerId!}`, 60, 60)))
@@ -9542,7 +10294,7 @@ export async function createApp(
            p.association_verified AS "associationVerified", p.available,
            (SELECT count(*) FROM referral_requests r
             WHERE r.referrer_id = p.owner_id
-              AND r.status IN ('pending', 'accepted'))::text AS "openRequests",
+              AND r.status IN ('pending', 'accepted', 'introduced'))::text AS "openRequests",
            p.created_at AS "createdAt", p.updated_at AS "updatedAt"
     FROM referrer_profiles p WHERE p.owner_id = $1${lock ? ' FOR UPDATE OF p' : ''}`;
   app.get('/api/referrals/profile', async (request) => {
@@ -9684,6 +10436,11 @@ export async function createApp(
     const role = await requirePermission(request, 'referrers:decide');
     const { id } = identifier.parse(request.params);
     const input = referrerDecisionSchema.parse(request.body);
+    // Separation of duties: an administrator never decides their own
+    // referrer profile — self-verification would manufacture the verified
+    // identity and company association referrals rely on.
+    if (id === request.ownerId!)
+      throw new HttpError(403, 'You cannot decide your own referrer verification');
     if (!(await consumeRateLimit(request, `admin-referrers-decide:${request.ownerId!}`, 60, 60)))
       throw new HttpError(429, 'Too many verification decisions');
     const client = await database.pool.connect();

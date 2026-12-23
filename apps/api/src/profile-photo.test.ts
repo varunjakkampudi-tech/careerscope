@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import sharp from 'sharp';
 import { InvalidProfilePhoto, normalizeProfilePhoto } from './profile-photo.js';
+import { ProfilePhotoRepository, type Database } from '@careerscope/core';
 
 const transparentPng = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVQImWNgYGBgAAAABQABh6FO1AAAAABJRU5ErkJggg==',
@@ -61,6 +62,15 @@ test('profile photos reject animated images, pixel-limit violations, and output-
     InvalidProfilePhoto,
   );
   await assert.rejects(normalizeProfilePhoto(transparentPng, 'image/png', 1), InvalidProfilePhoto);
+  // A non-finite output bound must not silently disable the storage limit.
+  await assert.rejects(
+    normalizeProfilePhoto(transparentPng, 'image/png', Number.NaN),
+    InvalidProfilePhoto,
+  );
+  await assert.rejects(
+    normalizeProfilePhoto(transparentPng, 'image/png', Number.POSITIVE_INFINITY),
+    InvalidProfilePhoto,
+  );
 });
 
 test('profile photo decoding rejects unsupported, mismatched, malformed and oversized input', async () => {
@@ -80,4 +90,25 @@ test('profile photo decoding rejects unsupported, mismatched, malformed and over
   ]);
   assert.equal(exactLimit.byteLength, 5 * 1024 * 1024);
   assert.ok((await normalizeProfilePhoto(exactLimit, 'image/png')).byteLength <= 512 * 1024);
+});
+
+test('profile photo storage refuses bytes that are not the normalized WebP', async () => {
+  let queries = 0;
+  const database = {
+    pool: {
+      query: async () => {
+        queries += 1;
+        return { rows: [], rowCount: 1 };
+      },
+    },
+  } as unknown as Database;
+  const repository = new ProfilePhotoRepository(database);
+  const ownerId = '11111111-1111-4111-8111-111111111111';
+  // A PNG (metadata and all) must never reach storage to be served as WebP.
+  await assert.rejects(repository.save(ownerId, transparentPng));
+  await assert.rejects(repository.save(ownerId, Buffer.alloc(64, 7)));
+  assert.equal(queries, 0);
+  const normalized = await normalizeProfilePhoto(transparentPng, 'image/png');
+  await repository.save(ownerId, normalized);
+  assert.equal(queries, 1);
 });

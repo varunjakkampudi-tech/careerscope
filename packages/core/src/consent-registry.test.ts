@@ -14,7 +14,6 @@ test('absent records are not_recorded, never inferred from defaults', () => {
   const registry = buildConsentRegistry({
     marketing: null,
     recruiter: null,
-    recruiterPortalEnabled: false,
     scheduledDiscovery: null,
     notifications: null,
   });
@@ -44,7 +43,6 @@ test('stored states and revoke endpoints reflect the records exactly', () => {
   const registry = buildConsentRegistry({
     marketing: { accepted: true, version: 'marketing-v1', recordedAt: at },
     recruiter: { discoverable: true, withdrawnAt: null, updatedAt: at },
-    recruiterPortalEnabled: true,
     scheduledDiscovery: { enabled: true },
     notifications: { channels: channels(true), updatedAt: at },
   });
@@ -90,7 +88,6 @@ test('withdrawn and switched-off records are not_granted with revocation unavail
   const registry = buildConsentRegistry({
     marketing: { accepted: false, version: 'marketing-v1', recordedAt: at },
     recruiter: { discoverable: false, withdrawnAt: at, updatedAt: at },
-    recruiterPortalEnabled: true,
     scheduledDiscovery: { enabled: false },
     notifications: { channels: channels(false), updatedAt: at },
   });
@@ -102,16 +99,17 @@ test('withdrawn and switched-off records are not_granted with revocation unavail
     assert.equal(entry.revoke?.available, false, entry.id);
 });
 
-test('recruiter revocation is unavailable while the portal flag is off', () => {
+test('recruiter revocation stays available regardless of the portal flag', () => {
+  // The registry takes no flag input: withdrawal of already-granted consent
+  // must never depend on the recruiter portal being enabled.
   const registry = buildConsentRegistry({
     marketing: null,
     recruiter: { discoverable: true, withdrawnAt: null, updatedAt: at },
-    recruiterPortalEnabled: false,
     scheduledDiscovery: null,
     notifications: null,
   });
   const recruiter = registry.consents[1]!;
   assert.equal(recruiter.state, 'granted');
-  assert.equal(recruiter.revoke?.available, false);
+  assert.equal(recruiter.revoke?.available, true);
   assert.equal(recruiter.revoke?.path, '/api/account/recruiter-consent');
 });

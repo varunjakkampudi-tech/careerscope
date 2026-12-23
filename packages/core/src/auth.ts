@@ -210,7 +210,12 @@ export class Auth {
       email.toLowerCase().trim(),
     ]);
     const user = result.rows[0];
-    const valid = await verify(user?.password_hash ?? (await this.dummyHash), password);
+    // A stored hash that no longer decodes (corrupt row, format change) is a
+    // failed login, not a server fault: verify() throws on malformed input,
+    // and that throw would distinguish the account from a wrong password.
+    const valid = await verify(user?.password_hash ?? (await this.dummyHash), password).catch(
+      () => false,
+    );
     // A suspended account (16.04) fails exactly like a wrong password.
     if (!user || !valid || user.suspended_at) return null;
     const client = await this.database.pool.connect();
@@ -277,12 +282,18 @@ export class Auth {
     }
   }
 
-  /** As `loginWithVerifiedEmail` on the caller's transaction, so the code consumption and session creation commit together. Marks the email verified. */
+  /**
+   * As `loginWithVerifiedEmail` on the caller's transaction, so the code consumption and session
+   * creation commit together. Marks the email verified. With `revokeOtherSessions` (recovery
+   * sign-in, where the sign-in mailbox may be compromised) every other live session of the
+   * account is revoked in the same transaction, so only the new session survives.
+   */
   async loginWithVerifiedEmailInTransaction(
     client: import('pg').PoolClient,
     email: string,
     previous?: PreviousSession,
     deviceLabel?: string,
+    options: { revokeOtherSessions?: boolean } = {},
   ): Promise<SessionCredentials | null> {
     const normalized = z.string().email().max(254).parse(email.trim().toLowerCase());
     const user = await client.query<{ id: string; suspended_at: Date | null }>(
@@ -294,7 +305,14 @@ export class Auth {
       'UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1',
       [user.rows[0].id],
     );
-    return this.createSession(client, user.rows[0].id, previous, deviceLabel);
+    const credentials = await this.createSession(client, user.rows[0].id, previous, deviceLabel);
+    if (options.revokeOtherSessions)
+      await client.query(
+        `UPDATE sessions SET revoked_at = COALESCE(revoked_at, now())
+         WHERE owner_id = $1 AND id <> $2 AND revoked_at IS NULL`,
+        [user.rows[0].id, credentials.sessionId],
+      );
+    return credentials;
   }
 
   /**
@@ -408,14 +426,18 @@ export class Auth {
     const account = testUsers.find((user) => user.email === normalized);
     if (!account) return null;
     // Auto-create user if they don't exist (no password required for test mode)
-    const existing = await this.database.pool.query<{ id: string }>(
-      'SELECT id FROM users WHERE email = $1',
-      [normalized],
-    );
+    const existing = await this.database.pool.query<{
+      id: string;
+      suspended_at: Date | null;
+    }>('SELECT id, suspended_at FROM users WHERE email = $1', [normalized]);
     let userId: string;
     if (existing.rows[0]) {
       if (existing.rows[0].id !== account.id)
         throw new Error('Test identity conflicts with an existing account');
+      // A suspended test account gets no session, like every other
+      // sign-in path; session lookup would refuse it anyway, so do not
+      // mint (and sweep around) a session that can never be used.
+      if (existing.rows[0].suspended_at) return null;
       userId = account.id;
     } else {
       userId = account.id;
@@ -438,6 +460,16 @@ export class Auth {
     const client = await this.database.pool.connect();
     try {
       await client.query('BEGIN');
+      // Re-check under the user row lock, so a suspension landing after
+      // the lookup above still refuses the session.
+      const current = await client.query<{ suspended_at: Date | null }>(
+        'SELECT suspended_at FROM users WHERE id = $1 FOR UPDATE',
+        [userId],
+      );
+      if (!current.rows[0] || current.rows[0].suspended_at) {
+        await rollback(client);
+        return null;
+      }
       const credentials = await this.createSession(client, userId, previous, deviceLabel);
       await client.query('COMMIT');
       this.sweepAfterCommit();
@@ -564,7 +596,11 @@ export class Auth {
 
   /** Constant-time comparison of the expected CSRF value with the one provided; format is checked first because the comparison needs equal lengths. */
   validCsrf(expected: string, provided: unknown) {
+    // Both sides are format-checked: timingSafeEqual throws on a length
+    // mismatch, so a malformed expected value must be a refusal, not a fault.
     return (
+      typeof expected === 'string' &&
+      /^[a-f0-9]{64}$/.test(expected) &&
       typeof provided === 'string' &&
       /^[a-f0-9]{64}$/.test(provided) &&
       timingSafeEqual(Buffer.from(expected), Buffer.from(provided))
@@ -583,7 +619,7 @@ export class Auth {
                  AND s.device_label IS NOT DISTINCT FROM $2) AS known,
          EXISTS (SELECT 1 FROM sessions s WHERE s.owner_id = u.id) AS has_sessions
        FROM users u WHERE u.email = $1`,
-      [email, deviceLabel ?? null],
+      [email.trim().toLowerCase(), deviceLabel ?? null],
     );
     const row = result.rows[0];
     return Boolean(row && row.has_sessions && !row.known);

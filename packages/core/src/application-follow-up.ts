@@ -6,7 +6,10 @@
  * generic reminders, so the candidate still had to work out which
  * application needed what, and by when. This planner closes that gap from
  * the candidate's own recorded lead state only: status, when that status
- * last changed, and whether an employer acknowledgement was recorded.
+ * last changed, whether an employer acknowledgement was recorded, and —
+ * when the caller supplies them — the next scheduled interview and the
+ * candidate's own feedback follow-up date, both of which outrank the
+ * generic status threshold.
  *
  * It never sends anything, never applies, and never claims an employer did
  * or did not respond — an unrecorded acknowledgement stays unknown, which
@@ -30,6 +33,19 @@ export interface ApplicationFollowUpRow {
   status: string;
   statusChangedAt: Date | string | null;
   acknowledged: boolean;
+  /**
+   * Earliest future scheduled interview for the lead, when known. An
+   * applied/interviewing lead with an interview still ahead is not
+   * chased for a follow-up before it happens.
+   */
+  nextInterviewAt?: Date | string | null;
+  /**
+   * Candidate-recorded date to follow up on interview feedback
+   * (`interview_rounds.feedback_follow_up_at`), when known. For
+   * applied/interviewing leads it replaces the generic threshold: the
+   * follow-up is due on that date, earlier or later than the threshold.
+   */
+  feedbackFollowUpAt?: Date | string | null;
 }
 
 export interface ApplicationFollowUpItem {
@@ -38,7 +54,11 @@ export interface ApplicationFollowUpItem {
   company: string | null;
   status: string;
   action: ApplicationFollowUpAction;
-  /** When this follow-up became due (status change + the status threshold). */
+  /**
+   * When this follow-up became due: status change + the status
+   * threshold, or the candidate's feedback follow-up date when one
+   * governs the lead.
+   */
   dueAt: string;
   daysInStatus: number;
   daysOverdue: number;
@@ -93,18 +113,38 @@ const priorityRank: Record<ApplicationFollowUpPriority, number> = {
   low: 2,
 };
 
+/** Optional planner dates: an absent or invalid value is simply not known. */
+function optionalTime(value: Date | string | null | undefined): number | null {
+  if (!value) return null;
+  const time = new Date(value).getTime();
+  return Number.isFinite(time) ? time : null;
+}
+
 /**
  * Pure follow-up plan over the owner's own leads. Rows with a missing,
  * invalid or future `statusChangedAt` cannot be dated honestly, so they
  * are excluded and counted in `excludedUndated` rather than guessed at.
  * `totalDue` always reports every due item even when `items` is capped,
  * so the cap never hides work.
+ *
+ * A future scheduled interview suppresses the follow-up for an
+ * applied/interviewing lead until it has happened — the interview is
+ * the next step, not a chase — and a candidate-recorded feedback
+ * follow-up date replaces the generic threshold for those statuses, so
+ * the item surfaces on the date the candidate chose. A feedback date
+ * from before the current status began is stale (the lead has moved on
+ * since) and does not govern. Offers keep their short threshold either
+ * way: a decision deadline is not deferred by an interview or a
+ * feedback date.
  */
 export function planApplicationFollowUps(
   rows: readonly ApplicationFollowUpRow[],
   now: number = Date.now(),
   limit: number = applicationFollowUpLimit,
 ) {
+  // A non-finite clock would date every item NaN days overdue and still
+  // report it due; refuse instead of fabricating a queue.
+  if (!Number.isFinite(now)) throw new RangeError('Follow-up planning needs a valid time');
   const cap = Number.isFinite(limit)
     ? Math.min(Math.max(Math.floor(limit), 1), applicationFollowUpLimit)
     : applicationFollowUpLimit;
@@ -120,7 +160,14 @@ export function planApplicationFollowUps(
     }
     const thresholdDays =
       applicationFollowUpThresholdDays[row.status as keyof typeof applicationFollowUpThresholdDays];
-    const dueAt = changedAt + thresholdDays * DAY_MS;
+    let dueAt = changedAt + thresholdDays * DAY_MS;
+    if (row.status === 'applied' || row.status === 'interviewing') {
+      const nextInterviewAt = optionalTime(row.nextInterviewAt);
+      if (nextInterviewAt !== null && nextInterviewAt > now) continue;
+      const feedbackFollowUpAt = optionalTime(row.feedbackFollowUpAt);
+      if (feedbackFollowUpAt !== null && feedbackFollowUpAt >= changedAt)
+        dueAt = feedbackFollowUpAt;
+    }
     if (now < dueAt) continue;
     const daysOverdue = Math.floor((now - dueAt) / DAY_MS);
     items.push({

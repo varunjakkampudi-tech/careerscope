@@ -357,7 +357,7 @@ function ProfileForm({
   return (
     <form
       ref={formElement}
-      className="profile-form"
+      className={`${styles.scope} profile-form`}
       lang={locale}
       noValidate={guided}
       onSubmit={submit}
@@ -1028,7 +1028,7 @@ export default function ProfileEditor({
     }
   }
   return (
-    <section className="results profile-page">
+    <section className={`${styles.scope} results profile-page`}>
       <div className="section-heading" lang={locale}>
         <h1>{localizedText(locale, 'profileHeading')}</h1>
         <button

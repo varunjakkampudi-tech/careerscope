@@ -108,3 +108,45 @@
     padding: var(--dash-space-4);
   }
 }
+
+/* Fresh Path (Stitch v2) page layer: warm hairlines, mint dimension
+   cards, teal weights. Copy/weights unchanged. */
+.header h1 {
+  letter-spacing: -0.02em;
+}
+.eyebrow {
+  color: #0b6b5b !important;
+}
+.panel {
+  border-radius: 16px;
+  border-color: #e7e2d9;
+}
+.dimension {
+  border-radius: 16px;
+  border-color: #c8e6da;
+  background: #e6f4ef;
+}
+.dimension dt strong {
+  color: #0b6b5b;
+}
+.backLink a {
+  color: #0b6b5b;
+}
+.backLink a:focus-visible {
+  outline: 3px solid #0b6b5b;
+  outline-offset: 2px;
+}
+:global([data-theme='dark']) .eyebrow {
+  color: #5fd3b3 !important;
+}
+:global([data-theme='dark']) .panel {
+  border-color: #26382f;
+}
+:global([data-theme='dark']) .dimension {
+  border-color: #24503f;
+  background: #17352b;
+}
+:global([data-theme='dark']) .dimension dt strong,
+:global([data-theme='dark']) .backLink a {
+  color: #5fd3b3;
+}

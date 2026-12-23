@@ -10,8 +10,10 @@
   align-items: center;
   padding: calc(var(--dash-space-1) / 2) var(--dash-space-2);
   border-radius: 999px;
-  background: var(--dash-surface-subtle);
-  font-size: 13px;
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
+  border: 1px solid var(--dash-accent-tint-border);
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }

@@ -52,6 +52,7 @@ const reasonKeys: Record<string, InterfaceMessage> = {
   locationRelocateOutside: 'matchReason_locationRelocateOutside',
   locationOutside: 'matchReason_locationOutside',
   compensationUndisclosed: 'matchReason_compensationUndisclosed',
+  compensationComponentsOnly: 'matchReason_compensationComponentsOnly',
   compensationNoExpectation: 'matchReason_compensationNoExpectation',
   compensationCurrency: 'matchReason_compensationCurrency',
   compensationMeetsWhole: 'matchReason_compensationMeetsWhole',

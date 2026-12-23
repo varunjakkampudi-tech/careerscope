@@ -24,8 +24,16 @@ export default function SettingsPage() {
   return (
     <div className={styles.page} lang={locale}>
       <header className={styles.header}>
-        <h1>{localizedText(locale, 'settings')}</h1>
-        <button type="button" disabled={signingOut} onClick={() => router.push('/dashboard')}>
+        <div>
+          <h1>{localizedText(locale, 'settings')}</h1>
+          <p className={styles.intro}>{localizedText(locale, 'settingsIntro')}</p>
+        </div>
+        <button
+          type="button"
+          className={styles.backButton}
+          disabled={signingOut}
+          onClick={() => router.push('/dashboard')}
+        >
           <ArrowLeft size={18} aria-hidden="true" />
           {localizedText(locale, 'backToSearch')}
         </button>

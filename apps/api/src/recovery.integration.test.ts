@@ -157,6 +157,9 @@ test(
       assert.equal(last().purpose, 'recovery-sign-in');
       assert.equal(last().email, recovery);
       const recoveryCode = last().code;
+      // A second live session, so recovery must revoke more than the original one.
+      const otherSession = await auth.loginWithVerifiedEmail(primary);
+      assert.ok(otherSession);
       const rejected = await app.inject({
         method: 'POST',
         url: '/api/recovery/verify',
@@ -174,6 +177,27 @@ test(
       assert.equal(signedIn.json().authenticated, true);
       assert.ok(String(signedIn.headers['set-cookie']).includes(sessionCookie));
       assert.ok(notices.some((notice) => notice.subject.includes('recovered')));
+      // Recovery sign-in revokes every other session; only the recovered session survives.
+      assert.equal(await auth.session(credentials.accessToken), null, 'original session revoked');
+      assert.equal(await auth.session(otherSession.accessToken), null, 'other session revoked');
+      const recoveredCookie = String(signedIn.headers['set-cookie'])
+        .split(',')
+        .map((part) => part.trim().split(';')[0]!)
+        .filter(
+          (part) => part.startsWith(`${sessionCookie}=`) || part.startsWith(`${refreshCookie}=`),
+        )
+        .join('; ');
+      const recoveredSession = await app.inject({
+        method: 'GET',
+        url: '/api/session',
+        headers: { origin, cookie: recoveredCookie },
+      });
+      assert.equal(recoveredSession.statusCode, 200, recoveredSession.body);
+      const recoveredAuthed = {
+        origin,
+        cookie: recoveredCookie,
+        'x-csrf-token': recoveredSession.json().csrf as string,
+      };
       // A code is single use.
       assert.equal(
         (
@@ -191,7 +215,7 @@ test(
       const removed = await app.inject({
         method: 'DELETE',
         url: '/api/account/recovery-email',
-        headers: authed,
+        headers: recoveredAuthed,
       });
       assert.equal(removed.statusCode, 200);
       assert.equal(removed.json().configured, false);

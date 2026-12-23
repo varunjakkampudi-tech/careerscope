@@ -787,14 +787,15 @@ test(
           url: `/api/resumes/${upload.id}`,
           headers: other.headers,
         });
-        assert.equal(foreignDelete.statusCode, 204);
-        // Foreign and unknown identifiers share a non-enumerating no-op response.
+        assert.equal(foreignDelete.statusCode, 404);
+        // Foreign and unknown identifiers share one non-enumerating 404:
+        // the owner-scoped delete matched no row in either case.
         const unknownDelete = await app.inject({
           method: 'DELETE',
           url: `/api/resumes/${randomUUID()}`,
           headers: other.headers,
         });
-        assert.equal(unknownDelete.statusCode, 204);
+        assert.equal(unknownDelete.statusCode, 404);
         assert.equal(unknownDelete.body, foreignDelete.body);
         assert.ok(await uploads.get(owner.id, upload.id));
 
@@ -888,13 +889,17 @@ test(
         ]);
         const second = requestDelete();
         pending.push(second);
-        // Wait for evidence that PostgreSQL is holding the second request at the row lock.
-        // The polling only observes that state; it does not choose which delete wins.
+        // Wait for evidence that PostgreSQL is holding the second request.
+        // Deletion takes the owner advisory lock before the row lock (so a
+        // concurrent snapshot/recompute cannot interleave), so the second
+        // delete waits on that advisory lock, not on the row lock. The
+        // polling only observes that state; it does not choose which
+        // delete wins.
         let observedWait = false;
         const deadline = Date.now() + 5_000;
         while (!observedWait && Date.now() < deadline && removed.length === 1) {
           const activity = await database.pool.query<{ waiting: boolean }>(
-            "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM resume_uploads WHERE owner_id = $1 AND id = $2 FOR UPDATE%') AS waiting",
+            "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND (query LIKE '%pg_advisory_xact_lock%' OR query LIKE '%FROM resume_uploads WHERE owner_id = $1 AND id = $2 FOR UPDATE%')) AS waiting",
           );
           observedWait = activity.rows[0]?.waiting ?? false;
           if (!observedWait) await delay(20);

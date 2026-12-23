@@ -1853,7 +1853,7 @@ function contracts(options: {
     'DELETE /api/resumes/:id': operation(
       'Delete a settled resume and its stored object',
       { type: 'null' },
-      { code: 204, failures: [400, 409, 429, 503], description: resumeDescription },
+      { code: 204, failures: [400, 404, 409, 429, 503], description: resumeDescription },
     ),
     'PUT /api/resumes/:id/corrections': operation(
       'Replace the owner’s per-field corrections for a parsed resume',
@@ -3359,7 +3359,7 @@ function contracts(options: {
         ]),
         failures: [400, 403, 404, 409, 429],
         description:
-          'Refuses with 403 while the recruiter portal flag is off, before any database touch, and requires the employers:decide permission. Legal moves: pending to verified or rejected, verified to suspended; anything else is 409. The decision is on the claimed name/domain only, with no document or domain-control proof. It records an employer.verification.decision audit entry in the same transaction, then notifies the employer owners and admins through the recruiter notification kind, respecting their preferences, quiet hours and digest settings.',
+          'Refuses with 403 while the recruiter portal flag is off, before any database touch, and requires the employers:decide permission. Legal moves: pending to verified or rejected, verified to suspended; anything else is 409. An administrator who belongs to the employer cannot decide its verification (403, separation of duties). The decision is on the claimed name/domain only, with no document or domain-control proof. It records an employer.verification.decision audit entry in the same transaction, then notifies the employer owners and admins through the recruiter notification kind, respecting their preferences, quiet hours and digest settings.',
       },
     ),
     'GET /api/recruiter/employers/:id/postings': operation(
@@ -3444,7 +3444,7 @@ function contracts(options: {
         body: object({ discoverable: bool }),
         failures: [400, 403, 429],
         description:
-          'Candidate-owned consent only; a recruiter can never write it. Setting discoverable false records withdrawal immediately. Each update records a recruiter.consent.update audit entry in the same transaction, with the discoverable flag only.',
+          'Candidate-owned consent only; a recruiter can never write it. Setting discoverable false records withdrawal immediately and is always allowed, including while the recruiter portal flag is off; granting (discoverable true) refuses with 403 while the flag is off, before any database touch. Each update records a recruiter.consent.update audit entry in the same transaction, with the discoverable flag only.',
       },
     ),
     'GET /api/recruiter/candidates': operation(
@@ -4075,7 +4075,7 @@ function contracts(options: {
         ]),
         failures: [400, 403, 404, 409, 429],
         description:
-          'Refuses with 403 while the referrals flag is off, before any database touch, and requires the referrers:decide permission. Legal moves: pending to verified or rejected, verified to suspended; anything else is 409. Association is verified only when the claimed work email domain matches the company domain; rejection or suspension clears association and availability. The decision is on the claimed company/domains only, with no document, mailbox or domain-control proof. Records a referral.verification.decision audit entry in the same transaction, with state only.',
+          'Refuses with 403 while the referrals flag is off, before any database touch, and requires the referrers:decide permission. Legal moves: pending to verified or rejected, verified to suspended; anything else is 409. An administrator cannot decide their own referrer profile (403, separation of duties). Association is verified only when the claimed work email domain matches the company domain; rejection or suspension clears association and availability. The decision is on the claimed company/domains only, with no document, mailbox or domain-control proof. Records a referral.verification.decision audit entry in the same transaction, with state only.',
       },
     ),
     'GET /api/account/verification': operation(
@@ -4497,7 +4497,12 @@ export async function registerOpenApi(
             : anonymous
               ? []
               : [mutation ? { session: [], csrf: [] } : { session: [] }],
-          ...(url.includes('/:id') ? { params: object({ id: uuid }) } : {}),
+          ...(() => {
+            const names = [...url.matchAll(/:([A-Za-z][A-Za-z0-9]*)/g)].map((m) => m[1]!);
+            return names.length
+              ? { params: object(Object.fromEntries(names.map((n) => [n, uuid]))) }
+              : {};
+          })(),
           description:
             `${metadata.description ?? ''}${mutation ? ' Every write requires an exact Origin match; the browser supplies Origin automatically.' : ''}`.trim(),
         },

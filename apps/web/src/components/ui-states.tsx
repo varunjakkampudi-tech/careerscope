@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { localizedText, useInterfaceLocale } from '../lib/locale';
 import Link from 'next/link';
-import { AlertTriangle, LoaderCircle, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, LoaderCircle, type LucideIcon } from 'lucide-react';
 import styles from './ui-states.module.css';
 
 // CS-13: one shared loading/empty/error treatment for every signed-in route,
@@ -334,4 +334,40 @@ function isActionDescriptor(
   value: unknown,
 ): value is { label: string; href?: string; onClick?: () => void } {
   return typeof value === 'object' && value !== null && 'label' in value;
+}
+
+/**
+ * Success confirmation (Fresh Path sys-feedback board): mint check
+ * circle, plain title, one next action. Announced politely; the
+ * caller supplies already-localized copy like every other state here.
+ */
+export function SuccessState({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: { label: string; href?: string; onClick?: () => void };
+}) {
+  return (
+    <div className={styles.successWrap} role="status">
+      <CheckCircle2 size={32} className={styles.successIcon} aria-hidden="true" />
+      <p className={styles.title}>{title}</p>
+      {description ? <p className={styles.description}>{description}</p> : null}
+      {action ? (
+        <div className={styles.actionRow}>
+          {action.href ? (
+            <Link href={action.href} className={styles.actionLink}>
+              {action.label}
+            </Link>
+          ) : (
+            <button type="button" className={styles.actionLink} onClick={action.onClick}>
+              {action.label}
+            </button>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
 }
