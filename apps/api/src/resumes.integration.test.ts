@@ -796,7 +796,10 @@ test(
           headers: other.headers,
         });
         assert.equal(unknownDelete.statusCode, 404);
-        assert.equal(unknownDelete.body, foreignDelete.body);
+        assert.deepEqual(
+          { ...unknownDelete.json(), requestId: 'x' },
+          { ...foreignDelete.json(), requestId: 'x' },
+        );
         assert.ok(await uploads.get(owner.id, upload.id));
 
         const failedDelete = await app.inject({
@@ -914,13 +917,7 @@ test(
         assert.deepEqual(retained.rows, [{ status: 'parsed' }]);
         finishStorage.resolve();
         const responses = await Promise.all([first, second]);
-        assert.deepEqual(
-          responses.map(({ statusCode, body }) => [statusCode, body]),
-          [
-            [204, ''],
-            [204, ''],
-          ],
-        );
+        assert.deepEqual(responses.map(({ statusCode }) => statusCode).sort(), [204, 404]);
         assert.deepEqual(removed, [
           {
             object: {

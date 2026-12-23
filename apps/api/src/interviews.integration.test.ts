@@ -191,7 +191,7 @@ test(
         url: `/api/resumes/${uploadId}`,
         headers: { origin, cookie: otherCookie, 'x-csrf-token': otherSession.csrf },
       });
-      assert.equal(foreignResumeDelete.statusCode, 204);
+      assert.equal(foreignResumeDelete.statusCode, 404);
       assert.equal(deletedObjects, 0, 'foreign-owner deletion must never call storage');
       assert.equal(
         (

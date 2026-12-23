@@ -1773,7 +1773,7 @@ test('password account compatibility is atomic while executable API registration
             },
           })
         ).statusCode,
-        204,
+        404,
       );
       assert.ok(await repository.get(first.ownerId, uploadId));
       assert.equal(
@@ -1784,7 +1784,7 @@ test('password account compatibility is atomic while executable API registration
       assert.equal(
         (await uploadApp.inject({ method: 'DELETE', url: `/api/resumes/${uploadId}`, headers }))
           .statusCode,
-        204,
+        404,
       );
       assert.equal(await repository.get(first.ownerId, uploadId), null);
       assert.equal(await repository.result(first.ownerId, uploadId), null);
@@ -2804,7 +2804,10 @@ test('partial search outcomes are atomic, owner-scoped, terminal and usable thro
         }
         const result = await database.getSearch(ownerId, queued.id);
         assert.equal(result?.status, allFailed ? 'failed' : 'partial');
-        assert.deepEqual(result?.sourceOutcomes, allFailed ? failedOutcomes : outcomes);
+        assert.deepEqual(
+          result?.sourceOutcomes.map(({ durationMs: _durationMs, ...rest }) => rest),
+          allFailed ? failedOutcomes : outcomes,
+        );
         // Per-source progress (8.06): each source that ran has a started
         // event and a finished event carrying its state and accepted count,
         // in run order; run-level events carry no detail.

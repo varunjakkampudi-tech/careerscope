@@ -569,6 +569,7 @@ export async function publishDueInterviewReminders(database: Database): Promise<
            WHERE round.owner_id = event.owner_id
              AND round.id::text = event.payload->>'roundId'
              AND round.status = 'scheduled' AND round.starts_at > now()
+             AND round.reminder_at > now() AND event.retired_at < round.reminder_at
              AND extract(epoch FROM round.reminder_at)::text = event.payload->>'reminderEpoch'
          )
          AND NOT EXISTS (

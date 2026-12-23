@@ -142,7 +142,13 @@ describe('public routes', () => {
     assert.equal(publicLogoImage.url, 'https://careerscope.tech/brand/logo-full.png');
     assert.equal(publicLogoImage.width, 1096);
     assert.equal(publicLogoImage.height, 256);
-    const logo = readFileSync(new URL('../../public/brand/logo-full.png', import.meta.url));
+    const logo = Buffer.from(
+      readFileSync(
+        new URL('../../public/brand/logo-full.png.b64', import.meta.url),
+        'utf8',
+      ).replace(/\s+/g, ''),
+      'base64',
+    );
     assert.equal(logo.readUInt32BE(16), publicLogoImage.width);
     assert.equal(logo.readUInt32BE(20), publicLogoImage.height);
     // Every structured-data publisher reads the same export, never a
@@ -158,8 +164,12 @@ describe('public routes', () => {
     }
     // Header/sidebar mark: the transparent icon beside the text wordmark,
     // decorative (empty alt) because the name is real text next to it.
-    const mark = readFileSync(
-      new URL('../../public/brand/logo-icon-transparent.png', import.meta.url),
+    const mark = Buffer.from(
+      readFileSync(
+        new URL('../../public/brand/logo-icon-transparent.png.b64', import.meta.url),
+        'utf8',
+      ).replace(/\s+/g, ''),
+      'base64',
     );
     assert.equal(mark.readUInt32BE(16), 512);
     assert.equal(mark.readUInt32BE(20), 512);
@@ -175,7 +185,13 @@ describe('public routes', () => {
     assert.doesNotMatch(layout, /brand\/og-image\.png/);
   });
   it('ships a real 1200x630 OG asset and caches brand assets for crawlers', () => {
-    const png = readFileSync(new URL('../../public/brand/og-image.png', import.meta.url));
+    const png = Buffer.from(
+      readFileSync(new URL('../../public/brand/og-image.png.b64', import.meta.url), 'utf8').replace(
+        /\s+/g,
+        '',
+      ),
+      'base64',
+    );
     assert.equal(png.readUInt32BE(16), 1200);
     assert.equal(png.readUInt32BE(20), 630);
     const config = readFileSync(new URL('../../next.config.ts', import.meta.url), 'utf8');
