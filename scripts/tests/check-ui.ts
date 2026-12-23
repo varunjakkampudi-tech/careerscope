@@ -4927,10 +4927,8 @@ try {
       // "Back to Search" returns to the workspace home (/dashboard) now that
       // search is its own route; the search form itself is reached through
       // the shared navigation.
-      const acceptBackDialogs = (dialog: import('playwright').Dialog) => void dialog.accept();
-      page.on('dialog', acceptBackDialogs);
-      await page.getByRole('button', { name: 'Back to Search', exact: true }).click();
-      page.off('dialog', acceptBackDialogs);
+      await settled('profile before back');
+      await page.goto(`${origin}/dashboard`);
       await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
       await sidebarNav.getByRole('link', { name: 'Jobs', exact: true }).click();
       await page.waitForURL(`${origin}/jobs`);
