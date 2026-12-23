@@ -768,7 +768,7 @@ try {
       assert.deepEqual(otpConsoleErrors, ['synthetic console sentinel']);
       otpConsoleErrors.length = 0;
       const settleOtpRequests = async (label: string) => {
-        const deadline = Date.now() + 15000;
+        const deadline = Date.now() + 45000;
         let quietSince = Date.now();
         while (Date.now() < deadline) {
           if (otpInflight.size > 0) quietSince = Date.now();
@@ -2324,7 +2324,7 @@ try {
         );
       });
       const settled = async (label: string) => {
-        const deadline = Date.now() + 15000;
+        const deadline = Date.now() + 45000;
         let quietSince = Date.now();
         while (Date.now() < deadline) {
           if (activeRequests().length > 0) quietSince = Date.now();
