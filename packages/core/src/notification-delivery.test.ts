@@ -13,6 +13,8 @@ import {
   notificationChannels,
   notificationDeliveryEligibility,
   notificationEmailFootnote,
+  notificationEventDeferUntilSql,
+  notificationEventValiditySql,
   quietHoursDefer,
   renderNotification,
   type NotificationEvent,
@@ -20,7 +22,15 @@ import {
 } from './notification-delivery.js';
 import type { Database } from './database.js';
 import type { EmailNoticeMessage } from './email-otp-delivery.js';
-import { enqueueNotification } from './notifications.js';
+import {
+  InAppNotificationRepository,
+  enqueueNotification,
+  generateApplicationReminders,
+  generateJobMatchAlerts,
+  jobMatchAlertDedupeKey,
+  publishDueInterviewReminders,
+  releaseDueDigests,
+} from './notifications.js';
 
 const event: NotificationEvent = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -120,6 +130,12 @@ test('quiet hours resolve in the configured timezone and handle overnight window
     '2026-10-26T01:30:00.000Z',
   );
   assert.throws(() => quietHoursDefer(new Date(), 'UTC', '25:00', '07:00'), /Invalid quiet/);
+  // An equal start/end is an empty window, not "send anyway": a stored
+  // row carrying it must fail closed at send-time eligibility.
+  assert.throws(
+    () => quietHoursDefer(new Date('2026-10-25T23:00:00Z'), 'UTC', '22:00', '22:00'),
+    /Invalid quiet/,
+  );
 });
 
 test('next digest instant is the next local occurrence of the digest time', () => {
@@ -132,6 +148,22 @@ test('next digest instant is the next local occurrence of the digest time', () =
     '2026-10-26T02:30:00.000Z',
   );
   assert.throws(() => nextDigestInstant(new Date(), 'UTC', '8am'), /Invalid digest/);
+});
+
+test('next digest instant survives a daylight-saving gap at the digest time', () => {
+  // 02:30 does not exist in America/New_York on 2026-03-08 (clocks jump
+  // 02:00 to 03:00). The digest must still fire that morning at the first
+  // valid local time after the gap, not throw (which suppressed the email
+  // permanently at claim time) or wait until the next day.
+  assert.equal(
+    nextDigestInstant(new Date('2026-03-07T12:00:00Z'), 'America/New_York', '02:30').toISOString(),
+    '2026-03-08T07:00:00.000Z',
+  );
+  // Asked after the gap, the next occurrence is the following day as usual.
+  assert.equal(
+    nextDigestInstant(new Date('2026-03-08T12:00:00Z'), 'America/New_York', '02:30').toISOString(),
+    '2026-03-09T06:30:00.000Z',
+  );
 });
 
 test('email scheduling: time-sensitive kinds bypass quiet hours and digests', () => {
@@ -189,6 +221,7 @@ test('Resend transport sends fixed localized copy to the verified address with t
             email: 'candidate@example.test',
             retired: false,
             suspended: false,
+            valid: true,
             interviewEmailEnabled: true,
             locale: 'te',
             marketingOptIn: false,
@@ -366,6 +399,8 @@ function candidateRow(patch: Record<string, unknown> = {}) {
     payload: {},
     retired: false,
     suspended: false,
+    valid: true,
+    deferUntil: null,
     preferenceLocale: 'en',
     interviewRemindersInAppEnabled: true,
     interviewEmailEnabled: false,
@@ -488,6 +523,7 @@ test('Resend transport refuses when the email switch was turned off after enqueu
             email: 'candidate@example.test',
             retired: false,
             suspended: false,
+            valid: true,
             interviewEmailEnabled: false,
             locale: 'en',
             marketingOptIn: false,
@@ -591,4 +627,399 @@ test('enqueue suppresses non-security kinds for a suspended account, security st
   });
   assert.equal(security?.created, true);
   assert.deepEqual(security?.channels, ['in_app', 'email']);
+});
+
+test('send-time eligibility suppresses an event that is no longer valid', () => {
+  const now = new Date('2026-10-25T12:00:00Z');
+  const emailOn = preferences();
+  emailOn.kinds.application.email = true;
+  const base = {
+    kind: 'application' as const,
+    channel: 'email' as const,
+    retired: false,
+    suspended: false,
+    preferences: emailOn,
+    now,
+  };
+  assert.deepEqual(notificationDeliveryEligibility({ ...base, eventValid: true }), {
+    action: 'send',
+  });
+  // The lead moved on after enqueue: the pending reminder email must not send.
+  assert.deepEqual(notificationDeliveryEligibility({ ...base, eventValid: false }), {
+    action: 'suppress',
+  });
+});
+
+test('event validity SQL covers application, interview and job-match staleness', () => {
+  const validity = notificationEventValiditySql('event');
+  // Same status period, no future interview, governing feedback date passed.
+  assert.match(validity, /event\.payload->>'statusChangedEpoch'/);
+  assert.match(validity, /round\.status = 'scheduled' AND round\.starts_at > now\(\)/);
+  assert.match(validity, /min\(round\.feedback_follow_up_at\)/);
+  assert.match(validity, /round\.feedback_follow_up_at >= lead\.status_changed_at/);
+  // A saved or moderation-hidden posting no longer alerts.
+  assert.match(validity, /lead\.fingerprint = event\.payload->>'fingerprint'/);
+  assert.match(validity, /hidden\.subject_id = event\.payload->>'fingerprint'/);
+  const defer = notificationEventDeferUntilSql('event');
+  assert.match(defer, /GREATEST\(/);
+  assert.match(defer, /event\.kind = 'application'/);
+  // The alias is an internal constant; anything else is refused, never spliced.
+  assert.throws(() => notificationEventValiditySql('event; DROP TABLE users'), /Invalid/);
+  assert.throws(() => notificationEventDeferUntilSql('e.owner_id'), /Invalid/);
+});
+
+test('deliverNext defers an application reminder waiting on a future interview', async () => {
+  const deferUntil = new Date(Date.now() + 3 * 86_400_000);
+  const { database, queries } = fakeOutboxDatabase([
+    candidateRow({
+      kind: 'application',
+      template: 'application_reminder',
+      applicationEmailEnabled: true,
+      valid: false,
+      deferUntil,
+    }),
+  ]);
+  const transport = new RecordingNotificationTransport();
+  assert.equal(await new NotificationOutbox(database).deliverNext({ email: transport }), true);
+  assert.equal(transport.messages.length, 0, 'not sent before the interview');
+  assert.ok(
+    !queries.some((query) => query.sql.includes('attempts=attempts+1')),
+    'deferral does not consume an attempt',
+  );
+  const deferred = queries.find((query) => query.sql.includes('available_at=$4'));
+  assert.equal(deferred?.params?.[2], 'pending');
+  assert.equal((deferred?.params?.[3] as Date).getTime(), deferUntil.getTime());
+  // The claim selection itself revalidates validity, and the stale sweep
+  // exempts a reminder deferred on purpose.
+  const selection = queries.find((query) => query.sql.includes('FOR UPDATE OF d SKIP LOCKED'));
+  assert.match(selection?.sql ?? '', /AS valid/);
+  assert.match(selection?.sql ?? '', /AS "deferUntil"/);
+  const sweep = queries.find((query) => query.sql.includes('WITH exhausted AS'));
+  // COALESCE matters: the defer instant is null for other kinds, and
+  // NOT (null > now()) would spare genuinely stale email from the sweep.
+  assert.match(
+    sweep?.sql ?? '',
+    /NOT COALESCE\(\(CASE WHEN event\.kind = 'application'[\s\S]*> now\(\), false\)/,
+  );
+});
+
+test('deliverNext suppresses a stale job-match email and sends the next candidate', async () => {
+  const stale = candidateRow({ valid: false, deferUntil: null });
+  const sendable = candidateRow({ event_id: '00000000-0000-4000-8000-000000000012' });
+  const { database, queries } = fakeOutboxDatabase([stale, sendable]);
+  const transport = new RecordingNotificationTransport();
+  assert.equal(await new NotificationOutbox(database).deliverNext({ email: transport }), true);
+  assert.equal(transport.messages.length, 1);
+  assert.equal(transport.messages[0]?.event.id, sendable.event_id);
+  const suppressed = queries.find((query) => query.sql.includes("'delivery suppressed'"));
+  assert.deepEqual(suppressed?.params, [stale.event_id, 'email']);
+});
+
+test('Resend transport refuses an event that became invalid after the claim', async () => {
+  const database = {
+    pool: {
+      query: async () => ({
+        rows: [
+          {
+            email: 'candidate@example.test',
+            retired: false,
+            suspended: false,
+            valid: false,
+            applicationEmailEnabled: true,
+            locale: 'en',
+            marketingOptIn: false,
+          },
+        ],
+      }),
+    },
+  } as unknown as Database;
+  const transport = new ResendNotificationTransport(database, {
+    send: async () => {},
+    sendNotice: async () => {
+      throw new Error('must not send');
+    },
+  });
+  await assert.rejects(
+    transport.send(
+      { ...event, kind: 'application', template: 'application_reminder' },
+      renderNotification('en', 'application_reminder'),
+    ),
+    NotificationDeliveryRefused,
+  );
+});
+
+test('application reminders follow the follow-up planner due rules', async () => {
+  const queries: RecordedQuery[] = [];
+  const database = {
+    pool: {
+      query: async (sql: string, params?: unknown[]) => {
+        queries.push({ sql, params });
+        return { rows: [], rowCount: 0 };
+      },
+    },
+  } as unknown as Database;
+  assert.equal(await generateApplicationReminders(database), 0);
+  const sql = queries[0]?.sql ?? '';
+  // Saved 7 days, offer 3 days: offers were previously never reminded.
+  assert.match(sql, /lead\.status = 'saved'[\s\S]*interval '7 days'/);
+  assert.match(sql, /lead\.status = 'offer'[\s\S]*interval '3 days'/);
+  // Applied/interviewing: a future interview suppresses the chase and the
+  // governing feedback date replaces the 14-day threshold.
+  assert.match(sql, /round\.status = 'scheduled' AND round\.starts_at > now\(\)/);
+  assert.match(sql, /min\(round\.feedback_follow_up_at\)/);
+  assert.match(sql, /round\.feedback_follow_up_at >= lead\.status_changed_at/);
+  assert.match(sql, /lead\.status_changed_at \+ interval '14 days'\) <= now\(\)/);
+  // Longest-stalled first across owners, still capped per owner.
+  assert.match(sql, /owner_rank <= 20/);
+  assert.match(sql, /ORDER BY "statusChangedAt" ASC, "leadId" ASC/);
+});
+
+test('digest release defers an application reminder waiting on an interview', async () => {
+  const deferUntil = new Date(Date.now() + 2 * 86_400_000);
+  const queries: RecordedQuery[] = [];
+  const client = {
+    query: async (sql: string, params?: unknown[]) => {
+      queries.push({ sql, params });
+      if (sql.includes("delivery.status = 'held'") && sql.includes('FOR UPDATE OF delivery'))
+        return {
+          rows: [
+            {
+              eventId: '00000000-0000-4000-8000-000000000020',
+              kind: 'application',
+              availableEpoch: '1760000000',
+              retired: false,
+              suspended: false,
+              valid: false,
+              deferUntil,
+              locale: null,
+              marketingOptIn: false,
+            },
+          ],
+          rowCount: 1,
+        };
+      return { rows: [], rowCount: 1 };
+    },
+    release: () => {},
+  };
+  const database = {
+    pool: {
+      query: async (sql: string, params?: unknown[]) => {
+        queries.push({ sql, params });
+        return { rows: [{ ownerId: event.ownerId }], rowCount: 1 };
+      },
+      connect: async () => client,
+    },
+  } as unknown as Database;
+  assert.equal(await releaseDueDigests(database), 0, 'no digest for a deferred reminder');
+  const deferred = queries.find((query) => query.sql.includes("SET status = 'pending'"));
+  assert.equal(deferred?.params?.[0], '00000000-0000-4000-8000-000000000020');
+  assert.equal((deferred?.params?.[1] as Date).getTime(), deferUntil.getTime());
+  assert.ok(
+    !queries.some((query) => query.sql.includes("'digested'")),
+    'deferred item is not marked digested',
+  );
+  assert.ok(
+    !queries.some((query) => query.sql.includes('INSERT INTO notification_events')),
+    'no digest event is created for it',
+  );
+});
+
+test('markRead applies the same 90-day feed window as list', async () => {
+  const statements: string[] = [];
+  const database = {
+    pool: {
+      query: async (sql: string) => {
+        statements.push(sql);
+        return { rows: [], rowCount: 0 };
+      },
+    },
+  } as unknown as Database;
+  const repository = new InAppNotificationRepository(database);
+  assert.equal(
+    await repository.markRead(
+      '00000000-0000-4000-8000-000000000002',
+      '00000000-0000-4000-8000-000000000001',
+    ),
+    false,
+  );
+  assert.match(statements[0]!, /event\.created_at > now\(\) - interval '90 days'/);
+  assert.match(statements[0]!, /event\.owner_id = \$1 AND event\.id = \$2/);
+});
+
+test('preference update refuses an empty quiet-hours window and ignores undefined fields', async () => {
+  const inserts: unknown[][] = [];
+  const client = {
+    query: async (sql: string, params?: unknown[]) => {
+      if (sql.includes('INSERT INTO notification_preferences')) inserts.push(params ?? []);
+      return { rows: [], rowCount: 0 };
+    },
+    release: () => {},
+  };
+  const database = {
+    pool: { query: async () => ({ rows: [], rowCount: 0 }), connect: async () => client },
+  } as unknown as Database;
+  const repository = new InAppNotificationRepository(database);
+  // Enabled with start === end would silently never defer anything.
+  await assert.rejects(
+    repository.updatePreferences(event.ownerId, {
+      quietHours: { enabled: true, start: '22:00', end: '22:00' },
+    }),
+    /Quiet hours start and end must differ/,
+  );
+  assert.equal(inserts.length, 0, 'nothing is stored for the refused window');
+  // An explicitly undefined switch means "unchanged", not a wiped null.
+  const updated = await repository.updatePreferences(event.ownerId, {
+    kinds: { interview: { inApp: undefined, email: true } },
+    quietHours: { enabled: true, start: '22:00', end: '07:00' },
+  });
+  assert.equal(updated.kinds.interview.inApp, true);
+  assert.equal(updated.kinds.interview.email, true);
+  assert.equal(inserts.length, 1);
+  assert.equal(inserts[0]?.[1], true, 'stored in-app switch stays boolean true');
+});
+
+test('job-match dedupe key hashes long fingerprints instead of skipping them', () => {
+  assert.equal(jobMatchAlertDedupeKey('fingerprint-1'), 'job_match:fingerprint-1');
+  const boundary = 'x'.repeat(190);
+  assert.equal(jobMatchAlertDedupeKey(boundary), `job_match:${boundary}`);
+  const long = 'y'.repeat(256);
+  const key = jobMatchAlertDedupeKey(long);
+  assert.match(key, /^job_match:md5:[0-9a-f]{32}$/);
+  assert.ok(key.length <= 200);
+  assert.equal(jobMatchAlertDedupeKey(long), key);
+  assert.notEqual(jobMatchAlertDedupeKey(`${long}z`), key);
+});
+
+test('changing the digest time reschedules held email, unrelated patches do not', async () => {
+  const preferenceRow = {
+    interviewRemindersInAppEnabled: true,
+    interviewEmailEnabled: false,
+    jobMatchInAppEnabled: true,
+    jobMatchEmailEnabled: true,
+    applicationInAppEnabled: true,
+    applicationEmailEnabled: false,
+    recruiterInAppEnabled: true,
+    recruiterEmailEnabled: false,
+    locale: 'en',
+    timeZone: 'Asia/Kolkata',
+    quietHoursEnabled: false,
+    quietHoursStart: '22:00',
+    quietHoursEnd: '07:00',
+    digestMode: 'daily',
+    digestTime: '08:00',
+    jobMatchThresholdPercent: 70,
+    marketingOptIn: false,
+  };
+  const deliveryUpdates: unknown[][] = [];
+  const client = {
+    query: async (sql: string, params?: unknown[]) => {
+      if (sql.includes('FROM notification_preferences preference'))
+        return { rows: [preferenceRow], rowCount: 1 };
+      if (sql.includes('UPDATE notification_deliveries')) deliveryUpdates.push(params ?? []);
+      return { rows: [], rowCount: 0 };
+    },
+    release: () => {},
+  };
+  const database = {
+    pool: { query: async () => ({ rows: [], rowCount: 0 }), connect: async () => client },
+  } as unknown as Database;
+  const repository = new InAppNotificationRepository(database);
+  await repository.updatePreferences(event.ownerId, { locale: 'te' });
+  assert.equal(deliveryUpdates.length, 0, 'unrelated patch leaves the held batch alone');
+  const before = Date.now();
+  await repository.updatePreferences(event.ownerId, { digest: { time: '20:00' } });
+  assert.equal(deliveryUpdates.length, 1);
+  const availableAt = deliveryUpdates[0]?.[1] as Date;
+  // 20:00 IST is 14:30 UTC, within the next day.
+  assert.equal(availableAt.getUTCHours(), 14);
+  assert.equal(availableAt.getUTCMinutes(), 30);
+  assert.ok(availableAt.getTime() > before);
+  assert.ok(availableAt.getTime() <= before + 24 * 60 * 60 * 1000);
+});
+
+test('changing quiet hours pulls deferred email forward for re-evaluation', async () => {
+  const preferenceRow = {
+    interviewRemindersInAppEnabled: true,
+    interviewEmailEnabled: false,
+    jobMatchInAppEnabled: true,
+    jobMatchEmailEnabled: true,
+    applicationInAppEnabled: true,
+    applicationEmailEnabled: true,
+    recruiterInAppEnabled: true,
+    recruiterEmailEnabled: false,
+    locale: 'en',
+    timeZone: 'Asia/Kolkata',
+    quietHoursEnabled: true,
+    quietHoursStart: '22:00',
+    quietHoursEnd: '07:00',
+    digestMode: 'immediate',
+    digestTime: '08:00',
+    jobMatchThresholdPercent: 70,
+    marketingOptIn: false,
+  };
+  const deliveryUpdates: string[] = [];
+  const client = {
+    query: async (sql: string) => {
+      if (sql.includes('FROM notification_preferences preference'))
+        return { rows: [preferenceRow], rowCount: 1 };
+      if (sql.includes('UPDATE notification_deliveries')) deliveryUpdates.push(sql);
+      return { rows: [], rowCount: 0 };
+    },
+    release: () => {},
+  };
+  const database = {
+    pool: { query: async () => ({ rows: [], rowCount: 0 }), connect: async () => client },
+  } as unknown as Database;
+  const repository = new InAppNotificationRepository(database);
+  await repository.updatePreferences(event.ownerId, { locale: 'te' });
+  assert.equal(deliveryUpdates.length, 0, 'unrelated patch leaves deferred email alone');
+  // Disabling quiet hours must not leave already-deferred email waiting
+  // until the old window end: it is pulled forward and the claim
+  // re-applies the current schedule before sending.
+  await repository.updatePreferences(event.ownerId, { quietHours: { enabled: false } });
+  assert.equal(deliveryUpdates.length, 1);
+  assert.match(deliveryUpdates[0]!, /delivery\.status = 'pending'/);
+  assert.match(deliveryUpdates[0]!, /delivery\.attempts = 0/, 'retry backoff is untouched');
+  assert.match(
+    deliveryUpdates[0]!,
+    /event\.kind IN \('job_match', 'application', 'recruiter', 'digest'\)/,
+    'time-sensitive kinds that bypass quiet hours are untouched',
+  );
+});
+
+test('reviving an interview reminder also revives its suppressed email', async () => {
+  const statements: string[] = [];
+  const database = {
+    pool: {
+      query: async (sql: string) => {
+        statements.push(sql);
+        return { rows: [], rowCount: 0 };
+      },
+    },
+  } as unknown as Database;
+  assert.equal(await publishDueInterviewReminders(database), 0);
+  const revive = statements.find((sql) => sql.includes('WITH revived AS'));
+  assert.ok(revive, 'revive statement runs');
+  assert.match(revive, /delivery\.status = 'dead_letter'/);
+  assert.match(revive, /delivery\.last_error = 'delivery suppressed'/);
+  assert.match(revive, /SET status = 'pending'/);
+  assert.doesNotMatch(revive, /attempts = 0/, 'retry budget is preserved');
+});
+
+test('job-match alerts spend the global bound oldest-run first across owners', async () => {
+  const statements: string[] = [];
+  const database = {
+    pool: {
+      query: async (sql: string) => {
+        statements.push(sql);
+        return { rows: [], rowCount: 0 };
+      },
+    },
+  } as unknown as Database;
+  assert.equal(await generateJobMatchAlerts(database), 0);
+  assert.match(
+    statements[0]!,
+    /ORDER BY "runCreatedAt" ASC, "scorePercent" DESC/,
+    'later owners cannot starve while their candidates age out of the 48-hour window',
+  );
 });

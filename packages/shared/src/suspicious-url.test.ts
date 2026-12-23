@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { employerDomainCheck } from './job-trust.js';
 import { suspiciousUrlSignals } from './suspicious-url.js';
 
 const codes = (url: string, displayText?: string) =>
@@ -69,5 +70,49 @@ describe('suspiciousUrlSignals', () => {
       expect(signal.message.toLowerCase()).not.toContain('scam');
       expect(signal.message.toLowerCase()).not.toContain('fraud');
     }
+  });
+});
+
+describe('suspiciousUrlSignals domain regressions', () => {
+  it('display mismatch compares registrable domains, not public suffixes', () => {
+    expect(codes('https://evil.co.in/apply', 'careers.acme.co.in')).toContain(
+      'display-text-mismatch',
+    );
+    expect(codes('https://evil.github.io/apply', 'acme.github.io')).toContain(
+      'display-text-mismatch',
+    );
+    expect(codes('https://careers.acme.co.in/apply', 'acme.co.in')).not.toContain(
+      'display-text-mismatch',
+    );
+  });
+  it('shortener subdomains still hide the destination', () => {
+    expect(codes('https://www.bit.ly/abc')).toContain('url-shortener-host');
+  });
+  it('excessive subdomains count above the registrable domain', () => {
+    expect(codes('https://a.b.acme.co.in/jobs')).not.toContain('excessive-subdomains');
+    expect(codes('https://a.b.c.example.com/jobs')).toContain('excessive-subdomains');
+  });
+});
+
+describe('slice B regressions — regional shared tenancy', () => {
+  it('does not read two S3 buckets as the same employer domain', () => {
+    const check = employerDomainCheck({
+      companyWebsite: 'https://acme.s3.eu-west-1.amazonaws.com',
+      applyUrl: 'https://evil.s3.eu-west-1.amazonaws.com/apply',
+    });
+    expect(check.map((o) => o.code)).toContain('apply-domain-differs');
+    expect(check.map((o) => o.code)).not.toContain('apply-on-employer-domain');
+  });
+
+  it('still recognises the same S3 bucket in another endpoint form', () => {
+    const check = employerDomainCheck({
+      companyWebsite: 'https://acme.s3.amazonaws.com',
+      applyUrl: 'https://acme.s3-website-eu-west-1.amazonaws.com/apply',
+    });
+    expect(check.map((o) => o.code)).toContain('apply-on-employer-domain');
+  });
+
+  it('flags a country Blogspot subdomain as free hosting', () => {
+    expect(codes('https://acme-jobs.blogspot.co.in/apply')).toContain('free-hosting-subdomain');
   });
 });

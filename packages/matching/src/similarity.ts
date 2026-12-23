@@ -209,7 +209,11 @@ export function hybridRank(candidateText: string, entries: HybridRankInput[]): H
   );
   return entries
     .map((entry, index) => {
-      const heuristic = Math.min(1, Math.max(0, entry.heuristicScore));
+      // NaN is unknown evidence, not a rankable score: Math.min/max would
+      // propagate it into hybridScore and make the comparator inconsistent.
+      const heuristic = Number.isNaN(entry.heuristicScore)
+        ? 0
+        : Math.min(1, Math.max(0, entry.heuristicScore));
       const similarity = similarities[index]!;
       return {
         ...entry,

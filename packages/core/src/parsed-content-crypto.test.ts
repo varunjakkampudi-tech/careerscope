@@ -41,3 +41,11 @@ test('legacy plaintext is not mistaken for an envelope, and bad keys are refused
   assert.throws(() => new ParsedContentCipher('short'));
   assert.throws(() => new ParsedContentCipher(Buffer.alloc(16)));
 });
+
+test('a closed cipher refuses to encrypt or decrypt on zeroed key material', () => {
+  const cipher = new ParsedContentCipher(masterKey);
+  const envelope = cipher.encrypt(ownerId, uploadId, text);
+  cipher.close();
+  assert.throws(() => cipher.encrypt(ownerId, uploadId, text), /closed/);
+  assert.throws(() => cipher.decrypt(ownerId, uploadId, envelope), /closed/);
+});

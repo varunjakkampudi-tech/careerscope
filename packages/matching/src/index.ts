@@ -11,6 +11,7 @@ export {
   extractDemandedSkills,
   extractYears,
   detectRemote,
+  detectWorkMode,
   detectEmploymentType,
 } from './demands.js';
 export type { DemandSource } from './demands.js';

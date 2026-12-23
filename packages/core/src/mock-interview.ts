@@ -13,7 +13,11 @@
  * in memory and never stored.
  */
 
-import { BEHAVIORAL_QUESTIONS, TECHNICAL_EXERCISES } from './interview-preparation.js';
+import {
+  BEHAVIORAL_QUESTIONS,
+  TECHNICAL_EXERCISES,
+  answerMentionsTerm,
+} from './interview-preparation.js';
 import { jobInterviewQuestions, type SavedPostingForQuestions } from './job-interview-questions.js';
 
 export interface MockInterviewQuestion {
@@ -146,7 +150,7 @@ const signals = [
   {
     id: 'result',
     label: 'Result or lesson stated',
-    terms: ['result', 'outcome', 'improved', 'reduced', 'increased', 'learned', 'delivered', '%'],
+    terms: ['result', 'outcome', 'improve', 'reduce', 'increase', 'learn', 'deliver', '%'],
     hint: 'Close with the outcome or what you learned, with evidence where you have it.',
   },
 ] as const;
@@ -187,11 +191,10 @@ export function reviewMockInterview(
   let coveredTotal = 0;
   const perQuestion = session.questions.map((question) => {
     const answer = byId.get(question.id) ?? '';
-    const text = answer.toLowerCase();
     const covered: MockInterviewReview['perQuestion'][number]['covered'] = [];
     const missing: MockInterviewReview['perQuestion'][number]['missing'] = [];
     for (const signal of signals) {
-      if (answer.trim() && signal.terms.some((term) => text.includes(term))) {
+      if (answer.trim() && signal.terms.some((term) => answerMentionsTerm(answer, term))) {
         covered.push({ id: signal.id, label: signal.label });
       } else {
         missing.push({ id: signal.id, label: signal.label, hint: signal.hint });

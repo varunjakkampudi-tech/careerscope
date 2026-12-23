@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cityOf, distanceKm } from './locations.js';
+import { cityOf, countryOfPlace, distanceKm, isCountryOnlyPlace } from './locations.js';
 
 describe('cityOf', () => {
   it('resolves aliases and longer names first', () => {
@@ -27,5 +27,18 @@ describe('distanceKm', () => {
     expect(distanceKm(hyderabad, bengaluru)).toBeGreaterThan(480);
     expect(distanceKm(hyderabad, bengaluru)).toBeLessThan(540);
     expect(distanceKm(warangal, hyderabad)).toBeCloseTo(distanceKm(hyderabad, warangal), 6);
+  });
+});
+
+describe('countryOfPlace', () => {
+  it('reads explicit countries and implies them from known cities', () => {
+    expect(countryOfPlace('India')).toBe('india');
+    expect(countryOfPlace('Hyderabad')).toBe('india');
+    expect(countryOfPlace('Whitefield, Bengaluru')).toBe('india');
+    expect(countryOfPlace('New York, NY')).toBe('us');
+    expect(countryOfPlace('Austin, TX')).toBeNull();
+    expect(countryOfPlace('')).toBeNull();
+    expect(isCountryOnlyPlace('India')).toBe(true);
+    expect(isCountryOnlyPlace('Hyderabad, India')).toBe(false);
   });
 });

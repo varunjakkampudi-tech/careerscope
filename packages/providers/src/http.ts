@@ -313,13 +313,23 @@ export class HttpClient {
     body: string | undefined,
     options: RequestOptions,
   ): Promise<HttpResponse> {
+    if (options.signal?.aborted) throw abortError(url);
     if (options.noCache || this.config.cacheTtlMs <= 0) {
       return this.request(method, url, body, options);
     }
 
     // The key ignores headers, so the same URL requested with different headers shares one entry.
-    // Pass `noCache` where that would be wrong.
-    const key = `${method} ${url}`;
+    // Pass `noCache` where that would be wrong. It must not ignore the
+    // accepted statuses or the body cap: a probe that accepted a 404 used
+    // to cache it, and the next plain GET of the same URL then resolved
+    // with that 404 body as if the request had succeeded (the same for a
+    // board fetch accepting 404/410, and for a body read under a larger
+    // cap than the next caller allows).
+    const accept =
+      options.acceptStatuses === ALL_STATUSES
+        ? '*'
+        : [...(options.acceptStatuses ?? [])].sort((a, b) => a - b).join(',');
+    const key = `${method} ${url} accept:${accept} max:${options.maxBytes ?? this.config.maxBytes}`;
     const hit = this.cache.get(key);
     if (hit && hit.expiresAt > this.now()) {
       // Re-insert so the freshest use is the newest key: plain LRU.
@@ -330,7 +340,21 @@ export class HttpClient {
     if (hit) this.cache.delete(key);
 
     const pending = this.inFlight.get(key);
-    if (pending) return { ...(await pending), fromCache: true };
+    if (pending) {
+      // Sharing the request must not share its cancellation: this caller
+      // aborting rejects only its own wait, never the owner's request.
+      const shared = options.signal
+        ? await Promise.race([
+            pending,
+            new Promise<never>((_resolve, reject) => {
+              options.signal!.addEventListener('abort', () => reject(abortError(url)), {
+                once: true,
+              });
+            }),
+          ])
+        : await pending;
+      return { ...shared, fromCache: true };
+    }
 
     const promise = this.request(method, url, body, options);
     this.inFlight.set(key, promise);

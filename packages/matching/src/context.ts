@@ -48,7 +48,7 @@ export function buildCandidateContext(
     willingToRelocate: application.willingToRelocate,
     expectedSalary: annualFloor(application.expectedCtc),
     expectedCurrency: parseCompensation(application.expectedCtc).currency,
-    minSalary: preferences.minSalary,
+    minSalary: positiveFinite(preferences.minSalary),
     minSalaryCurrency: preferences.minSalaryCurrency,
     employmentTypes: preferences.employmentTypes,
     // Level only: the snapshot may carry candidate.educationLevel; a stored
@@ -78,13 +78,25 @@ function annualFloor(ctc: string): number | null {
   // Candidate expected CTC follows the product's annual expectation convention.
   const parsed = parseCompensation(ctc);
   const minimum = parsed.min ?? parsed.max;
-  return minimum === null ? null : toAnnual(minimum, parsed.period ?? 'year');
+  if (minimum === null) return null;
+  return positiveFinite(toAnnual(minimum, parsed.period ?? 'year'));
 }
 
 /** An explicit candidate value (including zero) wins; the resume fills unknowns. */
 function resolveYears(entered: number | null, derived: number | null | undefined): number | null {
-  if (entered !== null) return entered;
-  return derived ?? null;
+  // Invalid years are unknown, never a seniority/experience signal. An
+  // explicit invalid value does not fall back to the resume estimate:
+  // the candidate did state something, it just cannot be read.
+  if (entered !== null) return validYears(entered);
+  return validYears(derived ?? null);
+}
+
+function validYears(value: number | null): number | null {
+  return value !== null && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+function positiveFinite(value: number | null): number | null {
+  return value !== null && Number.isFinite(value) && value > 0 ? value : null;
 }
 
 /** Trim and case-insensitively dedupe, keeping the first spelling seen and dropping blanks. */

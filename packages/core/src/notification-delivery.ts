@@ -256,6 +256,29 @@ function localMinute(instant: Date, timeZone: string): number {
   );
 }
 
+/**
+ * Local wall-clock time of `instant` in `timeZone` as a minute ordinal
+ * (days since the epoch, in local terms, times 1440 plus the minute of
+ * day). Comparing successive ordinals shows how the local clock moved: +1
+ * normally, a jump forward over a daylight-saving gap, or backwards over
+ * the repeated hour.
+ */
+function localOrdinalMinute(instant: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(instant);
+  const part = (type: string) => Number(parts.find((entry) => entry.type === type)?.value);
+  return (
+    Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute')) / 60_000
+  );
+}
+
 const minuteOfDay = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 
 /**
@@ -270,6 +293,12 @@ export function quietHoursDefer(
   end: string,
 ): Date | null {
   if (!isValidTimeOfDay(start) || !isValidTimeOfDay(end)) throw new Error('Invalid quiet hours');
+  // An equal start/end is an empty window: returning null would send
+  // overnight email while the owner believes quiet hours are on (the
+  // preference write refuses storing it, but a legacy/direct row can
+  // still carry it). Throwing lets send-time eligibility suppress
+  // instead, like any other schedule the runtime cannot honour.
+  if (start === end) throw new Error('Invalid quiet hours');
   const from = minuteOfDay(start);
   const to = minuteOfDay(end);
   const inWindow = (minute: number) =>
@@ -288,15 +317,32 @@ export function quietHoursDefer(
   throw new Error('Quiet-hours window could not be resolved');
 }
 
-/** The next instant strictly after `now` whose local time in `timeZone` is `time` (`HH:MM`). */
+/**
+ * The next instant strictly after `now` whose local time in `timeZone` is
+ * `time` (`HH:MM`). When that wall-clock time does not exist on the day —
+ * a daylight-saving spring-forward gap (02:30 when clocks jump 02:00 to
+ * 03:00) or a skipped calendar day — the first valid instant after the gap
+ * is returned instead, so the digest still fires that morning. Stepping
+ * to the next exact occurrence would take over a day, past the old search
+ * bound, and the throw suppressed the held email permanently at claim
+ * time and failed the enqueue outright.
+ */
 export function nextDigestInstant(now: Date, timeZone: string, time: string): Date {
   if (!isValidTimeOfDay(time)) throw new Error('Invalid digest time');
   const target = minuteOfDay(time);
   const candidate = new Date(now.getTime() + 60_000);
   candidate.setUTCSeconds(0, 0);
   if (candidate.getTime() <= now.getTime()) candidate.setTime(candidate.getTime() + 60_000);
-  for (let i = 0; i < 26 * 60; i++) {
-    if (localMinute(candidate, timeZone) === target) return candidate;
+  let previous = localOrdinalMinute(new Date(candidate.getTime() - 60_000), timeZone);
+  for (let i = 0; i < 50 * 60; i++) {
+    const current = localOrdinalMinute(candidate, timeZone);
+    if (((current % 1440) + 1440) % 1440 === target) return candidate;
+    // A forward jump whose skipped wall-clock minutes contain the target:
+    // the candidate is the first instant after the gap.
+    let desired = previous - (((previous % 1440) + 1440) % 1440) + target;
+    if (desired <= previous) desired += 1440;
+    if (desired < current) return candidate;
+    previous = current;
     candidate.setTime(candidate.getTime() + 60_000);
   }
   throw new Error('Digest time could not be resolved');
@@ -448,6 +494,12 @@ export type NotificationDeliveryEligibility =
  * - a toggleable kind whose channel switch is now off, marketing without a
  *   current opt-in, and channels selection never produces (`web_push`,
  *   marketing or digest on the wrong channel) are suppressed;
+ * - an event that is no longer valid (`eventValid: false`, see
+ *   `notificationEventValiditySql`) is suppressed: the lead moved on, the
+ *   interview was rescheduled or cancelled, or the alerted posting was
+ *   saved or moderation-hidden after enqueue. Callers that can date when
+ *   validity returns (an application reminder waiting on a future
+ *   interview or feedback date) defer instead of suppressing;
  * - email that current quiet hours or daily-digest settings would not send
  *   yet is deferred or held instead of sent, without consuming an attempt.
  *
@@ -464,9 +516,12 @@ export function notificationDeliveryEligibility(input: {
   preferences: NotificationPreferences;
   now: Date;
   applySchedule?: boolean;
+  /** Current event validity from `notificationEventValiditySql`; absent means unchecked. */
+  eventValid?: boolean;
 }): NotificationDeliveryEligibility {
   const { kind, channel, preferences } = input;
   if (input.retired) return { action: 'suppress' };
+  if (input.eventValid === false) return { action: 'suppress' };
   if (input.suspended && kind !== 'security') return { action: 'suppress' };
   if (channel === 'web_push') return { action: 'suppress' };
   if (kind === 'marketing') {
@@ -493,6 +548,103 @@ export function notificationDeliveryEligibility(input: {
       return { action: 'defer', availableAt: schedule.availableAt };
   }
   return { action: 'send' };
+}
+
+/**
+ * SQL validity of a notification event beyond retirement, as `AND (...)`
+ * clauses over the event table alias. One definition serves the in-app
+ * feed, the email claim, digest release and the email transport, so an
+ * event the feed hides as stale can never still send by email:
+ *
+ * - marketing only while the recorded opt-in stands;
+ * - interview reminders only while the round is still scheduled in the
+ *   future with the same reminder instant;
+ * - application reminders only while the lead is still in the same status
+ *   period, and — for applied/interviewing leads, matching the follow-up
+ *   planner — not while a future interview is scheduled or the candidate's
+ *   governing feedback follow-up date (the earliest non-cancelled one in
+ *   this status period) is still ahead;
+ * - job-match alerts only while the posting is neither saved by the owner
+ *   nor moderation-hidden, the same exclusions the generators apply.
+ *
+ * Epoch-text comparisons keep microsecond precision that JavaScript dates
+ * would lose. The alias is an internal constant, never caller input.
+ */
+export function notificationEventValiditySql(alias: string): string {
+  if (!/^[a-z][a-z0-9_]*$/.test(alias)) throw new Error('Invalid notification event alias');
+  return `
+  AND (${alias}.kind <> 'marketing' OR COALESCE((
+    SELECT acceptance.accepted FROM account_acceptances acceptance
+    WHERE acceptance.owner_id = ${alias}.owner_id AND acceptance.document = 'marketing'
+    ORDER BY acceptance.sequence DESC LIMIT 1
+  ), false))
+  AND (${alias}.kind <> 'interview' OR EXISTS (
+    SELECT 1 FROM interview_rounds round
+    WHERE round.owner_id = ${alias}.owner_id
+      AND round.id::text = ${alias}.payload->>'roundId'
+      AND round.status = 'scheduled' AND round.starts_at > now()
+      AND extract(epoch FROM round.reminder_at)::text = ${alias}.payload->>'reminderEpoch'
+  ))
+  AND (${alias}.kind <> 'application' OR EXISTS (
+    SELECT 1 FROM saved_leads lead
+    WHERE lead.owner_id = ${alias}.owner_id
+      AND lead.id::text = ${alias}.payload->>'leadId'
+      AND lead.status NOT IN ('archived', 'rejected', 'withdrawn')
+      AND extract(epoch FROM lead.status_changed_at)::text = ${alias}.payload->>'statusChangedEpoch'
+      AND NOT (lead.status IN ('applied', 'interviewing') AND EXISTS (
+        SELECT 1 FROM interview_rounds round
+        WHERE round.owner_id = lead.owner_id AND round.lead_id = lead.id
+          AND round.status = 'scheduled' AND round.starts_at > now()
+      ))
+      AND NOT (lead.status IN ('applied', 'interviewing') AND COALESCE((
+        SELECT min(round.feedback_follow_up_at) FROM interview_rounds round
+        WHERE round.owner_id = lead.owner_id AND round.lead_id = lead.id
+          AND round.status <> 'cancelled'
+          AND round.feedback_follow_up_at >= lead.status_changed_at
+      ), '-infinity'::timestamptz) > now())
+  ))
+  AND (${alias}.kind <> 'job_match' OR (
+    NOT EXISTS (
+      SELECT 1 FROM saved_leads lead
+      WHERE lead.owner_id = ${alias}.owner_id
+        AND lead.fingerprint = ${alias}.payload->>'fingerprint'
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM moderated_subjects hidden
+      WHERE hidden.subject_type = 'job'
+        AND hidden.subject_id = ${alias}.payload->>'fingerprint'
+    )
+  ))`;
+}
+
+/**
+ * SQL instant at which a currently-invalid application reminder may become
+ * valid again: the later of the next scheduled interview and the governing
+ * feedback follow-up date, while the lead is still in the reminded status
+ * period. Null (or past) for every other invalid event, which is therefore
+ * suppressed permanently instead of deferred. Email callers defer to this
+ * instant without consuming an attempt, so an email-only owner still gets
+ * the reminder once the interview has happened or the chosen date arrives,
+ * instead of losing it to the dedupe key.
+ */
+export function notificationEventDeferUntilSql(alias: string): string {
+  if (!/^[a-z][a-z0-9_]*$/.test(alias)) throw new Error('Invalid notification event alias');
+  return `(CASE WHEN ${alias}.kind = 'application' THEN (
+    SELECT GREATEST(
+      (SELECT min(round.starts_at) FROM interview_rounds round
+       WHERE round.owner_id = lead.owner_id AND round.lead_id = lead.id
+         AND round.status = 'scheduled' AND round.starts_at > now()),
+      (SELECT min(round.feedback_follow_up_at) FROM interview_rounds round
+       WHERE round.owner_id = lead.owner_id AND round.lead_id = lead.id
+         AND round.status <> 'cancelled'
+         AND round.feedback_follow_up_at >= lead.status_changed_at)
+    )
+    FROM saved_leads lead
+    WHERE lead.owner_id = ${alias}.owner_id
+      AND lead.id::text = ${alias}.payload->>'leadId'
+      AND lead.status IN ('applied', 'interviewing')
+      AND extract(epoch FROM lead.status_changed_at)::text = ${alias}.payload->>'statusChangedEpoch'
+  ) END)`;
 }
 
 /** One delivery row to write with an event. In-app rows are written already delivered: the event row is the feed item. */
@@ -633,9 +785,12 @@ export class NotificationOutbox {
    * itself when a reclaim races a send that actually landed.
    *
    * Before claiming, each candidate is revalidated against the owner's
-   * current preferences, marketing consent, suspension state and retirement
-   * (see `notificationDeliveryEligibility`): revoked or retired deliveries
-   * are suppressed, quiet-hours and digest settings defer or hold without
+   * current preferences, marketing consent, suspension state, retirement
+   * and event validity (see `notificationDeliveryEligibility` and
+   * `notificationEventValiditySql`): revoked, retired or stale deliveries
+   * are suppressed, an application reminder waiting on a future interview
+   * or feedback date defers to that instant, quiet-hours and digest
+   * settings defer or hold without
    * consuming an attempt, and the loop moves on to the next candidate so one
    * suppressed delivery never blocks the queue. A preference change that
    * commits after the claim can still race the in-flight send; the claim is
@@ -676,6 +831,8 @@ export class NotificationOutbox {
       payload: Record<string, string>;
       retired: boolean;
       suspended: boolean;
+      valid: boolean;
+      deferUntil: Date | string | null;
       preferenceLocale: NotificationLocale | null;
     } & NotificationPreferenceRow;
     // The claim transaction ends before sending, so the database is not held open during a network call.
@@ -703,6 +860,11 @@ export class NotificationOutbox {
            WHERE event.id = delivery.event_id AND delivery.channel='email'
              AND delivery.status='pending' AND delivery.attempts < $1
              AND event.created_at < now() - interval '7 days'
+             -- An application reminder deferred to a future interview or
+             -- feedback date is waiting on purpose, not stale. COALESCE:
+             -- the defer instant is null for every other kind, and
+             -- NOT (null > now()) would spare genuinely stale email.
+             AND NOT COALESCE(${notificationEventDeferUntilSql('event')} > now(), false)
            RETURNING delivery.event_id, delivery.channel, delivery.attempts
          )
          INSERT INTO notification_dead_letters (event_id, channel, attempts)
@@ -737,7 +899,9 @@ export class NotificationOutbox {
                     SELECT acceptance.accepted FROM account_acceptances acceptance
                     WHERE acceptance.owner_id = e.owner_id AND acceptance.document = 'marketing'
                     ORDER BY acceptance.sequence DESC LIMIT 1
-                  ), false) AS "marketingOptIn"
+                  ), false) AS "marketingOptIn",
+                  (true ${notificationEventValiditySql('e')}) AS valid,
+                  ${notificationEventDeferUntilSql('e')} AS "deferUntil"
            FROM notification_deliveries d
            JOIN notification_events e ON e.id = d.event_id
            JOIN users owner ON owner.id = e.owner_id
@@ -754,23 +918,38 @@ export class NotificationOutbox {
         if (!candidate) break;
         processed = true;
         let eligibility: NotificationDeliveryEligibility;
-        try {
-          // Copy that can never render is suppressed now instead of burning
-          // every retry attempt on the same permanent failure.
-          renderNotification(candidate.locale, candidate.template);
-          eligibility = notificationDeliveryEligibility({
-            kind: candidate.kind,
-            channel: candidate.channel,
-            retired: candidate.retired,
-            suspended: candidate.suspended,
-            preferences: notificationPreferencesFromRow({
-              ...candidate,
-              locale: candidate.preferenceLocale,
-            }),
-            now: new Date(),
-          });
-        } catch {
-          eligibility = { action: 'suppress' };
+        const deferUntil = candidate.deferUntil ? new Date(candidate.deferUntil) : null;
+        if (
+          candidate.valid !== true &&
+          !candidate.retired &&
+          deferUntil &&
+          Number.isFinite(deferUntil.getTime()) &&
+          deferUntil.getTime() > Date.now()
+        ) {
+          // Not stale, just early: a future interview or the candidate's
+          // feedback date governs this reminder. Defer without an attempt
+          // so the email still arrives when it is actually due.
+          eligibility = { action: 'defer', availableAt: deferUntil };
+        } else {
+          try {
+            // Copy that can never render is suppressed now instead of burning
+            // every retry attempt on the same permanent failure.
+            renderNotification(candidate.locale, candidate.template);
+            eligibility = notificationDeliveryEligibility({
+              kind: candidate.kind,
+              channel: candidate.channel,
+              retired: candidate.retired,
+              suspended: candidate.suspended,
+              eventValid: candidate.valid === true,
+              preferences: notificationPreferencesFromRow({
+                ...candidate,
+                locale: candidate.preferenceLocale,
+              }),
+              now: new Date(),
+            });
+          } catch {
+            eligibility = { action: 'suppress' };
+          }
         }
         if (eligibility.action === 'send') {
           await client.query(
@@ -877,8 +1056,8 @@ export class NotificationOutbox {
  * Email transport over the existing Resend provider. The recipient is the
  * owner's verified account email, looked up at send time so an address change
  * is honoured and an unverified or missing address refuses permanently.
- * Suspension, retirement and the owner's current email switch are rechecked
- * in the same lookup. The
+ * Suspension, retirement, event validity and the owner's current email
+ * switch are rechecked in the same lookup. The
  * event id is the provider idempotency key, so a retried claim cannot send
  * twice. Copy is the fixed template in the event's stored locale.
  */
@@ -891,16 +1070,23 @@ export class ResendNotificationTransport implements NotificationTransport {
   async send(event: NotificationEvent, message: RenderedMessage): Promise<void> {
     if (!this.provider.sendNotice) throw new Error('Notification email transport unavailable');
     // Rechecked at send time, narrowing the window between claim and provider
-    // call: a suspended account (security notices excepted), a retired event
-    // or an email switch turned off since enqueue refuses permanently
-    // instead of sending. Quiet hours and digest mode are not rechecked
+    // call: a suspended account (security notices excepted), a retired or
+    // no-longer-valid event (lead moved on, posting saved or hidden) or an
+    // email switch turned off since enqueue refuses permanently instead of
+    // sending. Quiet hours and digest mode are not rechecked
     // here; the claim already deferred or held, and refusing would
     // dead-letter a delivery that should merely wait.
     const result = await this.database.pool.query<
-      { email: string; retired: boolean | null; suspended: boolean } & NotificationPreferenceRow
+      {
+        email: string;
+        retired: boolean | null;
+        suspended: boolean;
+        valid: boolean | null;
+      } & NotificationPreferenceRow
     >(
       `SELECT users.email, stored.retired_at IS NOT NULL AS retired,
               users.suspended_at IS NOT NULL AS suspended,
+              (true ${notificationEventValiditySql('stored')}) AS valid,
               ${notificationPreferenceColumns},
               COALESCE((
                 SELECT acceptance.accepted FROM account_acceptances acceptance
@@ -909,7 +1095,7 @@ export class ResendNotificationTransport implements NotificationTransport {
               ), false) AS "marketingOptIn"
        FROM users
        LEFT JOIN notification_preferences preference ON preference.owner_id = users.id
-       LEFT JOIN notification_events stored ON stored.id = $2
+       LEFT JOIN notification_events stored ON stored.id = $2 AND stored.owner_id = $1
        WHERE users.id = $1 AND users.email IS NOT NULL AND users.email_verified_at IS NOT NULL`,
       [event.ownerId, event.id],
     );
@@ -920,6 +1106,7 @@ export class ResendNotificationTransport implements NotificationTransport {
       channel: 'email',
       retired: row.retired,
       suspended: row.suspended,
+      eventValid: row.valid === true,
       preferences: notificationPreferencesFromRow(row),
       now: new Date(),
       applySchedule: false,

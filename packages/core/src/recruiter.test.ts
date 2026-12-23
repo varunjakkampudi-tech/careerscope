@@ -223,3 +223,144 @@ describe('team member invitations (13.15)', () => {
     assert.equal(canInviteTeamMember('owner', 'owner'), true);
   });
 });
+
+describe('recruiter fail-closed hardening', () => {
+  const consent = { discoverable: true, invitationAccepted: false, withdrawn: false };
+  it('unknown stored values fail closed everywhere', () => {
+    assert.equal(employerVerificationTransition('bogus' as never, 'pending'), false);
+    assert.equal(postingTransition('bogus' as never, 'submit'), null);
+    assert.equal(invitationTransition('bogus' as never, 'accepted'), false);
+    assert.equal(pipelineTransition('bogus' as never, 'invited'), false);
+    assert.equal(recruiterScheduleTransition('bogus' as never, 'confirmed'), false);
+    assert.equal(teamInvitationTransition('bogus' as never, 'accepted'), false);
+    assert.equal(employerCan('bogus' as never, 'postings:read'), false);
+    assert.equal(employerCan('owner', 'bogus' as never), false);
+    assert.equal(canInviteTeamMember('admin', 'superuser' as never), false);
+    assert.throws(() => recruitingAnalytics(['bogus' as never]), TypeError);
+    assert.equal(teamInvitationIsExpired(new Date(Number.NaN), new Date()), true);
+  });
+  it('four-eyes compares trimmed identifiers', () => {
+    assert.equal(
+      canPublishPosting({
+        verification: 'verified',
+        role: 'admin',
+        submittedBy: ' user-1 ',
+        approverId: 'user-1',
+      }),
+      false,
+    );
+  });
+  it('ranking dedupes candidates and a withdrawn duplicate excludes', () => {
+    const ranked = rankConsentingCandidates({
+      requiredSkills: ['React'],
+      candidates: [
+        { candidateId: 'a', skills: ['React'], consent },
+        { candidateId: 'a', skills: ['React'], consent },
+        { candidateId: 'b', skills: ['React'], consent },
+        { candidateId: 'b', skills: ['React'], consent: { ...consent, withdrawn: true } },
+        { candidateId: 'c', skills: ['React'], consent },
+      ],
+      limit: Number.NaN,
+    });
+    assert.deepEqual(
+      ranked.map((r) => r.candidateId),
+      ['a', 'c'],
+    );
+  });
+  it('interview proposals are bounded to a one-year horizon', () => {
+    const now = new Date('2026-12-19T00:00:00Z');
+    assert.equal(
+      canScheduleRecruiterInterview({
+        invitation: 'accepted',
+        startsAt: new Date('2028-12-19T10:00:00Z'),
+        endsAt: new Date('2028-12-19T11:00:00Z'),
+        now,
+      }),
+      false,
+    );
+  });
+});
+
+describe('recruiter fail-closed hardening', () => {
+  it('unknown and prototype values never transition or grant', () => {
+    assert.equal(employerVerificationTransition('__proto__' as never, 'verified'), false);
+    assert.equal(postingTransition('__proto__' as never, 'constructor' as never), null);
+    assert.equal(invitationTransition('__proto__' as never, 'accepted'), false);
+    assert.equal(pipelineTransition('constructor' as never, 'hired'), false);
+    assert.equal(recruiterScheduleTransition('__proto__' as never, 'confirmed'), false);
+    assert.equal(teamInvitationTransition('__proto__' as never, 'accepted'), false);
+    assert.equal(employerCan('constructor' as never, 'postings:read'), false);
+    assert.equal(employerCan('owner', '__proto__' as never), false);
+  });
+
+  it('consent must be strict booleans to expose a candidate', () => {
+    assert.deepEqual(
+      recruiterCandidateView({
+        discoverable: 'yes',
+        invitationAccepted: 'yes',
+        withdrawn: '',
+      } as never),
+      { visible: false, contactDetails: false, photo: false },
+    );
+    assert.deepEqual(
+      recruiterCandidateView({ discoverable: true, invitationAccepted: true, withdrawn: false }),
+      { visible: true, contactDetails: true, photo: false },
+    );
+    // Malformed ranking rows are excluded, never crash or rank.
+    assert.deepEqual(
+      rankConsentingCandidates({
+        requiredSkills: ['React', 42 as never],
+        candidates: [
+          null as never,
+          {
+            candidateId: '',
+            skills: ['React'],
+            consent: { discoverable: true, invitationAccepted: false, withdrawn: false },
+          },
+          {
+            candidateId: 'candidate-1',
+            skills: ['React', null as never],
+            consent: { discoverable: true, invitationAccepted: false, withdrawn: false },
+          },
+        ],
+      }).map((match) => match.candidateId),
+      ['candidate-1'],
+    );
+  });
+});
+
+describe('recruiter identity and expiry fail closed', () => {
+  it('a whitespace variant cannot resurrect a withdrawn candidate in matching', () => {
+    const matches = rankConsentingCandidates({
+      requiredSkills: ['React'],
+      candidates: [
+        {
+          candidateId: 'candidate-1',
+          skills: ['React'],
+          consent: { discoverable: true, invitationAccepted: false, withdrawn: true },
+        },
+        {
+          candidateId: ' candidate-1 ',
+          skills: ['React'],
+          consent: { discoverable: true, invitationAccepted: false, withdrawn: false },
+        },
+        {
+          candidateId: ' candidate-2 ',
+          skills: ['React'],
+          consent: { discoverable: true, invitationAccepted: false, withdrawn: false },
+        },
+      ],
+    });
+    assert.deepEqual(
+      matches.map((match) => match.candidateId),
+      ['candidate-2'],
+    );
+  });
+
+  it('an unreadable clock reads a team invitation as expired', () => {
+    assert.equal(
+      teamInvitationIsExpired(new Date(Date.now() + 60_000), new Date(Number.NaN)),
+      true,
+    );
+  });
+});

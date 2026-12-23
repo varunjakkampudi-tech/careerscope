@@ -6,6 +6,9 @@
 // commit CI rejected from reaching the public origin, and this repository has
 // already shipped six checks that passed because they were unable to look.
 
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 const API = 'https://api.github.com';
 
 export const PASS = 'PASS';
@@ -112,6 +115,8 @@ export function decide(payload) {
 async function fetchRuns({ repository, sha, token }) {
   const url = `${API}/repos/${repository}/actions/workflows/ci.yml/runs?head_sha=${encodeURIComponent(sha)}&per_page=100`;
   const response = await fetch(url, {
+    // A hung request must not outlive the gate deadline indefinitely.
+    signal: AbortSignal.timeout(30_000),
     headers: {
       accept: 'application/vnd.github+json',
       authorization: `Bearer ${token}`,
@@ -125,12 +130,38 @@ async function fetchRuns({ repository, sha, token }) {
   return response.json();
 }
 
+/**
+ * Deadline/interval from the environment. A non-numeric, non-positive or
+ * absurd value must refuse, never become NaN: `Date.now() >= NaN` is always
+ * false and `setTimeout(NaN)` fires immediately, so a typo would poll the
+ * API in a tight loop forever instead of expiring.
+ */
+export function parseGateTiming(env = process.env) {
+  const deadlineSeconds = Number(env.CI_GATE_DEADLINE_SECONDS ?? 1800);
+  const intervalSeconds = Number(env.CI_GATE_INTERVAL_SECONDS ?? 20);
+  if (!Number.isFinite(deadlineSeconds) || deadlineSeconds <= 0 || deadlineSeconds > 86_400)
+    throw new Error('CI_GATE_DEADLINE_SECONDS must be a number in (0, 86400]');
+  if (
+    !Number.isFinite(intervalSeconds) ||
+    intervalSeconds <= 0 ||
+    intervalSeconds > deadlineSeconds
+  )
+    throw new Error('CI_GATE_INTERVAL_SECONDS must be a number in (0, deadline]');
+  return { deadlineSeconds, intervalSeconds };
+}
+
 async function main() {
   const repository = process.env.GITHUB_REPOSITORY;
   const sha = process.env.SHA;
   const token = process.env.GH_TOKEN;
-  const deadlineSeconds = Number(process.env.CI_GATE_DEADLINE_SECONDS ?? 1800);
-  const intervalSeconds = Number(process.env.CI_GATE_INTERVAL_SECONDS ?? 20);
+  let timing;
+  try {
+    timing = parseGateTiming();
+  } catch (error) {
+    console.error(`::error::${error.message}. Refusing to deploy.`);
+    process.exit(1);
+  }
+  const { deadlineSeconds, intervalSeconds } = timing;
 
   for (const [name, value] of [
     ['GITHUB_REPOSITORY', repository],
@@ -174,6 +205,6 @@ async function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   await main();
 }

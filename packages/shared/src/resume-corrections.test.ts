@@ -116,7 +116,29 @@ describe('resume field corrections', () => {
       true,
     );
     expect(isValidResumeCorrectionValue('linkedin', 'not a url')).toBe(false);
+    // Link corrections follow the profile rule: HTTPS without credentials.
+    expect(isValidResumeCorrectionValue('linkedin', 'http://example.test/in/synthetic')).toBe(
+      false,
+    );
+    expect(isValidResumeCorrectionValue('portfolio', 'https://user:pass@example.test/work')).toBe(
+      false,
+    );
+    expect(isValidResumeCorrectionValue('github', 'ftp://example.test/synthetic')).toBe(false);
+    // The profile link rule also refuses spaced and backslashed
+    // spellings, whose stored text is not the URL that would open.
+    expect(isValidResumeCorrectionValue('portfolio', 'https://example.test/a b')).toBe(false);
+    expect(isValidResumeCorrectionValue('portfolio', 'https://example.test\\@evil.test/')).toBe(
+      false,
+    );
+    // And the profile email bound (254) applies to edited emails too.
+    expect(isValidResumeCorrectionValue('email', `${'a'.repeat(250)}@example.test`)).toBe(false);
+    expect(isValidResumeCorrectionValue('email', 'candidate@example.test')).toBe(true);
     expect(isValidResumeCorrectionValue('titles', 'Engineer\nSenior Engineer')).toBe(true);
+    // Years are a plain decimal: Number() spellings are not accepted.
+    expect(isValidResumeCorrectionValue('yearsOfExperience', '5')).toBe(true);
+    expect(isValidResumeCorrectionValue('yearsOfExperience', '5.5')).toBe(true);
+    for (const value of ['0x10', '1e1', '+5', '5.', '-1', 'Infinity'])
+      expect(isValidResumeCorrectionValue('yearsOfExperience', value)).toBe(false);
     expect(isValidResumeCorrectionValue('education', '')).toBe(false);
   });
 });
@@ -161,5 +183,89 @@ describe('resume skill corrections', () => {
     expect(
       resumeSkillCorrectionsSchema.safeParse([{ skill: 'React', decision: 'renamed' }]).success,
     ).toBe(false);
+  });
+});
+
+describe('corrections and extraction evidence', () => {
+  const evidence = (
+    field:
+      'techStack' | 'recentSkills' | 'titles' | 'yearsOfExperience' | 'education' | 'experience',
+    value: string,
+  ) => ({
+    field,
+    value,
+    sourceSection: 'experience' as const,
+    sourceText: `Source line quoting ${value}`,
+    evidenceKind: 'direct-claim' as const,
+    extractionConfidence: 'probable' as const,
+  });
+  const withEvidence = {
+    ...derived,
+    titlesStatus: 'derived' as const,
+    extractionEvidence: [
+      evidence('techStack', 'React'),
+      evidence('techStack', 'Node.js'),
+      evidence('recentSkills', 'React'),
+      evidence('titles', 'Software Engineer'),
+      evidence('yearsOfExperience', '4'),
+      evidence('education', 'BSc Computer Science'),
+      evidence('experience', 'Software Engineer at Example Co'),
+    ],
+  };
+
+  it('edited and rejected fields drop the parsed evidence that quoted them', () => {
+    const effective = applyResumeCorrections(withEvidence, [
+      { field: 'techStack', decision: 'rejected', value: null },
+      { field: 'titles', decision: 'edited', value: 'Senior Engineer' },
+      { field: 'yearsOfExperience', decision: 'rejected', value: null },
+      { field: 'education', decision: 'edited', value: 'MSc Computer Science' },
+      { field: 'experience', decision: 'rejected', value: null },
+    ]);
+    // Nothing the owner withdrew or replaced survives as quoted evidence in
+    // the effective view that matching snapshots are copied from.
+    expect(effective.extractionEvidence).toEqual([]);
+    expect(effective.titles).toEqual(['Senior Engineer']);
+    expect(effective.titlesStatus).toBe('derived');
+    // The stored parse keeps its evidence, so corrections stay reversible.
+    expect(withEvidence.extractionEvidence).toHaveLength(7);
+  });
+
+  it('accepted fields keep their evidence; rejected titles drop the derived status', () => {
+    const effective = applyResumeCorrections(withEvidence, [
+      { field: 'techStack', decision: 'accepted', value: null },
+      { field: 'titles', decision: 'rejected', value: null },
+    ]);
+    expect(effective.titles).toEqual([]);
+    expect(effective.titlesStatus).toBeUndefined();
+    expect(effective.extractionEvidence.map(({ field }) => field)).toEqual([
+      'techStack',
+      'techStack',
+      'recentSkills',
+      'yearsOfExperience',
+      'education',
+      'experience',
+    ]);
+  });
+
+  it('excluded and renamed skills drop only their own evidence', () => {
+    const effective = applyResumeSkillCorrections(withEvidence, [
+      { skill: 'reactjs', decision: 'excluded', replacement: null },
+      { skill: 'Node.js', decision: 'renamed', replacement: 'TypeScript' },
+    ]);
+    expect(effective.techStack).toEqual(['TypeScript']);
+    expect(
+      effective.extractionEvidence.filter(
+        ({ field }) => field === 'techStack' || field === 'recentSkills',
+      ),
+    ).toEqual([]);
+    expect(effective.extractionEvidence).toHaveLength(4);
+  });
+
+  it('an edited skill list is canonicalised and de-duplicated', () => {
+    const effective = applyResumeCorrections(withEvidence, [
+      { field: 'techStack', decision: 'edited', value: 'React\nreactjs\nTypeScript' },
+    ]);
+    expect(effective.techStack).toEqual(['React', 'TypeScript']);
+    expect(effective.recentSkills).toEqual([]);
   });
 });

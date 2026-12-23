@@ -14,6 +14,9 @@ import {
   METROS,
   cityOf,
   compensationBreakdown,
+  countryOfPlace,
+  isCountryOnlyPlace,
+  hasStatedComponent,
   constrainEvidenceText,
   distanceKm,
   daysSince,
@@ -24,7 +27,9 @@ import {
   type Job,
   type JobDemands,
   type MatchDimensionScore,
+  type WorkMode,
 } from '@careerscope/shared';
+import { detectWorkMode } from './demands.js';
 import { candidateSeniority, levelOf, seniorityOf } from './seniority.js';
 import { extractEducationRequirement, extractIndustries } from './education-industry.js';
 
@@ -120,7 +125,14 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
   const heldFamilies = new Map<string, string>();
   for (const skill of candidate.skills) {
     const family = skillFamily(skill);
-    if (family && !heldFamilies.has(family)) heldFamilies.set(family, skill);
+    if (!family) continue;
+    // The best relative decides the credit, not the first listed: with Vue
+    // (older) and Angular (recent) both held, a React demand earns the
+    // recent-relative credit either way the profile happens to order them.
+    const existing = heldFamilies.get(family);
+    if (!existing || (recent.has(lower(skill)) && !recent.has(lower(existing)))) {
+      heldFamilies.set(family, skill);
+    }
   }
 
   const matched: string[] = [];
@@ -142,7 +154,18 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
   let earned = 0;
   let possible = 0;
 
-  for (const { skill, weight } of demands.skills) {
+  // One demand per skill at its strongest ask: duplicates (or an invalid
+  // weight crossing a storage boundary) must not double-count coverage
+  // or poison possible/earned into NaN.
+  const demanded = new Map<string, { skill: string; weight: number }>();
+  for (const entry of demands.skills) {
+    const skill = entry.skill.trim();
+    if (!skill || !Number.isFinite(entry.weight) || entry.weight <= 0) continue;
+    const key = lower(skill);
+    const prior = demanded.get(key);
+    if (!prior || entry.weight > prior.weight) demanded.set(key, { skill, weight: entry.weight });
+  }
+  for (const { skill, weight } of demanded.values()) {
     const ask = weight * skillRarity(skill);
     possible += ask;
 
@@ -185,9 +208,9 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
     dimension: dim(
       'skills',
       score,
-      `${matched.length} of ${demands.skills.length} requested skills, weighted by how rare and how firmly asked`,
+      `${matched.length} of ${demanded.size} requested skills, weighted by how rare and how firmly asked`,
       'skillsCoverage',
-      { matched: matched.length, total: demands.skills.length },
+      { matched: matched.length, total: demanded.size },
     ),
     matched,
     missing,
@@ -321,8 +344,10 @@ export function scoreTitle(jobTitle: string, candidate: CandidateContext): Match
 function tokenizeTitle(title: string): Set<string> {
   return new Set(
     title
+      .normalize('NFKD')
+      .replace(/\p{M}/gu, '')
       .toLowerCase()
-      .replace(/[^a-z0-9+#. ]/g, ' ')
+      .replace(/[^\p{L}\p{N}+#. ]/gu, ' ')
       .split(/\s+/)
       .filter((t) => t.length > 1 && !TITLE_STOPWORDS.has(t)),
   );
@@ -401,7 +426,13 @@ export function scoreExperience(
   demands: JobDemands,
   candidate: CandidateContext,
 ): MatchDimensionScore {
-  const { minYears, maxYears } = demands;
+  const bound = (value: number | null) =>
+    value !== null && Number.isFinite(value) && value >= 0 ? value : null;
+  let minYears = bound(demands.minYears);
+  let maxYears = bound(demands.maxYears);
+  // A transposed band is read in order, as extractYears already does.
+  if (minYears !== null && maxYears !== null && minYears > maxYears)
+    [minYears, maxYears] = [maxYears, minYears];
   if (minYears === null && maxYears === null) {
     return dim(
       'experience',
@@ -411,7 +442,12 @@ export function scoreExperience(
     );
   }
 
-  const years = candidate.yearsOfExperience;
+  const years =
+    candidate.yearsOfExperience !== null &&
+    Number.isFinite(candidate.yearsOfExperience) &&
+    candidate.yearsOfExperience >= 0
+      ? candidate.yearsOfExperience
+      : null;
   if (years === null) {
     return dim(
       'experience',
@@ -427,9 +463,9 @@ export function scoreExperience(
     return dim(
       'experience',
       1,
-      `Your ${round(years)} years sit inside the ${describeBand(demands)} ask`,
+      `Your ${round(years)} years sit inside the ${describeBand({ minYears, maxYears })} ask`,
       'experienceInside',
-      { years: round(years), band: describeBand(demands) },
+      { years: round(years), band: describeBand({ minYears, maxYears }) },
     );
   }
 
@@ -455,7 +491,7 @@ export function scoreExperience(
 }
 
 /** Wording for the experience reason; the caller appends " ask". */
-function describeBand(demands: JobDemands): string {
+function describeBand(demands: { minYears: number | null; maxYears: number | null }): string {
   if (demands.minYears !== null && demands.maxYears !== null) {
     return `${demands.minYears}–${demands.maxYears} year`;
   }
@@ -597,16 +633,40 @@ function metroOf(place: string): readonly string[] | null {
  * Where the job is against where the candidate can work. Remote satisfies
  * everyone; a willingness to relocate earns partial credit rather than full,
  * because relocating is a real cost even when someone is open to it.
+ *
+ * The work mode is read from the posting's own words, not only the stored
+ * flag: a flag can be missing on a genuinely remote role, or set on a
+ * hybrid one. For a remote-only candidate an unstated work mode scores a
+ * neutral 0.5 and says so — unknown is neither eligible nor ineligible,
+ * and a matching city must not silently turn it into a full-credit match.
  */
-export function scoreLocation(job: Job, candidate: CandidateContext): MatchDimensionScore {
-  if (job.isRemote) {
+export function scoreLocation(
+  job: Job,
+  candidate: CandidateContext,
+  workMode: WorkMode = detectWorkMode(
+    `${job.title}\n${job.descriptionText}`,
+    job.isRemote,
+    `${job.title}\n${job.location}`,
+  ),
+): MatchDimensionScore {
+  if (workMode === 'remote') {
     return dim('location', 1, 'Remote role', 'locationRemote');
   }
   if (candidate.remoteOnly) {
+    if (workMode === 'unknown') {
+      return dim(
+        'location',
+        0.5,
+        'Posting does not state whether this role is remote',
+        'locationWorkModeUnknown',
+      );
+    }
     return dim(
       'location',
       0,
-      'You asked for remote only and this role is not remote',
+      workMode === 'hybrid'
+        ? 'You asked for remote only and this role is hybrid'
+        : 'You asked for remote only and this role is not remote',
       'locationRemoteOnly',
     );
   }
@@ -624,9 +684,43 @@ export function scoreLocation(job: Job, candidate: CandidateContext): MatchDimen
     return dim('location', 0.5, 'Posting does not state a location', 'locationUnstated');
   }
 
+  // Segment equality, not substring containment: a wanted city matches a
+  // whole comma/dash segment of the job location ("Hyderabad" in
+  // "Hyderabad, India", "Bengaluru" in "Whitefield, Bengaluru"), and a
+  // bare job city matches the leading segment of a fuller wanted place
+  // ("Bangalore" for "Bangalore, Karnataka"). Containment either way
+  // promoted partial names to full credit: "York" read as "New York"
+  // (and the reverse), and a state-only "Karnataka" posting read as
+  // being in Bangalore.
+  const segments = (place: string) =>
+    place
+      .split(/[,/|;]|\s+[-–—]\s+/)
+      .map((segment) => segment.trim())
+      .filter(Boolean);
+  const jobSegments = segments(jobPlace);
   for (const place of wanted) {
-    if (jobPlace.includes(lower(place)) || lower(place).includes(jobPlace)) {
+    const wantedPlace = lower(place);
+    if (wantedPlace.length < 3 || jobPlace.length < 3) continue;
+    if (jobSegments.includes(wantedPlace) || segments(wantedPlace)[0] === jobPlace) {
       return dim('location', 1, `In ${job.location}`, 'locationIn', { place: job.location });
+    }
+  }
+
+  // Country-level places: a candidate who asked for "India" is matched by
+  // a Hyderabad posting (segment equality never sees it, and the distance
+  // grading below cannot resolve a country to a city), while a posting
+  // that states only a country has an unknown city — neutral, like an
+  // unstated location, not "outside your preferred locations".
+  const jobCountry = countryOfPlace(job.location);
+  if (jobCountry) {
+    if (wanted.some((place) => isCountryOnlyPlace(place) && countryOfPlace(place) === jobCountry)) {
+      return dim('location', 1, `In ${job.location}`, 'locationIn', { place: job.location });
+    }
+    if (
+      isCountryOnlyPlace(job.location) &&
+      wanted.some((place) => countryOfPlace(place) === jobCountry)
+    ) {
+      return dim('location', 0.5, 'Posting states a country but not a city', 'locationUnstated');
     }
   }
 
@@ -774,10 +868,14 @@ export function scoreLocation(job: Job, candidate: CandidateContext): MatchDimen
  * about fit.
  */
 export function scoreCompensation(job: Job, candidate: CandidateContext): MatchDimensionScore {
-  const target = candidate.expectedSalary ?? candidate.minSalary;
+  const positive = (value: number | null) =>
+    value !== null && Number.isFinite(value) && value > 0 ? value : null;
+  const expected = positive(candidate.expectedSalary);
+  const target = expected ?? positive(candidate.minSalary);
   const targetCurrency =
-    candidate.expectedSalary !== null ? candidate.expectedCurrency : candidate.minSalaryCurrency;
-  const { annualMin, annualMax } = job.salary;
+    expected !== null ? candidate.expectedCurrency : candidate.minSalaryCurrency;
+  const annualMin = positive(job.salary.annualMin);
+  const annualMax = positive(job.salary.annualMax);
   // Benefits are named, never valued (7.07): a stated benefit changes the
   // evidence a candidate reads, not the score, because the posting does not
   // state what it is worth to them.
@@ -786,16 +884,38 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
     ? `; benefits stated: ${benefits.join(', ')} (not valued)`
     : '';
 
+  const componentBreakdown = compensationBreakdown(job.salary.components ?? []);
+  const componentOnly = annualMin === null && annualMax === null;
   if (annualMin === null && annualMax === null) {
-    return dim(
-      'compensation',
-      0.6,
-      `Salary not disclosed${benefitNote}`,
-      'compensationUndisclosed',
-      {
-        benefits: benefits.join(', '),
-      },
-    );
+    // Component-only disclosure is still disclosure (Batch 133): never
+    // read as undisclosed. The same holds for a stated figure or wording
+    // with no pay period ("Salary: 50000"): it cannot be annualised or
+    // compared, but calling it undisclosed contradicts the posting.
+    // Without a comparable total it stays neutral either way.
+    const statedFigure =
+      (job.salary.min !== null && Number.isFinite(job.salary.min) && job.salary.min > 0) ||
+      (job.salary.max !== null && Number.isFinite(job.salary.max) && job.salary.max > 0) ||
+      Boolean(job.salary.raw?.trim());
+    if (!hasStatedComponent(job.salary) && !statedFigure) {
+      return dim(
+        'compensation',
+        0.6,
+        `Salary not disclosed${benefitNote}`,
+        'compensationUndisclosed',
+        { benefits: benefits.join(', ') },
+      );
+    }
+    if (!componentBreakdown.totalKnown) {
+      return dim(
+        'compensation',
+        0.6,
+        `Pay stated without a comparable annual total${benefitNote}`,
+        'compensationComponentsOnly',
+        { benefits: benefits.join(', ') },
+      );
+    }
+    // Fall through: the summable component total is the comparable range,
+    // substituted below where annual bounds are read.
   }
   if (target === null) {
     return dim(
@@ -813,14 +933,34 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
   // a dated exchange-rate source, so the comparison stays neutral and says
   // why. Legacy salary floors without a currency retain their historical
   // unqualified comparison.
-  const jobCurrency = job.salary.currency;
-  if (targetCurrency && jobCurrency && targetCurrency !== jobCurrency) {
+  const jobCurrency = job.salary.currency?.trim().toUpperCase() || null;
+  const wantedCurrency = targetCurrency?.trim().toUpperCase() || null;
+  if (wantedCurrency && jobCurrency && wantedCurrency !== jobCurrency) {
     return dim(
       'compensation',
       0.6,
-      `Salary is in ${jobCurrency} and your expectation is in ${targetCurrency}; not converted without a dated exchange rate${benefitNote}`,
+      `Salary is in ${jobCurrency} and your expectation is in ${wantedCurrency}; not converted without a dated exchange rate${benefitNote}`,
       'compensationCurrency',
-      { currency: jobCurrency, expectedCurrency: targetCurrency, benefits: benefits.join(', ') },
+      { currency: jobCurrency, expectedCurrency: wantedCurrency, benefits: benefits.join(', ') },
+    );
+  }
+
+  if (
+    wantedCurrency &&
+    componentBreakdown.currency &&
+    wantedCurrency !== componentBreakdown.currency &&
+    (componentOnly || !jobCurrency)
+  ) {
+    return dim(
+      'compensation',
+      0.6,
+      `Salary components are in ${componentBreakdown.currency} and your expectation is in ${wantedCurrency}; not converted without a dated exchange rate${benefitNote}`,
+      'compensationCurrency',
+      {
+        currency: componentBreakdown.currency,
+        expectedCurrency: wantedCurrency,
+        benefits: benefits.join(', '),
+      },
     );
   }
 
@@ -828,14 +968,20 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
   // currency, the summed total is the comparable figure — but only when it
   // exceeds the stated range, so a range that already is total CTC is never
   // double-counted. Incomplete components change nothing and invent no total.
-  let top = annualMax ?? annualMin ?? 0;
-  let bottom = annualMin ?? annualMax ?? 0;
+  // One-sided ranges stay one-sided: "up to 18 LPA" states no floor, so it
+  // can never earn "whole range meets", and "18 LPA onwards" states no
+  // ceiling, so it can never be said to top out below the expectation.
+  let top = annualMax ?? annualMin ?? componentBreakdown.totalAnnualMax ?? 0;
+  let bottom = annualMin ?? annualMax ?? componentBreakdown.totalAnnualMin ?? 0;
+  let topKnown = annualMax !== null || componentOnly;
+  let bottomKnown = annualMin !== null || componentOnly;
+  if (bottomKnown && topKnown && bottom > top) [bottom, top] = [top, bottom];
   let totalNote = '';
   const components = job.salary.components ?? [];
   if (components.length > 1) {
     const breakdown = compensationBreakdown(components);
-    const totalTop = breakdown.totalAnnualMax ?? breakdown.totalAnnualMin;
-    const totalBottom = breakdown.totalAnnualMin ?? breakdown.totalAnnualMax;
+    const totalTop = breakdown.totalAnnualMax;
+    const totalBottom = breakdown.totalAnnualMin;
     if (
       breakdown.totalKnown &&
       totalTop !== null &&
@@ -845,12 +991,29 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
     ) {
       top = totalTop;
       bottom = totalBottom;
+      topKnown = true;
+      bottomKnown = true;
       totalNote = ' including stated bonus/equity components';
     }
   }
 
+  if (!topKnown && bottom < target) {
+    const ratio = bottom / target;
+    return dim(
+      'compensation',
+      Math.min(0.85, Math.max(0.6, (ratio - 0.6) / 0.4)),
+      `Range starts around ${Math.round(ratio * 100)}% of your expectation; the top is not stated${totalNote}${benefitNote}`,
+      'compensationFloorOnly',
+      {
+        percent: Math.round(ratio * 100),
+        includesTotal: totalNote ? 1 : 0,
+        benefits: benefits.join(', '),
+      },
+    );
+  }
+
   if (top >= target) {
-    const comfortable = bottom >= target;
+    const comfortable = bottomKnown && bottom >= target;
     return dim(
       'compensation',
       comfortable ? 1 : 0.85,
@@ -891,7 +1054,7 @@ export function scoreRecency(job: Job, windowDays: number, now = Date.now()): Ma
   if (!job.postedAt) {
     return dim('recency', 0.6, 'Posting date unknown', 'recencyUnknown');
   }
-  const days = daysSince(job.postedAt, now);
+  const days = daysSince(job.postedAt, Number.isFinite(now) ? now : Date.now());
   if (days === null) {
     return dim('recency', 0.6, 'Posting date unreadable', 'recencyUnreadable');
   }
@@ -904,7 +1067,8 @@ export function scoreRecency(job: Job, windowDays: number, now = Date.now()): Ma
       days <= 1 ? undefined : { days: Math.round(days) },
     );
   }
-  const span = Math.max(1, windowDays - 7);
+  const window = Number.isFinite(windowDays) && windowDays > 0 ? windowDays : 30;
+  const span = Math.max(1, window - 7);
   const decayed = 1 - 0.7 * Math.min(1, (days - 7) / span);
   return dim('recency', decayed, `Posted ${Math.round(days)} days ago`, 'recencyDaysAgo', {
     days: Math.round(days),

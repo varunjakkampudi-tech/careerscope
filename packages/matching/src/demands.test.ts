@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   detectEmploymentType,
   detectRemote,
+  detectWorkMode,
   extractDemandedSkills,
   extractDemands,
   extractYears,
@@ -80,6 +81,16 @@ describe('extractYears', () => {
     expect(extractYears('4 – 8 yrs experience')).toEqual({ min: 4, max: 8 });
   });
 
+  it('reads a decimal range without dropping the fractional part', () => {
+    expect(extractYears('1.5-3 years of experience')).toEqual({ min: 1.5, max: 3 });
+    expect(extractYears('1.5 to 3.5 years of experience')).toEqual({ min: 1.5, max: 3.5 });
+  });
+
+  it('reads "up to N years" as a ceiling, not a minimum', () => {
+    expect(extractYears('Up to 5 years of experience')).toEqual({ min: null, max: 5 });
+    expect(extractYears('Experience: up to 2.5 years')).toEqual({ min: null, max: 2.5 });
+  });
+
   it('reads an open-ended minimum', () => {
     expect(extractYears('7+ years of experience')).toEqual({ min: 7, max: null });
     expect(extractYears('minimum of 5 years experience')).toEqual({ min: 5, max: null });
@@ -96,6 +107,18 @@ describe('extractYears', () => {
 
   it('rejects an implausible figure rather than believing it', () => {
     expect(extractYears('99 years of experience')).toEqual({ min: null, max: null });
+  });
+
+  it('keeps both bounds when minimum and ceiling are stated separately', () => {
+    expect(extractYears('Minimum 5 years of experience, maximum 8 years of experience.')).toEqual({
+      min: 5,
+      max: 8,
+    });
+    expect(extractYears('At least 5 years and up to 8 years of experience required.')).toEqual({
+      min: 5,
+      max: 8,
+    });
+    expect(extractYears('Experience: 5+ years, up to 8 years.')).toEqual({ min: 5, max: 8 });
   });
 
   it('reads a transposed range in the order the author meant', () => {
@@ -151,6 +174,53 @@ describe('detectRemote — false positives', () => {
   });
 });
 
+describe('detectWorkMode — unknown stays unknown', () => {
+  it('returns unknown when the posting never states a work mode', () => {
+    expect(detectWorkMode('Join our platform team.', false, 'Engineer\nHyderabad')).toBe('unknown');
+    expect(detectWorkMode('You will collaborate with remote teams.')).toBe('unknown');
+    expect(detectWorkMode('A remote-friendly culture, based in Pune.')).toBe('unknown');
+  });
+
+  it('reads explicit denials of remote work as on-site', () => {
+    expect(detectWorkMode('This is not a fully remote role.')).toBe('onsite');
+    expect(detectWorkMode('Non-remote position in Pune.')).toBe('onsite');
+    expect(detectWorkMode("This role isn't remote.")).toBe('onsite');
+    expect(detectWorkMode('Remote work is not available for this role.')).toBe('onsite');
+    expect(detectWorkMode('Work from home is not offered.')).toBe('onsite');
+    expect(detectWorkMode('WFH not allowed.')).toBe('onsite');
+    expect(detectWorkMode('Not fully remote — hybrid, 2 days in office.')).toBe('hybrid');
+  });
+
+  it('reads partial work-from-home as hybrid, not remote', () => {
+    expect(detectWorkMode('WFH available 2 days a week.')).toBe('hybrid');
+    expect(detectWorkMode('Work from home two days per week.')).toBe('hybrid');
+    expect(detectWorkMode('Hybrid — 3 days in office, 2 days remote.')).toBe('hybrid');
+  });
+
+  it('does not let a denial of hybrid or on-site trigger that mode', () => {
+    expect(detectWorkMode('Not hybrid: fully remote.')).toBe('remote');
+    expect(detectWorkMode('No hybrid, this is on-site.')).toBe('onsite');
+  });
+
+  it('reads explicit remote wording and the board flag, text first', () => {
+    expect(detectWorkMode('Work remotely from anywhere.')).toBe('remote');
+    expect(detectWorkMode('Remote within India only.')).toBe('remote');
+    expect(detectWorkMode('Join us.', true, 'Engineer\nHybrid - Pune')).toBe('hybrid');
+    expect(detectWorkMode('Join us.', true, 'Engineer\nPune (On-site)')).toBe('onsite');
+    expect(detectWorkMode('On-site parking and a remote work stipend.')).toBe('unknown');
+  });
+
+  it('flows through extractDemands as workMode beside isRemote', () => {
+    const demands = extractDemands({
+      title: 'Software Engineer',
+      descriptionText: 'Build product surfaces with the team.',
+      location: 'Hyderabad',
+    });
+    expect(demands.workMode).toBe('unknown');
+    expect(demands.isRemote).toBe(false);
+  });
+});
+
 describe('detectEmploymentType — contract', () => {
   it('does not read "smart contract" as a contract role', () => {
     expect(detectEmploymentType('Build smart contract systems in Solidity.')).toBeNull();
@@ -162,6 +232,21 @@ describe('detectEmploymentType — contract', () => {
     expect(detectEmploymentType('Contract basis, 12 months')).toBe('contract');
     expect(detectEmploymentType('Employment type: Contract')).toBe('contract');
     expect(detectEmploymentType('Backend Engineer (Contract)')).toBe('contract');
+  });
+
+  it('never lets a denied type become the detected type', () => {
+    expect(detectEmploymentType('Full-time engineer; no internship')).toBe('fulltime');
+    expect(detectEmploymentType('This is not a contract role; permanent full-time')).toBe(
+      'fulltime',
+    );
+    expect(detectEmploymentType('Not part-time: a full-time position')).toBe('fulltime');
+    expect(detectEmploymentType('Part-time is not available; full-time only')).toBe('fulltime');
+    expect(detectEmploymentType('No internship or contract role is offered')).toBeNull();
+  });
+
+  it('still reads a stated type that merely sits near a denial of another type', () => {
+    expect(detectEmploymentType('Full-time internship, not part-time')).toBe('internship');
+    expect(detectEmploymentType('Contract role, not permanent')).toBe('contract');
   });
 });
 
@@ -201,6 +286,20 @@ describe('detectEmploymentType', () => {
   it('returns null when nothing indicates a type', () => {
     expect(detectEmploymentType('Join our growing team.')).toBeNull();
   });
+
+  it('an address is not an employment type, and a permanent role beats incidental people', () => {
+    expect(
+      detectEmploymentType('Please share your permanent address and temporary address.'),
+    ).toBeNull();
+    expect(
+      detectEmploymentType('Permanent role. You will work with a contractor and mentor interns.'),
+    ).toBe('fulltime');
+    // A contract engagement with a permanent path stays contract.
+    expect(detectEmploymentType('Contract role with permanent conversion possible')).toBe(
+      'contract',
+    );
+    expect(detectEmploymentType('Contract-to-permanent position')).toBe('contract');
+  });
 });
 
 describe('extractDemands', () => {
@@ -234,5 +333,171 @@ describe('extractDemands', () => {
       descriptionText: 'Build things that matter.',
     });
     expect(demands.seniority).toBe('staff');
+  });
+});
+
+describe('code-only audit regressions', () => {
+  it('work mode: denials, hybrid-cloud, five-day WFH, remote sensing', () => {
+    expect(detectWorkMode('Hybrid is not an option; fully remote')).toBe('remote');
+    expect(detectWorkMode('On-site is not required; fully remote')).toBe('remote');
+    expect(detectWorkMode('Build hybrid cloud platforms. Fully remote')).toBe('remote');
+    expect(detectWorkMode('Work from home 5 days a week')).toBe('remote');
+    expect(detectWorkMode('Not remote-friendly, but fully remote')).toBe('remote');
+    expect(detectWorkMode('Join us.', false, 'Remote Sensing Engineer\nBengaluru')).toBe('unknown');
+  });
+  it('employment: explicit full-time wins over incidental intern/contractor', () => {
+    expect(detectEmploymentType('Full-time role. Mentor an intern.')).toBe('fulltime');
+    expect(detectEmploymentType('Full-time role. Work with a contractor.')).toBe('fulltime');
+  });
+  it('inline headings keep skills; negated skills are not demands', () => {
+    const skills = extractDemandedSkills('Requirements: React, Node.js\nNice to have: GraphQL', '');
+    expect(skills.map((s) => s.skill)).toEqual(
+      expect.arrayContaining(['React', 'Node.js', 'GraphQL']),
+    );
+    expect(skills.find((s) => s.skill === 'GraphQL')?.weight).toBe(0.5);
+    const negated = extractDemandedSkills(
+      'No React experience required. We do not use Java. Python is not required.',
+      '',
+    );
+    expect(negated).toEqual([]);
+  });
+  it('labelled experience, labelled remote, negated-needed skills, fixed-term/C2C', () => {
+    // Label-first experience asks scored neutral before: the plain pattern
+    // only read the figure before the word "experience".
+    expect(extractYears('Experience: 5 years')).toEqual({ min: 5, max: null });
+    expect(extractYears('Experience required - 3 years')).toEqual({ min: 3, max: null });
+    expect(extractYears('Minimum experience: 5 years')).toEqual({ min: 5, max: null });
+    expect(extractYears('5 years minimum experience')).toEqual({ min: 5, max: null });
+    expect(extractYears("3 years' experience required")).toEqual({ min: 3, max: null });
+    expect(extractYears('5 yrs exp required')).toEqual({ min: 5, max: null });
+    expect(extractYears('Experience: 10 years ago we founded the company')).toEqual({
+      min: null,
+      max: null,
+    });
+    // A labelled remote mode is as explicit as labelled hybrid/on-site.
+    expect(detectWorkMode('Work mode: Remote')).toBe('remote');
+    expect(detectWorkMode('Location: Remote, India')).toBe('remote');
+    expect(detectWorkMode('Remote work available')).toBe('remote');
+    expect(detectWorkMode('Work mode: Remote not available')).toBe('onsite');
+    expect(detectWorkMode('Location: Remote sensing lab, Pune')).toBe('unknown');
+    expect(detectWorkMode('We support remote work for our global partners.')).toBe('unknown');
+    const skills = extractDemandedSkills(
+      'React required. No Angular needed. Python is not a requirement.',
+      '',
+    );
+    expect(skills.map((s) => s.skill)).toEqual(['React']);
+    expect(detectEmploymentType('Fixed-term role, 12 months')).toBe('temporary');
+    expect(detectEmploymentType('C2C engagement')).toBe('contract');
+    expect(detectEmploymentType('Not a fixed-term role; permanent')).toBe('fulltime');
+  });
+});
+
+describe('description seniority describes this role, not other people', () => {
+  it('reporting/mentoring lines state no role level', () => {
+    expect(
+      extractDemands({
+        title: 'Backend Engineer',
+        descriptionText: 'You will report to a Principal Engineer and mentor junior engineers.',
+      }).seniority,
+    ).toBeNull();
+    expect(
+      extractDemands({
+        title: 'Backend Engineer',
+        descriptionText: 'Work with senior stakeholders across the business.',
+      }).seniority,
+    ).toBeNull();
+  });
+  it('a role-framed level counts', () => {
+    expect(
+      extractDemands({
+        title: 'Backend Engineer',
+        descriptionText: 'We are hiring a senior backend engineer. Mentor junior engineers.',
+      }).seniority,
+    ).toBe('senior');
+    expect(
+      extractDemands({ title: 'Backend Engineer', descriptionText: 'Seniority: Staff.' }).seniority,
+    ).toBe('staff');
+  });
+});
+
+describe('slice B regressions — contrast clauses, labelled years, allowance', () => {
+  it('a negated skill does not erase the contrasted demand in the same sentence', () => {
+    const demands = extractDemandedSkills(
+      'No React experience required, but strong Node.js is essential.',
+      'Engineer',
+    );
+    expect(weightOf(demands, 'React')).toBeUndefined();
+    expect(weightOf(demands, 'Node.js')).toBe(1);
+    const stack = extractDemandedSkills(
+      'We do not use Java, we use Kotlin and PostgreSQL.',
+      'Engineer',
+    );
+    expect(weightOf(stack, 'Java')).toBeUndefined();
+    expect(weightOf(stack, 'Kotlin')).toBe(1);
+    expect(weightOf(stack, 'PostgreSQL')).toBe(1);
+  });
+
+  it('a preferred contrast clause does not demote the required skill before it', () => {
+    const demands = extractDemandedSkills('React is required, but GraphQL is a plus.', 'Engineer');
+    expect(weightOf(demands, 'React')).toBe(1);
+    expect(weightOf(demands, 'GraphQL')).toBe(0.5);
+  });
+
+  it('reads a labelled experience ask with no separator', () => {
+    expect(extractYears('Minimum experience 5 years')).toEqual({ min: 5, max: null });
+    expect(extractYears('Experience required 3 years')).toEqual({ min: 3, max: null });
+    // Company history under the same label is still not an ask.
+    expect(extractYears('Experience 10 years ago we founded the company')).toEqual({
+      min: null,
+      max: null,
+    });
+  });
+
+  it('a work-from-home allowance is a benefit, not a remote work mode', () => {
+    expect(
+      detectWorkMode(
+        'Benefits include work from home allowance and health insurance.',
+        false,
+        'Backend Engineer\nHyderabad',
+      ),
+    ).toBe('unknown');
+    expect(detectWorkMode('WFH allowance provided. This is an on-site role.')).toBe('onsite');
+    // A genuine remote statement beside the allowance still counts.
+    expect(detectWorkMode('Fully remote role with a WFH allowance.')).toBe('remote');
+  });
+});
+
+describe('slice B regressions — heading forms', () => {
+  it('keeps skills after a dash or pipe inline heading', () => {
+    expect(weightOf(extractDemandedSkills('Requirements - React', 'Engineer'), 'React')).toBe(1);
+    expect(weightOf(extractDemandedSkills('Required skills | React', 'Engineer'), 'React')).toBe(1);
+  });
+
+  it('reads a long inline heading list past the short-heading limit', () => {
+    const jd = [
+      'About us',
+      'We use React.',
+      'Requirements: React, TypeScript, Node.js, PostgreSQL, Docker, Kubernetes, AWS, GraphQL',
+    ].join('\n');
+    const demands = extractDemandedSkills(jd, 'Engineer');
+    expect(weightOf(demands, 'React')).toBe(1);
+    expect(weightOf(demands, 'GraphQL')).toBe(1);
+  });
+
+  it('reads markdown headings after an ignored block', () => {
+    const jd = ['Benefits', 'React training', '## Requirements', 'Node.js'].join('\n');
+    expect(weightOf(extractDemandedSkills(jd, 'Engineer'), 'Node.js')).toBe(1);
+    const bold = ['Benefits', 'React training', '**Requirements**', 'Node.js'].join('\n');
+    expect(weightOf(extractDemandedSkills(bold, 'Engineer'), 'Node.js')).toBe(1);
+  });
+
+  it('ends an ignored block at "what you will do"', () => {
+    const jd = [
+      'About the company',
+      'React is our stack.',
+      'What you will do',
+      'Build with Node.js',
+    ].join('\n');
+    expect(weightOf(extractDemandedSkills(jd, 'Engineer'), 'Node.js')).toBe(1);
   });
 });

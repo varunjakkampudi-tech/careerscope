@@ -12,7 +12,15 @@
  */
 
 import { rollback } from './rollback.js';
-import { savedSearchAlertDue, savedSearchMatches } from './saved-searches.js';
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import {
+  processSavedSearchAlertPages,
+  savedSearchAlertDedupeKey,
+  savedSearchAlertDue,
+  savedSearchMatches,
+  scanSavedSearchAlertCandidates,
+} from './saved-searches.js';
 import type { PoolClient } from 'pg';
 import type { Database } from './database.js';
 import {
@@ -21,8 +29,11 @@ import {
   emailSchedule,
   isValidTimeOfDay,
   isValidTimeZone,
+  nextDigestInstant,
   notificationChannels,
   notificationDeliveryEligibility,
+  notificationEventDeferUntilSql,
+  notificationEventValiditySql,
   notificationPreferenceColumns,
   notificationPreferencesFromRow,
   renderNotification,
@@ -125,10 +136,27 @@ function assertValidPreferences(preferences: NotificationPreferences): void {
     throw new Error('Invalid notification locale');
   if (!isValidTimeZone(preferences.timeZone)) throw new Error('Invalid notification time zone');
   if (
+    typeof preferences.quietHours.enabled !== 'boolean' ||
     !isValidTimeOfDay(preferences.quietHours.start) ||
     !isValidTimeOfDay(preferences.quietHours.end)
   )
     throw new Error('Invalid quiet hours');
+  // An enabled window whose start equals its end is empty: the scheduler
+  // would silently never defer anything, so the owner would believe quiet
+  // hours are on while email still arrives overnight. Refuse it as a
+  // validation error (400) instead of storing a no-op. A dormant equal
+  // pair stays storable; enabling it is what is refused.
+  if (preferences.quietHours.enabled && preferences.quietHours.start === preferences.quietHours.end)
+    throw new z.ZodError([
+      {
+        code: z.ZodIssueCode.custom,
+        path: ['quietHours'],
+        message: 'Quiet hours start and end must differ',
+      },
+    ]);
+  for (const switches of Object.values(preferences.kinds))
+    if (typeof switches.inApp !== 'boolean' || typeof switches.email !== 'boolean')
+      throw new Error('Invalid notification channel switches');
   if (
     !['immediate', 'daily'].includes(preferences.digest.mode) ||
     !isValidTimeOfDay(preferences.digest.time)
@@ -246,32 +274,12 @@ export async function enqueueNotification(
 }
 
 /**
- * Feed validity beyond retirement: marketing only while the recorded opt-in
- * stands, interview reminders only while the round
- * is still scheduled with the same reminder instant, application reminders
- * only while the lead is still in the same status period. Epoch-text
- * comparisons keep microsecond precision that JavaScript dates would lose.
+ * Feed validity beyond retirement is the shared event validity: the same
+ * definition the email claim, digest release and transport recheck, so a
+ * reminder the feed hides as stale (lead moved on, future interview or
+ * feedback date governing, posting saved or hidden) never still emails.
  */
-const feedValidity = `
-  AND (event.kind <> 'marketing' OR COALESCE((
-    SELECT acceptance.accepted FROM account_acceptances acceptance
-    WHERE acceptance.owner_id = event.owner_id AND acceptance.document = 'marketing'
-    ORDER BY acceptance.sequence DESC LIMIT 1
-  ), false))
-  AND (event.kind <> 'interview' OR EXISTS (
-    SELECT 1 FROM interview_rounds round
-    WHERE round.owner_id = event.owner_id
-      AND round.id::text = event.payload->>'roundId'
-      AND round.status = 'scheduled' AND round.starts_at > now()
-      AND extract(epoch FROM round.reminder_at)::text = event.payload->>'reminderEpoch'
-  ))
-  AND (event.kind <> 'application' OR EXISTS (
-    SELECT 1 FROM saved_leads lead
-    WHERE lead.owner_id = event.owner_id
-      AND lead.id::text = event.payload->>'leadId'
-      AND lead.status NOT IN ('archived', 'rejected', 'withdrawn')
-      AND extract(epoch FROM lead.status_changed_at)::text = event.payload->>'statusChangedEpoch'
-  ))`;
+const feedValidity = notificationEventValiditySql('event');
 
 /** Postgres access for the in-app feed and notification preferences. */
 export class InAppNotificationRepository {
@@ -309,13 +317,19 @@ export class InAppNotificationRepository {
     return { items, unreadCount, totalCount, truncated: totalCount > items.length };
   }
 
-  /** Marks a current feed item read. False if it is not the user's, is retired, or no longer valid. */
+  /**
+   * Marks a current feed item read. False if it is not the user's, is
+   * retired, no longer valid, or older than the feed's 90-day window —
+   * the same bound `list` applies, so an item the feed no longer shows
+   * cannot report a successful read.
+   */
   async markRead(ownerId: string, id: string): Promise<boolean> {
     const result = await this.database.pool.query(
       `UPDATE notification_events event
        SET read_at = COALESCE(event.read_at, now())
        WHERE event.owner_id = $1 AND event.id = $2
          AND event.retired_at IS NULL
+         AND event.created_at > now() - interval '90 days'
          AND EXISTS (
            SELECT 1 FROM notification_deliveries delivery
            WHERE delivery.event_id = event.id AND delivery.channel = 'in_app'
@@ -346,18 +360,27 @@ export class InAppNotificationRepository {
       await client.query('BEGIN');
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [ownerId]);
       const current = await readPreferences(client, ownerId);
+      // An explicitly undefined patch field means "leave unchanged", like an
+      // omitted one: spreading it would wipe the stored switch to undefined
+      // and write null into a NOT NULL column.
+      const mergeDefined = <T extends object>(base: T, patchValue: Partial<T> | undefined): T => ({
+        ...base,
+        ...Object.fromEntries(
+          Object.entries(patchValue ?? {}).filter(([, value]) => value !== undefined),
+        ),
+      });
       const next: NotificationPreferences = {
         ...current,
         kinds: {
-          interview: { ...current.kinds.interview, ...patch.kinds?.interview },
-          jobMatch: { ...current.kinds.jobMatch, ...patch.kinds?.jobMatch },
-          application: { ...current.kinds.application, ...patch.kinds?.application },
-          recruiter: { ...current.kinds.recruiter, ...patch.kinds?.recruiter },
+          interview: mergeDefined(current.kinds.interview, patch.kinds?.interview),
+          jobMatch: mergeDefined(current.kinds.jobMatch, patch.kinds?.jobMatch),
+          application: mergeDefined(current.kinds.application, patch.kinds?.application),
+          recruiter: mergeDefined(current.kinds.recruiter, patch.kinds?.recruiter),
         },
         locale: patch.locale ?? current.locale,
         timeZone: patch.timeZone ?? current.timeZone,
-        quietHours: { ...current.quietHours, ...patch.quietHours },
-        digest: { ...current.digest, ...patch.digest },
+        quietHours: mergeDefined(current.quietHours, patch.quietHours),
+        digest: mergeDefined(current.digest, patch.digest),
         jobMatchThresholdPercent:
           patch.jobMatchThresholdPercent ?? current.jobMatchThresholdPercent,
       };
@@ -409,6 +432,53 @@ export class InAppNotificationRepository {
           next.jobMatchThresholdPercent,
         ],
       );
+      // Held digest email was scheduled against the old digest time /
+      // time zone. Changing either must move the held batch to the
+      // next instant under the new settings, in the same transaction:
+      // otherwise a digest moved from 08:00 to 20:00 still released
+      // the already-held batch at 08:00. Only an actual time/zone
+      // change reschedules, so an unrelated patch never pushes a
+      // batch that is about to release into tomorrow.
+      if (
+        next.digest.mode === 'daily' &&
+        (next.digest.time !== current.digest.time || next.timeZone !== current.timeZone)
+      ) {
+        await client.query(
+          `UPDATE notification_deliveries delivery
+           SET available_at = $2
+           FROM notification_events event
+           WHERE event.id = delivery.event_id AND event.owner_id = $1
+             AND delivery.channel = 'email' AND delivery.status = 'held'`,
+          [ownerId, nextDigestInstant(new Date(), next.timeZone, next.digest.time)],
+        );
+      }
+      // Pending email deferred under the old quiet window (or the old
+      // time zone interpreting it) must be re-evaluated under the new
+      // settings in the same transaction: disabling quiet hours, ending
+      // them earlier or moving zone otherwise left already-deferred
+      // email waiting until the old window end. Only never-attempted
+      // deliveries of quiet-subject kinds are pulled forward, so retry
+      // backoff is untouched; the claim re-applies current quiet hours,
+      // digest mode and event validity, so a delivery that should still
+      // wait simply defers or holds again instead of sending early.
+      const quietChanged =
+        next.quietHours.enabled !== current.quietHours.enabled ||
+        next.quietHours.start !== current.quietHours.start ||
+        next.quietHours.end !== current.quietHours.end ||
+        (next.timeZone !== current.timeZone &&
+          (current.quietHours.enabled || next.quietHours.enabled));
+      if (quietChanged) {
+        await client.query(
+          `UPDATE notification_deliveries delivery
+           SET available_at = now()
+           FROM notification_events event
+           WHERE event.id = delivery.event_id AND event.owner_id = $1
+             AND delivery.channel = 'email' AND delivery.status = 'pending'
+             AND delivery.attempts = 0 AND delivery.available_at > now()
+             AND event.kind IN ('job_match', 'application', 'recruiter', 'digest')`,
+          [ownerId],
+        );
+      }
       await client.query('COMMIT');
       return next;
     } catch (error) {
@@ -443,14 +513,18 @@ async function attemptEach<T>(
 ): Promise<number> {
   let total = 0;
   let failure: unknown;
+  let failed = false;
   for (const item of items) {
     try {
       total += await run(item);
     } catch (error) {
-      failure ??= error;
+      // A thrown falsy value is still a failure: tracking it by truthiness
+      // would swallow it and report a clean pass.
+      if (!failed) failure = error;
+      failed = true;
     }
   }
-  if (failure) throw failure;
+  if (failed) throw failure;
   return total;
 }
 
@@ -478,6 +552,37 @@ export async function publishDueInterviewReminders(database: Database): Promise<
        LIMIT 500
        FOR UPDATE OF stale SKIP LOCKED
      )`,
+  );
+  // Rescheduled back to the original instant: revive the retired reminder
+  // unless its email already went out (no duplicate send). An email
+  // delivery suppressed while the event was retired is revived with it:
+  // the claim revalidates preferences, suspension and validity, so an
+  // email-only owner is not left with a revived in-app item and a
+  // permanently dead-lettered email. Attempt count is preserved, so the
+  // retry budget is not reset.
+  await database.pool.query(
+    `WITH revived AS (
+       UPDATE notification_events event SET retired_at = NULL
+       WHERE event.kind = 'interview' AND event.retired_at IS NOT NULL
+         AND EXISTS (
+           SELECT 1 FROM interview_rounds round
+           WHERE round.owner_id = event.owner_id
+             AND round.id::text = event.payload->>'roundId'
+             AND round.status = 'scheduled' AND round.starts_at > now()
+             AND extract(epoch FROM round.reminder_at)::text = event.payload->>'reminderEpoch'
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM notification_deliveries delivery
+           WHERE delivery.event_id = event.id AND delivery.channel = 'email'
+             AND delivery.status = 'delivered'
+         )
+       RETURNING event.id
+     )
+     UPDATE notification_deliveries delivery
+     SET status = 'pending', claimed_at = NULL, available_at = now(), last_error = NULL
+     FROM revived
+     WHERE delivery.event_id = revived.id AND delivery.channel = 'email'
+       AND delivery.status = 'dead_letter' AND delivery.last_error = 'delivery suppressed'`,
   );
   const due = await database.pool.query<{
     ownerId: string;
@@ -523,11 +628,31 @@ export async function publishDueInterviewReminders(database: Database): Promise<
 }
 
 /**
+ * Dedupe key for one job-match alert. Fingerprints up to 190 characters
+ * keep the historical raw form so already-alerted postings stay
+ * deduped; longer ones (the job schema allows 256) are hashed instead
+ * of excluded, because the raw form would exceed the 200-character
+ * dedupe-key bound and those postings silently never alerted. The SQL
+ * exclusion below builds the identical key with Postgres `md5()`.
+ */
+export function jobMatchAlertDedupeKey(fingerprint: string): string {
+  const identity =
+    fingerprint.length <= 190
+      ? fingerprint
+      : `md5:${createHash('md5').update(fingerprint, 'utf8').digest('hex')}`;
+  return `job_match:${identity}`;
+}
+
+/**
  * Job-match alerts from scheduled discovery: postings from runs created in
  * the last 48 hours whose match score meets the owner's threshold, excluding
  * gated-out and flagged-company postings and anything already saved or
  * already alerted. One alert per posting per owner, ever (dedupe by
  * fingerprint); at most 20 per owner per pass, highest scores first.
+ * The global bound is spent oldest-run first across owners, like
+ * application reminders: ordering by owner id let the first owners fill
+ * every pass while later owners' candidates aged out of the 48-hour
+ * window unalerted.
  */
 export async function generateJobMatchAlerts(database: Database): Promise<number> {
   const candidates = await database.pool.query<{
@@ -539,7 +664,7 @@ export async function generateJobMatchAlerts(database: Database): Promise<number
   }>(
     `SELECT "ownerId", "jobId", "runId", fingerprint, "scorePercent" FROM (
        SELECT job.owner_id AS "ownerId", job.id::text AS "jobId", job.run_id::text AS "runId",
-              job.fingerprint,
+              job.fingerprint, run.created_at AS "runCreatedAt",
               round((job.data->'match'->>'score')::numeric * 100)::int AS "scorePercent",
               row_number() OVER (
                 PARTITION BY job.owner_id
@@ -557,13 +682,14 @@ export async function generateJobMatchAlerts(database: Database): Promise<number
              >= COALESCE(preference.job_match_threshold_percent, 70)
          AND COALESCE(job.data->'match'->>'excludedReason', '') = ''
          AND COALESCE((job.data->'match'->>'flaggedCompany')::boolean, false) = false
-         AND length(job.fingerprint) <= 180
          AND (COALESCE(preference.job_match_in_app_enabled, true)
               OR COALESCE(preference.job_match_email_enabled, false))
          AND NOT EXISTS (
            SELECT 1 FROM notification_events event
            WHERE event.owner_id = job.owner_id
-             AND event.dedupe_key = 'job_match:' || job.fingerprint
+             AND event.dedupe_key = 'job_match:'
+               || CASE WHEN length(job.fingerprint) <= 190 THEN job.fingerprint
+                       ELSE 'md5:' || md5(job.fingerprint) END
          )
          AND NOT EXISTS (
            SELECT 1 FROM saved_leads lead
@@ -575,7 +701,7 @@ export async function generateJobMatchAlerts(database: Database): Promise<number
          )
      ) ranked
      WHERE owner_rank <= 20
-     ORDER BY "ownerId", "scorePercent" DESC
+     ORDER BY "runCreatedAt" ASC, "scorePercent" DESC, "jobId" ASC
      LIMIT 200`,
   );
   return attemptEach(candidates.rows, async (candidate) => {
@@ -589,17 +715,25 @@ export async function generateJobMatchAlerts(database: Database): Promise<number
         fingerprint: candidate.fingerprint,
         scorePercent: String(candidate.scorePercent),
       },
-      dedupeKey: `job_match:${candidate.fingerprint}`,
+      dedupeKey: jobMatchAlertDedupeKey(candidate.fingerprint),
     });
     return result?.created ? 1 : 0;
   });
 }
 
 /**
- * Application reminders for stalled pipeline entries: saved leads untouched
- * for 7 days and applied/interviewing leads untouched for 14 days. Deduped
- * per lead and status period, so a status change re-arms the reminder and an
- * unchanged lead is never reminded twice. At most 20 per owner per pass.
+ * Application reminders for stalled pipeline entries, on the same due
+ * rules as the follow-up planner (`application-follow-up.ts`) so the queue
+ * and the notification can never disagree: saved leads untouched for 7
+ * days, offers untouched for 3 days (a decision deadline is the most
+ * time-sensitive stall), and applied/interviewing leads after 14 days —
+ * unless a future interview is scheduled (the interview is the next step,
+ * not a chase) or the candidate recorded a feedback follow-up date in
+ * this status period, which then governs instead of the threshold,
+ * earlier or later. Deduped per lead and status period, so a status
+ * change re-arms the reminder and an unchanged lead is never reminded
+ * twice. At most 20 per owner per pass, longest-stalled first across
+ * owners so the global bound cannot starve later owners pass after pass.
  */
 export async function generateApplicationReminders(database: Database): Promise<number> {
   const candidates = await database.pool.query<{
@@ -611,15 +745,29 @@ export async function generateApplicationReminders(database: Database): Promise<
     `SELECT "ownerId", "leadId", status, "statusChangedEpoch" FROM (
        SELECT lead.owner_id AS "ownerId", lead.id::text AS "leadId", lead.status,
               extract(epoch FROM lead.status_changed_at)::text AS "statusChangedEpoch",
+              lead.status_changed_at AS "statusChangedAt",
               row_number() OVER (
                 PARTITION BY lead.owner_id ORDER BY lead.status_changed_at, lead.id
               ) AS owner_rank
        FROM saved_leads lead
        JOIN users owner ON owner.id = lead.owner_id AND owner.suspended_at IS NULL
        LEFT JOIN notification_preferences preference ON preference.owner_id = lead.owner_id
-       WHERE ((lead.status = 'saved' AND lead.status_changed_at < now() - interval '7 days')
+       WHERE ((lead.status = 'saved'
+               AND lead.status_changed_at <= now() - interval '7 days')
+              OR (lead.status = 'offer'
+                  AND lead.status_changed_at <= now() - interval '3 days')
               OR (lead.status IN ('applied', 'interviewing')
-                  AND lead.status_changed_at < now() - interval '14 days'))
+                  AND NOT EXISTS (
+                    SELECT 1 FROM interview_rounds round
+                    WHERE round.owner_id = lead.owner_id AND round.lead_id = lead.id
+                      AND round.status = 'scheduled' AND round.starts_at > now()
+                  )
+                  AND COALESCE((
+                    SELECT min(round.feedback_follow_up_at) FROM interview_rounds round
+                    WHERE round.owner_id = lead.owner_id AND round.lead_id = lead.id
+                      AND round.status <> 'cancelled'
+                      AND round.feedback_follow_up_at >= lead.status_changed_at
+                  ), lead.status_changed_at + interval '14 days') <= now()))
          AND (COALESCE(preference.application_in_app_enabled, true)
               OR COALESCE(preference.application_email_enabled, false))
          AND NOT EXISTS (
@@ -630,7 +778,7 @@ export async function generateApplicationReminders(database: Database): Promise<
          )
      ) ranked
      WHERE owner_rank <= 20
-     ORDER BY "ownerId", "leadId"
+     ORDER BY "statusChangedAt" ASC, "leadId" ASC
      LIMIT 200`,
   );
   return attemptEach(candidates.rows, async (candidate) => {
@@ -653,10 +801,15 @@ export async function generateApplicationReminders(database: Database): Promise<
  * Releases held digest email: for each owner whose held deliveries are due
  * (or who switched back to immediate mode), marks the still-eligible ones
  * digested and enqueues one digest email event summarizing the count. Held
- * items whose channel was turned off, whose event was retired, or whose
- * owner was suspended while held are suppressed instead of summarized, and
- * an owner with no eligible items gets no digest email. The claim, the
- * marking and the digest enqueue commit together under the owner lock, and
+ * items whose channel was turned off, whose event was retired or is no
+ * longer valid, or whose owner was suspended while held are suppressed
+ * instead of summarized; an application reminder waiting on a future
+ * interview or feedback date is deferred to that instant instead of
+ * summarized early or lost, and an owner with no eligible items gets no
+ * digest email. Items are marked digested only once the digest event
+ * exists, so a refused digest enqueue never silently swallows them. The
+ * claim, the marking and the digest enqueue commit together under the
+ * owner lock, and
  * one owner's failure does not block the others.
  */
 export async function releaseDueDigests(database: Database): Promise<number> {
@@ -683,12 +836,16 @@ export async function releaseDueDigests(database: Database): Promise<number> {
         availableEpoch: string;
         retired: boolean;
         suspended: boolean;
+        valid: boolean;
+        deferUntil: Date | string | null;
       } & NotificationPreferenceRow;
       const held = await client.query<HeldRow>(
         `SELECT delivery.event_id AS "eventId", event.kind,
                 extract(epoch FROM delivery.available_at)::text AS "availableEpoch",
                 event.retired_at IS NOT NULL AS retired,
                 owner.suspended_at IS NOT NULL AS suspended,
+                (true ${notificationEventValiditySql('event')}) AS valid,
+                ${notificationEventDeferUntilSql('event')} AS "deferUntil",
                 ${preferenceColumns},
                 COALESCE((
                   SELECT acceptance.accepted FROM account_acceptances acceptance
@@ -708,13 +865,33 @@ export async function releaseDueDigests(database: Database): Promise<number> {
         [ownerId],
       );
       const now = new Date();
+      // Not stale, just early: defer to the interview/feedback instant as a
+      // pending delivery. The claim re-applies quiet hours and digest mode
+      // when that instant arrives, so nothing bypasses the owner's schedule.
+      const deferred = held.rows.flatMap((row) => {
+        if (row.valid === true || row.retired || !row.deferUntil) return [];
+        const deferUntil = new Date(row.deferUntil);
+        return Number.isFinite(deferUntil.getTime()) && deferUntil.getTime() > now.getTime()
+          ? [{ eventId: row.eventId, deferUntil }]
+          : [];
+      });
+      const deferredIds = new Set(deferred.map((row) => row.eventId));
+      for (const row of deferred)
+        await client.query(
+          `UPDATE notification_deliveries
+           SET status = 'pending', claimed_at = NULL, available_at = $2
+           WHERE channel = 'email' AND status = 'held' AND event_id = $1`,
+          [row.eventId, row.deferUntil],
+        );
       const eligible = held.rows.filter(
         (row) =>
+          !deferredIds.has(row.eventId) &&
           notificationDeliveryEligibility({
             kind: row.kind,
             channel: 'email',
             retired: row.retired,
             suspended: row.suspended,
+            eventValid: row.valid === true,
             preferences: notificationPreferencesFromRow(row),
             now,
             // The digest event itself is scheduled against quiet hours at
@@ -724,7 +901,7 @@ export async function releaseDueDigests(database: Database): Promise<number> {
       );
       const eligibleIds = new Set(eligible.map((row) => row.eventId));
       const suppressedIds = held.rows
-        .filter((row) => !eligibleIds.has(row.eventId))
+        .filter((row) => !eligibleIds.has(row.eventId) && !deferredIds.has(row.eventId))
         .map((row) => row.eventId);
       if (suppressedIds.length > 0)
         await client.query(
@@ -735,12 +912,6 @@ export async function releaseDueDigests(database: Database): Promise<number> {
         );
       let released = 0;
       if (eligible.length > 0) {
-        await client.query(
-          `UPDATE notification_deliveries
-           SET status = 'digested', delivered_at = now()
-           WHERE channel = 'email' AND status = 'held' AND event_id = ANY($1::uuid[])`,
-          [[...eligibleIds]],
-        );
         // The batch is identified by its earliest held instant and first event
         // id, so a later batch for the same digest instant still sends.
         const earliest = eligible
@@ -759,7 +930,26 @@ export async function releaseDueDigests(database: Database): Promise<number> {
           },
           now,
         );
-        if (digest?.created) released = 1;
+        if (digest) {
+          await client.query(
+            `UPDATE notification_deliveries
+             SET status = 'digested', delivered_at = now()
+             WHERE channel = 'email' AND status = 'held' AND event_id = ANY($1::uuid[])`,
+            [[...eligibleIds]],
+          );
+          if (digest.created) released = 1;
+        } else {
+          // The digest itself was refused (for example the owner was
+          // suspended while a security notice was held): suppress the batch
+          // plainly instead of marking it digested into an email that will
+          // never exist.
+          await client.query(
+            `UPDATE notification_deliveries
+             SET status = 'dead_letter', claimed_at = NULL, last_error = 'delivery suppressed'
+             WHERE channel = 'email' AND status = 'held' AND event_id = ANY($1::uuid[])`,
+            [[...eligibleIds]],
+          );
+        }
       }
       await client.query('COMMIT');
       return released;
@@ -778,101 +968,155 @@ export async function releaseDueDigests(database: Database): Promise<number> {
  * weekly search still sees its window) against every query term, excluding
  * saved leads and moderation-hidden postings, and enqueue one job-match
  * alert per posting per saved search, ever (dedupe by saved search +
- * fingerprint; fingerprints over 150 characters cannot fit the 200-character
- * dedupe key beside the saved-search id and are skipped). At most 20 alerts
- * per saved search per pass. The search's
- * last-alerted clock advances on every due pass, alert or not, so the
- * schedule is honoured even when nothing matches. A saved search never runs
- * a provider search itself; it only alerts on results already collected.
+ * fingerprint; fingerprints too long for the 200-character dedupe key are
+ * hashed into it instead of skipped). At most 20 alerts are created per
+ * saved search per pass.
+ *
+ * Nothing truncates silently. Enabled searches are walked in keyset pages
+ * and candidate postings likewise, so searches and matches past the first
+ * page are reached however many non-matching rows precede them. When the
+ * 20-alert cap leaves matches behind, the search's last-alerted clock does
+ * not advance: it stays due, dedupe keys exclude the postings already
+ * alerted, and the next pass continues with the deferred matches. The clock
+ * advances only once a due pass has examined every candidate, alert or not,
+ * so the schedule is honoured even when nothing matches. A saved search
+ * never runs a provider search itself; it only alerts on results already
+ * collected.
  */
 export async function generateSavedSearchAlerts(
   database: Database,
   now: Date = new Date(),
 ): Promise<number> {
-  const searches = await database.pool.query<{
+  type SearchRow = {
     id: string;
     ownerId: string;
     query: string;
     schedule: string;
     alertEnabled: boolean;
     createdAt: Date;
+    // Full-precision text cursor: a JavaScript Date would lose the
+    // microsecond part and could re-read or skip rows sharing a millisecond.
+    createdAtCursor: string;
     lastAlertedAt: Date | null;
-  }>(
-    `SELECT saved_searches.id, saved_searches.owner_id AS "ownerId", query, schedule,
-            alert_enabled AS "alertEnabled", saved_searches.created_at AS "createdAt",
-            last_alerted_at AS "lastAlertedAt"
-     FROM saved_searches
-     JOIN users owner ON owner.id = saved_searches.owner_id AND owner.suspended_at IS NULL
-     WHERE alert_enabled AND schedule <> 'off'
-     ORDER BY saved_searches.created_at ASC, saved_searches.id ASC LIMIT 200`,
-  );
-  return attemptEach(searches.rows, async (search) => {
-    if (!savedSearchAlertDue(search, now)) return 0;
-    let created = 0;
-    const candidates = await database.pool.query<{
-      jobId: string;
-      runId: string;
-      fingerprint: string;
-      title: string;
-      company: string;
-      location: string;
-      description: string;
-    }>(
-      `SELECT job.id::text AS "jobId", job.run_id::text AS "runId", job.fingerprint,
-              COALESCE(job.data->>'title', '') AS title,
-              COALESCE(job.data->>'company', '') AS company,
-              COALESCE(job.data->>'location', '') AS location,
-              COALESCE(job.data->>'description', '') AS description
-       FROM search_jobs job
-       JOIN search_runs run ON run.owner_id = job.owner_id AND run.id = job.run_id
-       WHERE job.owner_id = $1
-         AND run.status IN ('completed', 'partial')
-         AND run.created_at > now() - interval '8 days'
-         AND length(job.fingerprint) <= 150
-         AND NOT EXISTS (
-           SELECT 1 FROM saved_leads lead
-           WHERE lead.owner_id = job.owner_id AND lead.fingerprint = job.fingerprint
-         )
-         AND NOT EXISTS (
-           SELECT 1 FROM moderated_subjects hidden
-           WHERE hidden.subject_type = 'job' AND hidden.subject_id = job.fingerprint
-         )
-         AND NOT EXISTS (
-           SELECT 1 FROM notification_events event
-           WHERE event.owner_id = job.owner_id
-             AND event.dedupe_key = 'saved_search:' || $2 || ':' || job.fingerprint
-         )
-       ORDER BY run.created_at DESC, job.id ASC LIMIT 200`,
-      [search.ownerId, search.id],
-    );
-    let alerted = 0;
-    for (const candidate of candidates.rows) {
-      if (alerted >= 20) break;
-      const text = `${candidate.title} ${candidate.company} ${candidate.location} ${candidate.description}`;
-      if (!savedSearchMatches(search.query, text)) continue;
-      const result = await enqueueNotification(database, {
-        ownerId: search.ownerId,
-        kind: 'job_match',
-        template: 'job_match_alert',
-        payload: {
-          jobId: candidate.jobId,
-          runId: candidate.runId,
-          fingerprint: candidate.fingerprint,
-          savedSearchId: search.id,
-        },
-        dedupeKey: `saved_search:${search.id}:${candidate.fingerprint}`,
-      });
-      if (result?.created) {
-        created += 1;
-        alerted += 1;
+  };
+  const pageSize = 200;
+  return processSavedSearchAlertPages<SearchRow>(
+    async (after) => {
+      const searches = await database.pool.query<SearchRow>(
+        `SELECT saved_searches.id, saved_searches.owner_id AS "ownerId", query, schedule,
+                alert_enabled AS "alertEnabled", saved_searches.created_at AS "createdAt",
+                saved_searches.created_at::text AS "createdAtCursor",
+                last_alerted_at AS "lastAlertedAt"
+         FROM saved_searches
+         JOIN users owner ON owner.id = saved_searches.owner_id AND owner.suspended_at IS NULL
+         WHERE alert_enabled AND schedule <> 'off'
+           -- Possibly-due prefilter only; savedSearchAlertDue stays authoritative.
+           AND COALESCE(last_alerted_at, saved_searches.created_at)
+               <= $3::timestamptz
+                  - CASE schedule WHEN 'weekly' THEN interval '7 days'
+                                  ELSE interval '1 day' END
+           AND ($1::timestamptz IS NULL
+                OR (saved_searches.created_at, saved_searches.id) > ($1::timestamptz, $2::uuid))
+         ORDER BY saved_searches.created_at ASC, saved_searches.id ASC LIMIT ${pageSize}`,
+        [after?.createdAtCursor ?? null, after?.id ?? null, now],
+      );
+      return searches.rows;
+    },
+    async (search) => {
+      if (!savedSearchAlertDue(search, now)) return 0;
+      type CandidateRow = {
+        jobId: string;
+        runId: string;
+        fingerprint: string;
+        title: string;
+        company: string;
+        location: string;
+        description: string;
+        runCreatedAtCursor: string;
+      };
+      // Candidate pages in the same newest-first order as before, keyset by
+      // (run created_at, job id). Pages are fetched lazily as the scan
+      // consumes them and re-check every exclusion, so postings alerted,
+      // saved or hidden mid-scan drop out of later pages.
+      async function* candidatePages(): AsyncGenerator<readonly CandidateRow[]> {
+        let after: CandidateRow | null = null;
+        for (;;) {
+          const candidates: { rows: CandidateRow[] } = await database.pool.query<CandidateRow>(
+            `SELECT job.id::text AS "jobId", job.run_id::text AS "runId", job.fingerprint,
+                    COALESCE(job.data->>'title', '') AS title,
+                    COALESCE(job.data->>'company', '') AS company,
+                    COALESCE(job.data->>'location', '') AS location,
+                    COALESCE(job.data->>'description', '') AS description,
+                    run.created_at::text AS "runCreatedAtCursor"
+             FROM search_jobs job
+             JOIN search_runs run ON run.owner_id = job.owner_id AND run.id = job.run_id
+             WHERE job.owner_id = $1
+               AND run.status IN ('completed', 'partial')
+               AND run.created_at > now() - interval '8 days'
+               AND ($3::timestamptz IS NULL
+                    OR run.created_at < $3::timestamptz
+                    OR (run.created_at = $3::timestamptz AND job.id > $4::uuid))
+               AND NOT EXISTS (
+                 SELECT 1 FROM saved_leads lead
+                 WHERE lead.owner_id = job.owner_id AND lead.fingerprint = job.fingerprint
+               )
+               AND NOT EXISTS (
+                 SELECT 1 FROM moderated_subjects hidden
+                 WHERE hidden.subject_type = 'job' AND hidden.subject_id = job.fingerprint
+               )
+               AND NOT EXISTS (
+                 SELECT 1 FROM notification_events event
+                 WHERE event.owner_id = job.owner_id
+                   AND event.dedupe_key = 'saved_search:' || $2 || ':'
+                     || CASE WHEN length(job.fingerprint) <= 150 THEN job.fingerprint
+                             ELSE 'md5:' || md5(job.fingerprint) END
+               )
+             ORDER BY run.created_at DESC, job.id ASC LIMIT ${pageSize}`,
+            [search.ownerId, search.id, after?.runCreatedAtCursor ?? null, after?.jobId ?? null],
+          );
+          yield candidates.rows;
+          if (candidates.rows.length < pageSize) return;
+          after = candidates.rows[candidates.rows.length - 1]!;
+        }
       }
-    }
-    await database.pool.query(
-      'UPDATE saved_searches SET last_alerted_at = $2, updated_at = now() WHERE id = $1',
-      [search.id, now],
-    );
-    return created;
-  });
+      // The same fingerprint can appear in several runs; alert it once per
+      // pass and never count its duplicates as deferred work.
+      const seenFingerprints = new Set<string>();
+      const scan = await scanSavedSearchAlertCandidates(
+        candidatePages(),
+        (candidate) =>
+          !seenFingerprints.has(candidate.fingerprint) &&
+          savedSearchMatches(
+            search.query,
+            `${candidate.title} ${candidate.company} ${candidate.location} ${candidate.description}`,
+          ),
+        async (candidate) => {
+          seenFingerprints.add(candidate.fingerprint);
+          const result = await enqueueNotification(database, {
+            ownerId: search.ownerId,
+            kind: 'job_match',
+            template: 'job_match_alert',
+            payload: {
+              jobId: candidate.jobId,
+              runId: candidate.runId,
+              fingerprint: candidate.fingerprint,
+              savedSearchId: search.id,
+            },
+            dedupeKey: savedSearchAlertDedupeKey(search.id, candidate.fingerprint),
+          });
+          return result?.created ?? false;
+        },
+      );
+      if (!scan.deferred) {
+        await database.pool.query(
+          'UPDATE saved_searches SET last_alerted_at = $2, updated_at = now() WHERE id = $1',
+          [search.id, now],
+        );
+      }
+      return scan.created;
+    },
+    pageSize,
+  );
 }
 
 /** Counts from one scheduled generation pass. */
@@ -901,11 +1145,13 @@ export async function processNotificationGeneration(
     digestsReleased: 0,
   };
   let failure: unknown;
+  let failed = false;
   const attempt = async (run: () => Promise<number>, assign: (count: number) => void) => {
     try {
       assign(await run());
     } catch (error) {
-      failure ??= error;
+      if (!failed) failure = error;
+      failed = true;
     }
   };
   await attempt(
@@ -928,6 +1174,6 @@ export async function processNotificationGeneration(
     () => releaseDueDigests(database),
     (count) => (result.digestsReleased = count),
   );
-  if (failure) throw failure;
+  if (failed) throw failure;
   return result;
 }

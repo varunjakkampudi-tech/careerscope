@@ -1607,3 +1607,21 @@ test('a full store still admits a fresh owner from the reserve, and no one else'
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('a closed store cannot be re-initialised or hand out a cipher on zeroed keys', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'careerscope-closed-'));
+  const storage = new PrivateFileResumeStorage({
+    directory,
+    encryptionKey: randomBytes(32).toString('hex'),
+  });
+  try {
+    await storage.initialize();
+    storage.close();
+    // close() zeroed the keys; resurrecting the store would encrypt resumes
+    // under an all-zero key anyone can reproduce.
+    assert.throws(() => storage.initialize(), /closed/);
+    assert.throws(() => storage.parsedContentCipher(), /closed/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

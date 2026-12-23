@@ -70,3 +70,19 @@ test('flat missing list is used only when no required/preferred split exists (11
   assert.equal(missing.length, 2);
   assert.deepEqual(missing[0]!.basis, [{ field: 'missingSkills', value: 'GraphQL' }]);
 });
+
+test('saved posting text is single-line and never splits a character at the bound', () => {
+  const result = jobInterviewQuestions({
+    ...posting,
+    title: `${'a'.repeat(159)}🙂Engineer`,
+    company: 'Example\nLabs',
+    matchedSkills: [`${'b'.repeat(79)}🙂`],
+  });
+  // The emoji would straddle the 160-unit bound, so it is dropped whole
+  // instead of leaving a lone surrogate in the question.
+  assert.equal(result.title, 'a'.repeat(159));
+  assert.equal(result.company, 'Example Labs');
+  assert.ok(!result.questions.some((question) => question.question.includes('\n')));
+  const matched = result.questions.find((question) => question.id === 'matched-skill-1');
+  assert.equal(matched?.basis[0]?.value, 'b'.repeat(79));
+});

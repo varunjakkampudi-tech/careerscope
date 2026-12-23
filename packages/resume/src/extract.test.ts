@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectFormat, extractText, ResumeParseError } from './extract.js';
+import { detectFormat, extractText, ResumeParseError, tidy } from './extract.js';
 import { splitSections, headerBlock } from './sections.js';
 
 function bytes(...values: number[]): Uint8Array {
@@ -114,5 +114,14 @@ describe('headerBlock', () => {
     const lines = Array.from({ length: 40 }, (_, i) => `line ${i}`).join('\n');
     expect(headerBlock(lines)).toContain('line 14');
     expect(headerBlock(lines)).not.toContain('line 15');
+  });
+});
+
+describe('tidy', () => {
+  it('replaces unstorable characters from a PDF text layer with spaces', () => {
+    // A NUL or lone surrogate cannot be stored in the parsed-result JSONB;
+    // leaving one in would fail settlement and retry the parse forever.
+    expect(tidy('Senior\u0000Engineer \uD800React \uDC00Node')).toBe('Senior Engineer React Node');
+    expect(tidy('Candidate \u{1F600} Engineer')).toBe('Candidate \u{1F600} Engineer');
   });
 });

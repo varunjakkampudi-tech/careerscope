@@ -896,6 +896,85 @@ describe('mergeDuplicates', () => {
     expect(mergeDuplicates(onsite, remote).isRemote).toBe(true);
   });
 
+  it('keeps bonus/equity components from the copy without an annual range', () => {
+    const withRange = normalizeJob(
+      rawJob({
+        description: FULL_JD,
+        salaryMin: 2_800_000,
+        salaryMax: 4_200_000,
+        salaryCurrency: 'INR',
+        salaryPeriod: 'year',
+      }),
+      { now: NOW },
+    );
+    const withComponents = normalizeJob(
+      rawJob({
+        source: 'jsearch',
+        description: 'Short copy.',
+        compensationComponents: [
+          { kind: 'equity', min: 0.1, max: 0.2, currency: null, period: null, unit: 'percent' },
+          { kind: 'bonus', min: 200_000, max: 300_000, currency: 'INR', period: 'year' },
+        ],
+      }),
+      { now: NOW },
+    );
+
+    const merged = mergeDuplicates(withRange, withComponents);
+    expect(merged.salary.annualMin).toBe(2_800_000);
+    expect(merged.salary.annualMax).toBe(4_200_000);
+    expect(merged.salary.components).toEqual([
+      { kind: 'equity', min: 0.1, max: 0.2, currency: null, period: null, unit: 'percent' },
+      { kind: 'bonus', min: 200_000, max: 300_000, currency: 'INR', period: 'year' },
+    ]);
+    // Order must not matter for the stated facts that survive.
+    expect(mergeDuplicates(withComponents, withRange).salary).toEqual(merged.salary);
+  });
+
+  it('keeps stated-only pay instead of an empty salary from the richer copy', () => {
+    const rich = normalizeJob(rawJob({ description: FULL_JD }), { now: NOW });
+    const statedOnly = normalizeJob(
+      rawJob({
+        source: 'jsearch',
+        description: 'Short copy.',
+        compensationComponents: [
+          { kind: 'equity', min: 0.5, max: null, currency: null, period: null, unit: 'percent' },
+        ],
+      }),
+      { now: NOW },
+    );
+
+    const merged = mergeDuplicates(rich, statedOnly);
+    expect(merged.salary.annualMin).toBeNull();
+    expect(merged.salary.components).toHaveLength(1);
+    expect(merged.salary.components?.[0]?.kind).toBe('equity');
+  });
+
+  it('never combines bounds across copies into a range neither stated', () => {
+    const floorOnly = normalizeJob(
+      rawJob({
+        description: FULL_JD,
+        salaryMin: 2_800_000,
+        salaryCurrency: 'INR',
+        salaryPeriod: 'year',
+      }),
+      { now: NOW },
+    );
+    const ceilingOnly = normalizeJob(
+      rawJob({
+        source: 'jsearch',
+        description: 'Short copy.',
+        salaryMax: 4_200_000,
+        salaryCurrency: 'INR',
+        salaryPeriod: 'year',
+      }),
+      { now: NOW },
+    );
+
+    const merged = mergeDuplicates(floorOnly, ceilingOnly);
+    expect(merged.salary.annualMin).toBe(2_800_000);
+    expect(merged.salary.annualMax).toBeNull();
+  });
+
   it('prefers an ATS copy over an aggregator copy of equal richness', () => {
     const ats = normalizeJob(rawJob({ source: 'lever', description: FULL_JD }), { now: NOW });
     const aggregator = normalizeJob(rawJob({ source: 'jsearch', description: FULL_JD }), {
@@ -1075,5 +1154,114 @@ describe('dedupeJobs salary conflicts and provenance stability', () => {
     const members: string[] = [];
     dedupeJobs([a, b], (_job, group) => members.push(...group.map((job) => job.source)));
     expect(members.sort()).toEqual(['greenhouse', 'naukri']);
+  });
+});
+
+describe('normalize boundary regressions', () => {
+  it('drops over-long links instead of failing downstream validation', () => {
+    expect(normalizeUrl(`https://example.com/${'a'.repeat(5000)}`)).toBeNull();
+    const job = normalizeJob(
+      rawJob({
+        applyUrl: `https://example.com/apply/${'a'.repeat(5000)}`,
+        companyWebsite: `https://example.com/${'b'.repeat(5000)}`,
+      }),
+      { now: NOW },
+    );
+    expect(job.applyUrl).toBe(job.sourceUrl);
+    expect(job.company.website).toBeNull();
+  });
+
+  it('survives an invalid injected clock', () => {
+    expect(normalizeDate('2026-02-20T10:00:00Z', Number.NaN)).toBe('2026-02-20T10:00:00.000Z');
+  });
+
+  it('merge never fabricates an experience band and keeps the freshest posted date', () => {
+    const rich = normalizeJob(
+      rawJob({
+        description: `${FULL_JD}\nRequires 5+ years of experience.`,
+        postedAt: '2026-01-01T00:00:00Z',
+      }),
+      { now: NOW },
+    );
+    const fresh = normalizeJob(
+      rawJob({
+        source: 'jsearch',
+        description: 'Up to 3 years of experience.',
+        postedAt: '2026-02-25T00:00:00Z',
+      }),
+      { now: NOW },
+    );
+    const merged = mergeDuplicates(rich, fresh);
+    expect(merged.requiredYears).toEqual(rich.requiredYears);
+    expect(merged.requiredYears.min).not.toBeNull();
+    expect(merged.postedAt).toBe('2026-02-25T00:00:00.000Z');
+  });
+});
+
+describe('companySlug non-ASCII identity', () => {
+  it('hashes a non-ASCII name instead of colliding on its ASCII part', () => {
+    const mixed = companySlug('Acme తెలుగు');
+    expect(mixed).toMatch(/^c-[0-9a-f]{10}$/);
+    expect(mixed).not.toBe(companySlug('Acme'));
+    expect(companySlug('Acme Health Inc')).toBe('acme-health');
+  });
+});
+
+describe('slice B regressions — bounded fields and dedupe currency case', () => {
+  it('bounds over-long board fields instead of losing the posting at storage validation', () => {
+    const job = normalizeJob(
+      rawJob({
+        title: `Backend Engineer ${'x'.repeat(600)}`,
+        companyName: 'y'.repeat(600),
+        location: 'z'.repeat(600),
+        description: 'd'.repeat(150_000),
+        sourcePublisher: 'p'.repeat(300),
+        salaryRaw: 's'.repeat(5_000),
+      }),
+      { now: NOW },
+    );
+    expect(job.title.length).toBeLessThanOrEqual(500);
+    expect(job.company.name.length).toBeLessThanOrEqual(500);
+    expect(job.location.length).toBeLessThanOrEqual(500);
+    expect(job.descriptionText.length).toBeLessThanOrEqual(100_000);
+    expect(job.sourcePublisher?.length).toBeLessThanOrEqual(200);
+    expect(job.salary.raw?.length).toBeLessThanOrEqual(1_000);
+  });
+
+  it('keeps over-long source ids distinct and fills an empty id from the fingerprint', () => {
+    const prefix = 'a'.repeat(300);
+    const one = normalizeJob(rawJob({ sourceJobId: `${prefix}1` }), { now: NOW });
+    const two = normalizeJob(rawJob({ sourceJobId: `${prefix}2` }), { now: NOW });
+    expect(one.sourceJobId.length).toBeLessThanOrEqual(256);
+    expect(one.sourceJobId).not.toBe(two.sourceJobId);
+    const empty = normalizeJob(rawJob({ sourceJobId: '  ' }), { now: NOW });
+    expect(empty.sourceJobId).toBe(empty.fingerprint);
+  });
+
+  it('a lowercase currency still conflicts with an uppercase range in dedupe', () => {
+    const low = normalizeJob(
+      rawJob({
+        salaryMin: 500_000,
+        salaryMax: 600_000,
+        salaryCurrency: 'INR',
+        salaryPeriod: 'year',
+      }),
+      { now: NOW },
+    );
+    const high = normalizeJob(
+      rawJob({
+        source: 'lever',
+        sourceJobId: '9',
+        sourceUrl: 'https://jobs.lever.co/acme/9',
+        salaryMin: 2_000_000,
+        salaryMax: 2_200_000,
+        salaryCurrency: 'INR',
+        salaryPeriod: 'year',
+      }),
+      { now: NOW },
+    );
+    const legacy = { ...high, salary: { ...high.salary, currency: 'inr' } };
+    expect(dedupeJobs([low, high])).toHaveLength(2);
+    expect(dedupeJobs([low, legacy])).toHaveLength(2);
   });
 });

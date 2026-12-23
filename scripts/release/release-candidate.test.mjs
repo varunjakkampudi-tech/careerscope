@@ -50,3 +50,56 @@ test('manifest for this repo is honest: not release-ready while gated', () => {
   assert.equal(manifest.releaseReady, manifest.completion.gated === 0);
   if (!manifest.releaseReady) assert.match(manifest.conclusion, /^NOT READY/);
 });
+
+test('completionCounts ignores prototype-chain and unknown statuses', () => {
+  const counts = completionCounts([
+    { currentStatus: 'verified' },
+    { currentStatus: 'toString' },
+    { currentStatus: 'constructor' },
+    null,
+  ]);
+  assert.deepEqual(counts, {
+    verified: 1,
+    partial: 0,
+    gated: 0,
+    'not-started': 0,
+    total: 4,
+    verifiedPercent: 25,
+  });
+  assert.equal(completionCounts([]).verifiedPercent, 0);
+});
+
+test('buildManifest reports empty, duplicate and directory artifacts as problems', async () => {
+  const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const root = mkdtempSync(join(tmpdir(), 'release-candidate-'));
+  try {
+    mkdirSync(join(root, 'apps'), { recursive: true });
+    mkdirSync(join(root, 'packages'), { recursive: true });
+    mkdirSync(join(root, 'docs', 'requirements'), { recursive: true });
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ version: '3.0.0' }));
+    writeFileSync(join(root, 'CHANGELOG.md'), '## [Unreleased]\n');
+    writeFileSync(
+      join(root, 'docs', 'requirements', 'OWNER-ROADMAP-TRACEABILITY.json'),
+      JSON.stringify({ items: Array.from({ length: 328 }, () => ({ currentStatus: 'gated' })) }),
+    );
+    const empty = join(root, 'empty.bin');
+    writeFileSync(empty, '');
+    const { problems } = buildManifest(root, { artifacts: [empty, empty, root] });
+    assert.ok(
+      problems.some((problem) => /artifact is empty/.test(problem)),
+      problems.join('; '),
+    );
+    assert.ok(
+      problems.some((problem) => /duplicate artifact/.test(problem)),
+      problems.join('; '),
+    );
+    assert.ok(
+      problems.some((problem) => /artifact is not a file/.test(problem)),
+      problems.join('; '),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

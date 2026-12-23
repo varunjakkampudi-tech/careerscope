@@ -6,6 +6,8 @@
  * so the candidate can revise before an interview.
  */
 
+import { answerMentionsTerm } from './interview-preparation.js';
+
 export interface SystemDesignExercise {
   id: string;
   title: string;
@@ -21,7 +23,16 @@ const baseRubric = [
   {
     id: 'requirements',
     label: 'Requirements and scale estimates',
-    terms: ['requirement', 'scale', 'users', 'requests per', 'qps', 'estimate', 'traffic'],
+    terms: [
+      'requirement',
+      'scale',
+      'user',
+      'requests per',
+      'request per',
+      'qps',
+      'estimate',
+      'traffic',
+    ],
   },
   {
     id: 'api',
@@ -167,11 +178,12 @@ export function reviewSystemDesignAnswer(
   exercise: SystemDesignExercise,
   answer: string,
 ): SystemDesignReview {
-  const text = answer.toLowerCase();
   const covered: SystemDesignReview['covered'] = [];
   const missing: SystemDesignReview['missing'] = [];
   for (const section of exercise.rubric) {
-    if (section.terms.some((term) => text.includes(term))) {
+    // Whole-word mentions only, like the other preparation reviews:
+    // "capital" is not an API and "suitable" is not a table.
+    if (section.terms.some((term) => answerMentionsTerm(answer, term))) {
       covered.push({ id: section.id, label: section.label });
     } else {
       missing.push({

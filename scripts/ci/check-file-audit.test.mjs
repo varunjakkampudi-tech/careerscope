@@ -111,3 +111,10 @@ test('sync adds missing files and keeps existing records', () => {
   assert.equal(synced.files[1].path, 'b.ts');
   assert.equal(synced.files[1].state, 'not-reviewed');
 });
+
+test('malformed manifest records are reported, never crash the checker', () => {
+  assert.deepEqual(validate(null, []), ['manifest must be an object']);
+  assert.deepEqual(validate({ schemaVersion: 1, files: [null] }, []), ['an entry has no path']);
+  const errors = validate(manifestWith([entry('a.ts', { findings: [null] })]), ['a.ts']);
+  assert.ok(errors.includes('a.ts: a finding is not an object'), JSON.stringify(errors));
+});

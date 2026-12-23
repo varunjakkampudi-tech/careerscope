@@ -80,10 +80,15 @@ export function negotiationGuidance(
     }
   }
 
-  const hikePercent =
-    inputs.currentTotalCtc && inputs.currentTotalCtc > 0
-      ? percent(breakdown.totalCtc - inputs.currentTotalCtc, inputs.currentTotalCtc)
-      : null;
+  // A non-finite input is unknown, not a figure: Infinity produced a
+  // "NaN% below" observation and an infinite target in the talking
+  // points. The API bounds these, but the pure guidance must not emit
+  // arithmetic on values that are not numbers a candidate entered.
+  const known = (value: number | undefined): value is number =>
+    value !== undefined && Number.isFinite(value) && value > 0;
+  const hikePercent = known(inputs.currentTotalCtc)
+    ? percent(breakdown.totalCtc - inputs.currentTotalCtc, inputs.currentTotalCtc)
+    : null;
   if (hikePercent !== null) {
     observations.push(
       hikePercent >= 0
@@ -92,10 +97,9 @@ export function negotiationGuidance(
     );
   }
 
-  const gapToTarget =
-    inputs.targetTotalCtc && inputs.targetTotalCtc > 0
-      ? inputs.targetTotalCtc - breakdown.totalCtc
-      : null;
+  const gapToTarget = known(inputs.targetTotalCtc)
+    ? inputs.targetTotalCtc - breakdown.totalCtc
+    : null;
   if (gapToTarget !== null && gapToTarget > 0) {
     talkingPoints.push(
       `State your target plainly: you were looking for a total CTC of ${inputs.targetTotalCtc} ${breakdown.currency}, and ask what flexibility exists to close the gap.`,
@@ -104,10 +108,9 @@ export function negotiationGuidance(
     observations.push('This offer already meets or exceeds the target you entered.');
   }
 
-  const gapToCompeting =
-    inputs.competingTotalCtc && inputs.competingTotalCtc > 0
-      ? inputs.competingTotalCtc - breakdown.totalCtc
-      : null;
+  const gapToCompeting = known(inputs.competingTotalCtc)
+    ? inputs.competingTotalCtc - breakdown.totalCtc
+    : null;
   if (gapToCompeting !== null && gapToCompeting > 0) {
     talkingPoints.push(
       'You hold a higher competing offer. You can say so and name the gap without sharing the other company\u2019s letter.',

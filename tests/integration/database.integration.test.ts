@@ -4331,15 +4331,15 @@ test('createSearch snapshots the latest parsed resume and recompute retries stal
       },
     }) as Database;
     const recomputeHandler = resumeRecomputeHandler(recomputeDatabase);
-    assert.equal(
-      await recomputeHandler(recomputeCommand, recomputeFence, new AbortController().signal),
-      false,
-      'a stale recompute snapshot is rejected after a newer parse and collection commit',
-    );
+    // The stale snapshot is fenced at completion (a newer parse and a
+    // collection committed while it was scored), and the handler
+    // re-snapshots inside the same delivery instead of burning a queue
+    // attempt: the one delivery settles against the latest resume and
+    // includes jobs committed during the stale attempt.
     assert.equal(
       await recomputeHandler(recomputeCommand, recomputeFence, new AbortController().signal),
       true,
-      'retry reads the latest resume and includes jobs committed during the stale attempt',
+      'stale snapshot is rejected and re-snapshotted inside the same delivery',
     );
     const racingMatchAfter = scoreJob(
       storedJob,

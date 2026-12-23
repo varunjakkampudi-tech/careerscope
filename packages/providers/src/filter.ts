@@ -19,8 +19,11 @@
  * target titles configured passes.
  */
 
+import { detectWorkMode } from '@careerscope/matching';
 import {
   METROS,
+  countryOfPlace,
+  isCountryOnlyPlace,
   matchesExcludedKeyword,
   type EmploymentType,
   type ProviderQuery,
@@ -167,9 +170,14 @@ export function titleRelevance(title: string, targets: readonly string[]): numbe
 }
 
 /** Lowercased, de-punctuated, stopword-stripped, synonym-folded title tokens. */
+/** Case/diacritic fold so "Zürich" and "Zurich" are the same token. */
+function fold(value: string): string {
+  return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 export function titleTokens(title: string): Set<string> {
   const tokens = new Set<string>();
-  for (const word of title.toLowerCase().split(/[^a-z0-9+#]+/)) {
+  for (const word of fold(title).split(/[^\p{L}\p{N}+#]+/u)) {
     if (!word || TITLE_STOPWORDS.has(word)) continue;
     tokens.add(TITLE_SYNONYMS[word] ?? word);
   }
@@ -199,6 +207,17 @@ export function locationAllowed(
       if (tokens.has(token)) return true;
     }
   }
+  // Country-level places: "India" wanted matches a Hyderabad posting
+  // (no shared token), and a posting stating only "India" has an unknown
+  // city, not a city outside the wanted list — dropping it here is the
+  // silent false negative this filter exists to avoid.
+  const jobCountry = countryOfPlace(job.location ?? '');
+  if (jobCountry) {
+    for (const wanted of locations) {
+      if (countryOfPlace(wanted) !== jobCountry) continue;
+      if (isCountryOnlyPlace(wanted) || isCountryOnlyPlace(job.location ?? '')) return true;
+    }
+  }
   return false;
 }
 
@@ -209,9 +228,8 @@ export function locationAllowed(
  */
 export function locationTokens(location: string): Set<string> {
   const tokens = new Set<string>();
-  const words = location
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
+  const words = fold(location)
+    .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
   let padded = ` ${words.join(' ')} `;
 
@@ -232,7 +250,13 @@ export function locationTokens(location: string): Set<string> {
       tokens.add(alias);
       continue;
     }
-    if (word.length < 3 || LOCATION_STOPWORDS.has(word)) continue;
+    // Two-character CJK city names (北京) are complete place names, not
+    // abbreviations; short ASCII words stay dropped as before.
+    if (
+      (word.length < 3 && ![...word].some((ch) => ch.codePointAt(0)! > 127)) ||
+      LOCATION_STOPWORDS.has(word)
+    )
+      continue;
     tokens.add(word);
   }
   return tokens;
@@ -307,6 +331,9 @@ export function withinWindow(
   if (!postedAt) return true;
   const at = Date.parse(postedAt);
   if (!Number.isFinite(at)) return true;
+  // An unreadable window/clock is no evidence a posting is stale; the
+  // generous pre-filter keeps it for scoring instead of dropping all.
+  if (!Number.isFinite(days) || days < 0 || !Number.isFinite(now)) return true;
   // Tomorrow's date is a board's timezone bug, not a stale posting.
   return at >= now - days * 86_400_000;
 }
@@ -338,10 +365,24 @@ export function hasExcludedKeyword(
   return keywords.some((word) => matchesExcludedKeyword(haystack, word));
 }
 
-/** Wording that marks a job as remote when the board sets no remote flag. */
-const REMOTE_HINT = /\b(?:remote|work from home|wfh|anywhere|distributed)\b/i;
-
-/** A board that has no remote flag but says so in the location or title. */
-function looksRemote(job: Pick<RawJob, 'title' | 'location'>): boolean {
-  return REMOTE_HINT.test(`${job.title} ${job.location ?? ''}`);
+/**
+ * Whether the posting reads as remote when the board sets no remote flag.
+ * This mirrors the matching engine's hard gate, so it uses the same
+ * work-mode reader: a bare hint regex passed "Backend Engineer (Not
+ * Remote)", hybrid roles mentioning remote teams, and on-site roles
+ * listing a work-from-home allowance, spending the result budget on
+ * roles the gate then zeroes. An unstated mode still fails here (the
+ * pre-filter must bound volume for a remote-only search), except for
+ * headline wording the engine does not read as a mode ("Distributed",
+ * "Anywhere") in the title or location.
+ */
+function looksRemote(job: Pick<RawJob, 'title' | 'location' | 'description'>): boolean {
+  const mode = detectWorkMode(
+    `${job.title}\n${job.description ?? ''}`,
+    false,
+    `${job.title}\n${job.location ?? ''}`,
+  );
+  if (mode === 'remote') return true;
+  if (mode !== 'unknown') return false;
+  return /\b(?:anywhere|distributed)\b/i.test(`${job.title} ${job.location ?? ''}`);
 }

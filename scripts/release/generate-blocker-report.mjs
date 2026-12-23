@@ -16,6 +16,8 @@
 //          [--traceability <path>] [--blockers <path>]
 //          [--format json|markdown] [--out <file>]
 import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { STATUSES, normalizeItems } from './generate-feature-matrix.mjs';
 
@@ -213,18 +215,23 @@ export function renderBlockerReportMarkdown(report) {
   return lines.join('\n');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
-  const value = (flag) => {
-    const index = args.indexOf(flag);
-    return index >= 0 ? args[index + 1] : null;
-  };
   try {
     const known = new Set(['--traceability', '--blockers', '--format', '--out']);
-    for (const arg of args)
-      if (arg.startsWith('--') && !known.has(arg)) throw new Error(`unknown argument: ${arg}`);
-    for (const flag of known)
-      if (args.includes(flag) && !value(flag)) throw new Error(`${flag} needs a value`);
+    // Strict parsing: duplicate, positional or value-less flags fail
+    // instead of silently using the first value or a default input.
+    const values = new Map();
+    for (let index = 0; index < args.length; index += 1) {
+      const arg = args[index];
+      if (!known.has(arg)) throw new Error(`unknown argument: ${arg}`);
+      if (values.has(arg)) throw new Error(`duplicate argument: ${arg}`);
+      const flagValue = args[index + 1];
+      if (!flagValue || flagValue.startsWith('--')) throw new Error(`${arg} needs a value`);
+      values.set(arg, flagValue);
+      index += 1;
+    }
+    const value = (flag) => values.get(flag) ?? null;
     const format = value('--format') ?? 'json';
     if (!['json', 'markdown'].includes(format))
       throw new Error(`--format must be json or markdown: ${format}`);

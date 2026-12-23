@@ -1041,3 +1041,20 @@ describe('JSearch unreadable dates (S1-F028)', () => {
     expect(job?.postedAt).toBeUndefined();
   });
 });
+
+describe('slice B regressions — duplicate keywords', () => {
+  it('searches a duplicated title once, not once per spelling', async () => {
+    const adapter = fakeAdapter();
+    const provider = createKeyedProvider(adapter, KEYED);
+    await collect(
+      provider.search(
+        query({
+          titles: ['Backend Engineer', 'backend  engineer', 'Backend Engineer'],
+          maxResults: 1,
+        }),
+        context(NO_ROUTES),
+      ),
+    );
+    expect(adapter.requests).toEqual([{ keyword: 'Backend Engineer', page: 1 }]);
+  });
+});

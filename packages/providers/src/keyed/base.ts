@@ -230,7 +230,17 @@ export function createKeyedProvider<TItem>(
  * earlier ones already did, at full quota price — so it is dropped, and said so.
  */
 function keywordsFor(query: ProviderQuery, source: ApiSource, ctx: ProviderContext): string[] {
-  const titles = query.titles.map((title) => title.trim()).filter(Boolean);
+  // Duplicate titles (typed twice, or differing only by case/spacing) are
+  // one search, not two: each repeat spends metered quota to re-fetch a
+  // result set the seen-set then throws away.
+  const titles = [
+    ...new Map(
+      query.titles
+        .map((title) => title.trim().replace(/\s+/g, ' '))
+        .filter(Boolean)
+        .map((title) => [title.toLowerCase(), title]),
+    ).values(),
+  ];
   if (titles.length === 0) return [''];
 
   if (titles.length > MAX_KEYWORDS) {

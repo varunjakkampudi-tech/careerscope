@@ -114,3 +114,206 @@ test('the publisher routes durable search recompute commands to the search queue
   assert.deepEqual(sent, command);
   assert.deepEqual(published, [command.id]);
 });
+
+// A redelivery of an already-failed command is a terminal duplicate, like a
+// completed one: it is acknowledged, not cycled through visibility expiry
+// until the queue dead-letters work whose outcome is already recorded. The
+// handler must not run again.
+test('a redelivered failed command is acknowledged without re-running the handler', async () => {
+  const command: Command = {
+    id: randomUUID(),
+    type: 'search.collect',
+    version: 1,
+    aggregateId: randomUUID(),
+    ownerId: randomUUID(),
+    occurredAt: new Date().toISOString(),
+    correlationId: randomUUID(),
+  };
+  let acknowledged = false;
+  let handlerRan = false;
+  const database = {
+    command: async () => command,
+    claim: async () => null,
+    executionStatus: async () => 'failed',
+  } as unknown as Database;
+  const queue = {
+    acknowledge: async () => {
+      acknowledged = true;
+    },
+  } as unknown as LocalQueue;
+  const outcome = await consumeMessage(
+    database,
+    queue,
+    { ReceiptHandle: randomUUID(), Body: JSON.stringify(command) },
+    'search.collect',
+    async () => {
+      handlerRan = true;
+      return true;
+    },
+    new AbortController().signal,
+  );
+  assert.equal(outcome, 'failed');
+  assert.equal(acknowledged, true);
+  assert.equal(handlerRan, false);
+});
+
+// `unpublished` is oldest-first: one poison record at the head must not
+// starve every later command on every publisher pass. The batch still
+// surfaces the first failure so the publisher logs it.
+test('a poison outbox record does not block later commands in the batch', async () => {
+  const command: Command = {
+    id: randomUUID(),
+    type: 'search.collect',
+    version: 1,
+    aggregateId: randomUUID(),
+    ownerId: randomUUID(),
+    occurredAt: new Date().toISOString(),
+    correlationId: randomUUID(),
+  };
+  const published: string[] = [];
+  const sent: string[] = [];
+  const database = {
+    async unpublished() {
+      return [{ command: { id: 'not-a-command' } }, { command }];
+    },
+    async published(id: string) {
+      published.push(id);
+    },
+  } as unknown as Database;
+  const queue = {
+    async send(value: Command) {
+      sent.push(value.id);
+    },
+  } as unknown as LocalQueue;
+  await assert.rejects(publishPending(database, { 'search.collect': queue }));
+  assert.deepEqual(sent, [command.id]);
+  assert.deepEqual(published, [command.id]);
+});
+
+test('a failing queue send does not block the rest of the publish batch', async () => {
+  const make = (): Command => ({
+    id: randomUUID(),
+    type: 'search.collect',
+    version: 1,
+    aggregateId: randomUUID(),
+    ownerId: randomUUID(),
+    occurredAt: new Date().toISOString(),
+    correlationId: randomUUID(),
+  });
+  const first = make();
+  const second = make();
+  const published: string[] = [];
+  const database = {
+    async unpublished() {
+      return [{ command: first }, { command: second }];
+    },
+    async published(id: string) {
+      published.push(id);
+    },
+  } as unknown as Database;
+  const queue = {
+    async send(value: Command) {
+      if (value.id === first.id) throw new Error('queue send exploded');
+    },
+  } as unknown as LocalQueue;
+  await assert.rejects(
+    publishPending(database, { 'search.collect': queue }),
+    (error: Error) => error.message === 'queue send exploded',
+  );
+  // Only the command that actually sent is marked published; the failed one
+  // stays unpublished for the next pass.
+  assert.deepEqual(published, [second.id]);
+});
+
+// A handler failure that exhausts the budget dead-letters durably, so the
+// message is acknowledged rather than handed back for a redelivery that
+// could only be acked as a duplicate.
+test('a dead-lettered command is acknowledged, not handed back', async () => {
+  const command: Command = {
+    id: randomUUID(),
+    type: 'search.collect',
+    version: 1,
+    aggregateId: randomUUID(),
+    ownerId: randomUUID(),
+    occurredAt: new Date().toISOString(),
+    correlationId: randomUUID(),
+  };
+  let acknowledged = false;
+  let handedBack = false;
+  const database = {
+    command: async () => command,
+    claim: async () => 5,
+    executionStatus: async () => 'running',
+    release: async () => true,
+    fail: async () => true,
+  } as unknown as Database;
+  const queue = {
+    acknowledge: async () => {
+      acknowledged = true;
+    },
+    visibility: async () => {
+      handedBack = true;
+    },
+  } as unknown as LocalQueue;
+  await assert.rejects(
+    consumeMessage(
+      database,
+      queue,
+      {
+        ReceiptHandle: randomUUID(),
+        Body: JSON.stringify(command),
+        Attributes: { ApproximateReceiveCount: '5' },
+      },
+      'search.collect',
+      async () => {
+        throw new Error('handler exploded');
+      },
+      new AbortController().signal,
+    ),
+    (error: Error) => error.message === 'handler exploded',
+  );
+  assert.equal(acknowledged, true);
+  assert.equal(handedBack, false);
+});
+
+// Past the attempt budget the command is failed without running the handler,
+// and the settled message is acknowledged instead of cycling on lease expiry.
+test('an over-budget claim fails and acknowledges without running the handler', async () => {
+  const command: Command = {
+    id: randomUUID(),
+    type: 'search.collect',
+    version: 1,
+    aggregateId: randomUUID(),
+    ownerId: randomUUID(),
+    occurredAt: new Date().toISOString(),
+    correlationId: randomUUID(),
+  };
+  let acknowledged = false;
+  let handlerRan = false;
+  const database = {
+    command: async () => command,
+    claim: async () => 6,
+    executionStatus: async () => 'running',
+    fail: async () => true,
+  } as unknown as Database;
+  const queue = {
+    acknowledge: async () => {
+      acknowledged = true;
+    },
+    visibility: async () => undefined,
+  } as unknown as LocalQueue;
+  const outcome = await consumeMessage(
+    database,
+    queue,
+    { ReceiptHandle: randomUUID(), Body: JSON.stringify(command) },
+    'search.collect',
+    async () => {
+      handlerRan = true;
+      return true;
+    },
+    new AbortController().signal,
+  );
+  assert.equal(outcome, 'failed');
+  assert.equal(acknowledged, true);
+  assert.equal(handlerRan, false);
+});

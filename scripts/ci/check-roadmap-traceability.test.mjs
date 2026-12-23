@@ -87,3 +87,30 @@ test('changing a checklist title is rejected by the pinned source-content digest
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('a stale current-status header beside the inventory is rejected', () => {
+  const root = mkdtempSync(join(tmpdir(), 'careerscope-roadmap-stale-'));
+  try {
+    mkdirSync(join(root, 'docs/requirements'), { recursive: true });
+    const inventory = readFileSync(join(process.cwd(), INVENTORY), 'utf8');
+    writeFileSync(join(root, INVENTORY), inventory);
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts: {} }));
+    for (const doc of [
+      'docs/ALL-STAGES-PLAN.md',
+      'docs/PRODUCTION-CHECKLIST.md',
+      'docs/PROGRESS.md',
+      'docs/FINAL-AUDIT.md',
+    ])
+      writeFileSync(
+        join(root, doc),
+        '167/328 verified (50.9%), 148 partial, 12 gated, 1 not-started; Stages 1-4 50/57\n',
+      );
+    const { errors } = checkRoadmap(root);
+    assert.ok(
+      errors.some((error) => error.includes('must quote the inventory counts')),
+      errors.join('\n'),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

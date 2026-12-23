@@ -78,6 +78,26 @@ export const RESUME_TEMPLATES: readonly ResumeTemplate[] = [
 // Structured document
 // ---------------------------------------------------------------------------
 
+/**
+ * True when text cannot be stored in the saved-document JSONB (or a text
+ * column such as the saved title) at all: Postgres rejects a NUL, and the
+ * lone-surrogate escape `JSON.stringify` emits for an unpaired surrogate.
+ * Refusing both at parse time answers 400 instead of failing the insert as
+ * a server fault when a saved version is written.
+ */
+export const hasUnstorableResumeText = (value: string) =>
+  value.includes('\0') ||
+  /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(value);
+
+/** Recursive form of `hasUnstorableResumeText` over a parsed document. */
+function containsUnstorableText(value: unknown): boolean {
+  if (typeof value === 'string') return hasUnstorableResumeText(value);
+  if (Array.isArray(value)) return value.some(containsUnstorableText);
+  if (value !== null && typeof value === 'object')
+    return Object.values(value).some(containsUnstorableText);
+  return false;
+}
+
 const shortText = (max: number) => z.string().trim().min(1).max(max);
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 const bulletList = z.array(shortText(400)).max(20).default([]);
@@ -137,7 +157,14 @@ export const resumeDocumentSchema = z
     education: z.array(resumeEducationSchema).max(10).default([]),
     projects: z.array(resumeProjectSchema).max(20).default([]),
   })
-  .strict();
+  .strict()
+  .superRefine((document, context) => {
+    if (containsUnstorableText(document))
+      context.addIssue({
+        code: 'custom',
+        message: 'Resume text contains characters that cannot be stored',
+      });
+  });
 
 export type ResumeDocument = z.infer<typeof resumeDocumentSchema>;
 export type ResumeExperience = z.infer<typeof resumeExperienceSchema>;
@@ -160,25 +187,128 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
-/** Only web/mail links become anchors; anything else renders as plain text. */
+/**
+ * Only web/mail links become anchors; anything else renders as plain text.
+ * The URL must parse, carry a host (web) or an address (mail), and hold no
+ * credentials or whitespace/control characters — a credential-bearing link in
+ * an exported resume would hand the password to every recipient, and the
+ * browser URL parser silently strips tabs/newlines, so the stored text must
+ * be the URL that actually opens.
+ */
 function safeHref(url: string): string | null {
   const trimmed = url.trim();
-  return /^(https?:\/\/|mailto:)/i.test(trimmed) ? trimmed : null;
+  if (
+    !trimmed ||
+    /\s/.test(trimmed) ||
+    Array.from(trimmed).some((character) => {
+      const code = character.charCodeAt(0);
+      return code <= 0x1f || code === 0x7f;
+    })
+  )
+    return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol === 'mailto:')
+    // A colon in the address ("mailto:user:secret@example.test") is a credential
+    // pasted into the link, not an address; never anchor it.
+    return /^[^@\s:]+@[^@\s:]+$/.test(parsed.pathname) && !parsed.username && !parsed.password
+      ? trimmed
+      : null;
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+  return parsed.hostname && !parsed.username && !parsed.password ? trimmed : null;
 }
 
 function dateRange(entry: { startDate?: string; endDate?: string; current?: boolean }): string {
-  const end = entry.current ? 'Present' : entry.endDate;
-  if (entry.startDate && end) return `${entry.startDate} – ${end}`;
-  return entry.startDate ?? end ?? '';
+  // Optional text fields may hold '' (the schema trims but does not drop
+  // empties), so an empty start must not hide a real end date, or vice versa.
+  const start = entry.startDate?.trim() || undefined;
+  const end = entry.current ? 'Present' : entry.endDate?.trim() || undefined;
+  if (start && end) return `${start} – ${end}`;
+  return start ?? end ?? '';
+}
+
+/**
+ * A link as printed text. Credentials embedded in a URL are stripped even
+ * when the link is not rendered as an anchor: the exported document goes to
+ * recipients, and "https://user:pass@example.test" in the contact line hands them
+ * the password just as surely as a clickable href would.
+ */
+function displayUrl(url: string): string {
+  try {
+    const parsed = new URL(url.trim().replace(/[\t\r\n]/g, ''));
+    if (parsed.protocol === 'mailto:') {
+      // "mailto:user:secret@example.test" carries a password in the address; print
+      // only the address it was pasted into, never the secret.
+      const credential = /^([^:@\s]+):[^@\s]+@(.+)$/.exec(parsed.pathname);
+      if (credential) return `mailto:${credential[1]}@${credential[2]}`;
+    }
+    if (
+      parsed.protocol !== 'http:' &&
+      parsed.protocol !== 'https:' &&
+      parsed.protocol !== 'mailto:' &&
+      parsed.pathname.includes('@')
+    ) {
+      // Bare "user:secret@host" (parsed as scheme "user:") is the same
+      // pasted credential without the mailto: prefix; print the address only.
+      // An empty host ("user:secret@") still carries the secret, so it is
+      // stripped too rather than falling through to the raw text.
+      const host = parsed.pathname.split('@').pop() ?? '';
+      return `${parsed.protocol.slice(0, -1)}@${host}`;
+    }
+    if (parsed.username || parsed.password) {
+      parsed.username = '';
+      parsed.password = '';
+      return parsed.toString();
+    }
+  } catch {
+    // Not a URL on its own. A protocol-relative spelling
+    // ("//user:secret@host", and the backslash forms browsers resolve the
+    // same way) carries the same pasted credential with no scheme for the
+    // parser to read, so strip the password before printing.
+    const relative = /^([/\\]{2})([^/@\s:]+):[^@\s]*@(.*)$/.exec(
+      url.trim().replace(/[\t\r\n]/g, ''),
+    );
+    if (relative) return `${relative[1]}${relative[2]}@${relative[3]}`;
+  }
+  return url;
+}
+
+interface ContactEntry {
+  text: string;
+  href: string | null;
+}
+
+/**
+ * Contact entries with their link kind kept: only the email field (and a
+ * listed link) may become an anchor. A phone or location that merely
+ * contains "@" is plain text, never a mailto the candidate did not write.
+ */
+function contactEntries(document: ResumeDocument): ContactEntry[] {
+  const entries: ContactEntry[] = [];
+  if (document.email)
+    entries.push({ text: document.email, href: safeHref(`mailto:${document.email}`) });
+  if (document.phone) entries.push({ text: document.phone, href: null });
+  if (document.location) entries.push({ text: document.location, href: null });
+  for (const link of document.links) {
+    const text = displayUrl(link.url);
+    entries.push({
+      text,
+      href: safeHref(
+        text.includes('@') && !text.includes('://') && !/^mailto:/i.test(text)
+          ? `mailto:${text}`
+          : text,
+      ),
+    });
+  }
+  return entries;
 }
 
 function contactLine(document: ResumeDocument): string[] {
-  return [
-    document.email,
-    document.phone,
-    document.location,
-    ...document.links.map((link) => link.url),
-  ].filter((value): value is string => Boolean(value));
+  return contactEntries(document).map((entry) => entry.text);
 }
 
 interface Section {
@@ -205,7 +335,7 @@ function sections(document: ResumeDocument): Section[] {
   if (document.projects.length) {
     const lines: string[] = [];
     for (const project of document.projects) {
-      lines.push(project.link ? `${project.name} (${project.link})` : project.name);
+      lines.push(project.link ? `${project.name} (${displayUrl(project.link)})` : project.name);
       if (project.description) lines.push(project.description);
       for (const bullet of project.bullets) lines.push(`- ${bullet}`);
     }
@@ -277,13 +407,12 @@ export function renderResumeHtml(
   document: ResumeDocument,
   templateId: ResumeTemplateId = 'classic',
 ): string {
-  const contact = contactLine(document)
-    .map((value) => {
-      const href = safeHref(
-        value.includes('@') && !value.includes('://') ? `mailto:${value}` : value,
-      );
-      return href ? `<a href="${escapeHtml(href)}">${escapeHtml(value)}</a>` : escapeHtml(value);
-    })
+  const contact = contactEntries(document)
+    .map((entry) =>
+      entry.href
+        ? `<a href="${escapeHtml(entry.href)}">${escapeHtml(entry.text)}</a>`
+        : escapeHtml(entry.text),
+    )
     .join(' | ');
   const body = sections(document)
     .map((section) => {
@@ -502,18 +631,21 @@ export function analyzeResumeAts(document: ResumeDocument): AtsAnalysis {
     {
       id: 'profile-links',
       label: 'Profile links are https',
+      // safeHref, not a prefix test: an https link carrying credentials or
+      // whitespace is not rendered as an anchor (and its password would be
+      // handed to recipients), so it must not earn a pass here either.
       status:
         document.links.length === 0
           ? 'warn'
-          : document.links.every((link) => /^https:\/\//i.test(link.url.trim()))
+          : document.links.every((link) => /^https:\/\//i.test(safeHref(link.url) ?? ''))
             ? 'pass'
             : 'warn',
       detail:
         document.links.length === 0
           ? 'No profile or portfolio link is listed.'
-          : document.links.every((link) => /^https:\/\//i.test(link.url.trim()))
+          : document.links.every((link) => /^https:\/\//i.test(safeHref(link.url) ?? ''))
             ? 'Every listed link is an https link.'
-            : 'Use full https links so parsers and recruiters can open them.',
+            : 'Use full https links without credentials so parsers and recruiters can open them.',
     },
     {
       id: 'duplicate-skills',
@@ -569,10 +701,10 @@ export function analyzeResumeAts(document: ResumeDocument): AtsAnalysis {
     {
       id: 'first-person',
       label: 'No first-person pronouns',
-      status: /\b(I|me|my|we|our)\b/.test(`${document.summary} ${bullets.join(' ')}`)
+      status: /\b(i|me|my|we|our)\b/i.test(`${document.summary} ${bullets.join(' ')}`)
         ? 'warn'
         : 'pass',
-      detail: /\b(I|me|my|we|our)\b/.test(`${document.summary} ${bullets.join(' ')}`)
+      detail: /\b(i|me|my|we|our)\b/i.test(`${document.summary} ${bullets.join(' ')}`)
         ? 'Remove I/my/we wording; resumes read in implied first person.'
         : 'No first-person pronouns in the summary or bullets.',
     },
@@ -628,7 +760,13 @@ function rankedJobKeywords(jobText: string): string[] {
   const frequency = new Map<string, number>();
   for (const token of tokens(jobText)) {
     if (STOPWORDS.has(token)) continue;
-    if (token.length < 3 && !/[+#.]/.test(token)) continue;
+    // Short technical tokens (Go, AI, ML, JS, C) are real keywords.
+    if (
+      token.length < 3 &&
+      !/[+#.]/.test(token) &&
+      !['go', 'ai', 'ml', 'js', 'ts', 'c', 'r', 'qa', 'ui', 'ux', 'db', 'os'].includes(token)
+    )
+      continue;
     frequency.set(token, (frequency.get(token) ?? 0) + 1);
   }
   return [...frequency.entries()]
@@ -705,9 +843,112 @@ function sameMultiset(a: readonly string[], b: readonly string[]): boolean {
 }
 
 /**
- * Before/after diff between two documents: section-level changes plus
- * reorderings of skills, bullets and projects. A variant built by
- * `buildJobResumeVariant` only ever produces `reordered` entries.
+ * Diff for a list of nested entries (education, projects): every field of
+ * every entry is compared, not just its identity, so a change to an
+ * education entry's dates or details, or a project's link, description or
+ * bullets, is always reported. Entries are matched across the two lists —
+ * exact matches first, then matches on the non-bullet fields, then on
+ * identity alone, then by position in a same-length list — so a pure
+ * reorder (including reordered project bullets) reports `reordered`, never
+ * a phantom change, and an edited identity field diffs like any other.
+ */
+function diffNestedEntries<T extends object>(
+  diff: ResumeDiffEntry[],
+  field: string,
+  label: string,
+  before: readonly T[],
+  after: readonly T[],
+  identity: (entry: T) => string,
+  fields: readonly (readonly [keyof T & string, string])[],
+): void {
+  const value = (entry: T, key: keyof T & string) => String(entry[key] ?? '');
+  const bulletsOf = (entry: T): string[] => (entry as { bullets?: string[] }).bullets ?? [];
+  // JSON, not a separator join: field text may itself contain newlines or
+  // control characters, and a join would let different documents serialise
+  // identically (["a\nb"] vs ["a", "b"]), hiding the change from the diff.
+  const serialize = (entry: T, includeBullets: boolean) =>
+    JSON.stringify([
+      ...fields.map(([key]) => value(entry, key)),
+      ...(includeBullets ? [bulletsOf(entry)] : []),
+    ]);
+  const beforeIds = before.map(identity);
+  const afterIds = after.map(identity);
+  if (JSON.stringify(beforeIds) !== JSON.stringify(afterIds) && sameMultiset(beforeIds, afterIds))
+    diff.push({
+      field,
+      kind: 'reordered',
+      detail: `${label} reordered; none added or removed.`,
+    });
+  const matchedAfter = new Array<number>(before.length).fill(-1);
+  const usedAfter = new Set<number>();
+  const matchPass = (key: (entry: T) => string) => {
+    before.forEach((entry, index) => {
+      if (matchedAfter[index] !== -1) return;
+      const candidate = after.findIndex(
+        (other, otherIndex) => !usedAfter.has(otherIndex) && key(other) === key(entry),
+      );
+      if (candidate !== -1) {
+        matchedAfter[index] = candidate;
+        usedAfter.add(candidate);
+      }
+    });
+  };
+  matchPass((entry) => serialize(entry, true));
+  matchPass((entry) => serialize(entry, false));
+  matchPass(identity);
+  // An unmatched entry at the same position in a same-length list is the
+  // same entry with its identity fields edited (a corrected institution or
+  // project name), so it diffs field by field instead of removed plus added.
+  if (before.length === after.length)
+    for (let index = 0; index < before.length; index += 1)
+      if (matchedAfter[index] === -1 && !usedAfter.has(index)) {
+        matchedAfter[index] = index;
+        usedAfter.add(index);
+      }
+  before.forEach((entry, index) => {
+    const nextIndex = matchedAfter[index]!;
+    if (nextIndex === -1) {
+      diff.push({
+        field: `${field}[${index}]`,
+        kind: 'removed',
+        detail: `${label} removed: ${identity(entry)}.`,
+      });
+      return;
+    }
+    const next = after[nextIndex]!;
+    for (const [key, fieldLabel] of fields) {
+      if (value(entry, key) !== value(next, key))
+        diff.push({
+          field: `${field}[${index}].${key}`,
+          kind: 'changed',
+          detail: `${label} ${fieldLabel} changed for ${identity(next)}.`,
+        });
+    }
+    const beforeBullets = bulletsOf(entry);
+    const afterBullets = bulletsOf(next);
+    if (JSON.stringify(beforeBullets) !== JSON.stringify(afterBullets))
+      diff.push({
+        field: `${field}[${index}].bullets`,
+        kind: sameMultiset(beforeBullets, afterBullets) ? 'reordered' : 'changed',
+        detail: sameMultiset(beforeBullets, afterBullets)
+          ? `Bullets reordered for ${identity(entry)}; none added or removed.`
+          : `Bullets changed for ${identity(entry)}.`,
+      });
+  });
+  after.forEach((entry, index) => {
+    if (!usedAfter.has(index))
+      diff.push({
+        field: `${field}[${index}]`,
+        kind: 'added',
+        detail: `${label} added: ${identity(entry)}.`,
+      });
+  });
+}
+
+/**
+ * Before/after diff between two documents: every scalar, link, skill and
+ * nested education/project/experience field, plus reorderings. A variant
+ * built by `buildJobResumeVariant` only ever produces `reordered` entries.
  */
 export function diffResumeDocuments(
   before: ResumeDocument,
@@ -728,8 +969,8 @@ export function diffResumeDocuments(
       diff.push({ field, kind: 'changed', detail: `${label} changed.` });
   }
   const linkText = (links: ResumeDocument['links']) =>
-    links.map((link) => `${link.label}|${link.url}`);
-  if (linkText(before.links).join('\n') !== linkText(after.links).join('\n'))
+    links.map((link) => JSON.stringify([link.label, link.url]));
+  if (JSON.stringify(linkText(before.links)) !== JSON.stringify(linkText(after.links)))
     diff.push({
       field: 'links',
       kind: sameMultiset(linkText(before.links), linkText(after.links)) ? 'reordered' : 'changed',
@@ -737,21 +978,25 @@ export function diffResumeDocuments(
         ? 'Links reordered; none added or removed.'
         : 'Links changed.',
     });
-  const educationText = (entries: ResumeDocument['education']) =>
-    entries.map((entry) => `${entry.qualification}|${entry.institution}`);
-  if (educationText(before.education).join('\n') !== educationText(after.education).join('\n'))
-    diff.push({
-      field: 'education',
-      kind: sameMultiset(educationText(before.education), educationText(after.education))
-        ? 'reordered'
-        : 'changed',
-      detail: sameMultiset(educationText(before.education), educationText(after.education))
-        ? 'Education reordered; none added or removed.'
-        : 'Education changed.',
-    });
+  diffNestedEntries(
+    diff,
+    'education',
+    'Education',
+    before.education,
+    after.education,
+    (entry) => `${entry.qualification}, ${entry.institution}`,
+    [
+      ['qualification', 'qualification'],
+      ['institution', 'institution'],
+      ['location', 'location'],
+      ['startDate', 'start date'],
+      ['endDate', 'end date'],
+      ['details', 'details'],
+    ],
+  );
   if (before.summary !== after.summary)
     diff.push({ field: 'summary', kind: 'changed', detail: 'Summary text changed.' });
-  if (before.skills.join('\n') !== after.skills.join('\n'))
+  if (JSON.stringify(before.skills) !== JSON.stringify(after.skills))
     diff.push({
       field: 'skills',
       kind: sameMultiset(before.skills, after.skills) ? 'reordered' : 'changed',
@@ -759,56 +1004,38 @@ export function diffResumeDocuments(
         ? 'Skills reordered; none added or removed.'
         : 'Skills changed.',
     });
-  const beforeProjects = before.projects.map((project) => project.name);
-  const afterProjects = after.projects.map((project) => project.name);
-  if (beforeProjects.join('\n') !== afterProjects.join('\n'))
-    diff.push({
-      field: 'projects',
-      kind: sameMultiset(beforeProjects, afterProjects) ? 'reordered' : 'changed',
-      detail: sameMultiset(beforeProjects, afterProjects)
-        ? 'Projects reordered; none added or removed.'
-        : 'Projects changed.',
-    });
-  before.experience.forEach((job, index) => {
-    const next = after.experience[index];
-    if (!next) {
-      diff.push({
-        field: `experience[${index}]`,
-        kind: 'removed',
-        detail: `Role removed: ${job.role}, ${job.organization}.`,
-      });
-      return;
-    }
-    if (
-      job.role !== next.role ||
-      job.organization !== next.organization ||
-      (job.location ?? '') !== (next.location ?? '') ||
-      (job.startDate ?? '') !== (next.startDate ?? '') ||
-      (job.endDate ?? '') !== (next.endDate ?? '') ||
-      job.current !== next.current
-    )
-      diff.push({
-        field: `experience[${index}]`,
-        kind: 'changed',
-        detail: `Role details changed: ${next.role}, ${next.organization}.`,
-      });
-    if (job.bullets.join('\n') !== next.bullets.join('\n'))
-      diff.push({
-        field: `experience[${index}].bullets`,
-        kind: sameMultiset(job.bullets, next.bullets) ? 'reordered' : 'changed',
-        detail: sameMultiset(job.bullets, next.bullets)
-          ? `Bullets reordered for ${job.role}, ${job.organization}; none added or removed.`
-          : `Bullets changed for ${job.role}, ${job.organization}.`,
-      });
-  });
-  for (let index = before.experience.length; index < after.experience.length; index += 1) {
-    const job = after.experience[index]!;
-    diff.push({
-      field: `experience[${index}]`,
-      kind: 'added',
-      detail: `Role added: ${job.role}, ${job.organization}.`,
-    });
-  }
+  diffNestedEntries(
+    diff,
+    'projects',
+    'Project',
+    before.projects,
+    after.projects,
+    (project) => project.name,
+    [
+      ['name', 'name'],
+      ['link', 'link'],
+      ['description', 'description'],
+    ],
+  );
+  // Experience uses the same reorder-aware nested diff as education and
+  // projects: comparing by position alone reported a pure reorder of roles
+  // (and of their bullets) as changed role details at every position.
+  diffNestedEntries(
+    diff,
+    'experience',
+    'Role',
+    before.experience,
+    after.experience,
+    (job) => `${job.role}, ${job.organization}`,
+    [
+      ['role', 'role'],
+      ['organization', 'organization'],
+      ['location', 'location'],
+      ['startDate', 'start date'],
+      ['endDate', 'end date'],
+      ['current', 'current-role flag'],
+    ],
+  );
   return diff;
 }
 
@@ -830,7 +1057,9 @@ function byRelevance<T>(
     .map((item, index) => ({
       item,
       index,
-      hits: tokens(text(item)).filter((token) => keywords.has(token)).length,
+      // Distinct keyword hits: repeating one keyword must not outrank an
+      // entry that evidences several different job keywords.
+      hits: new Set(tokens(text(item)).filter((token) => keywords.has(token))).size,
     }))
     .sort((a, b) => b.hits - a.hits || a.index - b.index)
     .map(({ item }) => item);
@@ -891,11 +1120,123 @@ export interface CoverLetter {
   usedFacts: string[];
 }
 
+// Full names and standard abbreviations only. Matching on the first three
+// letters would read "Janitor 2022" or "Marathon 2024" as dates and could
+// then claim a role is the most recent on evidence that is not a date.
+const MONTH_INDEX: Record<string, number> = {
+  jan: 0,
+  january: 0,
+  feb: 1,
+  february: 1,
+  mar: 2,
+  march: 2,
+  apr: 3,
+  april: 3,
+  may: 4,
+  jun: 5,
+  june: 5,
+  jul: 6,
+  july: 6,
+  aug: 7,
+  august: 7,
+  sep: 8,
+  sept: 8,
+  september: 8,
+  oct: 9,
+  october: 9,
+  nov: 10,
+  november: 10,
+  dec: 11,
+  december: 11,
+};
+
 /**
- * Deterministic cover letter assembled only from the document: headline,
- * job-matching existing skills, the most recent role, a project and the
- * first education entry. A fact that is absent omits its sentence — the
- * letter never claims experience, years or results the document lacks.
+ * A resume date as a comparable year-month number, or null when the free-form
+ * text does not parse. Accepts "Jan 2022", "January 2022", "2022-01",
+ * "01/2022" and a bare year (January for a start, December for an end, so a
+ * year-only range still orders correctly). "Present" and friends parse as
+ * the far future for an end date.
+ */
+function parseResumeDate(value: string | undefined, kind: 'start' | 'end'): number | null {
+  if (!value) return null;
+  const text = value.trim().toLowerCase();
+  if (kind === 'end' && /^(present|current|now|till date|to date|ongoing)$/.test(text))
+    return Number.POSITIVE_INFINITY;
+  const monthYear = /^([a-z]{3,9})\.?\s+(\d{4})$/.exec(text);
+  if (monthYear) {
+    const month = MONTH_INDEX[monthYear[1]!];
+    return month === undefined ? null : Number(monthYear[2]) * 12 + month;
+  }
+  const iso = /^(\d{4})[-/](\d{1,2})(?:[-/](\d{1,2}))?$/.exec(text);
+  if (iso) {
+    const month = Number(iso[2]);
+    if (month < 1 || month > 12) return null;
+    if (iso[3] !== undefined) {
+      // A stated day must exist in that month (2022-02-31 is not a date).
+      const day = Number(iso[3]);
+      const daysInMonth = new Date(Date.UTC(Number(iso[1]), month, 0)).getUTCDate();
+      if (day < 1 || day > daysInMonth) return null;
+    }
+    return Number(iso[1]) * 12 + month - 1;
+  }
+  const monthFirst = /^(\d{1,2})[-/](\d{4})$/.exec(text);
+  if (monthFirst) {
+    const month = Number(monthFirst[1]);
+    return month >= 1 && month <= 12 ? Number(monthFirst[2]) * 12 + month - 1 : null;
+  }
+  if (/^\d{4}$/.test(text)) return Number(text) * 12 + (kind === 'end' ? 11 : 0);
+  return null;
+}
+
+type ExperienceClaim = 'current' | 'most-recent' | 'neutral';
+
+/**
+ * Which role the cover letter may talk about, and how strongly. "Currently"
+ * requires the entry's current flag (or a Present end date); "most recently"
+ * requires dates that parse for every entry and put one strictly last. List
+ * order alone proves neither — a document may list oldest first — so
+ * anything else is phrased neutrally about a listed role.
+ */
+function coverLetterExperience(
+  document: ResumeDocument,
+): { job: ResumeExperience; claim: ExperienceClaim } | null {
+  const experience = document.experience;
+  if (experience.length === 0) return null;
+  const current = experience.filter(
+    (job) => job.current || parseResumeDate(job.endDate, 'end') === Number.POSITIVE_INFINITY,
+  );
+  if (current.length > 0) {
+    const job = current.reduce((best, candidate) =>
+      (parseResumeDate(candidate.startDate, 'start') ?? Number.NEGATIVE_INFINITY) >
+      (parseResumeDate(best.startDate, 'start') ?? Number.NEGATIVE_INFINITY)
+        ? candidate
+        : best,
+    );
+    return { job, claim: 'current' };
+  }
+  const recency = experience.map(
+    (job) => parseResumeDate(job.endDate, 'end') ?? parseResumeDate(job.startDate, 'start'),
+  );
+  const latestIndex = recency.reduce<number>(
+    (best, value, index) => (value !== null && value > (recency[best] ?? -Infinity) ? index : best),
+    0,
+  );
+  const latest = recency[latestIndex] ?? null;
+  const provenMostRecent =
+    latest !== null &&
+    recency.every((value, index) => value !== null && (index === latestIndex || value < latest));
+  return provenMostRecent
+    ? { job: experience[latestIndex]!, claim: 'most-recent' }
+    : { job: experience[0]!, claim: 'neutral' };
+}
+
+/**
+ * Deterministic cover letter assembled only from the document: headline
+ * (quoted neutrally — a headline is not evidence of current employment),
+ * job-matching existing skills, one experience entry claimed only as
+ * strongly as its current flag and dates allow, a project and the first
+ * education entry. A fact that is absent omits its sentence — the letter
+ * never claims experience, years or results the document lacks.
  */
 export function buildCoverLetter(
   document: ResumeDocument,
@@ -908,7 +1249,7 @@ export function buildCoverLetter(
     : `the ${request.role} role`;
   paragraphs.push(`Dear Hiring Team,`);
   const intro = document.headline
-    ? `I am applying for ${target}. I currently work as ${document.headline}.`
+    ? `I am applying for ${target}. My professional headline is ${stripTrailingStop(document.headline)}.`
     : `I am applying for ${target}.`;
   if (document.headline) usedFacts.push(`Headline: ${document.headline}`);
   paragraphs.push(intro);
@@ -919,20 +1260,40 @@ export function buildCoverLetter(
   );
   const namedSkills = (matchingSkills.length ? matchingSkills : document.skills).slice(0, 5);
   if (namedSkills.length) {
+    // "Relevant" is only claimed for skills that actually match the job
+    // text; with no job text, or no match, the letter just lists what the
+    // resume lists instead of asserting a fit it has not established.
     paragraphs.push(
-      `My relevant skills include ${namedSkills.join(', ')}, as listed in my resume.`,
+      matchingSkills.length
+        ? `My relevant skills include ${namedSkills.join(', ')}, as listed in my resume.`
+        : `My resume lists skills including ${namedSkills.join(', ')}.`,
     );
     usedFacts.push(`Skills: ${namedSkills.join(', ')}`);
   }
 
-  const latest = document.experience[0];
-  if (latest) {
-    const bullet = latest.bullets[0];
+  const experience = coverLetterExperience(document);
+  if (experience) {
+    const { job, claim } = experience;
+    const bullet = job.bullets[0];
+    const opening =
+      claim === 'current'
+        ? `I currently work as ${job.role} at ${job.organization}`
+        : claim === 'most-recent'
+          ? `Most recently, I have worked as ${job.role} at ${job.organization}`
+          : `My experience includes working as ${job.role} at ${job.organization}`;
+    // A bullet already written in the first person ("I built…", "We
+    // shipped…") stands as its own clause; prefixing it with "where I"
+    // would double the subject. Other bullets keep the "where I" form.
+    const bulletText = bullet ? stripTrailingStop(bullet) : '';
     paragraphs.push(
-      `Most recently, I have worked as ${latest.role} at ${latest.organization}` +
-        (bullet ? `, where I ${lowercaseFirst(stripTrailingStop(bullet))}.` : '.'),
+      opening +
+        (bullet
+          ? /^(i|we|my|our)\b/i.test(bulletText)
+            ? `; ${bulletText}.`
+            : `, where I ${lowercaseFirst(bulletText)}.`
+          : '.'),
     );
-    usedFacts.push(`Experience: ${latest.role}, ${latest.organization}`);
+    usedFacts.push(`Experience: ${job.role}, ${job.organization}`);
     if (bullet) usedFacts.push(`Bullet: ${bullet}`);
   }
 
@@ -969,7 +1330,9 @@ function stripTrailingStop(text: string): string {
 }
 
 function lowercaseFirst(text: string): string {
-  return text ? text[0]!.toLowerCase() + text.slice(1) : text;
+  // Keep acronyms intact: "API latency reduced" must not become "aPI ...".
+  if (!text || /^[A-Z]{2,}\b/.test(text)) return text;
+  return text[0]!.toLowerCase() + text.slice(1);
 }
 
 // ---------------------------------------------------------------------------
@@ -980,23 +1343,83 @@ const PDF_PAGE_WIDTH = 595; // A4 points
 const PDF_PAGE_HEIGHT = 842;
 const PDF_MARGIN = 48;
 const PDF_LINES_PER_PAGE = 46;
-const PDF_WRAP_CHARS = 96;
+const PDF_TEXT_WIDTH = PDF_PAGE_WIDTH - 2 * PDF_MARGIN;
 
-function wrapLine(line: string): string[] {
-  if (line.length <= PDF_WRAP_CHARS) return [line];
+/** Advance width of one code point at `size`, from the embedded glyph tables. */
+function pdfCharWidth(codePoint: number, bold: boolean, size: number): number {
+  const key = pdfFontKey(codePoint, bold);
+  let glyph = pdfGlyphs(key).get(codePoint);
+  if (!glyph) {
+    // Mirror the renderer's cross-subset fallback, then its `?` substitute.
+    const fallback = PDF_FONT_DEFS.map((def) => def.key)
+      .filter((candidate) => candidate.endsWith('Bold') === bold)
+      .find((candidate) => pdfGlyphs(candidate).has(codePoint));
+    glyph = fallback ? pdfGlyphs(fallback).get(codePoint) : pdfGlyphs(key).get(0x3f);
+  }
+  return ((glyph?.width ?? 600) * size) / 1000;
+}
+
+function pdfTextWidth(text: string, bold: boolean, size: number): number {
+  let width = 0;
+  for (const character of text) width += pdfCharWidth(character.codePointAt(0)!, bold, size);
+  return width;
+}
+
+/**
+ * Wraps one rendered line to the page's text width using real glyph widths.
+ * Counting characters instead overflowed the right margin on ordinary lines
+ * (96 characters at body size is wider than the page) and left a long URL or
+ * email — a single word — clipped off the page entirely, so such words are
+ * hard-split across lines. Combining marks and joiners stay with the
+ * character they modify rather than starting a line.
+ */
+function wrapLine(line: string, size: number, bold: boolean): string[] {
+  if (pdfTextWidth(line, bold, size) <= PDF_TEXT_WIDTH) return [line];
   const indent = line.startsWith('- ') ? '  ' : '';
   const wrapped: string[] = [];
   let current = '';
+  const placeWord = (word: string) => {
+    // The first line keeps its own prefix (`- ` for a bullet); continuation
+    // lines carry the hanging indent.
+    let prefix = wrapped.length === 0 ? '' : indent;
+    // Hard-split a word that cannot fit on a line of its own.
+    while (pdfTextWidth(prefix + word, bold, size) > PDF_TEXT_WIDTH) {
+      let chunk = prefix;
+      let rest = '';
+      for (const character of word) {
+        if (
+          rest === '' &&
+          chunk.length > prefix.length &&
+          pdfTextWidth(chunk + character, bold, size) > PDF_TEXT_WIDTH &&
+          !/[\p{M}\u200d]/u.test(character)
+        ) {
+          rest = character;
+        } else if (rest === '') {
+          chunk += character;
+        } else {
+          rest += character;
+        }
+      }
+      if (rest === '') break; // One unbreakable cluster wider than the page.
+      wrapped.push(chunk);
+      word = rest;
+      prefix = indent;
+    }
+    current = prefix + word;
+  };
   for (const word of line.split(' ')) {
-    if (current && current.length + 1 + word.length > PDF_WRAP_CHARS) {
-      wrapped.push(current);
-      current = indent + word;
+    if (!current) {
+      placeWord(word);
+    } else if (pdfTextWidth(`${current} ${word}`, bold, size) <= PDF_TEXT_WIDTH) {
+      current = `${current} ${word}`;
     } else {
-      current = current ? `${current} ${word}` : word;
+      wrapped.push(current);
+      current = '';
+      placeWord(word);
     }
   }
   if (current) wrapped.push(current);
-  return wrapped;
+  return wrapped.length ? wrapped : [line];
 }
 
 interface PdfGlyph {
@@ -1081,7 +1504,14 @@ export function renderResumePdf(
   );
   const lines = renderResumeText(document)
     .split('\n')
-    .flatMap((line) => (line === '' ? [''] : wrapLine(line)));
+    .flatMap((line, index) => {
+      if (line === '') return [''];
+      // Measure at the size/weight the layout below will render this line
+      // with: the name larger and bold, section headings bold, body regular.
+      const isName = index === 0;
+      const isHeading = /^[A-Z][A-Z ]+$/.test(line) && line.length <= 20;
+      return wrapLine(line, isName ? 17 : isHeading ? 11 : 10.5, isName || isHeading);
+    });
   const pages: string[][] = [];
   for (let start = 0; start < lines.length; start += PDF_LINES_PER_PAGE)
     pages.push(lines.slice(start, start + PDF_LINES_PER_PAGE));
@@ -1312,7 +1742,29 @@ export interface LinkedInChecklistItem {
  */
 export function linkedinProfileChecklist(document: ResumeDocument): LinkedInChecklistItem[] {
   const bullets = allBullets(document);
-  const hasLinkedInLink = document.links.some((link) => /linkedin\.com/i.test(link.url));
+  // Host-checked, not substring-matched: linkedin.com.evil.example and
+  // evil.example/linkedin.com are not a LinkedIn profile link.
+  const hasLinkedInLink = document.links.some((link) => {
+    const candidate = link.url.trim();
+    try {
+      // Scheme and credentials count, not only the host:
+      // "javascript://linkedin.com/…" and "https://user:pass@<linkedin-host>/…"
+      // are not a recorded profile link. A bare host is read as https, and
+      // backslash separators parse as the https URL a browser would open.
+      const parsed = new URL(
+        /^[a-z][a-z0-9+.-]*:/i.test(candidate) ? candidate : `https://${candidate}`,
+      );
+      const host = parsed.hostname.toLowerCase();
+      return (
+        (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+        !parsed.username &&
+        !parsed.password &&
+        (host === 'linkedin.com' || host.endsWith('.linkedin.com'))
+      );
+    } catch {
+      return false;
+    }
+  });
   const item = (
     id: string,
     label: string,
@@ -1410,14 +1862,15 @@ export function renderPortfolioHtml(document: ResumeDocument): string {
   const title = document.headline
     ? `${document.fullName} — ${document.headline}`
     : document.fullName;
-  const description = (document.summary || document.headline || title).slice(0, 200);
-  const contact = contactLine(document)
-    .map((value) => {
-      const href = safeHref(
-        value.includes('@') && !value.includes('://') ? `mailto:${value}` : value,
-      );
-      return href ? `<a href="${escapeHtml(href)}">${escapeHtml(value)}</a>` : escapeHtml(value);
-    })
+  // Slice by code point so a summary ending near the bound cannot leave a
+  // lone surrogate half of an astral character in the meta tags.
+  const description = [...(document.summary || document.headline || title)].slice(0, 200).join('');
+  const contact = contactEntries(document)
+    .map((entry) =>
+      entry.href
+        ? `<a href="${escapeHtml(entry.href)}">${escapeHtml(entry.text)}</a>`
+        : escapeHtml(entry.text),
+    )
     .join(' · ');
   const linkList = document.links
     .map((link) => {

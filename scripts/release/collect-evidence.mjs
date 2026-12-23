@@ -11,6 +11,8 @@
 //          [--ci-run-id <id>] [--ci-run-url <https-url>] [--traceability <path>]
 //          [--out <manifest.json>]
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { completionCounts, sha256 } from './release-candidate.mjs';
 
@@ -61,6 +63,9 @@ export function normalizeCi(ci) {
       throw new Error(`CI run URL is not a valid URL: ${runUrl}`);
     }
     if (url.protocol !== 'https:') throw new Error(`CI run URL must be https: ${runUrl}`);
+    // The manifest is retained evidence; a credential-bearing URL would
+    // persist the credential with it. The release gate rejects these too.
+    if (url.username || url.password) throw new Error('CI run URL must not contain credentials');
   }
   return { runId, runUrl };
 }
@@ -142,13 +147,12 @@ export function buildEvidenceManifest({
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
-  const value = (flag) => {
-    const index = args.indexOf(flag);
-    return index >= 0 ? args[index + 1] : null;
-  };
   try {
+    // Strict parsing: a duplicated, unknown, positional or value-less flag
+    // fails instead of silently dropping the value it was meant to carry
+    // (a bare --traceability once fell back to the default inventory).
     const known = new Set([
       '--version',
       '--commit',
@@ -159,28 +163,34 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       '--traceability',
       '--out',
     ]);
-    for (const arg of args)
-      if (arg.startsWith('--') && !known.has(arg)) throw new Error(`unknown argument: ${arg}`);
-    const artifactPaths = args.flatMap((arg, index) =>
-      arg === '--artifact' ? [args[index + 1]] : [],
-    );
-    if (artifactPaths.some((path) => !path)) throw new Error('--artifact needs a path value');
+    const values = new Map();
+    const artifactPaths = [];
+    for (let index = 0; index < args.length; index += 1) {
+      const arg = args[index];
+      if (!known.has(arg)) throw new Error(`unknown argument: ${arg}`);
+      if (arg !== '--artifact' && values.has(arg)) throw new Error(`duplicate argument: ${arg}`);
+      const value = args[index + 1];
+      if (!value || value.startsWith('--')) throw new Error(`${arg} needs a value`);
+      if (arg === '--artifact') artifactPaths.push(value);
+      else values.set(arg, value);
+      index += 1;
+    }
     const manifest = buildEvidenceManifest({
-      version: value('--version'),
-      commit: value('--commit'),
-      date: value('--date'),
-      ci: { runId: value('--ci-run-id'), runUrl: value('--ci-run-url') },
+      version: values.get('--version'),
+      commit: values.get('--commit'),
+      date: values.get('--date'),
+      ci: { runId: values.get('--ci-run-id') ?? null, runUrl: values.get('--ci-run-url') ?? null },
       artifacts: collectArtifacts(artifactPaths),
       traceability: JSON.parse(
         readFileSync(
-          value('--traceability') ??
+          values.get('--traceability') ??
             join(process.cwd(), 'docs/requirements/OWNER-ROADMAP-TRACEABILITY.json'),
           'utf8',
         ),
       ),
     });
     const text = `${JSON.stringify(manifest, null, 2)}\n`;
-    if (value('--out')) writeFileSync(value('--out'), text);
+    if (values.get('--out')) writeFileSync(values.get('--out'), text);
     else process.stdout.write(text);
   } catch (error) {
     console.error(`FAIL ${error.message}`);

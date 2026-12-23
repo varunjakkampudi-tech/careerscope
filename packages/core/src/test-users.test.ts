@@ -183,3 +183,19 @@ test('test identities are distinct and arbitrary emails cannot touch the databas
     await database.close();
   }
 });
+
+test('a suspended test account is refused a session', async () => {
+  const account = testUsers[0]!;
+  let connects = 0;
+  const database = {
+    pool: {
+      query: async () => ({ rows: [{ id: account.id, suspended_at: new Date() }] }),
+      connect: async () => {
+        connects += 1;
+        throw new Error('must not open a transaction for a suspended account');
+      },
+    },
+  } as unknown as Database;
+  assert.equal(await new Auth(database).testLoginSession(account.email), null);
+  assert.equal(connects, 0);
+});

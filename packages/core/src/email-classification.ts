@@ -19,6 +19,7 @@ import { z } from 'zod';
 import {
   classifyPastedStatusText,
   pastedStatusTextMaxLength,
+  signalMatchesWithNegation,
   type ProposedLeadStatus,
   type StatusProposalConfidence,
 } from './leads.js';
@@ -257,15 +258,32 @@ function extractDates(text: string): string[] {
     add(isoDate(Number(match[1]), Number(match[2]), Number(match[3])));
   for (const match of text.matchAll(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2})\b/g))
     add(isoDate(Number(match[3]), Number(match[2]), Number(match[1])));
-  const monthName = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
+  // Abbreviation or full month name only: a loose `[a-z]*` tail read
+  // "5 marathon 2027" as 5 March and "5 mayonnaise 2027" as 5 May,
+  // inventing a date the email never stated.
+  const monthName =
+    '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|' +
+    'aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
   for (const match of text.matchAll(
     new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+${monthName}\\.?\\s+(20\\d{2})\\b`, 'gi'),
   ))
-    add(isoDate(Number(match[3]), monthNumbers[match[2]!.toLowerCase()]!, Number(match[1])));
+    add(
+      isoDate(
+        Number(match[3]),
+        monthNumbers[match[2]!.toLowerCase().slice(0, 3)]!,
+        Number(match[1]),
+      ),
+    );
   for (const match of text.matchAll(
     new RegExp(`\\b${monthName}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(20\\d{2})\\b`, 'gi'),
   ))
-    add(isoDate(Number(match[3]), monthNumbers[match[1]!.toLowerCase()]!, Number(match[2])));
+    add(
+      isoDate(
+        Number(match[3]),
+        monthNumbers[match[1]!.toLowerCase().slice(0, 3)]!,
+        Number(match[2]),
+      ),
+    );
   return [...found].sort().slice(0, 5);
 }
 
@@ -294,9 +312,21 @@ function extractTimes(text: string): string[] {
 
 function extractLinkHosts(text: string): string[] {
   const hosts: string[] = [];
-  for (const match of text.matchAll(/https?:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi)) {
-    const host = match[1]!.toLowerCase();
-    if (!hosts.includes(host) && hosts.length < 3) hosts.push(host);
+  for (const match of text.matchAll(/https?:\/\/[^\s<>"'`]+/gi)) {
+    // Parse the URL instead of regexing the authority: in
+    // `https://meet.example.com@evil.example.net/` the first dotted label
+    // is userinfo, not the host, and reporting it would vouch for the
+    // wrong site. Credentials, ports, paths and query tokens never leave
+    // this function; only the parsed hostname does.
+    let host: string;
+    try {
+      host = new URL(match[0].replace(/[.,;:!?)\]}]+$/, '')).hostname
+        .toLowerCase()
+        .replace(/\.$/, '');
+    } catch {
+      continue;
+    }
+    if (host.includes('.') && !hosts.includes(host) && hosts.length < 3) hosts.push(host);
   }
   return hosts;
 }
@@ -328,7 +358,13 @@ export function classifyApplicationEmail(text: string): EmailClassification {
   };
   const matched: CategorySignal[] = [];
   for (const signal of categorySignals) {
-    if (signal.pattern.test(text)) {
+    // Same negation rule as the status table: a negated phrase ("no
+    // online assessment", "do not accept the offer", "no interview is
+    // scheduled") never counts toward the category it names, so it can
+    // neither win the category nor raise a detected event. Terminal
+    // negations ("not shortlisted", "not inviting you") already score
+    // as rejection through the base classification.
+    if (signalMatchesWithNegation(signal.pattern, text).unnegated) {
       scores[signal.category] += signal.weight;
       matched.push(signal);
     }
@@ -354,7 +390,11 @@ export function classifyApplicationEmail(text: string): EmailClassification {
   };
 
   const dates = extractDates(text);
-  const deadlineMentioned = deadlinePattern.test(text);
+  // Same negation rule as the category signals: "no action required" and
+  // "there is no deadline" are the commonest application-email wordings,
+  // and reporting them as an action/deadline (and raising a deadline
+  // event off any date in the text) states the opposite of the email.
+  const deadlineMentioned = signalMatchesWithNegation(deadlinePattern, text).unnegated;
   const detectedEvents: DetectedEmailEvent[] = [];
   for (const value of ranked) {
     const eventType = categoryToEvent[value];
@@ -382,7 +422,7 @@ export function classifyApplicationEmail(text: string): EmailClassification {
     dates,
     times: extractTimes(text),
     linkHosts: extractLinkHosts(text),
-    actionRequired: actionPattern.test(text),
+    actionRequired: signalMatchesWithNegation(actionPattern, text).unnegated,
     deadlineMentioned,
     suggestedLeadStatus,
     requiresCandidateConfirmation: suggestedLeadStatus !== null,

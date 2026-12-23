@@ -43,14 +43,60 @@
  *   Add VISUAL_COVERAGE_ONLY=1 to run only the coverage guard (screen
  *   list vs baseline twins vs app routes, see visual-coverage.ts) and
  *   exit before any capture; the guard also runs before every capture.
+ *
+ * Stitch v2 regime (design implementation):
+ *   VISUAL_REGIME=stitch captures every app route and forceable state
+ *   at desktop 1440x900, tablet 768x1024 and mobile 390x844 (see
+ *   visual-stitch-matrix.ts), compares each capture with its
+ *   self-regression baseline in visual-baselines-stitch/ when one
+ *   exists, and compares landing/dashboard with the downloaded Stitch
+ *   v2 design screenshots in visual-design-reference/ (dummy-data
+ *   regions masked with recorded reasons; the masked share and the
+ *   height delta are reported beside the diff). VISUAL_SCOPE=core
+ *   limits the regime to landing, dashboard and sign-in at the three
+ *   widths. Missing self baselines are reported, never passed;
+ *   VISUAL_REQUIRE_BASELINES=1 makes them fail. The design diff is
+ *   report-only until VISUAL_DESIGN_MAX_DIFF_PCT sets a gate.
+ *
+ * Reporting and thresholds (both regimes):
+ *   Every run writes a CI-friendly JSON report and Markdown summary
+ *   (diff % per route and viewport) to test-results/ unless
+ *   VISUAL_REPORT_JSON / VISUAL_REPORT_MD point elsewhere ('none'
+ *   disables). The gate defaults are unchanged — channel tolerance 8,
+ *   max changed ratio 0.05% — and can be overridden explicitly with
+ *   VISUAL_CHANNEL_TOLERANCE and VISUAL_MAX_DIFF_PCT (or
+ *   VISUAL_MAX_CHANGED_RATIO); effective values land in the report.
+ *   A run collects every screen's result instead of stopping at the
+ *   first regression, then exits non-zero if any gate failed.
  */
 
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from 'playwright';
-import { assertVisualCoverage } from './visual-coverage.js';
+import { appRoutePatterns, assertVisualCoverage } from './visual-coverage.js';
+import {
+  buildVisualReport,
+  diffPercent,
+  parseDesignMaxDiffPercent,
+  parseVisualThresholds,
+  validateMasks,
+  visualReportFailed,
+  visualReportMarkdown,
+  type VisualDesignResult,
+  type VisualMask,
+  type VisualScreenResult,
+} from './visual-report.js';
+import {
+  designComparedSlugs,
+  designReferenceByName,
+  designReferences,
+  stitchRoutes,
+  stitchStates,
+  stitchViewports,
+} from './visual-stitch-matrix.js';
 
 const baseUrl = process.env.CAREERSCOPE_VISUAL_BASE ?? 'http://127.0.0.1:5280';
 const updating = process.env.VISUAL_UPDATE === '1';
@@ -59,10 +105,18 @@ const shardMatch = /^(\d+)\/(\d+)$/.exec(process.env.VISUAL_SHARD ?? '');
 const shardIndex = shardMatch ? Number(shardMatch[1]) : 0;
 const shardCount = shardMatch ? Number(shardMatch[2]) : 1;
 const baselineDir = fileURLToPath(new URL('./visual-baselines/', import.meta.url));
-// A pixel counts as changed when any channel differs by more than this, which ignores anti-aliasing noise.
-const channelTolerance = 8;
-// The share of changed pixels allowed before the screenshot counts as a regression.
-const maxChangedRatio = 0.0005;
+const stitchBaselineDir = fileURLToPath(new URL('./visual-baselines-stitch/', import.meta.url));
+const designReferenceDir = fileURLToPath(new URL('./visual-design-reference/', import.meta.url));
+const regime = process.env.VISUAL_REGIME === 'stitch' ? 'stitch' : 'standard';
+const scope = process.env.VISUAL_SCOPE === 'core' ? 'core' : 'full';
+const requireBaselines = process.env.VISUAL_REQUIRE_BASELINES === '1';
+// Gate defaults are the historical values (channel tolerance 8, max
+// changed ratio 0.05%); environment overrides are explicit and are
+// recorded in the report. See visual-report.ts.
+const thresholds = parseVisualThresholds(process.env);
+const channelTolerance = thresholds.channelTolerance;
+const maxChangedRatio = thresholds.maxChangedRatio;
+const designMaxDiffPercent = parseDesignMaxDiffPercent(process.env);
 
 const baseScreens = [
   {
@@ -615,7 +669,7 @@ const baseScreens = [
   },
   ...(
     [
-      ['public-home', '/', 'Your career, clearly in focus'],
+      ['public-home', '/', 'Your next job, planned step by step.'],
       ['public-features', '/features', 'Matching you can inspect'],
       ['public-how-it-works', '/how-it-works', 'Create your private profile'],
       ['public-about', '/about', 'candidate stays in control'],
@@ -1168,23 +1222,130 @@ const screens = [
   ...localeScreens,
 ];
 
+/**
+ * One capture, either regime. The Stitch rows carry the extra fields
+ * the design regime needs (OTP session, forced interaction, design
+ * reference, report labels); every other field is the existing
+ * screen shape, so captureScreen, the mocks and the fixtures are
+ * shared exactly instead of duplicated for the new widths.
+ */
+type CaptureScreen = (typeof screens)[number] & {
+  stitchState?: 'sign-in-validation' | 'sign-in-otp-success';
+  otpSession?: boolean;
+  designReference?: string;
+  designCompared?: boolean;
+  routeLabel?: string;
+  stateLabel?: string;
+  viewportName?: string;
+  core?: boolean;
+};
+
+const stitchScreens: CaptureScreen[] = [
+  ...stitchRoutes.flatMap((route) =>
+    stitchViewports.map(
+      (viewport) =>
+        ({
+          name: `stitch-${route.slug}-${viewport.width}`,
+          width: viewport.width,
+          height: viewport.height,
+          path: route.path,
+          signedIn: route.signedIn,
+          theme: 'light',
+          ...(route.populated ? { populated: true } : {}),
+          ...(route.expectText ? { expectText: route.expectText } : {}),
+          ...(route.otpSession ? { otpSession: true } : {}),
+          ...(route.designReference?.[viewport.name]
+            ? { designReference: route.designReference[viewport.name] }
+            : {}),
+          designCompared: designComparedSlugs.includes(route.slug),
+          routeLabel: route.routePattern,
+          stateLabel: route.populated ? 'populated' : 'settled',
+          viewportName: viewport.name,
+          core: ['landing', 'dashboard', 'sign-in'].includes(route.slug),
+        }) as CaptureScreen,
+    ),
+  ),
+  ...stitchStates.flatMap((state) =>
+    stitchViewports.map(
+      (viewport) =>
+        ({
+          name: `stitch-state-${state.slug}-${viewport.width}`,
+          width: viewport.width,
+          height: viewport.height,
+          path: state.path,
+          signedIn: state.signedIn,
+          theme: 'light',
+          ...(state.populated ? { populated: true } : {}),
+          ...(state.expectText ? { expectText: state.expectText } : {}),
+          ...(state.otpSession ? { otpSession: true } : {}),
+          ...(state.failureState ? { failureState: state.failureState } : {}),
+          ...(state.routeState ? { routeState: state.routeState } : {}),
+          ...(state.loadingState ? { loadingState: state.loadingState } : {}),
+          ...(state.modalState ? { modalState: state.modalState } : {}),
+          ...(state.stitchState ? { stitchState: state.stitchState } : {}),
+          routeLabel: state.path.split('?')[0] ?? state.path,
+          stateLabel: state.state,
+          viewportName: viewport.name,
+          core: false,
+        }) as CaptureScreen,
+    ),
+  ),
+];
+
+/**
+ * Fail closed if the Stitch matrix drifts from the app routes or a
+ * design reference/mask is malformed, before any capture. Every app
+ * route pattern must have a matrix row; every design reference must
+ * exist as a tracked twin with auditable, bounded masks.
+ */
+function assertStitchMatrix(appFiles: readonly string[]) {
+  const patterns = appRoutePatterns(appFiles);
+  const covered = new Set(stitchRoutes.map((route) => route.routePattern));
+  const uncovered = patterns.filter((pattern) => !covered.has(pattern));
+  assert.deepEqual(
+    uncovered,
+    [],
+    `app routes with no Stitch matrix row: ${uncovered.join(', ')} (add them to visual-stitch-matrix.ts)`,
+  );
+  const stale = stitchRoutes
+    .map((route) => route.routePattern)
+    .filter((pattern) => !patterns.includes(pattern));
+  assert.deepEqual(stale, [], `Stitch matrix rows with no app route: ${stale.join(', ')}`);
+  const names = stitchScreens.map((screen) => screen.name);
+  assert.equal(new Set(names).size, names.length, 'duplicate Stitch screen names');
+  for (const reference of designReferences) {
+    assert.ok(
+      existsSync(`${designReferenceDir}${reference.name}.png.b64`),
+      `missing design reference twin ${reference.name}.png.b64`,
+    );
+    validateMasks(
+      reference.masks,
+      { width: reference.width, height: reference.height },
+      `design reference ${reference.name}`,
+    );
+  }
+}
+
 // Coverage guard: fail before any capture if the screen list, the
 // tracked baseline twins and the app routes drift apart (a new route
 // with no baseline, a duplicate screen name, a missing or orphan
 // twin). Recorded gaps live in visual-coverage.ts with their reasons.
+const appFiles = readdirSync(fileURLToPath(new URL('../../apps/web/src/app/', import.meta.url)), {
+  recursive: true,
+}).map((file) => String(file).split('\\').join('/'));
 const coverageSummary = assertVisualCoverage({
   screens: screens.map((screen) => ({ name: screen.name, path: screen.path })),
   baselineNames: readdirSync(baselineDir)
     .filter((file) => file.endsWith('.png.b64'))
     .map((file) => file.slice(0, -'.png.b64'.length)),
-  appFiles: readdirSync(fileURLToPath(new URL('../../apps/web/src/app/', import.meta.url)), {
-    recursive: true,
-  }).map((file) => String(file).split('\\').join('/')),
+  appFiles,
   updating,
 });
+assertStitchMatrix(appFiles);
 if (process.env.VISUAL_COVERAGE_ONLY === '1') {
   process.stdout.write(
-    `visual coverage: ${coverageSummary.screens} screens, ` +
+    `visual coverage: ${coverageSummary.screens} screens, ${stitchScreens.length} stitch screens ` +
+      `(${stitchRoutes.length} routes + ${stitchStates.length} states x ${stitchViewports.length} viewports), ` +
       `${coverageSummary.baselineTwins} baseline twins, ` +
       `${coverageSummary.coveredRoutePatterns}/${coverageSummary.routePatterns} route patterns baselined, ` +
       `${coverageSummary.knownRouteGaps} recorded route gap(s), ` +
@@ -2105,7 +2266,7 @@ async function assertBottomNavLabelsFit(page: Page, name: string) {
 
 async function captureScreen(
   browser: Awaited<ReturnType<typeof chromium.launch>>,
-  screen: (typeof screens)[number],
+  screen: CaptureScreen,
 ): Promise<Buffer> {
   // Batch 146: a te/hi screen runs in its own browser locale and seeds
   // the stored interface language before any app script reads it, the
@@ -2360,15 +2521,35 @@ async function captureScreen(
               requestId: '00000000-0000-4000-8000-000000000000',
             }),
           });
+        // Stitch regime: the sign-in rows capture the real email-OTP
+        // form, so their session enables OTP (registration stays
+        // closed) and the code request answers like the real API —
+        // the success state is reached through the form, never by
+        // seeding component state.
+        if (screen.otpSession && pathname === '/api/otp/request')
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ resendAfterSeconds: 30 }),
+          });
         return route.fulfill({
           status: pathname === '/api/session' ? 200 : 401,
           contentType: 'application/json',
           body:
             pathname === '/api/session'
-              ? JSON.stringify({ authenticated: false })
+              ? JSON.stringify(
+                  screen.otpSession
+                    ? { authenticated: false, emailOtpEnabled: true, registrationEnabled: false }
+                    : { authenticated: false },
+                )
               : JSON.stringify({ error: 'unauthenticated' }),
         });
       });
+    }
+    if (screen.stitchState) {
+      // Freeze the clock so the resend countdown in the OTP success
+      // state reads the same on every run.
+      await page.clock.setFixedTime(new Date('2026-10-20T12:00:00.000Z'));
     }
     await page.goto(`${baseUrl}${screen.path}`, {
       // The loading-guide capture holds its guide response open, so the
@@ -2417,9 +2598,9 @@ async function captureScreen(
         .locator(`a[href="${screen.loadingState === 'route' ? '/contact' : '/saved'}"]:visible`)
         .first()
         .click();
-      await page.locator('.route-skeleton').waitFor({ state: 'visible', timeout: 30_000 });
+      await page.locator('[data-route-skeleton]').waitFor({ state: 'visible', timeout: 30_000 });
       assert.equal(
-        await page.locator('.route-skeleton span').count(),
+        await page.locator('[data-route-skeleton] span').count(),
         3,
         `${screen.name} skeleton lost its bars`,
       );
@@ -2873,6 +3054,44 @@ async function captureScreen(
       );
       await page.mouse.move(0, 0);
     }
+    if (screen.stitchState) {
+      // Validation and success states, reached through the real
+      // sign-in form: an invalid email must be refused by the form's
+      // own validation without leaving the route or showing the code
+      // step, and a valid request must land on the code step with
+      // its check-your-inbox notice. A capture that cannot prove its
+      // state fails instead of baselining the plain form.
+      const emailInput = page.locator('#otp-email');
+      await emailInput.waitFor({ state: 'visible', timeout: 30_000 });
+      if (screen.stitchState === 'sign-in-validation') {
+        await emailInput.fill('not-an-email');
+        await page.locator('button[type="submit"]').first().click();
+        const validity = await emailInput.evaluate((input: HTMLInputElement) => ({
+          valid: input.validity.valid,
+          typeMismatch: input.validity.typeMismatch,
+          message: input.validationMessage,
+        }));
+        assert.equal(validity.valid, false, `${screen.name} accepted an invalid email`);
+        assert.equal(validity.typeMismatch, true, `${screen.name} lost email type validation`);
+        assert.ok(validity.message.length > 0, `${screen.name} showed no validation message`);
+        assert.equal(
+          await page.locator('#otp-code').count(),
+          0,
+          `${screen.name} advanced to the code step on an invalid email`,
+        );
+        assert.equal(new URL(page.url()).pathname, '/sign-in', `${screen.name} left its route`);
+      } else {
+        await emailInput.fill('visual@example.test');
+        await page.locator('button[type="submit"]').first().click();
+        await page.locator('#otp-code').waitFor({ state: 'visible', timeout: 30_000 });
+        await page.waitForFunction(
+          (text) => (document.body.textContent ?? '').includes(text),
+          'check your inbox for a verification code',
+          { timeout: 30_000 },
+        );
+      }
+      await page.mouse.move(0, 0);
+    }
     await page.addStyleTag({ content: stableCss });
     await page.evaluate(() => document.fonts.ready);
     // Signed-in screens capture the viewport, not the full page: the fixed
@@ -2887,8 +3106,14 @@ async function captureScreen(
 /**
  * The comparison script runs as plain text in the browser. Bundling it through tsx would add helper
  * calls that do not exist in the page, so it is kept as a string.
+ *
+ * Exact mode (self-regression) requires identical dimensions. Design
+ * mode compares the overlapping top region at the capture width —
+ * design screens are taller than a viewport capture — excludes the
+ * recorded dummy-data masks, and reports the height delta instead of
+ * hiding it inside the pixel count.
  */
-const comparePixelsScript = `async ({ expectedUrl, actualUrl, tolerance }) => {
+const comparePixelsScript = `async ({ expectedUrl, actualUrl, tolerance, exactSize, masks }) => {
   const load = (src) =>
     new Promise((resolve, reject) => {
       const image = new Image();
@@ -2897,38 +3122,79 @@ const comparePixelsScript = `async ({ expectedUrl, actualUrl, tolerance }) => {
       image.src = src;
     });
   const [left, right] = await Promise.all([load(expectedUrl), load(actualUrl)]);
-  if (left.width !== right.width || left.height !== right.height) {
-    return { changed: Number.POSITIVE_INFINITY, total: 1, sizeMatches: false };
+  const sizeMatches = left.width === right.width && left.height === right.height;
+  if (left.width !== right.width || (exactSize && !sizeMatches)) {
+    return {
+      changed: 0,
+      total: 0,
+      masked: 0,
+      sizeMatches: false,
+      comparedHeight: 0,
+      expectedHeight: left.height,
+      actualHeight: right.height,
+    };
   }
+  const comparedHeight = Math.min(left.height, right.height);
   const read = (image) => {
     const canvas = document.createElement('canvas');
     canvas.width = image.width;
-    canvas.height = image.height;
+    canvas.height = comparedHeight;
     const context2d = canvas.getContext('2d');
     context2d.drawImage(image, 0, 0);
-    return context2d.getImageData(0, 0, image.width, image.height).data;
+    return context2d.getImageData(0, 0, image.width, comparedHeight).data;
   };
   const a = read(left);
   const b = read(right);
+  const maskedAt = (x, y) =>
+    masks.some((mask) => x >= mask.x && x < mask.x + mask.width && y >= mask.y && y < mask.y + mask.height);
   let changed = 0;
-  for (let i = 0; i < a.length; i += 4) {
-    if (
-      Math.abs(a[i] - b[i]) > tolerance ||
-      Math.abs(a[i + 1] - b[i + 1]) > tolerance ||
-      Math.abs(a[i + 2] - b[i + 2]) > tolerance ||
-      Math.abs(a[i + 3] - b[i + 3]) > tolerance
-    )
-      changed += 1;
+  let total = 0;
+  let masked = 0;
+  for (let y = 0; y < comparedHeight; y += 1) {
+    for (let x = 0; x < left.width; x += 1) {
+      if (maskedAt(x, y)) {
+        masked += 1;
+        continue;
+      }
+      total += 1;
+      const i = (y * left.width + x) * 4;
+      if (
+        Math.abs(a[i] - b[i]) > tolerance ||
+        Math.abs(a[i + 1] - b[i + 1]) > tolerance ||
+        Math.abs(a[i + 2] - b[i + 2]) > tolerance ||
+        Math.abs(a[i + 3] - b[i + 3]) > tolerance
+      )
+        changed += 1;
+    }
   }
-  return { changed, total: a.length / 4, sizeMatches: true };
+  return {
+    changed,
+    total,
+    masked,
+    sizeMatches,
+    comparedHeight,
+    expectedHeight: left.height,
+    actualHeight: right.height,
+  };
 }`;
 
+interface PixelComparison {
+  changed: number;
+  total: number;
+  masked: number;
+  sizeMatches: boolean;
+  comparedHeight: number;
+  expectedHeight: number;
+  actualHeight: number;
+}
+
 /** Counts pixels that differ between two PNGs. The comparison runs in a browser canvas, so no image library is needed. */
-async function changedRatio(
+async function comparePixels(
   browser: Awaited<ReturnType<typeof chromium.launch>>,
   expected: Buffer,
   actual: Buffer,
-): Promise<{ changed: number; total: number; sizeMatches: boolean }> {
+  options: { exactSize: boolean; masks?: readonly VisualMask[] },
+): Promise<PixelComparison> {
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
@@ -2936,6 +3202,8 @@ async function changedRatio(
       expectedUrl: `data:image/png;base64,${expected.toString('base64')}`,
       actualUrl: `data:image/png;base64,${actual.toString('base64')}`,
       tolerance: channelTolerance,
+      exactSize: options.exactSize,
+      masks: (options.masks ?? []).map(({ x, y, width, height }) => ({ x, y, width, height })),
     };
     return await page.evaluate(`(${comparePixelsScript})(${JSON.stringify(argument)})`);
   } finally {
@@ -2943,8 +3211,8 @@ async function changedRatio(
   }
 }
 
-async function readBaseline(name: string): Promise<Buffer> {
-  const path = `${baselineDir}${name}.png`;
+async function readBaseline(dir: string, name: string): Promise<Buffer> {
+  const path = `${dir}${name}.png`;
   try {
     return await readFile(path);
   } catch {
@@ -2957,44 +3225,206 @@ async function readBaseline(name: string): Promise<Buffer> {
   }
 }
 
+function baselineExists(dir: string, name: string): boolean {
+  return existsSync(`${dir}${name}.png`) || existsSync(`${dir}${name}.png.b64`);
+}
+
+async function writeBaseline(dir: string, name: string, actual: Buffer) {
+  const path = `${dir}${name}.png`;
+  await writeFile(path, actual);
+  const encoded = actual.toString('base64').replace(/(.{76})/g, '$1\n');
+  await writeFile(`${path}.b64`, encoded.endsWith('\n') ? encoded : `${encoded}\n`);
+}
+
+function viewportName(screen: CaptureScreen): string {
+  if (screen.viewportName) return screen.viewportName;
+  if (screen.width >= 1440) return 'desktop';
+  if (screen.width >= 1024) return 'desktop';
+  if (screen.width >= 600) return 'tablet';
+  if (screen.width <= 360) return 'narrow';
+  return 'mobile';
+}
+
+async function designResult(
+  browser: Awaited<ReturnType<typeof chromium.launch>>,
+  screen: CaptureScreen,
+  actual: Buffer,
+): Promise<VisualDesignResult | undefined> {
+  if (!screen.designCompared) return undefined;
+  if (!screen.designReference) {
+    return {
+      reference: 'none',
+      status: 'missing-reference',
+      diffPercent: null,
+      changedPixels: null,
+      comparedPixels: null,
+      maskedPercent: null,
+      heightDeltaPx: null,
+      masks: [],
+      note:
+        `no Stitch screenshot downloaded for ${screen.routeLabel ?? screen.path} at ` +
+        `${screen.width}px; download it via Stitch MCP and add it to visual-design-reference/`,
+    };
+  }
+  const reference = designReferenceByName(screen.designReference);
+  const expected = await readBaseline(designReferenceDir, reference.name);
+  const comparison = await comparePixels(browser, expected, actual, {
+    exactSize: false,
+    masks: reference.masks,
+  });
+  const percent = diffPercent(comparison.changed, comparison.total);
+  const comparedArea = comparison.total + comparison.masked;
+  return {
+    reference: reference.name,
+    status:
+      percent === null
+        ? 'size-mismatch'
+        : designMaxDiffPercent === undefined
+          ? 'reported'
+          : percent <= designMaxDiffPercent
+            ? 'pass'
+            : 'fail',
+    diffPercent: percent,
+    changedPixels: comparison.changed,
+    comparedPixels: comparison.total,
+    maskedPercent: diffPercent(comparison.masked, comparedArea),
+    heightDeltaPx: comparison.actualHeight - comparison.expectedHeight,
+    masks: reference.masks,
+    note: reference.note,
+  };
+}
+
+async function writeReport(results: VisualScreenResult[]) {
+  const report = buildVisualReport({
+    generatedAt: new Date().toISOString(),
+    regime: regime === 'stitch' ? `stitch-${scope}` : 'standard',
+    baseUrl,
+    thresholds,
+    designMaxDiffPercent,
+    results,
+  });
+  const markdown = visualReportMarkdown(report);
+  const jsonPath =
+    process.env.VISUAL_REPORT_JSON ?? `test-results/visual-report-${report.regime}.json`;
+  const markdownPath =
+    process.env.VISUAL_REPORT_MD ?? `test-results/visual-report-${report.regime}.md`;
+  for (const [path, content] of [
+    [jsonPath, `${JSON.stringify(report, null, 2)}\n`],
+    [markdownPath, markdown],
+  ] as const) {
+    if (path === 'none') continue;
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, content);
+    process.stdout.write(`visual report: ${path}\n`);
+  }
+  process.stdout.write(`\n${markdown}`);
+  return report;
+}
+
 async function main() {
-  await mkdir(baselineDir, { recursive: true });
+  const dir = regime === 'stitch' ? stitchBaselineDir : baselineDir;
+  await mkdir(dir, { recursive: true });
+  // Fail fast with a clear message instead of timing out per screen
+  // when the web server was never started.
+  await fetch(baseUrl, { signal: AbortSignal.timeout(5_000) }).catch(() => {
+    throw new Error(
+      `visual base ${baseUrl} is not reachable; build and start the web app first ` +
+        '(npm run build && npm run start:web), or set CAREERSCOPE_VISUAL_BASE',
+    );
+  });
   const browser = await chromium.launch({
     args: ['--font-render-hinting=none', '--disable-lcd-text', '--force-color-profile=srgb'],
   });
+  const results: VisualScreenResult[] = [];
   try {
     assert.ok(
       shardCount >= 1 && shardIndex >= 0 && shardIndex < shardCount,
       `invalid VISUAL_SHARD=${process.env.VISUAL_SHARD}`,
     );
-    const selected = screens
+    const pool: CaptureScreen[] =
+      regime === 'stitch'
+        ? stitchScreens.filter((screen) => scope === 'full' || screen.core)
+        : screens;
+    const selected = pool
       .filter((screen) => screen.name.includes(nameFilter))
       .filter((_, index) => index % shardCount === shardIndex);
     assert.ok(selected.length > 0, `no visual screen matches VISUAL_FILTER=${nameFilter}`);
     for (const screen of selected) {
-      const actual = await captureScreen(browser, screen);
-      const path = `${baselineDir}${screen.name}.png`;
-      if (updating) {
-        await writeFile(path, actual);
-        const encoded = actual.toString('base64').replace(/(.{76})/g, '$1\n');
-        await writeFile(`${path}.b64`, encoded.endsWith('\n') ? encoded : `${encoded}\n`);
-        process.stdout.write(`PASS wrote baseline ${screen.name}
-`);
-        continue;
+      const result: VisualScreenResult = {
+        name: screen.name,
+        route: screen.routeLabel ?? screen.path.split('?')[0] ?? screen.path,
+        viewport: viewportName(screen),
+        width: screen.width,
+        height: screen.height,
+        state: screen.stateLabel ?? 'settled',
+        status: 'error',
+        diffPercent: null,
+        changedPixels: null,
+        totalPixels: null,
+        baseline: `${dir}${screen.name}.png`,
+      };
+      try {
+        const actual = await captureScreen(browser, screen);
+        result.design = await designResult(browser, screen, actual);
+        if (updating) {
+          await writeBaseline(dir, screen.name, actual);
+          result.status = 'written';
+          process.stdout.write(`PASS wrote baseline ${screen.name}\n`);
+        } else if (regime === 'stitch' && !baselineExists(dir, screen.name)) {
+          // A matrix row with no approved baseline yet is reported as
+          // missing — never as a pass. VISUAL_REQUIRE_BASELINES=1
+          // turns it into a failure once baselines are approved.
+          result.status = 'missing-baseline';
+          process.stdout.write(
+            `MISSING-BASELINE ${screen.name} (run VISUAL_REGIME=stitch VISUAL_UPDATE=1 to write it)\n`,
+          );
+        } else {
+          const expected = await readBaseline(dir, screen.name);
+          const comparison = await comparePixels(browser, expected, actual, { exactSize: true });
+          result.changedPixels = comparison.changed;
+          result.totalPixels = comparison.total;
+          result.diffPercent = diffPercent(comparison.changed, comparison.total);
+          if (!comparison.sizeMatches) {
+            result.status = 'size-mismatch';
+            result.error =
+              `changed size: baseline height ${comparison.expectedHeight}, ` +
+              `capture height ${comparison.actualHeight}`;
+          } else {
+            result.status =
+              comparison.changed / comparison.total <= maxChangedRatio ? 'pass' : 'fail';
+          }
+          process.stdout.write(
+            `${result.status.toUpperCase()} ${screen.name} ` +
+              `(${comparison.changed} changed pixels, ${result.diffPercent ?? '—'}% diff)\n`,
+          );
+        }
+        if (result.design && result.design.diffPercent !== null) {
+          process.stdout.write(
+            `DESIGN ${screen.name} vs ${result.design.reference}: ` +
+              `${result.design.diffPercent}% diff, ${result.design.maskedPercent}% masked, ` +
+              `height delta ${result.design.heightDeltaPx}px (${result.design.status})\n`,
+          );
+        }
+      } catch (error) {
+        result.status = 'error';
+        result.error = (error instanceof Error ? error.message : String(error))
+          .replaceAll('\n', ' | ')
+          .slice(0, 600);
+        process.stdout.write(`ERROR ${screen.name}: ${result.error}\n`);
       }
-      const expected = await readBaseline(screen.name);
-      const result = await changedRatio(browser, expected, actual);
-      assert.equal(result.sizeMatches, true, `${screen.name} changed size`);
-      const ratio = result.changed / result.total;
-      assert.ok(
-        ratio <= maxChangedRatio,
-        `${screen.name}: ${result.changed} pixels changed (${(ratio * 100).toFixed(3)}%)`,
-      );
-      process.stdout.write(`PASS ${screen.name} (${result.changed} changed pixels)
-`);
+      results.push(result);
     }
   } finally {
     await browser.close();
+  }
+  const report = await writeReport(results);
+  if (visualReportFailed(report, requireBaselines)) {
+    throw new Error(
+      `visual regression failed: ${report.summary.fail} diff failure(s), ` +
+        `${report.summary.sizeMismatch} size mismatch(es), ${report.summary.error} error(s), ` +
+        `${report.summary.designFail} design failure(s)` +
+        (requireBaselines ? `, ${report.summary.missingBaseline} missing baseline(s)` : ''),
+    );
   }
 }
 

@@ -48,13 +48,24 @@ export interface IcsCalendarOptions {
 const CRLF = '\r\n';
 const MAX_LINE_OCTETS = 75;
 
-/** Escape a TEXT value per RFC 5545 §3.3.11. Order matters: backslash first. */
+/**
+ * Escape a TEXT value per RFC 5545 §3.3.11. Order matters: backslash
+ * first. Other control characters are dropped rather than emitted: a
+ * raw control byte (for example a NUL in a legacy stored title) makes
+ * the whole file malformed for every event in it, and refusing would
+ * lose the export entirely. Tab and newlines stay (newlines escaped).
+ * Unicode line/paragraph separators (U+2028/U+2029) are escaped as
+ * newlines too: they are not control characters, so they survived into
+ * the file, where parsers that split on them read a title containing
+ * one as extra content lines.
+ */
 export function escapeIcsText(value: string): string {
   return value
+    .replace(/\p{Cc}/gu, (char) => (char === '\t' || char === '\r' || char === '\n' ? char : ''))
     .replace(/\\/g, '\\\\')
     .replace(/;/g, '\\;')
     .replace(/,/g, '\\,')
-    .replace(/\r\n|\r|\n/g, '\\n');
+    .replace(/\r\n|\r|\n|\u2028|\u2029/g, '\\n');
 }
 
 /**
@@ -98,31 +109,45 @@ function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
 
+/**
+ * Four-digit year. A year outside 0000-9999 has no RFC 5545 DATE-TIME
+ * form, so it is refused instead of emitting a five-digit (or
+ * unpadded three-digit) year no calendar can parse.
+ */
+function formatYear(date: Date, field: string): string {
+  const year = date.getUTCFullYear();
+  if (year < 0 || year > 9999) throw new RangeError(`Invalid ${field}: year out of range`);
+  return String(year).padStart(4, '0');
+}
+
 /** `YYYYMMDDTHHMMSSZ` in UTC. */
-function formatUtc(date: Date): string {
+function formatUtc(date: Date, field = 'date'): string {
   return (
-    `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}` +
+    `${formatYear(date, field)}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}` +
     `T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}Z`
   );
 }
 
 /** `YYYYMMDD` in UTC, for all-day DATE values. */
-function formatDate(date: Date): string {
-  return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}`;
+function formatDate(date: Date, field = 'date'): string {
+  return `${formatYear(date, field)}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}`;
 }
 
 function requireSingleLine(value: string, field: string): string {
   const trimmed = value.trim();
   if (!trimmed) throw new TypeError(`Invalid ${field}: must be non-empty`);
-  if (/[\r\n]/.test(trimmed)) {
-    throw new TypeError(`Invalid ${field}: must not contain newlines`);
+  // These values are emitted unescaped (UID, URL, PRODID), so any
+  // whitespace or control character inside one breaks the content
+  // line itself, not just its value.
+  if (/[\s\p{Cc}]/u.test(trimmed)) {
+    throw new TypeError(`Invalid ${field}: must not contain whitespace or control characters`);
   }
   return trimmed;
 }
 
 function eventLines(event: IcsEventInput, dtstamp: Date): string[] {
   const uid = requireSingleLine(event.uid, 'uid');
-  const title = event.title.trim();
+  const title = escapeIcsText(event.title.trim());
   if (!title) throw new TypeError('Invalid title: must be non-empty');
 
   const start = toDate(event.start, 'start');
@@ -143,14 +168,12 @@ function eventLines(event: IcsEventInput, dtstamp: Date): string[] {
     `DTSTAMP:${formatUtc(dtstamp)}`,
     allDay ? `DTSTART;VALUE=DATE:${formatDate(start)}` : `DTSTART:${formatUtc(start)}`,
     allDay ? `DTEND;VALUE=DATE:${formatDate(end)}` : `DTEND:${formatUtc(end)}`,
-    `SUMMARY:${escapeIcsText(title)}`,
+    `SUMMARY:${title}`,
   ];
-  if (event.description?.trim()) {
-    lines.push(`DESCRIPTION:${escapeIcsText(event.description.trim())}`);
-  }
-  if (event.location?.trim()) {
-    lines.push(`LOCATION:${escapeIcsText(event.location.trim())}`);
-  }
+  const description = event.description ? escapeIcsText(event.description.trim()) : '';
+  if (description) lines.push(`DESCRIPTION:${description}`);
+  const location = event.location ? escapeIcsText(event.location.trim()) : '';
+  if (location) lines.push(`LOCATION:${location}`);
   if (event.url?.trim()) lines.push(`URL:${requireSingleLine(event.url, 'url')}`);
   if (event.status) lines.push(`STATUS:${event.status}`);
   if (event.sequence !== undefined) lines.push(`SEQUENCE:${event.sequence}`);

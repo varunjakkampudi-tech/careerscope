@@ -48,9 +48,16 @@ export function normalizeJob(raw: RawJob, options: NormalizeOptions = {}): Job {
   const sourceUrl = normalizeUrl(raw.sourceUrl);
   if (!sourceUrl) throw new Error('Provider listing has no valid source URL');
 
-  const title = collapse(raw.title) || 'Untitled role';
-  const companyName = collapse(raw.companyName) || 'Unknown company';
-  const descriptionText = descriptionToText(raw.description, raw.descriptionIsHtml);
+  // Storage caps (collectedJobSchema) are enforced here, at the boundary,
+  // by bounding the field — the same rule over-long links and component
+  // lists already follow. An over-long board field used to fail storage
+  // validation in the worker and skip the whole posting.
+  const title = boundedText(collapse(raw.title), 500) || 'Untitled role';
+  const companyName = boundedText(collapse(raw.companyName), 500) || 'Unknown company';
+  const descriptionText = boundedText(
+    descriptionToText(raw.description, raw.descriptionIsHtml),
+    100_000,
+  );
   const describedYears = extractYears(descriptionText);
   const titledYears = extractYears(title);
   const requiredYears =
@@ -66,7 +73,7 @@ export function normalizeJob(raw: RawJob, options: NormalizeOptions = {}): Job {
     raw.isRemote === true,
     `${title}\n${raw.location ?? ''}`,
   );
-  const location = normalizeLocation(raw.location, isRemote);
+  const location = boundedText(normalizeLocation(raw.location, isRemote), 500);
 
   const employmentType: EmploymentType | null =
     raw.employmentType ?? detectEmploymentType(searchable);
@@ -77,7 +84,7 @@ export function normalizeJob(raw: RawJob, options: NormalizeOptions = {}): Job {
     id: fingerprint,
     fingerprint,
     source: raw.source,
-    sourceJobId: raw.sourceJobId,
+    sourceJobId: boundedSourceJobId(raw.sourceJobId, fingerprint),
     title,
     company: {
       id: companySlug(companyName),
@@ -101,7 +108,7 @@ export function normalizeJob(raw: RawJob, options: NormalizeOptions = {}): Job {
     requiredYears,
     applyUrl: normalizeUrl(raw.applyUrl) ?? sourceUrl,
     sourceUrl,
-    sourcePublisher: collapse(raw.sourcePublisher ?? '') || null,
+    sourcePublisher: boundedText(collapse(raw.sourcePublisher ?? ''), 200) || null,
     firstSeenAt: nowIso,
     lastSeenAt: nowIso,
   };
@@ -140,11 +147,45 @@ export function jobFingerprint(
 }
 
 /** URL-safe, stable company key. Same input, same id, across runs and sources. */
+const GENERIC_COMPANY_WORDS = new Set([
+  'pvt',
+  'private',
+  'pte',
+  'ltd',
+  'limited',
+  'llp',
+  'llc',
+  'inc',
+  'incorporated',
+  'corp',
+  'corporation',
+  'co',
+  'company',
+  'gmbh',
+  'plc',
+  'technologies',
+  'technology',
+  'solutions',
+  'labs',
+  'systems',
+  'india',
+]);
+
 export function companySlug(name: string): string {
-  const slug = canonicalCompany(name).replace(/\s+/g, '-');
-  // A name made entirely of stripped suffixes ("Pvt Ltd") slugs to nothing;
-  // hashing the original keeps the id unique instead of colliding on ''.
-  return slug || `c-${createHash('sha1').update(name.toLowerCase()).digest('hex').slice(0, 10)}`;
+  const canonical = canonicalCompany(name);
+  const slug = canonical.replace(/\s+/g, '-');
+  // Hash rather than slug when the ASCII slug would not identify the
+  // company: a name made entirely of generic words ("Pvt Ltd" — the
+  // canonical form now keeps those words so identity keys do not collide
+  // on ''), or a non-ASCII name whose slug would drop/keep characters
+  // outside the URL-safe set and could collide with a different employer
+  // sharing its ASCII part ("Acme <Telugu>" vs "Acme").
+  const genericOnly =
+    canonical.length > 0 && canonical.split(' ').every((word) => GENERIC_COMPANY_WORDS.has(word));
+  if (!slug || genericOnly || /[^a-z0-9+&-]/u.test(slug)) {
+    return `c-${createHash('sha1').update(name.normalize('NFC').toLowerCase()).digest('hex').slice(0, 10)}`;
+  }
+  return slug;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -161,7 +202,9 @@ export function companySlug(name: string): string {
  */
 export function normalizeSalary(raw: RawJob): Salary {
   const components = normalizeComponents(raw.compensationComponents);
-  const rawText = raw.salaryRaw?.trim() || null;
+  // The board's wording is display text; bound it like every other
+  // stored field so a pathological payload cannot bloat the row or UI.
+  const rawText = boundedText(raw.salaryRaw?.trim() ?? '', 1_000) || null;
   const parsed = parseCompensation(rawText);
   const hasNumbers = isFiniteNumber(raw.salaryMin) || isFiniteNumber(raw.salaryMax);
 
@@ -230,7 +273,9 @@ function normalizeComponents(components: RawJob['compensationComponents']): Sala
       currency: percent ? null : normalizeCurrency(component.currency ?? undefined),
       period: percent ? null : component.period,
       ...(percent ? { unit: 'percent' as const } : {}),
-      ...(component.raw !== undefined ? { raw: component.raw } : {}),
+      ...(component.raw !== undefined
+        ? { raw: component.raw === null ? null : boundedText(component.raw, 500) }
+        : {}),
     };
   });
 }
@@ -306,7 +351,8 @@ export function normalizeDate(
   if (!Number.isFinite(ms)) return null;
   // Before 1990 is a parse artefact, not a job posting.
   if (ms < 631_152_000_000) return null;
-  return new Date(Math.min(ms, now)).toISOString();
+  const at = Number.isFinite(now) ? now : Date.now();
+  return new Date(Math.min(ms, at)).toISOString();
 }
 
 /**
@@ -321,7 +367,11 @@ export function normalizeUrl(input: string | undefined | null): string | null {
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
     if (url.username || url.password) return null;
     url.protocol = 'https:';
-    return url.toString();
+    const normalized = url.toString();
+    // Downstream link schemas cap links at 4096 chars. An over-long
+    // optional link (company website, apply URL) drops to null/fallback
+    // here instead of failing validation for the whole collection run.
+    return normalized.length <= 4096 ? normalized : null;
   } catch {
     return null;
   }
@@ -511,12 +561,20 @@ function salaryRangesConflict(
 }
 
 function annualSalaryRange(job: Job): { currency: string; min: number; max: number } | null {
-  const { annualMin, annualMax, currency } = job.salary;
+  // Currency codes compare case-insensitively everywhere else; a legacy
+  // lowercase 'inr' must still conflict with an 'INR' range, or two
+  // different requisitions merge on a casing difference. Invalid bounds
+  // are unknown, never a range that conflicts (or fails to).
+  const currency = job.salary.currency?.trim().toUpperCase() || null;
+  const bound = (value: number | null) =>
+    value !== null && Number.isFinite(value) && value > 0 ? value : null;
+  const annualMin = bound(job.salary.annualMin);
+  const annualMax = bound(job.salary.annualMax);
   if (!currency || (annualMin === null && annualMax === null)) return null;
   return {
     currency,
-    min: annualMin ?? annualMax ?? 0,
-    max: annualMax ?? annualMin ?? 0,
+    min: Math.min(annualMin ?? annualMax!, annualMax ?? annualMin!),
+    max: Math.max(annualMin ?? annualMax!, annualMax ?? annualMin!),
   };
 }
 
@@ -659,16 +717,24 @@ export function mergeDuplicates(a: Job, b: Job): Job {
       atsPortalUrl: winner.company.atsPortalUrl ?? other.company.atsPortalUrl,
       careersEmail: winner.company.careersEmail ?? other.company.careersEmail,
     },
-    salary: hasSalary(winner.salary) ? winner.salary : other.salary,
-    postedAt: winner.postedAt ?? other.postedAt,
+    salary: mergeSalary(winner.salary, other.salary),
+    // Freshest stated date wins: the richer copy is not necessarily the
+    // newest sighting, and recency must not be understated by merge order.
+    postedAt:
+      winner.postedAt && other.postedAt
+        ? later(winner.postedAt, other.postedAt)
+        : (winner.postedAt ?? other.postedAt),
     sourcePublisher: winner.sourcePublisher ?? other.sourcePublisher,
     employmentType: winner.employmentType ?? other.employmentType,
     isRemote: winner.isRemote || other.isRemote,
     techStack: [...new Set([...winner.techStack, ...other.techStack])],
-    requiredYears: {
-      min: winner.requiredYears.min ?? other.requiredYears.min,
-      max: winner.requiredYears.max ?? other.requiredYears.max,
-    },
+    // Never combine bounds across copies into a band neither stated
+    // (winner 5+ plus other up-to-3 would fabricate an inverted 5-3 ask),
+    // the same rule mergeSalary applies to pay ranges.
+    requiredYears:
+      winner.requiredYears.min !== null || winner.requiredYears.max !== null
+        ? winner.requiredYears
+        : other.requiredYears,
     firstSeenAt: earlier(winner.firstSeenAt, other.firstSeenAt),
     lastSeenAt: later(winner.lastSeenAt, other.lastSeenAt),
   };
@@ -679,6 +745,7 @@ function richness(job: Job): number {
   let score = 0;
   if (job.hasFullDescription) score += 1000;
   if (hasSalary(job.salary)) score += 200;
+  else if (hasStatedSalary(job.salary)) score += 50;
   score += Math.min(job.descriptionText.length / 100, 100);
   score += SOURCE_RANK[job.source] ?? 0;
   return score;
@@ -689,6 +756,59 @@ function hasSalary(salary: Salary): boolean {
   return salary.annualMin !== null || salary.annualMax !== null;
 }
 
+/** True when the source stated any pay at all: figures, components or wording. */
+function hasStatedSalary(salary: Salary): boolean {
+  return (
+    hasSalary(salary) ||
+    salary.min !== null ||
+    salary.max !== null ||
+    (salary.components?.length ?? 0) > 0 ||
+    salary.raw !== null
+  );
+}
+
+/**
+ * Merge two copies' pay without throwing stated facts away. The copy with
+ * an annual figure supplies the headline range (the winner's when both
+ * have one, since the winner already won on richness/source rank); a copy
+ * with only components (bonus/equity) or only stated wording still
+ * contributes those when the headline copy omitted them. Components are
+ * unioned with exact duplicates removed — each carries its own currency
+ * or percent unit, so nothing is converted or summed — and capped at the
+ * schema maximum. Bounds are never combined across copies into a range
+ * neither source stated.
+ */
+function mergeSalary(winner: Salary, other: Salary): Salary {
+  const base = hasSalary(winner)
+    ? winner
+    : hasSalary(other)
+      ? other
+      : hasStatedSalary(winner)
+        ? winner
+        : other;
+  const rest = base === winner ? other : winner;
+  const seen = new Set<string>();
+  const components = [...(base.components ?? []), ...(rest.components ?? [])]
+    .filter((component) => {
+      const key = JSON.stringify(component);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 20);
+  return {
+    ...base,
+    // Wording that only described components must not become the headline
+    // salary text of a range it never stated.
+    raw:
+      base.raw ??
+      (hasSalary(base) && !hasSalary(rest) && rest.min === null && rest.max === null
+        ? null
+        : rest.raw),
+    ...(components.length ? { components } : {}),
+  };
+}
+
 /* -------------------------------------------------------------------------- */
 /* Small helpers                                                              */
 /* -------------------------------------------------------------------------- */
@@ -696,6 +816,27 @@ function hasSalary(salary: Salary): boolean {
 /** Collapse whitespace runs to single spaces and trim. */
 function collapse(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
+}
+
+/** At most `max` code points, never splitting a surrogate pair. */
+function boundedText(value: string, max: number): string {
+  if (value.length <= max) return value;
+  return [...value].slice(0, max).join('').trimEnd();
+}
+
+/**
+ * The board's own id within the storage cap. An empty id falls back to
+ * the fingerprint (storage requires a non-empty id; the fingerprint is
+ * this posting's stable identity). An over-long id keeps a hash suffix
+ * so two ids sharing a long prefix stay distinct postings instead of
+ * collapsing into one dedupe cluster on the truncated prefix.
+ */
+function boundedSourceJobId(value: string, fingerprint: string): string {
+  const id = value.trim();
+  if (!id) return fingerprint;
+  if (id.length <= 256) return id;
+  const suffix = createHash('sha1').update(id).digest('hex').slice(0, 16);
+  return `${boundedText(id, 239)}-${suffix}`;
 }
 
 /** True for a positive finite number; zero is treated as "not provided". */
@@ -744,6 +885,10 @@ export function employmentTypeFrom(raw: string | null | undefined): EmploymentTy
     .replace(/[_-]+/g, ' ')
     .replace(/\b(full|part)\s*time\b/gi, '$1-time')
     .trim();
+  // Board vocabulary only: a bare "Contract"/"contractor"/"freelance" label
+  // is an employment type, even though the prose detector deliberately
+  // requires "contract role/basis" so "smart contract" never gates a role.
+  if (/^(?:contract|contractor|freelance)$/i.test(spaced.trim())) return 'contract';
   return detectEmploymentType(spaced);
 }
 
@@ -753,18 +898,31 @@ export function employmentTypeFrom(raw: string | null | undefined): EmploymentTy
  * Each ATS spells the same five periods differently — Lever writes
  * `per-year-salary`, Ashby writes `1 YEAR`, Recruitee writes `yearly` — and the
  * cost of getting it wrong is a 2080× error in the annualised figure the user
- * compares against their expected CTC. An unrecognised interval returns null so
- * that `normalizeSalary` treats the amount as annual rather than silently
- * multiplying it.
+ * compares against their expected CTC. An unrecognised interval returns null,
+ * so the amount stays stated-but-not-annualised rather than being scaled by
+ * guesswork. That includes intervals the salary shape cannot annualise
+ * honestly — biweekly, semi-monthly, fortnightly, quarterly: reading
+ * "biweekly" as weekly (or "semi-monthly" as monthly) on a substring match
+ * doubles the annual figure, the same rule `parseCompensation` applies to
+ * free text. An interval naming two different periods is likewise unknown.
  */
 export function periodFrom(interval: string | null | undefined): Salary['period'] {
-  const value = (interval ?? '').toLowerCase();
-  if (!value) return null;
-  if (value.includes('hour')) return 'hour';
-  if (value.includes('week')) return 'week';
-  if (value.includes('month')) return 'month';
-  if (value.includes('year') || value.includes('annual')) return 'year';
-  // Checked last: "daily" is distinctive, but "day" appears inside other words.
-  if (/\bday|daily\b/.test(value)) return 'day';
-  return null;
+  const value = (interval ?? '').toLowerCase().replace(/[_-]+/g, ' ');
+  if (!value.trim()) return null;
+  if (
+    /\bbi\s?weekly\b|\bsemi\s?monthly\b|\bhalf\s?monthly\b|\bfortnight(?:ly)?\b|\bquarter(?:ly)?\b|\bevery\s+(?:two|\d+)\s+weeks\b|\b\d+\s+weeks?\b|\btwice\s+(?:(?:a|per)\s+month|monthly)\b/.test(
+      value,
+    )
+  ) {
+    return null;
+  }
+  const found = new Set<NonNullable<Salary['period']>>();
+  if (/\bhour(?:ly|s)?\b|\bhrs?\b/.test(value)) found.add('hour');
+  if (/\bdaily\b|\bdays?\b|\bper\s+diem\b/.test(value)) found.add('day');
+  if (/\bweek(?:ly|s)?\b|\bwks?\b/.test(value)) found.add('week');
+  if (/\bmonth(?:ly|s)?\b|\bmos?\b|\bper\s+mensem\b/.test(value)) found.add('month');
+  if (/\byear(?:ly|s)?\b|\byrs?\b|\bannual(?:ly)?\b|\bannum\b|\bp\.?\s?a\.?\b/.test(value)) {
+    found.add('year');
+  }
+  return found.size === 1 ? [...found][0]! : null;
 }

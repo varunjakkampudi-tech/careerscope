@@ -110,6 +110,187 @@ describe('parseCompensation', () => {
   it('does not infer an annual period from a bare amount', () => {
     expect(parseCompensation('$120k').annualMin).toBeNull();
   });
+
+  it('never turns a percentage component into a salary bound', () => {
+    // The 10% bonus must not become a 10-lakh floor via the trailing unit.
+    expect(parseCompensation('₹12-18 LPA + 10% bonus')).toMatchObject({
+      annualMin: 1_200_000,
+      annualMax: 1_800_000,
+    });
+    expect(parseCompensation('$120k-$150k + 0.1% equity')).toMatchObject({
+      min: 120_000,
+      max: 150_000,
+    });
+    expect(parseCompensation('Equity only: 1-2%').min).toBeNull();
+    expect(parseCompensation('20% hike on current CTC').min).toBeNull();
+  });
+
+  it('never turns experience, band or level numbers into salary bounds', () => {
+    expect(parseCompensation('₹12-18 LPA for 3-5 years experience')).toMatchObject({
+      annualMin: 1_200_000,
+      annualMax: 1_800_000,
+    });
+    expect(parseCompensation('Band 5: 18 LPA').annualMin).toBe(1_800_000);
+    expect(parseCompensation('Level 6, $180k per year').annualMin).toBe(180_000);
+    expect(parseCompensation('3-5 years experience').min).toBeNull();
+  });
+
+  it('does not sum or range across stated components', () => {
+    // Base is the salary; variable/bonus/in-hand figures are other facts.
+    expect(parseCompensation('12 LPA + 2 LPA variable')).toMatchObject({
+      annualMin: 1_200_000,
+      annualMax: 1_200_000,
+    });
+    expect(parseCompensation('18 LPA (12 fixed + 6 variable)').annualMin).toBe(1_800_000);
+    expect(parseCompensation('15 LPA CTC (in-hand 90k/month)')).toMatchObject({
+      period: 'year',
+      annualMin: 1_500_000,
+      annualMax: 1_500_000,
+    });
+    expect(parseCompensation('$120k base + $30k bonus per year')).toMatchObject({
+      min: 120_000,
+      max: 120_000,
+      period: null,
+      annualMin: null,
+    });
+  });
+
+  it('annualises with the period belonging to the amount, not another component', () => {
+    expect(parseCompensation('₹80,000 per month + ₹2,00,000 annual bonus')).toMatchObject({
+      period: 'month',
+      annualMin: 960_000,
+      annualMax: 960_000,
+    });
+    expect(parseCompensation('₹18,00,000 per annum (₹1,50,000 per month)')).toMatchObject({
+      period: 'year',
+      annualMin: 1_800_000,
+      annualMax: 1_800_000,
+    });
+  });
+
+  it('keeps one-sided bounds one-sided', () => {
+    expect(parseCompensation('Up to 18 LPA')).toMatchObject({
+      min: null,
+      annualMin: null,
+      annualMax: 1_800_000,
+    });
+    expect(parseCompensation('18 LPA onwards')).toMatchObject({
+      annualMin: 1_800_000,
+      annualMax: null,
+      max: null,
+    });
+    expect(parseCompensation('12+ LPA')).toMatchObject({
+      annualMin: 1_200_000,
+      annualMax: null,
+    });
+    expect(parseCompensation('From ₹12 LPA').annualMax).toBeNull();
+  });
+
+  it('keeps one-sided bounds one-sided in every position postings state them', () => {
+    // Each of these read as an exact figure before, inventing the bound
+    // the posting never stated ("whole range meets" for a ceiling).
+    for (const text of [
+      'Maximum of 18 LPA',
+      '18 LPA maximum',
+      '18 LPA max',
+      '<=18 LPA',
+      '≤18 LPA',
+      'Under 18 LPA',
+      '18 LPA or less',
+    ]) {
+      expect(parseCompensation(text), text).toMatchObject({
+        min: null,
+        annualMin: null,
+        annualMax: 1_800_000,
+      });
+    }
+    for (const text of [
+      'Minimum of 12 LPA',
+      '12 LPA minimum',
+      '12 LPA min',
+      '12 LPA or more',
+      '>=12 LPA',
+      '≥12 LPA',
+      'Starting from 12 LPA',
+      'No less than 12 LPA',
+    ]) {
+      expect(parseCompensation(text), text).toMatchObject({
+        max: null,
+        annualMin: 1_200_000,
+        annualMax: null,
+      });
+    }
+  });
+
+  it('never reads a labelled component stated first as the headline salary', () => {
+    expect(parseCompensation('Bonus: 2 LPA, Base: 12 LPA').annualMin).toBe(1_200_000);
+    expect(parseCompensation('Variable pay 3 LPA; fixed 12 LPA').annualMin).toBe(1_200_000);
+    expect(parseCompensation('Equity worth 5 LPA, salary 12 LPA').annualMin).toBe(1_200_000);
+    expect(parseCompensation('2 LPA bonus, 12 LPA base').annualMin).toBe(1_200_000);
+    // Component-only wording states no base figure at all.
+    expect(parseCompensation('Bonus: 2 LPA')).toMatchObject({ min: null, annualMin: null });
+    // A headline figure that merely mentions a component stays the salary.
+    expect(parseCompensation('12 LPA including bonus').annualMin).toBe(1_200_000);
+    expect(parseCompensation('Salary including bonus: 18 LPA').annualMin).toBe(1_800_000);
+    expect(parseCompensation('CTC: 18 LPA (fixed 12 LPA + variable 6 LPA)').annualMin).toBe(
+      1_800_000,
+    );
+  });
+
+  it('reads per-annum, crore plurals, thousands and other currency codes', () => {
+    expect(parseCompensation('₹6-8 lakh per annum')).toMatchObject({
+      period: 'year',
+      annualMin: 600_000,
+      annualMax: 800_000,
+    });
+    expect(parseCompensation('1.2-1.5 Cr per annum').annualMax).toBe(15_000_000);
+    expect(parseCompensation('2 crores per annum').annualMin).toBe(20_000_000);
+    expect(parseCompensation('120 thousand per year').annualMin).toBe(120_000);
+    expect(parseCompensation('AED 15,000 per month')).toMatchObject({
+      currency: 'AED',
+      annualMin: 180_000,
+    });
+    expect(parseCompensation('Rs 50k pm')).toMatchObject({
+      currency: 'INR',
+      period: 'month',
+      annualMin: 600_000,
+    });
+  });
+
+  it('does not read biweekly or semi-monthly as weekly or monthly', () => {
+    expect(parseCompensation('biweekly $4000')).toMatchObject({ period: null, annualMin: null });
+    expect(parseCompensation('$4000 every two weeks').annualMin).toBeNull();
+  });
+
+  it('does not multiply a bound that is already a full amount', () => {
+    expect(parseCompensation('₹50,000-70k per month')).toMatchObject({
+      annualMin: 600_000,
+      annualMax: 840_000,
+    });
+    expect(parseCompensation('$120k-$150,000 per year')).toMatchObject({
+      annualMin: 120_000,
+      annualMax: 150_000,
+    });
+    expect(parseCompensation('18-12 LPA')).toMatchObject({
+      annualMin: 1_200_000,
+      annualMax: 1_800_000,
+    });
+  });
+
+  it('keeps a stated figure beside competitive or negotiable wording', () => {
+    expect(parseCompensation('18 LPA negotiable').annualMin).toBe(1_800_000);
+    expect(parseCompensation('Competitive, up to 18 LPA').annualMax).toBe(1_800_000);
+    // But an explicit not-disclosed still wins over other numbers.
+    expect(parseCompensation('Band 5, salary not disclosed').min).toBeNull();
+  });
+
+  it('does not form a range across currencies', () => {
+    expect(parseCompensation('$120k - €100k per year')).toMatchObject({
+      currency: 'USD',
+      annualMin: 120_000,
+      annualMax: 120_000,
+    });
+  });
 });
 
 describe('formatSalary', () => {
@@ -144,6 +325,13 @@ describe('formatSalary', () => {
         annualMax: null,
       }),
     ).toBe('$80,000 - $100,000 (pay period not stated)');
+  });
+
+  it('shows one-sided ranges as one-sided', () => {
+    const upTo = parseCompensation('Up to 18 LPA');
+    expect(formatSalary({ raw: 'Up to 18 LPA', ...upTo })).toBe('Up to ₹18.0 LPA');
+    const onwards = parseCompensation('18 LPA onwards');
+    expect(formatSalary({ raw: '18 LPA onwards', ...onwards })).toBe('₹18.0 LPA+');
   });
 
   it('says "Not disclosed" when there is nothing at all', () => {
@@ -262,5 +450,61 @@ describe('formatSalaryLabel', () => {
   it('does not invent a source when none is recorded', () => {
     expect(formatSalaryLabel(disclosed)).toContain('Source not recorded');
     expect(formatSalaryLabel(disclosed, '  ')).toContain('Source not recorded');
+  });
+});
+
+describe('parseCompensation repeated-period ranges (code-only batch)', () => {
+  it('keeps both bounds when the period repeats on each', () => {
+    expect(parseCompensation('₹50,000/month - ₹70,000/month')).toMatchObject({
+      min: 50000,
+      max: 70000,
+      period: 'month',
+      annualMin: 600000,
+      annualMax: 840000,
+    });
+    expect(parseCompensation('$50/hr - $70/hr')).toMatchObject({
+      min: 50,
+      max: 70,
+      period: 'hour',
+    });
+    expect(parseCompensation('80,000 per month to 1,00,000 per month')).toMatchObject({
+      min: 80000,
+      max: 100000,
+      period: 'month',
+    });
+  });
+  it('never annualises digit/half-month intervals at double rate', () => {
+    for (const s of [
+      '50000 every 2 weeks',
+      '50000 per 2-week',
+      '50000 twice monthly',
+      '50000 half-monthly',
+    ])
+      expect(parseCompensation(s).annualMin, s).toBeNull();
+  });
+});
+
+describe('slice B regressions — LPA period beside other pay phrases', () => {
+  it('annualises a single LPA amount when a quarterly bonus is also stated', () => {
+    // LPA states its own period; the quarterly phrase describes the bonus
+    // and must not null the salary's annual figure.
+    expect(parseCompensation('12 LPA, quarterly bonus')).toMatchObject({
+      period: 'year',
+      annualMin: 1_200_000,
+      annualMax: 1_200_000,
+    });
+    expect(parseCompensation('quarterly bonus, salary 12 LPA').annualMin).toBe(1_200_000);
+    expect(parseCompensation('12-18 LPA, quarterly bonus')).toMatchObject({
+      period: 'year',
+      annualMin: 1_200_000,
+      annualMax: 1_800_000,
+    });
+  });
+
+  it('still refuses to annualise a genuinely quarterly amount', () => {
+    expect(parseCompensation('quarterly $4000')).toMatchObject({
+      period: null,
+      annualMin: null,
+    });
   });
 });

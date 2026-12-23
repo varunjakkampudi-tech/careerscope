@@ -435,22 +435,23 @@ export class Database {
       // take). Without this, a correction's own recompute could settle first
       // and an older in-flight recompute would then overwrite its matches
       // with pre-correction scores and nothing would rescore them again.
-      if (result.searches.some((search) => search.matchingProfile)) {
-        const currentDerived = await this.correctedDerivedResume(
-          (text, values) => client.query(text, values),
-          command.ownerId,
-          result.sourceUploadId,
-        );
-        if (
-          result.searches.some(
-            (search) =>
-              search.matchingProfile &&
-              !isDeepStrictEqual(search.matchingProfile.derived, currentDerived),
-          )
-        ) {
-          await client.query('ROLLBACK');
-          return false;
-        }
+      const currentDerived =
+        result.searches.length > 0
+          ? await this.correctedDerivedResume(
+              (text, values) => client.query(text, values),
+              command.ownerId,
+              result.sourceUploadId,
+            )
+          : null;
+      if (
+        result.searches.some(
+          (search) =>
+            search.matchingProfile &&
+            !isDeepStrictEqual(search.matchingProfile.derived, currentDerived),
+        )
+      ) {
+        await client.query('ROLLBACK');
+        return false;
       }
       // 7.12: refuse a result computed against a superseded profile revision.
       // The save that moved the revision enqueued its own recompute in the
@@ -463,9 +464,11 @@ export class Database {
       );
       // Mirror the snapshot: an unparsable stored profile falls back to the
       // stored search snapshots, so it must not also block their settlement.
+      const parsedCurrentProfile = currentProfile.rows[0]
+        ? writableProfileSchema.safeParse(currentProfile.rows[0].profile)
+        : null;
       const currentRevision =
-        currentProfile.rows[0] &&
-        writableProfileSchema.safeParse(currentProfile.rows[0].profile).success
+        currentProfile.rows[0] && parsedCurrentProfile?.success
           ? currentProfile.rows[0].revision
           : null;
       if (
@@ -474,6 +477,56 @@ export class Database {
       ) {
         await client.query('ROLLBACK');
         return false;
+      }
+      // The revision label alone is not the fence: a result stamped with the
+      // current revision but scored against different matching inputs (a torn
+      // snapshot, or a matching-relevant write that moved the data without
+      // moving the label the result carries) must not settle over the newer
+      // inputs. Rebuild the exact snapshot the worker should have scored
+      // against - current profile plus current corrected derived resume, the
+      // same construction `resumeRecomputeSnapshot` uses - and refuse any
+      // search whose stored snapshot differs. The handler re-snapshots, so
+      // the newest inputs win instead of this attempt.
+      if (currentRevision !== null && parsedCurrentProfile?.success) {
+        const expectedMatchingProfile = matchingProfile(parsedCurrentProfile.data, currentDerived);
+        if (
+          result.searches.some(
+            (search) => !isDeepStrictEqual(search.matchingProfile, expectedMatchingProfile),
+          )
+        ) {
+          await client.query('ROLLBACK');
+          return false;
+        }
+      }
+      // Per-run fence, for the paths the owner-level checks cannot see (no
+      // saved profile, or a stored profile that no longer parses, so
+      // `currentRevision` is null): a run already stamped with a newer
+      // profile revision than this result carries was refreshed by a newer
+      // recompute, and settling would downgrade its revision and overwrite
+      // its matches with older-scored ones. Refuse the whole attempt; the
+      // handler re-snapshots at the newest revision.
+      if (result.searches.length > 0) {
+        const downgraded = await client.query(
+          `SELECT 1 FROM search_runs r
+           JOIN jsonb_to_recordset($2::jsonb) AS x(id uuid, profile_revision integer)
+             ON x.id = r.id
+           WHERE r.owner_id = $1 AND r.profile_revision IS NOT NULL
+             AND (x.profile_revision IS NULL OR x.profile_revision < r.profile_revision)
+           LIMIT 1`,
+          [
+            command.ownerId,
+            JSON.stringify(
+              result.searches.map((search) => ({
+                id: search.id,
+                profile_revision: search.profileRevision,
+              })),
+            ),
+          ],
+        );
+        if (downgraded.rows.length > 0) {
+          await client.query('ROLLBACK');
+          return false;
+        }
       }
       const owned = await client.query(
         `UPDATE command_executions SET status = 'completed'
@@ -732,7 +785,7 @@ export class Database {
    * Outbox rows the publisher should send: never published, or published more than two minutes ago
    * with no execution that is finished or still leased (a lost or dropped message). Oldest first, 20 at a time.
    */
-  async unpublished(types?: readonly Command['type'][]) {
+  async unpublished(types?: readonly Command['type'][], excludeIds: readonly string[] = []) {
     if (types?.length === 0) return [];
     return this.db
       .select()
@@ -740,6 +793,12 @@ export class Database {
       .where(
         and(
           types ? inArray(sql<string>`${tables.outbox.command}->>'type'`, [...types]) : undefined,
+          excludeIds.length
+            ? sql`${tables.outbox.id} NOT IN (${sql.join(
+                excludeIds.map((id) => sql`${id}::uuid`),
+                sql`, `,
+              )})`
+            : undefined,
           or(
             isNull(tables.outbox.publishedAt),
             and(
@@ -1114,9 +1173,20 @@ export class Database {
         `UPDATE search_runs SET source_outcomes = $3::jsonb WHERE id = $1 AND owner_id = $2`,
         [command.aggregateId, command.ownerId, JSON.stringify(outcomes)],
       );
+      // A retried attempt re-runs the source and appends again: jobs upsert
+      // and the stored outcome is replaced above, so the progress event must
+      // be idempotent too. An identical event for this run is a redelivery,
+      // not a new fact, and is not recorded twice; a changed outcome (the
+      // retry found more, or failed where the first attempt succeeded) is a
+      // new fact and still records, with later events winning on read.
       await client.query(
         `INSERT INTO run_events (id, run_id, owner_id, type, detail)
-         VALUES ($1, $2, $3, 'SearchSourceCompleted', $4::jsonb)`,
+         SELECT $1, $2, $3, 'SearchSourceCompleted', $4::jsonb
+         WHERE NOT EXISTS (
+           SELECT 1 FROM run_events
+           WHERE run_id = $2 AND owner_id = $3 AND type = 'SearchSourceCompleted'
+             AND detail = $4::jsonb
+         )`,
         [
           randomUUID(),
           command.aggregateId,
@@ -1168,9 +1238,16 @@ export class Database {
         await rollback(client);
         return false;
       }
+      // Same idempotency as the completion event: a retried attempt starts
+      // the source again, but the run's event log records that start once.
       await client.query(
         `INSERT INTO run_events (id, run_id, owner_id, type, detail)
-         VALUES ($1, $2, $3, 'SearchSourceStarted', $4::jsonb)`,
+         SELECT $1, $2, $3, 'SearchSourceStarted', $4::jsonb
+         WHERE NOT EXISTS (
+           SELECT 1 FROM run_events
+           WHERE run_id = $2 AND owner_id = $3 AND type = 'SearchSourceStarted'
+             AND detail = $4::jsonb
+         )`,
         [randomUUID(), command.aggregateId, command.ownerId, JSON.stringify(detail)],
       );
       await client.query('COMMIT');
@@ -1309,6 +1386,24 @@ export class Database {
       );
       if (!updated.rowCount) throw new Conflict('Search is not eligible for completion');
       await this.insertCollectedJobs(client, command, validated);
+      // Incremental per-source persistence (8.07) stores each source's own
+      // top-100 before cross-source deduplication and the final top-100 cut,
+      // and a retried attempt unions its partial rows over the previous
+      // attempt's. Upserting the final set alone would leave those
+      // partial-only rows in the settled run: duplicate postings the final
+      // dedupe merged away, and results beyond the settled cut, presented as
+      // this run's results. A completed/partial settlement is authoritative
+      // for the run's job set, so rows outside it are removed in the same
+      // transaction (job feedback on them cascades, as on history delete).
+      // A failed settlement keeps whatever partial rows exist: no result set
+      // was settled, and the jobs a source did find stay visible.
+      if (status !== 'failed') {
+        await client.query(
+          `DELETE FROM search_jobs
+           WHERE owner_id = $1 AND run_id = $2 AND fingerprint <> ALL($3::text[])`,
+          [command.ownerId, command.aggregateId, validated.map((job) => job.fingerprint)],
+        );
+      }
       // A completed search can become the newest score source for an existing saved lead even
       // when no resume parse triggered a recomputation. Refresh that public match projection in
       // the same transaction, but only when this run wins the deterministic latest-run ordering.

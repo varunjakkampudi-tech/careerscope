@@ -22,19 +22,24 @@ export interface CompensationComponent {
  * never read as "not disclosed", and its components are never converted
  * into a base salary or summed with one.
  */
+/** A bound that can be believed: finite and not negative. Anything else is unknown, not pay. */
+function statedBound(value: number | null | undefined): value is number {
+  return value !== null && value !== undefined && Number.isFinite(value) && value >= 0;
+}
+
 export function hasStatedComponent(salary: Salary): boolean {
   return (salary.components ?? []).some(
-    (c) => c.min !== null || c.max !== null || Boolean(c.raw?.trim()),
+    (c) => statedBound(c.min) || statedBound(c.max) || Boolean(c.raw?.trim()),
   );
 }
 
 /** True when the source stated any compensation: base figure, wording, or components. */
 export function salaryDisclosed(salary: Salary): boolean {
   return (
-    salary.annualMin !== null ||
-    salary.annualMax !== null ||
-    salary.min !== null ||
-    salary.max !== null ||
+    statedBound(salary.annualMin) ||
+    statedBound(salary.annualMax) ||
+    statedBound(salary.min) ||
+    statedBound(salary.max) ||
     Boolean(salary.raw?.trim()) ||
     hasStatedComponent(salary)
   );
@@ -49,34 +54,61 @@ export function compensationBreakdown(components: CompensationComponent[]) {
     // annualised, never treated as currency and never summed into a total.
     const percent = c.unit === 'percent';
     const factor = !percent && c.period ? ANNUAL_FACTOR[c.period] : null;
+    // Invalid bounds (negative, non-finite) are unknown, never summed or
+    // displayed as pay; reversed bounds are ordered, as at ingestion.
+    let min = statedBound(c.min) ? c.min : null;
+    let max = statedBound(c.max) ? c.max : null;
+    if (min !== null && max !== null && min > max) [min, max] = [max, min];
+    // An annualised bound that overflows is unknown, never Infinity: a
+    // finite-but-absurd hourly figure used to produce a "known" infinite
+    // total that then met every expectation in scoring.
+    const annualised = (value: number | null): number | null => {
+      if (factor === null || value === null) return null;
+      const annual = value * factor;
+      return Number.isFinite(annual) ? annual : null;
+    };
     return {
       ...c,
+      min,
+      max,
       percent,
-      quantified: c.min !== null || c.max !== null,
-      annualMin: factor !== null && c.min !== null ? c.min * factor : null,
-      annualMax: factor !== null && c.max !== null ? c.max * factor : null,
+      quantified: min !== null || max !== null,
+      annualMin: annualised(min),
+      annualMax: annualised(max),
     };
   });
-  // Total only when every component shares one currency and is annualisable;
-  // otherwise a summed figure would invent precision.
-  const currencies = new Set(rows.map((r) => r.currency?.toUpperCase()).filter(Boolean));
-  const complete =
+  // Total only when every component is a currency amount in one known, shared
+  // currency; an unknown-currency component is never summed into a known one.
+  // Each total bound is summed only when every component states that bound:
+  // a one-sided component leaves the other total bound null, never copied
+  // from the stated side.
+  const currencyOf = (r: (typeof rows)[number]) => r.currency?.trim().toUpperCase() || null;
+  const currencies = new Set(rows.map(currencyOf).filter(Boolean));
+  // Duplicate kinds (two base figures from merged copies / multi-tier
+  // listings) are alternatives, never additive: summing them invents pay.
+  const kinds = rows.filter((r) => !r.percent).map((r) => r.kind);
+  const summable =
     rows.length > 0 &&
     currencies.size === 1 &&
-    rows.every((r) => !r.percent && (r.annualMin !== null || r.annualMax !== null));
-  const sum = (key: 'annualMin' | 'annualMax') =>
-    complete
-      ? rows.reduce(
-          (total, r) => total + (r[key] ?? r[key === 'annualMin' ? 'annualMax' : 'annualMin'] ?? 0),
-          0,
-        )
-      : null;
+    new Set(kinds).size === kinds.length &&
+    rows.every((r) => !r.percent && currencyOf(r) !== null);
+  const sum = (key: 'annualMin' | 'annualMax'): number | null => {
+    if (!summable || !rows.every((r) => r[key] !== null)) return null;
+    const total = rows.reduce((acc, r) => acc + r[key]!, 0);
+    return Number.isFinite(total) ? total : null;
+  };
+  const totalAnnualMin = sum('annualMin');
+  const totalAnnualMax = sum('annualMax');
   return {
     rows,
-    currency: currencies.size === 1 ? [...currencies][0]! : null,
-    totalAnnualMin: sum('annualMin'),
-    totalAnnualMax: sum('annualMax'),
-    totalKnown: complete,
+    currency:
+      currencies.size === 1 && rows.every((r) => r.percent || currencyOf(r) !== null)
+        ? [...currencies][0]!
+        : null,
+    totalAnnualMin,
+    totalAnnualMax,
+    // The total range is known only when both bounds are determined.
+    totalKnown: totalAnnualMin !== null && totalAnnualMax !== null,
   };
 }
 
@@ -144,12 +176,15 @@ export function salaryFreshness(
   if (!disclosed)
     return { disclosed, ageDays: null, confidence: 'unknown', label: 'Salary not disclosed' };
   const ts = observedAt ? Date.parse(observedAt) : NaN;
-  if (Number.isNaN(ts)) {
+  // A future observation date is a recording error, never "seen today".
+  if (Number.isNaN(ts) || ts > now) {
     return {
       disclosed,
       ageDays: null,
       confidence: 'unknown',
-      label: 'Employer-disclosed; observation date not recorded',
+      label: Number.isNaN(ts)
+        ? 'Employer-disclosed; observation date not recorded'
+        : 'Employer-disclosed; observation date is in the future',
     };
   }
   const ageDays = Math.max(0, Math.floor((now - ts) / 86_400_000));
@@ -170,8 +205,14 @@ export function skillGapSummary(
 ): { skill: string; postings: number; share: number }[] {
   const counts = new Map<string, { skill: string; postings: number }>();
   for (const posting of postings) {
-    for (const raw of new Set((posting.missingSkills ?? []).map((s) => s.trim()).filter(Boolean))) {
+    // De-duplicate case-insensitively within a posting ("React"/"react" is one
+    // posting missing React), so a skill's share can never exceed 1. The
+    // first-seen casing is the display name.
+    const seen = new Set<string>();
+    for (const raw of (posting.missingSkills ?? []).map((s) => s.trim()).filter(Boolean)) {
       const key = raw.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
       const entry = counts.get(key) ?? { skill: raw, postings: 0 };
       entry.postings += 1;
       counts.set(key, entry);
@@ -194,24 +235,42 @@ export function careerInsights(input: {
   // Component-only disclosure (for example equity with no base figure)
   // counts as disclosed coverage, but never enters the annual median.
   const disclosed = input.postings.filter((p) => salaryDisclosed(p.salary));
-  const annualPostings = disclosed.filter(
-    (p) => p.salary.annualMin !== null || p.salary.annualMax !== null,
-  );
+  // A usable annual figure needs a positive bound and, when both bounds are
+  // stated, a non-reversed range — the same rule as the salary benchmark
+  // summary. A zero, negative or reversed figure is disclosed coverage, but
+  // it must never enter (or drag) the median.
+  const annualValue = (p: { salary: Salary }): number | null => {
+    const min =
+      statedBound(p.salary.annualMin) && p.salary.annualMin > 0 ? p.salary.annualMin : null;
+    const max =
+      statedBound(p.salary.annualMax) && p.salary.annualMax > 0 ? p.salary.annualMax : null;
+    if (min !== null && max !== null) return min <= max ? min + (max - min) / 2 : null;
+    return min ?? max;
+  };
+  const annualPostings = disclosed.filter((p) => annualValue(p) !== null);
   const currencies = [
-    ...new Set(annualPostings.map((p) => p.salary.currency?.toUpperCase()).filter(Boolean)),
+    ...new Set(
+      annualPostings
+        .map((p) => p.salary.currency?.trim().toUpperCase() || null)
+        .filter((c): c is string => c !== null),
+    ),
   ];
-  // Median only within a single currency; cross-currency figures are never merged.
+  // Median only within a single named currency; cross-currency figures are
+  // never merged, and a posting whose currency is unknown is never counted
+  // as if it were in the named currency.
   const annual =
     currencies.length === 1
       ? annualPostings
-          .map((p) => p.salary.annualMax ?? p.salary.annualMin)
+          .filter((p) => p.salary.currency?.trim().toUpperCase() === currencies[0])
+          .map(annualValue)
           .filter((v): v is number => v !== null)
           .sort((a, b) => a - b)
       : [];
   const medianAnnualDisclosed = annual.length
     ? annual.length % 2
       ? annual[(annual.length - 1) / 2]!
-      : (annual[annual.length / 2 - 1]! + annual[annual.length / 2]!) / 2
+      : annual[annual.length / 2 - 1]! +
+        (annual[annual.length / 2]! - annual[annual.length / 2 - 1]!) / 2
     : null;
   return {
     applicationsByStatus: byStatus,
@@ -246,21 +305,60 @@ const BENEFIT_PHRASES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['insurance cover', ['life insurance', 'term insurance', 'accidental insurance']],
 ];
 
+/**
+ * A denied benefit is not a stated benefit: "no health insurance", "paid
+ * leave is not provided", "without gratuity" name the benefit to rule it
+ * out. The guard is per occurrence, so a denial in one sentence does not
+ * erase a genuine statement of the same benefit elsewhere.
+ */
+function benefitOccurrenceStated(value: string, at: number, length: number): boolean {
+  // The negation window never crosses a sentence boundary (kept as '|'
+  // by statedBenefits): "No experience required. Health insurance
+  // provided." denied the insurance because the previous sentence's "no"
+  // sat within the window. Within one clause the window spans a denied
+  // list: "no health insurance or gratuity" denies both.
+  const window = value.slice(Math.max(0, at - 40), at);
+  const before = window
+    .slice(window.lastIndexOf('|') + 1)
+    .replace(/\bnot only\b/g, ' ')
+    .replace(/\bno (?:cost|charge)\b/g, 'free');
+  if (
+    /\b(?:no|not|never|without|none|does not|do not|isn t|aren t|no longer)\s+(?:\w+\s+){0,4}$/.test(
+      before,
+    )
+  )
+    return false;
+  const after = value.slice(at + length, at + length + 40);
+  return !/^\s*\|?\s*(?:is|are|was|were)?\s*(?:not|never|n t)\s+(?:provided|offered|included|available|applicable|given)\b/.test(
+    after,
+  );
+}
+
 /** Benefit labels explicitly stated in `text`, in catalogue order, de-duplicated. */
 export function statedBenefits(text: string): string[] {
-  const value = ` ${text.toLowerCase().replace(/[^a-z0-9()&]+/g, ' ')} `;
+  // Clause boundaries survive normalisation as '|' so a negation in one
+  // clause cannot reach a benefit stated in the next (see above).
+  const value = ` ${text
+    .toLowerCase()
+    .replace(/[.!?;,\n]+/g, ' | ')
+    .replace(/[^a-z0-9()&|]+/g, ' ')} `;
   const found: string[] = [];
   for (const [label, phrases] of BENEFIT_PHRASES) {
-    if (
-      phrases.some((phrase) => {
-        const name = phrase
-          .toLowerCase()
-          .replace(/[^a-z0-9()&]+/g, ' ')
-          .trim();
-        return value.includes(` ${name} `) || value.includes(` ${name}s `);
-      })
-    )
-      found.push(label);
+    const stated = phrases.some((phrase) => {
+      const name = phrase
+        .toLowerCase()
+        .replace(/[^a-z0-9()&]+/g, ' ')
+        .trim();
+      for (const needle of [` ${name} `, ` ${name}s `]) {
+        let at = value.indexOf(needle);
+        while (at !== -1) {
+          if (benefitOccurrenceStated(value, at + 1, name.length)) return true;
+          at = value.indexOf(needle, at + 1);
+        }
+      }
+      return false;
+    });
+    if (stated) found.push(label);
   }
   return found;
 }

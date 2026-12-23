@@ -34,10 +34,13 @@ export function parseArgs(argv) {
   const options = { out: null, dryRun: false };
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
-    if (arg === '--dry-run') options.dryRun = true;
-    else if (arg === '--out') {
+    if (arg === '--dry-run') {
+      if (options.dryRun) throw new Error('duplicate argument: --dry-run');
+      options.dryRun = true;
+    } else if (arg === '--out') {
+      if (options.out !== null) throw new Error('duplicate argument: --out');
       const value = argv[++index];
-      if (!value) throw new Error('--out requires a path');
+      if (!value || value.startsWith('--')) throw new Error('--out requires a path');
       options.out = value;
     } else throw new Error(`unknown argument: ${arg}`);
   }

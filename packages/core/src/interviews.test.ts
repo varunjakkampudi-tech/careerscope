@@ -136,3 +136,69 @@ test('calendar listing selects upcoming rounds first and discloses truncation', 
   assert.ok(statements[0]!.text.includes('starts_at >= now()'));
   assert.equal(statements[0]!.values?.[1], 3, 'one extra row is fetched to detect truncation');
 });
+
+test('feedback follow-up cannot predate the interview', () => {
+  const early = createInterviewRoundSchema.safeParse({
+    ...base,
+    status: 'completed',
+    feedbackFollowUpAction: 'Send thank-you note',
+    feedbackFollowUpAt: '2030-05-10T14:59:59.000Z',
+  });
+  assert.equal(early.success, false);
+  if (!early.success) assert.equal(early.error.issues[0]?.path.join('.'), 'feedbackFollowUpAt');
+  // At or after the start is fine.
+  for (const feedbackFollowUpAt of ['2030-05-10T15:00:00.000Z', '2030-05-12T04:30:00.000Z'])
+    assert.equal(
+      createInterviewRoundSchema.safeParse({
+        ...base,
+        status: 'completed',
+        feedbackFollowUpAction: 'Send thank-you note',
+        feedbackFollowUpAt,
+      }).success,
+      true,
+    );
+});
+
+test('interview write input refuses control characters and absurd years', () => {
+  // A raw control byte in the title would malform the whole calendar export.
+  assert.equal(
+    createInterviewRoundSchema.safeParse({ ...base, title: 'Round\u0001one' }).success,
+    false,
+  );
+  assert.equal(
+    createInterviewRoundSchema.safeParse({ ...base, title: 'Round\none' }).success,
+    false,
+  );
+  assert.equal(
+    createInterviewRoundSchema.safeParse({
+      ...base,
+      contacts: [{ name: 'A\u0007B', role: null, email: null }],
+    }).success,
+    false,
+  );
+  assert.equal(
+    createInterviewRoundSchema.safeParse({
+      ...base,
+      checklist: [
+        { id: '11111111-1111-4111-8111-111111111111', label: 'Prep\u001f', completed: false },
+      ],
+    }).success,
+    false,
+  );
+  assert.equal(
+    createInterviewRoundSchema.safeParse({ ...base, notes: 'line one\nline\ttwo' }).success,
+    true,
+    'notes keep ordinary newlines and tabs',
+  );
+  assert.equal(
+    createInterviewRoundSchema.safeParse({ ...base, notes: 'bad\u0000note' }).success,
+    false,
+  );
+  for (const startsAt of ['0999-05-10T15:00:00.000Z', '9999-05-10T15:00:00.000Z'])
+    assert.equal(createInterviewRoundSchema.safeParse({ ...base, startsAt }).success, false);
+  assert.equal(
+    createInterviewRoundSchema.safeParse({ ...base, reminderAt: '9999-05-09T15:00:00.000Z' })
+      .success,
+    false,
+  );
+});

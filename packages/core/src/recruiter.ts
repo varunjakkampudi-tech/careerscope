@@ -41,6 +41,8 @@ export function employerVerificationTransition(
   from: EmployerVerificationStatus,
   to: EmployerVerificationStatus,
 ): boolean {
+  // Unknown stored values (including prototype keys) fail closed.
+  if (!employerVerificationStatuses.includes(from)) return false;
   return verificationTransitions[from].includes(to);
 }
 
@@ -80,7 +82,14 @@ const permissionMinimumRole: Record<EmployerPermission, EmployerTeamRole> = {
 };
 
 export function employerCan(role: EmployerTeamRole, permission: EmployerPermission): boolean {
+  // Unknown stored roles/permissions fail closed, never compare as ranks
+  // (a prototype key such as `constructor` must not resolve as a rank).
+  if (!isEmployerTeamRole(role) || !employerPermissions.includes(permission)) return false;
   return teamRoleRank[role] >= teamRoleRank[permissionMinimumRole[permission]];
+}
+
+function isEmployerTeamRole(value: unknown): value is EmployerTeamRole {
+  return typeof value === 'string' && (employerTeamRoles as readonly string[]).includes(value);
 }
 
 /** Employer posting lifecycle. Published postings expire; they never reopen silently. */
@@ -118,6 +127,7 @@ export function postingTransition(
   from: PostingStatus,
   action: PostingAction,
 ): PostingStatus | null {
+  if (!postingStatuses.includes(from) || !postingActions.includes(action)) return null;
   return postingTransitions[from][action] ?? null;
 }
 
@@ -136,9 +146,11 @@ export function canPublishPosting(input: {
   return (
     input.verification === 'verified' &&
     employerCan(input.role, 'postings:publish') &&
+    typeof input.submittedBy === 'string' &&
+    typeof input.approverId === 'string' &&
     input.submittedBy.trim() !== '' &&
     input.approverId.trim() !== '' &&
-    input.submittedBy !== input.approverId
+    input.submittedBy.trim() !== input.approverId.trim()
   );
 }
 
@@ -161,9 +173,11 @@ export function recruiterCandidateView(consent: CandidateConsent): {
   contactDetails: boolean;
   photo: false;
 } {
-  if (consent.withdrawn || !consent.discoverable)
+  // Strict booleans only: a truthy non-boolean from a malformed row is
+  // not consent, and anything but an explicit `withdrawn: false` hides.
+  if (!consent || consent.withdrawn !== false || consent.discoverable !== true)
     return { visible: false, contactDetails: false, photo: false };
-  return { visible: true, contactDetails: consent.invitationAccepted, photo: false };
+  return { visible: true, contactDetails: consent.invitationAccepted === true, photo: false };
 }
 
 /** Invitation lifecycle between an employer and a consenting candidate. */
@@ -179,6 +193,7 @@ const invitationTransitions: Record<InvitationStatus, readonly InvitationStatus[
 };
 
 export function invitationTransition(from: InvitationStatus, to: InvitationStatus): boolean {
+  if (!invitationStatuses.includes(from)) return false;
   return invitationTransitions[from].includes(to);
 }
 
@@ -212,6 +227,7 @@ const pipelineTransitions: Record<PipelineStage, readonly PipelineStage[]> = {
 };
 
 export function pipelineTransition(from: PipelineStage, to: PipelineStage): boolean {
+  if (!pipelineStages.includes(from)) return false;
   return pipelineTransitions[from].includes(to);
 }
 
@@ -228,13 +244,21 @@ export function recruitingAnalytics(stages: readonly PipelineStage[]): {
     PipelineStage,
     number
   >;
-  for (const stage of stages) byStage[stage] += 1;
+  for (const stage of stages) {
+    // An unknown stored stage must not become a NaN bucket or inflate the
+    // denominator of a rate presented as exact.
+    if (!pipelineStages.includes(stage)) throw new TypeError('Invalid pipeline stage');
+    byStage[stage] += 1;
+  }
   return {
     total: stages.length,
     byStage,
     hireRate: stages.length === 0 ? null : byStage.hired / stages.length,
   };
 }
+
+/** Furthest ahead an interview may be proposed: one year. */
+export const recruiterScheduleHorizonMs = 366 * 24 * 60 * 60 * 1000;
 
 /** Interview scheduling requires candidate consent and a future, bounded window. */
 export function canScheduleRecruiterInterview(input: {
@@ -247,6 +271,7 @@ export function canScheduleRecruiterInterview(input: {
   return (
     input.invitation === 'accepted' &&
     input.startsAt.getTime() > input.now.getTime() &&
+    input.startsAt.getTime() - input.now.getTime() <= recruiterScheduleHorizonMs &&
     durationMs > 0 &&
     durationMs <= 8 * 60 * 60 * 1000
   );
@@ -283,6 +308,7 @@ export function recruiterScheduleTransition(
   from: RecruiterScheduleStatus,
   to: RecruiterScheduleStatus,
 ): boolean {
+  if (!recruiterScheduleStatuses.includes(from)) return false;
   return recruiterScheduleTransitions[from].includes(to);
 }
 
@@ -319,7 +345,9 @@ function normalizeSkill(skill: string): string {
 
 function uniqueSkills(skills: readonly string[]): string[] {
   const seen = new Map<string, string>();
+  if (!Array.isArray(skills)) return [];
   for (const skill of skills) {
+    if (typeof skill !== 'string') continue;
     const key = normalizeSkill(skill);
     if (key && !seen.has(key)) seen.set(key, skill.trim());
   }
@@ -338,18 +366,44 @@ export function rankConsentingCandidates(input: {
   const preferred = uniqueSkills(input.preferredSkills ?? [])
     .filter((skill) => !requiredKeys.has(normalizeSkill(skill)))
     .slice(0, 30);
-  const limit = Math.min(Math.max(input.limit ?? 20, 1), 50);
+  const limit =
+    typeof input.limit === 'number' && Number.isFinite(input.limit)
+      ? Math.min(Math.max(Math.floor(input.limit), 1), 50)
+      : 20;
+  // One row per candidate: a duplicated candidate is ranked once, and a
+  // duplicate row recording withdrawn/absent consent excludes the
+  // candidate entirely — withdrawal wins over a stale discoverable row.
+  const candidates = Array.isArray(input.candidates) ? input.candidates : [];
+  // Identifiers compare trimmed, as in the separation-of-duties checks: a
+  // whitespace variant of a withdrawn candidate is still that candidate,
+  // and the ranked reference is the trimmed identifier.
+  const excluded = new Set<string>();
+  for (const candidate of candidates) {
+    if (!candidate || typeof candidate.candidateId !== 'string' || !candidate.candidateId.trim())
+      continue;
+    if (!recruiterCandidateView(candidate.consent).visible)
+      excluded.add(candidate.candidateId.trim());
+  }
+  const seen = new Set<string>();
   const matches: RecruiterCandidateMatch[] = [];
-  for (const candidate of input.candidates) {
-    if (!recruiterCandidateView(candidate.consent).visible) continue;
-    const owned = new Set(candidate.skills.map(normalizeSkill));
+  for (const candidate of candidates) {
+    if (!candidate || typeof candidate.candidateId !== 'string' || !candidate.candidateId.trim())
+      continue;
+    const candidateId = candidate.candidateId.trim();
+    if (excluded.has(candidateId) || seen.has(candidateId)) continue;
+    seen.add(candidateId);
+    const owned = new Set(
+      (Array.isArray(candidate.skills) ? candidate.skills : [])
+        .filter((skill: unknown): skill is string => typeof skill === 'string')
+        .map(normalizeSkill),
+    );
     const matchedRequired = required.filter((skill) => owned.has(normalizeSkill(skill)));
     const matchedPreferred = preferred.filter((skill) => owned.has(normalizeSkill(skill)));
     const requiredCoverage = matchedRequired.length / required.length;
     const preferredCoverage =
       preferred.length === 0 ? requiredCoverage : matchedPreferred.length / preferred.length;
     matches.push({
-      candidateId: candidate.candidateId,
+      candidateId,
       scorePercent: Math.round(100 * (0.8 * requiredCoverage + 0.2 * preferredCoverage)),
       matchedRequired,
       missingRequired: required.filter((skill) => !owned.has(normalizeSkill(skill))),
@@ -391,6 +445,7 @@ export function teamInvitationTransition(
   from: TeamInvitationStatus,
   to: TeamInvitationStatus,
 ): boolean {
+  if (!teamInvitationStatuses.includes(from)) return false;
   return teamInvitationTransitions[from].includes(to);
 }
 
@@ -401,7 +456,13 @@ export function teamInvitationExpiresAt(now: Date): Date {
 }
 
 export function teamInvitationIsExpired(expiresAt: Date, now: Date): boolean {
-  return expiresAt.getTime() <= now.getTime();
+  // An unreadable expiry (or clock) is expired, never a live invitation:
+  // comparing against NaN would otherwise read as not yet expired.
+  return (
+    !Number.isFinite(expiresAt.getTime()) ||
+    !Number.isFinite(now.getTime()) ||
+    expiresAt.getTime() <= now.getTime()
+  );
 }
 
 export function canInviteTeamMember(
@@ -409,6 +470,9 @@ export function canInviteTeamMember(
   invitedRole: EmployerTeamRole,
 ): boolean {
   return (
-    employerCan(actorRole, 'team:manage') && (invitedRole !== 'owner' || actorRole === 'owner')
+    isEmployerTeamRole(actorRole) &&
+    isEmployerTeamRole(invitedRole) &&
+    employerCan(actorRole, 'team:manage') &&
+    (invitedRole !== 'owner' || actorRole === 'owner')
   );
 }

@@ -7,7 +7,7 @@ import { rollback } from './rollback.js';
 import { createHmac } from 'node:crypto';
 import { z } from 'zod';
 import type { Pool, PoolClient } from 'pg';
-import { verifyEmailOtp, type EmailOtpVerification } from './email-otp.js';
+import { emailOtpLifetimeMs, verifyEmailOtp, type EmailOtpVerification } from './email-otp.js';
 
 const emailSchema = z.string().trim().email().max(254);
 const uuidSchema = z.string().uuid();
@@ -63,7 +63,11 @@ export class EmailOtpChallenges {
    * Replaces the active challenge for an address. With `cooldownMs`, an
    * unexpired challenge issued within that window is left untouched and
    * `false` is returned, so a third party cannot invalidate a code the owner
-   * was just sent. Returns `true` when the new challenge was stored.
+   * was just sent. An unexpired challenge for a different intent is likewise
+   * never replaced: one active row per address means a sign-in request could
+   * otherwise invalidate a recovery or sign-up code (and vice versa) long
+   * after the cooldown. Same-intent resends replace as before. Returns
+   * `true` when the new challenge was stored.
    */
   async replaceActive(
     input: NewEmailOtpChallenge,
@@ -73,12 +77,50 @@ export class EmailOtpChallenges {
     const id = uuidSchema.parse(input.id);
     const digest = digestSchema.parse(input.digest);
     const emailHash = hashOtpEmail(input.email, secret);
-    if (!Number.isSafeInteger(input.expiresAt) || input.expiresAt <= Date.now())
+    const intent = input.intent ?? 'sign-in';
+    if (!['sign-in', 'sign-up', 'recovery-setup', 'recovery-sign-in'].includes(intent))
+      throw new Error('Invalid OTP intent');
+    // A challenge lives five minutes (emailOtpLifetimeMs); refuse an expiry
+    // further out than that plus a minute of caller clock skew, so a caller
+    // bug can never mint a code that stays valid for hours or days. The
+    // injected clock is used here as in consume(), not a second time source.
+    const now = this.clock();
+    if (
+      !Number.isSafeInteger(input.expiresAt) ||
+      input.expiresAt <= now ||
+      input.expiresAt > now + emailOtpLifetimeMs + 60_000
+    )
       throw new Error('Invalid OTP expiration time');
-    if (input.intent === 'sign-up' && input.ageScreenPassed !== true)
+    if (
+      options.cooldownMs !== undefined &&
+      (!Number.isSafeInteger(options.cooldownMs) || options.cooldownMs < 0)
+    )
+      throw new Error('Invalid OTP cooldown');
+    if (intent === 'sign-up' && input.ageScreenPassed !== true)
       throw new Error('Signup OTP requires a passed age screen');
-    if (input.intent !== 'sign-up' && input.ageScreenPassed !== undefined)
+    if (intent !== 'sign-up' && input.ageScreenPassed !== undefined)
       throw new Error('Age-screen result is valid only for signup OTP');
+    // Consent versions mirror the database check, refused early with a
+    // clear error instead of a constraint failure mid-transaction: sign-up
+    // must carry both versions, other intents must carry neither, and a
+    // marketing version without the opt-in (or the reverse) is incoherent.
+    const version = (value: string | undefined) =>
+      value === undefined || (value.trim().length > 0 && value.length <= 128);
+    if (
+      !version(input.termsVersion) ||
+      !version(input.privacyVersion) ||
+      !version(input.marketingVersion)
+    )
+      throw new Error('Invalid OTP consent version');
+    if (intent === 'sign-up' && (!input.termsVersion || !input.privacyVersion))
+      throw new Error('Signup OTP requires consent versions');
+    if (
+      intent !== 'sign-up' &&
+      (input.termsVersion || input.privacyVersion || input.marketingOptIn)
+    )
+      throw new Error('Consent versions are valid only for signup OTP');
+    if (Boolean(input.marketingOptIn) !== Boolean(input.marketingVersion))
+      throw new Error('Marketing opt-in and version must be supplied together');
 
     const client = await this.pool.connect();
     try {
@@ -99,6 +141,16 @@ export class EmailOtpChallenges {
          DELETE FROM email_otp_challenges challenge
          USING expired WHERE challenge.id = expired.id`,
       );
+      const active = await client.query<{ intent: OtpIntent }>(
+        `SELECT intent FROM email_otp_challenges
+         WHERE email_hash = $1 AND expires_at > now()
+         LIMIT 1`,
+        [emailHash],
+      );
+      if (active.rows[0] && active.rows[0].intent !== intent) {
+        await client.query('COMMIT');
+        return false;
+      }
       if (options.cooldownMs !== undefined) {
         const recent = await client.query(
           `SELECT 1 FROM email_otp_challenges
@@ -122,7 +174,7 @@ export class EmailOtpChallenges {
           emailHash,
           digest,
           new Date(input.expiresAt),
-          input.intent ?? 'sign-in',
+          intent,
           input.termsVersion ?? null,
           input.privacyVersion ?? null,
           input.marketingOptIn ?? false,

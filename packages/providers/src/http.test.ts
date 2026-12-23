@@ -771,6 +771,47 @@ describe('HttpClient — cache', () => {
     await expect(http.get('https://a.test/jobs')).resolves.toMatchObject({ status: 200 });
     expect(calls).toHaveLength(2);
   });
+
+  it('an accepted error status never satisfies a later plain GET from cache', async () => {
+    // A probe accepts every status; caching its 404 used to make the next
+    // plain GET resolve with the 404 body as if it had succeeded.
+    const { impl, calls } = fakeFetch([
+      text('nope', { status: 404 }),
+      text('nope', { status: 404 }),
+    ]);
+    const http = client(impl, { cacheTtlMs: 60_000 });
+
+    await expect(http.probe('https://a.test/jobs')).resolves.toMatchObject({
+      ok: false,
+      status: 404,
+    });
+    await expect(http.get('https://a.test/jobs')).rejects.toMatchObject({ status: 404 });
+    expect(calls).toHaveLength(2);
+
+    // The same holds for a board-style accepted 404, and a repeat request
+    // with the same acceptance still shares the cached entry.
+    const board = fakeFetch([text('gone', { status: 404 }), json({ ok: true })]);
+    const boardHttp = client(board.impl, { cacheTtlMs: 60_000 });
+    await expect(
+      boardHttp.get('https://a.test/board', { acceptStatuses: [404, 410] }),
+    ).resolves.toMatchObject({ status: 404 });
+    await expect(
+      boardHttp.get('https://a.test/board', { acceptStatuses: [410, 404] }),
+    ).resolves.toMatchObject({ status: 404, fromCache: true });
+    await expect(boardHttp.get('https://a.test/board')).resolves.toMatchObject({ status: 200 });
+    expect(board.calls).toHaveLength(2);
+  });
+
+  it('a cancelled caller is not served from cache or an in-flight share', async () => {
+    const { impl } = fakeFetch([json({ ok: true })]);
+    const http = client(impl, { cacheTtlMs: 60_000 });
+    await http.get('https://a.test/jobs');
+    const controller = new AbortController();
+    controller.abort();
+    await expect(http.get('https://a.test/jobs', { signal: controller.signal })).rejects.toSatisfy(
+      isAbortError,
+    );
+  });
 });
 
 /* -------------------------------------------------------------------------- */

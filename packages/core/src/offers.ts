@@ -69,17 +69,38 @@ const decisionDeadline = z
     );
   }, 'Deadline must be a real calendar date');
 
+/**
+ * Write-path text guards, as in `interviews.ts`: the label refuses control
+ * characters and the note keeps tab/newline only. Postgres text cannot
+ * store a NUL, so without these a control character failed at the database
+ * as a 500 instead of a validation 400.
+ */
+const offerLabel = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .refine((value) => !/\p{Cc}/u.test(value), 'Text must not contain control characters');
+
 const decisionFields = {
   // Optional link to the candidate's own saved lead this offer came from.
   leadId: z.string().uuid().nullable().optional(),
   decisionStatus: z.enum(offerDecisionStatuses).optional(),
   decisionDeadline: decisionDeadline.nullable().optional(),
-  negotiationNote: z.string().trim().max(1000).optional(),
+  negotiationNote: z
+    .string()
+    .trim()
+    .max(1000)
+    .refine(
+      (value) => !/\p{Cc}/u.test(value.replace(/[\t\n\r]/g, '')),
+      'Text must not contain control characters',
+    )
+    .optional(),
 };
 
 export const offerCreateSchema = z
   .object({
-    label: z.string().trim().min(1).max(120),
+    label: offerLabel,
     ...decisionFields,
     currency: z
       .string()
@@ -92,7 +113,7 @@ export const offerCreateSchema = z
 
 export const offerPatchSchema = z
   .object({
-    label: z.string().trim().min(1).max(120).optional(),
+    label: offerLabel.optional(),
     ...decisionFields,
     currency: z
       .string()
@@ -237,8 +258,9 @@ const componentFields = [
  * offer's currency (1 unit of the second currency = `rate` units of the
  * first) and the conversion metadata is returned alongside; the stored
  * offers themselves are never modified. Supplying a rate for two offers
- * already in the same currency is refused by the caller as a needless
- * conversion.
+ * already in the same currency is refused as a needless conversion
+ * (the API maps it to a 400 before calling; refusing here too keeps a
+ * direct caller from silently ignoring a rate it supplied).
  */
 export function compareStoredOffers(
   a: StoredOffer,
@@ -246,6 +268,11 @@ export function compareStoredOffers(
   fx?: OfferFxInput,
 ): { comparison: OfferComparison; conversion: OfferFxConversion | null } {
   if (a.currency === b.currency) {
+    if (fx) {
+      throw new RangeError(
+        'Exchange-rate parameters are not needed when both offers use the same currency',
+      );
+    }
     return {
       comparison: compareOffers(a.components, b.components, { currency: a.currency }),
       conversion: null,

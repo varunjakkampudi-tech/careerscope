@@ -9,6 +9,7 @@ import {
   type DemandedSkill,
   type EmploymentType,
   type JobDemands,
+  type WorkMode,
 } from '@careerscope/shared';
 import { seniorityOf } from './seniority.js';
 
@@ -21,14 +22,15 @@ import { seniorityOf } from './seniority.js';
 
 /** Headings that introduce a hard requirement. */
 const REQUIRED_HEADING =
-  /^\s*(?:what\s+)?(?:you'?ll\s+need|requirements?|required\s+(?:skills?|qualifications?|experience)|must[- ]haves?|minimum\s+qualifications?|basic\s+qualifications?|key\s+skills?|essential(?:\s+skills?)?|who\s+you\s+are|qualifications?)\b/i;
+  /^\s*(?:what\s+)?(?:you(?:'?ll|\s+will)\s+need|requirements?|required\s+(?:skills?|qualifications?|experience)|must[- ]haves?|minimum\s+qualifications?|basic\s+qualifications?|key\s+skills?|essential(?:\s+skills?)?|who\s+you\s+are|qualifications?)\b/i;
 
 /** Headings that introduce a soft preference. */
 const PREFERRED_HEADING =
   /^\s*(?:nice[- ]to[- ]haves?|preferred\s+(?:skills?|qualifications?|experience)?|bonus(?:\s+points?)?|good\s+to\s+have|desirable|plus(?:es)?|would\s+be\s+a\s+plus|additionally)\b/i;
 
 /** Headings that end a requirements block without starting a new one. */
-const NEUTRAL_HEADING = /^\s*(?:responsibilities|what\s+you'?ll\s+do|the\s+role|day\s+to\s+day)\b/i;
+const NEUTRAL_HEADING =
+  /^\s*(?:responsibilities|what\s+you(?:'?ll|\s+will)\s+(?:do|be\s+doing)|the\s+role|day\s+to\s+day)\b/i;
 
 /**
  * Headings whose block describes the employer, not the candidate: a skill
@@ -56,24 +58,40 @@ function blocksByEmphasis(text: string): { emphasis: Emphasis; body: string }[] 
   const blocks: { emphasis: Emphasis; body: string[] }[] = [{ emphasis: 'neutral', body: [] }];
 
   for (const line of lines) {
-    // A heading is short and introduces a list; a sentence containing the word
-    // "requirements" mid-paragraph is not a heading.
-    const isHeadingShaped = line.trim().length > 0 && line.trim().length <= 70;
-    if (isHeadingShaped) {
-      if (PREFERRED_HEADING.test(line)) {
-        blocks.push({ emphasis: 'preferred', body: [] });
-        continue;
-      }
-      if (REQUIRED_HEADING.test(line)) {
-        blocks.push({ emphasis: 'required', body: [] });
-        continue;
-      }
-      if (IGNORED_HEADING.test(line)) {
-        blocks.push({ emphasis: 'ignored', body: [] });
-        continue;
-      }
-      if (NEUTRAL_HEADING.test(line)) {
-        blocks.push({ emphasis: 'neutral', body: [] });
+    // Markdown decoration ("## Requirements", "**Benefits**") is not part of
+    // the heading words. Strip it for detection; the remainder below is read
+    // from the stripped line too, so no marker reaches the skill extractor.
+    const undecorated = line
+      .replace(/^\s*(?:#{1,6}\s+|>\s+)?\*{0,2}/, '')
+      .replace(/\*{0,2}\s*$/, '');
+    const heading = (
+      [
+        ['preferred', PREFERRED_HEADING],
+        ['required', REQUIRED_HEADING],
+        ['ignored', IGNORED_HEADING],
+        ['neutral', NEUTRAL_HEADING],
+      ] as const
+    )
+      .map(([emphasis, pattern]) => ({ emphasis, match: pattern.exec(undecorated) }))
+      .find((entry) => entry.match !== null);
+    if (heading?.match) {
+      const rest = undecorated.slice(heading.match[0].length);
+      // Inline heading: "Requirements: React, Node.js", "Requirements -
+      // React", "Required skills | React" — skills after the separator
+      // belong to the new block, they are not consumed by the heading.
+      // Only the colon form used to survive; the dash/pipe forms ate the
+      // first skill on the line.
+      const separated = /^\s*[:\-–—|]\s*(.*)$/.exec(rest);
+      const remainder = (separated ? separated[1]! : rest).trim();
+      // A heading is short, or it is set off by a separator: a long inline
+      // list ("Requirements: React, TypeScript, …" past 70 characters) is
+      // still a heading, while a long prose sentence that merely starts
+      // with a heading word is not — and must not flip the emphasis of
+      // everything after it.
+      const isHeadingShaped =
+        undecorated.trim().length > 0 && (undecorated.trim().length <= 70 || separated !== null);
+      if (isHeadingShaped) {
+        blocks.push({ emphasis: heading.emphasis, body: remainder ? [remainder] : [] });
         continue;
       }
     }
@@ -110,7 +128,26 @@ export function extractDemandedSkills(descriptionText: string, title: string): D
       if (!line.trim()) continue;
       // A softener demotes only its own sentence/clause: "Strong React.
       // GraphQL is a plus." must not demote React with GraphQL (7.08).
-      for (const segment of line.split(/(?<=[.;])\s+/)) {
+      // A contrast clause is its own clause too: "No React experience
+      // required, but strong Node.js is essential" negates React only —
+      // judging the whole sentence dropped the Node.js demand with it,
+      // and "React is required, but GraphQL is a plus" demoted React.
+      for (const segment of line
+        .split(/(?<=[.;])\s+/)
+        .flatMap((sentence) =>
+          sentence.split(
+            /\s*,\s*(?:but|however|whereas)\b\s*|\s+\b(?:but|however|whereas)\b\s+|\s*,\s*(?=(?:we|you)\s+(?:use|work\s+with)\b)/i,
+          ),
+        )) {
+        // Negated asks are not demands: "No React experience required",
+        // "We do not use Java", "Python is not required", "No Angular
+        // needed", "Angular is not a requirement".
+        if (
+          /\b(?:not (?:required|needed|necessary|mandatory|a requirement)|no\b[^.]{0,40}\b(?:required|needed|necessary)|do(?:es)? not use|don'?t use|not using|no need for)\b/i.test(
+            segment,
+          )
+        )
+          continue;
         const softened = INLINE_PREFERRED.test(segment);
         const weight = emphasis === 'preferred' || softened ? PREFERRED_WEIGHT : REQUIRED_WEIGHT;
         for (const skill of extractSkills(segment)) add(skill, weight);
@@ -128,12 +165,30 @@ export function extractDemandedSkills(descriptionText: string, title: string): D
 /* Years of experience                                                        */
 /* -------------------------------------------------------------------------- */
 
-/** Experience patterns, tried in order: a range, then "N+ years", then a plain "N years of experience". */
-const YEAR_RANGE = /(\d{1,2})\s*(?:-|–|—|to)\s*(\d{1,2})\s*\+?\s*(?:years?|yrs?)\b/gi;
+/** Experience patterns, tried in order: a range, a ceiling, "N+ years", then a plain "N years of experience". */
+const YEAR_RANGE =
+  /(\d{1,2}(?:\.\d+)?)\s*(?:-|–|—|to)\s*(\d{1,2}(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\b/gi;
+const YEAR_CEILING =
+  /(?:up\s*to|at\s+most|no\s+more\s+than|maximum\s+(?:of\s+)?|max\.?\s+(?:of\s+)?)\s*(\d{1,2}(?:\.\d+)?)\s*(?:years?|yrs?)\b/gi;
 const YEAR_MIN =
-  /(?:minimum\s+(?:of\s+)?|at\s+least\s+|>=?\s*)?(\d{1,2})(?:\.\d)?\s*\+\s*(?:years?|yrs?)\b/gi;
+  /(?:minimum\s+(?:of\s+)?|at\s+least\s+|>=?\s*)?(\d{1,2}(?:\.\d+)?)\s*\+\s*(?:years?|yrs?)\b/gi;
+/** An explicit floor without "+": "at least 5 years and up to 8 years of experience" — the plain pattern only sees the ceiling figure next to "experience". */
+const YEAR_MINIMUM =
+  /(?:minimum\s+(?:of\s+)?|at\s+least\s+)(\d{1,2}(?:\.\d+)?)\s*(?:years?|yrs?)\b/gi;
 const YEAR_PLAIN =
-  /(?:minimum\s+(?:of\s+)?|at\s+least\s+)?(\d{1,2})(?:\.\d)?\s*(?:years?|yrs?)\s+(?:of\s+)?(?:relevant\s+|professional\s+|hands[- ]on\s+|proven\s+|industry\s+|solid\s+)?(?:work\s+)?experience\b/i;
+  /(?:minimum\s+(?:of\s+)?|at\s+least\s+)?(\d{1,2}(?:\.\d+)?)\s*(?:years?|yrs?)['’]?\s+(?:of\s+)?(?:minimum\s+|relevant\s+|professional\s+|hands[- ]on\s+|proven\s+|industry\s+|solid\s+)?(?:work\s+)?(?:experience|exp)\b/i;
+/**
+ * The labelled form Indian postings use constantly: "Experience: 5 years",
+ * "Experience required - 3 years", "Minimum experience 5 years" (the
+ * separator is optional; the figure must still sit right after the label).
+ * The plain
+ * pattern above only reads the figure before the word "experience", so a
+ * label-first ask read as no ask at all and scored neutral. A range,
+ * ceiling or "N+" under the same label is already claimed by the patterns
+ * above; "ago" is guarded so company history is not an ask.
+ */
+const YEAR_LABELLED =
+  /\b(?:experience|exp)\s*(?:required|needed)?\s*[:\-–]?\s*(?:of\s+)?(\d{1,2}(?:\.\d+)?)\s*(?:years?|yrs?)\b(?!\s*ago)/i;
 
 /** How far, in characters, the word "experience" may sit from a years figure. */
 const EXPERIENCE_WINDOW = 40;
@@ -178,19 +233,46 @@ export function extractYears(text: string): { min: number | null; max: number | 
     if (isSaneYear(min) && isSaneYear(max)) return { min, max };
   }
 
-  const plus = firstExperienceMatch(text, YEAR_MIN);
-  if (plus) {
-    const min = Number(plus[1]);
-    if (isSaneYear(min)) return { min, max: null };
-  }
+  // "Up to 5 years of experience" is a ceiling: the plain pattern below would
+  // otherwise read its figure as a minimum and invert the ask. A ceiling and
+  // a minimum stated in separate clauses ("Minimum 5 years of experience,
+  // maximum 8 years") are one band, so both are read before either returns;
+  // returning the ceiling alone silently dropped the stated floor and let
+  // under-experienced candidates score as inside the ask.
+  const ceiling = firstExperienceMatch(text, YEAR_CEILING);
+  const ceilingMax = ceiling && isSaneYear(Number(ceiling[1])) ? Number(ceiling[1]) : null;
+  // A minimum candidate whose figure is the ceiling's own figure ("maximum
+  // 8 years of experience" also matches the plain pattern) is not a floor.
+  const ceilingSpan = ceiling
+    ? { start: ceiling.index ?? 0, end: (ceiling.index ?? 0) + ceiling[0].length }
+    : null;
+  const outsideCeiling = (match: RegExpMatchArray | null): RegExpMatchArray | null => {
+    if (!match || !ceilingSpan) return match;
+    const start = match.index ?? 0;
+    return start < ceilingSpan.end && start + match[0].length > ceilingSpan.start ? null : match;
+  };
+  const firstOutsideCeiling = (pattern: RegExp): RegExpMatchArray | null => {
+    for (const match of text.matchAll(new RegExp(pattern.source, 'gi'))) {
+      if (outsideCeiling(match) && isSaneYear(Number(match[1]))) return match;
+    }
+    return null;
+  };
 
-  const plain = text.match(YEAR_PLAIN);
-  if (plain) {
-    const min = Number(plain[1]);
-    if (isSaneYear(min)) return { min, max: null };
-  }
+  const plus = outsideCeiling(firstExperienceMatch(text, YEAR_MIN));
+  const explicitMinimum = outsideCeiling(firstExperienceMatch(text, YEAR_MINIMUM));
+  const labelled = firstOutsideCeiling(YEAR_LABELLED);
+  const plain = firstOutsideCeiling(YEAR_PLAIN);
+  const minimum = [plus, explicitMinimum, labelled, plain].find(
+    (match) => match && isSaneYear(Number(match[1])),
+  );
+  const min = minimum ? Number(minimum[1]) : null;
 
-  return { min: null, max: null };
+  if (min !== null && ceilingMax !== null) {
+    // Transposed bounds read in order, as the range pattern already does.
+    return { min: Math.min(min, ceilingMax), max: Math.max(min, ceilingMax) };
+  }
+  if (ceilingMax !== null) return { min: null, max: ceilingMax };
+  return { min, max: null };
 }
 
 /** Bounds a parsed year count to 0..40 so an unrelated number is not read as a requirement. */
@@ -205,29 +287,91 @@ function isSaneYear(value: number): boolean {
 /**
  * Remote wording trusted as an explicit statement about the role. A bare
  * "remote" is deliberately absent: "collaborate with remote teams" says nothing
- * about where this job sits.
+ * about where this job sits, and "remote-friendly" describes a culture, not
+ * where this role is worked.
  */
 const REMOTE_RE =
-  /\b(?:fully[- ]remote|100%\s*remote|remote[- ]first|remote[- ]only|work\s+from\s+home|wfh|(?:this|the)\s+(?:role|position|job|opportunity)\s+is\s+(?:fully\s+|completely\s+)?remote|remote\s+(?:position|role|job|opportunity))\b/i;
+  /\b(?:fully[- ]remote|100%\s*remote|remote[- ]first|remote[- ]only|work\s+from\s+home|wfh|work\s+remotely|remote\s+(?:within|from|anywhere)|(?:this|the)\s+(?:role|position|job|opportunity)\s+is\s+(?:fully\s+|completely\s+)?remote|remote\s+(?:position|role|job|opportunity)|remote\s+work\s+(?:is\s+)?(?:available|offered|an\s+option)|(?:work\s*mode|workplace(?:\s*type)?|location(?:\s*type)?|job\s*type|work\s*location)\s*[:\-–]\s*remote(?!\s+sensing))\b/i;
 /** A bare "remote" counts only in the title or location, where it describes the job itself. */
-const HEADLINE_REMOTE_RE = /\bremote\b/i;
-const ONSITE_RE = /\b(?:on[- ]?site|in[- ]office|hybrid|work\s+from\s+office|wfo)\b/i;
+const HEADLINE_REMOTE_RE = /\bremote\b(?![- ]friendly)/i;
+/**
+ * On-site wording. The amenity lookahead keeps "on-site parking/gym/cafeteria"
+ * — a perk of an office, not a statement about where the role is worked —
+ * from deciding the work mode.
+ */
+const ONSITE_RE =
+  /\b(?:on[- ]?site(?!\s+(?:parking|gym|cafeteria|cafe|amenit\w*|facilit\w*|childcare|meals?|food))|in[- ]office|work\s+from\s+office|wfo)\b/i;
+const HYBRID_RE =
+  /\bhybrid\b(?!\s+(?:cloud|infrastructure|app|application|mobile|architecture|system|platform|network|storage|database|model\s+(?:of|for)\s+(?:cloud|computing)))\b/i;
+/**
+ * An explicit denial of remote work, in the forms postings actually use:
+ * "not a fully remote role", "non-remote", "isn't remote", "remote work is
+ * not available", "WFH not allowed", "work from home is not offered".
+ */
+const REMOTE_DENIED_RE =
+  /\b(?:not|never|no|isn'?t|is\s+not|are\s+not)\s+(?:a\s+|an\s+)?(?:fully\s+|completely\s+|100%\s*)?remote\b|\bnon[- ]remote\b|\bremote(?:\s+(?:work|option|working))?\s+(?:is\s+)?not\s+(?:available|offered|allowed|permitted|possible|an\s+option)\b|\b(?:wfh|work\s+from\s+home)\s+(?:is\s+)?not\s+(?:available|offered|allowed|permitted|possible|an\s+option)\b|\bno\s+(?:wfh|work\s+from\s+home)\b/i;
+/** A denial of hybrid/on-site, so "not hybrid: fully remote" is not read as hybrid. */
+const HYBRID_DENIED_RE =
+  /\b(?:not|no|non[- ]?|never)\s*-?\s*hybrid\b|\bhybrid\b[^.\n]{0,30}?\bnot\s+(?:an\s+option|available|offered|required)\b/i;
+const ONSITE_DENIED_RE =
+  /\b(?:not|no|non[- ]?|never)\s*-?\s*(?:on[- ]?site|in[- ]office)\b|\bon[- ]?site\b[^.\n]{0,30}?\bnot\s+(?:required|an\s+option|available|offered)\b/i;
+/**
+ * Partial work-from-home is hybrid, however it is phrased: "WFH 2 days a
+ * week", "work from home two days per week", "remote 3 days a week".
+ */
+const PARTIAL_REMOTE_RE =
+  /\b(?:wfh|work\s+from\s+home|remote)\b[^.\n]{0,30}?\b(?:[1-4]|one|two|three|four)\s+days?\s+(?:a|per)\s+week\b|\b(?:[1-4]|one|two|three|four)\s+days?\s+(?:a|per)\s+week\b[^.\n]{0,30}?\b(?:wfh|work\s+from\s+home|remote)\b/i;
 
 /**
- * Whether the job is genuinely remote. "Remote" is checked after the on-site
- * words because postings routinely say "this is not a remote role" and "hybrid —
- * 3 days in office, 2 days remote".
+ * Where the posting says the work happens, or `unknown` when it never says.
+ * Unknown is never guessed into remote or on-site: a city in the location
+ * field is where the employer is, not proof of where the role is worked.
  *
- * `headline` is the title and location. Only there does a bare "remote" count;
- * in the description it needs an explicit phrase such as "fully remote" or
- * "this role is remote".
+ * Precedence: an explicit denial of remote work, then hybrid (including
+ * partial WFH), then on-site wording, then explicit remote wording, then
+ * the board's flag, then a bare "remote" in the headline. Contrary words in
+ * the text beat the board flag in both directions, because boards mislabel
+ * constantly. A denial of hybrid/on-site ("not hybrid: fully remote")
+ * removes that reading instead of triggering it.
+ *
+ * `headline` is the title and location. Only there does a bare "remote"
+ * count; in the description it needs an explicit phrase such as "fully
+ * remote" or "this role is remote".
+ */
+export function detectWorkMode(text: string, flagged = false, headline = ''): WorkMode {
+  // "not remote-friendly" denies a culture label, not remote work itself.
+  // A work-from-home/remote *allowance* is a benefit, not a work mode:
+  // "WFH allowance provided" in a benefits list read as a remote role and
+  // let an on-site posting past a remote-only candidate's hard gate.
+  const cleaned = text
+    .replace(/\bnot\s+remote[- ]friendly\b/gi, ' ')
+    .replace(
+      /\b(?:wfh|work\s+from\s+home|remote(?:\s+work)?|home\s+office)\s+(?:allowance|stipend|budget|reimbursement)\b/gi,
+      ' ',
+    );
+  const all = `${cleaned}\n${headline}`;
+  if (REMOTE_DENIED_RE.test(all)) {
+    // "Not fully remote" may still be hybrid; only claim hybrid when the
+    // posting says so, otherwise the denial itself is the on-site evidence.
+    return HYBRID_RE.test(all) && !HYBRID_DENIED_RE.test(all) ? 'hybrid' : 'onsite';
+  }
+  if (PARTIAL_REMOTE_RE.test(all)) return 'hybrid';
+  if (HYBRID_RE.test(all) && !HYBRID_DENIED_RE.test(all)) return 'hybrid';
+  if (ONSITE_RE.test(all) && !ONSITE_DENIED_RE.test(all)) return 'onsite';
+  if (REMOTE_RE.test(cleaned)) return 'remote';
+  if (flagged) return 'remote';
+  // "Remote Sensing Engineer" is a discipline, not a work mode.
+  if (HEADLINE_REMOTE_RE.test(headline.replace(/\bremote\s+sensing\b/gi, ' '))) return 'remote';
+  return 'unknown';
+}
+
+/**
+ * Whether the job is genuinely remote. Kept for callers that only need the
+ * boolean; `unknown` and `hybrid` are both not remote, which is exactly why
+ * eligibility decisions should use `detectWorkMode` instead.
  */
 export function detectRemote(text: string, flagged = false, headline = ''): boolean {
-  const all = `${text}\n${headline}`;
-  if (/\bnot\s+(?:a\s+)?remote\b|\bno\s+remote\b/i.test(all)) return false;
-  if (ONSITE_RE.test(all)) return false;
-  if (flagged) return true;
-  return HEADLINE_REMOTE_RE.test(headline) || REMOTE_RE.test(text);
+  return detectWorkMode(text, flagged, headline) === 'remote';
 }
 
 /** Employment type patterns in priority order; the first match wins. */
@@ -236,17 +380,81 @@ const EMPLOYMENT_RE: { type: EmploymentType; re: RegExp }[] = [
   {
     type: 'contract',
     // Bare "contract" is not enough: "smart contract systems" is a technology.
-    re: /\b(?:contract(?:ual)?[- ](?:role|position|basis|employment|job|opportunity|engagement|to[- ](?:hire|perm\w*))|(?:\d+|one|two|three|six|nine|twelve)[- ]months?\s+contract|(?:employment|job)\s+type\s*[:-]\s*contract|on\s+contract|contractor|freelance|c2h|corp[- ]to[- ]corp|consultancy engagement)\b|\(\s*contract\s*\)/i,
+    re: /\b(?:contract(?:ual)?[- ](?:role|position|basis|employment|job|opportunity|engagement|to[- ](?:hire|perm\w*))|(?:\d+|one|two|three|six|nine|twelve)[- ]months?\s+contract|(?:employment|job)\s+type\s*[:-]\s*contract|on\s+contract|contractor|freelance|c2h|c2c|corp[- ]to[- ]corp|consultancy engagement)\b|\(\s*contract\s*\)/i,
   },
-  { type: 'temporary', re: /\b(?:temporary|temp\b|seasonal)\b/i },
+  { type: 'temporary', re: /\b(?:temporary|temp\b|seasonal|fixed[- ]term)\b/i },
   { type: 'parttime', re: /\b(?:part[- ]time)\b/i },
   { type: 'fulltime', re: /\b(?:full[- ]time|permanent)\b/i },
 ];
 
+/**
+ * A type the posting explicitly rules out: "no internship", "not a contract
+ * role", "non-permanent", "part-time is not available". The negated phrase is
+ * removed before detection, so a denial can never become the detected type
+ * and hard-gate the role the posting actually describes — the same denial
+ * handling `detectWorkMode` already applies to remote/hybrid/on-site.
+ */
+const EMPLOYMENT_DENIED_RE =
+  /\b(?:no|not|never|isn'?t|is\s+not|are\s+not)\s+(?:a\s+|an\s+)?(?:internship|intern|contract(?:ual)?(?:[- ](?:role|position|basis|employment|job|opportunity|engagement))?|contractor|freelance|c2c|temporary|temp|seasonal|fixed[- ]term|part[- ]time|full[- ]time|permanent)(?:\s*(?:,|or|and)\s+(?:a\s+|an\s+)?(?:internship|intern|contract(?:ual)?(?:[- ](?:role|position|basis|employment|job|opportunity|engagement))?|contractor|freelance|c2c|temporary|temp|seasonal|fixed[- ]term|part[- ]time|full[- ]time|permanent))*\b|\bnon[- ](?:permanent|contract|temporary)\b|\b(?:internship|contract|temporary|part[- ]time|full[- ]time)\s+(?:is\s+)?not\s+(?:available|offered|an\s+option)\b/gi;
+
 /** First employment type named in the text, or null when it names none. */
 export function detectEmploymentType(text: string): EmploymentType | null {
+  // "Permanent/temporary address" is where the candidate lives, not how
+  // they are employed; reading it as a type hard-gated the role.
+  const stated = text
+    .replace(EMPLOYMENT_DENIED_RE, ' ')
+    .replace(/\b(?:permanent|temporary|current|residential)\s+(?:address|residence)\b/gi, ' ');
+  // An explicit full-time statement wins over incidental mentions of other
+  // people ("mentor an intern", "work with a contractor"), unless the
+  // full-time wording itself modifies an internship/contract. A stated
+  // permanent role is the same explicit statement — "permanent role, work
+  // with a contractor" used to read as contract — except on a
+  // contract/temp-to-permanent path, which is a contract engagement.
+  const explicitPermanent =
+    /\bpermanent\b/i.test(stated) &&
+    !/\b(?:contract(?:ual)?|temp(?:orary)?|c2h|c2c)[- ]to[- ](?:hire|perm\w*)\b|\bto\s+(?:a\s+)?permanent\b/i.test(
+      stated,
+    ) &&
+    // An explicitly stated contract/internship/fixed-term role is the
+    // engagement; "permanent conversion" later in the text does not
+    // rewrite it. Incidental people ("a contractor", "interns") are not
+    // role statements and do not block the permanent reading.
+    !/\b(?:contract(?:ual)?[- ](?:role|position|basis|employment|job|opportunity|engagement)|internship|fixed[- ]term)\b/i.test(
+      stated,
+    );
+  if (
+    (/\bfull[- ]time\b/i.test(stated) || explicitPermanent) &&
+    !/\bfull[- ]time\s+(?:internship|intern|contract)\b/i.test(stated) &&
+    !/\b(?:internship|contract)\b[^.\n]{0,20}\bfull[- ]time\b/i.test(stated)
+  ) {
+    return 'fulltime';
+  }
   for (const { type, re } of EMPLOYMENT_RE) {
-    if (re.test(text)) return type;
+    if (re.test(stated)) return type;
+  }
+  return null;
+}
+
+/**
+ * Seniority stated for THIS role in the description, or null. A bare
+ * seniority word in prose usually describes someone else — "report to a
+ * Principal Engineer", "mentor junior engineers", "work with senior
+ * stakeholders" — and reading it as the role's level hard-mismatches
+ * exactly the candidates the posting wants. Only a sentence that frames
+ * the level as the role's own ("we are hiring a senior engineer",
+ * "seniority: staff", "you are a senior engineer") counts, and a
+ * sentence about another person never does.
+ */
+const ROLE_LEVEL_CUE =
+  /\b(?:hiring|seeking|looking for|join as|this (?:role|position|job|opportunity)|the (?:role|position) is|you (?:are|will be)|ideal candidate|we need an?)\b|\b(?:seniority|level)\s*:/i;
+const OTHER_PERSON_CUE =
+  /\b(?:reports? to|reporting to|mentor\w*|work(?:ing)? with|collaborat\w+ with|managed by|led by|guidance of|team of|stakeholders?)\b/i;
+
+function seniorityInDescription(descriptionText: string): ReturnType<typeof seniorityOf> {
+  for (const sentence of descriptionText.slice(0, 1200).split(/(?<=[.!?])\s+|\n+/)) {
+    if (!ROLE_LEVEL_CUE.test(sentence) || OTHER_PERSON_CUE.test(sentence)) continue;
+    const label = seniorityOf(sentence);
+    if (label) return label;
   }
   return null;
 }
@@ -269,12 +477,14 @@ export interface DemandSource {
 export function extractDemands(job: DemandSource): JobDemands {
   const text = `${job.title}\n${job.descriptionText}`;
   const years = extractYears(text);
+  const workMode = detectWorkMode(text, job.isRemote, `${job.title}\n${job.location ?? ''}`);
   return {
     skills: extractDemandedSkills(job.descriptionText, job.title),
     minYears: years.min,
     maxYears: years.max,
-    seniority: seniorityOf(job.title) ?? seniorityOf(job.descriptionText.slice(0, 600)),
-    isRemote: detectRemote(text, job.isRemote, `${job.title}\n${job.location ?? ''}`),
+    seniority: seniorityOf(job.title) ?? seniorityInDescription(job.descriptionText),
+    isRemote: workMode === 'remote',
+    workMode,
     employmentType: job.employmentType ?? detectEmploymentType(text),
   };
 }

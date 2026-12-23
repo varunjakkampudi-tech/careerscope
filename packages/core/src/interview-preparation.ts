@@ -54,7 +54,7 @@ const technicalRubric = (
   {
     id: 'verification',
     label: 'How you would test or verify it',
-    terms: ['test', 'verify', 'measure', 'log', 'monitor', 'check', 'assert'],
+    terms: ['test', 'verify', 'measure', 'measurement', 'log', 'monitor', 'check', 'assert'],
   },
 ];
 
@@ -91,7 +91,7 @@ export const TECHNICAL_EXERCISES: TechnicalExercise[] = [
       'Explain when a React component re-renders, where you would keep server data versus local state, and how you would stop an expensive list from re-rendering on every keystroke.',
     structure: ['Render triggers', 'State placement', 'Memoisation', 'Measuring first'],
     rubric: technicalRubric(
-      ['re-render', 'rerender', 'state', 'props', 'memo', 'key'],
+      ['re-render', 'rerender', 'state', 'prop', 'memo', 'key'],
       ['example', 'list', 'input', 'keystroke', 'component'],
     ),
   },
@@ -115,8 +115,8 @@ export const TECHNICAL_EXERCISES: TechnicalExercise[] = [
       'A query filtering by user id and created date is slow. Explain how an index helps, how you would confirm it is used, and when an index makes things worse.',
     structure: ['Why it is slow', 'Index choice', 'Query plan', 'Write cost'],
     rubric: technicalRubric(
-      ['index', 'query plan', 'explain', 'scan', 'composite'],
-      ['example', 'user id', 'created', 'table', 'rows'],
+      ['index', 'indices', 'query plan', 'explain', 'scan', 'composite'],
+      ['example', 'user id', 'created', 'table', 'row'],
     ),
   },
   {
@@ -166,7 +166,15 @@ const starRubric: PreparationRubricSection[] = [
   {
     id: 'task',
     label: 'Task: your specific responsibility',
-    terms: ['my task', 'my role', 'i was responsible', 'i needed to', 'my goal', 'assigned'],
+    terms: [
+      'my task',
+      'my role',
+      'i was responsible',
+      'i needed to',
+      'i need to',
+      'my goal',
+      'assign',
+    ],
   },
   {
     id: 'action',
@@ -174,29 +182,24 @@ const starRubric: PreparationRubricSection[] = [
     terms: [
       'i did',
       'i built',
-      'i decided',
+      'i build',
+      'i decide',
       'i spoke',
+      'i speak',
       'i wrote',
-      'i fixed',
-      'i organised',
-      'i organized',
+      'i write',
+      'i fix',
+      'i organise',
+      'i organize',
       'i led',
-      'i checked',
+      'i lead',
+      'i check',
     ],
   },
   {
     id: 'result',
     label: 'Result: the outcome and what you learned',
-    terms: [
-      'result',
-      'outcome',
-      'in the end',
-      'learned',
-      'improved',
-      'reduced',
-      'delivered',
-      'shipped',
-    ],
+    terms: ['result', 'outcome', 'in the end', 'learn', 'improve', 'reduce', 'deliver', 'ship'],
   },
 ];
 
@@ -287,6 +290,48 @@ export interface PreparationReview {
   limitations: string[];
 }
 
+/** Rubric terms that are deliberate stems: any continuation counts. */
+const stemTerms = new Set(['authoris', 'authoriz', 'idempot']);
+const termPatternCache = new Map<string, RegExp>();
+
+/**
+ * Whether an answer mentions a rubric term as a word, not as a substring of
+ * an unrelated word: "decision" does not mention CI, "monkey" does not
+ * mention a key, "latest" does not mention a test and "dialogue" does not
+ * mention a log. Ordinary inflections still count (tests/testing, logs/
+ * logging, verified, limitations, trade-offs), as do the deliberate stems
+ * above (authorisation, idempotency) and complexity notation (`o(n`).
+ */
+export function answerMentionsTerm(answer: string, term: string): boolean {
+  const needle = term.toLowerCase();
+  let pattern = termPatternCache.get(needle);
+  if (!pattern) {
+    const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
+    if (stemTerms.has(needle) || needle.startsWith('o(')) {
+      pattern = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}`, 'iu');
+    } else if (/^[^\p{L}\p{N}]/u.test(needle)) {
+      // A symbol term such as "%" follows a number: "50%" is the mention.
+      pattern = new RegExp(`${escaped}(?![\\p{L}\\p{N}])`, 'iu');
+    } else {
+      const suffix =
+        '(?:s|es|ed|d|ing|ly|ation|ations|ion|ions|ure|ures|' +
+        'ity|ities|ness|ful|fully|less|able|ible|ive|ives|ally|ics|ists|ism|' +
+        'isation|ization|isations|izations|ging|ged|ning|ned|ping|ped|ting|ted)?';
+      let body = escaped;
+      if (/[a-z]y$/.test(needle)) {
+        // verify -> verified/verifying/verifies, complexity -> complexities.
+        body = `${escaped.slice(0, -1)}(?:y|ied|ies|ying|ication|ications)`;
+      } else if (/[a-z]e$/.test(needle)) {
+        // state -> stating, measure -> measuring, alongside the plain term.
+        body = `(?:${escaped}|${escaped.slice(0, -1)}(?:ing|ed))`;
+      }
+      pattern = new RegExp(`(?<![\\p{L}\\p{N}])${body}${suffix}(?![\\p{L}\\p{N}])`, 'iu');
+    }
+    termPatternCache.set(needle, pattern);
+  }
+  return pattern.test(answer);
+}
+
 /** Coverage review only: mentions are detected by term, quality is not judged. */
 function review(
   kind: PreparationReview['kind'],
@@ -294,11 +339,10 @@ function review(
   rubric: PreparationRubricSection[],
   answer: string,
 ): PreparationReview {
-  const text = answer.toLowerCase();
   const covered: PreparationReview['covered'] = [];
   const missing: PreparationReview['missing'] = [];
   for (const section of rubric) {
-    if (section.terms.some((term) => text.includes(term))) {
+    if (section.terms.some((term) => answerMentionsTerm(answer, term))) {
       covered.push({ id: section.id, label: section.label });
     } else {
       missing.push({

@@ -19,6 +19,8 @@
 //          [--traceability <path>] [--journey candidate|admin|all]
 //          [--format json|markdown] [--out <file>]
 import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { STATUSES, normalizeItems } from './generate-feature-matrix.mjs';
 
@@ -249,7 +251,7 @@ export function renderJourneyReportsMarkdown(report) {
   return lines.join('\n');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
   try {
     const known = new Set(['--traceability', '--journey', '--format', '--out']);

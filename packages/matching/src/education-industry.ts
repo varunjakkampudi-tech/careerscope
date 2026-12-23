@@ -17,10 +17,22 @@ export interface EducationRequirement {
 const BENEFITS_CUE =
   /\b(tuition|reimbursement|education assistance|learning (?:budget|allowance|stipend)|student loan|scholarship|professional development (?:budget|allowance)|benefits?|perks?)\b/i;
 
+const DEGREE_ABBREVIATION =
+  /\b(?:ph\.d|m\.tech|b\.tech|m\.sc|b\.sc|m\.com|b\.com|m\.phil|m\.e|b\.e|m\.a|b\.a)\.?/gi;
+
 function sentences(text: string): string[] {
-  return text
-    .split(/(?<=[.!?])\s+|\n+/)
-    .map((part) => part.trim())
+  // Protect degree abbreviations ("A B.E. is required.") so their dots are
+  // not read as sentence ends, separating the level from its requirement cue.
+  // Private-use sentinel; strip any pre-existing one so restore is exact.
+  const protectedText = text
+    .replace(/\uE000/g, '')
+    .replace(DEGREE_ABBREVIATION, (match) => match.replace(/\./g, '\uE000'));
+  // Semicolons separate clauses too: "Benefits include health cover; a
+  // bachelor's degree is required" must not let the benefits clause
+  // swallow the requirement clause in the same sentence.
+  return protectedText
+    .split(/(?<=[.!?])\s+|\n+|;\s*/)
+    .map((part) => part.replace(/\uE000/g, '.').trim())
     .filter(Boolean);
 }
 
@@ -31,8 +43,24 @@ function sentences(text: string): string[] {
  */
 export function extractEducationRequirement(text: string): EducationRequirement | null {
   const found: EducationRequirement[] = [];
-  for (const sentence of sentences(text)) {
-    if (BENEFITS_CUE.test(sentence)) continue;
+  // "Bachelor's required, master's preferred" states two requirements at
+  // two strengths in one sentence; read as a whole, the preferred cue
+  // demoted the required bachelor's. Split such a sentence into its
+  // comma clauses and judge each on its own cues.
+  const clauses = sentences(text).flatMap((sentence) =>
+    /\b(preferred|nice to have|a plus|ideally|desired|advantage)\b/i.test(sentence) &&
+    /\b(required|must|minimum|eligib\w*)\b/i.test(sentence)
+      ? sentence.split(/,\s*/).filter(Boolean)
+      : [sentence],
+  );
+  for (const clause of clauses) {
+    // A benefits cue discards only what follows it: "a bachelor's degree
+    // is required, with benefits" states a requirement before the cue,
+    // while "tuition reimbursement towards a master's" states none
+    // before it.
+    const benefitsAt = clause.search(BENEFITS_CUE);
+    const sentence = benefitsAt >= 0 ? clause.slice(0, benefitsAt) : clause;
+    if (!sentence.trim()) continue;
     const level = educationLevelInText(sentence);
     const mentionsEducation =
       level !== null || /\b(degree|education|qualification|graduate|diploma)\b/i.test(sentence);
@@ -168,14 +196,22 @@ const INDUSTRY_PATTERNS: { industry: Industry; pattern: RegExp }[] = [
   },
 ];
 
+// 'insurance' is deliberately absent: "we are an insurance company
+// offering health insurance benefits" is a finance employer, and the
+// industry patterns already require sector/company context, so a lone
+// benefits mention ("health insurance") classifies nothing on its own.
 const INDUSTRY_BENEFITS_CUE =
-  /\b(benefits?|perks?|insurance|discounts?|allowance|reimbursement|holidays?|leave|wellness|gym|meals?)\b/i;
+  /\b(benefits?|perks?|discounts?|allowance|reimbursement|holidays?|leave|wellness|gym|meals?)\b/i;
 
 /** Industries the posting strongly identifies with; empty means unknown. */
 export function extractIndustries(text: string): Industry[] {
   const out: Industry[] = [];
-  for (const sentence of sentences(text)) {
-    if (INDUSTRY_BENEFITS_CUE.test(sentence)) continue;
+  for (const clause of sentences(text)) {
+    // As above: "an insurance company offering health insurance
+    // benefits" identifies its industry before the benefits cue;
+    // "benefits include a streaming platform" identifies nothing.
+    const benefitsAt = clause.search(INDUSTRY_BENEFITS_CUE);
+    const sentence = benefitsAt >= 0 ? clause.slice(0, benefitsAt) : clause;
     for (const { industry, pattern } of INDUSTRY_PATTERNS) {
       if (pattern.test(sentence) && !out.includes(industry)) out.push(industry);
     }

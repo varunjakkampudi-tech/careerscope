@@ -317,3 +317,160 @@ test('analytics carries the follow-up queue from owner-scoped rows (9.10/9.13)',
   assert.equal(summary.followUps.items[0]?.action, 'follow_up_with_employer');
   assert.equal(summary.followUps.items[0]?.company, 'Acme');
 });
+
+test('follow-up planner respects a future interview and the feedback follow-up date', () => {
+  const plan = planApplicationFollowUps(
+    [
+      // Interview still ahead: not chased, even past the threshold and
+      // even with a feedback date already passed.
+      {
+        id: 'interview-ahead',
+        status: 'interviewing',
+        statusChangedAt: daysAgo(30),
+        acknowledged: true,
+        nextInterviewAt: daysAgo(-3),
+        feedbackFollowUpAt: daysAgo(2),
+      },
+      {
+        id: 'applied-interview-ahead',
+        status: 'applied',
+        statusChangedAt: daysAgo(30),
+        acknowledged: true,
+        nextInterviewAt: daysAgo(-1),
+      },
+      // A past interview does not suppress the follow-up.
+      {
+        id: 'interview-past',
+        status: 'interviewing',
+        statusChangedAt: daysAgo(30),
+        acknowledged: true,
+        nextInterviewAt: daysAgo(10),
+      },
+      // Feedback date in the future defers past the generic threshold.
+      {
+        id: 'feedback-later',
+        status: 'interviewing',
+        statusChangedAt: daysAgo(30),
+        acknowledged: true,
+        feedbackFollowUpAt: daysAgo(-5),
+      },
+      // Feedback date already passed makes it due before the threshold,
+      // dated from the candidate's chosen day.
+      {
+        id: 'feedback-earlier',
+        status: 'interviewing',
+        statusChangedAt: daysAgo(5),
+        acknowledged: true,
+        feedbackFollowUpAt: daysAgo(2),
+      },
+      // A feedback date from before the current status began is stale.
+      {
+        id: 'feedback-stale',
+        status: 'interviewing',
+        statusChangedAt: daysAgo(5),
+        acknowledged: true,
+        feedbackFollowUpAt: daysAgo(20),
+      },
+      // Invalid optional dates are ignored, never guessed at.
+      {
+        id: 'feedback-invalid',
+        status: 'interviewing',
+        statusChangedAt: daysAgo(20),
+        acknowledged: true,
+        nextInterviewAt: 'not-a-date',
+        feedbackFollowUpAt: 'not-a-date',
+      },
+      // An offer's decision deadline is not deferred by either input.
+      {
+        id: 'offer-ahead',
+        status: 'offer',
+        statusChangedAt: daysAgo(4),
+        acknowledged: true,
+        nextInterviewAt: daysAgo(-2),
+        feedbackFollowUpAt: daysAgo(-9),
+      },
+    ],
+    NOW,
+  );
+  const byId = new Map(plan.items.map((item) => [item.leadId, item]));
+  assert.equal(byId.has('interview-ahead'), false);
+  assert.equal(byId.has('applied-interview-ahead'), false);
+  assert.equal(byId.has('feedback-later'), false);
+  assert.equal(byId.has('feedback-stale'), false);
+  assert.equal(byId.get('interview-past')?.action, 'follow_up_after_interview');
+  assert.equal(byId.get('feedback-earlier')?.dueAt, daysAgo(2).toISOString());
+  assert.equal(byId.get('feedback-earlier')?.daysOverdue, 2);
+  assert.equal(byId.get('feedback-invalid')?.dueAt, daysAgo(6).toISOString());
+  assert.equal(byId.get('offer-ahead')?.action, 'review_offer');
+  assert.equal(plan.totalDue, 4);
+});
+
+test('analytics feeds interview and feedback dates into the follow-up planner', async () => {
+  const calls: Array<{ sql: string; params: unknown[] }> = [];
+  const pool = {
+    query: async (sql: string, params: unknown[]) => {
+      calls.push({ sql, params });
+      return {
+        rows: [
+          {
+            id: 'lead-1',
+            title: 'Engineer',
+            company: 'Acme',
+            status: 'interviewing',
+            statusChangedAt: new Date(Date.now() - 30 * 86_400_000),
+            acknowledged: true,
+            nextInterviewAt: new Date(Date.now() + 3 * 86_400_000),
+            feedbackFollowUpAt: null,
+          },
+        ],
+      };
+    },
+  };
+  const summary = await new MarketRepository(pool as never).analytics('owner-123');
+  assert.match(calls[0]!.sql, /FROM interview_rounds round/);
+  assert.match(calls[0]!.sql, /round\.status = 'scheduled' AND round\.starts_at > now\(\)/);
+  assert.match(calls[0]!.sql, /AS "nextInterviewAt"/);
+  assert.match(calls[0]!.sql, /round\.feedback_follow_up_at/);
+  assert.match(calls[0]!.sql, /AS "feedbackFollowUpAt"/);
+  // Only dates in the current status period govern: a stale earlier date
+  // must not mask a later governing one.
+  assert.match(calls[0]!.sql, /round\.feedback_follow_up_at >= lead\.status_changed_at/);
+  // Owner-scoped like every other analytics input.
+  assert.match(calls[0]!.sql, /round\.owner_id = lead\.owner_id AND round\.lead_id = lead\.id/);
+  // Past the interviewing threshold, but the interview is still ahead.
+  assert.equal(summary.followUps.totalDue, 0);
+});
+
+test('a future posted date is never classified as recently posted', async () => {
+  const pool = {
+    query: async () => ({
+      rows: [
+        {
+          fingerprint: 'fp-future',
+          title: 'Engineer',
+          company: 'Acme',
+          sightings: 1,
+          repostCount: 0,
+          firstSeenAt: daysAgo(0).toISOString(),
+          lastSeenAt: daysAgo(0).toISOString(),
+          firstPostedAt: daysAgo(-30).toISOString(),
+          daysOpen: -30,
+          daysTracked: 0,
+        },
+      ],
+    }),
+  };
+  const evidence = await new MarketRepository(pool as never).posting('owner-123', 'fp-future');
+  assert.deepEqual(evidence?.signals, ['first_sighting']);
+});
+
+test('follow-up planner refuses a non-finite clock instead of dating items NaN', () => {
+  assert.throws(
+    () =>
+      planApplicationFollowUps(
+        [{ id: 'saved-1', status: 'saved', statusChangedAt: daysAgo(30), acknowledged: false }],
+        Number.NaN,
+      ),
+    /valid time/,
+  );
+});

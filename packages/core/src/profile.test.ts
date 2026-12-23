@@ -403,6 +403,17 @@ test('profile rejects unknown ownership fields, unsafe links and malformed revis
     'javascript:alert(1)',
     'https://user:password@example.test',
     'http://example.test',
+    // Scheme-less or malformed values the base URL check refuses: the link
+    // refinement runs for these too and must answer a validation failure,
+    // not throw out of safeParse (which the API would report as a 500).
+    'example.com',
+    'linkedin.com/in/example',
+    'https://',
+    'https://[::1',
+    // Whitespace/backslash: the URL parser would encode or reinterpret
+    // these, so the stored text would not be the URL that opens.
+    'https://example.test/a b',
+    'https://example.test\\@evil.test',
   ]) {
     assert.equal(
       writableProfileSchema.safeParse({
@@ -491,6 +502,7 @@ test('claim input validation rejects status injection, bad links and future date
     { ...claimInput, issuer: '  ' },
     { ...claimInput, reference: 'http://example.test/cert' },
     { ...claimInput, reference: 'https://user:pass@example.test/cert' },
+    { ...claimInput, reference: 'https://example.test\\@evil.test/cert' },
     { ...claimInput, date: '2024-02-30' },
     { ...claimInput, date: '2999-01-01' },
     { ...claimInput, date: '01/05/2024' },
@@ -502,6 +514,20 @@ test('claim input validation rejects status injection, bad links and future date
       reference: 'https://example.test/cert/123',
     }).success,
     true,
+  );
+  // A claim date is a local calendar date: the UTC date plus one is already
+  // "today" in the furthest-ahead timezones (and in India in the early IST
+  // morning), so it is accepted; a date beyond that is future everywhere.
+  const day = 24 * 60 * 60 * 1000;
+  const localToday = new Date(Date.now() + day).toISOString().slice(0, 10);
+  const futureEverywhere = new Date(Date.now() + 2 * day).toISOString().slice(0, 10);
+  assert.equal(
+    verificationClaimInputSchema.safeParse({ ...claimInput, date: localToday }).success,
+    true,
+  );
+  assert.equal(
+    verificationClaimInputSchema.safeParse({ ...claimInput, date: futureEverywhere }).success,
+    false,
   );
 });
 
@@ -631,4 +657,123 @@ test('matchingProfileChanged detects only scoring-relevant edits (7.12)', () => 
   // An unparsable stored profile is treated as changed so recomputation
   // re-snapshots from the new profile instead of trusting the comparison.
   assert.equal(matchingProfileChanged({ nonsense: true }, base), true);
+});
+
+test('claim references refuse dangerous schemes and protocol-relative links (3.14)', () => {
+  for (const reference of [
+    'javascript:alert(1)',
+    'JaVaScRiPt:alert(1)',
+    'data:text/html;base64,PHNjcmlwdD4=',
+    'vbscript:msgbox(1)',
+    '//evil.example/cert',
+    '\\\\evil.example/cert',
+    '/\\evil.example/cert',
+    '\\/evil.example/cert',
+    'https:evil.example/cert',
+    'https://exa mple.example/cert',
+    'https://example.example/cert\u0007',
+  ])
+    assert.equal(
+      verificationClaimInputSchema.safeParse({ ...claimInput, reference }).success,
+      false,
+      reference,
+    );
+  for (const reference of ['CERT-123', 'CERT 123', 'https://example.example/cert/123'])
+    assert.equal(
+      verificationClaimInputSchema.safeParse({ ...claimInput, reference }).success,
+      true,
+      reference,
+    );
+  assert.equal(
+    verificationClaimInputSchema.safeParse({ ...claimInput, issuer: 'Bad\u0007Issuer' }).success,
+    false,
+  );
+});
+
+test('profile and claim text refuse characters the JSONB document cannot store', () => {
+  // A NUL and a lone surrogate pass the shared free-text schemas, but
+  // Postgres jsonb rejects both, so accepting them failed the save as a
+  // server fault instead of a validation error.
+  for (const profile of [
+    { ...syntheticProfile, candidate: { ...syntheticProfile.candidate, fullName: 'A\u0000B' } },
+    {
+      ...syntheticProfile,
+      preferences: { ...syntheticProfile.preferences, titles: ['Dev\ud800'] },
+    },
+    {
+      ...syntheticProfile,
+      candidate: { ...syntheticProfile.candidate, portfolio: 'https://example.test/\u0000' },
+    },
+  ])
+    assert.equal(writableProfileSchema.safeParse(profile).success, false);
+  for (const claim of [
+    { ...claimInput, issuer: 'Example\ud800Institute' },
+    { ...claimInput, reference: 'CERT\ud800123' },
+  ])
+    assert.equal(verificationClaimInputSchema.safeParse(claim).success, false);
+  // A paired astral character is ordinary text and stays accepted.
+  assert.equal(
+    writableProfileSchema.safeParse({
+      ...syntheticProfile,
+      candidate: { ...syntheticProfile.candidate, fullName: 'Example \u{1D11E}' },
+    }).success,
+    true,
+  );
+});
+
+test('claim edit/delete SQL preserves the stored claim order (3.14)', async () => {
+  const edited = fakeRepository([{ rows: [{ claims: [storedClaim] }], rowCount: 1 }]);
+  await edited.repository.updateVerificationClaim(ownerId, storedClaim.id, claimInput);
+  assert.match(edited.calls[0]!.sql, /WITH ORDINALITY/);
+  assert.match(edited.calls[0]!.sql, /jsonb_agg\([\s\S]*ORDER BY ordinality\)/);
+  const deleted = fakeRepository([{ rows: [], rowCount: 1 }]);
+  await deleted.repository.deleteVerificationClaim(ownerId, storedClaim.id);
+  assert.match(deleted.calls[0]!.sql, /WITH ORDINALITY/);
+  assert.match(deleted.calls[0]!.sql, /jsonb_agg\(elem ORDER BY ordinality\)/);
+});
+
+test('profile save refuses a resume source deleted after the route check', async () => {
+  const resumeId = '33333333-3333-4333-8333-333333333333';
+  const input = {
+    revision: 0,
+    profile: { ...syntheticProfile, resumeId, resumeImportFields: ['fullName'] },
+  };
+  const storedProfile = writableProfileSchema.parse(input.profile);
+  const run = async (parsedResumeExists: boolean) => {
+    const calls: string[] = [];
+    const query = async (sql: string) => {
+      calls.push(sql);
+      if (sql.includes('FROM resume_results'))
+        return {
+          rows: parsedResumeExists ? [{ '?column?': 1 }] : [],
+          rowCount: parsedResumeExists ? 1 : 0,
+        };
+      if (sql.includes('INSERT INTO candidate_profiles'))
+        return {
+          rows: [
+            {
+              revision: 1,
+              profile: storedProfile,
+              updatedAt: new Date(),
+              scheduledDiscoveryEnabled: false,
+            },
+          ],
+          rowCount: 1,
+        };
+      return { rows: [], rowCount: 0 };
+    };
+    const database = {
+      pool: { query, connect: async () => ({ query, release: () => undefined }) },
+    } as unknown as Database;
+    const repository = new ProfileRepository(database);
+    return { calls, save: () => repository.save(ownerId, input) };
+  };
+  // The route checks availability before save(); a delete that commits in
+  // between (under the same owner advisory lock save() takes) must not leave
+  // the profile pointing at the deleted resume as its import source.
+  const missing = await run(false);
+  await assert.rejects(missing.save(), /no longer available/);
+  assert.ok(!missing.calls.some((sql) => sql.includes('INSERT INTO candidate_profiles')));
+  const present = await run(true);
+  assert.equal((await present.save()).profile.resumeId, resumeId);
 });

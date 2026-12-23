@@ -33,9 +33,11 @@ export interface ConsentRevokeAction {
   path: string;
   body: Record<string, unknown>;
   /**
-   * Whether revoking through this endpoint can succeed right now. False when
-   * nothing is granted, and for recruiter discoverability while the recruiter
-   * portal flag is off (that endpoint refuses before touching the database).
+   * Whether revoking through this endpoint can succeed right now. False only
+   * when nothing is granted: withdrawal is always available, including
+   * recruiter discoverability while the recruiter portal flag is off — the
+   * flag gates granting and the recruiter surface, never revoking consent
+   * the owner already gave.
    */
   available: boolean;
 }
@@ -71,8 +73,6 @@ export interface ConsentRegistry {
 export interface ConsentRegistryInput {
   marketing: { accepted: boolean; version: string; recordedAt: Date } | null;
   recruiter: { discoverable: boolean; withdrawnAt: Date | null; updatedAt: Date } | null;
-  /** While false, the recruiter-consent endpoint refuses, so revocation is unavailable. */
-  recruiterPortalEnabled: boolean;
   /** Null when the owner has no saved profile row yet. */
   scheduledDiscovery: { enabled: boolean } | null;
   notifications: { channels: ConsentNotificationChannels; updatedAt: Date } | null;
@@ -134,7 +134,7 @@ export function buildConsentRegistry(input: ConsentRegistryInput): ConsentRegist
           method: 'PUT',
           path: '/api/account/recruiter-consent',
           body: { discoverable: false },
-          available: recruiterState === 'granted' && input.recruiterPortalEnabled,
+          available: recruiterState === 'granted',
         },
       },
       {

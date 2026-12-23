@@ -58,7 +58,9 @@ function classify(row: {
   if (row.sightings >= persistentSightings && row.daysTracked >= persistentSpanDays) {
     signals.push('persistent');
   }
-  if (row.daysOpen !== null && row.daysOpen <= recentlyPostedDays) signals.push('recently_posted');
+  // A future posted date is a source error, not a fresh posting.
+  if (row.daysOpen !== null && row.daysOpen >= 0 && row.daysOpen <= recentlyPostedDays)
+    signals.push('recently_posted');
   if (row.sightings === 1) signals.push('first_sighting');
   return signals;
 }
@@ -184,6 +186,8 @@ export class MarketRepository {
       status: string;
       statusChangedAt: Date | string | null;
       acknowledged: boolean;
+      nextInterviewAt: Date | string | null;
+      feedbackFollowUpAt: Date | string | null;
     }>(
       `SELECT lead.id::text AS id,
               lead.data ->> 'title' AS title,
@@ -193,7 +197,21 @@ export class MarketRepository {
               EXISTS (
                 SELECT 1 FROM employer_application_acknowledgements ack
                 WHERE ack.owner_id = lead.owner_id AND ack.lead_id = lead.id
-              ) AS acknowledged
+              ) AS acknowledged,
+              (SELECT min(round.starts_at) FROM interview_rounds round
+               WHERE round.owner_id = lead.owner_id AND round.lead_id = lead.id
+                 AND round.status = 'scheduled' AND round.starts_at > now()
+              ) AS "nextInterviewAt",
+              -- Earliest governing feedback date in the current status
+              -- period only: a stale date from before the status began must
+              -- not mask a later governing one (the planner would discard
+              -- the stale date and fall back to the generic threshold).
+              (SELECT round.feedback_follow_up_at FROM interview_rounds round
+               WHERE round.owner_id = lead.owner_id AND round.lead_id = lead.id
+                 AND round.status <> 'cancelled'
+                 AND round.feedback_follow_up_at >= lead.status_changed_at
+               ORDER BY round.feedback_follow_up_at ASC, round.id ASC LIMIT 1
+              ) AS "feedbackFollowUpAt"
        FROM saved_leads lead WHERE lead.owner_id = $1`,
       [ownerId],
     );
@@ -293,6 +311,10 @@ export interface ApplicationAnalyticsRow {
   status: string;
   statusChangedAt: Date | string | null;
   acknowledged: boolean;
+  /** Earliest future scheduled interview; feeds the follow-up planner. */
+  nextInterviewAt?: Date | string | null;
+  /** Earliest governing candidate-recorded feedback follow-up date in this status period. */
+  feedbackFollowUpAt?: Date | string | null;
 }
 
 /**

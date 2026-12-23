@@ -10,25 +10,30 @@
 // Usage: node scripts/ci/collect-test-artifacts.mjs --dir <path> [--dir <path> ...]
 //          [--include-screenshots --privacy-reviewed] [--out <manifest.json>]
 import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 
 const reportExtensions = new Set(['.log', '.txt', '.json', '.xml', '.html', '.md']);
 const screenshotExtensions = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 const secretPattern =
-  /(^|\/)(\.env($|\.)|.*(secret|credential|private[-_]?key|password).*|.*\.(pem|key|p12))$/i;
+  /(^|\/)(\.env($|\.)|.*(secret|credential|private[-_]?key|password|api[-_]?key|access[-_]?token|auth[-_]?token|session|id_rsa|id_ed25519).*|.*\.(pem|key|p12|p8|keystore|tfstate|har))$/i;
 
-function walk(dir) {
-  const found = [];
+function walk(dir, found = [], symlinks = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
     a.name < b.name ? -1 : 1,
   )) {
     if (entry.name === 'node_modules' || entry.name === '.git') continue;
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) found.push(...walk(path));
+    // Symlinks are never followed into the manifest (their target may live
+    // outside the artifact tree) and never silently omitted either: they
+    // are listed as excluded so the manifest accounts for every entry.
+    if (entry.isSymbolicLink()) symlinks.push(path);
+    else if (entry.isDirectory()) walk(path, found, symlinks);
     else if (entry.isFile()) found.push(path);
   }
-  return found;
+  return { files: found, symlinks };
 }
 
 /**
@@ -46,6 +51,8 @@ export function collectTestArtifacts(
     throw new Error(
       'screenshots may show personal data: pass --privacy-reviewed only after reviewing them',
     );
+  if (new Set(dirs).size !== dirs.length)
+    throw new Error('duplicate --dir: each artifact directory may be named once');
   const artifacts = [];
   const excluded = [];
   for (const dir of dirs) {
@@ -56,7 +63,13 @@ export function collectTestArtifacts(
       throw new Error(`artifact directory missing: ${dir}: ${error.message}`);
     }
     if (!stat.isDirectory()) throw new Error(`artifact path is not a directory: ${dir}`);
-    for (const path of walk(dir)) {
+    const { files, symlinks } = walk(dir);
+    for (const path of symlinks)
+      excluded.push({
+        path: `${dir}/${relative(dir, path).split(sep).join('/')}`,
+        reason: 'symlink, never collected',
+      });
+    for (const path of files) {
       const display = `${dir}/${relative(dir, path).split(sep).join('/')}`;
       const extension = extname(path).toLowerCase();
       if (secretPattern.test(display)) {
@@ -106,24 +119,37 @@ export function collectTestArtifacts(
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
-  const value = (flag) => {
-    const index = args.indexOf(flag);
-    return index >= 0 ? args[index + 1] : null;
-  };
   try {
-    const known = new Set(['--dir', '--out', '--include-screenshots', '--privacy-reviewed']);
-    for (const arg of args)
-      if (arg.startsWith('--') && !known.has(arg)) throw new Error(`unknown argument: ${arg}`);
-    const dirs = args.flatMap((arg, index) => (arg === '--dir' ? [args[index + 1]] : []));
-    if (dirs.some((dir) => !dir)) throw new Error('--dir needs a path value');
-    const manifest = collectTestArtifacts(dirs, {
-      includeScreenshots: args.includes('--include-screenshots'),
-      privacyReviewed: args.includes('--privacy-reviewed'),
-    });
+    // Strict parsing: an unknown, duplicated or value-less flag fails
+    // instead of silently collecting (or writing) something else.
+    const dirs = [];
+    let out = null;
+    let includeScreenshots = false;
+    let privacyReviewed = false;
+    for (let index = 0; index < args.length; index += 1) {
+      const arg = args[index];
+      if (arg === '--include-screenshots' || arg === '--privacy-reviewed') {
+        if (arg === '--include-screenshots' ? includeScreenshots : privacyReviewed)
+          throw new Error(`duplicate argument: ${arg}`);
+        if (arg === '--include-screenshots') includeScreenshots = true;
+        else privacyReviewed = true;
+        continue;
+      }
+      if (arg !== '--dir' && arg !== '--out') throw new Error(`unknown argument: ${arg}`);
+      const value = args[index + 1];
+      if (!value || value.startsWith('--')) throw new Error(`${arg} needs a value`);
+      index += 1;
+      if (arg === '--dir') dirs.push(value);
+      else {
+        if (out !== null) throw new Error('duplicate argument: --out');
+        out = value;
+      }
+    }
+    const manifest = collectTestArtifacts(dirs, { includeScreenshots, privacyReviewed });
     const text = `${JSON.stringify(manifest, null, 2)}\n`;
-    if (value('--out')) writeFileSync(value('--out'), text);
+    if (out) writeFileSync(out, text);
     else process.stdout.write(text);
   } catch (error) {
     console.error(`FAIL ${error.message}`);

@@ -288,3 +288,77 @@ test('the CLI passes on the repository itself and fails on a broken fixture', ()
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('echoed, forgiven and needs-gated required steps are not scheduled evidence', () => {
+  const echoed = workflow.replace('run: npm run test:domain', 'run: echo npm run test:domain');
+  assert.deepEqual(codes(withWorkflow(echoed)), ['scheduled-checks-domain-tests-missing']);
+  const forgivenShell = workflow.replace(
+    'run: npm run test:domain',
+    'run: npm run test:domain || true',
+  );
+  assert.deepEqual(codes(withWorkflow(forgivenShell)), ['scheduled-checks-domain-tests-missing']);
+  const forgivenExpression = workflow.replace(
+    '        run: npm run test:ui',
+    '        continue-on-error: ${{ true }}\n        run: npm run test:ui',
+  );
+  assert.deepEqual(codes(withWorkflow(forgivenExpression)), [
+    'scheduled-checks-browser-tests-continue-on-error',
+  ]);
+  const needsGated = workflow.replace(
+    '  services:\n',
+    "  gate:\n    runs-on: ubuntu-latest\n    if: github.event_name == 'push'\n    steps:\n      - run: echo gate\n  services:\n    needs: gate\n",
+  );
+  assert.deepEqual(codes(withWorkflow(needsGated)), [
+    'scheduled-checks-integration-tests-unreachable',
+    'scheduled-checks-browser-tests-unreachable',
+  ]);
+});
+
+test('concurrency, browser selection, permissions and dependabot ignore-all cannot substring-pass', () => {
+  const cancelling = workflow.replace(
+    "cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+    "cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'schedule' }}",
+  );
+  assert.deepEqual(codes(withWorkflow(cancelling)), [
+    'scheduled-checks-concurrency-cancels-schedule',
+  ]);
+  const narrowed = workflow.replace(
+    "${{ github.event_name != 'workflow_dispatch' && 'all' || inputs.browser }}",
+    "${{ false && github.event_name != 'workflow_dispatch' && 'all' || 'chromium' }}",
+  );
+  assert.deepEqual(codes(withWorkflow(narrowed)), ['scheduled-checks-browser-engines-narrowed']);
+  const noPermissions = workflow
+    .replace('permissions:\n  contents: read\n', '')
+    .replaceAll('    permissions:\n      contents: read\n', '');
+  assert.ok(codes(withWorkflow(noPermissions)).includes('scheduled-checks-permissions-missing'));
+  const ignored = dependabot.replace(
+    '    target-branch: develop\n  - package-ecosystem: github-actions',
+    '    target-branch: develop\n    ignore:\n      - dependency-name: "*"\n  - package-ecosystem: github-actions',
+  );
+  assert.deepEqual(codes(verify({ '.github/dependabot.yml': ignored })), [
+    'scheduled-checks-dependabot-ignored-all',
+  ]);
+});
+
+test('a required step redirected by shell or working-directory is not scheduled evidence', () => {
+  for (const mutation of [
+    workflow.replace(
+      '      - name: Domain tests\n        run: npm run test:domain',
+      '      - name: Domain tests\n        shell: echo {0}\n        run: npm run test:domain',
+    ),
+    workflow.replace(
+      '      - name: Domain tests\n        run: npm run test:domain',
+      '      - name: Domain tests\n        working-directory: apps/web\n        run: npm run test:domain',
+    ),
+    workflow.replace(
+      '  checks:\n    runs-on: ubuntu-latest',
+      '  checks:\n    defaults:\n      run:\n        shell: echo {0}\n    runs-on: ubuntu-latest',
+    ),
+  ]) {
+    assert.notEqual(mutation, workflow);
+    assert.ok(
+      codes(withWorkflow(mutation)).some((code) => code.endsWith('-shell-or-directory-redirect')),
+      codes(withWorkflow(mutation)).join(','),
+    );
+  }
+});

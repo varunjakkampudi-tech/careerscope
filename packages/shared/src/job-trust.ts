@@ -6,7 +6,11 @@
  * posting is safe or a scam. Unknown stays unknown — a missing company
  * website is "not recorded", not a mismatch.
  */
-import { suspiciousUrlSignals, type SuspiciousUrlSignal } from './suspicious-url.js';
+import {
+  registrableHost,
+  suspiciousUrlSignals,
+  type SuspiciousUrlSignal,
+} from './suspicious-url.js';
 
 export type TrustObservationKind = 'supporting' | 'caution' | 'unknown';
 export interface TrustObservation {
@@ -40,19 +44,13 @@ function hostOf(value: string | null | undefined): string | null {
   try {
     return new URL(value.includes('://') ? value : `https://${value}`).hostname
       .toLowerCase()
+      .replace(/\.+$/, '')
       .replace(/^www\./, '');
   } catch {
     return null;
   }
 }
-function registrable(host: string): string {
-  const labels = host.split('.').filter(Boolean);
-  // Common two-level public suffixes (co.in, com.au, …) keep three labels.
-  if (labels.length >= 3 && /^(co|com|net|org|ac|gov)$/.test(labels[labels.length - 2]!)) {
-    return labels.slice(-3).join('.');
-  }
-  return labels.length <= 2 ? host : labels.slice(-2).join('.');
-}
+const registrable = registrableHost;
 const sameDomain = (a: string, b: string) => registrable(a) === registrable(b);
 const isAtsHost = (host: string) =>
   ATS_HOSTS.some((ats) => host === ats || host.endsWith(`.${ats}`));
@@ -101,10 +99,27 @@ export function employerDomainCheck(input: {
         'The company website is not recorded, so the apply-link domain cannot be checked against it.',
     });
   }
-  const emailHost = input.careersEmail
-    ?.split('@')[1]
-    ?.toLowerCase()
-    .replace(/^www\./, '');
+  // The domain is after the LAST '@': "x@acme.example@evil.example" is an
+  // evil.com mailbox with a quoted-looking local part, not acme.com.
+  // A trailing dot is the same host; a malformed host is no evidence.
+  const rawEmail = input.careersEmail
+    ?.trim()
+    .replace(/^[^<>]*<([^<>]*)>$/, '$1')
+    .trim();
+  const at = rawEmail?.lastIndexOf('@') ?? -1;
+  const emailCandidate =
+    at > 0
+      ? rawEmail!
+          .slice(at + 1)
+          .toLowerCase()
+          .replace(/\.+$/, '')
+          .replace(/^www\./, '')
+      : null;
+  const emailHost =
+    emailCandidate &&
+    /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(emailCandidate)
+      ? emailCandidate
+      : null;
   if (emailHost) {
     if (FREE_EMAIL_HOSTS.has(emailHost)) {
       out.push({
@@ -129,7 +144,7 @@ export function sourceVerification(
   sourcePublisher?: string | null,
 ): TrustObservation {
   const ats = new Set(['greenhouse', 'lever', 'ashby', 'workable', 'smartrecruiters', 'recruitee']);
-  if (ats.has(source)) {
+  if (ats.has(source.trim().toLowerCase())) {
     return {
       code: 'source-employer-board',
       kind: 'supporting',
@@ -137,11 +152,19 @@ export function sourceVerification(
         'Collected from the employer’s own applicant-tracking board, not an aggregator copy.',
     };
   }
-  if (sourcePublisher?.trim()) {
+  // Publisher is provider-supplied text shown to the candidate: collapse
+  // control characters/whitespace, bound it, and drop anything that is
+  // really a URL or address rather than a publisher name.
+  const publisher = sourcePublisher
+    ?.replace(/\p{Cc}+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+  if (publisher && !publisher.includes('://') && !publisher.includes('@')) {
     return {
       code: 'source-aggregator-via',
       kind: 'unknown',
-      message: `Collected via an aggregator that attributes the listing to ${sourcePublisher.trim()}; the original posting was not independently confirmed.`,
+      message: `Collected via an aggregator that attributes the listing to ${publisher}; the original posting was not independently confirmed.`,
     };
   }
   return {
@@ -156,28 +179,38 @@ const SCAM_PATTERNS: { code: string; pattern: RegExp; message: string }[] = [
   {
     code: 'asks-for-fee',
     pattern:
-      /\b(registration|processing|training|security|refundable)?\s*(fee|deposit|charge)s?\b[^.]{0,60}\b(pay|paid|payment|deposit|transfer|upi|bank)\b|\bpay\b[^.]{0,40}\b(fee|deposit)\b/i,
+      // The verb forms too: "deposit ₹1000 to confirm your seat" and
+      // "pay ₹500 for registration" name no fee noun, and were missed.
+      /\b(registration|processing|training|security|refundable)?\s*(fee|deposit|charge)s?\b[^.]{0,60}\b(pay|paid|payable|payment|deposit|transfer|upi|bank|apply|applies|required)\b|\bpay\b[^.]{0,40}\b(fee|deposit)\b|\bpay\b[^.]{0,40}\bfor\s+(registration|training|joining|processing)\b|\bdeposit\b\s*(?:₹|rs\.?|inr|\$)?\s*[\d,]{3,}\b/i,
     message:
       'The text mentions paying a fee or deposit. Legitimate employers do not charge candidates to apply or join.',
   },
   {
     code: 'gift-card-or-crypto',
+    // Payment context required: a cryptocurrency platform or a gift-card
+    // benefit is a legitimate employer, not a scam signal. Asking the
+    // candidate to pay/send by these routes is the signal.
     pattern:
-      /\b(gift\s*cards?|cryptocurrency|bitcoin|usdt|wire transfer|western union|moneygram)\b/i,
+      /\b(pay|paid|payment|send|transfer|deposit|fee|charge|salary|earn)\b[^.]{0,50}\b(gift\s*cards?|cryptocurrency|crypto|bitcoin|usdt|wire transfer|western union|moneygram)\b|\b(gift\s*cards?|cryptocurrency|crypto|bitcoin|usdt|wire transfer|western union|moneygram)\b[^.]{0,50}\b(pay|payment|send|transfer|deposit|only|accepted|required)\b/i,
     message:
-      'The text mentions gift cards, crypto or wire transfer — common recruitment-scam payment routes.',
+      'The text asks for payment by gift cards, crypto or wire transfer — common recruitment-scam payment routes.',
   },
   {
     code: 'bank-details-upfront',
+    // Both word orders: "bank account details, share before joining" and
+    // the verb-first "share your OTP" / "send us your bank account
+    // details", which the noun-first pattern alone never flagged.
     pattern:
-      /\b(bank account|account number|ifsc|otp|one[- ]time password|aadhaar|pan card)\b[^.]{0,60}\b(share|send|submit|provide|before|now)\b/i,
+      /\b(bank account|account number|ifsc|otp|one[- ]time password|aadhaar|pan card)\b[^.]{0,60}\b(share|send|submit|provide|before|now)\b|\b(share|send|submit|provide|upload)\b[^.]{0,40}\b(bank account|account number|ifsc|otp|one[- ]time password|aadhaar|pan card)\b/i,
     message:
       'The text asks for bank/identity details or an OTP early. Never share an OTP; share documents only after verifying the employer.',
   },
   {
     code: 'chat-only-contact',
     pattern:
-      /\b(whatsapp|telegram)\b[^.]{0,50}\b(only|directly|message|contact|apply)\b|\b(contact|apply|message)\b[^.]{0,30}\b(whatsapp|telegram)\b/i,
+      // Including the verb form: "WhatsApp your resume to …" directs
+      // contact to chat just as surely as "contact on WhatsApp".
+      /\b(whatsapp|telegram)\b[^.]{0,50}\b(only|directly|message|contact|apply)\b|\b(contact|apply|message|send|share)\b[^.]{0,30}\b(whatsapp|telegram)\b|\b(whatsapp|telegram)\s+(your|us|me)\b[^.]{0,30}\b(resume|cv|details|profile)\b/i,
     message:
       'Contact is directed to WhatsApp/Telegram. Verify the employer through its official website before continuing.',
   },
@@ -191,16 +224,45 @@ const SCAM_PATTERNS: { code: string; pattern: RegExp; message: string }[] = [
   {
     code: 'unrealistic-pay',
     pattern:
-      /\b(earn|salary|income)\b[^.]{0,40}\b(₹|rs\.?|inr|\$)\s?[\d,]{4,}\s*(per|\/)\s*(day|week)\b[^.]{0,40}\b(part[- ]time|no experience|work from home|mobile)\b/i,
+      // No \b before the currency group: ₹ and $ are non-word characters,
+      // so a boundary before them never fires after a space and the
+      // symbol forms of this pattern could never match at all.
+      /\b(earn|salary|income)\b[^.]{0,40}(?:₹|\$|(?<![a-z])(?:rs\.?|inr))\s?[\d,]{4,}\s*(per|\/)\s*(day|week)\b[^.]{0,40}\b(part[- ]time|no experience|work from home|mobile)\b/i,
     message:
       'The advertised pay for part-time/no-experience work looks unrealistic; verify before engaging.',
   },
 ];
 
+/**
+ * A warning sentence is not the thing it warns about: "We never charge a
+ * fee", "Do not contact us on WhatsApp", "Never share your OTP" must not
+ * flag the honest posting that prints them. The guard is per clause,
+ * so a warning followed by an actual fee demand still flags the demand.
+ */
+const NEGATED_WARNING: Record<string, RegExp> = {
+  'asks-for-fee':
+    /\b(?:never|do not|don't|will not|won't|not)\s+(?:charge|ask|pay|collect|require|deposit|send|transfer)\b|\bno\s+(?:registration\s+|processing\s+|training\s+|security\s+)?(?:fee|charge|deposit|payment)\b|\b(?:fee|charge|deposit)\b[^.]{0,30}\b(?:not (?:required|payable)|never|waived|free)\b/i,
+  'bank-details-upfront':
+    /\b(?:never|do not|don't|not)\b[^.]{0,30}\b(?:share|send|provide|submit)\b|\b(?:after\s+(?:joining|the offer|onboarding)|payroll|onboarding)\b/i,
+  'chat-only-contact':
+    /\b(?:never|do not|don't|not)\s+(?:contact|apply|message|whatsapp|telegram|send|share)\b|\bno\s+(?:whatsapp|telegram)\b/i,
+};
+
 /** 6.08 — recruitment-scam indicators in posting text. Observations only. */
 export function scamIndicators(text: string): TrustObservation[] {
   if (!text?.trim()) return [];
-  return SCAM_PATTERNS.filter(({ pattern }) => pattern.test(text)).map(({ code, message }) => ({
+  // Clause-level, not just sentence-level: "We never charge a fee, but pay
+  // a deposit to confirm your seat" puts the warning and the demand in one
+  // sentence, and a sentence-wide negation guard suppressed the demand.
+  const clauses = text
+    .split(/(?<=[.!?])\s+|\n+/)
+    .flatMap((sentence) =>
+      sentence.split(/;|\s*,\s*(?:but|however)\b\s*|\s+\b(?:but|however)\b\s+/i),
+    )
+    .filter((part) => part.trim());
+  return SCAM_PATTERNS.filter(({ code, pattern }) =>
+    clauses.some((clause) => pattern.test(clause) && !NEGATED_WARNING[code]?.test(clause)),
+  ).map(({ code, message }) => ({
     code,
     kind: 'caution' as const,
     message,
@@ -214,6 +276,24 @@ export interface JobTrustEvidence {
   urlSignals: SuspiciousUrlSignal[];
 }
 
+/**
+ * Source-link signals worth a caution. The source URL is where the listing
+ * was collected, so a shortener/IP-literal/credentialed/non-HTTPS/punycode
+ * source is evidence about the listing itself — it used to be accepted as
+ * an input and never read, so an IP-hosted source behind a clean ATS apply
+ * link read as supporting evidence only. Length, subdomain count and
+ * free-hosting are excluded here: aggregator tracking URLs are legitimately
+ * long and small employers legitimately sit on hosted subdomains.
+ */
+const SOURCE_URL_CAUTION_CODES = new Set([
+  'invalid-url',
+  'non-https-scheme',
+  'credentials-in-url',
+  'ip-literal-host',
+  'url-shortener-host',
+  'punycode-host',
+]);
+
 /** 6.09 — combine URL, domain, source and text evidence for one posting. */
 export function assessJobTrust(input: {
   applyUrl: string;
@@ -225,15 +305,27 @@ export function assessJobTrust(input: {
   title?: string;
   description?: string;
 }): JobTrustEvidence {
-  const urlSignals = suspiciousUrlSignals(input.applyUrl);
+  const applySignals = suspiciousUrlSignals(input.applyUrl);
+  const sourceSignals =
+    input.sourceUrl && input.sourceUrl !== input.applyUrl
+      ? suspiciousUrlSignals(input.sourceUrl).filter((s) => SOURCE_URL_CAUTION_CODES.has(s.code))
+      : [];
+  const urlSignals = [...applySignals, ...sourceSignals];
   const observations: TrustObservation[] = [
     ...employerDomainCheck(input),
     sourceVerification(input.source, input.sourcePublisher),
     ...scamIndicators(`${input.title ?? ''}\n${input.description ?? ''}`),
-    ...urlSignals.map((s) => ({
+    ...applySignals.map((s) => ({
       code: `url-${s.code}`,
       kind: 'caution' as const,
       message: s.message,
+    })),
+    ...sourceSignals.map((s) => ({
+      code: `source-url-${s.code}`,
+      kind: 'caution' as const,
+      message: s.message
+        .replace(/^The link/, 'The source link')
+        .replace(/^The domain/, 'The source-link domain'),
     })),
   ];
   const level = observations.some((o) => o.kind === 'caution')

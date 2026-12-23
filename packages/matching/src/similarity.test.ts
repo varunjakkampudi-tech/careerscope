@@ -158,3 +158,15 @@ describe('7.15 hybrid ordering applied to stored matches', () => {
     expect(text).toBe('Front-end engineer React');
   });
 });
+
+describe('hybrid ranking invalid scores', () => {
+  it('treats NaN heuristic as zero instead of poisoning order and stored evidence', () => {
+    const ranked = hybridRank(CANDIDATE, [
+      { id: 'nan', heuristicScore: Number.NaN, text: CANDIDATE },
+      { id: 'real', heuristicScore: 0.5, text: 'unrelated words here' },
+    ]);
+    expect(ranked[0]!.id).toBe('real');
+    expect(ranked[1]!.heuristicScore).toBe(0);
+    expect(Number.isFinite(ranked[1]!.hybridScore)).toBe(true);
+  });
+});

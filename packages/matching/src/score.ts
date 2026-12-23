@@ -23,7 +23,7 @@ import {
   type MatchDimensionScore,
   matchesExcludedKeyword,
 } from '@careerscope/shared';
-import { extractDemands } from './demands.js';
+import { detectWorkMode, extractDemands } from './demands.js';
 import {
   clamp01,
   scoreCompensation,
@@ -38,7 +38,7 @@ import {
 } from './dimensions.js';
 
 /** Increment when the deterministic scoring rules or weights materially change. */
-export const MATCH_SCORING_VERSION = 'deterministic-v3';
+export const MATCH_SCORING_VERSION = 'deterministic-v4';
 
 /**
  * Below this many characters a "description" is a teaser — a search-results
@@ -79,7 +79,7 @@ export function scoreJob(
     seniority: scoreSeniority(job.title, demands, candidate),
     experience: scoreExperience(demands, candidate),
     education: scoreEducation(job, candidate),
-    location: scoreLocation(job, candidate),
+    location: scoreLocation(job, candidate, demands.workMode),
     industry: scoreIndustry(job, candidate),
     compensation: scoreCompensation(job, candidate),
     recency: scoreRecency(job, windowDays, now),
@@ -120,15 +120,20 @@ export function combine(dimensions: MatchDimensions): number {
   let weight = 0;
   for (const key of Object.keys(MATCH_WEIGHTS) as MatchDimension[]) {
     const d = dimensions[key];
-    total += d.score * d.weight;
-    weight += d.weight;
+    // Legacy/preserved dimensions cross a storage boundary: an invalid
+    // score or weight must not poison the headline into NaN (which then
+    // fails breakdown validation for the whole run).
+    const w = Number.isFinite(d.weight) && d.weight > 0 ? d.weight : 0;
+    total += clamp01(d.score) * w;
+    weight += w;
   }
   return weight === 0 ? 0 : round4(total / weight);
 }
 
 /** Caps a low-confidence score at `LOW_CONFIDENCE_SCORE_CEILING`; high-confidence scores pass through. */
 export function applyConfidenceCeiling(score: number, confidence: 'high' | 'low'): number {
-  return confidence === 'low' ? Math.min(score, LOW_CONFIDENCE_SCORE_CEILING) : score;
+  const bounded = clamp01(score);
+  return confidence === 'low' ? Math.min(bounded, LOW_CONFIDENCE_SCORE_CEILING) : bounded;
 }
 
 /**
@@ -158,8 +163,18 @@ export function hardGate(job: Job, candidate: CandidateContext): string | null {
     }
   }
 
-  if (candidate.remoteOnly && !job.isRemote) {
-    return 'You asked for remote roles only';
+  // Only a stated hybrid/on-site mode gates a remote-only candidate. A
+  // posting that never states its work mode is unknown, not ineligible —
+  // the same rule the employment-type gate below already follows — and a
+  // genuinely remote posting whose board flag was never set is eligible.
+  if (candidate.remoteOnly) {
+    const workMode = detectWorkMode(
+      `${job.title}\n${job.descriptionText}`,
+      job.isRemote,
+      `${job.title}\n${job.location}`,
+    );
+    if (workMode === 'hybrid') return 'You asked for remote roles only and this role is hybrid';
+    if (workMode === 'onsite') return 'You asked for remote roles only and this role is not remote';
   }
 
   // A null employment type means the posting never said, which is not a mismatch.

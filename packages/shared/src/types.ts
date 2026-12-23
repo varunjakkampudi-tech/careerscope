@@ -154,13 +154,23 @@ export interface DemandedSkill {
   weight: number;
 }
 
+/**
+ * Where a posting says the work happens. `unknown` is a real state, not a
+ * guess: a posting that never states its work mode is neither remote nor
+ * on-site, and must not be silently treated as either. `onsite` covers both
+ * explicit on-site wording and an explicit denial of remote work.
+ */
+export type WorkMode = 'remote' | 'hybrid' | 'onsite' | 'unknown';
+
 /** What the engine reads out of a job description before scoring. */
 export interface JobDemands {
   skills: DemandedSkill[];
   minYears: number | null;
   maxYears: number | null;
   seniority: SeniorityLabel | null;
+  /** True only when `workMode` is `remote`; unknown is not remote. */
   isRemote: boolean;
+  workMode: WorkMode;
   employmentType: EmploymentType | null;
 }
 

@@ -283,3 +283,17 @@ describe('buildCandidateContext — home location', () => {
     expect(ctx).not.toHaveProperty('preferredContactMethod');
   });
 });
+
+describe('buildCandidateContext invalid numbers', () => {
+  it('reads invalid years and salary floors as unknown', () => {
+    const ctx = buildCandidateContext(
+      profile({
+        preferences: { minSalary: Number.NaN },
+        application: { yearsOfExperience: Number.POSITIVE_INFINITY, expectedCtc: '' },
+      }),
+    );
+    expect(ctx.yearsOfExperience).toBeNull();
+    expect(ctx.minSalary).toBeNull();
+    expect(ctx.expectedSalary).toBeNull();
+  });
+});

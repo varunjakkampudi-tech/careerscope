@@ -28,6 +28,14 @@ describe('education level only (7.04)', () => {
     expect(educationLevelOf(['Completed coursework'])).toBeNull();
     expect(educationLevelOf([])).toBeNull();
   });
+
+  it('reads dotted degree abbreviations followed by ordinary words', () => {
+    expect(educationLevelOf(['B.E. in Computer Science'])).toBe('bachelor');
+    expect(educationLevelOf(['M.E. in Computer Science'])).toBe('master');
+    expect(educationLevelOf(['B.A. in Economics'])).toBe('bachelor');
+    expect(educationLevelOf(['M.A. in Economics'])).toBe('master');
+    expect(educationLevelOf(['B.E., Example Institute', 'M.E., Other Institute'])).toBe('master');
+  });
 });
 
 describe('legacy v2 breakdown and preferred industries', () => {
@@ -67,5 +75,23 @@ describe('legacy v2 breakdown and preferred industries', () => {
     expect(preferencesSchema.safeParse({ ...base, preferredIndustries: ['space'] }).success).toBe(
       false,
     );
+  });
+});
+
+describe('canonical identity in any script', () => {
+  it('keeps Telugu/Hindi/accented names distinct instead of erasing them', () => {
+    expect(canonicalCompany('తెలుగు టెక్')).toBe('తెలుగు టెక్');
+    expect(canonicalCompany('हिंदी टेक')).toBe('हिंदी टेक');
+    expect(canonicalCompany('Société Générale')).toBe('société générale');
+    expect(canonicalLocation('हैदराबाद, तेलंगाना')).toBe('हैदराबाद');
+    expect(jobIdentityKey('Engineer', 'తెలుగు', 'Remote', true)).not.toBe(
+      jobIdentityKey('Engineer', 'हिंदी', 'Remote', true),
+    );
+  });
+  it('a name of only generic words never keys as empty', () => {
+    expect(canonicalCompany('India Technologies')).toBe('india technologies');
+    expect(canonicalCompany('Labs')).toBe('labs');
+    expect(canonicalCompany('India Technologies')).not.toBe(canonicalCompany('Labs'));
+    expect(canonicalTitle('(Remote)')).toBe('remote');
   });
 });

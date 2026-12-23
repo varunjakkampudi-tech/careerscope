@@ -73,6 +73,149 @@ describe('deriveContact', () => {
     const contact = deriveContact('jane@acme.io — see acme.io for details');
     expect(contact.portfolio).toBeUndefined();
   });
+
+  it('never adopts a referee’s contact details from a references block', () => {
+    const contact = deriveContact(
+      [
+        'ALEX EXAMPLE',
+        'Frontend Engineer',
+        '',
+        'EDUCATION',
+        'B.Tech, Example Institute, 2021',
+        '',
+        'REFERENCES',
+        'Jane Referee, Engineering Manager at Example Systems',
+        'jane.referee@example.invalid | +1 202-555-0199',
+        'linkedin.com/in/jane-referee | github.com/jane-referee | janereferee.dev',
+      ].join('\n'),
+    );
+    expect(contact).toEqual({
+      email: undefined,
+      phone: undefined,
+      linkedin: undefined,
+      github: undefined,
+      portfolio: undefined,
+    });
+  });
+
+  it('keeps the candidate’s header contact and ignores reference details after it', () => {
+    const contact = deriveContact(
+      [
+        'ALEX EXAMPLE',
+        'alex.example@example.invalid',
+        '',
+        'References: Jane Referee, Manager',
+        'jane.referee@example.invalid | +1 202-555-0199',
+        'linkedin.com/in/jane-referee',
+      ].join('\n'),
+    );
+    expect(contact.email).toBe('alex.example@example.invalid');
+    expect(contact.phone).toBeUndefined();
+    expect(contact.linkedin).toBeUndefined();
+  });
+
+  it('never adopts employer contacts from the experience section', () => {
+    const contact = deriveContact(
+      [
+        'ALEX EXAMPLE',
+        'Frontend Engineer | alex.example@example.invalid',
+        '',
+        'PROFESSIONAL EXPERIENCE',
+        'Example Systems, Pune | Mar 2023 - Present',
+        'Manager: Jane Boss, jane.boss@example.invalid, +1 202-555-0198',
+        'HR contact: hr@example.invalid | linkedin.com/in/jane-boss',
+        'Company site examplesystems.dev | github.com/example-systems',
+        '- Built checkout flows.',
+      ].join('\n'),
+    );
+    expect(contact.email).toBe('alex.example@example.invalid');
+    expect(contact.phone).toBeUndefined();
+    expect(contact.linkedin).toBeUndefined();
+    expect(contact.github).toBeUndefined();
+    expect(contact.portfolio).toBeUndefined();
+  });
+
+  it('drops third-party labelled lines but keeps a manager job title with own contact', () => {
+    const labelled = deriveContact(
+      [
+        'ALEX EXAMPLE',
+        'Manager: Jane Boss, jane.boss@example.invalid, +1 202-555-0198',
+        'References available on request',
+      ].join('\n'),
+    );
+    expect(labelled.email).toBeUndefined();
+    expect(labelled.phone).toBeUndefined();
+
+    const titled = deriveContact(
+      'ALEX EXAMPLE\nEngineering Manager | alex.example@example.invalid | +1 202-555-0100',
+    );
+    expect(titled.email).toBe('alex.example@example.invalid');
+    expect(titled.phone).toBe('+1 202-555-0100');
+  });
+
+  it('does not adopt the unlabelled lines under a manager label', () => {
+    const contact = deriveContact(
+      [
+        'ALEX EXAMPLE',
+        'Frontend Engineer',
+        'Manager: Jane Boss',
+        'jane.boss@example.invalid | +1 202-555-0198',
+        'linkedin.com/in/jane-boss',
+        '',
+        'CONTACT',
+        'alex.example@example.invalid',
+      ].join('\n'),
+    );
+    expect(contact.email).toBe('alex.example@example.invalid');
+    expect(contact.phone).toBeUndefined();
+    expect(contact.linkedin).toBeUndefined();
+  });
+
+  it('reads an explicit contact section after other sections', () => {
+    const contact = deriveContact(
+      [
+        'ALEX EXAMPLE',
+        '',
+        'EDUCATION',
+        'B.Tech, Example Institute, 2021',
+        'registrar@example.invalid',
+        '',
+        'CONTACT DETAILS',
+        'alex.example@example.invalid | +1 202-555-0100',
+        'linkedin.com/in/example-candidate | candidate.dev',
+      ].join('\n'),
+    );
+    expect(contact.email).toBe('alex.example@example.invalid');
+    expect(contact.phone).toBe('+1 202-555-0100');
+    expect(contact.linkedin).toBe('https://www.linkedin.com/in/example-candidate');
+    expect(contact.portfolio).toBe('https://candidate.dev');
+  });
+
+  it('honours an explicitly first-person contact line inside experience', () => {
+    const contact = deriveContact(
+      [
+        'ALEX EXAMPLE',
+        '',
+        'EXPERIENCE',
+        'Example Systems | 2023 - Present',
+        '- Contact me at alex.example@example.invalid for the full portfolio.',
+      ].join('\n'),
+    );
+    expect(contact.email).toBe('alex.example@example.invalid');
+  });
+
+  it('does not read an employer domain in the summary as the portfolio', () => {
+    const contact = deriveContact(
+      [
+        'ALEX EXAMPLE',
+        '',
+        'SUMMARY',
+        'Frontend engineer at Example Systems (examplesystems.dev), reachable at alex.example@example.invalid.',
+      ].join('\n'),
+    );
+    expect(contact.email).toBe('alex.example@example.invalid');
+    expect(contact.portfolio).toBeUndefined();
+  });
 });
 
 describe('deriveName', () => {
@@ -117,6 +260,12 @@ describe('findDateRanges', () => {
     expect(findDateRanges('2021 - 2019', NOW)).toHaveLength(0);
   });
 
+  it('rejects out-of-range numeric months instead of clamping them', () => {
+    expect(findDateRanges('13/2020 - 12/2024', NOW)).toHaveLength(0);
+    expect(findDateRanges('00/2020 - 12/2024', NOW)).toHaveLength(0);
+    expect(findDateRanges('01/2020 - 12/2024', NOW)).toHaveLength(1);
+  });
+
   it('rejects end dates implausibly far in the future', () => {
     expect(findDateRanges('Jan 2020 - Dec 2099', NOW)).toHaveLength(0);
   });
@@ -126,6 +275,19 @@ describe('deriveYears', () => {
   it('prefers an explicitly stated number', () => {
     const text = '7+ years of professional experience\nJan 2024 - Present';
     expect(deriveYears(text, '', NOW)).toBe(7);
+  });
+
+  it('keeps the months in an explicitly stated years-and-months claim', () => {
+    expect(deriveYears('5 years 6 months of experience', '', NOW)).toBe(5.5);
+    expect(deriveYears('2 yrs 3 mos of work experience', '', NOW)).toBe(2.3);
+    const fields = deriveFields(
+      'Candidate Example\n5 years 6 months of experience building web apps.',
+      NOW,
+    );
+    expect(fields.yearsOfExperience).toBe(5.5);
+    expect(
+      fields.extractionEvidence.find((evidence) => evidence.field === 'yearsOfExperience')?.value,
+    ).toBe('5.5');
   });
 
   it('measures date ranges when no number is stated', () => {
@@ -769,5 +931,39 @@ describe('section headings keep job titles out of the heading list (S1-F037)', (
     );
     expect(sections.skills).toContain('Go');
     expect(sections.experience).toContain('Built payments.');
+  });
+});
+
+describe('inline section headings (code-only batch)', () => {
+  it('preserves inline content and requires a heading boundary', () => {
+    const s = splitSections(['Skillscape', 'Skills: React, Node', 'Education: B.Tech'].join('\n'));
+    expect(s.skills).toContain('React, Node');
+    expect(s.education).toContain('B.Tech');
+    expect(s.other).toContain('Skillscape');
+  });
+});
+
+describe('derived claims stay within the stored bounds', () => {
+  it('caps a normalized education claim that grew past 200 characters', () => {
+    // Normalising inserts a space after every comma, so this 199-character
+    // source line would otherwise produce a 298-character claim and the
+    // whole parse would be rejected against the stored schema.
+    const [claim] = deriveEducationClaims('a,'.repeat(99) + 'a');
+    expect(claim?.sourceText.length).toBe(199);
+    expect(claim?.normalizedText.length).toBeLessThanOrEqual(200);
+  });
+
+  it('omits over-long field-of-study and institution values instead of failing the parse', () => {
+    const [field] = deriveEducationClaims(`B.Tech in ${'x'.repeat(150)}`);
+    expect(field?.degree).toBe('Bachelor of Technology');
+    expect(field).not.toHaveProperty('fieldOfStudy');
+    const [institution] = deriveEducationClaims(`B.Tech, ${'Y'.repeat(120)} University`);
+    expect(institution).not.toHaveProperty('institution');
+  });
+
+  it('never cuts a surrogate pair at a claim bound', () => {
+    const line = `B.Tech ${'a'.repeat(190)}\u{1F600} tail`;
+    const [claim] = deriveEducationClaims(line.slice(0, 200));
+    expect(claim?.normalizedText).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
   });
 });

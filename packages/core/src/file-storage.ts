@@ -168,6 +168,8 @@ export class PrivateFileResumeStorage {
   private lastMarkerRecountMs = 0;
   private reclaimedTemporaries = 0;
   private ready = false;
+  /** Set by `close()`; a closed store can never be re-initialised on zeroed keys. */
+  private closed = false;
   /** The in-flight `initialize`, shared by concurrent callers. Cleared when it settles. */
   private initializing: Promise<void> | undefined;
 
@@ -233,6 +235,9 @@ export class PrivateFileResumeStorage {
    */
   initialize(signal?: AbortSignal): Promise<void> {
     signal?.throwIfAborted();
+    // close() zeroed the keys: re-initialising would resurrect the store
+    // encrypting under an all-zero key anyone can reproduce.
+    if (this.closed) throw new Error('Resume storage is closed');
     if (this.initializing) return this.initializing;
     const run = this.runInitialize(signal).finally(() => {
       if (this.initializing === run) this.initializing = undefined;
@@ -941,11 +946,13 @@ export class PrivateFileResumeStorage {
    * it on shutdown alongside the store.
    */
   parsedContentCipher(): ParsedContentCipher {
+    if (this.closed) throw new Error('Resume storage is closed');
     return new ParsedContentCipher(this.key);
   }
 
   /** Marks the store unusable and zeroes the in-memory keys. */
   close() {
+    this.closed = true;
     this.ready = false;
     this.key.fill(0);
     this.markerKey.fill(0);

@@ -109,3 +109,116 @@ test('CLI exits 0 on the repository and 1 on a leaking fixture or missing path',
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /does not exist/);
 });
+
+test('example-looking subdomains of real domains are still real email', () => {
+  for (const domain of [
+    ['example.com', 'evil.com'].join('.'),
+    ['foo.example', 'evil.com'].join('.'),
+    ['example', 'evil.com'].join('.'),
+  ]) {
+    const findings = scanContent(`const recipient = 'person@${domain}';`, 'x.test.ts');
+    assert.deepEqual(
+      findings.map((f) => f.rule),
+      ['real-email'],
+      domain,
+    );
+  }
+  for (const domain of [
+    'example.com',
+    'sub.example.com',
+    'example.org',
+    'team.example',
+    'x.test',
+  ]) {
+    assert.deepEqual(scanContent(`const e = 'person@${domain}';`, 'x.test.ts'), [], domain);
+  }
+});
+
+test('unquoted database create/drop and backtick databaseName are caught', () => {
+  for (const content of [
+    `await admin.query('CREATE ${'DATABASE'} shared_state');`,
+    `await admin.query('DROP ${'DATABASE'} IF EXISTS prod_state');`,
+    `const cfg = { databaseName: \`shared_${'state'}\` };`,
+  ]) {
+    assert.deepEqual(
+      scanContent(content, 'x.test.ts').map((f) => f.rule),
+      ['non-disposable-database'],
+      content,
+    );
+  }
+});
+
+test('a uniqueness word elsewhere on the line does not exempt a fixed temp path', () => {
+  const fixed = ['/tmp', 'shared-suite-state'].join('/');
+  for (const content of [
+    `writeFileSync('${fixed}', '{}'); // mkdtemp later`,
+    `const p = '${fixed}'; const id = randomUUID();`,
+    `const p = '${fixed}'; const label = \`run-\${id}\`;`,
+  ]) {
+    assert.deepEqual(
+      scanContent(content, 'x.test.ts').map((f) => f.rule),
+      ['fixed-tmp-path'],
+      content,
+    );
+  }
+  // Genuinely unique shapes stay clean.
+  assert.deepEqual(scanContent('const p = `/tmp/suite-${randomUUID()}`;', 'x.test.ts'), []);
+  assert.deepEqual(scanContent("const p = mkdtempSync('/tmp/suite-');", 'x.test.ts'), []);
+});
+
+test('a symlinked test directory is scanned, cycle-safe', async () => {
+  const { mkdirSync, symlinkSync } = await import('node:fs');
+  const dir = mkdtempSync(join(tmpdir(), 'isolation-link-'));
+  try {
+    mkdirSync(join(dir, 'real'));
+    writeFileSync(
+      join(dir, 'real', 'leak.test.ts'),
+      `await admin.query('CREATE ${'DATABASE'} shared_state');`,
+    );
+    symlinkSync(join(dir, 'real'), join(dir, 'linked'));
+    symlinkSync(dir, join(dir, 'real', 'cycle'));
+    const result = checkTestIsolation([dir]);
+    assert.ok(
+      result.findings.some((finding) => finding.rule === 'non-disposable-database'),
+      JSON.stringify(result.findings),
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('case, join-built temp paths, other database schemes and wrapped names are caught', () => {
+  for (const [rule, content] of [
+    ['production-host', `await fetch('https://${productionHost.toUpperCase()}/api');`],
+    ['fixed-tmp-path', `const p = join('${'/'}tmp', 'fixed-name');`],
+    ['fixed-tmp-path', `const p = join(${'tmpdir'}(), 'fixed-name');`],
+    ['non-disposable-database', `const url = '${'mysql'}://root:pw@localhost/production';`],
+    ['non-disposable-database', `const url = '${'mongodb'}://localhost/production';`],
+    ['non-disposable-database', `${'DATABASE'}_NAME='production'`],
+    ['non-disposable-database', 'CREATE\nDATABASE production'],
+    ['non-disposable-database', "const cfg = { databaseName:\n  'production' };"],
+  ])
+    assert.deepEqual(
+      scanContent(content, 'x.test.ts').map((f) => f.rule),
+      [rule],
+      content,
+    );
+  assert.deepEqual(
+    scanContent(`const dir = mkdtempSync(join(tmpdir(), 'suite-'));`, 'x.test.ts'),
+    [],
+  );
+});
+
+test('spec files are scanned, not only test files', () => {
+  const dir = fixtureDir({ 'leak.spec.ts': `const recipient = '${realEmail}';` });
+  try {
+    const result = checkTestIsolation([dir]);
+    assert.equal(result.files, 1);
+    assert.deepEqual(
+      result.findings.map((f) => f.rule),
+      ['real-email'],
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

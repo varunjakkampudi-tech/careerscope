@@ -380,20 +380,23 @@ export type Company = z.infer<typeof companySchema>;
 export const salarySchema = z.object({
   /** The board's original text, preserved verbatim for display. */
   raw: z.string().nullable(),
-  min: z.number().nullable(),
-  max: z.number().nullable(),
+  // Finite only: an infinite or NaN bound is not a stated salary. A single
+  // bound with the other null is a one-sided range ("up to", "onwards"),
+  // never an exact figure.
+  min: z.number().finite().nullable(),
+  max: z.number().finite().nullable(),
   currency: z.string().nullable(),
   period: z.enum(['year', 'month', 'week', 'day', 'hour']).nullable(),
   /** min/max normalised to an annual figure in `currency`. */
-  annualMin: z.number().nullable(),
-  annualMax: z.number().nullable(),
+  annualMin: z.number().finite().nullable(),
+  annualMax: z.number().finite().nullable(),
   /** Base/bonus/equity components when the source states them (15.03). */
   components: z
     .array(
       z.object({
         kind: z.enum(['base', 'bonus', 'equity', 'other']),
-        min: z.number().nullable(),
-        max: z.number().nullable(),
+        min: z.number().finite().nullable(),
+        max: z.number().finite().nullable(),
         currency: z.string().nullable(),
         period: z.enum(['year', 'month', 'week', 'day', 'hour']).nullable(),
         /** 'percent' for a stated percentage (for example equity); absent means a currency amount. */

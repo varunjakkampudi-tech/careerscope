@@ -27,11 +27,60 @@ const checklistItemSchema = z
   })
   .strict();
 
+/**
+ * Write-path text guards. Single-line fields (title, contact name/role,
+ * checklist label) refuse control characters: the title is copied into the
+ * calendar export, where a raw control byte makes the .ics file malformed
+ * for every round in it, not only this one. Multi-line fields (notes,
+ * feedback) keep tab/newline and refuse the other controls. The read
+ * schemas above stay permissive so a legacy stored row can never make a
+ * lead's rounds unreadable.
+ */
+const noControlCharacters = (value: string) => !/\p{Cc}/u.test(value);
+const noStrayControlCharacters = (value: string) => !/\p{Cc}/u.test(value.replace(/[\t\n\r]/g, ''));
+const singleLineText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine(noControlCharacters, 'Text must not contain control characters');
+const multiLineText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .refine(noStrayControlCharacters, 'Text must not contain control characters');
+const writeContactSchema = contactSchema.extend({
+  name: singleLineText(120),
+  role: z
+    .string()
+    .trim()
+    .max(120)
+    .refine(noControlCharacters, 'Text must not contain control characters')
+    .nullable(),
+});
+const writeChecklistItemSchema = checklistItemSchema.extend({ label: singleLineText(200) });
+
+/**
+ * Interview instants are bounded to a plausible calendar range. An
+ * unbounded year (9999, or before 1970) is accepted by the datetime check
+ * and stored, then breaks the calendar export's four-digit RFC 5545 years
+ * for the whole file and can never produce a sane reminder.
+ */
+const interviewDateTime = z
+  .string()
+  .datetime({ offset: true })
+  .refine((value) => {
+    const year = new Date(value).getUTCFullYear();
+    return year >= 1970 && year <= 2100;
+  }, 'Date must be between 1970 and 2100');
+
 /** Fields shared by create and update. `reminderAt` is checked against `startsAt` in `validateCommonInput`. */
 const commonInput = z
   .object({
-    title: z.string().trim().min(1).max(120),
-    startsAt: z.string().datetime({ offset: true }),
+    title: singleLineText(120),
+    startsAt: interviewDateTime,
     timeZone: z
       .string()
       .trim()
@@ -47,20 +96,23 @@ const commonInput = z
       }, 'Unknown IANA timezone'),
     format: z.enum(['video', 'phone', 'onsite', 'other']),
     status: z.enum(['scheduled', 'completed', 'cancelled']),
-    contacts: z.array(contactSchema).max(10),
-    checklist: z.array(checklistItemSchema).max(30),
-    notes: z.string().max(10000),
-    reminderAt: z.string().datetime({ offset: true }).nullable(),
+    contacts: z.array(writeContactSchema).max(10),
+    checklist: z.array(writeChecklistItemSchema).max(30),
+    notes: z
+      .string()
+      .max(10000)
+      .refine(noStrayControlCharacters, 'Text must not contain control characters'),
+    reminderAt: interviewDateTime.nullable(),
     // Structured feedback (11.12), recorded by the candidate only — never an
     // employer-claimed decision. Optional so existing clients keep working:
     // omitted on create means the pending/empty defaults, omitted on update
     // preserves the stored feedback.
     feedbackOutcome: z.enum(['pending', 'advanced', 'rejected', 'offer', 'no_decision']).optional(),
-    feedbackOutcomeReason: z.string().trim().max(1000).optional(),
-    feedbackStrengths: z.string().trim().max(2000).optional(),
-    feedbackImprovements: z.string().trim().max(2000).optional(),
-    feedbackFollowUpAction: z.string().trim().max(500).optional(),
-    feedbackFollowUpAt: z.string().datetime({ offset: true }).nullable().optional(),
+    feedbackOutcomeReason: multiLineText(1000).optional(),
+    feedbackStrengths: multiLineText(2000).optional(),
+    feedbackImprovements: multiLineText(2000).optional(),
+    feedbackFollowUpAction: multiLineText(500).optional(),
+    feedbackFollowUpAt: interviewDateTime.nullable().optional(),
     resumeUploadIds: z.array(z.string().uuid()).max(10),
   })
   .strict();
@@ -86,6 +138,19 @@ function validateCommonInput(input: z.infer<typeof commonInput>, context: z.Refi
       code: z.ZodIssueCode.custom,
       path: ['feedbackFollowUpAction'],
       message: 'A follow-up date needs a follow-up action',
+    });
+  }
+  // Feedback cannot be chased before the interview happens: an earlier
+  // date would surface in the follow-up queue/reminders as due work for a
+  // round that has not taken place.
+  if (
+    input.feedbackFollowUpAt &&
+    Date.parse(input.feedbackFollowUpAt) < Date.parse(input.startsAt)
+  ) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['feedbackFollowUpAt'],
+      message: 'Feedback follow-up must not be before the interview',
     });
   }
   if (input.reminderAt && Date.parse(input.reminderAt) >= Date.parse(input.startsAt)) {
@@ -276,6 +341,21 @@ export class InterviewRepository {
             code: z.ZodIssueCode.custom,
             path: ['feedbackFollowUpAction'],
             message: 'A follow-up date needs a follow-up action',
+          },
+        ]);
+      }
+      // Same check on the resolved pair: rescheduling the round past an
+      // inherited follow-up date must not silently store a chase date
+      // from before the interview.
+      if (
+        feedbackFollowUpAt &&
+        new Date(feedbackFollowUpAt).getTime() < Date.parse(input.startsAt)
+      ) {
+        throw new z.ZodError([
+          {
+            code: z.ZodIssueCode.custom,
+            path: ['feedbackFollowUpAt'],
+            message: 'Feedback follow-up must not be before the interview',
           },
         ]);
       }

@@ -43,3 +43,10 @@ test('--dry-run prints the exact npm command and runs nothing', () => {
   assert.equal(result.status, 0);
   assert.equal(result.stdout.trim(), 'npm sbom --sbom-format cyclonedx --package-lock-only');
 });
+
+test('duplicate or value-less flags fail instead of silently winning', async () => {
+  const { parseArgs } = await import('./generate-sbom.mjs');
+  assert.throws(() => parseArgs(['--out', 'a.json', '--out', 'b.json']), /duplicate argument/);
+  assert.throws(() => parseArgs(['--out', '--dry-run']), /--out requires a path/);
+  assert.throws(() => parseArgs(['--dry-run', '--dry-run']), /duplicate argument/);
+});

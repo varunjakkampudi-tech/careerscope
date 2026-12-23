@@ -4,6 +4,18 @@ import { escapeIcsText, foldIcsLine, generateIcs } from './ics.js';
 const dtstamp = '2026-12-17T10:00:00Z';
 
 describe('escapeIcsText', () => {
+  it('escapes unicode line and paragraph separators as newlines', () => {
+    // U+2028/U+2029 are not control characters; unescaped they let a
+    // title read as extra content lines to parsers that split on them.
+    expect(escapeIcsText('a\u2028BEGIN:VEVENT\u2029b')).toBe('a\\nBEGIN:VEVENT\\nb');
+    const ics = generateIcs(
+      [{ uid: 'x@careerscope', title: 'A\u2028BEGIN:VEVENT', start: '2027-01-05T10:00:00Z' }],
+      { dtstamp },
+    );
+    expect(ics).not.toContain('\u2028');
+    expect(ics.split('\r\n').filter((line) => line === 'BEGIN:VEVENT')).toHaveLength(1);
+  });
+
   it('escapes backslash, semicolon, comma and newlines', () => {
     expect(escapeIcsText('a\\b;c,d\ne\r\nf')).toBe('a\\\\b\\;c\\,d\\ne\\nf');
   });
@@ -121,5 +133,41 @@ describe('generateIcs', () => {
       ),
     ).toThrow(TypeError);
     expect(() => generateIcs([], { dtstamp: 'nope' })).toThrow(TypeError);
+  });
+});
+
+describe('generateIcs control characters and year bounds', () => {
+  it('drops control bytes from TEXT instead of malforming the whole file', () => {
+    const ics = generateIcs(
+      [{ uid: 'a@careerscope', title: 'Round\u0000 1\u0007', start: '2027-01-05T10:00:00Z' }],
+      { dtstamp },
+    );
+    expect(ics).toContain('SUMMARY:Round 1');
+    expect(ics).not.toContain('\u0000');
+    expect(escapeIcsText('a\u0007b\tc')).toBe('ab\tc');
+  });
+
+  it('refuses whitespace or controls inside unescaped UID/URL values', () => {
+    expect(() =>
+      generateIcs([{ uid: 'a b', title: 'X', start: '2027-01-05T10:00:00Z' }], { dtstamp }),
+    ).toThrow(TypeError);
+    expect(() =>
+      generateIcs(
+        [{ uid: 'a', title: 'X', start: '2027-01-05T10:00:00Z', url: 'https://x.example/a b' }],
+        { dtstamp },
+      ),
+    ).toThrow(TypeError);
+  });
+
+  it('pads years to four digits and refuses years with no DATE-TIME form', () => {
+    const ics = generateIcs([{ uid: 'a', title: 'X', start: '0999-01-05T10:00:00Z' }], {
+      dtstamp,
+    });
+    expect(ics).toContain('DTSTART:09990105T100000Z');
+    const farFuture = new Date('2027-01-05T10:00:00Z');
+    farFuture.setUTCFullYear(10000);
+    expect(() => generateIcs([{ uid: 'a', title: 'X', start: farFuture }], { dtstamp })).toThrow(
+      RangeError,
+    );
   });
 });

@@ -7,6 +7,8 @@
 // Usage: node scripts/release/generate-release-notes.mjs [--version <x.y.z>|Unreleased]
 //          [--date YYYY-MM-DD] [--changelog <path>] [--traceability <path>] [--out <file>]
 import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { completionCounts } from './release-candidate.mjs';
 
@@ -69,7 +71,7 @@ export function buildReleaseNotes({ changelog, traceability, version = 'Unreleas
   ].join('\n');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
   const value = (flag) => {
     const index = args.indexOf(flag);

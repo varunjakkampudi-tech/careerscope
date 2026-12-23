@@ -91,12 +91,19 @@ export function trackedFiles() {
 /** Returns a list of integrity problems. An empty list means the manifest matches the repository. */
 export function validate(manifest, tracked, { requireComplete = false } = {}) {
   const errors = [];
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest))
+    return ['manifest must be an object'];
   if (manifest.schemaVersion !== 1) errors.push('schemaVersion must be 1');
-  if (!Array.isArray(manifest.files)) return ['files must be an array'];
+  if (!Array.isArray(manifest.files)) return [...errors, 'files must be an array'];
 
   const seen = new Map();
   for (const entry of manifest.files) {
-    if (typeof entry.path !== 'string' || entry.path.length === 0) {
+    if (
+      !entry ||
+      typeof entry !== 'object' ||
+      typeof entry.path !== 'string' ||
+      entry.path.length === 0
+    ) {
       errors.push('an entry has no path');
       continue;
     }
@@ -110,6 +117,10 @@ export function validate(manifest, tracked, { requireComplete = false } = {}) {
     if (!Array.isArray(entry.findings)) errors.push(`${entry.path}: findings must be an array`);
 
     for (const finding of entry.findings ?? []) {
+      if (!finding || typeof finding !== 'object') {
+        errors.push(`${entry.path}: a finding is not an object`);
+        continue;
+      }
       if (!severities.has(finding.severity))
         errors.push(`${entry.path}: ${finding.id} has invalid severity`);
       if (!findingStatuses.has(finding.status))
@@ -141,17 +152,18 @@ export function validate(manifest, tracked, { requireComplete = false } = {}) {
   if (requireComplete) {
     for (const entry of manifest.files) {
       if (
-        entry.state === 'not-reviewed' ||
-        entry.state === 'partially-reviewed' ||
-        entry.state === 'requires-investigation'
+        entry?.state === 'not-reviewed' ||
+        entry?.state === 'partially-reviewed' ||
+        entry?.state === 'requires-investigation'
       )
         errors.push(`${entry.path}: still ${entry.state}`);
     }
   }
 
   for (const entry of manifest.files) {
-    for (const finding of entry.findings ?? []) {
+    for (const finding of entry?.findings ?? []) {
       if (
+        finding &&
         (finding.severity === 'critical' || finding.severity === 'high') &&
         finding.status === 'open'
       )
@@ -163,10 +175,13 @@ export function validate(manifest, tracked, { requireComplete = false } = {}) {
 
 export function summarize(manifest, tracked) {
   const counts = {};
-  for (const entry of manifest.files) counts[entry.state] = (counts[entry.state] ?? 0) + 1;
+  for (const entry of manifest.files)
+    if (entry && typeof entry.state === 'string')
+      counts[entry.state] = (counts[entry.state] ?? 0) + 1;
   const findings = { open: 0, fixed: 0, 'accepted-risk': 0, 'no-action': 0 };
   for (const entry of manifest.files)
-    for (const finding of entry.findings ?? []) findings[finding.status] += 1;
+    for (const finding of entry?.findings ?? [])
+      if (finding && Object.hasOwn(findings, finding.status)) findings[finding.status] += 1;
   return { trackedFiles: tracked.length, states: counts, findings };
 }
 
@@ -201,6 +216,14 @@ export function sync(manifest, tracked) {
 
 function main() {
   const args = new Set(process.argv.slice(2));
+  // A misspelt --require-complete or --sync must fail, never silently
+  // validate in the weaker mode.
+  const unknown = [...args].filter((arg) => arg !== '--sync' && arg !== '--require-complete');
+  if (unknown.length > 0) {
+    console.error(`Unknown argument: ${unknown.join(', ')} (only --sync and --require-complete)`);
+    process.exitCode = 1;
+    return;
+  }
   const tracked = trackedFiles();
   if (!existsSync(manifestPath)) {
     console.error(`Missing ${manifestPath}. Run with --sync to create it.`);

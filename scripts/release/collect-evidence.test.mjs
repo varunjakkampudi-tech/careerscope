@@ -82,6 +82,14 @@ test('collectArtifacts hashes real files with SHA-256 and size', () => {
 
 test('buildEvidenceManifest fails closed on invalid explicit inputs', () => {
   const input = baseInput();
+  assert.throws(
+    () =>
+      buildEvidenceManifest({
+        ...input,
+        ci: { runUrl: ['https://user:', 'hunter2', '@github.com/example/repo'].join('') },
+      }),
+    /must not contain credentials/,
+  );
   assert.throws(() => buildEvidenceManifest({ ...input, version: 'three' }), /SemVer/);
   assert.throws(() => buildEvidenceManifest({ ...input, version: null }), /SemVer/);
   assert.throws(() => buildEvidenceManifest({ ...input, commit: 'not-a-sha' }), /hex SHA/);
@@ -200,5 +208,25 @@ test('CLI writes a manifest for this repo and fails closed without writing', () 
     assert.equal(result.status, 1, JSON.stringify(args));
     assert.match(result.stderr, /^FAIL /);
     assert.equal(existsSync(badOut), false);
+  }
+});
+
+test('CLI fails closed on duplicate, positional and value-less flags', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'collect-evidence-cli-'));
+  const sbom = join(dir, 'sbom.json');
+  writeFileSync(sbom, '{"bom":true}');
+  const script = new URL('./collect-evidence.mjs', import.meta.url).pathname;
+  const run = (args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+  const valid = ['--version', '3.0.0', '--commit', SHA, '--date', '2026-12-20', '--artifact', sbom];
+  for (const args of [
+    [...valid, '--version', '9.9.9'],
+    [...valid, 'stray-positional'],
+    [...valid, '--traceability'],
+    [...valid, '--out'],
+    [...valid, '--ci-run-id', '--out', join(dir, 'x.json')],
+  ]) {
+    const result = run(args);
+    assert.equal(result.status, 1, JSON.stringify(args));
+    assert.match(result.stderr, /^FAIL /);
   }
 });

@@ -77,25 +77,36 @@ const TITLE_SUFFIX =
  * matches a known section name. Requiring shortness is what keeps a sentence
  * like "I have experience across the stack" from starting a new section.
  */
-function headingOf(line: string): SectionName | null {
-  const cleaned = line
-    .replace(/^[^A-Za-z]+/, '')
+function headingOf(line: string): { name: SectionName; inline: string } | null {
+  const stripped = line.replace(/^[^A-Za-z]+/, '').trim();
+  const cleaned = stripped
     .replace(/[:•\-–—_|]+$/, '')
     .trim()
     .toLowerCase();
-  if (!cleaned || cleaned.length > 40) return null;
+  if (!cleaned) return null;
   if (/[.!?]$/.test(line.trim())) return null;
 
   for (const { name, patterns } of HEADINGS) {
     for (const pattern of patterns) {
-      if (cleaned === pattern) return name;
+      if (cleaned === pattern) return { name, inline: '' };
+      // Inline content after a colon is section body, never dropped:
+      // "Skills: React, Node" / "Education: B.Tech".
+      const inline = new RegExp(
+        `^${pattern.replace(/[.*+?^${'{}'}()|[\]\\]/g, '\\$&')}\\s*:\\s*(.+)$`,
+        'i',
+      ).exec(stripped);
+      if (inline) return { name, inline: inline[1]!.trim() };
       // "TECHNICAL SKILLS —" or "Experience (2019 - Present)" style headings.
+      // The character after the pattern must be a boundary: "Skillscape"
+      // is a word, not a Skills heading.
       if (
+        cleaned.length <= 40 &&
         cleaned.startsWith(pattern) &&
+        !/[a-z]/.test(cleaned.charAt(pattern.length)) &&
         cleaned.length <= pattern.length + 14 &&
         !TITLE_SUFFIX.test(cleaned.slice(pattern.length))
       ) {
-        return name;
+        return { name, inline: '' };
       }
     }
   }
@@ -131,7 +142,8 @@ export function splitSections(text: string): Sections {
   for (const line of lines) {
     const heading = headingOf(line);
     if (heading) {
-      current = heading;
+      current = heading.name;
+      if (heading.inline) buffers[current].push(heading.inline);
       continue;
     }
     buffers[current].push(line);

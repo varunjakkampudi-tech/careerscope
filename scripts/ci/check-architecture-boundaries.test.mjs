@@ -153,3 +153,39 @@ test('the CLI exits non-zero on a violation and zero on the real repository', ()
   const real = spawnSync(process.execPath, [checker], { encoding: 'utf8' });
   assert.equal(real.status, 0, real.stderr);
 });
+
+test('no-space and template-literal import forms cannot hide a boundary violation', () => {
+  assert.deepEqual(extractSpecifiers("import{x}from'@careerscope/core';"), ['@careerscope/core']);
+  assert.deepEqual(extractSpecifiers("export{x}from'@careerscope/core';"), ['@careerscope/core']);
+  assert.deepEqual(extractSpecifiers('const y = await import(`@careerscope/core`);'), [
+    '@careerscope/core',
+  ]);
+  assert.deepEqual(rules({ 'apps/web/src/a.ts': "import{x}from'@careerscope/core';" }), [
+    'web may not import core',
+  ]);
+  // Interpolated template specifiers are runtime values, not literal imports.
+  assert.deepEqual(extractSpecifiers('const y = await import(`@careerscope/${name}`);'), []);
+});
+
+test('a symlinked source directory is scanned and an empty scan fails closed', async () => {
+  const { symlinkSync } = await import('node:fs');
+  const root = fixture({ 'packages/shared/src/real/a.ts': "import '@careerscope/core';" });
+  try {
+    symlinkSync(join(root, 'packages/shared/src/real'), join(root, 'packages/shared/src/linked'));
+    const result = analyze(root);
+    assert.ok(
+      result.violations.some((v) => v.rule === 'shared imports internal package core'),
+      JSON.stringify(result.violations),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+  const empty = fixture({});
+  try {
+    const result = analyze(empty);
+    assert.equal(result.files, 0);
+    assert.match(result.violations[0].rule, /no workspace source files scanned/);
+  } finally {
+    rmSync(empty, { recursive: true, force: true });
+  }
+});

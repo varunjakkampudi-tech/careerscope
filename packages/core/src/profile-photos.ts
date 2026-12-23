@@ -20,7 +20,17 @@ export class ProfilePhotoRepository {
 
   async save(ownerId: string, image: Buffer): Promise<void> {
     const owner = ownerIdSchema.parse(ownerId);
-    if (!Buffer.isBuffer(image) || image.byteLength < 12 || image.byteLength > 512 * 1024)
+    // Only the normalized WebP the API produces may be stored: the bytes
+    // are later served as image/webp to the owner, so anything else
+    // (an un-normalized upload with metadata, or arbitrary bytes from a
+    // caller bug) must be refused here, not just by length.
+    if (
+      !Buffer.isBuffer(image) ||
+      image.byteLength < 12 ||
+      image.byteLength > 512 * 1024 ||
+      image.toString('ascii', 0, 4) !== 'RIFF' ||
+      image.toString('ascii', 8, 12) !== 'WEBP'
+    )
       throw new Error('Normalized profile photo is outside its storage limit');
     await this.database.pool.query(
       `INSERT INTO profile_photos (owner_id, image)

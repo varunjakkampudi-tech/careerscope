@@ -98,9 +98,15 @@ async function extractDocx(buffer: Uint8Array): Promise<string> {
  * Collapse the artefacts of PDF text extraction — non-breaking spaces, runs of
  * blank lines, trailing spaces and letter-spaced headings — without destroying
  * line structure, which the section splitter depends on.
+ *
+ * A NUL or an unpaired surrogate (both occur in real PDF text layers) is
+ * replaced with a space: neither can be stored in the parsed-result JSONB,
+ * so leaving one in would fail settlement and retry the parse forever
+ * instead of recording a result. Exported for tests.
  */
-function tidy(raw: string): string {
+export function tidy(raw: string): string {
   const normalised = raw
+    .replace(/\0|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, ' ')
     .replace(/\r\n?/g, '\n')
     .replace(/[\u00a0\u2007\u202f]/g, ' ')
     .replace(/[‐-―]/g, '-')

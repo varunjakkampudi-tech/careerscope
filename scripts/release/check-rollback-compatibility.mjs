@@ -22,6 +22,8 @@
 // Exit 0 when compatible, 1 when BLOCKED or the input is invalid. Invalid
 // input writes nothing; a BLOCKED verdict still prints/writes its report.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 export const MIGRATION_CLASSES = ['additive', 'destructive', 'constraint', 'unknown'];
@@ -118,26 +120,106 @@ function normalizeMigrationClasses(input, crossed) {
 const CLASS_SEVERITY = { additive: 0, unknown: 1, constraint: 2, destructive: 3 };
 
 /**
+ * Blanks comments and string-literal contents, respecting SQL quoting, so a
+ * comment marker or semicolon inside a literal (`INSERT ... VALUES ('--')`)
+ * can neither hide the statement after it nor be mistaken for syntax.
+ * Single-quoted and dollar-quoted literals become `''`; double-quoted
+ * identifiers are kept (they name tables and columns).
+ */
+function blankSqlLiterals(sql) {
+  let output = '';
+  let index = 0;
+  while (index < sql.length) {
+    const char = sql[index];
+    const next = sql[index + 1];
+    if (char === '-' && next === '-') {
+      while (index < sql.length && sql[index] !== '\n') index += 1;
+      output += ' ';
+    } else if (char === '/' && next === '*') {
+      const end = sql.indexOf('*/', index + 2);
+      index = end === -1 ? sql.length : end + 2;
+      output += ' ';
+    } else if (char === "'") {
+      index += 1;
+      while (index < sql.length) {
+        if (sql[index] === "'" && sql[index + 1] === "'") index += 2;
+        else if (sql[index] === "'") {
+          index += 1;
+          break;
+        } else index += 1;
+      }
+      output += "''";
+    } else if (char === '"') {
+      const start = index;
+      index += 1;
+      while (index < sql.length) {
+        if (sql[index] === '"' && sql[index + 1] === '"') index += 2;
+        else if (sql[index] === '"') {
+          index += 1;
+          break;
+        } else index += 1;
+      }
+      output += sql.slice(start, index);
+    } else if (char === '$') {
+      const tag = /^\$[A-Za-z_][A-Za-z0-9_]*\$|^\$\$/.exec(sql.slice(index))?.[0];
+      if (tag) {
+        const end = sql.indexOf(tag, index + tag.length);
+        index = end === -1 ? sql.length : end + tag.length;
+        output += "''";
+      } else {
+        output += char;
+        index += 1;
+      }
+    } else {
+      output += char;
+      index += 1;
+    }
+  }
+  return output;
+}
+
+/** Splits an ALTER TABLE action list on top-level commas (multi-action form). */
+function splitAlterActions(rest) {
+  const actions = [];
+  let depth = 0;
+  let current = '';
+  for (const char of rest) {
+    if (char === '(') depth += 1;
+    else if (char === ')') depth = Math.max(0, depth - 1);
+    if (char === ',' && depth === 0) {
+      actions.push(current.trim());
+      current = '';
+    } else current += char;
+  }
+  if (current.trim()) actions.push(current.trim());
+  return actions;
+}
+
+const QUALIFIED_NAME = String.raw`(?:"?[A-Za-z0-9_]+"?\s*\.\s*)?"?([A-Za-z0-9_]+)"?`;
+
+/**
  * Derives a migration class from its SQL, conservatively: the worst
  * statement wins. Destructive statements remove or rename schema or data;
  * constraint statements tighten what existing rows and older code may
  * write; additive statements only create new schema or nullable/defaulted
  * columns. Anything unrecognised is unknown, never guessed additive.
  * Constraints and columns on a table created in the same migration are
- * additive: no older code has ever written to that table.
+ * additive: no older code has ever written to that table. Every action of a
+ * multi-action ALTER TABLE is classified, so an additive first action
+ * cannot wave through a destructive or constraining later one.
  */
 export function classifyMigrationSql(sql) {
-  const withoutComments = String(sql)
-    .replace(/--[^\n]*/g, ' ')
-    .replace(/\/\*[\s\S]*?\*\//g, ' ');
-  const statements = withoutComments
+  const statements = blankSqlLiterals(String(sql))
     .split(';')
     .map((statement) => statement.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
   if (statements.length === 0) return 'unknown';
   const createdTables = new Set();
   for (const statement of statements) {
-    const created = /^CREATE TABLE (?:IF NOT EXISTS )?"?([A-Za-z0-9_]+)"?/i.exec(statement);
+    const created = new RegExp(
+      String.raw`^CREATE TABLE (?:IF NOT EXISTS )?${QUALIFIED_NAME}`,
+      'i',
+    ).exec(statement);
     if (created) createdTables.add(created[1].toLowerCase());
   }
   let worst = 'additive';
@@ -145,7 +227,10 @@ export function classifyMigrationSql(sql) {
     if (CLASS_SEVERITY[klass] > CLASS_SEVERITY[worst]) worst = klass;
   };
   for (const statement of statements) {
-    const alterTable = /^ALTER TABLE (?:ONLY )?"?([A-Za-z0-9_]+)"?\s+(.*)$/i.exec(statement);
+    const alterTable = new RegExp(
+      String.raw`^ALTER TABLE (?:ONLY )?${QUALIFIED_NAME}\s+(.*)$`,
+      'i',
+    ).exec(statement);
     if (/^DROP (TABLE|COLUMN|INDEX|TYPE|SCHEMA|VIEW|SEQUENCE)\b/i.test(statement))
       raise('destructive');
     else if (/^TRUNCATE\b/i.test(statement) || /^DELETE FROM\b/i.test(statement))
@@ -153,22 +238,32 @@ export function classifyMigrationSql(sql) {
     else if (alterTable) {
       const [, table, rest] = alterTable;
       const fresh = createdTables.has(table.toLowerCase());
-      if (/\bDROP COLUMN\b/i.test(rest)) raise(fresh ? 'additive' : 'destructive');
-      else if (/\bDROP CONSTRAINT\b/i.test(rest)) raise(fresh ? 'additive' : 'constraint');
-      else if (/\bRENAME\b/i.test(rest)) raise(fresh ? 'additive' : 'destructive');
-      else if (/^ADD COLUMN\b/i.test(rest)) {
-        const notNullNoDefault = /\bNOT NULL\b/i.test(rest) && !/\bDEFAULT\b/i.test(rest);
-        raise(fresh || !notNullNoDefault ? 'additive' : 'constraint');
-      } else if (/^ADD (CONSTRAINT|PRIMARY KEY|UNIQUE|CHECK|FOREIGN KEY)\b/i.test(rest))
-        raise(fresh ? 'additive' : 'constraint');
-      else if (/^ALTER COLUMN\b/i.test(rest))
-        raise(/\bDROP NOT NULL\b|\bDROP DEFAULT\b/i.test(rest) ? 'additive' : 'constraint');
-      else if (/^(ENABLE|DISABLE) ROW LEVEL SECURITY\b/i.test(rest)) raise('constraint');
-      else raise('unknown');
+      for (const action of splitAlterActions(rest)) {
+        if (/^DROP COLUMN\b/i.test(action)) raise(fresh ? 'additive' : 'destructive');
+        else if (/^DROP CONSTRAINT\b/i.test(action)) raise(fresh ? 'additive' : 'constraint');
+        else if (/^RENAME\b/i.test(action)) raise(fresh ? 'additive' : 'destructive');
+        else if (/^ADD COLUMN\b/i.test(action)) {
+          const notNullNoDefault = /\bNOT NULL\b/i.test(action) && !/\bDEFAULT\b/i.test(action);
+          // A UNIQUE / PRIMARY KEY column constrains older inserts too: with a
+          // default every older insert writes the same value and the second
+          // one violates the constraint.
+          const unique = /\bUNIQUE\b|\bPRIMARY KEY\b/i.test(action);
+          raise(fresh || (!notNullNoDefault && !unique) ? 'additive' : 'constraint');
+        } else if (/^ADD (CONSTRAINT|PRIMARY KEY|UNIQUE|CHECK|FOREIGN KEY)\b/i.test(action))
+          raise(fresh ? 'additive' : 'constraint');
+        else if (/^ALTER COLUMN\b/i.test(action))
+          raise(
+            fresh || /\bDROP NOT NULL\b|\bDROP DEFAULT\b/i.test(action) ? 'additive' : 'constraint',
+          );
+        else if (/^(ENABLE|DISABLE) ROW LEVEL SECURITY\b/i.test(action)) raise('constraint');
+        else raise('unknown');
+      }
     } else if (/^CREATE UNIQUE INDEX\b/i.test(statement)) raise('constraint');
+    else if (/^INSERT INTO\b/i.test(statement))
+      // An upsert overwrites existing rows; a plain insert only adds.
+      raise(/\bON CONFLICT\b[\s\S]*\bDO UPDATE\b/i.test(statement) ? 'constraint' : 'additive');
     else if (
       /^CREATE (TABLE|INDEX|TYPE|EXTENSION|SCHEMA|SEQUENCE|VIEW)\b/i.test(statement) ||
-      /^INSERT INTO\b/i.test(statement) ||
       /^(BEGIN|COMMIT)\b/i.test(statement)
     )
       raise('additive');
@@ -384,7 +479,7 @@ export function renderRollbackCompatibilityMarkdown(report) {
   return lines.join('\n');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
   const values = (flag) => {
     const found = [];

@@ -63,6 +63,16 @@ test('missing facts become confirm placeholders, salary never suggested', () => 
   assert.match(notice.draft, /60 days/);
 });
 
+test('answer draft skills cannot smuggle control characters into the text', () => {
+  const draft = draftApplicationAnswer(
+    'strengths',
+    { ...facts, techStack: ['React\u0000\nTypeScript'] },
+    {},
+  );
+  assert.ok(!/\p{Cc}/u.test(draft.draft));
+  assert.match(draft.draft, /React TypeScript/);
+});
+
 import {
   BEHAVIORAL_QUESTIONS,
   TECHNICAL_EXERCISES,
@@ -166,4 +176,113 @@ test('release status reports runtime facts and explicit unknowns (16.18)', () =>
   assert.equal(partial.registration.state, 'open');
   assert.equal(partial.providers.activation, 'partial');
   assert.equal(partial.providers.permittedLaunchSources, 9);
+});
+
+test('answer draft fact lists name only facts in the draft', () => {
+  const notice = draftApplicationAnswer('notice-period', facts, { title: 'Engineer' });
+  assert.deepEqual(notice.usedFacts, ['notice period', 'job title']);
+  assert.deepEqual(notice.missingFacts, []);
+  const salary = draftApplicationAnswer(
+    'salary-expectation',
+    { ...facts, techStack: [], yearsOfExperience: null },
+    { title: 'Engineer', company: 'ExampleCo' },
+  );
+  assert.deepEqual(salary.usedFacts, ['job title', 'company name']);
+  assert.deepEqual(salary.missingFacts, ['your salary expectation figure']);
+  const experience = draftApplicationAnswer('relevant-experience', facts, {});
+  assert.deepEqual(experience.usedFacts, ['years of experience', 'your key skills']);
+  assert.deepEqual(experience.missingFacts, []);
+});
+
+test('unspecified availability never drafts an invented zero-day notice', () => {
+  for (const availabilityStatus of ['not_specified', null, 'notice_period']) {
+    const draft = draftApplicationAnswer(
+      'notice-period',
+      { ...facts, availabilityStatus, noticePeriodDays: 0 },
+      { title: 'Engineer' },
+    );
+    assert.match(draft.draft, /\[confirm: notice period\]/);
+    assert.ok(!draft.draft.includes('0 days'));
+    assert.deepEqual(draft.missingFacts, ['notice period']);
+  }
+  const immediate = draftApplicationAnswer(
+    'notice-period',
+    { ...facts, availabilityStatus: 'immediate', noticePeriodDays: 0 },
+    { title: 'Engineer' },
+  );
+  assert.match(immediate.draft, /available to join immediately/);
+  const oneDay = draftApplicationAnswer(
+    'notice-period',
+    { ...facts, noticePeriodDays: 1 },
+    { title: 'Engineer' },
+  );
+  assert.match(oneDay.draft, /notice period is 1 day\./);
+});
+
+test('answer draft cleans skills and singularises one year', () => {
+  const draft = draftApplicationAnswer(
+    'relevant-experience',
+    {
+      ...facts,
+      techStack: [' React ', '', 'react', 'TypeScript', 'Node.js', 'Go', 'Rust', 'Python'],
+      yearsOfExperience: 1,
+    },
+    {},
+  );
+  assert.match(draft.draft, /I have 1 year of experience/);
+  assert.match(draft.draft, /working with React, TypeScript, Node\.js, Go, Rust\./);
+  const invalid = draftApplicationAnswer(
+    'strengths',
+    { ...facts, yearsOfExperience: Number.NaN },
+    {},
+  );
+  assert.match(invalid.draft, /\[confirm: years of experience\]/);
+  assert.ok(!invalid.draft.includes('NaN'));
+});
+
+test('coverage terms match whole words and inflections, not substrings', () => {
+  const gitCi = getTechnicalExercise('git-ci')!;
+  // "decision"/"social"/"specific" contain "ci" but mention no CI at all.
+  const substringOnly = reviewTechnicalAnswer(gitCi, 'My decision was social and specific.');
+  assert.ok(!substringOnly.covered.some((section) => section.id === 'concept'));
+  const real = reviewTechnicalAnswer(
+    gitCi,
+    'The CI pipeline runs on every branch; for example a pull request check. However deployment can fail, so we verify with tests and logging.',
+  );
+  assert.deepEqual(
+    real.covered.map((section) => section.id),
+    ['concept', 'example', 'tradeoffs', 'verification'],
+  );
+  const react = getTechnicalExercise('react-rendering')!;
+  // "monkey" is not a key; "keys" is.
+  assert.ok(
+    !reviewTechnicalAnswer(react, 'A monkey ate the banana.').covered.some(
+      (section) => section.id === 'concept',
+    ),
+  );
+  assert.ok(
+    reviewTechnicalAnswer(react, 'Stable keys stop list rows re-rendering.').covered.some(
+      (section) => section.id === 'concept',
+    ),
+  );
+});
+
+test('answer draft collapses typed title/company to one line', () => {
+  const draft = draftApplicationAnswer('why-this-role', facts, {
+    title: 'Frontend\nEngineer',
+    company: 'Example\tCo',
+  });
+  assert.match(draft.draft, /Frontend Engineer role at Example Co/);
+  assert.ok(!draft.draft.includes('\n'));
+});
+
+test('system-design coverage also matches whole words only', () => {
+  const exercise = getSystemDesignExercise('url-shortener')!;
+  const review = reviewSystemDesignAnswer(
+    exercise,
+    'The capital is suitable for a scalable redirect service with retries.',
+  );
+  assert.ok(!review.covered.some((section) => section.id === 'api'));
+  assert.ok(!review.covered.some((section) => section.id === 'data'));
+  assert.ok(review.covered.some((section) => section.id === 'reliability'));
 });

@@ -206,3 +206,34 @@ test('deleting a missing resume still answers false and enqueues nothing', async
   assert.deepEqual(fake.outbox, []);
   assert.ok(fake.statements.includes('ROLLBACK'));
 });
+
+test('correction saves refuse text Postgres cannot store, before touching the database', async () => {
+  // The shared correction schemas accept a NUL or lone surrogate in edited
+  // text; the text columns cannot hold either, so the save must fail as a
+  // validation error rather than at the database (or mangled).
+  let connects = 0;
+  const database = {
+    pool: {
+      connect: async () => {
+        connects += 1;
+        throw new Error('database must not be reached');
+      },
+    },
+  } as unknown as Database;
+  const uploads = new ResumeUploadRepository(database);
+  const ownerId = randomUUID();
+  const uploadId = randomUUID();
+  await assert.rejects(
+    uploads.saveCorrections(ownerId, uploadId, [
+      { field: 'fullName', decision: 'edited', value: 'A\u0000B' },
+    ]),
+    (error: unknown) => (error as Error).name === 'ZodError',
+  );
+  await assert.rejects(
+    uploads.saveSkillCorrections(ownerId, uploadId, [
+      { skill: 'TypeScript', decision: 'renamed', replacement: 'Type\ud800Script' },
+    ]),
+    (error: unknown) => (error as Error).name === 'ZodError',
+  );
+  assert.equal(connects, 0);
+});

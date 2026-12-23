@@ -7,6 +7,8 @@
 // activates a provider, or edits the contract.
 // Usage: node scripts/ci/check-openapi-breaking.mjs --base <openapi.json> --head <openapi.json>
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
@@ -109,7 +111,79 @@ function compareSchema(
       location,
       detail: `format changed from ${base.format} to ${head.format}`,
     });
+  // Dropping a type/format widens what a response may contain; adding one
+  // narrows what a request may send. Both break existing consumers, and
+  // neither is visible to a change-only comparison.
+  if (direction === 'response' && baseType && !headType)
+    findings.push({ kind: 'type-removed', location, detail: `response type ${baseType} removed` });
+  if (direction === 'request' && !baseType && headType)
+    findings.push({ kind: 'type-added', location, detail: `request type ${headType} added` });
+  if (direction === 'response' && base.format && !head.format)
+    findings.push({
+      kind: 'format-removed',
+      location,
+      detail: `response format ${base.format} removed`,
+    });
+  if (direction === 'request' && !base.format && head.format)
+    findings.push({
+      kind: 'format-added',
+      location,
+      detail: `request format ${head.format} added`,
+    });
+  // Constraint movement: tightening a request or loosening a response breaks
+  // consumers, whether the bound moves or appears/disappears.
+  for (const [key, bound] of [
+    ['minLength', 'lower'],
+    ['minimum', 'lower'],
+    ['minItems', 'lower'],
+    ['minProperties', 'lower'],
+    ['maxLength', 'upper'],
+    ['maximum', 'upper'],
+    ['maxItems', 'upper'],
+    ['maxProperties', 'upper'],
+  ]) {
+    const baseValue = typeof base[key] === 'number' ? base[key] : null;
+    const headValue = typeof head[key] === 'number' ? head[key] : null;
+    if (baseValue === headValue) continue;
+    const tightened =
+      bound === 'lower'
+        ? headValue !== null && (baseValue === null || headValue > baseValue)
+        : headValue !== null && (baseValue === null || headValue < baseValue);
+    const loosened =
+      bound === 'lower'
+        ? baseValue !== null && (headValue === null || headValue < baseValue)
+        : baseValue !== null && (headValue === null || headValue > baseValue);
+    if ((direction === 'request' && tightened) || (direction === 'response' && loosened))
+      findings.push({
+        kind: 'schema-constraint-change',
+        location,
+        detail: `${key} changed from ${baseValue ?? 'unbounded'} to ${headValue ?? 'unbounded'}`,
+      });
+  }
+  if (
+    (direction === 'request' && head.pattern && head.pattern !== base.pattern) ||
+    (direction === 'response' && base.pattern && head.pattern !== base.pattern)
+  )
+    findings.push({
+      kind: 'schema-constraint-change',
+      location,
+      detail: `pattern changed from ${base.pattern ?? 'none'} to ${head.pattern ?? 'none'}`,
+    });
+  if (
+    direction === 'request' &&
+    base.additionalProperties !== false &&
+    head.additionalProperties === false
+  )
+    findings.push({
+      kind: 'schema-constraint-change',
+      location,
+      detail: 'additionalProperties became false; previously accepted properties are rejected',
+    });
 
+  if (direction === 'response' && Array.isArray(base.enum) && !Array.isArray(head.enum))
+    findings.push({ kind: 'enum-removed', location, detail: 'response enum removed (widened)' });
+  if (direction === 'request' && !Array.isArray(base.enum) && Array.isArray(head.enum))
+    findings.push({ kind: 'enum-added', location, detail: 'request enum added (narrowed)' });
   if (Array.isArray(base.enum) && Array.isArray(head.enum)) {
     for (const value of base.enum) {
       if (!head.enum.some((candidate) => JSON.stringify(candidate) === JSON.stringify(value)))
@@ -177,6 +251,14 @@ function compareSchema(
     }
   }
 
+  if (direction === 'response' && isObject(base.items) && !isObject(head.items))
+    findings.push({
+      kind: 'items-removed',
+      location,
+      detail: 'response array item schema removed',
+    });
+  if (direction === 'request' && !isObject(base.items) && isObject(head.items))
+    findings.push({ kind: 'items-added', location, detail: 'request array item schema added' });
   if (isObject(base.items) && isObject(head.items))
     compareSchema(
       baseDoc,
@@ -241,10 +323,82 @@ function parametersOf(doc, pathItem, operation) {
   return byKey;
 }
 
+/** Media types a body container declares, mapped to their schemas (or null). */
+function mediaSchemas(container) {
+  const media = new Map();
+  if (isObject(container) && isObject(container.content)) {
+    for (const [mediaType, entry] of Object.entries(container.content))
+      media.set(mediaType, isObject(entry) && isObject(entry.schema) ? entry.schema : null);
+  }
+  return media;
+}
+
+/**
+ * Every base media type must survive: comparing only the first sorted media
+ * type let a removed `application/json` hide behind a remaining `text/plain`.
+ * Schemas are compared per surviving media type.
+ */
+function compareBodyMedia(
+  baseDoc,
+  headDoc,
+  baseContainer,
+  headContainer,
+  location,
+  direction,
+  findings,
+) {
+  const baseMedia = mediaSchemas(baseContainer);
+  const headMedia = mediaSchemas(headContainer);
+  if (baseMedia.size === 0 || headMedia.size === 0) return false;
+  for (const [mediaType, baseSchema] of baseMedia) {
+    if (!headMedia.has(mediaType)) {
+      findings.push({
+        kind: 'removed-media-type',
+        location,
+        detail: `${direction} media type ${mediaType} removed`,
+      });
+      continue;
+    }
+    const headSchema = headMedia.get(mediaType);
+    if (baseSchema && !headSchema)
+      findings.push({
+        kind: `removed-${direction}-body`,
+        location,
+        detail: `${direction} body schema removed for ${mediaType}`,
+      });
+    else if (baseSchema && headSchema)
+      compareSchema(
+        baseDoc,
+        headDoc,
+        baseSchema,
+        headSchema,
+        location,
+        direction,
+        findings,
+        new Set(),
+      );
+  }
+  return true;
+}
+
 function compareOperation(baseDoc, headDoc, path, method, baseItem, headItem, findings) {
   const where = `${method.toUpperCase()} ${path}`;
   const baseOperation = baseItem[method];
   const headOperation = headItem[method];
+
+  // Newly requiring authentication, or changing the requirement, breaks
+  // existing callers even when every schema is unchanged.
+  const baseSecurity = baseOperation.security ?? baseDoc.security ?? [];
+  const headSecurity = headOperation.security ?? headDoc.security ?? [];
+  if (JSON.stringify(baseSecurity) !== JSON.stringify(headSecurity))
+    findings.push({
+      kind:
+        Array.isArray(baseSecurity) && baseSecurity.length === 0
+          ? 'security-added'
+          : 'security-changed',
+      location: where,
+      detail: 'security requirement changed',
+    });
 
   const baseParameters = parametersOf(baseDoc, baseItem, baseOperation);
   const headParameters = parametersOf(headDoc, headItem, headOperation);
@@ -300,16 +454,27 @@ function compareOperation(baseDoc, headDoc, path, method, baseItem, headItem, fi
         location: `${where} request body`,
         detail: 'request body became required',
       });
-    compareSchema(
-      baseDoc,
-      headDoc,
-      baseRequestSchema,
-      headRequestSchema,
-      `${where} request body`,
-      'request',
-      findings,
-      new Set(),
-    );
+    if (
+      !compareBodyMedia(
+        baseDoc,
+        headDoc,
+        baseRequest,
+        headRequest,
+        `${where} request body`,
+        'request',
+        findings,
+      )
+    )
+      compareSchema(
+        baseDoc,
+        headDoc,
+        baseRequestSchema,
+        headRequestSchema,
+        `${where} request body`,
+        'request',
+        findings,
+        new Set(),
+      );
   }
 
   const baseResponses = isObject(baseOperation.responses) ? baseOperation.responses : {};
@@ -324,15 +489,29 @@ function compareOperation(baseDoc, headDoc, path, method, baseItem, headItem, fi
       });
       continue;
     }
-    const baseSchema = bodySchema(deref(baseDoc, baseResponses[status]));
-    const headSchema = bodySchema(deref(headDoc, headResponses[status]));
+    const baseResponse = deref(baseDoc, baseResponses[status]);
+    const headResponse = deref(headDoc, headResponses[status]);
+    const baseSchema = bodySchema(baseResponse);
+    const headSchema = bodySchema(headResponse);
     if (baseSchema && !headSchema)
       findings.push({
         kind: 'removed-response-body',
         location,
         detail: 'response body schema removed',
       });
-    else if (baseSchema && headSchema)
+    else if (
+      baseSchema &&
+      headSchema &&
+      !compareBodyMedia(
+        baseDoc,
+        headDoc,
+        baseResponse,
+        headResponse,
+        location,
+        'response',
+        findings,
+      )
+    )
       compareSchema(
         baseDoc,
         headDoc,
@@ -407,18 +586,22 @@ function readDocument(path, label) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
-  const value = (flag) => {
-    const index = args.indexOf(flag);
-    return index >= 0 ? args[index + 1] : null;
-  };
   try {
     const known = new Set(['--base', '--head']);
-    for (const arg of args)
-      if (arg.startsWith('--') && !known.has(arg)) throw new Error(`unknown argument: ${arg}`);
-    const basePath = value('--base');
-    const headPath = value('--head');
+    const values = new Map();
+    for (let index = 0; index < args.length; index += 1) {
+      const arg = args[index];
+      if (!known.has(arg)) throw new Error(`unknown argument: ${arg}`);
+      if (values.has(arg)) throw new Error(`duplicate argument: ${arg}`);
+      const flagValue = args[index + 1];
+      if (!flagValue || flagValue.startsWith('--')) throw new Error(`${arg} needs a value`);
+      values.set(arg, flagValue);
+      index += 1;
+    }
+    const basePath = values.get('--base');
+    const headPath = values.get('--head');
     if (!basePath || !headPath)
       throw new Error(
         'usage: check-openapi-breaking.mjs --base <openapi.json> --head <openapi.json>',

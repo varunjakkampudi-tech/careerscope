@@ -81,9 +81,13 @@ export function evaluateSourceSuspension(
     thresholdMet && latestFailureAt
       ? new Date(latestFailureAt.getTime() + SOURCE_SUSPENSION_COOLDOWN_MS)
       : null;
+  // An unreadable clock is not proof the cooldown elapsed either: with
+  // NaN, `now < retryAt` is false and the source would probe early.
   const suspended =
     thresholdMet &&
-    (latestFailureUnreadable || (retryAt !== null && now.getTime() < retryAt.getTime()));
+    (latestFailureUnreadable ||
+      Number.isNaN(now.getTime()) ||
+      (retryAt !== null && now.getTime() < retryAt.getTime()));
 
   return { suspended, consecutiveFailures, latestFailureAt, retryAt };
 }

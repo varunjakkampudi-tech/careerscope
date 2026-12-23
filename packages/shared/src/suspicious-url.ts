@@ -56,11 +56,76 @@ const FREE_HOSTING_SUFFIXES = [
   '.infinityfreeapp.com',
 ];
 
+/**
+ * Shared-tenancy suffixes: the tenant label under one of these is the
+ * registrable identity, not the suffix itself. Without this,
+ * `evil.github.io` and `acme.github.io` read as the same domain, and a
+ * display-text check compares `co.in` with `co.in`. This is a bounded
+ * list of the suffixes job links actually use, not the full public
+ * suffix list.
+ */
+const SHARED_TENANT_SUFFIXES = [
+  ...FREE_HOSTING_SUFFIXES.map((suffix) => suffix.slice(1)),
+  'appspot.com',
+  'azurewebsites.net',
+  'cloudfront.net',
+  'herokuapp.com',
+  'pages.dev',
+  'workers.dev',
+  'tumblr.com',
+  'notion.site',
+  'webflow.io',
+  's3.amazonaws.com',
+];
+
+/** Second-level labels that form a two-level public suffix (co.in, gov.uk…). */
+const TWO_LEVEL_SUFFIX_LABELS = new Set([
+  'co',
+  'com',
+  'net',
+  'org',
+  'ac',
+  'gov',
+  'edu',
+  'firm',
+  'gen',
+  'ind',
+  'res',
+  'mil',
+]);
+
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
-function registrableHost(hostname: string): string {
-  const labels = hostname.split('.').filter(Boolean);
-  return labels.length <= 2 ? hostname : labels.slice(-2).join('.');
+/**
+ * The domain that identifies the site owner: `careers.acme.co.in` ->
+ * `acme.co.in`, `acme.github.io` -> `acme.github.io` (a different tenant
+ * is a different site), `careers.acme.com.` -> `acme.com`.
+ */
+export function registrableHost(hostname: string): string {
+  const host = hostname.toLowerCase().replace(/\.+$/, '');
+  const labels = host.split('.').filter(Boolean);
+  if (labels.length <= 2) return labels.join('.');
+  // Regional S3 endpoints put the bucket before a region label
+  // ("acme.s3.eu-west-1.amazonaws.com", "acme.s3-website-eu-west-1.…"), so
+  // the plain suffix list read every bucket as "amazonaws.com" — two
+  // different tenants compared as the same employer domain. Canonicalise
+  // to the path-style tenant identity.
+  const s3 = /^([^.]+)\.s3(?:-website)?(?:[-.][a-z0-9-]+)?\.amazonaws\.com$/.exec(host);
+  if (s3) return `${s3[1]}.s3.amazonaws.com`;
+  // Country Blogspot domains ("acme.blogspot.co.in") are the same shared
+  // tenancy as blogspot.com; without this every tenant read as one site.
+  const blogspot = /^([^.]+)\.blogspot\.(?:[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/.exec(host);
+  if (blogspot) return `${blogspot[1]}.blogspot.com`;
+  for (const suffix of SHARED_TENANT_SUFFIXES) {
+    if (host === suffix) return host;
+    if (host.endsWith(`.${suffix}`)) {
+      return labels.slice(-(suffix.split('.').length + 1)).join('.');
+    }
+  }
+  if (TWO_LEVEL_SUFFIX_LABELS.has(labels[labels.length - 2]!)) {
+    return labels.slice(-3).join('.');
+  }
+  return labels.slice(-2).join('.');
 }
 
 /**
@@ -90,14 +155,16 @@ export function suspiciousUrlSignals(rawUrl: string, displayText?: string): Susp
     });
   }
 
-  const host = url.hostname.toLowerCase();
+  const host = url.hostname.toLowerCase().replace(/\.+$/, '');
   if (IPV4.test(host) || host.startsWith('[') || host.includes(':')) {
     signals.push({
       code: 'ip-literal-host',
       message: 'The link points to a raw IP address instead of a company domain.',
     });
   }
-  if (SHORTENER_HOSTS.has(host)) {
+  // www.bit.ly and any other subdomain of a shortener still hide the
+  // destination behind the shortener.
+  if ([...SHORTENER_HOSTS].some((short) => host === short || host.endsWith(`.${short}`))) {
     signals.push({
       code: 'url-shortener-host',
       message: 'The link uses a URL shortener, so the real destination is hidden.',
@@ -109,14 +176,20 @@ export function suspiciousUrlSignals(rawUrl: string, displayText?: string): Susp
       message: 'The domain uses punycode encoding, which can imitate a well-known company domain.',
     });
   }
-  if (FREE_HOSTING_SUFFIXES.some((suffix) => host.endsWith(suffix))) {
+  if (
+    FREE_HOSTING_SUFFIXES.some((suffix) => host.endsWith(suffix)) ||
+    /\.blogspot\.(?:[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/.test(host)
+  ) {
     signals.push({
       code: 'free-hosting-subdomain',
       message: 'The link is hosted on a free website-builder subdomain, not a company domain.',
     });
   }
   const labels = host.split('.').filter(Boolean);
-  if (labels.length >= 5) {
+  // Count subdomains above the registrable domain, so a.b.acme.co.in
+  // (two subdomains over a three-label registrable domain) is not read
+  // as excessive merely because its public suffix has two levels.
+  if (labels.length - registrableHost(host).split('.').length >= 3) {
     signals.push({
       code: 'excessive-subdomains',
       message: 'The domain has an unusual number of subdomains, which can disguise the real site.',

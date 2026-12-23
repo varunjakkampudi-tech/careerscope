@@ -121,3 +121,27 @@ describe('ambiguous aliases count only in context (S1-F036)', () => {
     expect(extractSkills('Senior Spring developer')).toContain('Spring Boot');
   });
 });
+
+describe('slice B regressions — first list item context', () => {
+  it('reads an ambiguous skill as the first item after a colon', () => {
+    // Every later item sat after a comma and was read; the first sat after
+    // the colon and was not, so "Languages: Go, Rust" demanded only Rust.
+    expect(extractSkills('Languages: Go, Rust')).toEqual(expect.arrayContaining(['Go', 'Rust']));
+    expect(extractSkills('Stack: Node, React')).toContain('Node.js');
+    expect(extractSkills('Stack: Express, React')).toContain('Express.js');
+    expect(extractSkills('Skills: C, Python')).toContain('C');
+  });
+
+  it('reads an ambiguous skill on a bulleted or numbered line', () => {
+    expect(extractSkills('Skills:\n- Go\n- Rust')).toEqual(expect.arrayContaining(['Go', 'Rust']));
+    expect(extractSkills('Skills:\n1. Go\n2. Rust')).toEqual(
+      expect.arrayContaining(['Go', 'Rust']),
+    );
+    expect(extractSkills('- Node\n- React')).toContain('Node.js');
+  });
+
+  it('still does not read ordinary prose after a colon or dash as a skill', () => {
+    expect(extractSkills('Note: go to market with the rest of the team')).toEqual([]);
+    expect(extractSkills('- go to market and beyond')).not.toContain('Go');
+  });
+});

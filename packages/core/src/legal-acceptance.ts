@@ -1,7 +1,9 @@
 /**
  * Re-acceptance of changed terms and privacy versions (item 2.11). An account that accepted an
- * earlier version must accept the current one before it can change anything. An account with no
- * recorded acceptance is not forced, because it predates the record.
+ * earlier version must accept the current one before ordinary changes; the API never conditions
+ * privacy-rights or exposure-reducing actions (DSAR filing, consent withdrawal, session
+ * revocation) on acceptance. An account with no recorded acceptance is not forced, because it
+ * predates the record.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -36,7 +38,7 @@ async function latestAcceptances(queryable: Pick<Pool, 'query'>, ownerId: string
   };
 }
 
-/** Whether the account must accept the current versions before it can change anything. */
+/** Whether the account must accept the current versions before ordinary changes. */
 export async function legalStatus(
   database: Database,
   ownerId: string,
@@ -45,9 +47,12 @@ export async function legalStatus(
   const latest = await latestAcceptances(database.pool, ownerId);
   const current = (row: { version: string; accepted: boolean } | null, version: string) =>
     row !== null && row.accepted && row.version === version;
-  // Only a recorded earlier version triggers the requirement. A missing record does not.
+  // A missing record alone does not trigger (predates the ledger), but a
+  // partial record does: one document recorded proves the account postdates
+  // the ledger, so the other document missing is not grandfathered.
+  const anyRecorded = latest.terms !== null || latest.privacy !== null;
   const stale = (row: { version: string; accepted: boolean } | null, version: string) =>
-    row !== null && !current(row, version);
+    anyRecorded && !current(row, version);
   return {
     required:
       stale(latest.terms, policy.termsVersion) || stale(latest.privacy, policy.privacyVersion),

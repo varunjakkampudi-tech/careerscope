@@ -19,6 +19,7 @@ function demands(overrides: Partial<JobDemands> = {}): JobDemands {
     maxYears: null,
     seniority: null,
     isRemote: false,
+    workMode: 'unknown',
     employmentType: null,
     ...overrides,
   };
@@ -297,9 +298,40 @@ describe('scoreLocation', () => {
     expect(nearby.reason).toContain('short commute');
   });
 
-  it('zeroes a non-remote role for a remote-only candidate', () => {
+  it('zeroes a stated non-remote role for a remote-only candidate', () => {
     const remoteOnly = candidate({ remoteOnly: true });
-    expect(scoreLocation(job({ location: 'Hyderabad, India' }), remoteOnly).score).toBe(0);
+    const onsite = job({
+      location: 'Hyderabad, India',
+      descriptionText: 'This is an on-site role in our Hyderabad office.',
+    });
+    expect(scoreLocation(onsite, remoteOnly).score).toBe(0);
+    const hybrid = job({
+      location: 'Hyderabad, India',
+      descriptionText: 'Hybrid — 3 days in office, 2 days remote.',
+    });
+    const hybridScore = scoreLocation(hybrid, remoteOnly);
+    expect(hybridScore.score).toBe(0);
+    expect(hybridScore.reason).toContain('hybrid');
+  });
+
+  it('keeps an unstated work mode unknown for a remote-only candidate', () => {
+    // A city in the location field is not proof the role is on-site, and a
+    // matching city must not silently turn unknown into full credit.
+    const remoteOnly = candidate({ remoteOnly: true });
+    const out = scoreLocation(job({ location: 'Hyderabad, India' }), remoteOnly);
+    expect(out.score).toBe(0.5);
+    expect(out.reason).toContain('does not state whether');
+    expect(out.reasonCode).toBe('locationWorkModeUnknown');
+  });
+
+  it('credits a genuinely remote role whose board flag was never set', () => {
+    const remoteOnly = candidate({ remoteOnly: true });
+    const remote = job({
+      location: 'Pune, India',
+      isRemote: false,
+      descriptionText: 'This is a fully remote position, anywhere in India.',
+    });
+    expect(scoreLocation(remote, remoteOnly).score).toBe(1);
   });
 });
 
@@ -329,6 +361,26 @@ describe('scoreCompensation', () => {
     const far = scoreCompensation(job({ salary: salary(900_000, 1_000_000) }), candidate());
     expect(close.score).toBeGreaterThan(far.score);
     expect(far.score).toBe(0);
+  });
+
+  it('never calls an up-to range a whole-range match', () => {
+    // "Up to 22 LPA" states no floor: the top meets the 20 LPA expectation,
+    // but nothing says the offer would.
+    const upTo = { ...salary(0, 2_200_000), min: null, annualMin: null };
+    const out = scoreCompensation(job({ salary: upTo }), candidate());
+    expect(out.score).toBe(0.85);
+    expect(out.reason).toContain('Top of the range');
+  });
+
+  it('never says a floor-only range tops out below the expectation', () => {
+    const onwards = { ...salary(1_800_000, 0), max: null, annualMax: null };
+    const out = scoreCompensation(job({ salary: onwards }), candidate());
+    expect(out.score).toBeGreaterThanOrEqual(0.6);
+    expect(out.reason).toContain('top is not stated');
+    expect(out.reasonCode).toBe('compensationFloorOnly');
+    // A floor already above the expectation is a whole-range match.
+    const above = { ...salary(2_200_000, 0), max: null, annualMax: null };
+    expect(scoreCompensation(job({ salary: above }), candidate()).score).toBe(1);
   });
 
   it('stays neutral rather than zero when the salary is undisclosed', () => {
@@ -607,5 +659,209 @@ describe('reason codes for localisation', () => {
     const title = scoreTitle('Engineer', candidate({ titles: ['<script>alert(1)</script>'] }));
     expect(String(title.reasonParams?.title)).not.toContain('<');
     expect(String(title.reasonParams?.title).length).toBeLessThanOrEqual(160);
+  });
+});
+
+describe('code-only audit regressions', () => {
+  it('component-only pay is disclosed; duplicate base never sums', () => {
+    const comp = (kind: string, amount: number) => ({
+      kind: kind as never,
+      min: amount,
+      max: amount,
+      currency: 'INR',
+      period: 'year' as const,
+    });
+    const disclosed = scoreCompensation(
+      job({
+        salary: {
+          raw: null,
+          min: null,
+          max: null,
+          currency: null,
+          period: null,
+          annualMin: null,
+          annualMax: null,
+          components: [comp('base', 2_000_000), comp('bonus', 200_000)],
+        },
+      }),
+      candidate(),
+    );
+    expect(disclosed.reason).not.toContain('not disclosed');
+    expect(disclosed.score).toBe(1);
+    const dup = scoreCompensation(
+      job({
+        salary: {
+          raw: null,
+          min: null,
+          max: null,
+          currency: 'INR',
+          period: 'year',
+          annualMin: 1_200_000,
+          annualMax: 1_200_000,
+          components: [comp('base', 1_200_000), comp('base', 1_100_000)],
+        },
+      }),
+      candidate({ expectedSalary: 1_800_000 }),
+    );
+    expect(dup.score).toBeLessThan(1);
+  });
+  it('location substring is token-safe', () => {
+    expect(
+      scoreLocation(
+        job({ location: 'Puneet Nagar' }),
+        candidate({ homeLocation: 'Pune', locations: [] }),
+      ).score,
+    ).toBeLessThan(1);
+    expect(scoreLocation(job({ location: 'A' }), candidate()).score).toBeLessThan(1);
+  });
+  it('a trailing word of a multi-word wanted city is not that city', () => {
+    // York (England) is not New York; the reverse containment that lets
+    // "Bangalore" satisfy "Bangalore, Karnataka" must not promote a
+    // partial city name to a full-credit local match.
+    const york = scoreLocation(
+      job({ location: 'York' }),
+      candidate({ homeLocation: 'New York', locations: [], willingToRelocate: false }),
+    );
+    expect(york.score).toBeLessThan(1);
+    expect(
+      scoreLocation(
+        job({ location: 'New York' }),
+        candidate({ homeLocation: 'York', locations: [], willingToRelocate: false }),
+      ).score,
+    ).toBeLessThan(1);
+    // A state-only location is likewise not the wanted city inside it.
+    expect(
+      scoreLocation(
+        job({ location: 'Karnataka' }),
+        candidate({
+          homeLocation: 'Bangalore, Karnataka',
+          locations: [],
+          willingToRelocate: false,
+        }),
+      ).score,
+    ).toBeLessThan(1);
+    expect(
+      scoreLocation(
+        job({ location: 'Bangalore' }),
+        candidate({ homeLocation: 'Bangalore, Karnataka', locations: [] }),
+      ).score,
+    ).toBe(1);
+    expect(
+      scoreLocation(
+        job({ location: 'New York, NY' }),
+        candidate({ homeLocation: 'New York', locations: [] }),
+      ).score,
+    ).toBe(1);
+  });
+});
+
+describe('invalid numeric evidence stays unknown, never a fabricated mismatch', () => {
+  it('deduplicates demanded skills and ignores invalid ask weights', () => {
+    const out = scoreSkills(
+      demands({
+        skills: [
+          { skill: 'React', weight: 0.5 },
+          { skill: 'react', weight: 1 },
+          { skill: 'Kafka', weight: Number.NaN },
+          { skill: ' ', weight: 1 },
+        ],
+      }),
+      candidate(),
+    );
+    expect(out.dimension.score).toBe(1);
+    expect(out.matched).toEqual(['react']);
+    expect(out.dimension.reason).toContain('1 of 1');
+  });
+
+  it('reads a transposed experience band in order and invalid years as unknown', () => {
+    expect(scoreExperience(demands({ minYears: 6, maxYears: 3 }), candidate()).score).toBe(1);
+    const unknown = scoreExperience(
+      demands({ minYears: 3, maxYears: 6 }),
+      candidate({ yearsOfExperience: Number.NaN }),
+    );
+    expect(unknown.score).toBe(0.7);
+    expect(unknown.reason).not.toContain('NaN');
+    expect(
+      scoreExperience(demands({ minYears: Number.NaN, maxYears: -2 }), candidate()).score,
+    ).toBe(0.7);
+  });
+
+  it('ignores invalid salary bounds and expectations instead of NaN percentages', () => {
+    const out = scoreCompensation(
+      job({
+        salary: {
+          raw: null,
+          min: null,
+          max: null,
+          currency: 'INR',
+          period: 'year',
+          annualMin: Number.NaN,
+          annualMax: -5,
+        },
+      }),
+      candidate({ expectedSalary: Number.POSITIVE_INFINITY, minSalary: -1 }),
+    );
+    expect(Number.isFinite(out.score)).toBe(true);
+    expect(out.reason).not.toMatch(/NaN|Infinity/);
+  });
+
+  it('recency survives an invalid window and clock', () => {
+    const out = scoreRecency(
+      job({ postedAt: new Date(NOW - 20 * 86_400_000).toISOString() }),
+      Number.NaN,
+      Number.NaN,
+    );
+    expect(Number.isFinite(out.score)).toBe(true);
+    expect(out.reason).not.toContain('NaN');
+  });
+});
+
+describe('slice B regressions — stated pay without a period, country locations', () => {
+  it('a stated figure with no pay period is disclosed, not undisclosed', () => {
+    const out = scoreCompensation(
+      job({
+        salary: {
+          raw: 'Salary: 50000',
+          min: 50_000,
+          max: 50_000,
+          currency: null,
+          period: null,
+          annualMin: null,
+          annualMax: null,
+        },
+      }),
+      candidate(),
+    );
+    expect(out.score).toBe(0.6);
+    expect(out.reason).toContain('Pay stated without a comparable annual total');
+    expect(out.reason).not.toContain('not disclosed');
+  });
+
+  it('a country preference matches a city posting in that country', () => {
+    const india = candidate({ homeLocation: 'India', locations: [] });
+    expect(scoreLocation(job({ location: 'Hyderabad' }), india).score).toBe(1);
+    expect(scoreLocation(job({ location: 'New York' }), india).score).toBeLessThan(1);
+  });
+
+  it('a country-only posting has an unknown city, not an outside location', () => {
+    const out = scoreLocation(job({ location: 'India' }), candidate());
+    expect(out.score).toBe(0.5);
+    expect(out.reason).toContain('country but not a city');
+  });
+});
+
+describe('slice B regressions — family credit order', () => {
+  it('earns recent-relative credit whichever order relatives are listed', () => {
+    const askReact = demands({ skills: ask('React') });
+    const olderFirst = scoreSkills(
+      askReact,
+      candidate({ skills: ['Vue', 'Angular'], recentSkills: ['Angular'] }),
+    );
+    const recentFirst = scoreSkills(
+      askReact,
+      candidate({ skills: ['Angular', 'Vue'], recentSkills: ['Angular'] }),
+    );
+    expect(olderFirst.dimension.score).toBe(recentFirst.dimension.score);
+    expect(olderFirst.dimension.score).toBeCloseTo(0.5);
   });
 });

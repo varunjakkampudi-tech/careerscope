@@ -66,7 +66,20 @@ export const jobInterviewQuestionsSchema = z
 
 export type JobInterviewQuestions = z.infer<typeof jobInterviewQuestionsSchema>;
 
-const clean = (value: string, max: number): string => value.trim().slice(0, max);
+/**
+ * Trimmed, single-line and bounded without splitting a character. Slicing by UTF-16 units
+ * could split a surrogate pair at the bound and emit a lone surrogate into
+ * the question text; embedded newlines/control characters from a saved
+ * posting snapshot are collapsed to spaces so a question stays one line.
+ */
+const clean = (value: string, max: number): string => {
+  let result = '';
+  for (const char of value.replace(/[\p{Cc}\s]+/gu, ' ').trim()) {
+    if (result.length + char.length > max) break;
+    result += char;
+  }
+  return result;
+};
 
 /** Trimmed, de-duplicated (case-insensitive) skill names in saved order. */
 function skills(values: readonly string[], limit: number): string[] {

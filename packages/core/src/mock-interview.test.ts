@@ -84,3 +84,21 @@ test('mock review refuses invented or duplicate questions (11.10)', () => {
     /Duplicate answer/,
   );
 });
+
+test('mock review does not count substrings of unrelated words as coverage', () => {
+  const session = buildMockInterviewSession(null);
+  const review = reviewMockInterview(session, [
+    {
+      questionId: 'generic-introduction',
+      // Contains "task" (multitasking), "project" is absent, "result" is
+      // absent: no section is actually mentioned.
+      answer: 'Multitasking is something I enjoy and I am results-oriented in general.',
+    },
+  ]);
+  const intro = review.perQuestion.find((item) => item.questionId === 'generic-introduction');
+  // "results" is a real mention of the result section; structure/example are not.
+  assert.deepEqual(
+    intro?.covered.map((item) => item.id),
+    ['result'],
+  );
+});

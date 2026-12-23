@@ -121,6 +121,39 @@ export function checkRoadmap(root = process.cwd()) {
     if (!['in-scope', 'excluded'].includes(item.scopeDisposition))
       errors.push(`${prefix} invalid scopeDisposition`);
   }
+  // Current-status headers must quote the inventory they summarise: a
+  // stale 167/328 header beside a 174/328 inventory is a false claim even
+  // though every historical batch entry below it stays untouched.
+  const count = (status) => items.filter((item) => item.currentStatus === status).length;
+  const verified = count('verified');
+  const percent = ((verified / items.length) * 100).toFixed(1);
+  const canonical =
+    `${verified}/${items.length} verified (${percent}%), ${count('partial')} partial, ` +
+    `${count('gated')} gated, ${count('not-started')} not-started`;
+  const stages14 = items.filter((item) => item.stage <= 4);
+  const stages14Verified = stages14.filter((item) => item.currentStatus === 'verified').length;
+  const stagesPattern = new RegExp(
+    `Stages 1[\\u2013-]4 (?:are )?${stages14Verified}/${stages14.length}`,
+  );
+  for (const doc of [
+    'docs/ALL-STAGES-PLAN.md',
+    'docs/PRODUCTION-CHECKLIST.md',
+    'docs/PROGRESS.md',
+    'docs/FINAL-AUDIT.md',
+  ]) {
+    const path = join(root, doc);
+    if (!existsSync(path)) {
+      errors.push(`${doc} is missing its current-status counts`);
+      continue;
+    }
+    const text = readFileSync(path, 'utf8').replace(/\s+/g, ' ');
+    if (!text.includes(canonical))
+      errors.push(`${doc} current status must quote the inventory counts: "${canonical}"`);
+    if (!stagesPattern.test(text))
+      errors.push(
+        `${doc} current status must quote Stages 1-4 as ${stages14Verified}/${stages14.length}`,
+      );
+  }
   return { errors, items: items.length, stages: inventory.stageCount };
 }
 

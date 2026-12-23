@@ -9,6 +9,7 @@ import {
   matchWeightsForScoringVersion,
 } from '@careerscope/shared';
 import {
+  applyConfidenceCeiling,
   combine,
   hardGate,
   hasReadableDescription,
@@ -142,7 +143,7 @@ describe('scoreJob — breakdown', () => {
       'skills',
       'title',
     ]);
-    expect(breakdown.scoringVersion).toBe('deterministic-v3');
+    expect(breakdown.scoringVersion).toBe('deterministic-v4');
     expect(
       Object.fromEntries(
         Object.entries(breakdown.dimensions).map(([key, value]) => [key, value.weight]),
@@ -234,8 +235,34 @@ describe('hardGate', () => {
     expect(reason).toMatch(/Sales/);
   });
 
-  it('excludes a non-remote role for a remote-only candidate', () => {
-    expect(hardGate(job(), candidate({ remoteOnly: true }))).toMatch(/remote/i);
+  it('excludes a stated non-remote role for a remote-only candidate', () => {
+    const onsite = job({ descriptionText: 'This is an on-site role in Hyderabad.' });
+    expect(hardGate(onsite, candidate({ remoteOnly: true }))).toMatch(/remote/i);
+    const hybrid = job({ descriptionText: 'Hybrid role, 3 days in office.' });
+    expect(hardGate(hybrid, candidate({ remoteOnly: true }))).toMatch(/hybrid/i);
+  });
+
+  it('does not exclude a posting that never states its work mode', () => {
+    // Unknown stays unknown: no remote wording and no on-site wording is
+    // not evidence of ineligibility, exactly like an unstated employment
+    // type. The location dimension says the mode is unstated instead.
+    expect(hardGate(job(), candidate({ remoteOnly: true }))).toBeNull();
+    const breakdown = scoreJob(
+      job({ descriptionText: NEAR_EXACT_JD }),
+      candidate({ remoteOnly: true }),
+      opts,
+    );
+    // NEAR_EXACT_JD states a hybrid arrangement, so it does gate.
+    expect(breakdown.excludedReason).toMatch(/hybrid/i);
+  });
+
+  it('does not exclude a remote role whose board flag was never set', () => {
+    const remote = job({
+      isRemote: false,
+      location: 'Pune, India',
+      descriptionText: 'This is a fully remote position.',
+    });
+    expect(hardGate(remote, candidate({ remoteOnly: true }))).toBeNull();
   });
 
   it('matches excluded terms as whole words, not internal substrings', () => {
@@ -358,7 +385,7 @@ describe('hasReadableDescription', () => {
 
 describe('versioned matching weights (7.11)', () => {
   it('pins the current weights under an independent version summing to 1', () => {
-    expect(MATCH_WEIGHTS_VERSION).toBe('weights-v3');
+    expect(MATCH_WEIGHTS_VERSION).toBe('weights-v4');
     const total = Object.values(MATCH_WEIGHTS).reduce((sum, w) => sum + w, 0);
     expect(total).toBeCloseTo(1, 10);
     const current = MATCH_WEIGHT_HISTORY.at(-1)!;
@@ -382,5 +409,22 @@ describe('versioned matching weights (7.11)', () => {
       expect(total).toBeCloseTo(1, 10);
       expect(Object.keys(entry.weights).sort()).toEqual(Object.keys(MATCH_WEIGHTS).sort());
     }
+  });
+});
+
+describe('invalid stored dimension values', () => {
+  it('combine and the confidence ceiling never return NaN or out-of-range scores', () => {
+    const breakdown = scoreJob(job({ descriptionText: NEAR_EXACT_JD }), candidate(), opts);
+    const poisoned = {
+      ...breakdown.dimensions,
+      skills: { ...breakdown.dimensions.skills, score: Number.NaN, weight: Number.NaN },
+      title: { ...breakdown.dimensions.title, score: 4 },
+    };
+    const combined = combine(poisoned);
+    expect(Number.isFinite(combined)).toBe(true);
+    expect(combined).toBeGreaterThanOrEqual(0);
+    expect(combined).toBeLessThanOrEqual(1);
+    expect(applyConfidenceCeiling(Number.NaN, 'high')).toBe(0);
+    expect(applyConfidenceCeiling(4, 'low')).toBe(LOW_CONFIDENCE_SCORE_CEILING);
   });
 });

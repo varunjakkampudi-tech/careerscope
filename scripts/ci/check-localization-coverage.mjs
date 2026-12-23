@@ -17,6 +17,7 @@
  * Run: npm run localization:check
  */
 import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -101,7 +102,7 @@ export function checkLocalization() {
   return { problems, total, baselineTotal };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const { problems, total, baselineTotal } = checkLocalization();
   if (problems.length > 0) {
     for (const problem of problems) console.error(`FAIL ${problem}`);

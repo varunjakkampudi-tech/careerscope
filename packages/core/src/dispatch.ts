@@ -20,18 +20,40 @@ export type QueueRoutes = Partial<Record<Command['type'], Pick<LocalQueue, 'send
  * Sends unpublished outbox commands (see `Database.unpublished`) and marks each published after the
  * send. A crash between the two repeats the send, which is safe because consumers de-duplicate with fences.
  * Returns how many were published.
+ *
+ * Each record is attempted in isolation: `unpublished` is oldest-first, so a
+ * single poison record (a stored command the current schema refuses, or a
+ * queue send that keeps failing for that one command) would otherwise head
+ * every batch and starve every later command on every publisher pass. The
+ * first failure is rethrown after the batch so the publisher still logs it
+ * and the failed record stays unpublished for the next pass.
  */
 export async function publishPending(database: Database, queues: QueueRoutes) {
   let published = 0;
+  let failure: unknown;
   const types = (Object.keys(queues) as Command['type'][]).filter((type) => queues[type]);
-  for (const record of await database.unpublished(types)) {
-    const command = commandSchema.parse(record.command);
-    const queue = queues[command.type];
-    if (!queue) continue;
-    await queue.send(command);
-    await database.published(command.id);
-    published += 1;
+  // Keep paging past failed records: 20 poison rows at the head must not
+  // starve every later command. Attempted ids are excluded from the next
+  // page; the loop ends when a page returns nothing new.
+  const attempted: string[] = [];
+  for (;;) {
+    const batch = await database.unpublished(types, attempted);
+    if (batch.length === 0 || batch.every((record) => attempted.includes(record.id))) break;
+    for (const record of batch) {
+      attempted.push(record.id);
+      try {
+        const command = commandSchema.parse(record.command);
+        const queue = queues[command.type];
+        if (!queue) continue;
+        await queue.send(command);
+        await database.published(command.id);
+        published += 1;
+      } catch (error) {
+        failure ??= error;
+      }
+    }
   }
+  if (failure) throw failure;
   return published;
 }
 
@@ -71,12 +93,24 @@ export async function consumeMessage(
       await queue.acknowledge(receipt);
       return 'duplicate';
     }
-    if ((await database.executionStatus(command.id)) === 'failed') return 'failed';
+    if ((await database.executionStatus(command.id)) === 'failed') {
+      // Terminal, like `completed`: the durable execution already settled, so
+      // this redelivery is a duplicate. Acknowledge it instead of letting the
+      // message cycle through visibility expiry until the queue dead-letters
+      // work whose outcome is already recorded.
+      await queue.acknowledge(receipt);
+      return 'failed';
+    }
     return 'busy';
   }
   // Fence counts attempts, so more than five claims means the command has used its retry budget.
   if (fence > 5) {
-    await fail(command, fence);
+    // Acknowledge once the failure is durably recorded, like a redelivered
+    // failed command: leaving the message leased only cycles it through
+    // visibility expiry for an outcome that is already settled. When the
+    // fail did not land (lease lost), hand the message back instead.
+    if (await fail(command, fence)) await queue.acknowledge(receipt);
+    else await queue.visibility(receipt, 1).catch(() => {});
     return 'failed';
   }
   const control = new AbortController();
@@ -140,26 +174,35 @@ export async function consumeMessage(
       { commandId: command.id, executionId: command.id, fence, attempt: count },
       'Command execution failed',
     );
+    let deadLettered = false;
     if ((fence >= 5 || count >= 5) && !shutdown.aborted && !heartbeatFailed) {
-      await fail(command, fence);
+      deadLettered = await fail(command, fence);
       settled('dead-lettered');
     } else {
       await database.release(command.id, fence);
       settled('released');
     }
     // A failed hand-back must not replace the handler's error, which is the one the caller needs.
-    await queue
-      .visibility(
-        receipt,
-        Math.max(1, Math.ceil(retryDelay(Number.isInteger(count) && count > 0 ? count : 1) / 1000)),
-      )
-      .catch((visibilityError: unknown) =>
-        logFailure(
-          visibilityError,
-          { commandId: command.id, fence, attempt: count },
-          'Queue message could not be returned for retry',
-        ),
-      );
+    // A durably dead-lettered command is acknowledged instead of handed back:
+    // its outcome is settled, so a redelivery could only be acked as a
+    // duplicate after cycling through visibility expiry.
+    await (
+      deadLettered
+        ? queue.acknowledge(receipt)
+        : queue.visibility(
+            receipt,
+            Math.max(
+              1,
+              Math.ceil(retryDelay(Number.isInteger(count) && count > 0 ? count : 1) / 1000),
+            ),
+          )
+    ).catch((handBackError: unknown) =>
+      logFailure(
+        handBackError,
+        { commandId: command.id, fence, attempt: count },
+        'Queue message could not be returned for retry',
+      ),
+    );
     throw error;
   } finally {
     heartbeatStop.abort();

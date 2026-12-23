@@ -35,6 +35,10 @@ export const maximumResumeCorrectionValueLength = 4_200;
 export function isValidResumeCorrectionValue(field: ResumeImportField, value: string): boolean {
   if (value.length > maximumResumeCorrectionValueLength) return false;
   if (field === 'yearsOfExperience') {
+    // Plain decimal only: Number() would also accept "0x10" (16), "1e1"
+    // (10) and "+5", none of which is the plain number the review UI edits
+    // or the profile would show back.
+    if (value.trim() !== '' && !/^\d+(\.\d+)?$/.test(value.trim())) return false;
     const parsed = value.trim() === '' ? null : Number(value);
     if (typeof parsed === 'number' && !Number.isFinite(parsed)) return false;
     if (typeof parsed === 'number' && Math.abs(parsed * 2 - Math.round(parsed * 2)) > 1e-9)
@@ -50,7 +54,27 @@ export function isValidResumeCorrectionValue(field: ResumeImportField, value: st
     const entries = correctionEntries(value);
     return entries.length > 0 && candidateSchema.shape[field].safeParse(entries).success;
   }
-  return candidateSchema.shape[field].safeParse(value).success;
+  if (!candidateSchema.shape[field].safeParse(value).success) return false;
+  // A profile save bounds the candidate email at 254; the bare candidate
+  // schema does not, so a longer edited email would sit in the correction
+  // row only to be refused when imported into the profile.
+  if (field === 'email' && value.trim().length > 254) return false;
+  if (field === 'linkedin' || field === 'github' || field === 'portfolio') {
+    // Same rule a profile save enforces (profile.ts): HTTPS with a host, no
+    // credentials, and no whitespace or backslashes — the URL parser
+    // percent-encodes a space and treats a backslash as a separator, so
+    // the stored text would not be the URL that actually opens. The bare
+    // candidate schema accepts all of those plus http/ftp.
+    if (value.trim() === '') return true;
+    if (/[\s\\]/.test(value.trim())) return false;
+    try {
+      const url = new URL(value.trim());
+      return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password;
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** Splits an edited list value into its trimmed, non-empty entries. */
@@ -100,10 +124,29 @@ export const resumeFieldCorrectionsSchema = z
   );
 
 /**
+ * Evidence fields a whole-field correction invalidates. Extraction evidence
+ * quotes the parsed value and its source excerpt, so keeping it after an
+ * edit or rejection would reintroduce exactly what the owner withdrew —
+ * in the effective view, and in every matching snapshot copied from it.
+ * An edited value has no resume source to quote, so its evidence goes too;
+ * only `accepted` (and uncorrected) fields keep theirs.
+ */
+const evidenceFieldsByCorrection: Partial<
+  Record<ResumeImportField, readonly DerivedResume['extractionEvidence'][number]['field'][]>
+> = {
+  techStack: ['techStack', 'recentSkills'],
+  titles: ['titles'],
+  yearsOfExperience: ['yearsOfExperience'],
+  education: ['education'],
+  experience: ['experience'],
+};
+
+/**
  * The effective derived resume after the owner's corrections. `accepted` and
  * uncorrected fields keep the parsed value; `rejected` removes the field
- * (including parser claims that would otherwise reintroduce it); `edited`
- * replaces it. The input is not mutated.
+ * (including parser claims and extraction evidence that would otherwise
+ * reintroduce it); `edited` replaces it and drops the parsed value's
+ * evidence. The input is not mutated.
  */
 export function applyResumeCorrections(
   derived: DerivedResume,
@@ -123,6 +166,11 @@ export function applyResumeCorrections(
   for (const correction of corrections) {
     const { field, decision } = correction;
     if (decision === 'accepted') continue;
+    const invalidated = evidenceFieldsByCorrection[field];
+    if (invalidated)
+      effective.extractionEvidence = effective.extractionEvidence.filter(
+        (evidence) => !invalidated.includes(evidence.field),
+      );
     const value = decision === 'edited' ? (correction.value ?? '') : null;
     switch (field) {
       case 'fullName':
@@ -136,14 +184,18 @@ export function applyResumeCorrections(
         else effective[field] = value.trim();
         break;
       case 'techStack':
-        effective.techStack = value === null ? [] : correctionEntries(value);
+        // Canonicalised and de-duplicated like every other skill list, so
+        // "React" plus "reactjs" cannot enter matching as two skills.
+        effective.techStack = value === null ? [] : normalizeSkillList(correctionEntries(value));
         // Recent skills are a parser-derived subset; keeping them would
         // reintroduce skills the owner just replaced or rejected.
         effective.recentSkills = [];
         break;
       case 'titles':
         effective.titles = value === null ? [] : correctionEntries(value);
+        // Rejected titles must not keep claiming the parser derived them.
         if (value !== null) effective.titlesStatus = 'derived';
+        else delete effective.titlesStatus;
         break;
       case 'yearsOfExperience':
         effective.yearsOfExperience = value === null || value.trim() === '' ? null : Number(value);
@@ -249,6 +301,17 @@ export function applyResumeSkillCorrections(
     ...derived,
     techStack: applyTo(derived.techStack),
     recentSkills: applyTo(derived.recentSkills),
+    // Evidence quotes the parsed skill and its source excerpt: an excluded
+    // skill's evidence would reintroduce it, and a renamed skill's evidence
+    // would quote a name the effective list no longer carries (the source
+    // never stated the replacement, so it cannot be re-labelled either).
+    extractionEvidence: derived.extractionEvidence.filter(
+      (evidence) =>
+        !(
+          (evidence.field === 'techStack' || evidence.field === 'recentSkills') &&
+          byKey.has(resumeSkillKey(evidence.value))
+        ),
+    ),
   };
 }
 

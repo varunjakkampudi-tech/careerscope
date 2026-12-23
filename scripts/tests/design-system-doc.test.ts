@@ -27,16 +27,20 @@ const defined = new Set(
 
 /**
  * Read by CSS but not declared in a stylesheet, each with the reason it is accepted:
- * `--font-sans` is declared by next/font in app/layout.tsx.
+ * `--font-sans` (Inter) and `--font-display` (Plus Jakarta Sans) are
+ * declared by next/font in app/layout.tsx.
  */
-const declaredElsewhere = new Set(['--font-sans']);
+const declaredElsewhere = new Set(['--font-sans', '--font-display']);
 /** Tokens read only with a fallback because nothing declares them. Currently none. */
 const fallbackOnly = new Set<string>();
 /** Named in the document only to record a defect that was fixed. */
 const historical = new Set(['--dash-primary', '--text']);
 
-test('the font token comes from next/font in the root layout', () => {
-  assert.match(read(join(web, 'app/layout.tsx')), /variable: '--font-sans'/);
+test('the font tokens come from next/font in the root layout', () => {
+  const layout = read(join(web, 'app/layout.tsx'));
+  assert.match(layout, /variable: '--font-sans'/);
+  assert.match(layout, /Plus_Jakarta_Sans/);
+  assert.match(layout, /variable: '--font-display'/);
 });
 
 test('every token named in DESIGN-SYSTEM.md exists in a stylesheet', () => {
@@ -222,7 +226,7 @@ test('status colours are tokens with dark values, no literal icon colour (17.02)
   }
   const dashboard = read(join(web, 'app/(app)/dashboard/page.tsx'));
   assert.doesNotMatch(dashboard, /color="#[0-9a-f]{6}"/i);
-  assert.match(dashboard, /styles\.goodIcon/);
+  assert.match(dashboard, /fp\.statIcon/);
 });
 
 test('one shared button system composed by saved-leads and interview organizer (17.02)', () => {
@@ -257,7 +261,7 @@ test('one shared status pill system composed by badge and status rules (17.02)',
   }
 });
 
-test('one breakpoint regime: mobile below 768px, tablet 768-1024px (Clean Light Navy / Mobile 1)', () => {
+test('one breakpoint regime: mobile below 768px, tablet 768-1024px (Fresh Path v2)', () => {
   // Batch 165: the shell has always treated 768px as tablet (icon rail,
   // bottom tab bar below 768px) and 1024px as the last tablet width, but
   // four panels switched to their mobile card at exactly 768px, the legacy
@@ -295,7 +299,7 @@ test('entrance motion is transform-only and opt-in under no-preference (rule 6)'
   assert.doesNotMatch(drawer, /box-shadow: var\(--shadow-card\);\s+animation:/);
 });
 
-test('cards use the 20px card radius and controls the 12px control radius at every width', () => {
+test('cards use the 16px card radius and controls the 12px control radius at every width', () => {
   // Batch 165: insights/invitations/recruiter/referrals cards were 16px on
   // desktop and only reached the selected 20px on mobile, their fields and
   // the shared button system used an 8px radius instead of the documented
@@ -320,6 +324,15 @@ test('cards use the 20px card radius and controls the 12px control radius at eve
     read(join(web, 'components/command-palette.module.css')),
     /\.palette \{[^}]*border-radius: var\(--card-radius\)/,
   );
+  // Fresh Path v2 token values themselves: 16px cards, 12px controls.
+  const globals = read(join(web, 'app/globals.css'));
+  assert.match(globals, /--card-radius: 16px/);
+  assert.match(globals, /--control-radius: 12px/);
+  assert.match(globals, /--canvas: #fffcf7/);
+  assert.match(globals, /--accent-solid: #0b6b5b/);
+  const shell = read(join(web, 'components/dashboard-shell.module.css'));
+  assert.match(shell, /--dash-card-radius: 16px/);
+  assert.match(shell, /--dash-canvas: #fffcf7/);
 });
 
 test('disabled controls use explicit AA colours, never opacity dimming', () => {

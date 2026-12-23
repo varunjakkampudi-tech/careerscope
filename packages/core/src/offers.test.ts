@@ -41,6 +41,29 @@ test('offer input is bounded and total CTC must be above zero', () => {
   const parsed = offerCreateSchema.parse({ label: ' A ', components: { baseSalary: 900_000 } });
   assert.equal(parsed.currency, 'INR');
   assert.equal(parsed.label, 'A');
+  // Control characters cannot be stored in Postgres text; refusing them at
+  // validation is a 400 instead of a database 500. The note stays multi-line.
+  assert.equal(
+    offerCreateSchema.safeParse({ label: 'A\u0000B', components: { baseSalary: 1 } }).success,
+    false,
+  );
+  assert.equal(
+    offerCreateSchema.safeParse({
+      label: 'A',
+      negotiationNote: 'a\u0000b',
+      components: { baseSalary: 1 },
+    }).success,
+    false,
+  );
+  assert.equal(
+    offerCreateSchema.safeParse({
+      label: 'A',
+      negotiationNote: 'line one\nline two',
+      components: { baseSalary: 1 },
+    }).success,
+    true,
+  );
+  assert.equal(offerPatchSchema.safeParse({ label: 'A\nB' }).success, false);
 });
 
 test('breakdown is computed on read and comparison refuses cross-currency', () => {
@@ -57,6 +80,16 @@ test('breakdown is computed on read and comparison refuses cross-currency', () =
   assert.throws(
     () => compareStoredOffers(stored('A', 'INR', 1), stored('B', 'USD', 1)),
     /different currencies/,
+  );
+  // A supplied rate is never silently ignored, even same-currency.
+  assert.throws(
+    () =>
+      compareStoredOffers(stored('A', 'INR', 1), stored('B', 'INR', 1), {
+        rate: 80,
+        date: '2026-12-01',
+        source: 'Candidate note',
+      }),
+    /not needed/,
   );
 });
 
@@ -168,6 +201,20 @@ test('negotiation guidance is deterministic arithmetic on entered numbers only',
   assert.equal(bare.hikePercent, null);
   assert.equal(bare.gapToTarget, null);
   assert.equal(bare.gapToCompeting, null);
+  // Non-finite inputs are unknown, never NaN/Infinity guidance.
+  const nonFinite = negotiationGuidance(offer.components, offer.breakdown, {
+    currentTotalCtc: Number.POSITIVE_INFINITY,
+    targetTotalCtc: Number.POSITIVE_INFINITY,
+    competingTotalCtc: Number.NaN,
+  });
+  assert.equal(nonFinite.hikePercent, null);
+  assert.equal(nonFinite.gapToTarget, null);
+  assert.equal(nonFinite.gapToCompeting, null);
+  assert.ok(
+    ![...nonFinite.observations, ...nonFinite.talkingPoints].some((line) =>
+      /NaN|Infinity/.test(line),
+    ),
+  );
 });
 
 test('offer decision tracking validates status, real deadline dates and note bounds', () => {

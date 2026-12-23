@@ -124,6 +124,53 @@ export function cityOf(place: string): CityCoordinates | null {
   return best;
 }
 
+/** Known cities outside India in the table above; every other known city is Indian. */
+const US_CITY_NAMES = new Set([
+  'San Francisco',
+  'Palo Alto',
+  'Mountain View',
+  'San Jose',
+  'Sunnyvale',
+  'New York',
+  'Brooklyn',
+  'Jersey City',
+]);
+
+/**
+ * The country a free-text place names, or null. An explicit country word
+ * wins; otherwise a known city implies its country, so a candidate who
+ * asked for "India" matches a Hyderabad posting and a posting that says
+ * only "India" is not treated as a different place from Hyderabad.
+ */
+export function countryOfPlace(place: string): 'india' | 'us' | 'uk' | null {
+  const value = placeTokens(place);
+  if (value.includes(' india ')) return 'india';
+  if (value.includes(' united states ') || value.includes(' usa ') || value.includes(' us '))
+    return 'us';
+  if (value.includes(' united kingdom ') || value.includes(' uk ')) return 'uk';
+  const city = cityOf(place);
+  if (!city) return null;
+  return US_CITY_NAMES.has(city.name) ? 'us' : 'india';
+}
+
+/** True when the place names a country and no city ("India", "USA"). */
+export function isCountryOnlyPlace(place: string): boolean {
+  const tokens = place
+    .toLowerCase()
+    .replace(/[^a-z]+/g, ' ')
+    .trim();
+  return [
+    'india',
+    'us',
+    'usa',
+    'united states',
+    'united states of america',
+    'uk',
+    'united kingdom',
+    'great britain',
+  ].includes(tokens);
+}
+
 /** Straight-line distance in kilometres between two known cities (haversine). */
 export function distanceKm(from: CityCoordinates, to: CityCoordinates): number {
   const radians = (degrees: number) => (degrees * Math.PI) / 180;

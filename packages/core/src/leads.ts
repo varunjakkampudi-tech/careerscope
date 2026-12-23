@@ -22,10 +22,21 @@ export const leadStatusSchema = z.enum([
   'withdrawn',
   'archived',
 ]);
+/**
+ * Write-path text guards, as in `interviews.ts`: single-line fields refuse
+ * control characters and multi-line fields keep tab/newline only. Postgres
+ * text and jsonb cannot store a NUL at all, so without these a control
+ * character in a candidate-typed field reached the database and failed as a
+ * 500 instead of a validation 400. Read schemas stay permissive so a legacy
+ * stored row can never make a lead unreadable.
+ */
+const noControlCharacters = (value: string) => !/\p{Cc}/u.test(value);
+const noStrayControlCharacters = (value: string) => !/\p{Cc}/u.test(value.replace(/[\t\n\r]/g, ''));
+
 // This is a candidate-reported claim, not an employer/ATS acknowledgement.
 // Free-text method/source labels preserve what the candidate actually enters
 // without asserting a provider capability or a verified submission event.
-export const applicationEvidenceSchema = z
+const applicationEvidenceFields = z
   .object({
     method: z.string().trim().min(1).max(120),
     appliedAt: z.string().datetime({ offset: true }),
@@ -33,8 +44,28 @@ export const applicationEvidenceSchema = z
     source: z.string().trim().max(160),
     confidence: z.enum(['unknown', 'low', 'medium', 'high']),
   })
-  .strict()
-  .refine((value) => new Date(value.appliedAt).getTime() <= Date.now(), {
+  .strict();
+const notFutureApplication = (value: { appliedAt: string }) =>
+  new Date(value.appliedAt).getTime() <= Date.now();
+export const applicationEvidenceSchema = applicationEvidenceFields.refine(notFutureApplication, {
+  path: ['appliedAt'],
+  message: 'Application time cannot be in the future',
+});
+const writeApplicationEvidenceSchema = applicationEvidenceFields
+  .extend({
+    method: z
+      .string()
+      .trim()
+      .min(1)
+      .max(120)
+      .refine(noControlCharacters, 'Text must not contain control characters'),
+    source: z
+      .string()
+      .trim()
+      .max(160)
+      .refine(noControlCharacters, 'Text must not contain control characters'),
+  })
+  .refine(notFutureApplication, {
     path: ['appliedAt'],
     message: 'Application time cannot be in the future',
   });
@@ -70,6 +101,13 @@ export const withdrawalSchema = z
     note: z.string().trim().max(500),
   })
   .strict();
+const writeWithdrawalSchema = withdrawalSchema.extend({
+  note: z
+    .string()
+    .trim()
+    .max(500)
+    .refine(noStrayControlCharacters, 'Text must not contain control characters'),
+});
 export type Withdrawal = z.infer<typeof withdrawalSchema>;
 /**
  * Write-path body for 9.09: the candidate records an acknowledgement they
@@ -80,10 +118,28 @@ export type Withdrawal = z.infer<typeof withdrawalSchema>;
  * the read schema above stays permissive so an existing stored row can
  * never make a lead unreadable.
  */
-export const recordEmployerAcknowledgementSchema = employerApplicationAcknowledgementSchema.refine(
-  (value) => new Date(value.receivedAt).getTime() <= Date.now(),
-  { path: ['receivedAt'], message: 'Acknowledgement time cannot be in the future' },
-);
+export const recordEmployerAcknowledgementSchema = employerApplicationAcknowledgementSchema
+  .extend({
+    source: z
+      .string()
+      .trim()
+      .min(1)
+      .max(160)
+      .refine(noControlCharacters, 'Text must not contain control characters'),
+    // Trimmed like the source, with a blank reference meaning none: the
+    // idempotent-repeat check compares the stored reference exactly, so
+    // " REF-1 " must not insert a second row for the same acknowledgement.
+    reference: z
+      .string()
+      .max(240)
+      .refine(noControlCharacters, 'Text must not contain control characters')
+      .transform((value) => value.trim() || null)
+      .nullable(),
+  })
+  .refine((value) => new Date(value.receivedAt).getTime() <= Date.now(), {
+    path: ['receivedAt'],
+    message: 'Acknowledgement time cannot be in the future',
+  });
 /** Body for saving a lead: the id of a job from a completed or partial run. */
 export const saveLeadSchema = z.object({ jobId: z.string().uuid() }).strict();
 /**
@@ -94,9 +150,24 @@ export const saveLeadSchema = z.object({ jobId: z.string().uuid() }).strict();
  */
 export const manualLeadSchema = z
   .object({
-    title: z.string().trim().min(1).max(500),
-    company: z.string().trim().min(1).max(500),
-    location: z.string().trim().max(500).default(''),
+    title: z
+      .string()
+      .trim()
+      .min(1)
+      .max(500)
+      .refine(noControlCharacters, 'Text must not contain control characters'),
+    company: z
+      .string()
+      .trim()
+      .min(1)
+      .max(500)
+      .refine(noControlCharacters, 'Text must not contain control characters'),
+    location: z
+      .string()
+      .trim()
+      .max(500)
+      .refine(noControlCharacters, 'Text must not contain control characters')
+      .default(''),
     url: z
       .string()
       .trim()
@@ -106,7 +177,12 @@ export const manualLeadSchema = z
         const url = new URL(value);
         return url.protocol === 'https:' && !url.username && !url.password;
       }, 'Job links must use HTTPS without credentials'),
-    description: z.string().trim().max(10000).default(''),
+    description: z
+      .string()
+      .trim()
+      .max(10000)
+      .refine(noStrayControlCharacters, 'Text must not contain control characters')
+      .default(''),
   })
   .strict();
 export type ManualLeadInput = z.infer<typeof manualLeadSchema>;
@@ -114,9 +190,14 @@ export type ManualLeadInput = z.infer<typeof manualLeadSchema>;
 export function manualLeadFingerprint(input: ManualLeadInput): string {
   const url = new URL(input.url);
   url.hash = '';
-  const key = [canonicalTitle(input.title), canonicalCompany(input.company), url.toString()]
-    .join('|')
-    .toLowerCase();
+  // No blanket lowercasing: canonical title/company are already lowercased
+  // and URL parsing normalises scheme/host case, but a path or query can
+  // be case-sensitive (short links, requisition ids), so lowercasing the
+  // whole key collapsed two different postings into one saved lead and
+  // silently returned the first on the second save.
+  const key = [canonicalTitle(input.title), canonicalCompany(input.company), url.toString()].join(
+    '|',
+  );
   return `manual:${createHash('sha256').update(key).digest('hex')}`;
 }
 /** Builds the stored job snapshot for a manual save; match stays null (not scored). */
@@ -159,10 +240,13 @@ export const leadTagsSchema = z
 export const updateLeadSchema = z
   .object({
     revision: z.number().int().min(1).max(2_147_483_646),
-    notes: z.string().max(10000),
+    notes: z
+      .string()
+      .max(10000)
+      .refine(noStrayControlCharacters, 'Text must not contain control characters'),
     status: leadStatusSchema,
-    applicationEvidence: applicationEvidenceSchema.nullable().optional(),
-    withdrawal: withdrawalSchema.nullable().optional(),
+    applicationEvidence: writeApplicationEvidenceSchema.nullable().optional(),
+    withdrawal: writeWithdrawalSchema.nullable().optional(),
     tags: leadTagsSchema.optional(),
   })
   .strict();
@@ -176,7 +260,15 @@ export const leadListSchema = z
     status: leadStatusSchema.default('saved'),
     before: z.string().uuid().optional(),
     limit: z.coerce.number().int().min(1).max(50).default(25),
-    q: z.string().trim().max(120).optional(),
+    // A control character (for example a NUL from %00) cannot be a text
+    // parameter at all: it reached Postgres and failed as a 500 instead
+    // of a validation 400, as on the write paths above.
+    q: z
+      .string()
+      .trim()
+      .max(120)
+      .refine(noControlCharacters, 'Text must not contain control characters')
+      .optional(),
   })
   .strict();
 /** Bulk archive body (9.02): 1-50 unique lead ids; only saved leads archive. */
@@ -774,8 +866,14 @@ export class LeadRepository {
    * acknowledgement — a saved or archived lead has no application to
    * acknowledge, so it throws `AcknowledgementStatusConflict` (409).
    * Acknowledgements are append-only rows; the newest `receivedAt` is the
-   * one reads expose, and recording one never changes the lead's status,
-   * revision or candidate-reported application evidence.
+   * one reads expose, so recording an older acknowledgement late keeps it
+   * as history without displacing the newer one, and recording one never
+   * changes the lead's status, revision or candidate-reported application
+   * evidence. An exact repeat (same received instant, source and
+   * reference) is idempotent: the insert is skipped, so a retried request
+   * cannot duplicate the row. The lead row lock serialises writers for
+   * the lead, which makes the existence check race-free without a schema
+   * change.
    */
   async recordAcknowledgement(
     ownerId: string,
@@ -803,7 +901,14 @@ export class LeadRepository {
       await client.query(
         `INSERT INTO employer_application_acknowledgements
            (id, owner_id, lead_id, received_at, source, reference)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
+         SELECT $1, $2, $3, $4::timestamptz, $5::text, $6::text
+         WHERE NOT EXISTS (
+           SELECT 1 FROM employer_application_acknowledgements ack
+           WHERE ack.owner_id = $2 AND ack.lead_id = $3
+             AND ack.received_at = $4::timestamptz
+             AND ack.source = $5::text
+             AND ack.reference IS NOT DISTINCT FROM $6::text
+         )`,
         [
           randomUUID(),
           ownerId,
@@ -1160,7 +1265,99 @@ type StatusSignal = {
   status: ProposedLeadStatus;
   weight: 1 | 2 | 3;
   pattern: RegExp;
+  /**
+   * Status a negated match proposes instead, for wording that is itself a
+   * terminal outcome ("not shortlisted", "not inviting you to interview").
+   * Absent means a negated match is suppressed entirely: "no offer" or
+   * "not pleased to offer" must never propose `offer`, but neither states
+   * a rejection on its own, so the text classifies as unclear/other.
+   */
+  negatedStatus?: ProposedLeadStatus;
+  negatedId?: string;
+  negatedWeight?: 1 | 2 | 3;
 };
+
+const negationCues = new Set([
+  'not',
+  'no',
+  'never',
+  'cannot',
+  "can't",
+  "couldn't",
+  "won't",
+  "wouldn't",
+  "don't",
+  "doesn't",
+  "didn't",
+  "isn't",
+  "aren't",
+  "wasn't",
+  "weren't",
+  'unable',
+  'without',
+  'failed',
+]);
+
+/**
+ * Whether the match at `index` is negated by its own clause: a negation
+ * cue within the eight words before it, not crossing a clause boundary
+ * or a contrast ("but", "however", ...), so "not a large company, but
+ * you have been shortlisted" stays positive. "Not only/just" and
+ * "no doubt" are intensifiers, not negations.
+ */
+function isNegatedAt(text: string, index: number): boolean {
+  const before = text.slice(0, index);
+  const boundary = Math.max(
+    ...['.', '!', '?', ';', ':', ',', '\n'].map((mark) => before.lastIndexOf(mark)),
+  );
+  const clause = before
+    .slice(boundary + 1)
+    .toLowerCase()
+    .replace(/[‘’]/g, "'")
+    .split(/\b(?:but|however|although|though)\b/)
+    .at(-1)!;
+  const words = clause.match(/[a-z]+(?:'[a-z]+)?/g) ?? [];
+  const window = words.slice(-8);
+  return window.some((word, position) => {
+    if (!negationCues.has(word)) return false;
+    const next = window[position + 1];
+    if (word === 'not' && (next === 'only' || next === 'just' || next === 'merely')) return false;
+    if (word === 'no' && next === 'doubt') return false;
+    return true;
+  });
+}
+
+/**
+ * Matches of one signal phrase split by negation. A phrase counts as
+ * positive evidence only through an unnegated match; a negated match is
+ * reported separately so the caller can suppress it or, for terminal
+ * wording, count it toward the negated status. Shared with the email
+ * classifier so both tables apply the same negation rule.
+ *
+ * Pasted mail is normalised first: curly apostrophes become straight ones
+ * (so "won’t be proceeding" matches), and whitespace runs collapse to one
+ * space, because mail clients wrap lines mid-phrase and mid-negation —
+ * "not been\nshortlisted" is a rejection, not an invitation, and a
+ * non-breaking space inside "offer letter" is still that phrase. A blank
+ * line stays a paragraph boundary for the negation check.
+ */
+export function signalMatchesWithNegation(
+  pattern: RegExp,
+  text: string,
+): { unnegated: boolean; negated: boolean } {
+  const normalised = text
+    .replace(/[‘’]/g, "'")
+    .replace(/\s+/g, (run) => (/\n[^\S\n]*\n/.test(run) || run.includes('\u2029') ? '\n' : ' '));
+  const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`;
+  let unnegated = false;
+  let negated = false;
+  for (const match of normalised.matchAll(new RegExp(pattern.source, flags))) {
+    if (isNegatedAt(normalised, match.index)) negated = true;
+    else unnegated = true;
+    if (match[0].length === 0) break;
+  }
+  return { unnegated, negated };
+}
 
 // Fixed phrase table, strongest first within each status. Signal ids are
 // what gets stored and shown back; the pasted wording never is.
@@ -1208,6 +1405,13 @@ const statusSignals: readonly StatusSignal[] = [
     weight: 1,
     pattern: /\bkeep your (?:resume|profile|details) on file\b/i,
   },
+  {
+    id: 'rejection:unable-to-offer',
+    status: 'rejected',
+    weight: 3,
+    pattern:
+      /\b(?:(?:unable|not able|not in a position) to|cannot|can't) (?:offer|extend an offer)\b/i,
+  },
   { id: 'offer:pleased-to-offer', status: 'offer', weight: 3, pattern: /\bpleased to offer\b/i },
   { id: 'offer:offer-letter', status: 'offer', weight: 3, pattern: /\boffer letter\b/i },
   {
@@ -1228,12 +1432,18 @@ const statusSignals: readonly StatusSignal[] = [
     status: 'interviewing',
     weight: 3,
     pattern: /\bschedule (?:an?|your) interview\b/i,
+    negatedStatus: 'rejected',
+    negatedId: 'rejection:interview-not-scheduled',
   },
   {
     id: 'interview:invited-to-interview',
     status: 'interviewing',
     weight: 3,
-    pattern: /\binvit(?:e|ed|ing) you (?:to|for) (?:an? )?interview\b/i,
+    // "You are invited to interview" and "invitation to interview" are
+    // the same invitation as "inviting you to an interview".
+    pattern: /\binvit(?:e|ed|ing|ation) (?:you )?(?:to|for) (?:an? )?interview\b/i,
+    negatedStatus: 'rejected',
+    negatedId: 'rejection:not-invited-to-interview',
   },
   {
     id: 'interview:interview-invitation',
@@ -1248,7 +1458,16 @@ const statusSignals: readonly StatusSignal[] = [
     weight: 2,
     pattern: /\b(?:technical|hr|managerial) round\b/i,
   },
-  { id: 'interview:shortlisted', status: 'interviewing', weight: 2, pattern: /\bshortlisted\b/i },
+  {
+    id: 'interview:shortlisted',
+    status: 'interviewing',
+    weight: 2,
+    pattern: /\bshortlisted\b/i,
+    // "Not shortlisted" is a definitive outcome, like "not selected".
+    negatedStatus: 'rejected',
+    negatedId: 'rejection:not-shortlisted',
+    negatedWeight: 3,
+  },
   {
     id: 'applied:application-received',
     status: 'applied',
@@ -1295,6 +1514,15 @@ export type PastedStatusClassification = {
  * over the runner-up, so a rejection that mentions an interview round is
  * still a rejection, and a genuinely mixed message proposes nothing
  * rather than guessing. Confidence follows score and margin only.
+ *
+ * Negated phrases never count toward the status they name: "not
+ * shortlisted" and "not inviting you to interview" propose `rejected`,
+ * while "no offer", "not pleased to offer" and "not received your
+ * application" are suppressed and propose nothing on their own. A
+ * negated phrase the same message defers ("not inviting you to
+ * interview yet", "cannot schedule an interview, please choose
+ * another slot") is not a terminal outcome either, so it proposes
+ * nothing instead of a confident rejection.
  */
 export function classifyPastedStatusText(text: string): PastedStatusClassification {
   const scores: Record<ProposedLeadStatus, number> = {
@@ -1304,10 +1532,22 @@ export function classifyPastedStatusText(text: string): PastedStatusClassificati
     rejected: 0,
   };
   const matched: StatusSignal[] = [];
+  const deferredOutcome =
+    /\b(?:yet|for now|currently|still under review|(?:choose|pick|select) another|reschedul\w*)\b/i.test(
+      text,
+    );
   for (const signal of statusSignals) {
-    if (signal.pattern.test(text)) {
+    const { unnegated, negated } = signalMatchesWithNegation(signal.pattern, text);
+    if (unnegated) {
       scores[signal.status] += signal.weight;
       matched.push(signal);
+    } else if (negated && signal.negatedStatus && !deferredOutcome) {
+      scores[signal.negatedStatus] += signal.negatedWeight ?? signal.weight;
+      matched.push({
+        ...signal,
+        id: signal.negatedId ?? signal.id,
+        status: signal.negatedStatus,
+      });
     }
   }
   const ranked = [...proposedLeadStatuses].sort((a, b) => scores[b] - scores[a]);

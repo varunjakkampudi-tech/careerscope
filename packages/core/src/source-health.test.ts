@@ -114,3 +114,11 @@ test('no history means no suspension', () => {
     retryAt: null,
   });
 });
+
+test('an unreadable clock does not prove the cooldown elapsed', () => {
+  const decision = evaluateSourceSuspension(
+    streak(SOURCE_FAILURE_SUSPENSION_THRESHOLD),
+    new Date('not-a-date'),
+  );
+  assert.equal(decision.suspended, true);
+});

@@ -25,13 +25,16 @@ const LEVEL_PATTERNS: { level: EducationLevel; pattern: RegExp }[] = [
   { level: 'doctorate', pattern: /\b(ph\.?\s?d|dphil|doctorate|doctoral)\b/i },
   {
     level: 'master',
+    // Dotted abbreviations (M.E., M.A.) sit outside the \b group: there is no
+    // word boundary between their trailing dot and the following space, so
+    // "\bm\.e\.\b" never matches "M.E. in ...".
     pattern:
-      /\b(m\.?\s?tech|m\.e\.|mba|m\.?\s?sc|m\.a\.|m\.?\s?com|m\.?\s?phil|master'?s?|post[-\s]?graduate|pgdm|mca)\b/i,
+      /\b(m\.?\s?tech|mba|m\.?\s?sc|m\.?\s?com|m\.?\s?phil|master'?s?|post[-\s]?graduate|pgdm|mca)\b|\bm\.\s?[ea]\.?(?![a-z])/i,
   },
   {
     level: 'bachelor',
     pattern:
-      /\b(b\.?\s?tech|b\.e\.|b\.?\s?sc|b\.a\.|b\.?\s?com|bba|bca|bachelor'?s?|under[-\s]?graduate|college degree|university degree)\b/i,
+      /\b(b\.?\s?tech|b\.?\s?sc|b\.?\s?com|bba|bca|bachelor'?s?|under[-\s]?graduate|college degree|university degree)\b|\bb\.\s?[ea]\.?(?![a-z])/i,
   },
   { level: 'diploma', pattern: /\b(diploma|polytechnic|iti|associate degree)\b/i },
   {

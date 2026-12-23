@@ -34,7 +34,19 @@ const argument = (name: string) =>
   process.argv.find((value) => value.startsWith(`--${name}=`))?.split('=')[1];
 const durationMs = Number(argument('duration') ?? process.env.SOAK_DURATION_MS ?? 1800000);
 const burstIntervalMs = Number(argument('burst') ?? process.env.SOAK_BURST_INTERVAL_MS ?? 300000);
-const warmUpMs = Math.min(Number(argument('warmup') ?? 120000), Math.floor(durationMs / 3));
+const warmUpArgumentMs = Number(argument('warmup') ?? 120000);
+// A non-numeric or non-positive timing must fail here, not become NaN
+// deadlines that silently shrink the soak to nothing.
+for (const [label, value] of [
+  ['duration', durationMs],
+  ['burst interval', burstIntervalMs],
+  ['warmup', warmUpArgumentMs],
+] as const)
+  assert.ok(
+    Number.isFinite(value) && value > 0,
+    `soak ${label} must be a positive number of milliseconds, got ${value}`,
+  );
+const warmUpMs = Math.min(warmUpArgumentMs, Math.floor(durationMs / 3));
 const baselineWindowMs = Math.min(45000, Math.max(Math.floor(durationMs / 6), 5000));
 const restartAtMs = Math.floor(durationMs / 2);
 

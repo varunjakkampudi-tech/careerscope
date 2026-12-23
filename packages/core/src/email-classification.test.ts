@@ -133,3 +133,84 @@ test('pasted text is bounded and extra fields are refused', () => {
     true,
   );
 });
+
+test('negated wording never classifies as the positive category it names', () => {
+  // Terminal negations classify as rejection and raise no interview event.
+  for (const text of [
+    'Thank you for applying. You have not been shortlisted for this role.',
+    'We are not inviting you for an interview.',
+  ]) {
+    const result = classifyApplicationEmail(text);
+    assert.equal(result.category, 'rejection', text);
+    assert.equal(result.suggestedLeadStatus, 'rejected', text);
+    assert.equal(result.scores.interview_invitation, 0, text);
+    assert.ok(
+      result.detectedEvents.every((event) => event.type === 'rejection'),
+      text,
+    );
+  }
+
+  // Suppressed negations classify as other, suggest nothing and raise
+  // no event for the category they name.
+  for (const text of [
+    'There is no offer for this role at the moment.',
+    'We are not pleased to offer you the role.',
+    'Please do not accept the offer until we confirm the details.',
+    'No online assessment is required for this application.',
+    'You are not required to complete the assessment.',
+    'No interview is scheduled for you at this time.',
+    'Your application is not under review any longer.',
+  ]) {
+    const result = classifyApplicationEmail(text);
+    assert.equal(result.category, 'other', text);
+    assert.equal(result.suggestedLeadStatus, null, text);
+    assert.deepEqual(result.detectedEvents, [], text);
+  }
+
+  // The unnegated forms still classify positively.
+  assert.equal(
+    classifyApplicationEmail('Please complete the online assessment this week.').category,
+    'assessment',
+  );
+  assert.equal(classifyApplicationEmail('We are pleased to offer you the role.').category, 'offer');
+});
+
+test('negated action and deadline phrases are not reported as required', () => {
+  const received = classifyApplicationEmail(
+    'Thank you for applying. Your application has been received. No action required from you.',
+  );
+  assert.equal(received.category, 'application_received');
+  assert.equal(received.actionRequired, false);
+
+  const negatedOnly = classifyApplicationEmail(
+    'Your online assessment link is ready for 2027-02-01. There is no deadline for it.',
+  );
+  assert.equal(negatedOnly.deadlineMentioned, false);
+  assert.ok(negatedOnly.detectedEvents.every((event) => event.type !== 'deadline'));
+
+  // A real action alongside the negated phrase still counts.
+  const mixed = classifyApplicationEmail(
+    'No action required today. Please confirm your availability for the interview invitation.',
+  );
+  assert.equal(mixed.actionRequired, true);
+});
+
+test('month-name dates need a real month name, and link hosts are the parsed host', () => {
+  const invented = classifyApplicationEmail(
+    'Your interview is scheduled. The 5 marathon 2027 and 5 mayonnaise 2027 are not dates.',
+  );
+  assert.deepEqual(invented.dates, []);
+  const real = classifyApplicationEmail(
+    'Your interview is scheduled on 5 September 2027, also written Sept 6, 2027.',
+  );
+  assert.deepEqual(real.dates, ['2027-09-05', '2027-09-06']);
+
+  // Userinfo is not the host: the dotted label before `@` must not be
+  // reported as the site the link actually goes to, and credentials or
+  // ports never appear in the result.
+  const spoofed = classifyApplicationEmail(
+    'Interview invitation. Join https://meet.example.com@evil.example.net/room ' +
+      'or https://user:secret@real.example.com:8443/join?token=abc.',
+  );
+  assert.deepEqual(spoofed.linkHosts, ['evil.example.net', 'real.example.com']);
+});

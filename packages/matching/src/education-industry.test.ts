@@ -23,6 +23,25 @@ describe('extractEducationRequirement (7.04)', () => {
     });
   });
 
+  it('reads dotted degree abbreviations as requirements', () => {
+    expect(extractEducationRequirement('A B.E. is required.')).toEqual({
+      kind: 'required',
+      level: 'bachelor',
+    });
+    expect(extractEducationRequirement('An M.E. is required.')).toEqual({
+      kind: 'required',
+      level: 'master',
+    });
+    expect(extractEducationRequirement('A B.A. is preferred.')).toEqual({
+      kind: 'preferred',
+      level: 'bachelor',
+    });
+    expect(extractEducationRequirement('An M.A. is preferred.')).toEqual({
+      kind: 'preferred',
+      level: 'master',
+    });
+  });
+
   it('ignores benefits copy and bare mentions', () => {
     expect(
       extractEducationRequirement("Benefits include tuition reimbursement for a master's degree."),
@@ -94,5 +113,28 @@ describe('industry fit (7.06)', () => {
         candidate({ preferredIndustries: ['finance'] }),
       ).score,
     ).toBe(0.5);
+  });
+});
+
+describe('education/industry clause regressions', () => {
+  it('a benefits clause does not swallow a requirement clause', () => {
+    expect(
+      extractEducationRequirement('Benefits include health cover; a bachelor degree is required.'),
+    ).toEqual({ kind: 'required', level: 'bachelor' });
+    expect(
+      extractEducationRequirement('Tuition reimbursement towards a master degree.'),
+    ).toBeNull();
+  });
+  it('required and preferred strengths in one sentence stay separate', () => {
+    expect(extractEducationRequirement("Bachelor's degree required, master's preferred.")).toEqual({
+      kind: 'required',
+      level: 'bachelor',
+    });
+  });
+  it('an insurance company offering benefits is still finance', () => {
+    expect(
+      extractIndustries('We are an insurance company offering health insurance benefits.'),
+    ).toEqual(['finance']);
+    expect(extractIndustries('Benefits include a streaming platform subscription.')).toEqual([]);
   });
 });

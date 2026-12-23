@@ -132,7 +132,10 @@ test('property type change and removed enum value are breaking', () => {
       .items;
   item.properties.id = { type: 'integer' };
   item.properties.status.enum = ['saved'];
+  // Replacing {type: string, format: uuid} with {type: integer} also drops
+  // the format, which is reported in its own right.
   assert.deepEqual(kinds(diffOpenApi(baseDoc(), head)).sort(), [
+    'format-removed',
     'property-type-change',
     'removed-enum-value',
   ]);
@@ -238,4 +241,51 @@ test('CLI exits 0 additive, 1 breaking, and fails closed on bad input', () => {
     assert.match(result.stderr, /^FAIL /);
     assert.doesNotMatch(result.stdout, /no breaking changes/);
   }
+});
+
+test('widening a response or narrowing a request is breaking, not only changing it', () => {
+  const widened = clone(baseDoc());
+  const item =
+    widened.paths['/api/leads'].get.responses[200].content['application/json'].schema.properties
+      .items.items;
+  delete item.properties.id.type;
+  delete item.properties.id.format;
+  delete item.properties.status.enum;
+  assert.deepEqual(kinds(diffOpenApi(baseDoc(), widened)).sort(), [
+    'enum-removed',
+    'format-removed',
+    'type-removed',
+  ]);
+
+  const narrowed = clone(baseDoc());
+  const title =
+    narrowed.paths['/api/leads'].post.requestBody.content['application/json'].schema.properties
+      .title;
+  title.maxLength = 10;
+  title.enum = ['a', 'b'];
+  assert.deepEqual(kinds(diffOpenApi(baseDoc(), narrowed)).sort(), [
+    'enum-added',
+    'schema-constraint-change',
+  ]);
+
+  // The safe directions stay clean: loosening a request, tightening a response.
+  const safeBase = clone(baseDoc());
+  safeBase.paths['/api/leads'].post.requestBody.content[
+    'application/json'
+  ].schema.properties.title.maxLength = 10;
+  assert.deepEqual(diffOpenApi(safeBase, baseDoc()), []);
+});
+
+test('removed media type and added security requirement are breaking', () => {
+  const base = clone(baseDoc());
+  base.paths['/api/leads'].get.responses[200].content['text/plain'] = {
+    schema: { type: 'string' },
+  };
+  const head = clone(base);
+  delete head.paths['/api/leads'].get.responses[200].content['application/json'];
+  assert.deepEqual(kinds(diffOpenApi(base, head)), ['removed-media-type']);
+
+  const secured = clone(baseDoc());
+  secured.paths['/api/leads'].get.security = [{ bearerAuth: [] }];
+  assert.deepEqual(kinds(diffOpenApi(baseDoc(), secured)), ['security-added']);
 });

@@ -525,7 +525,9 @@ function buildFormRegex(form: string): RegExp {
  *   3. after a lead-in preposition, and then closed off
  *                                    "written in Go" · "experience with Go and k8s"
  */
-const LIST_BEFORE = /(?:^|[,;/|•·\n\t([])[ \t]*$/;
+// The colon matters: the first item of "Languages: Go, Rust" sits after it,
+// not after a comma, and was the one list item this rule used to miss.
+const LIST_BEFORE = /(?:^|[,;/|•·:\n\t([])[ \t]*$/;
 const LIST_AFTER = /^[ \t]*(?:[,;/|•·)\]\n]|$)/;
 const STRONG_AFTER =
   /^[ \t]+(?:developer|developers|engineer|engineers|programming|programmer|language|languages|lang|dev|devs|backend|frontend|services?|microservices?|expert|experience|expertise|codebase|stack|ecosystem|runtime|modules?|applications?)\b/i;
@@ -535,7 +537,13 @@ const WEAK_AFTER = /^[ \t]*(?:[,;/|•·)\]\n]|and\b|or\b|$)/i;
 function hasListContext(text: string, start: number, end: number): boolean {
   const before = text.slice(Math.max(0, start - 32), start);
   const after = text.slice(end, end + 32);
-  if (LIST_BEFORE.test(before) && LIST_AFTER.test(after)) return true;
+  // A bulleted or numbered line is a list of one: "- Go" / "1. Rust" at a
+  // line start is the same evidence as a comma-delimited item. The marker
+  // must open the line, so a hyphen mid-sentence never qualifies.
+  const linePrefix = text.slice(text.lastIndexOf('\n', start - 1) + 1, start);
+  const bulleted = /^[ \t]*(?:[-*+•]|\d{1,2}[.)])[ \t]+$/.test(linePrefix);
+  if ((bulleted || LIST_BEFORE.test(before)) && LIST_AFTER.test(after)) return true;
+  if (bulleted && WEAK_AFTER.test(after)) return true;
   if (STRONG_AFTER.test(after)) return true;
   return LEAD_IN.test(before) && WEAK_AFTER.test(after);
 }

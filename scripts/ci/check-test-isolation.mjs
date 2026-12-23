@@ -21,13 +21,13 @@
  * With no paths it scans apps/, packages/, scripts/ and tests/. A missing
  * path, or a scan that finds no test files, fails closed.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
-const TEST_FILE = /\.test\.(?:[cm]?[jt]sx?)$/;
+const TEST_FILE = /\.(?:test|spec)\.(?:[cm]?[jt]sx?)$/;
 const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'dist-types', '.next', 'coverage']);
 export const DEFAULT_PATHS = ['apps', 'packages', 'scripts', 'tests'];
 
@@ -107,6 +107,12 @@ export const ALLOWLIST = [
   },
   // Real-looking emails: parser/classifier fixtures, never recipients.
   {
+    path: 'packages/core/src/resume-builder.test.ts',
+    rule: 'real-email',
+    value: 'linkedin.com',
+    reason: 'credential-bearing LinkedIn URL the checklist must reject; never contacted',
+  },
+  {
     path: 'packages/providers/src/ats/adapters.test.ts',
     rule: 'real-email',
     value: 'tellent.com',
@@ -172,6 +178,24 @@ export const ALLOWLIST = [
     value: 'gmail.com',
     reason: 'free-mail domain classification fixture; never sent to',
   },
+  {
+    path: 'packages/providers/src/html.test.ts',
+    rule: 'real-email',
+    value: 'example.co.in',
+    reason: 'email-plausibility parser fixture; never sent to',
+  },
+  {
+    path: 'packages/resume/src/derive.test.ts',
+    rule: 'real-email',
+    value: 'mail.example.co.in',
+    reason: 'resume contact-parsing fixture text; never sent to',
+  },
+  {
+    path: 'packages/resume/src/derive-equivalence.test.ts',
+    rule: 'real-email',
+    value: 'mail.example.co.in',
+    reason: 'resume contact-parsing fixture text; never sent to',
+  },
   // Database names: configuration parsing/validation fixtures, never connected.
   {
     path: 'apps/api/src/registration-disabled.test.ts',
@@ -190,6 +214,18 @@ export const ALLOWLIST = [
     rule: 'non-disposable-database',
     value: 'careerscope',
     reason: 'DATABASE_URL parsing fixtures; never connected',
+  },
+  {
+    path: 'packages/core/src/runtime.database-url.test.ts',
+    rule: 'fixed-tmp-path',
+    value: 'careerscope-no-such-file-for-test',
+    reason: 'deliberately nonexistent path a configuration loader must reject; never written',
+  },
+  {
+    path: 'scripts/ci/dependency-remediation.test.mjs',
+    rule: 'fixed-tmp-path',
+    value: 'careerscope-config-compat.ts',
+    reason: 'filename label passed to a transform API; the file is never written',
   },
   {
     path: 'scripts/tests/check-ui-exit.test.ts',
@@ -216,10 +252,18 @@ function isDisposableDatabase(name) {
 }
 
 function isExampleDomain(domain) {
+  // Only reserved suffixes count: `example.com.evil.com` and
+  // `foo.example.evil.com` are subdomains of a real registrable domain,
+  // however example-looking their left-hand labels are.
   return (
     domain === 'localhost' ||
-    domain.startsWith('example.') ||
-    domain.includes('.example.') ||
+    domain.endsWith('.localhost') ||
+    domain === 'example.com' ||
+    domain === 'example.org' ||
+    domain === 'example.net' ||
+    domain.endsWith('.example.com') ||
+    domain.endsWith('.example.org') ||
+    domain.endsWith('.example.net') ||
     domain.endsWith('.example') ||
     domain.endsWith('.test') ||
     domain.endsWith('.invalid')
@@ -235,7 +279,7 @@ export function scanContent(source, path) {
   source.split('\n').forEach((text, index) => {
     const line = index + 1;
     for (const match of text.matchAll(
-      /(?:^|[^A-Za-z0-9.-])((?:[A-Za-z0-9-]+\.)*careerscope\.tech)\b/g,
+      /(?:^|[^A-Za-z0-9.-])((?:[A-Za-z0-9-]+\.)*careerscope\.tech)\b/gi,
     ))
       add(line, 'production-host', match[1].toLowerCase(), `references ${match[1]}`);
     for (const match of text.matchAll(/[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g)) {
@@ -244,12 +288,29 @@ export function scanContent(source, path) {
         add(line, 'real-email', domain, `email address at ${domain} is not an example/test domain`);
     }
     for (const match of text.matchAll(/\/tmp\/([A-Za-z0-9][A-Za-z0-9._-]*)/g)) {
-      // A uniqueness source on the same line (template interpolation,
-      // randomUUID, mkdtemp) makes the path per-run, not shared state.
-      if (/\$\{|randomUUID|mkdtemp/.test(text)) continue;
+      // Uniqueness must belong to this path itself: interpolation directly
+      // after the path segment, or the path as an mkdtemp prefix. A
+      // randomUUID/mkdtemp/template elsewhere on the line (or in a comment)
+      // does not make a fixed shared path per-run.
+      const rest = text.slice(match.index + match[0].length);
+      const before = text.slice(0, match.index);
+      if (/^\$\{/.test(rest)) continue;
+      if (/mkdtemp(?:Sync)?\s*\(\s*['"`][^'"`]*$/.test(before)) continue;
       add(line, 'fixed-tmp-path', match[1], `fixed shared temp path /tmp/${match[1]}`);
     }
-    for (const match of text.matchAll(/postgres(?:ql)?:\/\/[^\s'"`]+/g)) {
+    // join('/tmp', 'fixed') and join(tmpdir(), 'fixed') build the same
+    // fixed shared path without ever writing /tmp/<name> literally. An
+    // mkdtemp wrapper makes it per-run and stays clean.
+    for (const match of text.matchAll(
+      /\bjoin\s*\(\s*(?:['"`]\/(?:var\/)?tmp['"`]|tmpdir\s*\(\s*\))\s*,\s*['"`]([A-Za-z0-9][A-Za-z0-9._-]*)['"`]/g,
+    )) {
+      const before = text.slice(0, match.index);
+      if (/mkdtemp(?:Sync)?\s*\(\s*$/.test(before)) continue;
+      add(line, 'fixed-tmp-path', match[1], `fixed shared temp path via join(tmp, "${match[1]}")`);
+    }
+    for (const match of text.matchAll(
+      /(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?):\/\/[^\s'"`]+/g,
+    )) {
       let name;
       try {
         name = decodeURIComponent(new URL(match[0]).pathname.replace(/^\//, ''));
@@ -266,8 +327,10 @@ export function scanContent(source, path) {
         );
     }
     for (const match of text.matchAll(
-      /\b(?:CREATE|DROP)\s+DATABASE\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?["'`]([A-Za-z0-9_-]+)["'`]/gi,
+      /\b(?:CREATE|DROP)\s+DATABASE\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?["'`]?(?!(?:IF|NOT|EXISTS)\b)([A-Za-z0-9_-]+)["'`]?/gi,
     )) {
+      // A name running into template interpolation is built at runtime.
+      if (text[match.index + match[0].length] === '$') continue;
       if (!isDisposableDatabase(match[1]) || match[1] === 'test' || match[1] === 'unused')
         add(
           line,
@@ -277,8 +340,9 @@ export function scanContent(source, path) {
         );
     }
     for (const match of text.matchAll(
-      /\b(?:databaseName|dbName|database_name)\s*[:=]\s*['"]([A-Za-z0-9_-]+)['"]/g,
+      /\b(?:databaseName|dbName|database_name|db_name|database-name|DATABASE_NAME|DB_NAME)\s*[:=]\s*['"`]([A-Za-z0-9_-]+)['"`]/g,
     )) {
+      if (text[match.index + match[0].length] === '$') continue;
       if (!isDisposableDatabase(match[1]))
         add(
           line,
@@ -288,19 +352,61 @@ export function scanContent(source, path) {
         );
     }
   });
+  // Multi-line forms a per-line scan cannot see: CREATE/DROP DATABASE with
+  // the name on the next line, and a database-name assignment whose value
+  // a formatter wrapped. Line numbers point at the keyword/name.
+  const lineOf = (index) => source.slice(0, index).split('\n').length;
+  for (const match of source.matchAll(
+    /\b(?:CREATE|DROP)\s+DATABASE\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?["'`]?(?!(?:IF|NOT|EXISTS)\b)([A-Za-z0-9_-]+)["'`]?/gi,
+  )) {
+    if (!match[0].includes('\n')) continue; // already judged per line
+    if (source[match.index + match[0].length] === '$') continue;
+    if (!isDisposableDatabase(match[1]) || match[1] === 'test' || match[1] === 'unused')
+      add(
+        lineOf(match.index),
+        'non-disposable-database',
+        match[1],
+        `literal database name "${match[1]}" is not a disposable test_<uuid> name`,
+      );
+  }
+  for (const match of source.matchAll(
+    /\b(?:databaseName|dbName|database_name|db_name|DATABASE_NAME|DB_NAME)\s*[:=]\s*\n\s*['"`]([A-Za-z0-9_-]+)['"`]/g,
+  )) {
+    if (!isDisposableDatabase(match[1]))
+      add(
+        lineOf(match.index),
+        'non-disposable-database',
+        match[1],
+        `database name "${match[1]}" is not a disposable test_<uuid> name`,
+      );
+  }
   return findings;
 }
 
-function collectTestFiles(target, out) {
+function collectTestFiles(target, out, visited = new Set()) {
   const stat = statSync(target);
   if (stat.isFile()) {
     out.push(target);
     return;
   }
+  // Follow symlinked directories and test files: a link must not hide a
+  // leaked-state reference from the scan. Real paths are visited once, so
+  // link cycles terminate.
+  const real = realpathSync(target);
+  if (visited.has(real)) return;
+  visited.add(real);
   for (const entry of readdirSync(target, { withFileTypes: true })) {
-    if (entry.isDirectory() && SKIPPED_DIRECTORIES.has(entry.name)) continue;
+    if (SKIPPED_DIRECTORIES.has(entry.name)) continue;
     const path = join(target, entry.name);
-    if (entry.isDirectory()) collectTestFiles(path, out);
+    let isDirectory = entry.isDirectory();
+    if (entry.isSymbolicLink()) {
+      try {
+        isDirectory = statSync(path).isDirectory();
+      } catch {
+        continue; // Broken link: nothing to scan behind it.
+      }
+    }
+    if (isDirectory) collectTestFiles(path, out, visited);
     else if (TEST_FILE.test(entry.name)) out.push(path);
   }
 }

@@ -24,9 +24,25 @@ export interface Contact {
   portfolio?: string;
 }
 
-/** Extracts email, phone and profile links from the flattened text. Never invents a value. */
+/**
+ * Extracts email, phone and profile links from the candidate's own contact
+ * areas only: the header block, an explicit contact/personal/links section
+ * and the summary. Experience, education, project and certification sections
+ * are never mined for contact details, and neither is a references block —
+ * the first email or phone there belongs to an employer, an institution or a
+ * referee, and adopting it as the candidate's contact is worse than finding
+ * none. A line that labels its contact as a third party's (manager,
+ * supervisor, referee, HR, employer, …) is dropped wherever it appears, and
+ * an explicitly first-person line ("contact me at …", "my email: …") is
+ * honoured even inside an otherwise excluded section. Never invents a value.
+ */
 export function deriveContact(text: string): Contact {
-  const flat = text.replace(/\s+/g, ' ');
+  const scoped = candidateContactLines(text);
+  const flat = scoped.all.join(' ').replace(/\s+/g, ' ');
+  // A bare domain in the summary is as likely an employer's site as the
+  // candidate's portfolio, so the portfolio search stays in the header /
+  // contact / links areas where a personal site is actually listed.
+  const portfolioFlat = scoped.portfolio.join(' ').replace(/\s+/g, ' ');
   // Bounded quantifiers keep this linear. The unbounded form backtracks quadratically on a long run of
   // address characters with no '@' or top-level domain, which a hostile resume can supply (S1-F022).
   const email = first(flat, /[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}/);
@@ -35,8 +51,242 @@ export function deriveContact(text: string): Contact {
     phone: derivePhone(flat),
     linkedin: toUrl(first(flat, /linkedin\.com\/in\/[A-Za-z0-9\-_%]+/i)),
     github: toUrl(first(flat, /github\.com\/[A-Za-z0-9\-_]+/i)),
-    portfolio: derivePortfolio(flat, email),
+    portfolio: derivePortfolio(portfolioFlat, email),
   };
+}
+
+type ContactScope = 'candidate' | 'summary' | 'excluded' | 'references';
+
+/** Headings whose block lists the candidate's own contact details. */
+const CANDIDATE_HEADINGS = new Set([
+  'contact',
+  'contact details',
+  'contact information',
+  'contact info',
+  'personal details',
+  'personal information',
+  'personal info',
+  'get in touch',
+  'reach me',
+  'connect with me',
+  'links',
+  'online profiles',
+  'social links',
+  'profiles',
+  'portfolio',
+  'declaration',
+]);
+
+/** Headings whose block is the candidate's own prose; contact details may appear in it. */
+const SUMMARY_HEADINGS = new Set([
+  'summary',
+  'professional summary',
+  'career summary',
+  'executive summary',
+  'career objective',
+  'objective',
+  'profile',
+  'professional profile',
+  'personal profile',
+  'about me',
+  'about',
+]);
+
+/**
+ * Headings whose block describes employers, institutions, projects or other
+ * third parties. Contact-shaped strings there are theirs, not the
+ * candidate's, so the block is never mined.
+ */
+const EXCLUDED_HEADINGS = new Set([
+  'experience',
+  'professional experience',
+  'work experience',
+  'employment history',
+  'work history',
+  'career history',
+  'relevant experience',
+  'employment',
+  'internships',
+  'internship experience',
+  'skills',
+  'technical skills',
+  'core competencies',
+  'technical proficiencies',
+  'technologies',
+  'tech stack',
+  'skills & abilities',
+  'key skills',
+  'expertise',
+  'education',
+  'academic background',
+  'academics',
+  'qualifications',
+  'projects',
+  'personal projects',
+  'key projects',
+  'certifications',
+  'certificates',
+  'licenses',
+  'licences',
+  'courses',
+  'training',
+  'languages',
+  'interests',
+  'hobbies',
+  'achievements',
+  'awards',
+  'publications',
+  'volunteering',
+  'volunteer experience',
+  'conferences',
+  'workshops',
+  // References commonly hide under these; the candidate's own contact
+  // details have their own headings above.
+  'additional information',
+  'additional details',
+  'other details',
+  'miscellaneous',
+]);
+
+const REFERENCE_HEADINGS = new Set([
+  'references',
+  'reference',
+  'referees',
+  'referee',
+  'professional references',
+  'character references',
+  'work references',
+]);
+
+/**
+ * A line that labels the contact details on it as someone else's:
+ * "Manager: …", "Referee - …", "HR contact: …", "Employer's email: …".
+ * The label must lead the line, so a candidate headline that merely contains
+ * a title such as "Engineering Manager" is not dropped by this pattern.
+ */
+const THIRD_PARTY_LABEL =
+  /^\s*(?:[-*•·]\s*)?(?:(?:professional|character|work)\s+)?(?:references?|referees?|manager|supervisor|reporting\s+(?:manager|to)|employer|company|hr|human\s+resources|recruiter|hiring\s+manager|team\s+lead|mentor|guide)\b\s*(?:['’]s)?\s*(?:contact|email|phone|mobile|website|details|info)?\s*[:\-–—]/i;
+
+/**
+ * A third-party person label ("Manager: Jane Doe") also opens a block: the
+ * unlabelled email and phone on the following lines are that person's, so
+ * they stay excluded until the next heading. Organisation labels
+ * ("Company: …" in personal details) only drop their own line.
+ */
+const THIRD_PARTY_PERSON_LABEL =
+  /^\s*(?:[-*•·]\s*)?(?:manager|supervisor|reporting\s+(?:manager|to)|hr|human\s+resources|recruiter|hiring\s+manager|team\s+lead|mentor|guide)\b\s*(?:['’]s)?\s*(?:contact|email|phone|mobile|website|details|info)?\s*[:\-–—]/i;
+
+/** "References available on request" starts no block; it is just dropped. */
+const REFERENCES_ON_REQUEST =
+  /\breferences?\b[^.\n]{0,40}\b(?:available|provided|furnished)\b[^.\n]{0,40}\b(?:request|demand)\b/i;
+
+/** Explicitly first-person contact lines, honoured in any section. */
+const SELF_CONTACT =
+  /\b(?:reach|contact|email|call|message)\s+me\b|\bi\s+can\s+be\s+reached\b|^\s*(?:[-*•·]\s*)?my\s+(?:email|phone|mobile|linkedin|github|portfolio|website)\s*[:\-–—]/i;
+
+/**
+ * A segment that names a third party next to a contact-shaped string, e.g.
+ * "my manager Jane (jane@acme.example)". Segments are split on the usual
+ * header separators first, so "Engineering Manager | candidate@…" keeps the
+ * candidate's segment; a bare job title containing "manager" is exempt.
+ */
+function isThirdPartySegment(segment: string): boolean {
+  if (
+    !/\b(?:manager|supervisor|referees?|references?|employer|recruiter)\b/i.test(segment) ||
+    !/(?:@|linkedin\.com|github\.com|https?:\/\/|\+\d|\b[a-z0-9-]+\.(?:com|io|dev|in|co|net|org)\b)/i.test(
+      segment,
+    )
+  )
+    return false;
+  const isOwnTitle =
+    /\b(?:engineering|product|project|program|programme|technical|senior|lead|general|operations|sales|marketing|account|delivery|quality|test|data|design|hr|human\s+resources)\s+manager\b/i.test(
+      segment,
+    ) && !/\bmy\b|manager\s*(?:['’]s)?\s*[:\-–—]/i.test(segment);
+  return !isOwnTitle;
+}
+
+/** The scope a heading line switches to, or null when the line is no heading. */
+function contactHeadingScope(line: string): ContactScope | null {
+  const cleaned = line
+    .replace(/^[^A-Za-z]+/, '')
+    .replace(/[:•\-–—_|]+$/, '')
+    .trim()
+    .toLowerCase();
+  // Headings are short; a long line is prose even when it starts with a
+  // heading word ("Experience with React and …").
+  if (!cleaned || cleaned.length > 48) return null;
+  if (REFERENCE_HEADINGS.has(cleaned)) return 'references';
+  if (CANDIDATE_HEADINGS.has(cleaned)) return 'candidate';
+  if (SUMMARY_HEADINGS.has(cleaned)) return 'summary';
+  if (EXCLUDED_HEADINGS.has(cleaned)) return 'excluded';
+  // "Experience (2019 - Present)" style: a known heading plus a short suffix
+  // that is not a job title ("Education Consultant" stays content).
+  for (const [headings, scope] of [
+    [REFERENCE_HEADINGS, 'references'],
+    [CANDIDATE_HEADINGS, 'candidate'],
+    [SUMMARY_HEADINGS, 'summary'],
+    [EXCLUDED_HEADINGS, 'excluded'],
+  ] as const) {
+    for (const heading of headings) {
+      if (!cleaned.startsWith(`${heading} `) && !cleaned.startsWith(`${heading}(`)) continue;
+      const suffix = cleaned.slice(heading.length);
+      if (suffix.length > 20) continue;
+      if (
+        /\b(?:at|consultant|designer|engineer|manager|lead|analyst|developer|specialist|architect|coordinator|officer|intern|associate|administrator|executive)\b/.test(
+          suffix,
+        )
+      )
+        continue;
+      return scope;
+    }
+  }
+  return null;
+}
+
+/**
+ * Lines that may carry the candidate's own contact details, split into the
+ * full set (email/phone/profile links) and the narrower set a bare portfolio
+ * domain may be read from. The header block before the first heading is
+ * candidate scope, matching where resumes put contact details.
+ */
+function candidateContactLines(text: string): { all: string[]; portfolio: string[] } {
+  const all: string[] = [];
+  const portfolio: string[] = [];
+  let scope: ContactScope = 'candidate';
+  for (const line of text.split(/\r?\n/)) {
+    const heading = contactHeadingScope(line);
+    if (heading) {
+      scope = heading;
+      continue;
+    }
+    if (REFERENCES_ON_REQUEST.test(line)) continue;
+    // A references label carrying its first entry on the same line
+    // ("References: Jane Doe, Manager") still opens a references block, so
+    // the referee's email and phone on the following lines stay excluded.
+    if (
+      /^\s*(?:[-*•·]\s*)?(?:(?:professional|character|work)\s+)?(?:references?|referees?)\b\s*[:\-–—]/i.test(
+        line,
+      )
+    ) {
+      scope = 'references';
+      continue;
+    }
+    if (THIRD_PARTY_PERSON_LABEL.test(line)) {
+      scope = 'excluded';
+      continue;
+    }
+    if (THIRD_PARTY_LABEL.test(line)) continue;
+    const self = SELF_CONTACT.test(line);
+    if (!self && scope !== 'candidate' && scope !== 'summary') continue;
+    const kept = line
+      .split(/\s*[|•·]\s*/)
+      .filter((segment) => segment && !isThirdPartySegment(segment))
+      .join(' | ');
+    if (!kept) continue;
+    all.push(kept);
+    if (self || scope === 'candidate') portfolio.push(kept);
+  }
+  return { all, portfolio };
 }
 
 function derivePhone(flat: string): string | undefined {
@@ -299,8 +549,11 @@ function parseDateToken(token: string, now: number): number | null {
 
   const numeric = value.match(/^(\d{1,2})[/-](\d{4})$/);
   if (numeric) {
-    const month = Math.min(11, Math.max(0, Number(numeric[1]) - 1));
-    return Date.UTC(Number(numeric[2]), month, 1);
+    // An out-of-range month (00, 13+) is not a date; clamping it would
+    // fabricate a start/end month the resume never stated.
+    const monthNumber = Number(numeric[1]);
+    if (monthNumber < 1 || monthNumber > 12) return null;
+    return Date.UTC(Number(numeric[2]), monthNumber - 1, 1);
   }
 
   const yearOnly = value.match(/^(\d{4})$/);
@@ -340,11 +593,13 @@ export function findDateRanges(text: string, now = Date.now()): DateRange[] {
  */
 export function deriveYears(text: string, experience: string, now = Date.now()): number | null {
   const explicit = text.match(
-    /(\d{1,2}(?:\.\d)?)\s*\+?\s*(?:years?|yrs?)(?:\s+\d+\s*(?:months?|mos?))?\s+(?:of\s+)?(?:professional\s+|industry\s+|relevant\s+|hands[- ]on\s+)?(?:work\s+)?experience/i,
+    /(\d{1,2}(?:\.\d)?)\s*\+?\s*(?:years?|yrs?)(?:\s+(\d{1,2})\s*(?:months?|mos?))?\s+(?:of\s+)?(?:professional\s+|industry\s+|relevant\s+|hands[- ]on\s+)?(?:work\s+)?experience/i,
   );
   if (explicit) {
-    const value = Number(explicit[1]);
-    if (Number.isFinite(value) && value > 0 && value < 60) return value;
+    // "5 years 6 months of experience" states 5.5 years; consuming the
+    // months in the pattern but dropping them understates the claim.
+    const value = Number(explicit[1]) + Number(explicit[2] ?? 0) / 12;
+    if (Number.isFinite(value) && value > 0 && value < 60) return Math.round(value * 10) / 10;
   }
 
   // Only date ranges from the explicitly identified experience section can
@@ -724,18 +979,18 @@ export function deriveExperienceClaims(experience: string, now = Date.now()): Ex
         nextBoundary < 0 ? experience.length : (offsets[nextBoundary] ?? experience.length);
       const sourceStartLine = adjacentSameDates ? Math.max(0, lineIndex - 1) : lineIndex;
       const roleBlock = experience.slice(offsets[sourceStartLine] ?? 0, blockEnd).trim();
-      const sourceText = roleBlock.slice(0, 200);
+      const sourceText = boundedText(roleBlock, 200);
       const description = lines
         .slice(lineIndex + 1, nextBoundary < 0 ? lines.length : nextBoundary)
         .map((candidate) => candidate.trim().replace(/^[-•*·]\s*/, ''))
         .find((candidate) => candidate && !isRoleHeader(candidate));
       records.push({
-        normalizedText: [titleLine, sourceText].filter(Boolean).join(' — ').slice(0, 200),
+        normalizedText: boundedText([titleLine, sourceText].filter(Boolean).join(' — '), 200),
         sourceText,
         sourceSection: 'experience',
         extractionConfidence: title ? 'probable' : 'unverified',
         claimStatus: 'unverified',
-        ...(title ? { title: title.slice(0, 80) } : {}),
+        ...(title ? { title: boundedText(title, 80) } : {}),
         ...(employer && employer.length <= 120
           ? { employer }
           : matchingEmployerHeader && matchingEmployerHeader.length <= 120
@@ -743,7 +998,7 @@ export function deriveExperienceClaims(experience: string, now = Date.now()): Ex
             : {}),
         startDate: ranges[0]!.start,
         endDate: ranges[0]!.end,
-        ...(description ? { description: description.slice(0, 200) } : {}),
+        ...(description ? { description: boundedText(description, 200) } : {}),
       });
     }
   }
@@ -823,9 +1078,22 @@ export interface ExtractionEvidence {
   extractionConfidence: 'probable' | 'unverified';
 }
 
+/**
+ * First `max` characters without splitting a surrogate pair: a plain
+ * `slice` at the bound can leave a lone surrogate, which the stored
+ * parsed-result JSONB cannot hold.
+ */
+function boundedText(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max);
+  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
+}
+
 function boundedSourceExcerpt(line: string, matchIndex: number): string {
-  const start = Math.max(0, Math.min(matchIndex - 70, line.length - 200));
-  return line.slice(start, start + 200);
+  let start = Math.max(0, Math.min(matchIndex - 70, line.length - 200));
+  // Never start inside a surrogate pair either.
+  if (/[\uDC00-\uDFFF]/.test(line[start] ?? '')) start += 1;
+  return boundedText(line.slice(start), 200);
 }
 
 function findFieldEvidence(
@@ -902,13 +1170,20 @@ const YEAR = /\b(?:19|20|21)\d{2}\b/g;
 /** Extract conservative structure while retaining exact candidate-provided evidence. */
 export function deriveEducationClaims(educationSection: string): EducationClaim[] {
   return deriveEducation(educationSection).map((sourceText) => {
-    const normalizedText = sourceText
-      .replace(/[\u2010-\u2015]/g, '-')
-      .replace(/\s*,\s*/g, ', ')
-      .replace(/\s*\(\s*/g, ' (')
-      .replace(/\s*\)\s*/g, ') ')
-      .replace(/\s+/g, ' ')
-      .trim();
+    // Normalising inserts spaces around commas and parentheses, so a
+    // 200-character source line can grow past the stored claim bound;
+    // cap it (the exact source text is kept beside it) or the whole
+    // parse is rejected for one long education line.
+    const normalizedText = boundedText(
+      sourceText
+        .replace(/[\u2010-\u2015]/g, '-')
+        .replace(/\s*,\s*/g, ', ')
+        .replace(/\s*\(\s*/g, ' (')
+        .replace(/\s*\)\s*/g, ') ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+      200,
+    );
     const parts = normalizedText
       .split(',')
       .map((part) => part.trim())
@@ -928,7 +1203,12 @@ export function deriveEducationClaims(educationSection: string): EducationClaim[
       ...parts.filter((part, index) => index !== degreePartIndex),
     ].find(
       (candidate) =>
-        candidate && !/\b(?:19|20|21)\d{2}\b/.test(candidate) && institutionMarkers.test(candidate),
+        candidate &&
+        // The stored claim bounds institution at 120; skip a longer
+        // candidate so a shorter one can still be recorded.
+        candidate.length <= 120 &&
+        !/\b(?:19|20|21)\d{2}\b/.test(candidate) &&
+        institutionMarkers.test(candidate),
     );
     const yearRangeValid = years.length < 2 || years[0]! <= years[years.length - 1]!;
     const claim: EducationClaim = {
@@ -942,7 +1222,9 @@ export function deriveEducationClaims(educationSection: string): EducationClaim[
       credentialStatus: 'unverified',
     };
     if (degreeMatch) claim.degree = normalizeDegree(degreeMatch);
-    if (fieldOfStudy) claim.fieldOfStudy = fieldOfStudy;
+    // The stored claim bounds both at 120; a longer value is omitted
+    // rather than rejecting the whole parse (as employer already is).
+    if (fieldOfStudy && fieldOfStudy.length <= 120) claim.fieldOfStudy = fieldOfStudy;
     if (institution) claim.institution = institution;
     if (years.length === 1 && yearRangeValid) claim.endYear = years[0];
     if (years.length >= 2 && yearRangeValid) {
@@ -1094,7 +1376,11 @@ export function deriveFields(text: string, now = Date.now()): DerivedFields {
       evidenceKind: 'direct-claim' as const,
       extractionConfidence: claim.extractionConfidence,
     })),
-  ];
+    // The stored derived resume bounds evidence at 350 entries. A
+    // keyword-stuffed resume can evidence every taxonomy skill twice
+    // (techStack and recentSkills); cap the supplementary evidence
+    // instead of rejecting the whole parse.
+  ].slice(0, 350);
 
   return {
     fullName: deriveName(text, contact.email),

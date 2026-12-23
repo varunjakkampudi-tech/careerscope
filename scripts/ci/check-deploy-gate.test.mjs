@@ -45,6 +45,8 @@ test('CI validation is allowed without a deployment workflow', () => {
       '    steps:',
       '      - name: Checkout',
       '        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803',
+      '        with:',
+      '          persist-credentials: false',
       '',
     ].join('\n'),
   });
@@ -104,6 +106,8 @@ test('CI cannot dispatch the deployment workflow from a multiline step', () => {
       '    steps:',
       '      - name: Deploy',
       '        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803',
+      '        with:',
+      '          persist-credentials: false',
       '        run: |',
       '          gh workflow run deploy.yml',
       '',
@@ -154,6 +158,8 @@ test('CI cannot access repository secrets', () => {
         '    steps:',
         '      - name: Checkout',
         '        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803',
+        '        with:',
+        '          persist-credentials: false',
         '        env:',
         `          TOKEN: ${secretReference}`,
         '',
@@ -364,4 +370,119 @@ test('the Pages build job cannot reach the deployment token', () => {
   const checkout = parsed.jobs.build.steps.find((step) => step.name === 'Checkout');
   assert.match(checkout.uses, /^actions\/checkout@[a-f0-9]{40}$/);
   assert.equal(checkout.with['persist-credentials'], false);
+  // Every Pages action is pinned to a full commit SHA, like ci.yml: the
+  // deploy job holds pages/id-token write, so a moved major tag must not
+  // be able to change the code that runs with those permissions.
+  for (const job of Object.values(parsed.jobs))
+    for (const step of job.steps)
+      if (step.uses) assert.match(step.uses, /@[a-f0-9]{40}$/, `${step.uses} is not SHA-pinned`);
+});
+
+test('running from a subdirectory still checks the project workflows', () => {
+  const root = mkdtempSync(join(tmpdir(), 'careerscope-deploy-gate-'));
+  try {
+    mkdirSync(join(root, '.github', 'workflows'), { recursive: true });
+    mkdirSync(join(root, 'scripts', 'ci'), { recursive: true });
+    writeFileSync(
+      join(root, '.github', 'workflows', 'ci.yml'),
+      [
+        'name: CI',
+        'on:',
+        '  push:',
+        'permissions:',
+        '  contents: read',
+        'jobs:',
+        '  test:',
+        '    runs-on: ubuntu-latest',
+        '    steps:',
+        '      - uses: actions/checkout@v4',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    const result = spawnSync(process.execPath, [checker], {
+      cwd: join(root, 'scripts', 'ci'),
+      encoding: 'utf8',
+    });
+    assert.notEqual(result.status, 0, `${result.stdout}\n${result.stderr}`);
+    assert.match(`${result.stdout}\n${result.stderr}`, /pinned to full commit SHAs/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const ciFixture = [
+  'name: CI',
+  'on:',
+  '  push:',
+  'permissions:',
+  '  contents: read',
+  'jobs:',
+  '  test:',
+  '    runs-on: ubuntu-latest',
+  '    steps:',
+  '      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803',
+  '        with:',
+  '          persist-credentials: false',
+  '',
+].join('\n');
+
+const deployFixture = [
+  'name: Deploy',
+  'on:',
+  '  workflow_dispatch:',
+  'permissions:',
+  '  contents: read',
+  'jobs:',
+  '  require-ci:',
+  '    runs-on: ubuntu-latest',
+  '    steps:',
+  '      - run: node scripts/ci/require-ci-success.mjs',
+  '  verify:',
+  '    needs: require-ci',
+  '    runs-on: ubuntu-latest',
+  '    environment: production',
+  '    steps:',
+  '      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803',
+  '        with:',
+  '          ref: main',
+  '          persist-credentials: false',
+  '      - run: git rev-parse origin/main && echo differs from origin/main',
+  '',
+].join('\n');
+
+test('a gated manual deploy workflow passes the structural gate', () => {
+  const result = runWithWorkflows({ 'ci.yml': ciFixture, 'deploy.yml': deployFixture });
+  assert.equal(result.status, 0, result.output);
+});
+
+test('a deploy job that skips or outlives the CI gate is rejected', () => {
+  for (const mutated of [
+    deployFixture.replace('    needs: require-ci\n', ''),
+    deployFixture.replace('    needs: require-ci\n', '    needs: require-ci\n    if: always()\n'),
+    deployFixture.replace(
+      '      - run: node scripts/ci/require-ci-success.mjs',
+      '      - run: node scripts/ci/require-ci-success.mjs\n        continue-on-error: true',
+    ),
+    // Gate command present only as a comment/echo is not a gate.
+    deployFixture.replace(
+      '      - run: node scripts/ci/require-ci-success.mjs',
+      '      - run: echo node scripts/ci/require-ci-success.mjs',
+    ),
+  ]) {
+    const result = runWithWorkflows({ 'ci.yml': ciFixture, 'deploy.yml': mutated });
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /every deploy job needs the CI gate/);
+  }
+});
+
+test('an extra workflow cannot bypass pinning, permissions or the secret ban', () => {
+  for (const evil of [
+    'name: Evil\non:\n  push:\npermissions:\n  contents: write\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n',
+    'name: Evil\non:\n  push:\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n        env:\n          T: ${{ secrets.TOKEN }}\n',
+  ]) {
+    const result = runWithWorkflows({ 'ci.yml': ciFixture, 'evil.yml': evil });
+    assert.notEqual(result.status, 0, result.output);
+    assert.match(result.output, /evil\.yml/);
+  }
 });

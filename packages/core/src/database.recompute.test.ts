@@ -4,7 +4,7 @@ import test from 'node:test';
 import type { DerivedResume } from '@careerscope/shared';
 import type { Command } from './commands.js';
 import { Database } from './database.js';
-import type { MatchingProfile } from './profile.js';
+import { matchingProfile, writableProfileSchema, type MatchingProfile } from './profile.js';
 
 /**
  * A recompute scored against pre-correction resume data must not settle
@@ -26,7 +26,13 @@ const derived: DerivedResume = {
   extractionEvidence: [],
 };
 
-function fakeDatabase(skillCorrections: unknown[]) {
+function fakeDatabase(
+  skillCorrections: unknown[],
+  options: {
+    profileRow?: { revision: number; profile: unknown };
+    runRevisionNewer?: boolean;
+  } = {},
+) {
   const ownerId = randomUUID();
   const uploadId = randomUUID();
   const statements: string[] = [];
@@ -40,7 +46,14 @@ function fakeDatabase(skillCorrections: unknown[]) {
       if (text.includes('FROM resume_field_corrections')) return { rows: [], rowCount: 0 };
       if (text.includes('FROM resume_skill_corrections'))
         return { rows: skillCorrections, rowCount: skillCorrections.length };
-      if (text.includes('FROM candidate_profiles')) return { rows: [], rowCount: 0 };
+      if (text.includes('FROM candidate_profiles'))
+        return options.profileRow
+          ? { rows: [options.profileRow], rowCount: 1 }
+          : { rows: [], rowCount: 0 };
+      if (text.includes('x.profile_revision < r.profile_revision'))
+        return options.runRevisionNewer
+          ? { rows: [{ '?column?': 1 }], rowCount: 1 }
+          : { rows: [], rowCount: 0 };
       if (text.includes('UPDATE command_executions')) return { rows: [{ id: 'x' }], rowCount: 1 };
       return { rows: [], rowCount: 1 };
     },
@@ -101,9 +114,11 @@ function fakeCollectionDatabase(currentRevision: number | null) {
   const ownerId = randomUUID();
   const runId = randomUUID();
   const statements: string[] = [];
+  const calls: Array<{ text: string; params?: unknown[] }> = [];
   const client = {
-    async query(text: string) {
+    async query(text: string, params?: unknown[]) {
       statements.push(text);
+      calls.push({ text, params });
       if (text.includes('FROM resume_results')) return { rows: [], rowCount: 0 };
       if (text.includes('FROM candidate_profiles'))
         return {
@@ -134,7 +149,7 @@ function fakeCollectionDatabase(currentRevision: number | null) {
       errorCode: null,
     },
   ];
-  return { database, command, outcomes, statements };
+  return { database, command, outcomes, statements, calls };
 }
 
 test('collection settling after a profile edit enqueues a compensating recompute', async () => {
@@ -172,4 +187,190 @@ test('a first profile created during collection enqueues a compensating recomput
     fake.statements.filter((statement) => statement.includes('INSERT INTO outbox_events')).length,
     1,
   );
+});
+
+/**
+ * The revision label is not the whole fence: a result stamped with the
+ * current revision but scored against different matching inputs (torn
+ * snapshot, or matching data that moved without the label the result
+ * carries) must not settle over the newer inputs.
+ */
+const syntheticProfile = {
+  candidate: {
+    fullName: 'Example Candidate',
+    email: 'candidate@example.test',
+    location: 'Hyderabad',
+  },
+  preferences: { titles: ['React Engineer'], techStack: ['React', 'TypeScript'] },
+  application: { yearsOfExperience: 4 },
+};
+
+function profileResult(matching: MatchingProfile) {
+  return {
+    sourceUploadId: null as string | null,
+    searches: [{ id: randomUUID(), profileRevision: 5, matchingProfile: matching, jobs: [] }],
+  };
+}
+
+test('a recompute carrying the current revision but stale matching inputs does not settle', async () => {
+  const current = matchingProfile(writableProfileSchema.parse(syntheticProfile), derived);
+  const stale: MatchingProfile = {
+    ...current,
+    preferences: { ...current.preferences, titles: ['Superseded Title'] },
+  };
+  const fake = fakeDatabase([], {
+    profileRow: { revision: 5, profile: syntheticProfile },
+  });
+  // The fake's latest parsed resume is its own upload; align the result with
+  // it so only the matching-inputs fence can refuse this attempt.
+  const result = { ...profileResult(stale), sourceUploadId: fake.result.sourceUploadId };
+  assert.equal(await fake.database.completeResumeRecompute(fake.command, 1, result), false);
+  assert.ok(fake.statements.includes('ROLLBACK'));
+  assert.equal(
+    fake.statements.some((statement) => statement.includes('UPDATE command_executions')),
+    false,
+    'the stale attempt must not consume the command or write matches',
+  );
+});
+
+test('a recompute scored against the exact current matching inputs settles', async () => {
+  const current = matchingProfile(writableProfileSchema.parse(syntheticProfile), derived);
+  const fake = fakeDatabase([], {
+    profileRow: { revision: 5, profile: syntheticProfile },
+  });
+  const result = { ...profileResult(current), sourceUploadId: fake.result.sourceUploadId };
+  assert.equal(await fake.database.completeResumeRecompute(fake.command, 1, result), true);
+  assert.ok(fake.statements.includes('COMMIT'));
+});
+
+test('a recompute that would downgrade a run revision does not settle', async () => {
+  // No saved profile row, so the owner-level revision check cannot see this:
+  // the run itself was already refreshed at a newer revision than the
+  // null-revision result carries.
+  const fake = fakeDatabase([], { runRevisionNewer: true });
+  assert.equal(await fake.database.completeResumeRecompute(fake.command, 1, fake.result), false);
+  assert.ok(fake.statements.includes('ROLLBACK'));
+  assert.equal(
+    fake.statements.some((statement) => statement.includes('UPDATE command_executions')),
+    false,
+  );
+});
+
+/**
+ * Settlement is authoritative for the settled job set: partial per-source
+ * rows (stored before cross-source dedupe and the final cut, and unioned
+ * across retried attempts) that are not in the final set are removed in the
+ * settlement transaction, so a settled run never presents duplicate or
+ * beyond-the-cut results. A failed settlement keeps its partial rows.
+ */
+const settledJob = {
+  fingerprint: 'settled-job',
+  sourceJobId: 'settled-job',
+  title: 'React Engineer',
+  company: 'Synthetic',
+  location: 'Remote',
+  description: 'Validated settled result',
+  source: 'remoteok' as const,
+  sourceUrl: 'https://remoteok.com/remote-jobs/synthetic',
+  applyUrl: 'https://example.test/apply',
+  postedAt: null,
+};
+
+test('completed settlement removes partial rows outside the final job set', async () => {
+  const fake = fakeCollectionDatabase(4);
+  const outcomes = [
+    {
+      source: 'remoteok' as const,
+      status: 'completed' as const,
+      accepted: 1,
+      limited: false,
+      errorCode: null,
+    },
+  ];
+  assert.equal(
+    await fake.database.completeCollection(fake.command, 1, [settledJob], outcomes, null, 4),
+    true,
+  );
+  const deletion = fake.calls.find((call) => call.text.includes('DELETE FROM search_jobs'));
+  assert.ok(deletion, 'settlement must reconcile stored jobs to the final set');
+  assert.deepEqual(deletion.params?.[2], ['settled-job']);
+  assert.ok(fake.statements.includes('COMMIT'));
+});
+
+test('failed settlement keeps partial rows instead of reconciling them away', async () => {
+  const fake = fakeCollectionDatabase(4);
+  const outcomes = [
+    {
+      source: 'remoteok' as const,
+      status: 'failed' as const,
+      accepted: 0,
+      limited: false,
+      errorCode: 'source_failed' as const,
+    },
+  ];
+  assert.equal(
+    await fake.database.completeCollection(fake.command, 1, [], outcomes, null, 4),
+    true,
+  );
+  assert.equal(
+    fake.statements.some((statement) => statement.includes('DELETE FROM search_jobs')),
+    false,
+  );
+});
+
+/**
+ * Retried attempts re-append per-source progress: the event insert itself
+ * must refuse an identical event already recorded for the run, the same way
+ * job rows upsert and the stored outcome is replaced.
+ */
+function fakeProgressDatabase() {
+  const ownerId = randomUUID();
+  const runId = randomUUID();
+  const statements: string[] = [];
+  const client = {
+    async query(text: string) {
+      statements.push(text);
+      if (text.includes('source_outcomes AS'))
+        return { rows: [{ sourceOutcomes: [] }], rowCount: 1 };
+      return { rows: [{ id: runId }], rowCount: 1 };
+    },
+    release() {},
+  };
+  const database = Object.create(Database.prototype) as Database;
+  Object.assign(database, { pool: { connect: async () => client } });
+  const command: Command = {
+    id: randomUUID(),
+    type: 'search.collect',
+    version: 1,
+    aggregateId: runId,
+    ownerId,
+    occurredAt: new Date().toISOString(),
+    correlationId: runId,
+  };
+  return { database, command, statements };
+}
+
+test('source-started progress is recorded idempotently per run', async () => {
+  const fake = fakeProgressDatabase();
+  assert.equal(await fake.database.recordSourceStarted(fake.command, 1, 'remoteok'), true);
+  const insert = fake.statements.find((statement) => statement.includes("'SearchSourceStarted'"));
+  assert.ok(insert);
+  assert.match(insert, /WHERE NOT EXISTS/);
+  assert.match(insert, /detail = \$4::jsonb/);
+});
+
+test('source-completed progress is recorded idempotently per run', async () => {
+  const fake = fakeProgressDatabase();
+  const outcome = {
+    source: 'remoteok' as const,
+    status: 'empty' as const,
+    accepted: 0,
+    limited: false,
+    errorCode: null,
+  };
+  assert.equal(await fake.database.appendPartialCollection(fake.command, 1, [], outcome), true);
+  const insert = fake.statements.find((statement) => statement.includes("'SearchSourceCompleted'"));
+  assert.ok(insert);
+  assert.match(insert, /WHERE NOT EXISTS/);
+  assert.match(insert, /detail = \$4::jsonb/);
 });

@@ -131,7 +131,7 @@ export type MatchDimension = keyof typeof MATCH_WEIGHTS;
  * not silently rescore stored results: recompute happens on profile change
  * (7.12) or the next search.
  */
-export const MATCH_WEIGHTS_VERSION = 'weights-v3';
+export const MATCH_WEIGHTS_VERSION = 'weights-v4';
 
 export const MATCH_WEIGHT_HISTORY = [
   {
@@ -139,6 +139,12 @@ export const MATCH_WEIGHT_HISTORY = [
     scoringVersion: 'deterministic-v3',
     weights: MATCH_WEIGHTS,
     note: 'Nine dimensions including education and industry at 0.05 each; skills remain the dominant signal.',
+  },
+  {
+    weightsVersion: 'weights-v4',
+    scoringVersion: 'deterministic-v4',
+    weights: MATCH_WEIGHTS,
+    note: 'Same weights; work mode is remote/hybrid/onsite/unknown and an unstated work mode no longer hard-excludes remote-only candidates.',
   },
 ] as const;
 

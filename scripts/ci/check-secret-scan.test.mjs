@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -141,4 +149,181 @@ test('CLI exits 0 on the repository and 1 on a leaking fixture, without printing
   });
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /does not exist/);
+});
+
+test('directory scan follows symlinked files and directories, cycle-safe', () => {
+  const dir = fixtureDir({ 'clean.ts': 'export const ok = true;' });
+  const outside = fixtureDir({ 'leaked.ts': `const key = '${awsKey}';` });
+  try {
+    symlinkSync(join(outside, 'leaked.ts'), join(dir, 'linked.ts'));
+    mkdirSync(join(dir, 'sub'));
+    symlinkSync(dir, join(dir, 'sub', 'cycle'));
+    const result = checkSecretScan(dir);
+    assert.deepEqual(
+      result.findings.map(({ pattern }) => pattern),
+      ['aws-access-key-id'],
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('quoted keys, embedded placeholder words and mixed-case credential passwords are caught', () => {
+  // JSON / object-literal quoted keys are the common config shape.
+  assert.deepEqual(
+    scanContent(`{"apiKey": "${assignedSecret}"}`, 'config.json').map((f) => f.pattern),
+    ['assigned-secret'],
+  );
+  assert.deepEqual(
+    scanContent(`'password': '${assignedSecret}'`, 'config.ts').map((f) => f.pattern),
+    ['assigned-secret'],
+  );
+  // A placeholder word glued to a high-entropy suffix does not exempt it.
+  assert.deepEqual(
+    scanContent(`const apiKey = 'fake${envSecret}';`, 'config.ts').map((f) => f.pattern),
+    ['assigned-secret'],
+  );
+  // Mixed-case password with digits containing a placeholder word is a leak;
+  // the separated placeholder phrase stays clean.
+  const mixed = joinParts('postgres://user:My', 'Password123456', '@db.internal/app');
+  assert.deepEqual(
+    scanContent(mixed, 'config.ts').map((f) => f.pattern),
+    ['credential-url'],
+  );
+  assert.deepEqual(scanContent('redis://:url-password-kept@127.0.0.1:6379', 'config.ts'), []);
+  assert.deepEqual(scanContent("const secret = 'your-secret-here';", 'config.ts'), []);
+});
+
+test('underscore provider key shapes are caught bare, publishable keys are not', () => {
+  for (const key of [
+    joinParts('sk', '_live_', 'A1b2C3d4'.repeat(4)),
+    joinParts('rk', '_test_', 'A1b2C3d4'.repeat(4)),
+    joinParts('whsec', '_', 'A1b2C3d4'.repeat(4)),
+    joinParts('npm', '_', 'A1b2C3d4'.repeat(5)),
+    joinParts('glpat', '-', 'A1b2C3d4'.repeat(3)),
+    joinParts('hf', '_', 'A1b2C3d4'.repeat(5)),
+    joinParts('sbp', '_', 'A1b2C3d4'.repeat(5)),
+    joinParts('xai', '-', 'A1b2C3d4'.repeat(4)),
+  ]) {
+    assert.deepEqual(
+      scanContent(`value=${key}`, 'config.ts').map((f) => f.pattern),
+      ['provider-secret-key'],
+      key.slice(0, 6),
+    );
+  }
+  // Publishable keys are designed to ship in clients.
+  assert.deepEqual(
+    scanContent(`value=${joinParts('pk', '_live_', 'A1b2C3d4'.repeat(4))}`, 'config.ts'),
+    [],
+  );
+});
+
+test('basic-auth, webhook and wrapped-assignment secrets are caught', () => {
+  const basicAuth = joinParts('https://admin:', 'Xk9mQ2wZ8vR4', '@internal.example.com/x');
+  assert.deepEqual(
+    scanContent(`const u = '${basicAuth}';`, 'config.ts').map((f) => f.pattern),
+    ['credential-url'],
+  );
+  const amqps = joinParts('amqps://admin:', 'Xk9mQ2wZ8vR4', '@mq.example.com');
+  assert.deepEqual(
+    scanContent(amqps, 'config.ts').map((f) => f.pattern),
+    ['credential-url'],
+  );
+  // Placeholder basic-auth passwords in documentation stay clean.
+  assert.deepEqual(scanContent('https://user:your-password-here@example.com/', 'docs.md'), []);
+  const slackHook = joinParts(
+    'https://hooks.slack.com/services/T',
+    '0123456789/B0123456789/',
+    'a1B2c3D4e5F6g7H8i9J0k1L2',
+  );
+  assert.deepEqual(
+    scanContent(`const hook = '${slackHook}';`, 'config.ts').map((f) => f.pattern),
+    ['webhook-url'],
+  );
+  // A formatter-wrapped assignment is still an assignment.
+  const wrapped = scanContent(`const apiKey =\n  '${assignedSecret}';`, 'config.ts');
+  assert.deepEqual(
+    wrapped.map((f) => [f.pattern, f.line]),
+    [['assigned-secret', 1]],
+  );
+  const wrappedObject = scanContent(
+    `const cfg = {\n  clientSecret:\n    '${assignedSecret}',\n};`,
+    'config.ts',
+  );
+  assert.deepEqual(
+    wrappedObject.map((f) => f.pattern),
+    ['assigned-secret'],
+  );
+});
+
+test('a NUL byte in a text file does not hide a secret from the directory scan', () => {
+  const dir = fixtureDir({ 'leak.ts': `const key = '${awsKey}';\n\0` });
+  try {
+    const result = checkSecretScan(dir);
+    assert.deepEqual(
+      result.findings.map((f) => f.pattern),
+      ['aws-access-key-id'],
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('placeholder decoration, split literals and wider secret names do not bypass', () => {
+  const real = joinParts('A1b2C3d4', 'E5f6G7h8I9j0K1l2');
+  for (const content of [
+    `const apiKey = 'test-${real}';`,
+    `const apiKey = '${real}\${}';`,
+    `const apiKey = '${real}***';`,
+    `const apiKey = '${real}<x>';`,
+    `const token = '${real}';`,
+    `const refreshToken = '${real}';`,
+    `const headers = { Authorization: 'Bearer ${real}' };`,
+    `config['api_key'] = '${real}';`,
+    `const apiKey = ('${real}');`,
+    `const apiKey = '${real.slice(0, 8)}' + '${real.slice(8)}';`,
+    `const apiKey = '${joinParts('zxcvbnmq', '13579246')}';`,
+  ])
+    assert.deepEqual(
+      scanContent(content, 'config.ts').map((f) => f.pattern),
+      ['assigned-secret'],
+      content.slice(0, 40),
+    );
+  // Genuine placeholders and sequential fixtures stay clean.
+  assert.deepEqual(scanContent("const apiKey = 'test-access-token';", 'config.ts'), []);
+  assert.deepEqual(scanContent("const apiKey = '${OPENROUTER_API_KEY}';", 'config.ts'), []);
+  assert.deepEqual(
+    scanContent(`const apiKey = 'placeholder${joinParts('0123456789', 'abcdef')}';`, 'config.ts'),
+    [],
+  );
+});
+
+test('PGP blocks, token-as-username URLs, extra schemes and short strong passwords are caught', () => {
+  assert.deepEqual(
+    scanContent(joinParts('-----BEGIN PGP PRIVATE KEY', ' BLOCK-----'), 'key.txt').map(
+      (f) => f.pattern,
+    ),
+    ['private-key-block'],
+  );
+  const tokenUrl = joinParts('https://', 'A1b2C3d4E5f6G7h8I9j0K1l2', '@github.com/x/y.git');
+  assert.deepEqual(
+    scanContent(tokenUrl, 'config.ts').map((f) => f.pattern),
+    ['url-embedded-token'],
+  );
+  assert.deepEqual(
+    scanContent(joinParts('https://some-long-username-here@', 'github.com/x/y.git'), 'c.ts'),
+    [],
+  );
+  const mariadb = joinParts('mariadb://root:', 'Xk9mQ2wZ', '@db.internal/app');
+  assert.deepEqual(
+    scanContent(mariadb, 'config.ts').map((f) => f.pattern),
+    ['credential-url'],
+  );
+  const shortStrong = joinParts('postgres://app:', 'Ab1!xyz', '@db.internal/app');
+  assert.deepEqual(
+    scanContent(shortStrong, 'config.ts').map((f) => f.pattern),
+    ['credential-url'],
+  );
+  assert.deepEqual(scanContent('postgres://user:pass@host/test', 'docs.md'), []);
 });

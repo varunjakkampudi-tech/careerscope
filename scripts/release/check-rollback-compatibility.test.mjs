@@ -295,3 +295,61 @@ test('migrations-dir derives classes and blocks operator misclassification', () 
     /no migration SQL file for crossed migration 31/,
   );
 });
+
+test('classifier: multi-action ALTER, literal-hidden statements and upserts cannot pass as additive', () => {
+  // Every action of a multi-action ALTER TABLE is classified, not just the first.
+  assert.equal(
+    classifyMigrationSql(
+      'ALTER TABLE "users" ADD COLUMN "a" int, ALTER COLUMN "email" TYPE varchar(3);',
+    ),
+    'constraint',
+  );
+  assert.equal(
+    classifyMigrationSql(
+      'ALTER TABLE "users" ADD COLUMN "a" int, ADD CONSTRAINT "u" UNIQUE ("email");',
+    ),
+    'constraint',
+  );
+  assert.equal(
+    classifyMigrationSql('ALTER TABLE "users" ADD COLUMN "a" int, DROP COLUMN "email";'),
+    'destructive',
+  );
+  assert.equal(
+    classifyMigrationSql('ALTER TABLE "users" ADD COLUMN "a" int, ADD COLUMN "b" text;'),
+    'additive',
+  );
+  // A comment marker inside a string literal hides nothing after it.
+  assert.equal(
+    classifyMigrationSql('INSERT INTO "t" VALUES (\'--\'); DROP TABLE "users";'),
+    'destructive',
+  );
+  assert.equal(
+    classifyMigrationSql(
+      'INSERT INTO "t" VALUES (\'/*\'); DROP TABLE "users"; INSERT INTO "t" VALUES (\'*/\');',
+    ),
+    'destructive',
+  );
+  assert.equal(classifyMigrationSql('INSERT INTO "t" VALUES (\'a;b\');'), 'additive');
+  // A defaulted UNIQUE column breaks the second older insert.
+  assert.equal(
+    classifyMigrationSql('ALTER TABLE "users" ADD COLUMN "code" text DEFAULT \'x\' UNIQUE;'),
+    'constraint',
+  );
+  // An upsert overwrites existing rows; schema-qualified names still resolve.
+  assert.equal(
+    classifyMigrationSql(
+      'INSERT INTO "t" ("id") VALUES (1) ON CONFLICT ("id") DO UPDATE SET "id" = 2;',
+    ),
+    'constraint',
+  );
+  assert.equal(
+    classifyMigrationSql(
+      'CREATE TABLE "public"."t" ("id" uuid); ALTER TABLE "public"."t" ADD CONSTRAINT "c" CHECK ("id" IS NOT NULL);',
+    ),
+    'additive',
+  );
+  assert.equal(
+    classifyMigrationSql('ALTER TABLE "public"."users" DROP COLUMN "email";'),
+    'destructive',
+  );
+});

@@ -262,7 +262,7 @@ function readSalary(
     {
       // JSearch spells periods `YEAR`, `MONTH`, `HOUR`; `periodFrom` lowercases
       // and matches on the stem, and returns null for anything it does not know
-      // rather than guessing — which normalizes as annual, the safer reading.
+      // rather than guessing — the figure then stays un-annualised, never scaled.
       period: periodFrom(item.job_salary_period ?? nested?.period),
     };
   if (min !== undefined) salary.min = min;

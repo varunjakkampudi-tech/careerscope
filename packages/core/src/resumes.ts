@@ -43,6 +43,24 @@ const parseOutcomeSchema = z.discriminatedUnion('status', [
 ]);
 export type ResumeParseOutcome = z.infer<typeof parseOutcomeSchema>;
 
+/**
+ * Owner-supplied correction text is stored in Postgres text columns, which
+ * cannot hold a NUL, and an unpaired surrogate only survives encoding as a
+ * replacement character. The shared correction schemas accept both, so they
+ * are refused here as a validation error instead of failing (or silently
+ * mangling) the write.
+ */
+const hasUnstorableText = (value: string) =>
+  value.includes('\0') ||
+  /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(value);
+
+const refuseUnstorableText = (values: ReadonlyArray<string | null>) => {
+  if (values.some((value) => value !== null && hasUnstorableText(value)))
+    throw new z.ZodError([
+      { code: 'custom', path: [], message: 'Text contains characters that cannot be stored' },
+    ]);
+};
+
 const identifier = z.string().uuid();
 const keySchema = z.string().regex(/^[a-zA-Z0-9_-]{8,128}$/);
 const bucketSchema = z.string().regex(/^[a-z][a-z0-9-]{1,61}[a-z0-9]$/);
@@ -152,6 +170,7 @@ export class ResumeUploadRepository {
     identifier.parse(ownerId);
     identifier.parse(uploadId);
     const corrections = resumeFieldCorrectionsSchema.parse(input);
+    refuseUnstorableText(corrections.map((correction) => correction.value));
     const client = await this.database.pool.connect();
     try {
       await client.query('BEGIN');
@@ -219,6 +238,9 @@ export class ResumeUploadRepository {
     identifier.parse(ownerId);
     identifier.parse(uploadId);
     const corrections = resumeSkillCorrectionsSchema.parse(input);
+    refuseUnstorableText(
+      corrections.flatMap((correction) => [correction.skill, correction.replacement]),
+    );
     const client = await this.database.pool.connect();
     try {
       await client.query('BEGIN');
@@ -439,6 +461,7 @@ export class ResumeUploadRepository {
             .max(80)
             .refine(
               (value) =>
+                !hasUnstorableText(value) &&
                 !Array.from(value).some((character) => {
                   const code = character.charCodeAt(0);
                   return code <= 0x1f || code === 0x7f;

@@ -7,6 +7,8 @@
 //   node scripts/release/generate-changelog.mjs [<from>..<to>] [--from <ref>] [--to <ref>]
 //     [--version <x.y.z>] [--date YYYY-MM-DD] [--keep-scope] [--check] [--out <file>]
 import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 // Keep-a-Changelog sections, in output order. Types not listed here are unparseable.
@@ -108,7 +110,7 @@ function gitSubjects(range) {
   return out.split('\n');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
   const value = (flag) => {
     const index = args.indexOf(flag);

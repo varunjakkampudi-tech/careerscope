@@ -25,6 +25,7 @@ import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
+import { executableRunText, forgivesFailure } from './workflow-steps.mjs';
 
 const DEPENDABOT_ECOSYSTEMS = [
   { ecosystem: 'npm', directory: '/' },
@@ -319,7 +320,17 @@ export function analyze(root) {
 
     checkPermissions('workflow', workflow.permissions, findings);
     const cancel = workflow.concurrency?.['cancel-in-progress'];
-    if (cancel === true || (typeof cancel === 'string' && !cancel.includes('pull_request')))
+    // Only an expression provably false on schedule is safe: mentioning
+    // pull_request is not enough (`== 'pull_request' || == 'schedule'`
+    // mentions it and still cancels the nightly run).
+    const cancelScopedToPullRequest =
+      cancel === false ||
+      cancel === undefined ||
+      (typeof cancel === 'string' &&
+        /^\$\{\{\s*github\.event_name\s*==\s*'pull_request'\s*(\}\}|&&)/.test(cancel.trim()) &&
+        !cancel.includes('||') &&
+        !cancel.includes('schedule'));
+    if (!cancelScopedToPullRequest)
       findings.push({
         code: 'scheduled-checks-concurrency-cancels-schedule',
         message:
@@ -331,6 +342,14 @@ export function analyze(root) {
     const steps = [];
     for (const [jobName, job] of jobs) {
       checkPermissions(`job ${jobName}`, job?.permissions, findings);
+      // Absent permissions are not read-only permissions: with no workflow
+      // block to inherit, a job without its own block gets the repository
+      // default, which this checker cannot prove is read-only.
+      if (workflow.permissions === undefined && job?.permissions === undefined)
+        findings.push({
+          code: 'scheduled-checks-permissions-missing',
+          message: `job ${jobName} declares no permissions and the workflow declares none to inherit`,
+        });
       for (const step of Array.isArray(job?.steps) ? job.steps : [])
         steps.push({ jobName, job, step });
     }
@@ -347,7 +366,8 @@ export function analyze(root) {
 
     for (const required of REQUIRED_STEPS) {
       const matches = steps.filter(
-        ({ step }) => typeof step?.run === 'string' && required.run.test(step.run),
+        ({ step }) =>
+          typeof step?.run === 'string' && required.run.test(executableRunText(step.run)),
       );
       if (matches.length === 0) {
         findings.push({
@@ -356,8 +376,20 @@ export function analyze(root) {
         });
         continue;
       }
+      const jobByName = new Map(jobs);
+      const needsReachable = (jobName, seen = new Set()) => {
+        if (seen.has(jobName)) return false;
+        seen.add(jobName);
+        const job = jobByName.get(jobName);
+        if (!job || !reachableOnSchedule(job.if)) return false;
+        const needs =
+          job.needs === undefined ? [] : Array.isArray(job.needs) ? job.needs : [job.needs];
+        return needs.every(
+          (need) => typeof need === 'string' && needsReachable(need, new Set(seen)),
+        );
+      };
       const reachable = matches.filter(
-        ({ job, step }) => reachableOnSchedule(job?.if) && reachableOnSchedule(step?.if),
+        ({ jobName, step }) => needsReachable(jobName) && reachableOnSchedule(step?.if),
       );
       if (reachable.length === 0) {
         findings.push({
@@ -366,9 +398,12 @@ export function analyze(root) {
         });
         continue;
       }
+      // continue-on-error accepts an expression string; anything that is
+      // not provably false forgives the failure.
       const enforced = reachable.filter(
         ({ job, step }) =>
-          job?.['continue-on-error'] !== true && step?.['continue-on-error'] !== true,
+          !forgivesFailure(job?.['continue-on-error']) &&
+          !forgivesFailure(step?.['continue-on-error']),
       );
       if (enforced.length === 0) {
         findings.push({
@@ -377,7 +412,28 @@ export function analyze(root) {
         });
         continue;
       }
-      const bounded = enforced.filter(
+      // A custom shell (`shell: echo {0}`) or a working-directory pointing
+      // at another package.json makes the named command run something
+      // else, or nothing; only the default shell at the repo root counts.
+      const shellOk = (value) => value === undefined || value === 'bash' || value === 'sh';
+      const rootOk = (value) => value === undefined || value === '.' || value === './';
+      const unredirected = enforced.filter(
+        ({ job, step }) =>
+          shellOk(step?.shell) &&
+          shellOk(job?.defaults?.run?.shell) &&
+          shellOk(workflow.defaults?.run?.shell) &&
+          rootOk(step?.['working-directory']) &&
+          rootOk(job?.defaults?.run?.['working-directory']) &&
+          rootOk(workflow.defaults?.run?.['working-directory']),
+      );
+      if (unredirected.length === 0) {
+        findings.push({
+          code: `scheduled-checks-${required.id}-shell-or-directory-redirect`,
+          message: `${required.label} step in job ${enforced[0].jobName} overrides shell or working-directory, so the scheduled command is not provably the repo-root command`,
+        });
+        continue;
+      }
+      const bounded = unredirected.filter(
         ({ job }) => typeof job?.['timeout-minutes'] === 'number' && job['timeout-minutes'] > 0,
       );
       if (bounded.length === 0) {
@@ -393,15 +449,21 @@ export function analyze(root) {
     // The nightly browser run must cover every engine, not a dispatch choice.
     const browserJobs = jobs.filter(([, job]) =>
       (Array.isArray(job?.steps) ? job.steps : []).some(
-        (step) => typeof step?.run === 'string' && /\bnpm run test:ui\b/.test(step.run),
+        (step) =>
+          typeof step?.run === 'string' && /\bnpm run test:ui\b/.test(executableRunText(step.run)),
       ),
     );
     for (const [jobName, job] of browserJobs) {
       const selection = job?.env?.CAREERSCOPE_UI_BROWSER;
+      // The non-dispatch branch must be the first thing the expression
+      // decides; merely containing the fragment (`false && … && 'all'`)
+      // does not resolve to all engines on schedule.
       const allOnSchedule =
         selection === 'all' ||
         (typeof selection === 'string' &&
-          selection.includes("github.event_name != 'workflow_dispatch' && 'all'"));
+          /^\$\{\{\s*github\.event_name\s*!=\s*'workflow_dispatch'\s*&&\s*'all'\s*(\|\||\}\})/.test(
+            selection.trim(),
+          ));
       if (!allOnSchedule)
         findings.push({
           code: 'scheduled-checks-browser-engines-narrowed',
@@ -456,7 +518,20 @@ export function analyze(root) {
             message: `dependabot ${ecosystem} directory is ${entry?.directory ?? 'unset'}, expected ${directory}`,
           });
         }
-        if (entry?.['open-pull-requests-limit'] === 0) {
+        if (
+          Array.isArray(entry?.ignore) &&
+          entry.ignore.some((rule) => ['*', '**'].includes(rule?.['dependency-name']))
+        ) {
+          clean = false;
+          findings.push({
+            code: 'scheduled-checks-dependabot-ignored-all',
+            message: `dependabot ${ecosystem} ignores every dependency, which disables updates`,
+          });
+        }
+        if (
+          typeof entry?.['open-pull-requests-limit'] === 'number' &&
+          entry['open-pull-requests-limit'] <= 0
+        ) {
           clean = false;
           findings.push({
             code: 'scheduled-checks-dependabot-disabled',

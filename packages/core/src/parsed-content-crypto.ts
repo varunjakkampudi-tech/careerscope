@@ -45,6 +45,7 @@ function aad(ownerId: string, uploadId: string): Buffer {
 export class ParsedContentCipher {
   private readonly encryptionKey: Buffer;
   private readonly keyId: Buffer;
+  private closed = false;
 
   constructor(masterKey: string | Buffer) {
     const key =
@@ -71,6 +72,9 @@ export class ParsedContentCipher {
   }
 
   encrypt(ownerId: string, uploadId: string, text: string): string {
+    // A closed cipher holds only zeroed key material; encrypting with it
+    // would produce ciphertext anyone can decrypt, so refuse outright.
+    if (this.closed) throw new Error('Parsed content cipher is closed');
     identifier.parse(ownerId);
     identifier.parse(uploadId);
     const nonce = randomBytes(nonceBytes);
@@ -92,6 +96,7 @@ export class ParsedContentCipher {
    * must fail closed rather than fall back to treating the value as text.
    */
   decrypt(ownerId: string, uploadId: string, envelope: string): string {
+    if (this.closed) throw new Error('Parsed content cipher is closed');
     identifier.parse(ownerId);
     identifier.parse(uploadId);
     const parts = envelope.split('.');
@@ -115,6 +120,7 @@ export class ParsedContentCipher {
 
   /** Zeroes derived key material. The cipher is unusable afterwards. */
   close(): void {
+    this.closed = true;
     this.encryptionKey.fill(0);
     this.keyId.fill(0);
   }

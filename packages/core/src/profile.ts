@@ -19,12 +19,46 @@ import type { Database } from './database.js';
 import { Conflict } from './errors.js';
 import { rollback } from './rollback.js';
 
-/** Profile links must be HTTPS and carry no credentials. Empty is allowed. */
+/**
+ * Profile links must be HTTPS and carry no credentials. Empty is allowed.
+ * Whitespace and backslashes are refused too: the URL parser percent-encodes
+ * a literal space and treats a backslash as a path separator, so the stored
+ * text would not be the URL that actually opens (the same rule claim
+ * references already enforce).
+ */
 const link = candidateSchema.shape.portfolio.refine((value) => {
   if (!value) return true;
-  const url = new URL(value);
-  return url.protocol === 'https:' && !url.username && !url.password;
+  if (/[\s\\]/.test(value)) return false;
+  // The refinement also runs for values the base URL check already refused
+  // (a scheme-less "example.com" is the common case), so parsing must fail
+  // as a validation issue, never throw out of safeParse as a server fault.
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
 }, 'Profile links must use HTTPS without credentials');
+
+/**
+ * True when text cannot be stored in the profile JSONB document at all:
+ * Postgres jsonb rejects a NUL, and the lone-surrogate escape
+ * `JSON.stringify` emits for an unpaired surrogate. Refusing both here
+ * answers 400 instead of failing the insert as a server fault. Other
+ * control characters are storable and stay a per-field concern.
+ */
+const hasUnstorableText = (value: string) =>
+  value.includes('\0') ||
+  /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(value);
+
+/** Recursive form of `hasUnstorableText` over a parsed profile document. */
+function containsUnstorableText(value: unknown): boolean {
+  if (typeof value === 'string') return hasUnstorableText(value);
+  if (Array.isArray(value)) return value.some(containsUnstorableText);
+  if (value !== null && typeof value === 'object')
+    return Object.values(value).some(containsUnstorableText);
+  return false;
+}
 
 /**
  * Candidate verification claims (item 3.14) and profile visibility (item 3.15).
@@ -51,15 +85,28 @@ export const verificationClaimTypes = [
 ] as const;
 export const maximumVerificationClaims = 20;
 
+/** True when the text carries C0/DEL control characters, which have no place in a claim. */
+const hasControlCharacters = (value: string) =>
+  Array.from(value).some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 0x1f || code === 0x7f;
+  });
+
 const claimDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a YYYY-MM-DD date')
   .refine((value) => {
     const parsed = new Date(`${value}T00:00:00.000Z`);
+    // A claim date is a local calendar date with no timezone attached. The
+    // furthest-ahead timezone (UTC+14) can already be on the UTC date plus
+    // one, so only a date beyond that is in the future everywhere; comparing
+    // against the UTC date alone refused a certificate issued "today" in
+    // India during the early-morning IST hours.
+    const latestLocalDate = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     return (
       !Number.isNaN(parsed.getTime()) &&
       parsed.toISOString().slice(0, 10) === value &&
-      value <= new Date().toISOString().slice(0, 10)
+      value <= latestLocalDate
     );
   }, 'Date must be a real date that is not in the future');
 
@@ -67,17 +114,42 @@ const claimDate = z
 export const verificationClaimInputSchema = z
   .object({
     type: z.enum(verificationClaimTypes),
-    issuer: z.string().trim().min(1).max(120),
+    issuer: z
+      .string()
+      .trim()
+      .min(1)
+      .max(120)
+      .refine(
+        (value) => !hasControlCharacters(value) && !hasUnstorableText(value),
+        'Issuer must not contain control characters',
+      ),
     reference: z
       .string()
       .trim()
       .min(1)
       .max(300)
       .refine((value) => {
-        if (!value.includes('://')) return true;
+        // Plain reference text ("CERT-123") is fine, but anything that
+        // looks like a link must be a clean HTTPS URL: dangerous schemes
+        // without "//" (javascript:, data:, …), protocol-relative values
+        // ("//host", and the backslash spellings "\\host", "/\host" and
+        // "\/host" browsers resolve the same way) and whitespace/control
+        // characters (which the browser URL parser silently strips, so the
+        // opened URL would differ from the stored text) are all refused, so
+        // a stored
+        // reference can never become an unsafe anchor downstream.
+        if (hasControlCharacters(value) || hasUnstorableText(value)) return false;
+        if (/^(?:javascript|data|vbscript|file|blob|about):/i.test(value)) return false;
+        if (/^[/\\]{2}/.test(value)) return false;
+        if (!value.includes('://')) return !/^https?:/i.test(value);
+        // Backslash too: browsers treat it as a path separator in an https
+        // URL, so the opened URL would differ from the stored text.
+        if (/[\s\\]/.test(value)) return false;
         try {
           const url = new URL(value);
-          return url.protocol === 'https:' && !url.username && !url.password;
+          return (
+            url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password
+          );
         } catch {
           return false;
         }
@@ -185,7 +257,15 @@ export const writableProfileSchema = z
       !resumeImportFields.success ||
       !resumeId.success ||
       (resumeId.data === null && resumeImportFields.data.length > 0) ||
-      (resumeId.data !== null && resumeImportFields.data.length === 0)
+      (resumeId.data !== null && resumeImportFields.data.length === 0) ||
+      // The shared section schemas accept a NUL or lone surrogate in free
+      // text; the JSONB document cannot store either (see above).
+      containsUnstorableText([
+        candidate.success ? candidate.data : null,
+        preferences.success ? preferences.data : null,
+        application.success ? application.data : null,
+        verificationClaims.success ? verificationClaims.data : null,
+      ])
     ) {
       context.addIssue({ code: 'custom', message: 'Invalid candidate profile' });
       return z.NEVER;
@@ -376,11 +456,15 @@ export class ProfileRepository {
     const parsed = verificationClaimInputSchema.parse(input);
     const patch = { ...parsed, status: 'claimed-unverified', updatedAt: new Date().toISOString() };
     const result = await this.database.pool.query<{ claims: unknown }>(
+      // WITH ORDINALITY + ORDER BY: jsonb_agg without an ordering may
+      // return the claims in any order, silently reshuffling the list the
+      // candidate sees on every edit.
       `UPDATE candidate_profiles
        SET data = jsonb_set(data, '{verificationClaims}', COALESCE((
              SELECT jsonb_agg(
-               CASE WHEN elem->>'id' = $2 THEN elem || $3::jsonb ELSE elem END)
-             FROM jsonb_array_elements(${storedClaimsSql}) AS elem), '[]'::jsonb)),
+               CASE WHEN elem->>'id' = $2 THEN elem || $3::jsonb ELSE elem END
+               ORDER BY ordinality)
+             FROM jsonb_array_elements(${storedClaimsSql}) WITH ORDINALITY AS claim(elem, ordinality)), '[]'::jsonb)),
            updated_at = now()
        WHERE owner_id = $1
          AND EXISTS (SELECT 1 FROM jsonb_array_elements(${storedClaimsSql}) AS elem
@@ -400,8 +484,8 @@ export class ProfileRepository {
     const result = await this.database.pool.query(
       `UPDATE candidate_profiles
        SET data = jsonb_set(data, '{verificationClaims}', COALESCE((
-             SELECT jsonb_agg(elem)
-             FROM jsonb_array_elements(${storedClaimsSql}) AS elem
+             SELECT jsonb_agg(elem ORDER BY ordinality)
+             FROM jsonb_array_elements(${storedClaimsSql}) WITH ORDINALITY AS claim(elem, ordinality)
              WHERE elem->>'id' <> $2), '[]'::jsonb)),
            updated_at = now()
        WHERE owner_id = $1
@@ -474,6 +558,24 @@ export class ProfileRepository {
         'SELECT data AS profile FROM candidate_profiles WHERE owner_id = $1',
         [ownerId],
       );
+      // The route checks the import source before calling save(), but that
+      // check is outside this transaction: a resume deleted in between
+      // (deleteSettled takes the same owner advisory lock and clears the
+      // profile's source metadata) must not be re-pointed at by this save.
+      // Re-check under the lock so the stored resumeId always names one of
+      // the owner's parsed resumes.
+      if (profile.resumeId) {
+        const source = await client.query(
+          `SELECT 1 FROM resume_results
+           WHERE owner_id = $1 AND upload_id = $2 AND status = 'parsed'`,
+          [ownerId, profile.resumeId],
+        );
+        if (!source.rowCount)
+          throw new Conflict(
+            'The selected resume is no longer available for review',
+            'RESUME_SOURCE_UNAVAILABLE',
+          );
+      }
       const result =
         revision === 0
           ? await client.query<ProfileRecord>(
