@@ -1,5 +1,8 @@
 import type { MetadataRoute } from 'next';
 
+// Static so the GitHub Pages preview export (output: export) can collect it.
+export const dynamic = 'force-static';
+
 // Fresh Path v2 install metadata. Registration is closed, so the manifest
 // describes the private workspace only and claims no public sign-up.
 export default function manifest(): MetadataRoute.Manifest {
