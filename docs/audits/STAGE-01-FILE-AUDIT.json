@@ -37600,7 +37600,7 @@
       "observations": "Batch 129-132 change reviewed 2026-12-22: tests/integration/database.integration.test.ts (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132. Re-reviewed 2026-12-23: stale recompute snapshot is fenced and re-snapshotted inside the same delivery, so the fixture asserts one settling delivery. Checklist unchanged 174/328. Re-reviewed 2026-12-23 eight-failure fix batch (provider credential projection, tombstone repoint, reordered/canonical sightings, malformed identity quarantine, idempotent-send duplicate tests): exact diff read, targeted unit/integration tests pass locally, registration closed, checklist stays 174/328. Re-reviewed 2026-12-23 CI 1515 fix: brand PNG tests read tracked b64 twins, delete-semantics 404 expectations, retired-reminder revive guard, durationMs strip.",
       "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 129-132 recorded in docs/PROGRESS.md; exact-head CI pending.",
       "reviewer": "Muse (2026-12-23 CI root-cause fix review)",
-      "sha256": "a1f93596d5d2de863231048d2f045bc309f88c8e120021247f3b125dfe56e680",
+      "sha256": "58d52c082d548fb851d743df501430af47fc5496381a8a87d4cb89a0bc9bbd83",
       "history": [
         {
           "observations": "Reviewed migration fixture and persistence assertions for resume version metadata.",
