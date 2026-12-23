@@ -93,7 +93,7 @@ jobs:
 
       - name: Run policy gates and the full local gate (npm run check)
         if: github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","checks"]'), inputs.suite)
-        run: npm run gates:test
+        run: npm run check
 
       - name: Check toolchain consistency (Node, Next.js, Fastify; the image must match .nvmrc)
         if: github.event_name != 'workflow_dispatch' || contains(fromJSON('["all","checks"]'), inputs.suite)
