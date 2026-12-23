@@ -4854,6 +4854,8 @@ export async function createApp(
       // subject, so dismissing one must not unhide what another still
       // actions: the hide then stays and is re-pointed at a remaining
       // actioned case. Same transaction as the decision and its audit entry.
+      // An appeal (actioned -> appealed -> in_review) deliberately leaves the
+      // hide in force until a dismissal overturns it: hide until overturned.
       let subjectHidden: boolean | null = null;
       if (next === 'actioned') {
         await client.query(
@@ -4877,7 +4879,8 @@ export async function createApp(
             `INSERT INTO moderated_subjects (subject_type, subject_id, case_id, hidden_by)
              VALUES ($1, $2, $3, $4)
              ON CONFLICT (subject_type, subject_id) DO UPDATE
-             SET case_id = EXCLUDED.case_id`,
+             SET case_id = EXCLUDED.case_id, hidden_by = EXCLUDED.hidden_by,
+                 hidden_at = now()`,
             [
               current.subjectType,
               current.subjectId,

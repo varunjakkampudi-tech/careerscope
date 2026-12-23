@@ -252,7 +252,8 @@ test('duplicate deliveries never apply a command twice', async () => {
     try {
       await queue.initialize(`test-${randomUUID()}`);
       // The publisher crashes after sending but before marking the row published, so the next
-      // run sends the same command again. Two messages for one durable command now exist.
+      // run sends the same command again. Queue send is idempotent (job id = command id), so
+      // the republication collapses onto the waiting job instead of stacking a duplicate.
       const crashing: Database = Object.create(database, {
         published: {
           value: async () => {
@@ -266,11 +267,14 @@ test('duplicate deliveries never apply a command twice', async () => {
       );
       assert.equal((await database.unpublished()).length, 1, 'the row is still pending');
       assert.equal(await publishPending(database, { 'search.collect': queue }), 1);
-      assert.equal((await queue.depth()).ready, 2);
+      assert.equal((await queue.depth()).ready, 1);
 
       const counter = { runs: 0 };
       const outcomes: string[] = [];
       for (let delivery = 0; delivery < 2; delivery += 1) {
+        // A replay after the first delivery settled (terminal job retried by
+        // the idempotent send) is the duplicate the consumer must refuse.
+        if (delivery === 1) await queue.send(command);
         const message = await queue.receive(undefined, 1);
         assert.ok(message);
         outcomes.push(
@@ -311,10 +315,13 @@ test('a duplicate that arrives while the first delivery is still running is refu
     try {
       await queue.initialize(`test-${randomUUID()}`);
       await queue.send(command);
-      await queue.send(command);
+      // Idempotent send cannot stack a second waiting job, so a concurrent
+      // duplicate envelope (same body, its own receipt) is constructed the
+      // way a redelivery from another transport instance would arrive. The
+      // busy path returns without acknowledging, so no queue job backs it.
       const first = await queue.receive(undefined, 1);
-      const second = await queue.receive(undefined, 1);
-      assert.ok(first && second);
+      assert.ok(first);
+      const second = { ...first, ReceiptHandle: randomUUID() };
       const counter = { runs: 0 };
       let release!: () => void;
       const gate = new Promise<void>((resolve) => (release = resolve));

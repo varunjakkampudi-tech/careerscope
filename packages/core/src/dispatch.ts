@@ -43,6 +43,13 @@ export async function publishPending(database: Database, queues: QueueRoutes) {
       attempted.push(record.id);
       try {
         const command = commandSchema.parse(record.command);
+        // A stored command whose inner id differs from its outbox row id is
+        // poison: sending it would enqueue under the wrong job id, mark the
+        // wrong row published, and the consumer would refuse it as not
+        // matching a durable command on every pass. Surface it like a parse
+        // failure instead, leaving the row unpublished for inspection.
+        if (command.id !== record.id)
+          throw new Error('Outbox command id does not match its row id');
         const queue = queues[command.type];
         if (!queue) continue;
         await queue.send(command);

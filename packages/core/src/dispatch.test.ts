@@ -99,7 +99,7 @@ test('the publisher routes durable search recompute commands to the search queue
   const database = {
     async unpublished(types: readonly Command['type'][]) {
       assert.ok(types.includes('search.recompute'));
-      return [{ command }];
+      return [{ id: command.id, command }];
     },
     async published(id: string) {
       published.push(id);
@@ -172,9 +172,13 @@ test('a poison outbox record does not block later commands in the batch', async 
   };
   const published: string[] = [];
   const sent: string[] = [];
+  const poisonRowId = randomUUID();
   const database = {
     async unpublished() {
-      return [{ command: { id: 'not-a-command' } }, { command }];
+      return [
+        { id: poisonRowId, command: { id: 'not-a-command' } },
+        { id: command.id, command },
+      ];
     },
     async published(id: string) {
       published.push(id);
@@ -188,6 +192,43 @@ test('a poison outbox record does not block later commands in the batch', async 
   await assert.rejects(publishPending(database, { 'search.collect': queue }));
   assert.deepEqual(sent, [command.id]);
   assert.deepEqual(published, [command.id]);
+});
+
+// A stored command whose inner id differs from its outbox row id is poison:
+// sending it would enqueue under the wrong job id and mark the wrong row
+// published. It is surfaced and skipped, never sent.
+test('an outbox record whose command id differs from its row id is never sent', async () => {
+  const command: Command = {
+    id: randomUUID(),
+    type: 'search.collect',
+    version: 1,
+    aggregateId: randomUUID(),
+    ownerId: randomUUID(),
+    occurredAt: new Date().toISOString(),
+    correlationId: randomUUID(),
+  };
+  const published: string[] = [];
+  const sent: string[] = [];
+  const rowId = randomUUID();
+  const database = {
+    async unpublished() {
+      return [{ id: rowId, command }];
+    },
+    async published(id: string) {
+      published.push(id);
+    },
+  } as unknown as Database;
+  const queue = {
+    async send(value: Command) {
+      sent.push(value.id);
+    },
+  } as unknown as LocalQueue;
+  await assert.rejects(
+    publishPending(database, { 'search.collect': queue }),
+    /does not match its row id/,
+  );
+  assert.deepEqual(sent, []);
+  assert.deepEqual(published, []);
 });
 
 test('a failing queue send does not block the rest of the publish batch', async () => {
@@ -205,7 +246,10 @@ test('a failing queue send does not block the rest of the publish batch', async 
   const published: string[] = [];
   const database = {
     async unpublished() {
-      return [{ command: first }, { command: second }];
+      return [
+        { id: first.id, command: first },
+        { id: second.id, command: second },
+      ];
     },
     async published(id: string) {
       published.push(id);

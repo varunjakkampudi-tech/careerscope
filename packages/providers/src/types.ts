@@ -38,6 +38,17 @@ export interface JobProvider {
   readonly unavailableReason: string | null;
 
   /**
+   * Credential requirement, names only — values never enter the projection.
+   * Absent means the provider needs no credential; `configured` is then
+   * reported as null rather than a guessed boolean.
+   */
+  readonly credential?: {
+    readonly required: boolean;
+    readonly names: readonly string[];
+    readonly configured: boolean | null;
+  };
+
+  /**
    * Yield postings for one query. Implementations must:
    *
    *  - stop when `ctx.signal` aborts, without throwing;
@@ -62,6 +73,7 @@ export interface ProviderInfo {
   label: string;
   available: boolean;
   unavailableReason: string | null;
+  credential: { required: boolean; names: string[]; configured: boolean | null };
 }
 
 /** Projects a provider onto the public shape served by the sources endpoint. */
@@ -72,5 +84,12 @@ export function describeProvider(provider: JobProvider): ProviderInfo {
     label: provider.label,
     available: provider.unavailableReason === null,
     unavailableReason: provider.unavailableReason,
+    credential: provider.credential
+      ? {
+          required: provider.credential.required,
+          names: [...provider.credential.names],
+          configured: provider.credential.required ? provider.credential.configured : null,
+        }
+      : { required: false, names: [], configured: null },
   };
 }

@@ -1094,22 +1094,39 @@ export class Database {
         [randomUUID(), command.aggregateId, command.ownerId, job.fingerprint, JSON.stringify(job)],
       )) as { rows: Array<{ inserted: boolean }> };
       if (!inserted.rows[0]?.inserted) continue;
+      // Seen-at is the run's creation time, not insertion time: a reordered
+      // batch (an older run settling after a newer one on redelivery) must
+      // not regress title/company/last_run_id to its stale copy. Descriptive
+      // fields only move forward; first_seen/first_posted only move back to
+      // the earliest evidence.
       await client.query(
         `INSERT INTO job_sightings
-           (owner_id, fingerprint, title, company, first_posted_at, last_posted_at, last_run_id)
-         VALUES ($1, $2, $3, $4, $5, $5, $6)
+           (owner_id, fingerprint, title, company, first_seen_at, last_seen_at,
+            first_posted_at, last_posted_at, last_run_id)
+         VALUES ($1, $2, $3, $4,
+           COALESCE((SELECT created_at FROM search_runs WHERE id = $6), now()),
+           COALESCE((SELECT created_at FROM search_runs WHERE id = $6), now()),
+           $5, $5, $6)
          ON CONFLICT (owner_id, fingerprint) DO UPDATE SET
+           first_seen_at = LEAST(job_sightings.first_seen_at, EXCLUDED.first_seen_at),
            last_seen_at = GREATEST(job_sightings.last_seen_at, EXCLUDED.last_seen_at),
            sightings = job_sightings.sightings + 1,
-           title = EXCLUDED.title,
-           company = EXCLUDED.company,
+           title = CASE WHEN EXCLUDED.last_seen_at >= job_sightings.last_seen_at
+                        THEN EXCLUDED.title ELSE job_sightings.title END,
+           company = CASE WHEN EXCLUDED.last_seen_at >= job_sightings.last_seen_at
+                          THEN EXCLUDED.company ELSE job_sightings.company END,
+           first_posted_at = CASE
+             WHEN EXCLUDED.first_seen_at < job_sightings.first_seen_at
+               THEN EXCLUDED.first_posted_at
+             ELSE job_sightings.first_posted_at END,
            last_posted_at = GREATEST(EXCLUDED.last_posted_at, job_sightings.last_posted_at),
            repost_count = job_sightings.repost_count + CASE
              WHEN EXCLUDED.last_posted_at IS NOT NULL
               AND job_sightings.last_posted_at IS NOT NULL
               AND EXCLUDED.last_posted_at > job_sightings.last_posted_at
              THEN 1 ELSE 0 END,
-           last_run_id = EXCLUDED.last_run_id`,
+           last_run_id = CASE WHEN EXCLUDED.last_seen_at >= job_sightings.last_seen_at
+                              THEN EXCLUDED.last_run_id ELSE job_sightings.last_run_id END`,
         [
           command.ownerId,
           job.fingerprint,
@@ -1398,10 +1415,33 @@ export class Database {
       // A failed settlement keeps whatever partial rows exist: no result set
       // was settled, and the jobs a source did find stay visible.
       if (status !== 'failed') {
+        // Partial batches counted a sighting for every fingerprint they first
+        // inserted. Rows the final canonical set merged away or cut must give
+        // that count back, or job_sightings permanently includes fingerprints
+        // in no settled run and a replay from search_jobs can never agree
+        // with live state. This run contributed exactly one sighting per
+        // partial-only fingerprint, so decrement once (deleting at zero).
+        const partialOnly = `SELECT fingerprint FROM search_jobs
+           WHERE owner_id = $1 AND run_id = $2 AND fingerprint <> ALL($3::text[])`;
+        const settleParams = [
+          command.ownerId,
+          command.aggregateId,
+          validated.map((job) => job.fingerprint),
+        ];
+        await client.query(
+          `DELETE FROM job_sightings
+           WHERE owner_id = $1 AND sightings <= 1 AND fingerprint IN (${partialOnly})`,
+          settleParams,
+        );
+        await client.query(
+          `UPDATE job_sightings SET sightings = sightings - 1
+           WHERE owner_id = $1 AND sightings > 1 AND fingerprint IN (${partialOnly})`,
+          settleParams,
+        );
         await client.query(
           `DELETE FROM search_jobs
            WHERE owner_id = $1 AND run_id = $2 AND fingerprint <> ALL($3::text[])`,
-          [command.ownerId, command.aggregateId, validated.map((job) => job.fingerprint)],
+          settleParams,
         );
       }
       // A completed search can become the newest score source for an existing saved lead even

@@ -2911,11 +2911,17 @@ test('PostgreSQL atomic outbox, owner isolation and stale-worker fencing', async
       await queue.send(command);
       assert.equal(await publishPending(database, { 'search.collect': queue }), 1);
       assert.equal(await publishPending(database, { 'search.collect': queue }), 0);
+      // Idempotent send (job id = command id) collapses the manual send and
+      // the publisher send onto one waiting job.
+      assert.equal((await queue.depth()).ready, 1);
       const shutdown = new AbortController();
       const unexpectedHandler = async () => {
         throw new Error('Completed command must not execute again');
       };
       for (let delivery = 0; delivery < 2; delivery += 1) {
+        // Re-send after the first duplicate was acknowledged: the terminal
+        // job is retried, producing the second duplicate delivery.
+        if (delivery === 1) await queue.send(command);
         const duplicate = await queue.receive(undefined, 1);
         assert.ok(duplicate);
         assert.equal(

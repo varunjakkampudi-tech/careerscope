@@ -127,6 +127,11 @@ export function createKeyedProvider<TItem>(
     id: adapter.id,
     kind: 'api',
     label: adapter.label,
+    credential: {
+      required: adapter.requiredCredentials.length > 0,
+      names: [...adapter.requiredCredentials],
+      configured: missing.length === 0,
+    },
     unavailableReason:
       missing.length === 0
         ? null

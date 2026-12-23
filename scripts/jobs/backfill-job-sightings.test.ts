@@ -63,6 +63,35 @@ test('replay accumulates sightings and repost_count in run order, matching the l
   assert.equal(row.lastRunId, 'run-3');
 });
 
+test('replay is order-insensitive: a shuffled batch gives the same aggregate', () => {
+  const rows = [
+    {
+      ownerId: owner,
+      fingerprint: 'fp-shuffle',
+      title: 'Old Title',
+      company: 'Acme',
+      postedAt: '2026-01-01T00:00:00.000Z',
+      runId: 'run-1',
+      runCreatedAt: '2026-01-05T00:00:00.000Z',
+    },
+    {
+      ownerId: owner,
+      fingerprint: 'fp-shuffle',
+      title: 'New Title',
+      company: 'Acme Ltd',
+      postedAt: '2026-01-20T00:00:00.000Z',
+      runId: 'run-2',
+      runCreatedAt: '2026-01-19T00:00:00.000Z',
+    },
+  ];
+  const forward = replay(rows).get(`${owner}:fp-shuffle`);
+  const shuffled = replay([...rows].reverse()).get(`${owner}:fp-shuffle`);
+  assert.deepEqual(shuffled, forward);
+  assert.equal(shuffled?.title, 'New Title');
+  assert.equal(shuffled?.lastRunId, 'run-2');
+  assert.equal(shuffled?.firstPostedAt, '2026-01-01T00:00:00.000Z');
+});
+
 test('an older claimed date cannot rewind history or inflate a repost on replay', () => {
   const postedDates = [
     '2026-01-01T00:00:00.000Z',

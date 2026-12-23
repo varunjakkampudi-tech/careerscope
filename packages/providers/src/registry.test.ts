@@ -201,6 +201,43 @@ describe('describeProviders', () => {
     expect(sources.every((source) => source.label.length > 0)).toBe(true);
   });
 
+  it('projects credential requirement without values', () => {
+    const unconfigured = describeProviders(createProviders());
+    const byId = new Map(unconfigured.map((source) => [source.id, source]));
+    expect(byId.get('adzuna')?.credential).toEqual({
+      required: true,
+      names: ['ADZUNA_APP_ID', 'ADZUNA_APP_KEY'],
+      configured: false,
+    });
+    expect(byId.get('gmail')?.credential).toEqual({
+      required: true,
+      names: ['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN'],
+      configured: false,
+    });
+    expect(byId.get('greenhouse')?.credential).toEqual({
+      required: false,
+      names: [],
+      configured: null,
+    });
+
+    const configured = describeProviders(
+      createProviders({
+        credentials: {
+          ADZUNA_APP_ID: 'id',
+          ADZUNA_APP_KEY: 'key',
+          GMAIL_CLIENT_ID: '  ',
+          GMAIL_CLIENT_SECRET: 'secret',
+          GMAIL_REFRESH_TOKEN: 'token',
+        },
+      }),
+    );
+    const configuredById = new Map(configured.map((source) => [source.id, source]));
+    expect(configuredById.get('adzuna')?.credential.configured).toBe(true);
+    // Whitespace-only is not configured, matching the admin registry.
+    expect(configuredById.get('gmail')?.credential.configured).toBe(false);
+    expect(configuredById.get('gmail')?.available).toBe(false);
+  });
+
   it('never echoes a credential value', () => {
     const secret = 'sk-live-do-not-print';
     const sources = describeProviders(createProviders({ credentials: { ADZUNA_APP_ID: secret } }));

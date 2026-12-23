@@ -69,7 +69,7 @@ export function parseGmailMessage(message: GmailMessage): RawJob[] {
  */
 export function createGmailProvider(options: GmailOptions = {}): JobProvider {
   const credentials = options.credentials ?? {};
-  const missing = KEYS.filter((key) => !credentials[key]);
+  const missing = KEYS.filter((key) => !credentials[key]?.trim());
   const auth = new OAuth2Client({
     clientId: credentials.GMAIL_CLIENT_ID,
     clientSecret: credentials.GMAIL_CLIENT_SECRET,
@@ -81,6 +81,7 @@ export function createGmailProvider(options: GmailOptions = {}): JobProvider {
     id: 'gmail',
     kind: 'email',
     label: 'Gmail job alerts',
+    credential: { required: true, names: [...KEYS], configured: missing.length === 0 },
     unavailableReason: missing.length
       ? `Set ${missing.join(', ')} with Gmail read-only access`
       : null,
