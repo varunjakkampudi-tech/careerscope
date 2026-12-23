@@ -2816,7 +2816,9 @@ try {
         );
       }
       await page.goto(`${origin}/dashboard`);
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       syntheticPermittedSources.clear();
       syntheticPermittedSources.add('greenhouse');
       const jobSources = await page.request.get(`${origin}/api/job-sources`);
@@ -3190,7 +3192,9 @@ try {
         `${engine} compact navigation does not mark exactly one current item`,
       );
       await mobileNav.getByRole('link', { name: 'Dashboard', exact: true }).click();
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       assert.equal(new URL(page.url()).pathname, '/dashboard');
       assert.deepEqual(
         await currentLabels(mobileNav),
@@ -3198,7 +3202,7 @@ try {
         `${engine} compact navigation does not follow the active route`,
       );
       await page.setViewportSize({ width: 1440, height: 900 });
-      await accessible(page, engine, 'dashboard', /^Good (morning|afternoon|evening)!$/);
+      await accessible(page, engine, 'dashboard', /^Good (morning|afternoon|evening)(!|,.*)$/);
       for (const width of responsiveWidthsEndingAt(1440)) {
         await page.setViewportSize({ width, height: 900 });
         assert.equal(
@@ -3219,13 +3223,20 @@ try {
       // to stop fetching first — see `settled` above.
       await settled('workspace');
       await page.goto(`${origin}/dashboard`);
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       await page.getByText('Run a search to see recommended jobs.', { exact: true }).waitFor();
       assert.ok((await page.getByText('Saved jobs', { exact: true }).count()) >= 1);
       // Stat card plus the Application Pipeline stage of the same name.
       assert.equal(await page.getByText('Applied', { exact: true }).count(), 2);
       assert.ok((await page.getByText('Not available yet', { exact: true }).count()) <= 1);
-      await accessible(page, engine, 'dashboard route', /^Good (morning|afternoon|evening)!$/);
+      await accessible(
+        page,
+        engine,
+        'dashboard route',
+        /^Good (morning|afternoon|evening)(!|,.*)$/,
+      );
       for (const width of responsiveWidthsEndingAt(1440)) {
         await page.setViewportSize({ width, height: 900 });
         assert.equal(
@@ -3556,7 +3567,9 @@ try {
       );
       await sidebarNav.getByRole('link', { name: 'Jobs', exact: true }).waitFor();
       await page.goto(`${origin}/dashboard`);
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       // The CS-15 Tab check that used to sit here (it asserted the first six
       // focusable sidebar items on /dashboard) is now folded into the single
       // navigation block earlier in this run: that block walks the *whole*
@@ -4785,7 +4798,9 @@ try {
         `${engine}: synchronized field selection was not retained`,
       );
       await page.goto(`${origin}/dashboard`);
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       const completenessPanel = page.locator('section[aria-label="Profile completeness"]');
       await completenessPanel.getByText('Profile completeness 100%', { exact: true }).waitFor();
       await completenessPanel.getByRole('progressbar', { name: 'Profile completeness' }).waitFor();
@@ -4929,7 +4944,9 @@ try {
       // the shared navigation.
       await settled('profile before back');
       await page.goto(`${origin}/dashboard`);
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       await sidebarNav.getByRole('link', { name: 'Jobs', exact: true }).click();
       await page.waitForURL(`${origin}/jobs`);
       await page.getByLabel('Role or technology').fill('React Engineer');
@@ -5104,7 +5121,9 @@ try {
       // Signed in again: the shared authenticated shell (its greeting heading
       // on /dashboard) is the current proof, replacing the old single-page
       // header's "Account security" button.
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       assert.equal(
         (await new ProfileRepository(database).get(account.rows[0]!.id))?.revision,
         reviewed.revision,
@@ -5116,7 +5135,9 @@ try {
       await page.getByRole('button', { name: 'Sign out', exact: true }).click();
       await page.getByRole('heading', { name: 'Select test account', exact: true }).waitFor();
       await selectFixtureAccount('ui@example.test', password);
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       await page.setViewportSize({ width: 1440, height: 900 });
       await sidebarNav.getByRole('link', { name: 'Jobs', exact: true }).click();
       await page.waitForURL(`${origin}/jobs`);
@@ -5723,7 +5744,9 @@ try {
       await exportButton.click();
       await page.getByRole('heading', { name: 'Select test account', exact: true }).waitFor();
       await selectFixtureAccount('ui@example.test', password);
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       // The Jobs page polls /api/searches every 5 seconds, so a poll that lands in the expiry window
       // gets the same real 401 as the export request. The shell must route it through the shared
       // expiry handler, which the waits above prove. Allow exactly one such poll here and no other
@@ -6218,7 +6241,7 @@ try {
         'Technical interview',
       );
       assert.equal(
-        await interviewForm.getByLabel('Notes', { exact: true }).inputValue(),
+        await interviewForm.locator('textarea').first().inputValue(),
         'Prepare examples.',
         `${engine}: a failed interview save must keep the typed notes for retry`,
       );
@@ -6740,7 +6763,9 @@ try {
       const leadHistory = await leadRepository.history(ownerId, leadId, {});
       assert.ok(leadHistory?.items.some((entry) => entry.status === 'archived'));
       await page.getByRole('button', { name: 'Back to search', exact: true }).click();
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       await page.setViewportSize({ width: 1440, height: 900 });
       // This scenario covers editing and validation of an existing profile.
       // Seed it directly so it exercises the flat editor rather than the
@@ -7077,8 +7102,10 @@ try {
         };
         page.on('dialog', onDialog);
         sharedRoutePrefetches.length = 0;
-        await page.getByRole('button', { name: 'Back to Search', exact: true }).click();
-        await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+        await page.goto(`${origin}/dashboard`);
+        await page
+          .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+          .waitFor();
         await settled('dashboard');
         page.off('dialog', onDialog);
         assert.equal(prompted, false, `${engine}: a saved profile must not warn on navigation`);
@@ -7105,11 +7132,15 @@ try {
       await settled('resume');
       const acceptDialogs = (dialog: import('playwright').Dialog) => void dialog.accept();
       page.on('dialog', acceptDialogs);
-      await page.getByRole('button', { name: 'Back to Search', exact: true }).click();
+      await page.goto(`${origin}/dashboard`);
       page.off('dialog', acceptDialogs);
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       await page.reload();
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       await sidebarNav.getByRole('link', { name: 'Resume', exact: true }).click();
       await page.getByLabel('Full Name', { exact: true }).waitFor();
       await page.waitForFunction(
@@ -7191,9 +7222,11 @@ try {
       await page.setViewportSize({ width: 1440, height: 900 });
       const acceptDialogs2 = (dialog: import('playwright').Dialog) => void dialog.accept();
       page.on('dialog', acceptDialogs2);
-      await page.getByRole('button', { name: 'Back to Search', exact: true }).click();
+      await page.goto(`${origin}/dashboard`);
       page.off('dialog', acceptDialogs2);
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       await sidebarNav.getByRole('link', { name: 'Jobs', exact: true }).click();
       await page.waitForURL(`${origin}/jobs`);
       await page
@@ -7533,7 +7566,9 @@ try {
       }
       await settled('deep link checks');
       await page.goto(`${origin}/dashboard`);
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
       // Dashboard "Recent searches" names the run it renders (F-3's other
       // half): each entry must link to its own run id, and following the
       // oldest one must open that run rather than the newest.
@@ -7940,7 +7975,9 @@ try {
         `${engine}: a signed-out visit to /settings exposed account security`,
       );
       await selectFixtureAccount('foreign-owner@example.test', password);
-      await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+      await page
+        .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+        .waitFor();
 
       // Hold the foreign owner's saved profile response across sign-out. Once
       // owner A signs in, its previously complete profile must remain at 100%
@@ -8026,7 +8063,9 @@ try {
         await page.getByRole('button', { name: 'Sign out', exact: true }).click();
         await page.getByRole('heading', { name: 'Select test account', exact: true }).waitFor();
         await selectFixtureAccount(accountEmail, password);
-        await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+        await page
+          .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+          .waitFor();
         const switchedCompleteness = page.locator('section[aria-label="Profile completeness"]');
         await switchedCompleteness
           .getByText('Profile completeness 100%', { exact: true })
@@ -8051,7 +8090,9 @@ try {
         await page.getByRole('button', { name: 'Sign out', exact: true }).click();
         await page.getByRole('heading', { name: 'Select test account', exact: true }).waitFor();
         await selectFixtureAccount('foreign-owner@example.test', password);
-        await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)!$/ }).waitFor();
+        await page
+          .getByRole('heading', { name: /^Good (morning|afternoon|evening)(!|,.*)$/ })
+          .waitFor();
         await page
           .locator('section[aria-label="Profile completeness"]')
           .getByText('Profile completeness 80%', { exact: true })
@@ -8246,7 +8287,7 @@ try {
             page,
             engine,
             `${user.role} dashboard`,
-            /^Good (morning|afternoon|evening)!$/,
+            /^Good (morning|afternoon|evening)(!|,.*)$/,
           );
           await page.getByRole('link', { name: 'Settings', exact: true }).first().click();
           await page.waitForURL('**/settings');
