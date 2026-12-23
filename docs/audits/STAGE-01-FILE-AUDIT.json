@@ -3088,10 +3088,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-23 Fresh Path integration finish: new file from slices A-F / stitch visual regime, content read and re-attested after baseline recapture and full local gates; registration closed, checklist stays 174/328.",
+      "observations": "Reviewed 2026-12-23 Fresh Path integration finish: new file from slices A-F / stitch visual regime, content read and re-attested after baseline recapture and full local gates; registration closed, checklist stays 174/328. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Visual compare 0 diff (1020 standard + 9 stitch core); unit/domain/lint/format/typecheck/traceability/localization/privacy/secrets gates pass locally; exact-head CI pending.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "c6513d19ebf6e9c53189569d556a9cd0d1df27adabf2c78928b86fe55837b4ae"
+      "sha256": "5c498d70f51b97c1ce7fe96bb0b34fd65395375cf63cc7cddfe06b1f33ae1269"
     },
     {
       "path": "apps/web/src/app/not-found.tsx",
@@ -12007,7 +12007,7 @@
       "observations": "Self-referential audit record; integrity is checked by this gate, not reviewed as source. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch, registration closed): profile/resume credential and race guards, matching experience/location honesty, provider credential redaction, scanner/isolation/deploy/release gate bypass fixes, admin SoD/DSAR/suspension/AI-cost hardening, applications classifier/DST digest/stage/control-char guards. Domain 1211/1211 local; unit 1 pre-existing session-lookup failure on clean base; exact-head CI pending, checklist stays 174/328. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "bdcc3dfb12756a649fc3aa4945a09aaae65e01463297be5f4e17eaf8c5b64f44",
+      "sha256": "6da6b45674f1d7d18c5de06f11adf60f823d9128a1546610bccd0cb18331425b",
       "history": []
     },
     {
