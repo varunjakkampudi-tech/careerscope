@@ -15,6 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -41,14 +42,15 @@ jobs:
           find apps/web/.next-preview -maxdepth 2 -name index.html | head -20
           test -f apps/web/.next-preview/index.html
       - name: Configure Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@983d773320a71c968921c085e598db9e2c9750a7
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@56afc609e91e5e25430977c7e49f169b675c2c03
         with:
           path: apps/web/.next-preview
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pages: write
@@ -59,4 +61,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db901b87d1f12180b5d9a0c7c87634a34a3e04
