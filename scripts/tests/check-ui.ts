@@ -5098,7 +5098,9 @@ try {
             fullPage: true,
           });
       }
-      await page.getByRole('button', { name: 'Back to search', exact: true }).click();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await settled('security before back');
+      await page.goto(`${origin}/dashboard`);
       // Signed in again: the shared authenticated shell (its greeting heading
       // on /dashboard) is the current proof, replacing the old single-page
       // header's "Account security" button.
