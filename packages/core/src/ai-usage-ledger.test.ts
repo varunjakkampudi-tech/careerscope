@@ -16,6 +16,8 @@ import {
   recordAiGlobalSpend,
   reserveAiGlobalSpend,
   settleAiGlobalSpend,
+  reconcileAiSettlement,
+  readAiSettlementReconciliation,
 } from './ai-usage-ledger.js';
 
 const settled: AiUsageRecord = {
@@ -307,5 +309,91 @@ describe('durable global AI budget counter (10.14)', () => {
       1_000_000,
     );
     assert.equal(await readAiGlobalSpend(async () => ({ rows: [] })), 0);
+  });
+});
+
+describe('AI settlement reconciliation and alerts', () => {
+  const now = new Date('2026-12-25T00:00:00.000Z');
+  it('reconciled totals raise no alert', () => {
+    const result = reconcileAiSettlement(
+      { ledgerEntries: 2, ledgerTotalMicroUsd: 500, counterSpentMicroUsd: 500 },
+      now,
+    );
+    assert.equal(result.status, 'reconciled');
+    assert.equal(result.driftMicroUsd, 0);
+    assert.deepEqual(result.alerts, []);
+  });
+  it('ledger ahead of counter is a critical alert', () => {
+    const result = reconcileAiSettlement(
+      { ledgerEntries: 2, ledgerTotalMicroUsd: 700, counterSpentMicroUsd: 500 },
+      now,
+    );
+    assert.equal(result.status, 'ledger-ahead');
+    assert.equal(result.driftMicroUsd, -200);
+    assert.equal(result.alerts[0]?.code, 'ledger-ahead-of-counter');
+    assert.equal(result.alerts[0]?.severity, 'critical');
+  });
+  it('fresh counter-ahead drift warns as possibly in flight; stale drift is critical', () => {
+    const fresh = reconcileAiSettlement(
+      {
+        ledgerEntries: 1,
+        ledgerTotalMicroUsd: 100,
+        counterSpentMicroUsd: 300,
+        counterUpdatedAt: '2026-12-24T23:59:00.000Z',
+      },
+      now,
+    );
+    assert.equal(fresh.alerts[0]?.code, 'counter-ahead-in-flight');
+    assert.equal(fresh.alerts[0]?.severity, 'warning');
+    const stale = reconcileAiSettlement(
+      {
+        ledgerEntries: 1,
+        ledgerTotalMicroUsd: 100,
+        counterSpentMicroUsd: 300,
+        counterUpdatedAt: '2026-12-24T20:00:00.000Z',
+      },
+      now,
+    );
+    assert.equal(stale.alerts[0]?.code, 'counter-ahead-stale');
+    assert.equal(stale.alerts[0]?.severity, 'critical');
+  });
+  it('missing counter is unknown and critical, never reconciled', async () => {
+    const result = await readAiSettlementReconciliation(
+      async () => ({
+        rows: [
+          {
+            ledgerEntries: '3',
+            ledgerTotalMicroUsd: '900',
+            counterSpentMicroUsd: null,
+            counterSettledAttempts: null,
+            counterUpdatedAt: null,
+          },
+        ],
+      }),
+      now,
+    );
+    assert.equal(result.status, 'unknown');
+    assert.equal(result.driftMicroUsd, null);
+    assert.equal(result.alerts[0]?.code, 'counter-missing');
+  });
+  it('reads ledger and counter together from one query', async () => {
+    let sql = '';
+    const result = await readAiSettlementReconciliation(async (querySql) => {
+      sql = querySql;
+      return {
+        rows: [
+          {
+            ledgerEntries: '2',
+            ledgerTotalMicroUsd: '500',
+            counterSpentMicroUsd: 500,
+            counterSettledAttempts: 2,
+            counterUpdatedAt: new Date('2026-12-24T23:00:00.000Z'),
+          },
+        ],
+      };
+    }, now);
+    assert.ok(sql.includes('ai_usage_ledger') && sql.includes('ai_budget_counter'));
+    assert.equal(result.status, 'reconciled');
+    assert.equal(result.counterUpdatedAt, '2026-12-24T23:00:00.000Z');
   });
 });

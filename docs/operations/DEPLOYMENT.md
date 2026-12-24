@@ -190,6 +190,50 @@ counts only, and is safe to re-run after an interruption. It exits non-zero
 while any object still fails. Remove this paragraph once a production run
 reports zero re-encrypted and zero failed.
 
+### Staging test for the legacy migrations (run before production)
+
+Status: **procedure only — not yet exercised on staging or production.**
+Do not record either legacy job as verified until a run below is
+actually performed and its evidence recorded; local unit/integration
+tests are not a staging run.
+
+Purpose: prove both jobs (`db:backfill-parsed-text`,
+`db:reencrypt-legacy-resumes`) on production-shaped legacy data without
+touching real candidate data.
+
+1. **Isolated staging only.** Use a throwaway database and private-object
+   volume with its own storage key. Never point staging at production
+   data, keys or buckets, and never copy real resumes into staging.
+2. **Seed synthetic legacy rows** covering every shape: plaintext
+   `parsed.text` with `parsed_text_encrypted` null; an already-encrypted
+   row; a `CSR1` object; an already-`CSR2` object; one corrupt/truncated
+   object; one row whose owner was deleted. Record counts and checksums
+   before the run.
+3. **Dry evidence first:** capture the pre-run counts the jobs log, then
+   run each job once. Expected: legacy rows/objects converted, current
+   rows/objects skipped, the corrupt object counted as failed (non-zero
+   exit for the object job) without stopping the rest, counts only in
+   logs — no resume text, filenames with personal data, or key material.
+4. **Verify content, not just counts:** decrypt a converted row/object
+   through the normal owner-scoped read path and confirm it equals the
+   seeded synthetic original exactly; confirm `parsed.text` is cleared
+   only where the envelope verified.
+5. **Idempotence:** re-run both jobs. Expected: zero converted on the
+   second run (the corrupt fixture still fails until removed), no row or
+   object changes.
+6. **Interruption:** kill a run mid-batch, re-run, and confirm it
+   completes with the same final counts — no half-encrypted row is
+   readable as plaintext or lost.
+7. **Rollback:** restore the staging snapshot taken before step 3 and
+   confirm the legacy fixtures read exactly as seeded. Production
+   rollback is the same snapshot-restore path; there is no in-place
+   downgrade of converted rows.
+8. **Record evidence** (date, environment, commit, before/after counts,
+   second-run counts, interruption result) in the release record. Only
+   then schedule the production maintenance window above; a production
+   run still needs its own zero-row re-run before the sections above are
+   removed.
+
 ## One-time follow-up required for the CS-28 release
 
 CS-28 ("two different openings can be merged into one") changed how a job

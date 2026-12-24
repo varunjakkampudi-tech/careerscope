@@ -1529,10 +1529,23 @@ export default function AdminPanel() {
               </strong>
             </li>
             <li className={styles.row}>
+              <span>{t('adminAiReconciliation')}</span>
+              <strong>
+                {aiUsage.data.settlementReconciliation
+                  ? `${aiUsage.data.settlementReconciliation.status} / ${aiUsage.data.settlementReconciliation.driftMicroUsd ?? t('adminReleaseUnknown')}`
+                  : t('adminReleaseUnknown')}
+              </strong>
+            </li>
+            <li className={styles.row}>
               <span>{t('adminAiBilling')}</span>
               <strong>{t('adminAiBillingNone')}</strong>
             </li>
           </ul>
+          {aiUsage.data.settlementReconciliation?.alerts.map((alert) => (
+            <p key={alert.code} className={styles.muted} role="alert">
+              {alert.severity}: {alert.message}
+            </p>
+          ))}
           <p className={styles.muted}>{aiUsage.data.billing.note}</p>
           <ul>
             {aiUsage.data.unknowns.map((item) => (

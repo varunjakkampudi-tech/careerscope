@@ -12,7 +12,12 @@
  */
 
 import { AI_GATEWAY_HARD_CAP_MICRO_USD, type AiGateway } from './ai-gateway.js';
-import { isAiUsageTimestamp, type AiUsageLedgerSummary } from './ai-usage-ledger.js';
+import {
+  isAiUsageTimestamp,
+  reconcileAiSettlement,
+  type AiSettlementReconciliation,
+  type AiUsageLedgerSummary,
+} from './ai-usage-ledger.js';
 
 /** The secret-free status shape `AiGateway.status()` already returns. */
 export type AiGatewayStatus = ReturnType<AiGateway['status']>;
@@ -24,6 +29,8 @@ export interface AdminAiUsageInput {
   credentialConfigured: boolean | null;
   /** Durable ledger totals across processes; null when not read. */
   durableLedger?: AiUsageLedgerSummary | null;
+  /** Ledger-vs-counter settlement reconciliation; null when not read. */
+  settlementReconciliation?: AiSettlementReconciliation | null;
 }
 
 export interface AdminAiUsage {
@@ -61,6 +68,12 @@ export interface AdminAiUsage {
   } | null;
   /** Append-only durable ledger totals; null when the caller did not read them. */
   durableLedger: AiUsageLedgerSummary | null;
+  /**
+   * Settlement reconciliation between the durable ledger and the global
+   * budget counter, with operator alerts on drift. Report-only: nothing
+   * here rewrites spend or activates a provider.
+   */
+  settlementReconciliation: AiSettlementReconciliation | null;
   billing: {
     configured: false;
     charges: 'none';
@@ -114,6 +127,16 @@ export function buildAdminAiUsage(input: AdminAiUsageInput): AdminAiUsage {
         lastRecordedAt: isAiUsageTimestamp(durable.lastRecordedAt) ? durable.lastRecordedAt : null,
       }
     : null;
+  const rawReconciliation = input.settlementReconciliation;
+  const settlementReconciliation: AiSettlementReconciliation | null = rawReconciliation
+    ? reconcileAiSettlement({
+        ledgerEntries: rawReconciliation.ledgerEntries,
+        ledgerTotalMicroUsd: rawReconciliation.ledgerTotalMicroUsd,
+        counterSpentMicroUsd: rawReconciliation.counterSpentMicroUsd,
+        counterSettledAttempts: rawReconciliation.counterSettledAttempts,
+        counterUpdatedAt: rawReconciliation.counterUpdatedAt,
+      })
+    : null;
   return {
     gateway: {
       enabled,
@@ -154,6 +177,7 @@ export function buildAdminAiUsage(input: AdminAiUsageInput): AdminAiUsage {
         ? { scope: 'in-process', spentMicroUsd, remainingMicroUsd }
         : null,
     durableLedger,
+    settlementReconciliation,
     billing: {
       configured: false,
       charges: 'none',

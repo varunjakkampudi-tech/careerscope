@@ -483,3 +483,180 @@ export async function recordAiGlobalSpend(
   const spent = Number(result.rows[0]?.spentMicroUsd ?? Number.NaN);
   return Number.isInteger(spent) && spent >= 0 ? spent : null;
 }
+
+/**
+ * Settlement reconciliation: the durable ledger (append-only settled
+ * attempts) and the global budget counter (reservations settled by delta,
+ * seeded from the ledger by migration 0040) must agree once nothing is in
+ * flight. Counter ahead of ledger is expected only while a reservation is
+ * in flight; counter behind ledger means a settled attempt reached the
+ * ledger without the counter, so the cap could be overspent. This module
+ * only reports and alerts — it never rewrites either total, because
+ * silently "fixing" spend would hide exactly the failure it detects.
+ */
+export interface AiSettlementAlert {
+  code:
+    | 'ledger-ahead-of-counter'
+    | 'counter-ahead-stale'
+    | 'counter-ahead-in-flight'
+    | 'counter-missing'
+    | 'cap-reached';
+  severity: 'critical' | 'warning';
+  message: string;
+}
+
+export interface AiSettlementReconciliation {
+  status: 'reconciled' | 'counter-ahead' | 'ledger-ahead' | 'unknown';
+  ledgerEntries: number;
+  ledgerTotalMicroUsd: number;
+  /** Null when the counter row is missing or malformed. */
+  counterSpentMicroUsd: number | null;
+  counterSettledAttempts: number | null;
+  counterUpdatedAt: string | null;
+  /** counter − ledger; null when the counter is unknown. */
+  driftMicroUsd: number | null;
+  alerts: AiSettlementAlert[];
+}
+
+/** A counter-ahead drift older than this is not an in-flight reservation. */
+export const AI_SETTLEMENT_STALE_MS = 15 * 60 * 1000;
+
+export function reconcileAiSettlement(
+  input: {
+    ledgerEntries: number;
+    ledgerTotalMicroUsd: number;
+    counterSpentMicroUsd: number | null;
+    counterSettledAttempts?: number | null;
+    counterUpdatedAt?: string | null;
+  },
+  now: Date = new Date(),
+): AiSettlementReconciliation {
+  const ledgerEntries =
+    Number.isSafeInteger(input.ledgerEntries) && input.ledgerEntries >= 0 ? input.ledgerEntries : 0;
+  const ledgerTotalMicroUsd =
+    Number.isSafeInteger(input.ledgerTotalMicroUsd) && input.ledgerTotalMicroUsd >= 0
+      ? input.ledgerTotalMicroUsd
+      : 1_000_000;
+  const counterSpentMicroUsd =
+    typeof input.counterSpentMicroUsd === 'number' &&
+    Number.isInteger(input.counterSpentMicroUsd) &&
+    input.counterSpentMicroUsd >= 0
+      ? Math.min(input.counterSpentMicroUsd, 1_000_000)
+      : null;
+  const counterSettledAttempts =
+    typeof input.counterSettledAttempts === 'number' &&
+    Number.isInteger(input.counterSettledAttempts) &&
+    input.counterSettledAttempts >= 0
+      ? input.counterSettledAttempts
+      : null;
+  const counterUpdatedAt = isAiUsageTimestamp(input.counterUpdatedAt)
+    ? input.counterUpdatedAt
+    : null;
+  const alerts: AiSettlementAlert[] = [];
+  if (counterSpentMicroUsd === null) {
+    alerts.push({
+      code: 'counter-missing',
+      severity: 'critical',
+      message:
+        'AI budget counter is missing or malformed; settlement cannot be reconciled and spend must be treated as at the cap.',
+    });
+    return {
+      status: 'unknown',
+      ledgerEntries,
+      ledgerTotalMicroUsd,
+      counterSpentMicroUsd,
+      counterSettledAttempts,
+      counterUpdatedAt,
+      driftMicroUsd: null,
+      alerts,
+    };
+  }
+  const driftMicroUsd = counterSpentMicroUsd - ledgerTotalMicroUsd;
+  if (driftMicroUsd < 0) {
+    alerts.push({
+      code: 'ledger-ahead-of-counter',
+      severity: 'critical',
+      message:
+        'Settled AI spend in the durable ledger exceeds the budget counter; a settlement missed the counter and the cap may be overspent. Do not enable further AI calls until reconciled manually.',
+    });
+  } else if (driftMicroUsd > 0) {
+    const updatedMs = counterUpdatedAt ? Date.parse(counterUpdatedAt) : Number.NaN;
+    const stale =
+      !Number.isFinite(updatedMs) ||
+      !Number.isFinite(now.getTime()) ||
+      now.getTime() - updatedMs > AI_SETTLEMENT_STALE_MS;
+    alerts.push(
+      stale
+        ? {
+            code: 'counter-ahead-stale',
+            severity: 'critical',
+            message:
+              'AI budget counter is ahead of the durable ledger with no recent counter update; a reservation was likely orphaned by a crash or a ledger append failed. The drift stays counted (fail-closed) until reconciled manually.',
+          }
+        : {
+            code: 'counter-ahead-in-flight',
+            severity: 'warning',
+            message:
+              'AI budget counter is ahead of the durable ledger; this is expected only while a reservation is in flight. Recheck after it settles.',
+          },
+    );
+  }
+  if (counterSpentMicroUsd >= 1_000_000) {
+    alerts.push({
+      code: 'cap-reached',
+      severity: 'warning',
+      message: 'AI spend has reached the US$1 hard cap; further AI calls are blocked.',
+    });
+  }
+  return {
+    status:
+      driftMicroUsd === 0 ? 'reconciled' : driftMicroUsd > 0 ? 'counter-ahead' : 'ledger-ahead',
+    ledgerEntries,
+    ledgerTotalMicroUsd,
+    counterSpentMicroUsd,
+    counterSettledAttempts,
+    counterUpdatedAt,
+    driftMicroUsd,
+    alerts,
+  };
+}
+
+/** Reads ledger totals and the global counter in one query and reconciles them. */
+export async function readAiSettlementReconciliation(
+  query: Query,
+  now: Date = new Date(),
+): Promise<AiSettlementReconciliation> {
+  const result = await query(
+    `SELECT (SELECT count(*)::text FROM ai_usage_ledger) AS "ledgerEntries",
+            (SELECT COALESCE(sum(cost_micro_usd), 0)::text FROM ai_usage_ledger)
+              AS "ledgerTotalMicroUsd",
+            counter.spent_micro_usd AS "counterSpentMicroUsd",
+            counter.settled_attempts AS "counterSettledAttempts",
+            counter.updated_at AS "counterUpdatedAt"
+     FROM (SELECT 1 AS singleton) seed
+     LEFT JOIN ai_budget_counter counter ON counter.id = seed.singleton`,
+  );
+  const row = result.rows[0] ?? {};
+  const updated = row.counterUpdatedAt;
+  return reconcileAiSettlement(
+    {
+      ledgerEntries: Number(row.ledgerEntries ?? Number.NaN),
+      ledgerTotalMicroUsd: Number(row.ledgerTotalMicroUsd ?? Number.NaN),
+      counterSpentMicroUsd:
+        row.counterSpentMicroUsd === null || row.counterSpentMicroUsd === undefined
+          ? null
+          : Number(row.counterSpentMicroUsd),
+      counterSettledAttempts:
+        row.counterSettledAttempts === null || row.counterSettledAttempts === undefined
+          ? null
+          : Number(row.counterSettledAttempts),
+      counterUpdatedAt:
+        updated instanceof Date && Number.isFinite(updated.getTime())
+          ? updated.toISOString()
+          : typeof updated === 'string'
+            ? updated
+            : null,
+    },
+    now,
+  );
+}

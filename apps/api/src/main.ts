@@ -94,14 +94,25 @@ try {
     // provider key alone never enables anything.
     const ledgerDatabase = database;
     const aiGateway = createAiGatewayFromEnv(process.env, {
+      // Settlement alerts: a failed durable-ledger append surfaces as a
+      // warning with metadata only (no prompt/response/key material).
+      logger: (event) => {
+        if (event.usageCallbackFailed)
+          logger.warn(event, 'AI settlement ledger append failed; reconcile AI spend');
+        else logger.info(event, 'AI gateway usage');
+      },
       // Durable ledger (10.14/16.17): settled attempts append metadata-only
       // rows so spend survives restarts. Disabled gateway writes nothing.
       onUsage: async (record) => {
-        await appendAiUsageLedger(
+        const appended = await appendAiUsageLedger(
           (sql, params) => ledgerDatabase.pool.query(sql, params),
           randomUUID(),
           record,
         );
+        // A settled attempt that was not recorded must alert via the
+        // gateway logger above, never pass as recorded spend.
+        if (!appended && record.attempts >= 1)
+          throw new Error('AI usage ledger append refused a settled attempt');
       },
     });
     app = await createApp(database, env.APP_ORIGIN, openLimiter.consume, {
