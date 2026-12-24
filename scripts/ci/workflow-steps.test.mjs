@@ -47,9 +47,7 @@ test('canRunOnPushOrPullRequest excludes conditions false for both events', () =
   assert.equal(canRunOnPushOrPullRequest("github.event_name == 'release'"), false);
   assert.equal(canRunOnPushOrPullRequest("github.event_name == 'workflow_dispatch'"), false);
   assert.equal(
-    canRunOnPushOrPullRequest(
-      "github.event_name != 'push' && github.event_name != 'pull_request'",
-    ),
+    canRunOnPushOrPullRequest("github.event_name != 'push' && github.event_name != 'pull_request'"),
     false,
   );
   // Dispatch inputs are empty on push and pull_request.
@@ -59,7 +57,7 @@ test('canRunOnPushOrPullRequest excludes conditions false for both events', () =
 test('canRunOnPushOrPullRequest admits conditions true for either event', () => {
   assert.equal(canRunOnPushOrPullRequest("github.event_name == 'push'"), true);
   assert.equal(canRunOnPushOrPullRequest("github.event_name != 'push'"), true);
-  assert.equal(canRunOnPushOrPullRequest('${{ github.event_name == \'pull_request\' }}'), true);
+  assert.equal(canRunOnPushOrPullRequest("${{ github.event_name == 'pull_request' }}"), true);
   assert.equal(canRunOnPushOrPullRequest("contains(github.event_name, 'push')"), true);
   assert.equal(canRunOnPushOrPullRequest('always()'), true);
 });
@@ -94,10 +92,7 @@ test('executableRunText keeps only segments whose failure fails the step', () =>
 });
 
 test('executableRunText honours errexit being switched off and back on', () => {
-  assert.equal(
-    executableRunText('set +e\nnpm test\nset -e\nnpm run lint'),
-    'npm run lint',
-  );
+  assert.equal(executableRunText('set +e\nnpm test\nset -e\nnpm run lint'), 'npm run lint');
   assert.equal(executableRunText('set +o errexit\nnpm test'), '');
 });
 

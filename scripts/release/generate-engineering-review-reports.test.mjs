@@ -98,8 +98,8 @@ test('every declared review area references a real inventory item, in order', ()
   assert.deepEqual(report.inventory.notStartedItemIds, ['5.06']);
   assert.equal(report.inventory.evidence.withCodeEvidence, 328);
   assert.deepEqual(report.inventory.evidence.withoutCodeEvidence, []);
-  assert.equal(report.inventory.evidence.withTestEvidence, 315);
-  assert.equal(report.inventory.evidence.withoutTestEvidence.length, 13);
+  assert.equal(report.inventory.evidence.withTestEvidence, 316);
+  assert.equal(report.inventory.evidence.withoutTestEvidence.length, 12);
   assert.ok(!report.inventory.evidence.withoutTestEvidence.includes('20.14'));
   assert.equal(report.inventory.evidence.complete, false);
   const stages14 = report.inventory.stages.filter((stage) => stage.stage <= 4);
