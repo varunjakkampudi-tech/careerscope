@@ -132,6 +132,7 @@ import {
   buildSystemHealth,
   buildAdminProviders,
   buildAdminAiUsage,
+  readAiSettlementReconciliation,
   readAiUsageLedgerSummary,
   aiUsageDay,
   aiUserDailyQuota,
@@ -5593,6 +5594,9 @@ export async function createApp(
       status: options.aiGatewayStatus ? options.aiGatewayStatus() : aiGateway.status(),
       credentialConfigured: options.aiCredentialConfigured ?? null,
       durableLedger: await readAiUsageLedgerSummary((sql, params) =>
+        database.pool.query(sql, params),
+      ),
+      settlementReconciliation: await readAiSettlementReconciliation((sql, params) =>
         database.pool.query(sql, params),
       ),
     });
