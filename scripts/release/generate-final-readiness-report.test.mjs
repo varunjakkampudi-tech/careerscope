@@ -120,7 +120,7 @@ test('real inventory: 177/328 verified, NOT READY with gated/blocker/artifact/CI
   assert.match(report.conclusion, /NOT READY/);
   assert.match(report.conclusion, /Registration stays closed/);
   assert.ok(report.manualGaps.some((gap) => /no RC tag and no GitHub Release/.test(gap)));
-  assert.ok(report.manualGaps.some((gap) => /exact-head CI on the current head/.test(gap)));
+  assert.ok(report.manualGaps.some((gap) => /not release evidence/.test(gap)));
   assert.ok(report.manualGaps.some((gap) => /B-03.*B-06.*B-05/.test(gap)));
   assert.ok(report.manualGaps.some((gap) => /Owner approval is required/.test(gap)));
   // Per-stage completion is recomputed from the same inventory.

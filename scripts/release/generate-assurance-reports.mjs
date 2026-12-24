@@ -133,7 +133,7 @@ export const REPORTS = [
     ],
     manualGaps: [
       'No exact-candidate final CI evidence exists for a release.',
-      'No release candidate has been cut; exact-head CI on the current head and owner acceptance are outstanding.',
+      'No release candidate has been cut; CI on a non-release-candidate head is not release evidence, and release-candidate owner acceptance is outstanding.',
       'Hosted scheduled-run execution evidence is pending.',
       'Workflow files were not edited by this generator, and no workflow change is claimed.',
     ],

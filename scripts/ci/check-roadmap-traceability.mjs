@@ -140,6 +140,10 @@ export function checkRoadmap(root = process.cwd()) {
     'docs/PRODUCTION-CHECKLIST.md',
     'docs/PROGRESS.md',
     'docs/FINAL-AUDIT.md',
+    'docs/LAUNCH-CRITICAL.md',
+    'docs/operations/RELEASE-READINESS.md',
+    'docs/readiness/PROMOTION-EVIDENCE-PACK.md',
+    'docs/readiness/SCREENSHOT-COVERAGE-AND-NEXT-PROMOTABLE.md',
   ]) {
     const path = join(root, doc);
     if (!existsSync(path)) {

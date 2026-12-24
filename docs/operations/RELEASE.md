@@ -410,8 +410,8 @@ only, not a final performance report or CI validation evidence: no
 production-like load test has been performed, the isolated
 performance/soak scripts are workflow_dispatch only and assert regression
 limits rather than production load targets, and no exact-candidate final
-CI evidence exists for a release (exact-head CI on the current head is
-still outstanding and would not by itself be release-candidate evidence),
+CI evidence exists for a release (CI on a non-release-candidate head
+is not release-candidate evidence),
 hosted scheduled-run execution evidence is pending, workflow
 files are not edited by the generator, recruiter and referral
 surfaces stay flagged off and uncovered, and generating a report
@@ -452,8 +452,9 @@ way. On the current inventory it reports 177/328 verified (54.0%),
 partial 138, gated 12, not-started 1 and active blockers
 B-03/B-05/B-06/B-07/B-08, so NOT READY. The declared manual gaps stay
 in the report until the evidence exists: no release candidate has
-been cut (no RC tag, no GitHub Release), exact-head CI on the current
-head is outstanding, legal gate B-03, provider gate B-06 and deployment
+been cut (no RC tag, no GitHub Release), CI on a
+non-release-candidate head is not release evidence, legal gate B-03,
+provider gate B-06 and deployment
 gate B-05 (current head not deployed, live rollback/backfill/volume
 proofs open) remain open,
 and owner approval is required before any tag, GitHub Release or main
@@ -498,8 +499,8 @@ every reason listed and sorted, and registration closed stated either
 way. The declared manual gaps stay in the reports until the evidence
 exists: no final engineering review or independent quality review of
 the complete application at a release candidate has happened, no
-release candidate has been cut and exact-head CI on the current head is
-outstanding, which is not a final review at a release candidate. A
+release candidate has been cut and CI on a non-release-candidate
+head is not release evidence or a final review at a release candidate. A
 malformed inventory, duplicate item ids, an unknown status or a
 review area referencing a missing traceability item exits non-zero
 and writes nothing; unknown, duplicate or positional arguments are

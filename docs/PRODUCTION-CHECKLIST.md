@@ -1,6 +1,6 @@
 # Production checklist
 
-## Current status (2026-12-22, Batch 167 checklist audit)
+## Current status (2026-12-24)
 
 **177/328 verified (54.0%), 138 partial, 12 gated, 1 not-started**
 (5.06 Workday, de-scoped). **Stages 1–4 are 50/57**; the seven remaining
@@ -10,17 +10,15 @@ assistive-technology check) and 4.02 (deploy-time backfill + host-volume
 encryption proof). Complete stages: 01 (15/15) and 03 (16/16).
 Registration stays closed, no provider is activated, recruiter/referral
 surfaces stay flagged off, and no release candidate has been cut. The
-isolated VM deployment live-verified 2026-12-22 runs an earlier revision;
-the current head still needs exact-head CI. Next promotable items and
-their evidence requirements are in
-[PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md):
-18.01 and 20.12 on exact-head CI plus owner acceptance (18.01 also needs
-the recorded legal-launch condition), 20.05 on exact-head CI plus owner
-acceptance now that its exact-candidate browser journey exists locally
-(save → candidate-confirmed apply → interview organizer → outcome → CSV
-export, no auto-apply; local presence is not CI evidence),
+isolated VM deployment live-verified 2026-12-22 runs an earlier revision.
+Exact-head CI is green on develop `db5c0fca` (run 51603273366); 18.01,
+20.12 and 20.05 were promoted under delegated acceptance and merged to
+`main` as PR #221 (`2de212d`, its CI run 51613661710 was in progress at
+last check). Next candidate: 7.03 on exact-head CI green on the head
+carrying its labelled-corpus evaluation plus delegated acceptance;
 19.18 after an observed green hosted scheduled run. Nothing is promoted
-without that evidence.
+without that evidence. See
+[PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md).
 
 Per-stage counts recomputed from
 [OWNER-ROADMAP-TRACEABILITY.json](requirements/OWNER-ROADMAP-TRACEABILITY.json)
@@ -45,9 +43,9 @@ Per-stage counts recomputed from
 | 15    | Compensation and career insights                     | 7/13     | 6       | 0     | 0           |
 | 16    | Admin, super-admin and moderation                    | 13/18    | 5       | 0     | 0           |
 | 17    | Premium UI/UX and localization                       | 14/20    | 6       | 0     | 0           |
-| 18    | Public website, SEO, legal and trust                 | 8/15     | 3       | 4     | 0           |
+| 18    | Public website, SEO, legal and trust                 | 9/15     | 2       | 4     | 0           |
 | 19    | Complete engineering, testing and automation         | 13/20    | 6       | 1     | 0           |
-| 20    | Full application end-to-end acceptance               | 0/14     | 11      | 3     | 0           |
+| 20    | Full application end-to-end acceptance               | 2/14     | 9       | 3     | 0           |
 | 21    | Release automation and versioning                    | 4/14     | 8       | 2     | 0           |
 | 22    | Final 100% completion audit and handoff              | 0/15     | 14      | 1     | 0           |
 
@@ -1274,7 +1272,7 @@ separate from the percentage.
 | 17    | Premium UI/UX and localization                       | 4/20     | 15      | 0     | 1           |
 | 18    | Public website, SEO, legal and trust                 | 0/15     | 8       | 4     | 3           |
 | 19    | Complete engineering, testing and automation         | 7/20     | 12      | 1     | 0           |
-| 20    | Full application end-to-end acceptance               | 0/14     | 11      | 3     | 0           |
+| 20    | Full application end-to-end acceptance               | 2/14     | 9       | 3     | 0           |
 | 21    | Release automation and versioning                    | 1/14     | 11      | 2     | 0           |
 | 22    | Final 100% completion audit and handoff              | 0/15     | 14      | 1     | 0           |
 

@@ -20,7 +20,7 @@ and counts in [PRODUCTION-CHECKLIST](PRODUCTION-CHECKLIST.md).
   cannot waive them; each has a ready-to-execute pack so only the external
   act remains. See [BLOCKERS](BLOCKERS.md).
 
-## Current status (2026-12-22)
+## Current status (2026-12-24)
 
 **177/328 verified (54.0%), 138 partial, 12 gated, 1 not-started;
 Stages 1–4 50/57, external gates only.** See the Batch 167 entry at the

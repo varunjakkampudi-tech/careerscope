@@ -95,11 +95,17 @@ test('a stale current-status header beside the inventory is rejected', () => {
     const inventory = readFileSync(join(process.cwd(), INVENTORY), 'utf8');
     writeFileSync(join(root, INVENTORY), inventory);
     writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts: {} }));
+    mkdirSync(join(root, 'docs/operations'), { recursive: true });
+    mkdirSync(join(root, 'docs/readiness'), { recursive: true });
     for (const doc of [
       'docs/ALL-STAGES-PLAN.md',
       'docs/PRODUCTION-CHECKLIST.md',
       'docs/PROGRESS.md',
       'docs/FINAL-AUDIT.md',
+      'docs/LAUNCH-CRITICAL.md',
+      'docs/operations/RELEASE-READINESS.md',
+      'docs/readiness/PROMOTION-EVIDENCE-PACK.md',
+      'docs/readiness/SCREENSHOT-COVERAGE-AND-NEXT-PROMOTABLE.md',
     ])
       writeFileSync(
         join(root, doc),

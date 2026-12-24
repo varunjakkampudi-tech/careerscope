@@ -1,6 +1,6 @@
 # Final audit — acceptance, release candidate, conclusion
 
-Current status (2026-12-22, Batch 166 checklist prep): **177/328 verified
+Current status (2026-12-24): **177/328 verified
 (54.0%), 138 partial, 12 gated, 1 not-started; Stages 1–4 50/57** with only
 external gates remaining (2.05 legal B-03; 2.06/2.10/2.12/4.11 native
 Telugu/Hindi; 4.06 native assistive-technology check; 4.02 deploy-time
@@ -8,7 +8,10 @@ backfill + host-volume encryption proof). Conclusion unchanged: **NOT READY
 for full production sign-off** — registration closed (B-03), no provider
 activated (B-06), current head not deployed with live proofs (B-05),
 recruiter/referral flagged off, no release candidate cut. The public
-landing is at `/` and sign-in at `/sign-in`; the isolated VM deployment
+landing is at `/` and sign-in at `/sign-in` (live-verified 2026-12-24,
+registration closed); exact-head CI is green on develop `db5c0fca`
+(run 51603273366) and PR #221 merged to `main` (`2de212d`, CI run
+51613661710 in progress at last check); the isolated VM deployment
 live-verified 2026-12-22 runs an earlier revision and is not release
 evidence. Next-promotion evidence requirements are in
 [PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md). The

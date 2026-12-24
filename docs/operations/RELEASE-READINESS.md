@@ -4,7 +4,7 @@ This is a release evidence index, not a new release authority. The [owner roadma
 
 ## Release decision
 
-**Not ready for a full production sign-off.** On the current `develop` inventory, 177/328 owner items are verified, 138 are partial, 12 are gated, and 1 is not started. Owner acceptance is outstanding for the most recent promotions and is recorded per batch in [PROGRESS](../PROGRESS.md); registration stays closed (B-03), no provider is activated (B-06), and the current head is not deployed to the isolated VM with its live proofs recorded (B-05). The separate v12 check reports 153 launch-blocking gaps. Do not publish a partial result as a full release.
+**Not ready for a full production sign-off.** On the current `develop` inventory, 177/328 verified (54.0%), 138 partial, 12 gated, 1 not-started; Stages 1–4 50/57. Promotions to date were accepted under owner delegation and are recorded per batch in [PROGRESS](../PROGRESS.md); exact-head CI is green on develop `db5c0fca` (run 51603273366) and PR #221 merged to `main` (`2de212d`); registration stays closed (B-03), no provider is activated (B-06), and the current head is not deployed to the isolated VM with its live proofs recorded (B-05). The separate v12 check reports 153 launch-blocking gaps. Do not publish a partial result as a full release.
 
 Hosting, server backups, and production deployment remain excluded from the 22-stage engineering checklist. This page records operational evidence a real production sign-off would still need under separate owner authority. It does not authorize accessing or changing a host, provisioning infrastructure, modifying the existing approval policy, enabling registration or discovery, publishing artifacts, or deploying.
 

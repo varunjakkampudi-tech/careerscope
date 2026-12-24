@@ -4,8 +4,7 @@ Update 2026-12-24: the exact-head CI named below landed (run
 51546826913 on develop `a3e595c`, run 51603273366 Success on develop
 `db5c0fca`) and 18.01, 20.12 and 20.05 were promoted under delegated
 acceptance, then merged to `main` as PR #221 (`2de212d`). Counts are
-now **177 verified / 138 partial / 12 gated / 1 not-started** (328
-items, 54.0%; Stages 1–4 50/57). The tables below are the Batch 166
+now **177/328 verified (54.0%), 138 partial, 12 gated, 1 not-started; Stages 1–4 50/57**. The tables below are the Batch 166
 preparation record. Next candidate: 7.03 experience matching — its
 labelled-corpus calibration and browser reason assertion landed
 2026-12-24; it promotes only on exact-head CI green on that head plus

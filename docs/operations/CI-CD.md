@@ -8,17 +8,17 @@ read-only, its third-party actions are pinned to full commit SHAs, and its
 PostgreSQL/Redis credentials are synthetic values confined to ephemeral runner
 services.
 
-The workflow listens to pushes on `dev` and `main`, pull requests targeting
-either branch, a nightly schedule, and an allowlisted `workflow_dispatch`.
-Pushes to either branch, pull requests to either branch, and the nightly event also
-run the PostgreSQL/Redis integration and browser suite; every push to
-`dev` or `main`, every pull request and every nightly run selects Chromium, Firefox, and WebKit.
+The workflow listens to pushes on `develop`, `dev` and `main`, pull
+requests targeting those branches, a nightly schedule, and an allowlisted
+`workflow_dispatch`. Pushes, pull requests and the nightly event also run
+the PostgreSQL/Redis integration and browser suite and select Chromium,
+Firefox, and WebKit.
 Manual runs select the engine given by `browser`, or all three with `suite=all` or `cross-browser`. Manual runs use only CI-ephemeral
 services; there is no staging or production target. Pull-request runs have
 read-only permissions, use no repository secrets, and validate the proposed
 merge revision.
 
-Hosted Actions is enabled: the workflow runs on pushes to `dev` and `main`. This
+Hosted Actions is enabled: the workflow runs on pushes to `develop`, `dev` and `main`. A separate Pages workflow deploys the preview from `develop`. This
 section is the single statement of what has been verified; other documents link here
 instead of repeating it.
 
@@ -30,10 +30,10 @@ instead of repeating it.
 - A selected-suite or single-browser manual run does not substitute for a full run of
   all required jobs on the exact integrated candidate.
 
-Per OA-2026-10-25-01, `dev` is the development integration branch and `main` is
-protected production-only. Direct pushes to `dev` are allowed only after required
-local validation; no autonomous merge/push to `main`, protection change, or
-deployment is permitted. This workflow never deploys.
+`develop` is the development integration branch and `main` is protected
+production-only (legacy `dev` still triggers CI). Work lands on
+`develop`; `main` syncs only ready, exact-head-green work. This CI
+workflow never deploys to a host.
 
 ## Checks and suite mapping
 
