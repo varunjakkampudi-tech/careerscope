@@ -1,8 +1,11 @@
 # Screenshot coverage audit and next-promotable prep
 
-Preparation only. Nothing in this document promotes a checklist item:
-counts stay **174 verified / 141 partial / 12 gated / 1 not-started**
-(328 items) until the evidence named below exists on an exact head.
+Update 2026-12-24: the 1,020-screen set now has exact-head CI evidence
+(run 51546826913 on develop `a3e595c`; run 51603273366 Success on
+develop `db5c0fca`), 18.01/20.12/20.05 were promoted, and counts are
+**177 verified / 138 partial / 12 gated / 1 not-started** (328 items).
+Item 17.19's external evidence was refreshed to the 1,020-screen runs;
+its status did not change. The audit below is the Batch 165 record.
 Registration stays closed.
 
 ## Screenshot coverage (audited on `develop`, Batch 165 + landing tree;

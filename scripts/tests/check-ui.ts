@@ -391,7 +391,8 @@ try {
           companyName: 'Flagged Technology',
           location: 'Remote',
           isRemote: true,
-          description: 'Build React and TypeScript interfaces backed by PostgreSQL.',
+          description:
+            'Build React and TypeScript interfaces backed by PostgreSQL. 3-5 years of experience.',
           hasFullDescription: false,
           sourceUrl: 'https://remoteok.com/remote-jobs/scored',
           applyUrl: 'https://example.test/scored',
@@ -412,7 +413,7 @@ try {
             techStack: ['React', 'TypeScript'],
             excludeCompanies: ['Flagged Technology'],
           },
-          application: {},
+          application: { yearsOfExperience: 4 },
         }),
       ),
       now: Date.parse('2026-09-13T12:00:00Z'),
@@ -5237,6 +5238,10 @@ try {
             .waitFor();
         }
       }
+      // 7.03: the experience dimension shows its reason, not just a score.
+      await scoredEvidence
+        .getByText('Your 4 years sit inside the 3–5 year ask', { exact: true })
+        .waitFor();
       // CS-18 copy: the low-confidence flag now explains itself instead of
       // reading "Limited Description" (match-evidence.tsx) — the assertion
       // text was stale, the behaviour it checks is unchanged.

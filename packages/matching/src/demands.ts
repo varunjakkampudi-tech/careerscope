@@ -176,7 +176,7 @@ const YEAR_MIN =
 const YEAR_MINIMUM =
   /(?:minimum\s+(?:of\s+)?|at\s+least\s+)(\d{1,2}(?:\.\d+)?)\s*(?:years?|yrs?)\b/gi;
 const YEAR_PLAIN =
-  /(?:minimum\s+(?:of\s+)?|at\s+least\s+)?(\d{1,2}(?:\.\d+)?)\s*(?:years?|yrs?)['’]?\s+(?:of\s+)?(?:minimum\s+|relevant\s+|professional\s+|hands[- ]on\s+|proven\s+|industry\s+|solid\s+)?(?:work\s+)?(?:experience|exp)\b/i;
+  /(?:minimum\s+(?:of\s+)?|at\s+least\s+)?(\d{1,2}(?:\.\d+)?)\s*(?:years?|yrs?)['’]?\s+(?:of\s+)?(?:minimum\s+|relevant\s+|professional\s+|hands[- ]on\s+|proven\s+|industry\s+|solid\s+|overall\s+|total\s+)?(?:work\s+)?(?:experience|exp)\b/i;
 /**
  * The labelled form Indian postings use constantly: "Experience: 5 years",
  * "Experience required - 3 years", "Minimum experience 5 years" (the
@@ -251,7 +251,7 @@ const WORD_OR_MORE = new RegExp(
   'gi',
 );
 const WORD_PLAIN = new RegExp(
-  `\\b(${WORD_FIGURE})\\s*(?:years?|yrs?)['’]?\\s+(?:of\\s+)?(?:relevant\\s+|professional\\s+|hands[- ]on\\s+|proven\\s+|industry\\s+|solid\\s+)?(?:work\\s+)?(?:experience|exp)\\b`,
+  `\\b(${WORD_FIGURE})\\s*(?:years?|yrs?)['’]?\\s+(?:of\\s+)?(?:relevant\\s+|professional\\s+|hands[- ]on\\s+|proven\\s+|industry\\s+|solid\\s+|overall\\s+|total\\s+)?(?:work\\s+)?(?:experience|exp)\\b`,
   'gi',
 );
 
@@ -292,7 +292,7 @@ function firstExperienceMatch(text: string, pattern: RegExp): RegExpMatchArray |
 function experienceAttached(text: string, start: number, end: number): boolean {
   const after = text.slice(end, end + 60);
   if (
-    /^['’]?\s+(?:of\s+)?(?:minimum\s+|relevant\s+|professional\s+|hands[- ]on\s+|proven\s+|industry\s+|solid\s+)?(?:work\s+)?(?:experience|exp)\b/i.test(
+    /^['’]?\s+(?:of\s+)?(?:minimum\s+|relevant\s+|professional\s+|hands[- ]on\s+|proven\s+|industry\s+|solid\s+|overall\s+|total\s+)?(?:work\s+)?(?:experience|exp)\b/i.test(
       after,
     )
   )

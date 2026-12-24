@@ -1902,10 +1902,12 @@
         "packages/matching/src/demands.test.ts",
         "packages/matching/src/context.test.ts",
         "packages/matching/src/dimensions.test.ts",
-        "packages/resume/src/derive.test.ts"
+        "packages/resume/src/derive.test.ts",
+        "packages/matching/src/experience-evaluation.test.ts",
+        "scripts/tests/check-ui.ts"
       ],
       "externalEvidence": [],
-      "gap": "Synthetic evidence for deterministic experience matching exists and the matching suites were rerun locally on 2026-12-17 (all passing); owner acceptance has not started. No labeled-corpus extraction or calibration measurement or item-specific browser assertion for the displayed reason. [2026-12-24 batch: months-stated (6 months, 6-12 months, 18+ months, 1 year 6 months, 6 months to 2 years), 'years or more' and spelled-out experience asks now extracted with contract/notice/probation false-positive guards; matching suite 256/256 locally. Stays partial: labelled-corpus calibration, browser reason assertion, exact-head CI, owner acceptance.]",
+      "gap": "Synthetic evidence for deterministic experience matching exists and the matching suites were rerun locally on 2026-12-17 (all passing); owner acceptance has not started. No labeled-corpus extraction or calibration measurement or item-specific browser assertion for the displayed reason. [2026-12-24 batch: months-stated (6 months, 6-12 months, 18+ months, 1 year 6 months, 6 months to 2 years), 'years or more' and spelled-out experience asks now extracted with contract/notice/probation false-positive guards; matching suite 256/256 locally. Stays partial: labelled-corpus calibration, browser reason assertion, exact-head CI, owner acceptance.] [2026-12-24 20:52 batch: labelled synthetic corpus evaluation added (packages/matching/src/experience-evaluation.test.ts, 25 cases incl. contract/notice/probation/company-age non-asks, exact-band floor) with scoreExperience calibration floors (inside-band 1, monotonic below floor, above-ceiling gentler, silent/unknown neutral 0.7); 'overall/total experience' asks now extracted (previously read as no ask); browser assertion for the displayed inside-band reason added to scripts/tests/check-ui.ts. Matching package 261/261 locally. Stays partial until exact-head CI green on the head carrying this batch plus delegated acceptance; representative live quality stays unmeasured while providers are gated, same honest limit as verified 7.08.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -6269,7 +6271,8 @@
       "externalEvidence": [
         "Exact-head CI #1383 green on ce37da2 (Batch 162 tree; Quality gates and Services/integration/browser/axe/visual suites pass, including the 912-screen visual compare; production image build skipped on develop push).",
         "Acceptance under owner delegation: Varun delegated product/technical/design/acceptance decisions to Muse; Muse accepts this item on the recorded evidence. Legal B-03, provider B-06/live data, native te/hi, native AT/screen-reader, real-device, Gmail CASA, paid AI, recruiter/referral launch and RC/tag gates are external facts and were not waived.",
-        "Honest limit: screenshot parity against the committed baselines in the selected theme (912 screens); this is not native AT/screen-reader or real-device acceptance."
+        "Honest limit: screenshot parity against the committed baselines in the selected theme (912 screens); this is not native AT/screen-reader or real-device acceptance.",
+        "Evidence refresh 2026-12-24: exact-head CI run 51546826913 green on develop a3e595c00b855d170c7dd53d539089f28fef0c09 and run 51603273366 Success on develop db5c0fcaab27c52d05e0d4ccf5b499e9c1dd579b, including the 1,020-screen visual compare (340 per language en/te/hi, 26/26 route patterns). Status unchanged; honest limit unchanged (baseline parity, not native AT/real-device)."
       ],
       "gap": "",
       "scopeDisposition": "in-scope"
