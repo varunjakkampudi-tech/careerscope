@@ -2352,3 +2352,27 @@ export const aiUserUsage = pgTable(
     ),
   ],
 );
+
+/**
+ * Durable global AI budget counter (10.14): singleton row holding settled
+ * spend plus in-flight reservations against the configured cap (at most the
+ * US$1 hard cap), reserved/settled atomically so the cap survives restarts
+ * and holds across API processes. Seeded from the append-only ledger total
+ * by its migration; metadata only, no prompt/response/account data.
+ */
+export const aiBudgetCounter = pgTable(
+  'ai_budget_counter',
+  {
+    id: integer('id').primaryKey(),
+    spentMicroUsd: integer('spent_micro_usd').notNull().default(0),
+    settledAttempts: integer('settled_attempts').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check('ai_budget_counter_singleton', sql`${table.id} = 1`),
+    check(
+      'ai_budget_counter_spent_bounded',
+      sql`${table.spentMicroUsd} BETWEEN 0 AND 1000000 AND ${table.settledAttempts} >= 0`,
+    ),
+  ],
+);

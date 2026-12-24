@@ -77,6 +77,7 @@ const tableDisclosures: Record<string, string> = {
   candidate_verifications: 'optional candidate attestation that your profile details are your own',
   content_entries: 'content guides written by administrators',
   ai_user_usage: 'daily ai spend counter for your account',
+  ai_budget_counter: 'shared ai budget counter',
 };
 
 test('every database table is disclosed in the privacy notice draft', () => {
