@@ -19,7 +19,9 @@
   min-height: 100vh;
   background: var(--fp-bg);
   color: var(--fp-ink);
-  font-family: Inter, var(--font-sans), system-ui, sans-serif;
+  font-family:
+    Inter, var(--font-sans), 'Noto Sans Telugu', 'Noto Sans Devanagari', 'DejaVu Sans', system-ui,
+    sans-serif;
 }
 .page[data-theme='dark'] {
   --fp-bg: #0c1a17;
@@ -48,7 +50,9 @@
 .page h1,
 .page h2,
 .page h3 {
-  font-family: 'Plus Jakarta Sans', Inter, var(--font-sans), system-ui, sans-serif;
+  font-family:
+    'Plus Jakarta Sans', Inter, var(--font-sans), 'Noto Sans Telugu', 'Noto Sans Devanagari',
+    'DejaVu Sans', system-ui, sans-serif;
   letter-spacing: -0.025em;
 }
 

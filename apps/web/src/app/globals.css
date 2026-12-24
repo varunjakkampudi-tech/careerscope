@@ -590,7 +590,9 @@ h3 {
   align-items: center;
   gap: 10px;
   color: var(--ink);
-  font-family: var(--font-display), var(--font-sans), 'Segoe UI', sans-serif;
+  font-family:
+    var(--font-display), var(--font-sans), 'Segoe UI', 'Noto Sans Telugu', 'Noto Sans Devanagari',
+    'DejaVu Sans', sans-serif;
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.03em;
