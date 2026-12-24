@@ -15,6 +15,16 @@ version is actually tagged under the release process.
 
 ### Fixed
 
+- The AI budget cap is now enforced durably, not only in one process's
+  memory: a PostgreSQL counter seeded from the usage ledger is reserved
+  atomically before any provider call and settled afterwards, so a
+  restart or a second API process cannot reset or duplicate the budget.
+  Legacy resume files in the old encryption envelope can now be
+  re-encrypted in place by a resumable, verified job, and retrying failed
+  search sources no longer includes suspended or permission-pending
+  sources. Registration stays closed and the AI gateway stays disabled
+  by default.
+
 - Experience matching now reads asks stated in months ("6 months of
   experience", "Experience: 0-6 months", "6 months to 2 years") and
   spelled-out figures ("at least two years of experience"), which

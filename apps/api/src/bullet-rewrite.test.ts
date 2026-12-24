@@ -23,13 +23,14 @@ const ownerId = '11111111-1111-4111-8111-111111111111';
 const sessionId = '22222222-2222-4222-8222-222222222222';
 const url = '/api/resume-builder/bullet-rewrite';
 
-function fakeDatabase(initialUserSpentMicroUsd = 0) {
+function fakeDatabase(initialUserSpentMicroUsd = 0, initialGlobalSpentMicroUsd = 0) {
   const queries: string[] = [];
   const userUsageInserts: unknown[][] = [];
   // Stateful counter modelling the atomic reserve/settle SQL: a
   // reservation only lands when it fits under the cap, settling applies
   // the (actual - reserved) delta.
   let userSpentMicroUsd = initialUserSpentMicroUsd;
+  let globalSpentMicroUsd = initialGlobalSpentMicroUsd;
   const query = async (sql: string, params?: unknown[]) => {
     queries.push(sql);
     if (sql.includes('access_expires_at > now()'))
@@ -51,6 +52,24 @@ function fakeDatabase(initialUserSpentMicroUsd = 0) {
       );
       return { rows: [{ spentMicroUsd: userSpentMicroUsd }], rowCount: 1 };
     }
+    if (sql.includes('INSERT INTO ai_budget_counter')) {
+      const reserve = Number(params?.[0] ?? 0);
+      const cap = Number(params?.[1] ?? 1_000_000);
+      // recordAiGlobalSpend passes no cap param; it always lands (clamped).
+      if (params?.[1] !== undefined && globalSpentMicroUsd + reserve > cap)
+        return { rows: [], rowCount: 0 };
+      globalSpentMicroUsd = Math.min(1_000_000, globalSpentMicroUsd + reserve);
+      return { rows: [{ spentMicroUsd: globalSpentMicroUsd }], rowCount: 1 };
+    }
+    if (sql.includes('UPDATE ai_budget_counter')) {
+      globalSpentMicroUsd = Math.max(
+        0,
+        globalSpentMicroUsd + Number(params?.[0] ?? 0) - Number(params?.[1] ?? 0),
+      );
+      return { rows: [{ spentMicroUsd: globalSpentMicroUsd }], rowCount: 1 };
+    }
+    if (sql.includes('FROM ai_budget_counter'))
+      return { rows: [{ spentMicroUsd: globalSpentMicroUsd }], rowCount: 1 };
     if (sql.includes('FROM ai_user_usage'))
       return {
         rows: userSpentMicroUsd > 0 ? [{ spentMicroUsd: userSpentMicroUsd }] : [],
@@ -61,7 +80,7 @@ function fakeDatabase(initialUserSpentMicroUsd = 0) {
   const database = {
     pool: { query, connect: async () => ({ query, release: () => undefined }) },
   } as unknown as Database;
-  return { database, queries, userUsageInserts };
+  return { database, queries, userUsageInserts, globalSpent: () => globalSpentMicroUsd };
 }
 
 async function authedApp(
@@ -69,9 +88,13 @@ async function authedApp(
     aiGateway?: AiGatewayType;
     rateLimit?: (key: string, limit: number, seconds: number) => Promise<boolean>;
     userSpentMicroUsd?: number;
+    globalSpentMicroUsd?: number;
   } = {},
 ) {
-  const { database, queries, userUsageInserts } = fakeDatabase(options.userSpentMicroUsd);
+  const { database, queries, userUsageInserts, globalSpent } = fakeDatabase(
+    options.userSpentMicroUsd,
+    options.globalSpentMicroUsd,
+  );
   const app = await createApp(database, origin, options.rateLimit ?? (async () => true), {
     aiGateway: options.aiGateway,
   });
@@ -81,7 +104,7 @@ async function authedApp(
     headers: { cookie: sessionCookie },
   });
   const headers = { cookie: sessionCookie, origin, 'x-csrf-token': session.json().csrf as string };
-  return { app, headers, queries, userUsageInserts, session: session.json() };
+  return { app, headers, queries, userUsageInserts, globalSpent, session: session.json() };
 }
 
 test('disabled gateway returns deterministic suggestion, quota status and no provider call', async () => {
@@ -480,6 +503,52 @@ test('an exhausted daily quota stops even zero-price provider calls', async () =
     assert.equal(response.json().source, 'deterministic');
     assert.equal(response.json().fallbackReason, 'budget-exhausted');
     assert.equal(response.json().ai.requestCostMicroUsd, 0);
+  } finally {
+    await app.close();
+  }
+});
+
+test('durable global cap stops provider calls after restart and refunds the per-user reservation', async () => {
+  // The in-process ledger starts fresh (spentSeed 0, as after a restart),
+  // but the durable counter already holds the full configured cap from
+  // before the restart: no provider call may be made, and the per-user
+  // reservation taken first must be refunded in full.
+  const config: AiEnabledConfig = {
+    enabled: true,
+    apiKey: 'test-only-key-0123456789',
+    model: 'example/cheap-model',
+    budgetMicroUsd: 1_000_000,
+    spentSeedMicroUsd: 0,
+    inputPriceMicroUsdPerMillionTokens: 100_000,
+    outputPriceMicroUsdPerMillionTokens: 100_000,
+    timeoutMs: 1_000,
+    maxRetries: 0,
+    maxOutputTokens: 256,
+  };
+  let calls = 0;
+  const gateway = new AiGateway(config, {
+    fetchFn: async () => {
+      calls += 1;
+      return new Response(null, { status: 200 });
+    },
+    sleep: async () => undefined,
+  });
+  const { app, headers, globalSpent } = await authedApp({
+    aiGateway: gateway,
+    globalSpentMicroUsd: 1_000_000,
+  });
+  try {
+    const response = await app.inject({
+      method: 'POST',
+      url,
+      headers,
+      payload: { bullet: 'responsible for maintaining billing API' },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(calls, 0);
+    assert.equal(response.json().fallbackReason, 'budget-exhausted');
+    assert.equal(response.json().ai.quota.userDaily.spentMicroUsd, 0);
+    assert.equal(globalSpent(), 1_000_000);
   } finally {
     await app.close();
   }

@@ -1,8 +1,8 @@
 # Production checklist
 
-## Current status (2026-12-24)
+## Current status (2026-12-25)
 
-**177/328 verified (54.0%), 138 partial, 12 gated, 1 not-started**
+**179/328 verified (54.6%), 136 partial, 12 gated, 1 not-started**
 (5.06 Workday, de-scoped). **Stages 1–4 are 50/57**; the seven remaining
 items are external gates only — 2.05 registration (legal B-03),
 2.06/2.10/2.12/4.11 (native Telugu/Hindi review), 4.06 (native

@@ -139,6 +139,10 @@ import {
   recordAiUserDailySpend,
   reserveAiUserDailySpend,
   settleAiUserDailySpend,
+  readAiGlobalSpend,
+  recordAiGlobalSpend,
+  reserveAiGlobalSpend,
+  settleAiGlobalSpend,
   buildMockInterviewSession,
   buildConsentRegistry,
   sanitisePrivacyExport,
@@ -2987,8 +2991,15 @@ export async function createApp(
     let userSpentMicroUsd = 0;
     let quotaExhausted = false;
     let reservedMicroUsd = 0;
+    let globalReservedMicroUsd = 0;
     if (aiGateway.status().enabled) {
       const worstCaseMicroUsd = bulletRewriteWorstCaseMicroUsd(input.bullet, aiGateway);
+      // Durable global cap (10.14): the configured budget is also reserved
+      // atomically in PostgreSQL (ai_budget_counter, seeded from the ledger
+      // by migration 0040), so a restart or a second API process cannot
+      // reset or duplicate the in-process budget and overspend the cap.
+      const globalCapMicroUsd =
+        aiGateway.status().budget?.capMicroUsd ?? AI_GATEWAY_HARD_CAP_MICRO_USD;
       if (worstCaseMicroUsd === 0) {
         // No reservation can be taken (unusable bullet or zero prices);
         // report the recorded counter without reserving anything. A
@@ -3000,7 +3011,8 @@ export async function createApp(
         // deterministic result.
         userSpentMicroUsd = await readAiUserDailySpend(query, request.ownerId!, usageDay);
         if (
-          aiUserDailyQuota(userSpentMicroUsd).exhausted &&
+          (aiUserDailyQuota(userSpentMicroUsd).exhausted ||
+            (await readAiGlobalSpend(query)) >= globalCapMicroUsd) &&
           deterministicBulletRewrite(input.bullet).suggestion !== null
         )
           quotaExhausted = true;
@@ -3017,6 +3029,21 @@ export async function createApp(
         } else {
           reservedMicroUsd = worstCaseMicroUsd;
           userSpentMicroUsd = reserved;
+          const globalReserved = await reserveAiGlobalSpend(
+            query,
+            globalCapMicroUsd,
+            worstCaseMicroUsd,
+          );
+          if (globalReserved === null) {
+            // Global cap cannot cover this request: refund the per-user
+            // reservation in full and make no provider call.
+            await settleAiUserDailySpend(query, request.ownerId!, usageDay, reservedMicroUsd, 0);
+            reservedMicroUsd = 0;
+            userSpentMicroUsd = await readAiUserDailySpend(query, request.ownerId!, usageDay);
+            quotaExhausted = true;
+          } else {
+            globalReservedMicroUsd = worstCaseMicroUsd;
+          }
         }
       }
     }
@@ -3035,6 +3062,8 @@ export async function createApp(
         await settleAiUserDailySpend(query, request.ownerId!, usageDay, reservedMicroUsd, 0).catch(
           () => null,
         );
+      if (globalReservedMicroUsd > 0)
+        await settleAiGlobalSpend(query, globalReservedMicroUsd, 0).catch(() => null);
       throw error;
     }
     if (reservedMicroUsd > 0) {
@@ -3046,7 +3075,15 @@ export async function createApp(
         result.costMicroUsd,
       );
       if (settled !== null) userSpentMicroUsd = settled;
+    }
+    if (globalReservedMicroUsd > 0) {
+      await settleAiGlobalSpend(query, globalReservedMicroUsd, result.costMicroUsd).catch(
+        () => null,
+      );
     } else if (aiGateway.status().enabled && result.costMicroUsd > 0) {
+      await recordAiGlobalSpend(query, result.costMicroUsd).catch(() => null);
+    }
+    if (reservedMicroUsd === 0 && aiGateway.status().enabled && result.costMicroUsd > 0) {
       // A zero worst case (zero-price model) reserved nothing, but the
       // provider still reported a billed cost: record it against the
       // per-user quota or repeated billed calls would never count there.
