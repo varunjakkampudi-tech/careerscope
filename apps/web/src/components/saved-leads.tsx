@@ -2077,13 +2077,25 @@ export default function SavedLeads({
           {localizedText(locale, scope === 'applications' ? 'applications' : 'savedLeadsHeading')}
         </h1>
         {scope === 'applications' ? (
-          <a className={styles.btnSecondary} href="/api/applications/export" lang={locale}>
+          // The download attribute is load-bearing, not decorative: WebKit
+          // treats a plain navigation to the export endpoint as a page load
+          // even though the API answers 200 with Content-Disposition
+          // attachment, so no download starts (and no Playwright download
+          // event fires). Naming the file here makes every engine save the
+          // CSV in place, matching the resume original-file link.
+          <a
+            className={styles.btnSecondary}
+            href="/api/applications/export"
+            download="careerscope-applications.csv"
+            lang={locale}
+          >
             {localizedText(locale, 'exportApplicationsCsv')}
           </a>
         ) : (
           <a
             className={styles.btnSecondary}
             href="/api/applications/export?scope=all"
+            download="careerscope-leads.csv"
             lang={locale}
           >
             {localizedText(locale, 'exportAllLeadsCsv')}

@@ -3290,10 +3290,27 @@ try {
           await page.getByRole('button', { name: 'Switch to light theme' }).click();
           await page.locator('[data-theme="light"]').waitFor();
         }
+        if (route === '/saved') {
+          const exportAllLink = page.getByRole('link', { name: 'Export all leads CSV' });
+          await exportAllLink.waitFor({ state: 'visible' });
+          assert.equal(
+            await exportAllLink.getAttribute('download'),
+            'careerscope-leads.csv',
+            `${engine}: all-leads export link must carry a download filename`,
+          );
+        }
         if (route === '/applications') {
           const exportLink = page.getByRole('link', { name: 'Export applications CSV' });
           await exportLink.waitFor({ state: 'visible' });
           assert.equal(await exportLink.getAttribute('href'), '/api/applications/export');
+          // WebKit does not start a download for a plain navigation to the
+          // attachment response; the download attribute is what makes the
+          // CSV save in place in every engine (see saved-leads.tsx).
+          assert.equal(
+            await exportLink.getAttribute('download'),
+            'careerscope-applications.csv',
+            `${engine}: applications export link must carry a download filename`,
+          );
           for (const width of requiredResponsiveWidths) {
             await page.setViewportSize({ width, height: 900 });
             const layout = await page.evaluate(() => ({
