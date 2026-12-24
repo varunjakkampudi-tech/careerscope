@@ -88,16 +88,16 @@ test('every declared control references a real inventory item, in order', () => 
   });
   assert.equal(accessibility.verifiedPercent, 58.3);
   assert.deepEqual(performance.countsByStatus, {
-    verified: 4,
-    partial: 3,
+    verified: 5,
+    partial: 2,
     'in-progress': 0,
     gated: 0,
     'not-started': 0,
   });
-  assert.equal(performance.verifiedPercent, 57.1);
+  assert.equal(performance.verifiedPercent, 71.4);
   assert.deepEqual(
     performance.blockers.map((control) => control.itemId),
-    ['19.15', '19.12', '20.12'],
+    ['19.15', '19.12'],
   );
   assert.deepEqual(ci.countsByStatus, {
     verified: 10,

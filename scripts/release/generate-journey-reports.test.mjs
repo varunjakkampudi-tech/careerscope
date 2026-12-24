@@ -60,13 +60,13 @@ test('every declared journey step references a real inventory item, in order', (
   // test update, not a silent drift.
   const [candidate, admin] = report.journeys;
   assert.deepEqual(candidate.countsByStatus, {
-    verified: 6,
-    partial: 6,
+    verified: 7,
+    partial: 5,
     'in-progress': 0,
     gated: 4,
     'not-started': 0,
   });
-  assert.equal(candidate.verifiedPercent, 37.5);
+  assert.equal(candidate.verifiedPercent, 43.8);
   assert.deepEqual(admin.countsByStatus, {
     verified: 7,
     partial: 6,

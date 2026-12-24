@@ -79,7 +79,7 @@ const readyInput = () => ({
   activeBlockers: parseActiveBlockers(emptyBlockersMarkdown),
 });
 
-test('real inventory: 176/328 verified, NOT READY with gated/blocker/artifact/CI reasons', () => {
+test('real inventory: 177/328 verified, NOT READY with gated/blocker/artifact/CI reasons', () => {
   const root = new URL('../..', import.meta.url).pathname;
   const traceability = JSON.parse(
     readFileSync(join(root, 'docs/requirements/OWNER-ROADMAP-TRACEABILITY.json'), 'utf8'),
@@ -91,10 +91,10 @@ test('real inventory: 176/328 verified, NOT READY with gated/blocker/artifact/CI
   assert.equal(report.releaseReady, false);
   assert.equal(report.registration, 'closed');
   assert.equal(report.total, 328);
-  assert.equal(report.verifiedPercent, 53.7);
+  assert.equal(report.verifiedPercent, 54);
   assert.deepEqual(report.countsByStatus, {
-    verified: 176,
-    partial: 139,
+    verified: 177,
+    partial: 138,
     'in-progress': 0,
     gated: 12,
     'not-started': 1,
@@ -106,7 +106,7 @@ test('real inventory: 176/328 verified, NOT READY with gated/blocker/artifact/CI
   assert.match(report.releaseCandidate.note, /No release candidate artifacts retained/);
   assert.equal(report.ci, null);
   assert.deepEqual(report.reasons, [...report.reasons].sort());
-  assert.ok(report.reasons.some((reason) => /only 176\/328 .*partial: 139/.test(reason)));
+  assert.ok(report.reasons.some((reason) => /only 177\/328 .*partial: 138/.test(reason)));
   assert.ok(
     report.reasons.some((reason) => /12 gated traceability item\(s\) remain:/.test(reason)),
   );
@@ -130,7 +130,7 @@ test('real inventory: 176/328 verified, NOT READY with gated/blocker/artifact/CI
   );
   assert.equal(
     report.countsByStage.reduce((sum, stage) => sum + stage.verified, 0),
-    176,
+    177,
   );
   const stages14 = report.countsByStage.filter((stage) => stage.stage <= 4);
   assert.equal(

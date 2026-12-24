@@ -6994,7 +6994,7 @@
       "stageTitle": "Full application end-to-end acceptance",
       "title": "Application → interview → outcome",
       "sourceStatus": "Pass",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/app/(app)/applications/page.tsx",
         "apps/web/src/components/interview-organizer.tsx"
@@ -7004,8 +7004,10 @@
         "apps/api/src/application-export.test.ts",
         "scripts/tests/check-ui.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Applications, interview organizer, outcomes and CSV export exist with integration tests. The exact-candidate browser journey now exists in scripts/tests/check-ui.ts (local only, exact-head CI pending): the same lead is saved, opening the posting changes no status, recording the application is candidate-confirmed only (declining the confirmation opens no evidence form and changes nothing; accepting records the candidate's own report with method/confirmation/confidence evidence and the no-submission wording, so there is no auto-apply), the interview organizer creates and completes a round without synthesizing a lifecycle transition, the outcome transition is likewise candidate-confirmed (decline leaves the status applied, accept persists the offer with evidence intact across responsive widths), and the journey ends in the applications CSV download carrying the outcome row and evidence with no internal ids; the suite runs the scenario per engine (Chromium/Firefox/WebKit). Exact-head CI green on that journey and owner acceptance remain open, so 20.05 stays partial.",
+      "externalEvidence": [
+        "Exact-head CI run 51546826913 passed on develop a3e595c00b855d170c7dd53d539089f28fef0c09 (Quality gates + Services/integration/browser/axe/visual 1,020 screens, incl. candidate-confirmed application-interview-outcome journey, no auto-apply); Pages run 51546827000 passed. Owner delegated acceptance 2026-12-23/24; registration remains closed under B-03."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {

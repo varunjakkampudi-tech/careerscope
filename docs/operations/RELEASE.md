@@ -258,7 +258,7 @@ active-blocker table that is present with no rows reports zero active
 blockers. Generating the report creates no tag, GitHub Release or
 deployment and touches no network; it is a living report for the final
 audit, not the audit or handoff itself. On the current inventory it
-reports 174/328 verified (53.0%), partial 141, gated 12, not-started 1
+reports 177/328 verified (54.0%), partial 138, gated 12, not-started 1
 and active blockers B-03/B-05/B-06/B-07/B-08, so NOT READY. Its unit test
 (`scripts/release/generate-blocker-report.test.mjs`) runs in
 `test:unit`.
@@ -448,8 +448,8 @@ at least one artifact is retained and a CI run reference is supplied;
 otherwise NOT READY with every reason listed and sorted (unverified
 count by status, gated item ids, active blocker ids, missing retained
 artifacts, missing CI evidence) and registration closed stated either
-way. On the current inventory it reports 174/328 verified (53.0%),
-partial 141, gated 12, not-started 1 and active blockers
+way. On the current inventory it reports 177/328 verified (54.0%),
+partial 138, gated 12, not-started 1 and active blockers
 B-03/B-05/B-06/B-07/B-08, so NOT READY. The declared manual gaps stay
 in the report until the evidence exists: no release candidate has
 been cut (no RC tag, no GitHub Release), exact-head CI on the current
@@ -489,7 +489,7 @@ status, verified percentage with no partial credit, per-stage
 verified/total/percentage, complete and incomplete stages, gated and
 not-started item ids, and code/test evidence coverage with the items
 lacking each kind listed explicitly. On the current inventory it
-reports 174/328 verified (53.0%), partial 141, gated 12, not-started
+reports 177/328 verified (54.0%), partial 138, gated 12, not-started
 1, complete stages 1 and 3, code evidence 328/328 and test evidence
 315/328, so NOT READY. A report is READY only when every review area
 and every inventory item is verified, the evidence mapping is
