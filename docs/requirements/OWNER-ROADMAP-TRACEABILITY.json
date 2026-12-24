@@ -1929,10 +1929,11 @@
       "tests": [
         "packages/core/src/profile.test.ts",
         "packages/matching/src/education-industry.test.ts",
+        "packages/matching/src/education-industry-evaluation.test.ts",
         "packages/shared/src/job-identity.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Education level-only dimension (deterministic-v3, weight 0.05): required/preferred/equivalent/not-required extraction with benefits exclusions, candidate snapshot carries level only (no raw/institution), neutral unknown, never a hard gate; legacy v2 breakdowns parse with weight 0. Missing: exact-head CI for Batch 4, extraction accuracy measurement on a labelled corpus, owner/native review.",
+      "gap": "Education level-only dimension (deterministic-v3, weight 0.05): required/preferred/equivalent/not-required extraction with benefits exclusions, candidate snapshot carries level only (no raw/institution), neutral unknown, never a hard gate; legacy v2 breakdowns parse with weight 0. Missing: exact-head CI for Batch 4, extraction accuracy measurement on a labelled corpus, owner/native review. [2026-12-24 batch: labelled synthetic corpus evaluation added (packages/matching/src/education-industry-evaluation.test.ts, 44 cases: every kind and level, Indian graduate/ITI/12th phrasings, or-joined alternatives read at their floor, benefits/sponsorship non-asks silent) with scoreEducation calibration floors (monotonic in candidate level, preferred/equivalent gentler than required, unknown neutral, never a gate); extractor fixes for any-graduate/mandatory/labelled-education/bare-degree phrasings. Matching/domain suite 1290/1290 locally. Stays partial until exact-head CI green on the head carrying this batch plus delegated acceptance; representative live quality stays unmeasured while providers are gated, same honest limit as verified 7.08.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1975,10 +1976,11 @@
       ],
       "tests": [
         "packages/matching/src/education-industry.test.ts",
+        "packages/matching/src/education-industry-evaluation.test.ts",
         "packages/shared/src/job-identity.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Industry preference dimension (weight 0.05): preferredIndustries enum max 12 with profile-editor checkboxes localized en/te/hi, strong-phrase posting classification with benefits exclusions, neutral unknown, never a hard gate. Missing: exact-head CI for Batch 4, classification accuracy measurement, native review of new strings.",
+      "gap": "Industry preference dimension (weight 0.05): preferredIndustries enum max 12 with profile-editor checkboxes localized en/te/hi, strong-phrase posting classification with benefits exclusions, neutral unknown, never a hard gate. Missing: exact-head CI for Batch 4, classification accuracy measurement, native review of new strings. [2026-12-24 batch: labelled synthetic corpus evaluation added (packages/matching/src/education-industry-evaluation.test.ts, 43 cases covering all 16 industries, multi-label postings, benefits/duties/client-mention negatives staying unknown; labelled precision and recall both 1.0 as regression floors) with scoreIndustry calibration floors (match 1, outside 0.25, no-preference/unknown neutral 0.5, never a gate); classifier fixes for domain phrasings, plural companies/platforms, pharma, automotive as manufacturing, food processing. Domain suite 1290/1290 locally. Stays partial until exact-head CI green on the head carrying this batch plus delegated acceptance and native review; representative live quality stays unmeasured while providers are gated, same honest limit as verified 7.08.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2416,7 +2418,7 @@
       ],
       "tests": ["scripts/tests/check-ui.ts"],
       "externalEvidence": [],
-      "gap": "Job results render as responsive detail cards with mobile breakpoints and the browser suite checks multiple widths including 320/360/390, but it was not rerun in this bundle and no real-device check is recorded. Missing: real Android/iOS device verification and owner acceptance.",
+      "gap": "Job results render as responsive detail cards with mobile breakpoints and the browser suite now explicitly asserts the opened card at emulated 320/360/390px widths: card, summary, company, title, location and match summary inside the viewport, Save Job at a 44px touch target and the posting link reachable, with no page overflow. Emulated desktop-engine viewports are not real-device evidence and exact-head CI for these assertions is still pending. Missing: real Android/iOS device verification and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2746,7 +2748,7 @@
       ],
       "tests": ["scripts/tests/check-ui.ts"],
       "externalEvidence": [],
-      "gap": "The saved/applications workflow is responsive with mobile breakpoints (680px/360px rules) and the browser suite checks narrow widths, but it was not rerun in this bundle and no real-device workflow check is recorded. Missing: real Android/iOS device verification of the full application workflow and owner acceptance.",
+      "gap": "The saved/applications workflow is responsive with mobile breakpoints and the browser suite now explicitly asserts it at emulated 320/360/390px widths: saved list entry and lead details, posting/status/record-application/archive/tags/notes controls, every record-application evidence field and submit action, and the applications list entry, details, status control and export action, each inside the viewport with controls at a 44px touch target and no page overflow, before the workflow is completed in the same journey. Emulated desktop-engine viewports are not real-device evidence and exact-head CI for these assertions is still pending. Missing: real Android/iOS device verification of the full application workflow and owner acceptance.",
       "scopeDisposition": "in-scope"
     },
     {

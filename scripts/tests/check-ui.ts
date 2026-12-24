@@ -120,6 +120,42 @@ const responsiveWidthsEndingAt = (lastWidth: (typeof requiredResponsiveWidths)[n
   ...requiredResponsiveWidths.filter((width) => width !== lastWidth),
   lastWidth,
 ];
+// 8.11/9.14: the phone widths the mobile job-card and mobile application
+// workflow assertions below run at, explicitly and per element. These are
+// emulated viewports in desktop browser engines only — they are not
+// real Android/iOS device verification, which remains an open gate.
+const mobileViewportWidths = [320, 360, 390] as const;
+const assertNoMobilePageOverflow = async (
+  page: import('playwright').Page,
+  label: string,
+  width: number,
+) => {
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+    false,
+    `${label} overflows horizontally at ${width}px`,
+  );
+};
+const assertMobileElement = async (
+  locator: import('playwright').Locator,
+  label: string,
+  width: number,
+  options: { minHeight?: number } = {},
+) => {
+  await locator.scrollIntoViewIfNeeded();
+  assert.equal(await locator.isVisible(), true, `${label} is not visible at ${width}px`);
+  const box = await locator.boundingBox();
+  assert.ok(box, `${label} has no layout box at ${width}px`);
+  assert.ok(
+    box.x >= -1 && box.x + box.width <= width + 1,
+    `${label} extends beyond the ${width}px viewport: ${JSON.stringify(box)}`,
+  );
+  if (options.minHeight)
+    assert.ok(
+      box.height >= options.minHeight - 0.5,
+      `${label} is ${box.height}px tall at ${width}px, below the ${options.minHeight}px touch target`,
+    );
+};
 const browserConsoleErrorKind = (message: { text(): string; location(): { url: string } }) => {
   const text = message.text();
   if (text === 'careerscope-runtime-guard-sentinel') return 'synthetic console sentinel';
@@ -5940,6 +5976,61 @@ try {
         .click();
       await page.getByRole('heading', { name: 'Senior React Engineer', exact: true }).click();
       const savedJob = page.locator('details.job').filter({ hasText: 'Senior React Engineer' });
+      // 8.11 mobile job cards: at each phone width the opened card itself —
+      // not just the page around it — must stay inside the viewport with its
+      // company, title, location and match summary readable and its Save /
+      // posting actions reachable. Emulated widths only; real-device
+      // verification remains open (see traceability 8.11).
+      for (const width of mobileViewportWidths) {
+        await page.setViewportSize({ width, height: 900 });
+        await assertNoMobilePageOverflow(page, `${engine} 8.11 mobile job card`, width);
+        assert.equal(
+          await savedJob.evaluate((element) => (element as HTMLDetailsElement).open),
+          true,
+          `${engine} 8.11 job card is not open at ${width}px`,
+        );
+        await assertMobileElement(savedJob, `${engine} 8.11 mobile job card`, width);
+        await assertMobileElement(
+          savedJob.locator('summary'),
+          `${engine} 8.11 card summary`,
+          width,
+          {
+            minHeight: 44,
+          },
+        );
+        await assertMobileElement(
+          savedJob.getByRole('heading', { name: 'Senior React Engineer', exact: true }),
+          `${engine} 8.11 card title`,
+          width,
+        );
+        await assertMobileElement(
+          savedJob.locator('.company'),
+          `${engine} 8.11 card company`,
+          width,
+        );
+        await assertMobileElement(
+          savedJob.locator('.location'),
+          `${engine} 8.11 card location`,
+          width,
+        );
+        await assertMobileElement(
+          savedJob.locator('.job-match'),
+          `${engine} 8.11 card match summary`,
+          width,
+        );
+        await assertMobileElement(
+          savedJob.getByRole('button', { name: 'Save Job', exact: true }),
+          `${engine} 8.11 card Save Job action`,
+          width,
+          { minHeight: 44 },
+        );
+        await assertMobileElement(
+          savedJob.getByRole('link', { name: 'Open Posting', exact: true }),
+          `${engine} 8.11 card posting link`,
+          width,
+        );
+      }
+      await page.setViewportSize({ width: 320, height: 900 });
       await page.route(
         '**/api/leads',
         (route) =>
@@ -5996,6 +6087,62 @@ try {
         .getByRole('navigation', { name: 'Saved lead list' })
         .getByRole('button', { name: /Senior React Engineer/ })
         .click();
+      // 9.14 mobile application workflow (saved surface): at each phone
+      // width the lead list entry, the opened lead, and every control the
+      // workflow needs next — posting link, status, record-application,
+      // archive, tags and notes — must stay inside the viewport at a usable
+      // touch size. Emulated widths only; real-device verification of the
+      // full workflow remains open (see traceability 9.14).
+      for (const width of mobileViewportWidths) {
+        await page.setViewportSize({ width, height: 900 });
+        await assertNoMobilePageOverflow(page, `${engine} 9.14 saved workflow`, width);
+        await assertMobileElement(
+          page
+            .getByRole('navigation', { name: 'Saved lead list' })
+            .getByRole('button', { name: /Senior React Engineer/ }),
+          `${engine} 9.14 saved lead list entry`,
+          width,
+          { minHeight: 44 },
+        );
+        await assertMobileElement(openedLead, `${engine} 9.14 lead details`, width);
+        await assertMobileElement(
+          openedLead.getByRole('link', { name: 'Open job posting' }).first(),
+          `${engine} 9.14 open posting action`,
+          width,
+          { minHeight: 44 },
+        );
+        await assertMobileElement(
+          openedLead.getByRole('combobox', { name: 'Status' }),
+          `${engine} 9.14 status control`,
+          width,
+          { minHeight: 44 },
+        );
+        await assertMobileElement(
+          openedLead.getByRole('button', { name: 'Record application', exact: true }),
+          `${engine} 9.14 record application action`,
+          width,
+          { minHeight: 44 },
+        );
+        await assertMobileElement(
+          openedLead.getByRole('button', { name: 'Archive in CareerScope', exact: true }),
+          `${engine} 9.14 archive action`,
+          width,
+          { minHeight: 44 },
+        );
+        await assertMobileElement(
+          openedLead.getByLabel('Comma-separated tags'),
+          `${engine} 9.14 tags field`,
+          width,
+          { minHeight: 44 },
+        );
+        await assertMobileElement(
+          openedLead.locator('textarea[name="notes"]'),
+          `${engine} 9.14 notes field`,
+          width,
+          { minHeight: 44 },
+        );
+      }
+      await page.setViewportSize({ width: 320, height: 900 });
       // The primary CTA keeps its existing destination. Each recorded source
       // should also stay visible after saving without being a live availability claim.
       const leadDetails = page.getByRole('article', { name: 'Lead details' });
@@ -6115,6 +6262,45 @@ try {
         .locator('select');
       assert.equal(await confidenceSelect.count(), 1);
       await confidenceSelect.selectOption('medium');
+      // 9.14 (record-application form): the evidence form the mobile
+      // workflow opens must itself fit each phone width with every field
+      // and its submit action reachable, before it is submitted below.
+      for (const width of mobileViewportWidths) {
+        await page.setViewportSize({ width, height: 900 });
+        await assertNoMobilePageOverflow(page, `${engine} 9.14 record application form`, width);
+        await assertMobileElement(evidenceForm, `${engine} 9.14 evidence form`, width);
+        await assertMobileElement(
+          evidenceForm.getByLabel('Application method', { exact: true }),
+          `${engine} 9.14 application method field`,
+          width,
+          { minHeight: 44 },
+        );
+        await assertMobileElement(
+          evidenceForm.getByLabel('Date and time you applied', { exact: true }),
+          `${engine} 9.14 applied-at field`,
+          width,
+          { minHeight: 44 },
+        );
+        await assertMobileElement(confirmationSelect, `${engine} 9.14 confirmation field`, width, {
+          minHeight: 44,
+        });
+        await assertMobileElement(
+          evidenceForm.getByLabel('Evidence source (optional)', { exact: true }),
+          `${engine} 9.14 evidence source field`,
+          width,
+          { minHeight: 44 },
+        );
+        await assertMobileElement(confidenceSelect, `${engine} 9.14 confidence field`, width, {
+          minHeight: 44,
+        });
+        await assertMobileElement(
+          evidenceForm.getByRole('button', { name: 'Record I applied', exact: true }),
+          `${engine} 9.14 record applied action`,
+          width,
+          { minHeight: 44 },
+        );
+      }
+      await page.setViewportSize({ width: 320, height: 900 });
       assert.match(
         (await openedLead.textContent()) ?? '',
         /This records your report only\. CareerScope does not submit the application or verify an employer response\./,
@@ -6158,6 +6344,35 @@ try {
       await applicationDetails
         .getByText('Candidate reports receiving confirmation', { exact: true })
         .waitFor();
+      // 9.14 (applications surface): the recorded application must remain
+      // operable at each phone width — list entry, details, status control
+      // and export action inside the viewport at a usable touch size.
+      for (const width of mobileViewportWidths) {
+        await page.setViewportSize({ width, height: 900 });
+        await assertNoMobilePageOverflow(page, `${engine} 9.14 applications workflow`, width);
+        await assertMobileElement(
+          page
+            .getByRole('navigation', { name: 'Saved lead list' })
+            .getByRole('button', { name: /Senior React Engineer/ }),
+          `${engine} 9.14 application list entry`,
+          width,
+          { minHeight: 44 },
+        );
+        await assertMobileElement(applicationDetails, `${engine} 9.14 application details`, width);
+        await assertMobileElement(
+          applicationDetails.getByRole('combobox', { name: 'Status' }),
+          `${engine} 9.14 application status control`,
+          width,
+          { minHeight: 44 },
+        );
+        await assertMobileElement(
+          page.getByRole('link', { name: 'Export applications CSV' }),
+          `${engine} 9.14 applications export action`,
+          width,
+          { minHeight: 44 },
+        );
+      }
+      await page.setViewportSize({ width: 320, height: 900 });
       // Contextual interview drawer (17.10): opened from the lead detail,
       // focus moves in, Tab stays trapped, Escape closes and focus returns
       // to the trigger; reopening hosts the same organizer.
