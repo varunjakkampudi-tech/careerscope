@@ -49,9 +49,40 @@ profile schema:
   access-control bypass is permitted. LinkedIn remains excluded; portal
   sources remain gated unless a legitimate contract is approved.
 - Gmail: separate read-only job-alert processing, not a discovery source.
+- Outlook: offline job-alert parser for the Microsoft Graph message shape
+  only, sharing the Gmail card extraction. The registered provider is
+  always unavailable, accepts no credentials and makes no network request;
+  it is not a discovery source and no mailbox access exists. Connecting a
+  real mailbox needs Microsoft publisher verification, approved legal
+  pages, consent/token lifecycle and recorded permitted-use evidence
+  first (12.13 stays partial).
 
 `foundit` and `cutshort` also remain in the shared provenance vocabulary for
 historical or imported records; this does not enable their adapters.
+
+## Normalization acceptance
+
+Every registered source feeds the same canonical Job shape through
+`normalizeJob`. A synthetic acceptance matrix in
+`packages/providers/src/normalize.test.ts` exercises a minimal listing
+from every built provider: the result validates against the canonical
+schema, source provenance is preserved, and salary, posting date and
+full-description claims are never invented when the source did not
+state them. The vocabulary-only sources (`foundit`, `cutshort`) are
+asserted explicit rather than silently skipped. This is offline
+fixture evidence only; it activates no provider and proves no
+permitted use.
+
+## Compensation components
+
+Where a board states compensation components, they are preserved as
+stated: Ashby salary, bonus and equity components (equity stated as a
+percentage keeps its percent unit, with no currency or period and no
+cash total invented from it), and the Lever and Recruitee stated
+salary ranges as the base component. No bonus or equity component is
+inferred for a board that states none. Components are normalised and
+capped at the provider boundary like the salary itself. This is
+offline fixture evidence only; it activates no provider.
 
 ## Evidence and release boundary
 

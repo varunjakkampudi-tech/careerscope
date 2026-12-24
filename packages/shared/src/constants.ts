@@ -26,13 +26,14 @@ export const REMOTE_SOURCES = ['remotive', 'remoteok', 'himalayas'] as const;
 /** Browser-driven scrapers of public pages. Opt-in only — see ENABLE_SCRAPERS. */
 export const SCRAPE_SOURCES = ['linkedin', 'naukri', 'indeed', 'foundit', 'cutshort'] as const;
 
-/** Every known source id, including Gmail alerts; the single list that source validation uses. */
+/** Every known source id, including Gmail and Outlook alerts; the single list that source validation uses. */
 export const ALL_SOURCES = [
   ...ATS_SOURCES,
   ...API_SOURCES,
   ...REMOTE_SOURCES,
   ...SCRAPE_SOURCES,
   'gmail',
+  'outlook',
 ] as const;
 
 export type AtsSource = (typeof ATS_SOURCES)[number];
@@ -61,6 +62,7 @@ export const SOURCE_LABELS: Record<SourceId, string> = {
   foundit: 'Foundit',
   cutshort: 'Cutshort',
   gmail: 'Gmail job alerts',
+  outlook: 'Outlook job alerts',
 };
 
 /** Pipeline states a saved lead moves through; `dismissed` hides it without deleting it. */
@@ -108,16 +110,51 @@ export type SeniorityLabel = keyof typeof SENIORITY_LEVELS;
  * engine used rather than duplicating the numbers.
  */
 export const MATCH_WEIGHTS = {
-  skills: 0.4,
-  title: 0.15,
+  skills: 0.36,
+  title: 0.13,
   seniority: 0.12,
-  experience: 0.1,
-  location: 0.1,
-  compensation: 0.08,
-  recency: 0.05,
+  experience: 0.09,
+  education: 0.05,
+  location: 0.09,
+  industry: 0.05,
+  compensation: 0.07,
+  recency: 0.04,
 } as const;
 
 export type MatchDimension = keyof typeof MATCH_WEIGHTS;
+
+/**
+ * Independent version for the weight set (7.11). Bump this and append a
+ * history entry whenever any weight changes; stored matches already record
+ * the scoring version, and this registry pins which weights that version
+ * used so an old breakdown can always be explained. Changing weights does
+ * not silently rescore stored results: recompute happens on profile change
+ * (7.12) or the next search.
+ */
+export const MATCH_WEIGHTS_VERSION = 'weights-v4';
+
+export const MATCH_WEIGHT_HISTORY = [
+  {
+    weightsVersion: 'weights-v3',
+    scoringVersion: 'deterministic-v3',
+    weights: MATCH_WEIGHTS,
+    note: 'Nine dimensions including education and industry at 0.05 each; skills remain the dominant signal.',
+  },
+  {
+    weightsVersion: 'weights-v4',
+    scoringVersion: 'deterministic-v4',
+    weights: MATCH_WEIGHTS,
+    note: 'Same weights; work mode is remote/hybrid/onsite/unknown and an unstated work mode no longer hard-excludes remote-only candidates.',
+  },
+] as const;
+
+/** Weights in force for a scoring version, or null when unknown (never guessed). */
+export function matchWeightsForScoringVersion(scoringVersion: string | null) {
+  if (!scoringVersion) return null;
+  return (
+    MATCH_WEIGHT_HISTORY.find((entry) => entry.scoringVersion === scoringVersion)?.weights ?? null
+  );
+}
 
 /** Display names for each match dimension, keyed the same way as {@link MATCH_WEIGHTS}. */
 export const MATCH_DIMENSION_LABELS: Record<MatchDimension, string> = {
@@ -125,7 +162,9 @@ export const MATCH_DIMENSION_LABELS: Record<MatchDimension, string> = {
   title: 'Role title',
   seniority: 'Seniority',
   experience: 'Experience',
+  education: 'Education',
   location: 'Location',
+  industry: 'Industry fit',
   compensation: 'Compensation',
   recency: 'Freshness',
 };
@@ -148,11 +187,11 @@ export const LOW_CONFIDENCE_SCORE_CEILING = 0.8;
  * leaving the user to work it out from results that never cross their
  * threshold.
  *
- * Jooble and Gmail alerts qualify. Adzuna and JSearch are excluded deliberately:
+ * Jooble, Gmail alerts and Outlook alerts qualify. Adzuna and JSearch are excluded deliberately:
  * both return a real description most of the time and a snippet occasionally,
  * which is a per-job fact, not a per-source one.
  */
-export const SNIPPET_ONLY_SOURCES: readonly SourceId[] = ['jooble', 'gmail'];
+export const SNIPPET_ONLY_SOURCES: readonly SourceId[] = ['jooble', 'gmail', 'outlook'];
 
 /** Default match threshold, as a fraction. The UI exposes this as a slider. */
 export const DEFAULT_MATCH_THRESHOLD = 0.85;
@@ -163,10 +202,59 @@ export const DEFAULT_SEARCH_DAYS = 30;
 /** Default cap on jobs kept per run. */
 export const DEFAULT_MAX_RESULTS = 200;
 
-/** Largest accepted resume upload, in bytes. */
-export const MAX_RESUME_BYTES = 10 * 1024 * 1024;
-/** MIME types accepted for resume upload (PDF and DOCX); content is verified separately. */
-export const ALLOWED_RESUME_MIME = [
-  'application/pdf',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+// Resume size and accepted formats are defined once, in packages/core/src/storage.ts (maximumResumeBytes,
+// 5 MiB) and the resume schema. The 10 MiB constant that used to live here contradicted the server and had no
+// consumer, so it was removed (S1-F019).
+
+/**
+ * Education levels used by matching (7.04). Level only: institution, field and
+ * raw profile text never enter a matching snapshot or score reason.
+ */
+export const EDUCATION_LEVELS = [
+  'secondary',
+  'diploma',
+  'bachelor',
+  'master',
+  'doctorate',
 ] as const;
+export type EducationLevel = (typeof EDUCATION_LEVELS)[number];
+
+/** Industries a candidate may prefer (7.06); at most 12 may be selected. */
+export const INDUSTRIES = [
+  'technology',
+  'finance',
+  'healthcare',
+  'education',
+  'retail-ecommerce',
+  'manufacturing',
+  'logistics',
+  'media-entertainment',
+  'government-public',
+  'energy-utilities',
+  'real-estate-construction',
+  'hospitality-travel',
+  'agriculture-food',
+  'legal-professional',
+  'nonprofit-social',
+  'telecommunications',
+] as const;
+export type Industry = (typeof INDUSTRIES)[number];
+
+export const INDUSTRY_LABELS: Record<Industry, string> = {
+  technology: 'Technology',
+  finance: 'Finance & banking',
+  healthcare: 'Healthcare',
+  education: 'Education',
+  'retail-ecommerce': 'Retail & e-commerce',
+  manufacturing: 'Manufacturing',
+  logistics: 'Logistics & supply chain',
+  'media-entertainment': 'Media & entertainment',
+  'government-public': 'Government & public sector',
+  'energy-utilities': 'Energy & utilities',
+  'real-estate-construction': 'Real estate & construction',
+  'hospitality-travel': 'Hospitality & travel',
+  'agriculture-food': 'Agriculture & food',
+  'legal-professional': 'Legal & professional services',
+  'nonprofit-social': 'Nonprofit & social impact',
+  telecommunications: 'Telecommunications',
+};

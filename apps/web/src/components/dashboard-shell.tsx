@@ -1,29 +1,42 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  BarChart3,
   Bell,
   Bookmark,
+  Briefcase,
   ClipboardCheck,
+  ChevronDown,
+  CircleHelp,
   ClipboardList,
   FileText,
-  LayoutDashboard,
-  Library,
+  GraduationCap,
+  Home,
   LogOut,
   Moon,
+  MoreHorizontal,
   Mountain,
   Search,
-  Settings,
+  ShieldCheck,
   Sparkles,
   Sun,
   TrendingUp,
+  UserRound,
 } from 'lucide-react';
 import BrandLogo from './brand-logo';
 import { apiJson, apiParsed } from '@/lib/api';
 import { parseNotificationList, type NotificationItem } from '@/lib/api-schemas';
+import { PROFILE_PHOTO_UPDATED_EVENT } from '@/lib/profile-photo';
+import { ownerKey, useOwner } from '@/lib/session';
 import { localizedText, useInterfaceLocale } from '@/lib/locale';
+import { notificationLeadHref } from '@/lib/notification-link';
+import { OPEN_COMMAND_PALETTE_EVENT } from '@/lib/command-palette';
 import styles from './dashboard-shell.module.css';
+import { NoticeState } from './ui-states';
 
 function NotificationCenter() {
   const locale = useInterfaceLocale();
@@ -136,37 +149,70 @@ function NotificationCenter() {
         <h2>{t('notifications')}</h2>
         <p className={styles.notificationPrivacy}>{t('reminderPrivacy')}</p>
         <div aria-live="polite" aria-busy={loading}>
-          {loading && <p role="status">{t('loadingNotifications')}</p>}
+          {loading && <NoticeState tone="status" message={t('loadingNotifications')} />}
           {!loading && error && (
-            <div role="alert">
+            <NoticeState as="div" tone="alert">
               <p>{t('notificationsError')}</p>
               <button type="button" onClick={() => void loadNotifications(true)}>
                 {t('retry')}
               </button>
-            </div>
+            </NoticeState>
           )}
           {!loading && !error && loaded && items.length === 0 && <p>{t('noReminders')}</p>}
           {!loading && !error && items.length > 0 && (
             <ul className={styles.notificationList}>
-              {items.map((item) => (
-                <li key={item.id} data-read={item.readAt !== null}>
-                  <span>{t('upcomingInterview')}</span>
-                  <time dateTime={item.createdAt}>
-                    {new Date(item.createdAt).toLocaleString(locale)}
-                  </time>
-                  <div>
-                    <Link href={`/saved?lead=${encodeURIComponent(item.leadId)}`} prefetch={false}>
-                      {t('openApplication')}
-                    </Link>
-                    {item.readAt === null && (
-                      <button type="button" onClick={() => void markRead(item.id)}>
-                        {t('markRead')}
-                      </button>
+              {items.map((item) => {
+                const scorePercent = Number(item.payload.scorePercent);
+                const label =
+                  item.kind === 'interview'
+                    ? t('upcomingInterview')
+                    : item.kind === 'job_match'
+                      ? `${t('notificationJobMatch')}${
+                          Number.isFinite(scorePercent) && item.payload.scorePercent
+                            ? ` ${t('notificationMatchPercent', scorePercent)}`
+                            : ''
+                        }`
+                      : item.kind === 'application'
+                        ? t('notificationApplicationReminder')
+                        : item.kind === 'recruiter'
+                          ? t('notificationRecruiterUpdate')
+                          : item.kind === 'security'
+                            ? t('notificationSecurity')
+                            : item.kind === 'digest'
+                              ? t('notificationDigestItem')
+                              : t('notificationGeneric');
+                return (
+                  <li key={item.id} data-read={item.readAt !== null}>
+                    <span>{label}</span>
+                    <time dateTime={item.createdAt}>
+                      {new Date(item.createdAt).toLocaleString(locale)}
+                    </time>
+                    <div>
+                      {item.leadId && (
+                        <Link
+                          href={notificationLeadHref(item.leadId, item.payload.status)}
+                          prefetch={false}
+                        >
+                          {t('openApplication')}
+                        </Link>
+                      )}
+                      {item.kind === 'job_match' && (
+                        <Link href="/jobs" prefetch={false}>
+                          {t('viewJobs')}
+                        </Link>
+                      )}
+                      {item.readAt === null && (
+                        <button type="button" onClick={() => void markRead(item.id)}>
+                          {t('markRead')}
+                        </button>
+                      )}
+                    </div>
+                    {markError === item.id && (
+                      <NoticeState tone="alert" message={t('pleaseTryAgain')} />
                     )}
-                  </div>
-                  {markError === item.id && <p role="alert">{t('pleaseTryAgain')}</p>}
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -178,32 +224,39 @@ function NotificationCenter() {
 // Every entry here was seen consistently across the approved design handoff
 // under design/, in this order, plus "Preparation" (real existing
 // functionality with no design mockup and no exact match to any design nav
-// label — added as its own honestly-labelled item rather than folded into
-// "Skills", which is a distinct, still-unbuilt concept). `href: null` marks a
-// nav item the design shows but that has no real destination in CareerScope
-// today — rendered disabled with a "Not yet available" tag rather than as a
-// dead or fake-functional link. Every other entry is now a real, dedicated
-// Next.js route (CS-6) rather than a `?view=` deep-link into one shared page
-// — a label must reach the screen it names. See
-// docs/FRONTEND-ADMIN-ROADMAP.md for the full per-item disposition.
-// "Preparation" is placed last, after every item the design mockups show,
-// rather than inserted in the middle — inserting it earlier would shift
-// every item below it down by one row and out of the position the design
-// puts it at, for a page the design never depicted in the first place.
+// label — added as its own honestly-labelled item). Every entry is a real,
+// dedicated Next.js route rather than a `?view=` deep-link into one shared
+// page — a label must reach the screen it names. "Skills" reaches the
+// candidate's own missing skills and study plan; "AI Assistant" reaches an
+// honest AI-status page linking the tools that already exist, with no chat
+// or model claim. "Preparation" is placed last, after every item the design
+// mockups show, rather than inserted in the middle — inserting it earlier
+// would shift every item below it down by one row and out of the position
+// the design puts it at, for a page the design never depicted in the first
+// place.
+// Mobile 1 (selected mobile dashboard) icon set, used identically on
+// desktop, tablet and mobile: home, briefcase, clipboard, bookmark, file,
+// trend, chart, sparkles, graduation cap, profile and prep check.
 const navItems = [
-  { key: 'dashboard', message: 'dashboard', icon: LayoutDashboard, href: '/dashboard' },
-  { key: 'jobs', message: 'jobs', icon: Search, href: '/jobs' },
+  { key: 'dashboard', message: 'dashboard', icon: Home, href: '/dashboard' },
+  { key: 'jobs', message: 'jobs', icon: Briefcase, href: '/jobs' },
   { key: 'applications', message: 'applications', icon: ClipboardList, href: '/applications' },
   { key: 'saved', message: 'saved', icon: Bookmark, href: '/saved' },
   { key: 'resume', message: 'resume', icon: FileText, href: '/resume' },
-  { key: 'skills', message: 'skills', icon: TrendingUp, href: null },
-  { key: 'insights', message: 'insights', icon: TrendingUp, href: null },
-  { key: 'ai-assistant', message: 'aiAssistant', icon: Sparkles, href: null },
-  { key: 'career-resources', message: 'careerResources', icon: Library, href: '/career-resources' },
-  { key: 'settings', message: 'settings', icon: Settings, href: '/settings' },
+  { key: 'skills', message: 'skills', icon: TrendingUp, href: '/skills' },
+  { key: 'insights', message: 'insights', icon: BarChart3, href: '/insights' },
+  { key: 'ai-assistant', message: 'aiAssistant', icon: Sparkles, href: '/ai-assistant' },
+  {
+    key: 'career-resources',
+    message: 'careerResources',
+    icon: GraduationCap,
+    href: '/career-resources',
+  },
+  { key: 'settings', message: 'settings', icon: UserRound, href: '/settings' },
   { key: 'preparation', message: 'preparation', icon: ClipboardCheck, href: '/preparation' },
+  { key: 'admin', message: 'navAdmin', icon: ShieldCheck, href: '/admin' },
 ] as const;
-export type NavKey = (typeof navItems)[number]['key'];
+type NavKey = (typeof navItems)[number]['key'];
 
 // Derives the active sidebar item straight from the URL — the single place
 // that mapping lives, rather than each page passing its own `active` literal
@@ -214,8 +267,8 @@ export function navKeyForPath(pathname: string): NavKey {
 }
 
 // A real initials avatar derived from the signed-in owner's own verified contact
-// (never a fabricated photo/portrait of anyone) — ChatGPT-reviewed choice,
-// 2026-09-23, for the avatar position both the sidebar footer and topbar
+// (never a fabricated photo/portrait of anyone), for the avatar position
+// both the sidebar footer and topbar
 // show in the owner-supplied design. Falls back to a generic mark when the
 // identity genuinely isn't available yet (still loading, or none returned).
 function initialsFrom(identity: string | undefined) {
@@ -226,17 +279,71 @@ function initialsFrom(identity: string | undefined) {
   return letters.toUpperCase();
 }
 
-function InitialsAvatar({ identity }: { identity: string | undefined }) {
+function ProfileAvatar({ identity }: { identity: string | undefined }) {
+  const locale = useInterfaceLocale();
+  const owner = useOwner();
+  const queryClient = useQueryClient();
+  const [photoVersion, setPhotoVersion] = useState(0);
+  const queryKey = ownerKey(owner, 'profile-photo', photoVersion);
+  const photo = useQuery({
+    queryKey,
+    enabled: !!owner,
+    queryFn: async ({ signal }): Promise<string | null> => {
+      const response = await fetch(`/api/profile/photo?v=${photoVersion}`, {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        signal,
+      });
+      if (response.status === 204) return null;
+      if (!response.ok) throw new Error('Profile photo could not be loaded');
+
+      const reader = new FileReader();
+      return new Promise<string>((resolve, reject) => {
+        reader.onload = () => {
+          if (typeof reader.result === 'string') resolve(reader.result);
+          else reject(new Error('Profile photo could not be read'));
+        };
+        reader.onerror = () => reject(new Error('Profile photo could not be read'));
+        void response.blob().then((blob) => reader.readAsDataURL(blob), reject);
+      });
+    },
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+  useEffect(() => {
+    const update = () => {
+      queryClient.removeQueries({ queryKey: ownerKey(owner, 'profile-photo') });
+      setPhotoVersion((version) => version + 1);
+    };
+    window.addEventListener(PROFILE_PHOTO_UPDATED_EVENT, update);
+    return () => window.removeEventListener(PROFILE_PHOTO_UPDATED_EVENT, update);
+  }, [owner, queryClient]);
+  const photoDataUrl = photo.data ?? null;
   return (
-    <span className={styles.avatar} aria-hidden="true" title={identity ?? 'Signed in'}>
-      {initialsFrom(identity)}
+    <span
+      className={styles.avatar}
+      aria-hidden="true"
+      title={identity ?? localizedText(locale, 'signedIn')}
+    >
+      {photoDataUrl ? (
+        <Image
+          src={photoDataUrl}
+          alt=""
+          width={42}
+          height={42}
+          unoptimized
+          onError={() => queryClient.setQueryData<string | null>(queryKey, null)}
+        />
+      ) : (
+        initialsFrom(identity)
+      )}
     </span>
   );
 }
 
 export function DashboardSidebar({
   active,
-  identity,
 }: {
   active: (typeof navItems)[number]['key'];
   identity?: string;
@@ -244,42 +351,30 @@ export function DashboardSidebar({
   const locale = useInterfaceLocale();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   return (
-    <nav className={styles.sidebar} aria-label="CareerScope" lang="en">
+    <nav className={styles.sidebar} aria-label={t('brandName')} lang="en">
+      {/* Selected Muse 5 sidebar: brand mark and name only, no tagline
+          row under it; the nav starts directly below the brand. */}
       <div className={styles.brandRow}>
         <BrandLogo compact />
-        <div>
-          <div className={styles.brandTagline} lang={locale}>
-            {t('brandTagline')}
-          </div>
-        </div>
       </div>
-      <div className={styles.nav} lang={locale}>
-        {navItems.map(({ key, message, icon: Icon, href }) =>
-          href ? (
-            <Link
-              key={key}
-              href={href}
-              prefetch={false}
-              tabIndex={0}
-              className={styles.navItem}
-              aria-current={key === active ? 'page' : undefined}
-            >
-              <Icon size={16} aria-hidden="true" />
-              {t(message)}
-            </Link>
-          ) : (
-            <span
-              key={key}
-              className={styles.navItemDisabled}
-              aria-disabled="true"
-              title={t('unavailable')}
-            >
-              <Icon size={16} aria-hidden="true" />
-              {t(message)}
-              <span className={styles.navSoon}>{t('soon')}</span>
-            </span>
-          ),
-        )}
+      {/* tabIndex -1: Firefox puts overflowing scroll containers in the Tab
+          order; the links inside are already tabbable, so the container
+          itself must not become an extra, unlabelled tab stop. */}
+      <div className={styles.nav} lang={locale} tabIndex={-1}>
+        {navItems.map(({ key, message, icon: Icon, href }) => (
+          <Link
+            key={key}
+            href={href}
+            prefetch={false}
+            tabIndex={0}
+            className={styles.navItem}
+            title={t(message)}
+            aria-current={key === active ? 'page' : undefined}
+          >
+            <Icon size={18} aria-hidden="true" />
+            {t(message)}
+          </Link>
+        ))}
       </div>
       {/* Purely decorative motivational copy — not a data claim, so it stays
           even though CareerScope has no billing/plan concept to attach it to
@@ -290,57 +385,139 @@ export function DashboardSidebar({
         <strong>{t('motivationTitle')}</strong>
         <p>{t('motivationBody')}</p>
       </div>
-      <div className={styles.sidebarAccount} lang={locale}>
-        <InitialsAvatar identity={identity} />
-        <div>
-          <div className={styles.sidebarAccountEmail}>{identity ?? t('signedIn')}</div>
-          <div className={styles.sidebarFooter} lang={locale}>
-            {t('privateWorkspace')}
-          </div>
-        </div>
-      </div>
+      {/* Selected Muse 5 sidebar ends with Help & Support under the promo
+          card. It reaches the real public contact page; the signed-in
+          identity itself lives in the account menu header, where the
+          concept puts the user. On the tablet rail only the icon shows,
+          named by its title like every other rail destination. */}
+      <Link
+        href="/contact"
+        prefetch={false}
+        className={styles.sidebarHelp}
+        lang={locale}
+        title={t('helpSupport')}
+      >
+        <CircleHelp size={18} aria-hidden="true" />
+        <span>{t('helpSupport')}</span>
+      </Link>
     </nav>
   );
 }
 
-// Below 768px the sidebar is hidden entirely (design shows a bottom tab bar
-// on its mobile variants, but only for the 4-5 items each specific screen
-// chose to surface there — there is no single mobile nav mockup covering
-// every sidebar item). This strip reuses the exact same nav data instead of
-// inventing a distinct mobile taxonomy, so every item the desktop sidebar
-// can reach, the mobile view can reach too — never fewer capabilities on
-// the narrower viewport.
-export function DashboardMobileNav({ active }: { active: (typeof navItems)[number]['key'] }) {
+// Below 768px the sidebar is hidden entirely. Mobile 1 (selected mobile
+// dashboard) is a clean bottom tab bar, so the first five nav items
+// (Dashboard, Jobs, Applications, Saved, Resume — sidebar order) are the
+// primary tabs and every remaining destination stays reachable from the
+// More tab's sheet, in the same order as the sidebar. No tab is cut off
+// mid-icon and no capability is lost on the narrower viewport.
+export function DashboardMobileNav({
+  active,
+  theme,
+  onToggleTheme,
+  onSignOut,
+  signOutPending,
+}: {
+  active: (typeof navItems)[number]['key'];
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
+  onSignOut: () => void;
+  signOutPending: boolean;
+}) {
   const locale = useInterfaceLocale();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const primary = navItems.slice(0, 5);
+  const rest = navItems.slice(5);
+  const moreActive = rest.some((item) => item.key === active);
   return (
     <div className={styles.mobileNavFade}>
-      <nav className={styles.mobileNav} aria-label="CareerScope, compact" lang="en">
-        {navItems.map(({ key, message, icon: Icon, href }) =>
-          href ? (
+      <nav
+        className={styles.mobileNav}
+        aria-label={t('brandNavCompactLabel')}
+        lang={locale}
+        tabIndex={-1}
+      >
+        {primary.map(({ key, message, icon: Icon, href }) => (
+          <Link
+            key={key}
+            href={href}
+            prefetch={false}
+            className={styles.mobileNavItem}
+            lang={locale}
+            aria-current={key === active ? 'page' : undefined}
+          >
+            <Icon size={20} aria-hidden="true" />
+            {t(message)}
+          </Link>
+        ))}
+        <button
+          type="button"
+          className={styles.mobileNavItem}
+          data-active={moreActive || undefined}
+          aria-expanded={moreOpen}
+          aria-label={t('mobileNavMoreLabel')}
+          onClick={() => setMoreOpen((value) => !value)}
+        >
+          <MoreHorizontal size={20} aria-hidden="true" />
+          {t('mobileNavMore')}
+        </button>
+        {moreOpen && (
+          <div className={styles.mobileMoreSheet} role="group" aria-label={t('mobileNavMoreLabel')}>
+            {rest.map(({ key, message, icon: Icon, href }) => (
+              <Link
+                key={key}
+                href={href}
+                prefetch={false}
+                className={styles.mobileMoreItem}
+                lang={locale}
+                aria-current={key === active ? 'page' : undefined}
+                onClick={() => setMoreOpen(false)}
+              >
+                <Icon size={18} aria-hidden="true" />
+                {t(message)}
+              </Link>
+            ))}
+            {/* Mobile 1 top bar stays brand, search, bell and avatar: the
+                theme and sign-out controls live here as labelled rows
+                instead of crowding the bar as extra circles. They are the
+                same actions the account menu runs. */}
             <Link
-              key={key}
-              href={href}
+              href="/contact"
               prefetch={false}
-              className={styles.mobileNavItem}
+              className={styles.mobileMoreItem}
               lang={locale}
-              aria-current={key === active ? 'page' : undefined}
+              onClick={() => setMoreOpen(false)}
             >
-              <Icon size={14} aria-hidden="true" />
-              {t(message)}
+              <CircleHelp size={18} aria-hidden="true" />
+              {t('helpSupport')}
             </Link>
-          ) : (
-            <span
-              key={key}
-              className={styles.mobileNavItemDisabled}
-              aria-disabled="true"
+            <button
+              type="button"
+              className={`${styles.mobileMoreItem} ${styles.mobileMoreAction}`}
               lang={locale}
-              title={t('unavailable')}
+              onClick={onToggleTheme}
             >
-              <Icon size={14} aria-hidden="true" />
-              {t(message)}
-            </span>
-          ),
+              {theme === 'dark' ? (
+                <Sun size={18} aria-hidden="true" />
+              ) : (
+                <Moon size={18} aria-hidden="true" />
+              )}
+              {theme === 'dark' ? t('switchLight') : t('switchDark')}
+            </button>
+            <button
+              type="button"
+              className={`${styles.mobileMoreItem} ${styles.mobileMoreAction}`}
+              lang={locale}
+              disabled={signOutPending}
+              onClick={() => {
+                setMoreOpen(false);
+                onSignOut();
+              }}
+            >
+              <LogOut size={18} aria-hidden="true" />
+              {t('signOut')}
+            </button>
+          </div>
         )}
       </nav>
     </div>
@@ -364,38 +541,83 @@ export function DashboardTopbar({
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
   return (
     <header className={styles.topbar} lang={locale}>
-      {/* Links into the real, existing search workspace rather than an
-          instant-search box with nothing behind it: CareerScope has no
-          cross-entity search endpoint today, so a functional-looking
-          search field here would be a UI element that does nothing. */}
-      <Link href="/jobs" prefetch={false} className={styles.topbarSearch} lang={locale}>
+      {/* Mobile 1 top bar: brand left, bell and avatar right. The brand is
+          shown only where the sidebar is hidden or collapsed to a rail. */}
+      <span className={styles.topbarBrand}>
+        <BrandLogo compact />
+      </span>
+      {/* Muse 5 topbar search with the ⌘K chip: opens the real command
+          palette over workspace routes (same as Ctrl/Cmd+K), never an
+          inert search box. */}
+      <button
+        type="button"
+        className={styles.topbarSearch}
+        lang={locale}
+        aria-label={t('paletteTitle')}
+        title={t('paletteTitle')}
+        onClick={() => window.dispatchEvent(new Event(OPEN_COMMAND_PALETTE_EVENT))}
+      >
         <Search size={15} aria-hidden="true" />
         <span>{t('searchJobs')}</span>
-      </Link>
+        <kbd className={styles.topbarKbd} aria-hidden="true">
+          ⌘K
+        </kbd>
+      </button>
       <div className={styles.topbarActions}>
-        <button
-          type="button"
-          className={styles.iconButton}
-          lang={locale}
-          onClick={onToggleTheme}
-          aria-label={theme === 'dark' ? t('switchLight') : t('switchDark')}
-          title={theme === 'dark' ? t('switchLight') : t('switchDark')}
-        >
-          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-        </button>
-        <button
-          type="button"
-          className={styles.iconButton}
-          lang={locale}
-          onClick={onSignOut}
-          disabled={signOutPending}
-          aria-label={t('signOut')}
-          title={t('signOut')}
-        >
-          <LogOut size={17} />
-        </button>
         <NotificationCenter key={identity ?? 'signed-in'} />
-        <InitialsAvatar identity={identity} />
+        {/* Muse 5 top bar ends bell, avatar, name/role and a chevron: theme
+            and sign-out are labelled rows in the account menu the chevron
+            opens (the same handlers the old utility circles ran), never
+            extra circles and never a faked location selector. Below 768px
+            the same actions also stay in the More sheet. */}
+        <details className={styles.accountControl}>
+          <summary
+            className={styles.topbarAccount}
+            aria-label={t('accountMenu')}
+            title={t('accountMenu')}
+          >
+            <ProfileAvatar identity={identity} />
+            <span className={styles.topbarAccountText}>
+              <span className={styles.topbarAccountName}>{t('topbarAccountName')}</span>
+              <span className={styles.topbarAccountRole}>{t('topbarAccountRole')}</span>
+            </span>
+            <ChevronDown size={16} aria-hidden="true" className={styles.accountChevron} />
+          </summary>
+          <div className={styles.accountPanel} role="group" aria-label={t('accountMenu')}>
+            <div className={styles.accountIdentity}>
+              <span className={styles.accountIdentityEmail}>{identity ?? t('signedIn')}</span>
+              <span className={styles.accountIdentityNote}>{t('privateWorkspace')}</span>
+            </div>
+            <Link href="/settings" prefetch={false} className={styles.accountItem}>
+              <UserRound size={17} aria-hidden="true" />
+              {t('settings')}
+            </Link>
+            <button
+              type="button"
+              className={styles.accountItem}
+              lang={locale}
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? t('switchLight') : t('switchDark')}
+            >
+              {theme === 'dark' ? (
+                <Sun size={17} aria-hidden="true" />
+              ) : (
+                <Moon size={17} aria-hidden="true" />
+              )}
+              {theme === 'dark' ? t('switchLight') : t('switchDark')}
+            </button>
+            <button
+              type="button"
+              className={styles.accountItem}
+              lang={locale}
+              onClick={onSignOut}
+              disabled={signOutPending}
+            >
+              <LogOut size={17} aria-hidden="true" />
+              {t('signOut')}
+            </button>
+          </div>
+        </details>
       </div>
     </header>
   );

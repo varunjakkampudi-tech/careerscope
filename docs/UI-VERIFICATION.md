@@ -179,10 +179,22 @@ containers, one engine at a time with nothing else running (`CAREERSCOPE_UI_BROW
 | Chromium | Pass: both result lines printed, exit 0. |
 | WebKit   | Pass: both result lines printed, exit 0. |
 
+### Current hosted cross-browser acceptance (2026-11-06)
+
+The pull-request workflow for PR #24 passed its full browser, accessibility, keyboard and responsive
+step on exact head `faaff952a43bd7f23db6caaf545d704a994a8e50` (run `42250586504`). For every
+pull-request event, `.github/workflows/ci.yml` sets `CAREERSCOPE_UI_BROWSER=all`; the successful
+`npm run test:ui` step therefore covers Chromium, Firefox and WebKit. The quality-gates and
+production-image jobs also passed on that SHA. Optional performance, soak and recovery jobs were
+skipped and are not counted as browser evidence.
+
+This verifies the owner roadmap's Stage 01 item 1.08 for the current code. Final Stage 01 browser, accessibility, keyboard, responsive, integration and quality-gate acceptance passed on closing merge
+commit `397025bdd43ae293a081e2728fadc67dafb62df1` in hosted run `42310969989`.
+
 ### Environment limits
 
 - All three engines pass. They were run only on the one Windows host.
-- A visual regression baseline set does not exist, so pixel comparison against references was not run.
+- Pixel comparison runs against one thousand and twenty tracked baselines at 320px (narrow core screens and loading skeletons), 390px, 768px (tablet) and 1280px (mocked authenticated session, frozen clock): the public sign-in screen and every public route (home, features, how-it-works, about, contact, grievance, resources, the four built-in guides and the published-guide shell) in light and dark themes, every signed-in route's empty or restricted state in both themes, and populated states in both themes for every route that can hold owner data (dashboard, saved, applications, insights, jobs, resume, skills, settings, preparation) with synthetic, labelled sample data, plus every route/state/theme/width combination in Telugu and Hindi (three hundred and forty screens per language, derived from the English set), with the stored interface language seeded and each capture proving its localized chrome, document language and registration-closed note, plus the open overlay states (account menu, notifications panel and command palette at every width, the mobile More sheet at 390px, both themes and all three languages, opened over the populated dashboard by clicking their real triggers and proving the overlay opened in its own language inside the viewport with no horizontal overflow), plus the auth-notice and route-failure states (expired-session and rate-limited sign-in notices, not-found, and workspace unavailable on both sides of the session boundary with the session read failing, both themes at every width and in all three languages, each capture proving its failure text in its own language and either the registration-closed note or the absence of any sign-up claim), plus the published-guide states (the resources-index card, the populated guide from a synthetic labelled sample snapshot, its held-open loading note and its missing-slug state) and the route error boundary recovery card (reached by a deterministic render error forced in the capture harness only, proving its localized Try again and Go to dashboard actions inside the viewport with no sign-up claim), both themes at every width and in all three languages, plus the modal dialog states (the blocking legal-acceptance dialog over the populated dashboard with acceptance required, checkbox unticked and accept disabled, and the interview drawer over the deep-linked interviewing sample lead opened by its real trigger with an honestly empty organizer, both themes at every width and in all three languages, each capture proving its dialog opened in its own language, stayed inside the viewport and caused no horizontal overflow or unmocked API read), plus the loading skeleton states (the public route loader and the in-shell workspace skeleton, each held open by delaying the target route's script chunk during a real navigation, both themes at every width including 320px and in all three languages, each capture proving its skeleton bars and localized loading text in the named theme inside the viewport with no horizontal overflow or unmocked API read, the public loader offering no sign-up claim), plus the 320px narrow regime for the core settled screens (sign-in and the populated dashboard, saved, applications and jobs routes, both themes and all three languages, each capture proving every bottom-tab label fits its column). The static catalogue/status routes and the flagged-off or candidate-restricted routes have no distinct populated state; their empty/restricted baselines are the honest screens.
 - The suite takes about seven minutes after a build and needs the Docker services in `.env`.
 
 ## Limits
@@ -192,3 +204,59 @@ guarantee for every browser version or physical device. Actual iOS/Android devic
 browser extensions, assistive technology and production TLS/proxy behavior need
 separate deployment/device testing. The script expects a same-origin build, not a
 build configured with an external `VITE_API_BASE_URL`.
+
+## Stitch v2 visual regression (1440/768/390 + design diff)
+
+The standard suite above baselines every route/state/theme/language at
+1280/768/390/320 against itself. The Stitch regime extends the same
+harness (`scripts/tests/visual-regression.ts`, matrix in
+`scripts/tests/visual-stitch-matrix.ts`) for the v2 "Fresh Path" design
+implementation:
+
+```sh
+npm run build && npm run start:web   # production server on 5280
+npm run test:visual:stitch:core      # landing, dashboard, sign-in x 1440/768/390
+npm run test:visual:stitch           # full matrix: 26 routes + 14 states x 3 widths (120 screens)
+```
+
+- Every app route (design route map `/app/<route>` = app `/<route>`) is
+  captured settled/populated at desktop 1440x900, tablet 768x1024 and
+  mobile 390x844, plus the states the harness can force through its
+  existing mocks: loading (route + workspace + guide), empty
+  (dashboard, saved, missing guide), error (route boundary, workspace
+  unavailable, expired session, rate-limited sign-in), 404, sign-in
+  validation (invalid email refused by the form), OTP success
+  (check-your-inbox code step) and the legal-acceptance modal. Dark
+  theme and Telugu/Hindi stay covered by the standard suite.
+- Self-regression baselines live in `scripts/tests/visual-baselines-stitch/`
+  as tracked `.png.b64` twins, like the main baselines. Landing,
+  dashboard and sign-in baselines are committed; the remaining matrix
+  rows report `missing-baseline` (never a pass) until they are written
+  with `VISUAL_REGIME=stitch VISUAL_UPDATE=1` on the CI image after the
+  design lands, after which `VISUAL_REQUIRE_BASELINES=1` makes a missing
+  baseline fail.
+- Landing and dashboard are also compared with the downloaded Stitch v2
+  screenshots in `scripts/tests/visual-design-reference/` (landing
+  desktop, dashboard desktop + mobile; tablet and landing-mobile
+  screenshots were not downloaded and report `missing-reference`).
+  Dummy data in the design (greeting name, target role, hero photograph
+  and preview cards, activity chart, avatar initials, and the broken
+  logo image inside the Stitch export) is masked with recorded reasons;
+  the masked share and the height delta are reported beside the diff,
+  and everything outside the masks is compared honestly. The design
+  diff is report-only until `VISUAL_DESIGN_MAX_DIFF_PCT` sets a gate.
+- Every run writes `test-results/visual-report-<regime>.json` and `.md`
+  (diff % per route and viewport; `VISUAL_REPORT_JSON`/`VISUAL_REPORT_MD`
+  override, `none` disables) and prints the summary. The self-regression
+  gate defaults are unchanged (channel tolerance 8, max diff 0.05%) and
+  can be overridden explicitly with `VISUAL_CHANNEL_TOLERANCE` /
+  `VISUAL_MAX_DIFF_PCT`; effective values are recorded in the report.
+  A run collects every screen's result, then exits non-zero on any
+  gated failure.
+- CI runs the core scope on pull requests and pushes to
+  main/develop and the full matrix on the nightly schedule, appending
+  the Markdown summary to the step summary.
+- Recorded gaps: onboarding, offline and maintenance design screens
+  have no app route yet; no Stitch screenshot is downloaded for
+  sign-in, tablet dashboard or mobile landing. Closing a gap means
+  adding the route/screenshot and its matrix row, never faking a pass.

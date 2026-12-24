@@ -12,15 +12,21 @@
       "PARTIAL": "Some of the clause exists. gap states exactly what is missing.",
       "NOT_IMPLEMENTED": "No code for the clause. gap states what is absent.",
       "OWNER_EVIDENCE": "Needs owner, counsel or host evidence. ownerEvidenceNeeded states what.",
-      "OUT_OF_SCOPE_POST_LAUNCH": "The source itself defers the clause after launch. sourceQuote is verbatim from the source."
+      "OUT_OF_SCOPE_POST_LAUNCH": "The source itself defers the clause after launch. sourceQuote is verbatim from the source.",
+      "OUT_OF_SCOPE_OWNER": "Excluded by the owner-revised checklist scope; ownerScopeRationale records the decision and these clauses do not block checklist completion."
     },
     "verificationValues": {
+      "FOCUSED_TESTS_PASSED": "The specifically cited focused test file passed in the recorded local verification; this does not imply the full suite or hosted CI passed.",
       "UNIT_TESTS_PASSED": "Every cited test file is in test:unit or test:domain, which passed on 2026-10-31 (245 node tests, 843 vitest tests).",
       "STATIC_REVIEW_TESTS_NOT_RERUN": "Code and CI-run tests were read. Tests need PostgreSQL, Redis or a browser and were not run in this reconciliation.",
       "OWNER_EVIDENCE_PENDING": "Evidence has not been supplied.",
       "NOT_APPLICABLE": "Nothing to verify: no code, or a deferred clause."
     },
-    "launchBlockingRule": "launchBlocking is true when the clause is in launch-core scope (sections 1, 2 Required rows and 4 unless the module is optional, conditional, off or post-launch) or is named in the section 7 acceptance tests, section 13 gates or a Critical or High row of section 15, unless section 14 or 11 excludes it. It is a reading of the source, not an owner waiver."
+    "launchBlockingRule": "launchBlocking is true when the clause is in launch-core scope (sections 1, 2 Required rows and 4 unless the module is optional, conditional, off or post-launch) or is named in the section 7 acceptance tests, section 13 gates or a Critical or High row of section 15, unless section 14 or 11 excludes it. It is a reading of the source, not an owner waiver. Clauses explicitly excluded by the owner-revised checklist scope are OUT_OF_SCOPE_OWNER and do not block checklist completion.",
+    "ownerScopeDecision": {
+      "decidedOn": "2026-11-06",
+      "rationale": "The owner-revised checklist excludes Hostinger, server backups and production deployment. Backup/restore-only clauses are out of scope; mixed clauses retain in-scope gaps while explicitly excluding the backup/deployment portion."
+    }
   },
   "items": [
     {
@@ -235,7 +241,7 @@
       "text": "| D11 | Second email provider for sign-in fallback | Configured before launch behind a provider switch flag. Own SPF, DKIM, and DMARC setup |",
       "assessment": "PARTIAL",
       "verification": "UNIT_TESTS_PASSED",
-      "gap": "FailoverEmailOtpDelivery is implemented and unit-tested, but main.ts builds only ResendEmailOtpProvider. No second vendor is chosen, no provider switch flag exists, and second-provider SPF/DKIM/DMARC is not done.",
+      "gap": "The second-provider failover class and its tests were removed by owner decision in stage 02. main.ts builds only ResendEmailOtpProvider. No second vendor, provider switch flag or second-provider SPF/DKIM/DMARC exists.",
       "launchBlocking": true,
       "evidence": {
         "implementation": [
@@ -257,14 +263,10 @@
       "kind": "TABLE_REQUIREMENT",
       "context": "|---|---|---|",
       "text": "| D12 | Recovery point for application records: 1 hour | Continuous WAL archiving to an off-host store, confirmed by restore drill. If archiving is not ready by launch, the 24-hour fallback applies and candidates are told to re-check records after a restore |",
-      "assessment": "NOT_IMPLEMENTED",
+      "assessment": "OUT_OF_SCOPE_OWNER",
       "verification": "NOT_APPLICABLE",
-      "gap": "The Hostinger backup (scheduled dump, restore verification, freshness check) was removed on 2026-10-31 by owner decision; backup for the new server must be designed and verified before launch. No WAL archiving, no off-host store and no candidate-facing re-check notice exist.",
-      "launchBlocking": true,
-      "evidence": {
-        "implementation": ["docs/operations/HOSTINGER.md:151"],
-        "tests": []
-      }
+      "launchBlocking": false,
+      "ownerScopeRationale": "Excluded by the owner-revised CareerScope checklist scope: Hostinger hosting, server backups, recovery-point/recovery-time targets, and backup restore drills are excluded."
     },
     {
       "id": "V12-1-013",
@@ -320,7 +322,7 @@
       "text": "| Production sign-in (email OTP) | Required | Real OTP flow works with fallback provider; test login blocked in production by configuration |",
       "assessment": "PARTIAL",
       "verification": "STATIC_REVIEW_TESTS_NOT_RERUN",
-      "gap": "Real OTP flow works with Resend only; the fallback provider is not wired (see 1-011).",
+      "gap": "Real OTP flow works with Resend only; the second provider was removed from scope by owner decision (see 1-011).",
       "launchBlocking": true,
       "evidence": {
         "implementation": [
@@ -750,7 +752,7 @@
       "text": "- Email OTP via Resend, with a second provider as fallback (D11). Provider switch behind a flag",
       "assessment": "PARTIAL",
       "verification": "UNIT_TESTS_PASSED",
-      "gap": "Resend is wired; the second provider and the provider switch flag are not (see 1-011).",
+      "gap": "Resend is wired; the second provider was removed from scope by owner decision, so no switch flag exists (see 1-011).",
       "launchBlocking": true,
       "evidence": {
         "implementation": [
@@ -879,9 +881,9 @@
       "kind": "CLAUSE",
       "context": "",
       "text": "- Login alerts for new devices; step-up OTP for unusual patterns",
-      "assessment": "NOT_IMPLEMENTED",
-      "verification": "NOT_APPLICABLE",
-      "gap": "No new-device login alert and no step-up OTP for unusual patterns.",
+      "assessment": "PARTIAL",
+      "verification": "STATIC_REVIEW_TESTS_NOT_RERUN",
+      "gap": "New-device login alerts are built and tested (apps/api/src/new-device-alert.integration.test.ts). Step-up OTP for unusual patterns is not built: every sign-in already requires an email code, so a further step adds no check (decided in stage 02).",
       "launchBlocking": true,
       "evidence": {
         "implementation": [],
@@ -918,7 +920,7 @@
       "text": "- Outage state: when both providers fail, existing sessions continue. New sign-ins show \"Sign-in is temporarily unavailable\" with a status link. No claim that access will be restored. Requests are logged with request ID and rejected, never silently dropped. No other sign-in path exists at launch",
       "assessment": "PARTIAL",
       "verification": "STATIC_REVIEW_TESTS_NOT_RERUN",
-      "gap": "New sign-ins get a 503 \"Sign-in is temporarily unavailable\" with a request id, tested. Missing: the status link, and a both-providers-down state cannot occur in production because the second provider is not wired.",
+      "gap": "New sign-ins get a 503 \"Sign-in is temporarily unavailable\" with a request id, tested. Missing: the status link. A both-providers-down state cannot occur in production because only one provider is configured, by owner decision.",
       "launchBlocking": true,
       "evidence": {
         "implementation": ["apps/api/src/app.ts:604", "apps/web/src/lib/api.ts:250"],
@@ -978,9 +980,9 @@
       "kind": "CLAUSE",
       "context": "",
       "text": "- Admin and super admin: two-factor required",
-      "assessment": "NOT_IMPLEMENTED",
-      "verification": "NOT_APPLICABLE",
-      "gap": "No admin or super-admin role and no two-factor for them; the admin test identity is a labelled test persona only.",
+      "assessment": "PARTIAL",
+      "verification": "STATIC_REVIEW_TESTS_NOT_RERUN",
+      "gap": "The API requires an admin to send a confirmed authenticator code with the email code, and an admin role needs a confirmed authenticator (database check). The web app has no authenticator setup screen and no authenticator field on sign-in, so an admin cannot use the product yet. Super-admin does not exist, by owner decision.",
       "launchBlocking": true,
       "evidence": {
         "implementation": ["packages/core/src/test-users.ts:15"],
@@ -995,13 +997,17 @@
       "kind": "CLAUSE",
       "context": "Authentication recovery:",
       "text": "- Lost email access: recovery through verified identity signals already on the account, with cooldown and login alert. Email alone is never the only recovery factor",
-      "assessment": "NOT_IMPLEMENTED",
-      "verification": "NOT_APPLICABLE",
-      "gap": "No lost-email-access recovery flow and no recovery signals beyond the email itself.",
+      "assessment": "IMPLEMENTED",
+      "verification": "STATIC_REVIEW_TESTS_NOT_RERUN",
       "launchBlocking": true,
       "evidence": {
-        "implementation": [],
-        "tests": []
+        "implementation": [
+          "packages/core/src/recovery-email.ts:10",
+          "packages/core/src/recovery-email.ts:64",
+          "apps/api/src/app.ts:1022"
+        ],
+        "tests": ["apps/api/src/recovery.integration.test.ts:17"],
+        "note": "Recovery needs a second address that was confirmed by a code and is not any account's sign-in address. Email alone never recovers the account. Recovery sign-in is refused for 72 hours after confirmation. Each recovery event sends a notice to the sign-in address. Recovery is the verified recovery address on the account, not a new signal."
       }
     },
     {
@@ -1012,9 +1018,9 @@
       "kind": "CLAUSE",
       "context": "Authentication recovery:",
       "text": "- Inaccessible mailbox: support procedure with logged reason and time-limited verification",
-      "assessment": "NOT_IMPLEMENTED",
-      "verification": "NOT_APPLICABLE",
-      "gap": "No inaccessible-mailbox support procedure, support view or logged-reason mechanism.",
+      "assessment": "PARTIAL",
+      "verification": "STATIC_REVIEW_TESTS_NOT_RERUN",
+      "gap": "Operators can open a logged support case that expires after 24 hours, and an open case is the only way to change the address of a locked-out account (scripts/jobs/support-case.ts change-email, packages/core/src/support-cases.ts). That change ends every session and closes the case. There is no candidate-facing flow for an inaccessible mailbox, so the clause stays partial.",
       "launchBlocking": true,
       "evidence": {
         "implementation": [],
@@ -1136,11 +1142,19 @@
       "text": "- Candidate availability (optional): immediate, notice period, preferred contact, recruiter visibility",
       "assessment": "PARTIAL",
       "verification": "UNIT_TESTS_PASSED",
-      "gap": "Only noticePeriodDays and willingToRelocate exist. No immediate-availability flag, preferred contact method or recruiter visibility.",
+      "gap": "Immediate availability, notice-period state, and preferred contact are implemented. Recruiter visibility remains deferred to owner item 3.15, which covers profile visibility and privacy.",
       "launchBlocking": false,
       "evidence": {
-        "implementation": ["packages/shared/src/schemas.ts:76"],
-        "tests": ["packages/shared/src/schemas.test.ts:1"]
+        "implementation": [
+          "packages/shared/src/schemas.ts",
+          "apps/web/src/components/profile-editor.tsx",
+          "packages/core/src/preparation.ts"
+        ],
+        "tests": [
+          "packages/shared/src/schemas.test.ts",
+          "packages/core/src/profile.test.ts",
+          "scripts/tests/check-ui.ts"
+        ]
       }
     },
     {
@@ -1747,13 +1761,13 @@
       "kind": "CLAUSE",
       "context": "Added only after terms and coverage checks:",
       "text": "5. Company career pages with JobPosting markup, within permissions",
-      "assessment": "NOT_IMPLEMENTED",
-      "verification": "NOT_APPLICABLE",
-      "gap": "No career-page crawler and no JobPosting markup reader.",
+      "assessment": "PARTIAL",
+      "verification": "FOCUSED_TESTS_PASSED",
+      "gap": "An offline reader parses bounded JobPosting JSON-LD snapshots, but there is no URL discovery or crawler, no verified career-page URL set, no source-specific permission profiles, and no measured coverage/quality gate.",
       "launchBlocking": false,
       "evidence": {
-        "implementation": [],
-        "tests": [],
+        "implementation": ["packages/providers/src/career-markup.ts"],
+        "tests": ["packages/providers/src/career-markup.test.ts"],
         "note": "Added only after terms and coverage checks."
       }
     },
@@ -3841,14 +3855,10 @@
       "kind": "CLAUSE",
       "context": "Recovery targets:",
       "text": "- Recovery point objective: 1 hour for user-created application records, using continuous WAL archiving to an off-host store (D12). Fallback if archiving is not ready by launch: 24 hours, with candidates told to re-check records after a restore",
-      "assessment": "NOT_IMPLEMENTED",
+      "assessment": "OUT_OF_SCOPE_OWNER",
       "verification": "NOT_APPLICABLE",
-      "gap": "The Hostinger backup (scheduled dump, restore verification, freshness check) was removed on 2026-10-31 by owner decision; backup for the new server must be designed and verified before launch. The 1-hour recovery point is not met and no 24-hour fallback is in place.",
-      "launchBlocking": true,
-      "evidence": {
-        "implementation": ["docs/operations/HOSTINGER.md:151"],
-        "tests": []
-      }
+      "launchBlocking": false,
+      "ownerScopeRationale": "Excluded by the owner-revised CareerScope checklist scope: Hostinger hosting, server backups, recovery-point/recovery-time targets, and backup restore drills are excluded."
     },
     {
       "id": "V12-6-008",
@@ -3858,14 +3868,10 @@
       "kind": "CLAUSE",
       "context": "Recovery targets:",
       "text": "- Recovery time objective: service restored within 4 hours",
-      "assessment": "NOT_IMPLEMENTED",
+      "assessment": "OUT_OF_SCOPE_OWNER",
       "verification": "NOT_APPLICABLE",
-      "launchBlocking": true,
-      "evidence": {
-        "implementation": ["docs/operations/HOSTINGER.md:151"],
-        "tests": []
-      },
-      "gap": "The Hostinger backup (scheduled dump, restore verification, freshness check) was removed on 2026-10-31 by owner decision; backup for the new server must be designed and verified before launch. No recovery time has been measured."
+      "launchBlocking": false,
+      "ownerScopeRationale": "Excluded by the owner-revised CareerScope checklist scope: Hostinger hosting, server backups, recovery-point/recovery-time targets, and backup restore drills are excluded."
     },
     {
       "id": "V12-6-009",
@@ -3875,14 +3881,10 @@
       "kind": "CLAUSE",
       "context": "Recovery targets:",
       "text": "- Restore drill: performed before launch and monthly after. Drill result recorded in the go/no-go checklist",
-      "assessment": "NOT_IMPLEMENTED",
+      "assessment": "OUT_OF_SCOPE_OWNER",
       "verification": "NOT_APPLICABLE",
-      "launchBlocking": true,
-      "evidence": {
-        "implementation": ["docs/operations/HOSTINGER.md:151"],
-        "tests": []
-      },
-      "gap": "The Hostinger backup (scheduled dump, restore verification, freshness check) was removed on 2026-10-31 by owner decision; backup for the new server must be designed and verified before launch. No restore drill has been performed or can run until a backup exists."
+      "launchBlocking": false,
+      "ownerScopeRationale": "Excluded by the owner-revised CareerScope checklist scope: Hostinger hosting, server backups, recovery-point/recovery-time targets, and backup restore drills are excluded."
     },
     {
       "id": "V12-6-010",
@@ -3892,14 +3894,10 @@
       "kind": "CLAUSE",
       "context": "Backups:",
       "text": "- Hostinger backups verified for frequency, retention, and off-server copies",
-      "assessment": "OWNER_EVIDENCE",
-      "verification": "OWNER_EVIDENCE_PENDING",
-      "ownerEvidenceNeeded": "Hostinger backup frequency, retention and off-server copy verified in the provider account.",
-      "launchBlocking": true,
-      "evidence": {
-        "implementation": ["docs/operations/HOSTINGER.md:149"],
-        "tests": []
-      }
+      "assessment": "OUT_OF_SCOPE_OWNER",
+      "verification": "NOT_APPLICABLE",
+      "launchBlocking": false,
+      "ownerScopeRationale": "Excluded by the owner-revised CareerScope checklist scope: Hostinger hosting, server backups, recovery-point/recovery-time targets, and backup restore drills are excluded."
     },
     {
       "id": "V12-6-011",
@@ -3909,14 +3907,10 @@
       "kind": "CLAUSE",
       "context": "Backups:",
       "text": "- Off-host copy required before launch",
-      "assessment": "NOT_IMPLEMENTED",
+      "assessment": "OUT_OF_SCOPE_OWNER",
       "verification": "NOT_APPLICABLE",
-      "gap": "The Hostinger backup (scheduled dump, restore verification, freshness check) was removed on 2026-10-31 by owner decision; backup for the new server must be designed and verified before launch. No off-host copy mechanism exists.",
-      "launchBlocking": true,
-      "evidence": {
-        "implementation": ["docs/operations/HOSTINGER.md:151"],
-        "tests": []
-      }
+      "launchBlocking": false,
+      "ownerScopeRationale": "Excluded by the owner-revised CareerScope checklist scope: Hostinger hosting, server backups, recovery-point/recovery-time targets, and backup restore drills are excluded."
     },
     {
       "id": "V12-6-012",
@@ -3926,14 +3920,10 @@
       "kind": "CLAUSE",
       "context": "Backups:",
       "text": "- Restore tested to a separate environment",
-      "assessment": "NOT_IMPLEMENTED",
+      "assessment": "OUT_OF_SCOPE_OWNER",
       "verification": "NOT_APPLICABLE",
-      "gap": "The Hostinger backup (scheduled dump, restore verification, freshness check) was removed on 2026-10-31 by owner decision; backup for the new server must be designed and verified before launch. No restore to a separate environment exists.",
-      "launchBlocking": true,
-      "evidence": {
-        "implementation": ["docs/operations/HOSTINGER.md:151"],
-        "tests": []
-      }
+      "launchBlocking": false,
+      "ownerScopeRationale": "Excluded by the owner-revised CareerScope checklist scope: Hostinger hosting, server backups, recovery-point/recovery-time targets, and backup restore drills are excluded."
     },
     {
       "id": "V12-6-013",
@@ -3945,7 +3935,7 @@
       "text": "- Email provider down (one provider): failover to the second provider. Existing sessions continue",
       "assessment": "PARTIAL",
       "verification": "UNIT_TESTS_PASSED",
-      "gap": "Failover logic is tested but not wired to a second provider (see 1-011).",
+      "gap": "Failover was removed from scope by owner decision (see 1-011).",
       "launchBlocking": true,
       "evidence": {
         "implementation": [
@@ -4098,7 +4088,7 @@
       "text": "Test types: smoke (every deploy), sanity (every pull request), regression (nightly and before release), critical path (every deploy), Playwright E2E (pull request and nightly), load (before launch), security (every release), accessibility (pull request), prompt-injection (every release), platform failure (before launch).",
       "assessment": "PARTIAL",
       "verification": "STATIC_REVIEW_TESTS_NOT_RERUN",
-      "gap": "CI runs gates, unit, domain, integration, query budget, backup restore and Playwright with axe on every push or pull request and nightly. Missing: load tests in default CI (manual dispatch only), a prompt-injection suite, a dedicated platform-failure suite in default CI, and an explicit post-deploy smoke test.",
+      "gap": "CI runs the in-scope test suites on pushes and pull requests. Production-deploy smoke/critical-path runs are excluded with deployment; load tests in default CI, prompt-injection tests, dedicated accessibility automation coverage and nightly regression cadence remain gaps.",
       "launchBlocking": true,
       "evidence": {
         "implementation": [
@@ -4470,14 +4460,10 @@
       "kind": "CLAUSE",
       "context": "Acceptance tests that must pass before launch:",
       "text": "- Restore drill meets the 1-hour recovery point and 4-hour recovery time targets, or the 24-hour fallback is in effect and disclosed internally",
-      "assessment": "NOT_IMPLEMENTED",
+      "assessment": "OUT_OF_SCOPE_OWNER",
       "verification": "NOT_APPLICABLE",
-      "launchBlocking": true,
-      "evidence": {
-        "implementation": ["docs/operations/HOSTINGER.md:151"],
-        "tests": []
-      },
-      "gap": "The Hostinger backup (scheduled dump, restore verification, freshness check) was removed on 2026-10-31 by owner decision; backup for the new server must be designed and verified before launch. No restore drill measures a recovery point or time."
+      "launchBlocking": false,
+      "ownerScopeRationale": "Excluded by the owner-revised CareerScope checklist scope: Hostinger hosting, server backups, recovery-point/recovery-time targets, and backup restore drills are excluded."
     },
     {
       "id": "V12-7-020",
@@ -4592,7 +4578,7 @@
       "text": "- Alerts: downtime, error spikes, sync failures, AI spend, bounce rate, failed jobs, sign-in outage",
       "assessment": "PARTIAL",
       "verification": "STATIC_REVIEW_TESTS_NOT_RERUN",
-      "gap": "Alerts exist for unreachable or unhealthy API, stopped workers, stale queues and stopped timers. The backup-failure alert was removed with the Hostinger backup on 2026-10-31. No alert for error spikes, sync failures, bounce rate or sign-in outage, and AI spend does not exist.",
+      "gap": "Alerts cover unreachable or unhealthy API, stopped workers, stale queues and stopped timers. Backup-failure alerts are excluded with server backups. Error spikes, sync failures, bounce rate and AI spend alerts remain missing.",
       "launchBlocking": true,
       "evidence": {
         "implementation": ["infra/host/monitor.sh:1", "infra/host/scheduler-health.sh:1"],
@@ -4759,7 +4745,7 @@
       "text": "- Deletion timelines per data class: primary database, file storage, caches, search, logs, third-party processors, and backups. Legal retention exceptions listed",
       "assessment": "NOT_IMPLEMENTED",
       "verification": "NOT_APPLICABLE",
-      "gap": "No published deletion timelines per data class and no deletion implementation. Retention exists only for search results, expired email-change requests and verification accounts.",
+      "gap": "Deletion timelines for primary database, file storage, caches, search, logs and third-party processors are not published or implemented. Backup retention timelines are excluded from the revised scope.",
       "launchBlocking": true,
       "evidence": {
         "implementation": ["docs/PRIVACY.md:27", "scripts/jobs/enforce-search-retention.ts:1"],
@@ -5198,14 +5184,10 @@
       "kind": "TABLE_REQUIREMENT",
       "context": "|---|---|---|---|",
       "text": "| Hostinger backup verification | Data safety | Owner | To do |",
-      "assessment": "OWNER_EVIDENCE",
-      "verification": "OWNER_EVIDENCE_PENDING",
-      "ownerEvidenceNeeded": "Hostinger backup verification evidence.",
-      "launchBlocking": true,
-      "evidence": {
-        "implementation": ["docs/operations/HOSTINGER.md:149"],
-        "tests": []
-      }
+      "assessment": "OUT_OF_SCOPE_OWNER",
+      "verification": "NOT_APPLICABLE",
+      "launchBlocking": false,
+      "ownerScopeRationale": "Excluded by the owner-revised CareerScope checklist scope: Hostinger hosting, server backups, recovery-point/recovery-time targets, and backup restore drills are excluded."
     },
     {
       "id": "V12-12-010",
@@ -5347,7 +5329,7 @@
       "text": "- Data protection: isolation, deletion, restore drill, consent withdrawal, incident procedure",
       "assessment": "PARTIAL",
       "verification": "STATIC_REVIEW_TESTS_NOT_RERUN",
-      "gap": "Isolation and marketing-consent withdrawal are implemented and tested. Deletion, an executed restore drill and an incident procedure are not.",
+      "gap": "Isolation and marketing-consent withdrawal are implemented and tested. Deletion and an incident procedure remain gaps; restore drills are excluded with server backup and recovery work.",
       "launchBlocking": true,
       "evidence": {
         "implementation": ["apps/api/src/app.ts:1058", "apps/api/src/app.ts:1017"],
@@ -5367,7 +5349,7 @@
       "text": "- Sign-in: both email providers tested; outage state tested",
       "assessment": "PARTIAL",
       "verification": "STATIC_REVIEW_TESTS_NOT_RERUN",
-      "gap": "Failover and outage state are unit and integration tested; two real providers are not configured (see 1-011).",
+      "gap": "Outage state is unit and integration tested; only Resend is configured, by owner decision (see 1-011).",
       "launchBlocking": true,
       "evidence": {
         "implementation": [
@@ -5445,7 +5427,7 @@
       "text": "- Operations: failure domain plan, recovery targets, degraded modes, and platform failure tests pass",
       "assessment": "PARTIAL",
       "verification": "STATIC_REVIEW_TESTS_NOT_RERUN",
-      "gap": "Resource limits and some degraded-mode tests exist. The failure-domain plan, default-CI platform failure tests and any backup or recovery point are missing: the Hostinger backup was removed on 2026-10-31 by owner decision and backup for the new server must be designed and verified before launch (see 6-003, 6-007, 7-018).",
+      "gap": "Resource limits and some degraded-mode tests exist. Failure-domain documentation and default-CI platform-failure tests remain gaps. Server backup and restore requirements are excluded; production deployment is excluded.",
       "launchBlocking": true,
       "evidence": {
         "implementation": [
@@ -5589,7 +5571,7 @@
       "text": "| 2 | Second email provider failover tested | D11 | | | | Critical |",
       "assessment": "PARTIAL",
       "verification": "UNIT_TESTS_PASSED",
-      "gap": "Failover logic is tested in isolation only and the second provider is not wired.",
+      "gap": "Failover was removed from scope by owner decision (see 1-011).",
       "launchBlocking": true,
       "evidence": {
         "implementation": [
@@ -5715,14 +5697,10 @@
       "kind": "TABLE_REQUIREMENT",
       "context": "|---|---|---|---|---|---|---|",
       "text": "| 9 | 1-hour recovery point with WAL archiving; restore drill meets target | D12 | | | | Critical |",
-      "assessment": "NOT_IMPLEMENTED",
+      "assessment": "OUT_OF_SCOPE_OWNER",
       "verification": "NOT_APPLICABLE",
-      "gap": "The Hostinger backup (scheduled dump, restore verification, freshness check) was removed on 2026-10-31 by owner decision; backup for the new server must be designed and verified before launch. No WAL archiving and no recovery-point drill (see 6-007).",
-      "launchBlocking": true,
-      "evidence": {
-        "implementation": ["docs/operations/HOSTINGER.md:151"],
-        "tests": []
-      }
+      "launchBlocking": false,
+      "ownerScopeRationale": "Excluded by the owner-revised CareerScope checklist scope: Hostinger hosting, server backups, recovery-point/recovery-time targets, and backup restore drills are excluded."
     },
     {
       "id": "V12-15-011",
@@ -5732,14 +5710,10 @@
       "kind": "TABLE_REQUIREMENT",
       "context": "|---|---|---|---|---|---|---|",
       "text": "| 10 | Off-host backup copy in place | section 6 | | | | Critical |",
-      "assessment": "NOT_IMPLEMENTED",
+      "assessment": "OUT_OF_SCOPE_OWNER",
       "verification": "NOT_APPLICABLE",
-      "gap": "The Hostinger backup (scheduled dump, restore verification, freshness check) was removed on 2026-10-31 by owner decision; backup for the new server must be designed and verified before launch. No off-host backup copy (see 6-011).",
-      "launchBlocking": true,
-      "evidence": {
-        "implementation": ["docs/operations/HOSTINGER.md:151"],
-        "tests": []
-      }
+      "launchBlocking": false,
+      "ownerScopeRationale": "Excluded by the owner-revised CareerScope checklist scope: Hostinger hosting, server backups, recovery-point/recovery-time targets, and backup restore drills are excluded."
     },
     {
       "id": "V12-15-012",

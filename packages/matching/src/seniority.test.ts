@@ -27,6 +27,13 @@ describe('seniorityOf', () => {
     expect(seniorityOf('SDE III')).toBe('staff');
   });
 
+  it('reads hyphenated SDE levels and L7/L8 ladder levels', () => {
+    expect(seniorityOf('SDE-3')).toBe('staff');
+    expect(seniorityOf('Software Engineer, SDE-2')).toBe('senior');
+    expect(seniorityOf('Software Engineer (L7)')).toBe('principal');
+    expect(seniorityOf('Software Engineer (L8)')).toBe('principal');
+  });
+
   it('treats architect and head-of as principal', () => {
     expect(seniorityOf('Solutions Architect')).toBe('principal');
     expect(seniorityOf('Head of Engineering')).toBe('principal');
@@ -89,6 +96,13 @@ describe('candidateSeniority', () => {
     expect(candidateSeniority([], null)).toBeNull();
   });
 
+  it('never reads non-finite years as principal-level experience', () => {
+    expect(candidateSeniority([], Number.NaN)).toBeNull();
+    expect(candidateSeniority(['Senior Engineer'], Number.NaN)).toBe('senior');
+    expect(candidateSeniority([], Number.POSITIVE_INFINITY)).toBeNull();
+    expect(yearsToLevel(Number.NaN)).toBeNull();
+  });
+
   it('uses an explicitly stated title when years are unknown', () => {
     expect(candidateSeniority(['Senior Engineer'], null)).toBe('senior');
   });
@@ -104,5 +118,19 @@ describe('levelToLabel / levelOf', () => {
   it('clamps out-of-range levels rather than returning undefined', () => {
     expect(levelToLabel(-4)).toBe('intern');
     expect(levelToLabel(99)).toBe('principal');
+  });
+});
+
+describe('seniority false positives', () => {
+  it('graduate/phase numerals naming an audience or phase are not levels', () => {
+    expect(seniorityOf('Graduate Admissions Officer')).toBeNull();
+    expect(seniorityOf('Post Graduate Teacher')).toBeNull();
+    expect(seniorityOf('Phase III Clinical Coordinator')).toBeNull();
+    expect(seniorityOf('Graduate Engineer Trainee')).toBe('junior');
+    expect(seniorityOf('Software Engineer III')).toBe('senior');
+    expect(seniorityOf('Fresher Hiring Manager')).toBeNull();
+  });
+  it('NaN level is not a mid-level candidate', () => {
+    expect(levelToLabel(Number.NaN)).toBe('intern');
   });
 });

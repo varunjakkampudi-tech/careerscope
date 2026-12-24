@@ -1,45 +1,55 @@
-import { MATCH_DIMENSION_LABELS, MATCH_WEIGHTS, type MatchDimension } from '@careerscope/shared';
+'use client';
+
+import '@/lib/zod-config';
+import { MATCH_WEIGHTS, type MatchDimension } from '@careerscope/shared';
 import Link from 'next/link';
+import { localizedText, useInterfaceLocale, type InterfaceMessage } from '@/lib/locale';
 import styles from './page.module.css';
 
-const dimensions: Record<MatchDimension, string> = {
-  skills:
-    'Compares skills named in the job description with skills available in your saved profile and the resume evidence used for this search.',
-  title: 'Compares the job title with the target roles you saved in your profile.',
-  seniority:
-    'Estimates how the role level described in the posting compares with your stated experience level.',
-  experience:
-    'Compares a stated experience range in the posting with the experience information you provided.',
-  location:
-    'Considers the posting location or remote status alongside your saved location preferences.',
-  compensation:
-    'Compares disclosed compensation with your saved expectation. An undisclosed salary is treated as unknown, not as a mismatch.',
-  recency:
-    'Uses the posting date to estimate freshness. If the date is unknown, the score does not treat that as proof the job is old.',
+// Dimension labels and explanations are keyed by the stable dimension id
+// the matching engine uses, so the catalogue copy always describes the
+// same signal the weight beside it scores. The weights still come from
+// the shared definitions; this page maintains no scoring constants.
+const dimensionLabelKeys: Record<MatchDimension, InterfaceMessage> = {
+  skills: 'matchDimension_skills',
+  title: 'matchDimension_title',
+  seniority: 'matchDimension_seniority',
+  experience: 'matchDimension_experience',
+  education: 'matchDimension_education',
+  location: 'matchDimension_location',
+  industry: 'matchDimension_industry',
+  compensation: 'matchDimension_compensation',
+  recency: 'matchDimension_recency',
+};
+
+const dimensionDescriptionKeys: Record<MatchDimension, InterfaceMessage> = {
+  skills: 'matchingDimension_skills',
+  title: 'matchingDimension_title',
+  seniority: 'matchingDimension_seniority',
+  experience: 'matchingDimension_experience',
+  education: 'matchingDimension_education',
+  location: 'matchingDimension_location',
+  industry: 'matchingDimension_industry',
+  compensation: 'matchingDimension_compensation',
+  recency: 'matchingDimension_recency',
 };
 
 export default function MatchingTransparencyPage() {
+  const locale = useInterfaceLocale();
+  const t = (key: InterfaceMessage) => localizedText(locale, key);
   const dimensionsInOrder = Object.keys(MATCH_WEIGHTS) as MatchDimension[];
 
   return (
-    <article className={styles.page}>
+    <article className={styles.page} lang={locale}>
       <header className={styles.header}>
-        <p className={styles.eyebrow}>CareerScope matching</p>
-        <h1>How job matching works</h1>
-        <p>
-          The match score is a decision aid based on the job information and career details you have
-          provided. It is not a hiring decision or a guarantee of eligibility, an interview, or an
-          offer.
-        </p>
+        <p className={styles.eyebrow}>{t('matchingEyebrow')}</p>
+        <h1>{t('matchingHeading')}</h1>
+        <p>{t('matchingIntro')}</p>
       </header>
 
       <section className={styles.panel} aria-labelledby="score-heading">
-        <h2 id="score-heading">What contributes to the score</h2>
-        <p>
-          CareerScope combines seven signals using the weights below. The labels and weights come
-          from the same shared definitions used by the matching engine, so this page does not
-          maintain a second set of scoring constants.
-        </p>
+        <h2 id="score-heading">{t('matchingScoreHeading')}</h2>
+        <p>{t('matchingScoreIntro')}</p>
         <dl className={styles.dimensions}>
           {dimensionsInOrder.map((dimension) => (
             <div
@@ -49,44 +59,28 @@ export default function MatchingTransparencyPage() {
               key={dimension}
             >
               <dt>
-                <span>{MATCH_DIMENSION_LABELS[dimension]}</span>
+                <span>{t(dimensionLabelKeys[dimension])}</span>
                 <strong>{Math.round(MATCH_WEIGHTS[dimension] * 100)}%</strong>
               </dt>
-              <dd>{dimensions[dimension]}</dd>
+              <dd>{t(dimensionDescriptionKeys[dimension])}</dd>
             </div>
           ))}
         </dl>
       </section>
 
       <section className={styles.panel} aria-labelledby="limits-heading">
-        <h2 id="limits-heading">What the score does—and does not—tell you</h2>
+        <h2 id="limits-heading">{t('matchingLimitsHeading')}</h2>
         <ul className={styles.limits}>
-          <li>
-            Missing information stays unknown. For example, a posting without a disclosed salary is
-            not treated as proof that the role falls outside your expectations.
-          </li>
-          <li>
-            Some saved constraints can mark a job as excluded and give it a zero score. The job
-            remains visible for you to review; CareerScope does not submit an application or make
-            the decision for you.
-          </li>
-          <li>
-            When a full job description is unavailable, the score is capped at 80% and marked as low
-            confidence. A high score therefore should not be inferred from a short snippet.
-          </li>
-          <li>
-            Matching uses the deterministic scoring rules identified with each result. AI assistance
-            is not enabled in this build and does not change these scores.
-          </li>
-          <li>
-            Scores can change when your saved profile, the job information, or the scoring version
-            changes. Use the match breakdown to see the evidence for an individual job.
-          </li>
+          <li>{t('matchingLimitMissing')}</li>
+          <li>{t('matchingLimitExcluded')}</li>
+          <li>{t('matchingLimitSnippet')}</li>
+          <li>{t('matchingLimitRules')}</li>
+          <li>{t('matchingLimitChanges')}</li>
         </ul>
       </section>
 
       <p className={styles.backLink}>
-        <Link href="/jobs">Return to job discovery</Link>
+        <Link href="/jobs">{t('matchingBackLink')}</Link>
       </p>
     </article>
   );

@@ -40,6 +40,14 @@ describe('createProviders', () => {
     expect(gmail?.unavailableReason).toContain('GMAIL');
   });
 
+  it('lists Outlook as unavailable until mailbox access is approved', () => {
+    const outlook = describeProviders(createProviders()).find((source) => source.id === 'outlook');
+
+    expect(outlook?.available).toBe(false);
+    expect(outlook?.unavailableReason).toContain('not connected');
+    expect(outlook?.unavailableReason).toContain('permitted-use');
+  });
+
   it('builds every source the rest of the app can name', () => {
     // `foundit` and `cutshort` are expected: they exist only as provenance on
     // the imported seed leads, so the vocabulary knows their names but no
@@ -191,6 +199,43 @@ describe('describeProviders', () => {
     // Every source but the two seed-only ones — see `missingProviders` above.
     expect(sources).toHaveLength(ALL_SOURCES.length - 2);
     expect(sources.every((source) => source.label.length > 0)).toBe(true);
+  });
+
+  it('projects credential requirement without values', () => {
+    const unconfigured = describeProviders(createProviders());
+    const byId = new Map(unconfigured.map((source) => [source.id, source]));
+    expect(byId.get('adzuna')?.credential).toEqual({
+      required: true,
+      names: ['ADZUNA_APP_ID', 'ADZUNA_APP_KEY'],
+      configured: false,
+    });
+    expect(byId.get('gmail')?.credential).toEqual({
+      required: true,
+      names: ['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN'],
+      configured: false,
+    });
+    expect(byId.get('greenhouse')?.credential).toEqual({
+      required: false,
+      names: [],
+      configured: null,
+    });
+
+    const configured = describeProviders(
+      createProviders({
+        credentials: {
+          ADZUNA_APP_ID: 'id',
+          ADZUNA_APP_KEY: 'key',
+          GMAIL_CLIENT_ID: '  ',
+          GMAIL_CLIENT_SECRET: 'secret',
+          GMAIL_REFRESH_TOKEN: 'token',
+        },
+      }),
+    );
+    const configuredById = new Map(configured.map((source) => [source.id, source]));
+    expect(configuredById.get('adzuna')?.credential.configured).toBe(true);
+    // Whitespace-only is not configured, matching the admin registry.
+    expect(configuredById.get('gmail')?.credential.configured).toBe(false);
+    expect(configuredById.get('gmail')?.available).toBe(false);
   });
 
   it('never echoes a credential value', () => {

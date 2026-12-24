@@ -34,7 +34,19 @@ const argument = (name: string) =>
   process.argv.find((value) => value.startsWith(`--${name}=`))?.split('=')[1];
 const durationMs = Number(argument('duration') ?? process.env.SOAK_DURATION_MS ?? 1800000);
 const burstIntervalMs = Number(argument('burst') ?? process.env.SOAK_BURST_INTERVAL_MS ?? 300000);
-const warmUpMs = Math.min(Number(argument('warmup') ?? 120000), Math.floor(durationMs / 3));
+const warmUpArgumentMs = Number(argument('warmup') ?? 120000);
+// A non-numeric or non-positive timing must fail here, not become NaN
+// deadlines that silently shrink the soak to nothing.
+for (const [label, value] of [
+  ['duration', durationMs],
+  ['burst interval', burstIntervalMs],
+  ['warmup', warmUpArgumentMs],
+] as const)
+  assert.ok(
+    Number.isFinite(value) && value > 0,
+    `soak ${label} must be a positive number of milliseconds, got ${value}`,
+  );
+const warmUpMs = Math.min(warmUpArgumentMs, Math.floor(durationMs / 3));
 const baselineWindowMs = Math.min(45000, Math.max(Math.floor(durationMs / 6), 5000));
 const restartAtMs = Math.floor(durationMs / 2);
 
@@ -46,7 +58,7 @@ const endpoint = process.env.QUEUE_REDIS_URL;
 assert.ok(endpoint);
 const admin = new Database(configured);
 const name = `soak_${randomUUID().replaceAll('-', '')}`;
-await admin.pool.query(`CREATE DATABASE "${name}"`);
+await admin.pool.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
 base.pathname = `/${name}`;
 const database = new Database(base.href);
 const directory = await mkdtemp(join(tmpdir(), 'careerscope-soak-'));
@@ -173,8 +185,10 @@ try {
   const uploadThenCancel = (concurrent: number) =>
     track(async () => {
       const { data, object } = body(512 * 1024);
+      let published = false;
       try {
         await storage.put(object, data);
+        published = true;
         counts.uploads += 1;
       } catch (error) {
         if (!(error instanceof ResumeStorageLimit)) throw error;
@@ -183,21 +197,29 @@ try {
       const results = await Promise.allSettled(
         Array.from({ length: concurrent }, () => storage.cancelUpload(object)),
       );
+      const accepted = results.filter((result) => result.status === 'fulfilled').length;
       for (const result of results) {
-        if (result.status === 'rejected')
+        if (result.status === 'rejected' && !(result.reason instanceof ResumeStorageLimit))
           failures.push(
-            `cancellation rejected: ${result.reason instanceof Error ? result.reason.message : String(result.reason)}`,
+            `cancellation rejected unexpectedly: ${result.reason instanceof Error ? result.reason.message : String(result.reason)}`,
           );
       }
-      counts.cancellations += concurrent;
+      counts.capacityRefusals += concurrent - accepted;
+      counts.cancellations += accepted;
       if (concurrent > 1) counts.cancellationRaces += 1;
-      await storage
-        .recoverVersion(object)
-        .then(() => failures.push('cancelled object became readable'))
-        .catch((error: unknown) => {
-          if (!(error instanceof ResumeUploadCancelled))
-            failures.push('cancelled object did not report cancellation');
+      if (accepted > 0) {
+        await storage.recoverVersion(object).then(
+          () => failures.push('cancelled object became readable'),
+          (error: unknown) => {
+            if (!(error instanceof ResumeUploadCancelled))
+              failures.push('cancelled object did not report cancellation');
+          },
+        );
+      } else if (published) {
+        await storage.recoverVersion(object).catch(() => {
+          failures.push('quota-refused cancellation changed published object state');
         });
+      }
     });
 
   const discovery = () =>
@@ -428,7 +450,9 @@ try {
     `SELECT count(*) AS orphaned FROM command_executions e
       WHERE NOT EXISTS (SELECT 1 FROM outbox_events o WHERE o.id = e.id)`,
   );
+  const reportName = `soak-report-${started}-${randomUUID()}.json`;
   const report = {
+    reportPath: `test-results/${reportName}`,
     durationMs: Date.now() - started,
     counts,
     operations,
@@ -444,8 +468,9 @@ try {
   };
   console.error(JSON.stringify(report, null, 2));
   await writeFile(
-    fileURLToPath(new URL('../../test-results/soak-report.json', import.meta.url)),
+    fileURLToPath(new URL(`../../test-results/${reportName}`, import.meta.url)),
     JSON.stringify({ ...report, samples }, null, 2),
+    { flag: 'wx' },
   );
 
   assert.deepEqual(failures, [], 'the soak recorded application failures');

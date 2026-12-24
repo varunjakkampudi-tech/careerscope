@@ -1,0 +1,73 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12vh var(--dash-space-4) var(--dash-space-4);
+  background: rgb(6 26 61 / 45%);
+}
+.palette {
+  width: min(560px, 100%);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-popover);
+  padding: 14px;
+}
+.palette input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--dash-space-3) 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.palette ul {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  max-height: 320px;
+  overflow: auto;
+}
+.palette li {
+  border-radius: 10px;
+}
+.palette li button {
+  width: 100%;
+  /* The global button rule centres its flex content; palette rows are
+     a left-aligned list, so the row label starts at the padding edge. */
+  justify-content: flex-start;
+  text-align: left;
+  padding: 11px var(--dash-space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.palette li.active {
+  background: var(--accent-tint);
+  color: var(--ink);
+}
+.hint {
+  margin: 10px 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .palette {
+    animation: palette-in 160ms ease both;
+  }
+  @keyframes palette-in {
+    /* Transform only: opacity fades drop text below AA contrast
+       mid-animation (see route-state-in in globals.css, CI #1167). */
+    from {
+      transform: translateY(-6px);
+    }
+  }
+}

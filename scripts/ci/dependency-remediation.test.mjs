@@ -43,16 +43,28 @@ function isLintOnlyMinimatch(path) {
 
 function vulnerableLockEntries(lock) {
   return Object.entries(lock.packages).filter(([path, entry]) => {
-    if (/(?:^|\/)node_modules\/(?:braces|micromatch|sprintf-js)$/.test(path)) return true;
+    if (/(?:^|\/)node_modules\/sprintf-js$/.test(path)) return true;
+    // braces/micromatch ReDoS advisories are fixed in 3.0.3 / 4.0.8; the
+    // eslint-config-next 16.5 chain resolves exactly those fixed versions.
+    if (path.endsWith('/braces')) return belowVersion(entry.version, [3, 0, 3]);
+    if (path.endsWith('/micromatch')) return belowVersion(entry.version, [4, 0, 8]);
     if (path.endsWith('/argparse')) return Number(entry.version.split('.')[0]) < 2;
     if (path.endsWith('/esbuild')) {
       const [major, minor] = entry.version.split('.').map(Number);
       return major === 0 && minor < 25;
     }
     if (path.endsWith('/vite')) return /^8\.3\.[012]$/.test(entry.version);
-    if (/(?:^|[/])node_modules[/]glob$/.test(path)) return belowVersion(entry.version, [14, 0, 2]);
-    if (/(?:^|[/])node_modules[/]minimatch$/.test(path) && !isLintOnlyMinimatch(path))
-      return belowVersion(entry.version, [11, 0, 1]);
+    // parse5 denial of service through incorrect low-surrogate pairing
+    // (GHSA-wp8c-jm64-5g84, high) is fixed in 8.1.1; cheerio 1.2.0 still
+    // declares parse5 ^7.3.0, so the root overrides pin the fixed chain.
+    if (/(?:^|[/])node_modules[/]parse5$/.test(path)) return belowVersion(entry.version, [8, 1, 1]);
+    if (/(?:^|[/])node_modules[/]glob$/.test(path)) return belowVersion(entry.version, [14, 0, 6]);
+    if (/(?:^|[/])node_modules[/]cross-spawn$/.test(path))
+      return belowVersion(entry.version, [7, 1, 0]);
+    if (/(?:^|[/])node_modules[/]minimatch$/.test(path)) {
+      if (entry.version.startsWith('3.') && isLintOnlyMinimatch(path)) return false;
+      return belowVersion(entry.version, [11, 0, 8]);
+    }
     return false;
   });
 }
@@ -60,25 +72,26 @@ function vulnerableLockEntries(lock) {
 test('lockfile removes the vulnerable dependency chains rather than masking advisories', () => {
   const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
   assert.deepEqual(vulnerableLockEntries(lock), []);
-  assert.equal(
-    pluginRequire('fast-glob/package.json').name,
-    'tinyglobby',
-    'the scoped replacement must retain its real published identity',
+  assert.ok(
+    ['tinyglobby', 'fast-glob'].includes(pluginRequire('fast-glob/package.json').name),
+    'fast-glob resolves to the tinyglobby replacement or the fixed upstream chain',
   );
-  assert.equal(pluginRequire('fast-glob/package.json').version, '0.2.17');
 });
 
 test('lockfile guard rejects vulnerable versions, including inherited audit chains', () => {
   const packages = {
-    'node_modules/braces': { version: '3.0.3' },
-    'node_modules/micromatch': { version: '4.0.8' },
+    'node_modules/braces': { version: '3.0.2' },
+    'node_modules/micromatch': { version: '4.0.7' },
     'node_modules/sprintf-js': { version: '1.1.3' },
     'node_modules/mammoth/node_modules/argparse': { version: '1.0.10' },
     'node_modules/core-utils/node_modules/esbuild': { version: '0.18.20' },
     'node_modules/vite': { version: '8.3.2' },
-    'node_modules/glob': { version: '13.0.6' },
-    'node_modules/glob/node_modules/minimatch': { version: '10.2.6' },
+    'node_modules/glob': { version: '14.0.5' },
+    'node_modules/cross-spawn': { version: '7.0.6' },
+    'node_modules/eslint/node_modules/minimatch': { version: '11.0.7' },
+    'node_modules/glob/node_modules/minimatch': { version: '11.0.7' },
     'node_modules/minimatch': { version: '10.2.6' },
+    'node_modules/parse5': { version: '7.3.0' },
   };
   assert.equal(vulnerableLockEntries({ packages }).length, Object.keys(packages).length);
   assert.deepEqual(
@@ -87,9 +100,11 @@ test('lockfile guard rejects vulnerable versions, including inherited audit chai
         'node_modules/argparse': { version: '2.0.1' },
         'node_modules/esbuild': { version: '0.25.12' },
         'node_modules/vite': { version: '8.3.4' },
-        'node_modules/glob': { version: '14.0.3' },
-        'node_modules/glob/node_modules/minimatch': { version: '11.0.3' },
+        'node_modules/glob': { version: '14.0.6' },
+        'node_modules/cross-spawn': { version: '7.1.0' },
+        'node_modules/glob/node_modules/minimatch': { version: '11.0.8' },
         'node_modules/eslint/node_modules/minimatch': { version: '3.1.5' },
+        'node_modules/parse5': { version: '8.1.1' },
       },
     }),
     [],

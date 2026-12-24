@@ -1,0 +1,39 @@
+.report {
+  margin: var(--dash-space-4) 0;
+  padding: var(--dash-space-4);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.report h3 {
+  margin: 0 0 var(--dash-space-2);
+  font-size: 1rem;
+}
+
+.report p {
+  margin: var(--dash-space-2) 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.report ul {
+  display: grid;
+  gap: 6px;
+  margin: var(--dash-space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--dash-space-1) var(--dash-space-3);
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.guidance {
+  font-weight: 600;
+}

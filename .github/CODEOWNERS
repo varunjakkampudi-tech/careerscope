@@ -1,0 +1,9 @@
+# CareerScope is maintained by a single owner; all paths require owner review.
+* @varunjakkampudi-tech
+
+# Security-sensitive and deployment paths (also covered by the rule above).
+/.github/ @varunjakkampudi-tech
+/docs/SECURITY.md @varunjakkampudi-tech
+/SECURITY.md @varunjakkampudi-tech
+/infra/ @varunjakkampudi-tech
+/migrations/ @varunjakkampudi-tech

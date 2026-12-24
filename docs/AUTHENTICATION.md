@@ -142,7 +142,11 @@ This is local implementation and synthetic-provider test evidence only; it is
 not live delivery, domain verification, or independent security approval.
 
 Set these server-only values in an approved environment: `EMAIL_OTP_ENABLED`,
-`EMAIL_OTP_HMAC_SECRET` (an independent random secret: 64 hex characters, or 43 or more base64 characters decoding to at least 32 bytes with at least 24 distinct byte values; weaker values are refused at startup),
+`EMAIL_OTP_HMAC_SECRET` (at least 64 even-length hex characters, or at least 43
+base64/base64url characters, decoding to at least 32 bytes. Startup rejects
+fewer than two character classes, short repeating periods, and arithmetic
+byte sequences. This heuristic does not prove randomness; generate with a
+CSPRNG.),
 `RESEND_API_KEY`, and `RESEND_FROM_EMAIL` (the approved sender). The legal
 policy values are `LEGAL_TERMS_VERSION`, `LEGAL_TERMS_URL`, `LEGAL_PRIVACY_VERSION`,
 `LEGAL_PRIVACY_URL` and `LEGAL_MARKETING_VERSION`; registration and test access are
@@ -153,10 +157,8 @@ optional provider values belong in an approved environment. Do not copy or print
 real `.env` values, send a live test email, or apply migrations to a shared
 database as part of local development.
 
-The provider-neutral fallback interface exists, but no second delivery provider
-or credentials have been selected/configured. The application currently uses
-Resend as the primary only; launch resilience requiring a real fallback remains
-an owner/provider gate. A Resend API success is acceptance by the API, not proof
+The application uses Resend as its only email provider. A second provider was removed
+from scope by owner decision, so no fallback code, credentials or configuration exist. A Resend API success is acceptance by the API, not proof
 of inbox delivery. Domain verification, tracking settings, real-delivery smoke,
 production secret configuration, and hosted migration/health validation remain
 unverified until performed by an authorized operator.
@@ -175,13 +177,74 @@ identity and cannot rewrite its consent history. Marketing changes are append-on
 and ordered by a database sequence; withdrawal is not silently inferred from
 account deletion or an email-provider event.
 
-The legal documents in `docs/legal/` remain counsel drafts, not approved or
+The legal documents in `docs/legal/` remain drafts (internal review complete; not licensed-counsel approved), not approved or
 effective policy text. They must not be published or configured as acceptance
 versions. The OTP signup capability remains disabled by default. Do not set
-`REGISTRATION_ENABLED=true` until the owner and qualified counsel approve
+`REGISTRATION_ENABLED=true` until the owner self-approves (B-03; licensed counsel optional, not a gate)
 effective versioned text, its public HTTPS URLs, the marketing language if used,
 retention/deletion terms, and the production release decision. The code cannot
 establish that legal content is approved merely because an operator has
 configured a version and URL. No real provider delivery, legal acceptance, or
 production behavior was exercised by local tests. Email sending to opted-in users
 is not implemented; the marketing preference is only a recorded preference.
+
+## Unauthorized access protection (owner item 2.11)
+
+The owner checklist names this item without item-level acceptance criteria.
+The criteria below are derived from the behavior the repository already
+implements and tests; they are the engineering acceptance scope for 2.11
+until the owner replaces them. Owner confirmation of this scope is still
+outstanding, so the item stays partial in the traceability inventory even
+where every criterion has a passing test.
+
+| #   | Criterion                                                                                                                                                                                                                                                                                                                                          | Evidence                                                                                                                                          |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Sign-in is email-OTP only in production configuration: no password login, no OAuth, and requesting or verifying a code never creates an account.                                                                                                                                                                                                   | `apps/api/src/email-otp.integration.test.ts`; retired password route refused in `apps/api/src/rate-limit.test.ts`                                 |
+| 2   | Codes are six digits, expire after five minutes, are single-use, and allow at most five verification attempts; request and verify are rate-limited.                                                                                                                                                                                                | `apps/api/src/otp-limits.test.ts`, `packages/core/src/email-otp-challenges.clock.test.ts`, `packages/core/src/otp-challenges.integration.test.ts` |
+| 3   | Enumeration prevention: known and unknown addresses get the same OTP and recovery responses; a rejected code is one generic 401; admin second-factor failure is indistinguishable from a wrong email code.                                                                                                                                         | `apps/api/src/email-otp.integration.test.ts`, `apps/api/src/recovery.integration.test.ts`, `apps/api/src/admin-second-factor.integration.test.ts` |
+| 4   | Every route except health, session read, the public OTP/recovery routes, refresh and logout requires a live server-side session; anonymous, malformed-cookie and unknown/expired/revoked-token callers get the same 401 `AUTHENTICATION_REQUIRED` envelope, before any handler or (for a missing/malformed cookie) any database access.            | `apps/api/src/unauthorized-access.test.ts` (representative profile, leads, resumes, notifications, market, export, account and search routes)     |
+| 5   | Mutations additionally require an exact `Origin` match (403 `Origin denied`, checked before authentication) and, once authenticated, a valid CSRF token (403 `CSRF check failed`).                                                                                                                                                                 | `apps/api/src/unauthorized-access.test.ts`                                                                                                        |
+| 6   | Owner identity comes only from the server session, never from request input; another account's session id is indistinguishable from an unknown id (404).                                                                                                                                                                                           | `apps/api/src/session-lookup.test.ts`                                                                                                             |
+| 7   | Sessions are opaque, hashed at rest, short-lived for access, rotated on refresh, and revocable per device or all-others; refresh-token reuse revokes the family.                                                                                                                                                                                   | `apps/api/src/session-lookup.test.ts`, `apps/api/src/session-logout.integration.test.ts`, `apps/api/src/email-otp.integration.test.ts`            |
+| 8   | A sign-in from a new device sends a code-free alert to the account address; recovery use and recovery-address changes also send notices. No threshold step-up exists because every sign-in already requires an email code.                                                                                                                         | `apps/api/src/new-device-alert.integration.test.ts`, `packages/core/src/email-otp-delivery.test.ts`                                               |
+| 9   | Abuse controls fail closed: an unavailable shared rate limiter yields a sanitized 503, never an unthrottled request, and error bodies carry only `code`, `message` and `requestId` (plus field paths for validation).                                                                                                                              | `apps/api/src/rate-limit.test.ts`, `apps/api/src/error-handler.test.ts`                                                                           |
+| 10  | Anonymous responses reveal nothing extra: session read returns no CSRF token, owner digest, email or legal documents, registration reports disabled, and an unmatched route answers 401 like any protected route.                                                                                                                                  | `apps/api/src/unauthorized-access.test.ts`                                                                                                        |
+| 11  | An account that owes a terms/privacy re-acceptance can read and sign out, and privacy-rights or exposure-reducing mutations stay open (privacy-request filing/withdrawal, consent withdrawal, session revocation, recovery-address removal, authenticator enrolment); every other mutation, including granting a consent, is 403 until it accepts. | `apps/api/src/legal-acceptance.integration.test.ts`, `apps/api/src/legal-gate-exemptions.test.ts`                                                 |
+
+401 means "no live session" and 403 means "session or origin present but
+this action is not permitted" (origin, CSRF, private test access, or owed
+legal acceptance). Neither response distinguishes unknown, expired and
+revoked credentials.
+
+## Authentication UI states (owner item 2.12)
+
+The sign-in surface (`apps/web/src/components/account-form.tsx`,
+`recovery-sign-in.tsx`, `legal-acceptance.tsx`) covers these states in
+English, Telugu and Hindi; error text is localized by HTTP status through
+`localizedAuthErrorMessage` / `localizedApiErrorMessage` in
+`apps/web/src/lib/locale.ts`, never the API client's English message:
+
+- sign-in email entry, and sign-up entry (date of birth, terms acceptance,
+  privacy acknowledgement, optional marketing consent) only when the server
+  reports registration enabled with legal documents;
+- code entry with focus moved to the code field, five-minute expiry help,
+  resend countdown, and use-a-different-email;
+- pending (sending/verifying) and disabled-while-pending controls;
+- invalid or expired code (401), rate-limited (429), unavailable sign-in
+  (404/503) and generic failure copy, with the code field cleared after a
+  rejected code;
+- expired-session notice, sign-in-unavailable state, and the private
+  test-account selector in its configured boundary only;
+- lost-email recovery request (generic response), recovery code entry,
+  invalid-code handling, in-place resend after the same 60-second
+  cooldown the API applies, use-a-different-email without leaving the
+  form, and back-to-sign-in;
+- blocking terms/privacy re-acceptance dialog for a signed-in account that
+  owes acceptance (accept the terms, acknowledge the privacy notice).
+
+Browser evidence for the OTP and recovery journeys is in
+`scripts/tests/check-ui.ts`; copy parity and the status-to-message mapping
+are asserted in `apps/web/src/lib/locale.test.ts`. Telugu and Hindi wording
+is AI-reviewed only: native-speaker review remains outstanding (owner items
+2.06 and 2.10), and owner acceptance of the complete authentication UI
+remains open, so 2.12 stays partial.

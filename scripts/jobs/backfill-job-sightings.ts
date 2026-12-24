@@ -59,6 +59,7 @@
 
 import { Database } from '../../packages/core/src/database.js';
 import { installProcessFailureHandlers, logFailure } from '../../packages/core/src/failure.js';
+import { resolveDatabaseUrl } from '../../packages/core/src/runtime.js';
 
 interface HistoryRow {
   ownerId: string;
@@ -88,7 +89,16 @@ interface Aggregate {
  * every insert, in the order the runs actually happened. */
 export function replay(rows: readonly HistoryRow[]): Map<string, Aggregate> {
   const rebuilt = new Map<string, Aggregate>();
-  for (const row of rows) {
+  // Order-insensitive: sort by run creation (run id tie-break) so a shuffled
+  // or reordered batch replays to the same aggregate the live monotonic
+  // upsert produces.
+  const ordered = [...rows].sort(
+    (a, b) =>
+      Date.parse(a.runCreatedAt) - Date.parse(b.runCreatedAt) ||
+      a.runId.localeCompare(b.runId) ||
+      a.fingerprint.localeCompare(b.fingerprint),
+  );
+  for (const row of ordered) {
     const key = `${row.ownerId}:${row.fingerprint}`;
     const existing = rebuilt.get(key);
     if (!existing) {
@@ -107,21 +117,25 @@ export function replay(rows: readonly HistoryRow[]): Map<string, Aggregate> {
       });
       continue;
     }
-    existing.lastSeenAt = row.runCreatedAt;
+    if (Date.parse(row.runCreatedAt) < Date.parse(existing.firstSeenAt))
+      existing.firstSeenAt = row.runCreatedAt;
+    if (Date.parse(row.runCreatedAt) >= Date.parse(existing.lastSeenAt)) {
+      existing.lastSeenAt = row.runCreatedAt;
+      existing.title = row.title;
+      existing.company = row.company;
+      existing.lastRunId = row.runId;
+    }
     existing.sightings += 1;
-    existing.title = row.title;
-    existing.company = row.company;
-    existing.lastRunId = row.runId;
     // A posting that comes back claiming a newer date is the same role
     // refreshed, not a new one — mirrors the CASE in the live upsert.
     if (
       row.postedAt !== null &&
-      existing.lastPostedAt !== null &&
-      Date.parse(row.postedAt) > Date.parse(existing.lastPostedAt)
+      (existing.lastPostedAt === null ||
+        Date.parse(row.postedAt) > Date.parse(existing.lastPostedAt))
     ) {
-      existing.repostCount += 1;
+      if (existing.lastPostedAt !== null) existing.repostCount += 1;
+      existing.lastPostedAt = row.postedAt;
     }
-    existing.lastPostedAt = row.postedAt ?? existing.lastPostedAt;
   }
   return rebuilt;
 }
@@ -197,7 +211,7 @@ export async function rebuildJobSightings(database: Database): Promise<RebuildSu
 }
 
 async function main() {
-  const database = new Database(process.env.DATABASE_URL!);
+  const database = new Database(resolveDatabaseUrl());
   try {
     const summary = await rebuildJobSightings(database);
     process.stdout.write(

@@ -1,0 +1,114 @@
+/* Networking contacts (Batch 129): same card language as insights. */
+.card {
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-card-radius);
+  background: var(--dash-surface);
+  padding: var(--dash-space-5);
+  margin: var(--dash-space-5) 0;
+  display: grid;
+  gap: var(--dash-space-3);
+  min-width: 0;
+}
+.card h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--dash-space-2);
+  font-size: 18px;
+}
+.muted {
+  margin: 0;
+  color: var(--dash-muted);
+  font-size: 13px;
+}
+.list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dash-space-2) var(--dash-space-3);
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  border-top: 1px solid var(--dash-border);
+  padding-top: var(--dash-space-3);
+}
+.who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.badge {
+  composes: pill from '../styles/pill.module.css';
+  justify-self: start;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dash-space-2);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--dash-space-3);
+}
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  min-width: 0;
+}
+.field input,
+.field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--dash-control-border, #7186a3);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.field input:focus-visible,
+.field select:focus-visible {
+  outline: 3px solid var(--dash-focus);
+  outline-offset: 2px;
+}
+.primary,
+.secondary {
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: var(--control-radius);
+  cursor: pointer;
+  border: 1px solid var(--dash-control-border, #7186a3);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  justify-self: start;
+}
+.primary {
+  background: var(--dash-accent, #0b5ce6);
+  border-color: var(--dash-accent, #0b5ce6);
+  color: #fff;
+}
+.secondary:disabled {
+  /* Explicit AA colours instead of opacity dimming, matching the
+     shared button system (styles/button.module.css). */
+  color: var(--dash-muted);
+  background: var(--dash-surface-subtle);
+  cursor: not-allowed;
+}
+.primary:disabled {
+  color: var(--dash-on-accent);
+  background: #41597a;
+  border-color: #41597a;
+  cursor: not-allowed;
+}

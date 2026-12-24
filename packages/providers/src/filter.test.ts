@@ -11,6 +11,7 @@ import {
   titleTokens,
   withinWindow,
 } from './filter.js';
+import { describeFailure, postedTime, rankByRelevance } from './rank.js';
 
 const NOW = Date.parse('2026-09-05T00:00:00Z');
 const DAY = 86_400_000;
@@ -246,5 +247,98 @@ describe('matchesQuery', () => {
 
   it('passes everything when the query states no preferences at all', () => {
     expect(matchesQuery(job({ title: 'Warehouse Associate' }), query(), { now: NOW })).toBe(true);
+  });
+});
+
+describe('unicode and invalid-input pre-filter honesty', () => {
+  it('folds diacritics in titles and locations instead of dropping the posting', () => {
+    expect(titleAllowed('Ingénieur Logiciel', ['Ingenieur Logiciel'])).toBe(true);
+    expect(locationAllowed({ location: 'Zürich, Switzerland' }, ['Zurich'])).toBe(true);
+    expect(locationAllowed({ location: 'São Paulo, Brazil' }, ['Sao Paulo'])).toBe(true);
+    expect(locationAllowed({ location: '北京' }, ['北京'])).toBe(true);
+    expect(locationAllowed({ location: '上海' }, ['北京'])).toBe(false);
+  });
+
+  it('keeps dated postings when the window or clock is unreadable', () => {
+    const old = new Date(NOW - 400 * DAY).toISOString();
+    expect(withinWindow(old, Number.NaN, NOW)).toBe(true);
+    expect(withinWindow(old, 30, Number.NaN)).toBe(true);
+    expect(withinWindow(old, -1, NOW)).toBe(true);
+  });
+
+  it('caps a far-future board date at now for ranking', () => {
+    const future = job({ postedAt: '2099-01-01T00:00:00Z' });
+    const fresh = job({ sourceJobId: '2', postedAt: new Date(NOW).toISOString() });
+    expect(postedTime(future, NOW)).toBe(NOW);
+    const jobs = [future, fresh];
+    rankByRelevance(jobs, [], NOW);
+    expect(jobs.map((entry) => entry.sourceJobId)).toEqual(['1', '2']);
+  });
+
+  it('never leaks a credential-bearing URL through a failure message', () => {
+    const message = describeFailure(
+      new Error(
+        'GET https://api.example.test/search?app_key=sekrit123&x=1 failed\napi_key=sekrit123',
+      ),
+    );
+    expect(message).not.toContain('sekrit123');
+    expect(message).not.toContain('api.example.test');
+    expect(message).toContain('[url]');
+    expect(message).not.toContain('\n');
+  });
+
+  it('never leaks bearer or quoted credential values through a failure message', () => {
+    for (const [text, secret] of [
+      ['request failed Authorization: Bearer sekrit-token-123 retry', 'sekrit-token-123'],
+      ['upstream {"api_key": "sekrit-json-456"} rejected', 'sekrit-json-456'],
+      ["headers: {'x-api-key': 'sekrit-hdr-789'}", 'sekrit-hdr-789'],
+      ['auth token="sekrit-quoted-000" expired', 'sekrit-quoted-000'],
+    ] as const) {
+      expect(describeFailure(new Error(text))).not.toContain(secret);
+    }
+  });
+});
+
+describe('slice B regressions — remote-only gate and country locations', () => {
+  it('does not read negated, hybrid or allowance wording as remote', () => {
+    const q = query({ remoteOnly: true });
+    expect(
+      matchesQuery(job({ title: 'Backend Engineer (Not Remote)', location: 'Hyderabad' }), q, {
+        now: NOW,
+      }),
+    ).toBe(false);
+    expect(
+      matchesQuery(
+        job({
+          location: 'Hyderabad',
+          description: 'Hybrid role, 3 days in office. Fully remote teams collaborate with us.',
+        }),
+        q,
+        { now: NOW },
+      ),
+    ).toBe(false);
+    expect(
+      matchesQuery(
+        job({
+          location: 'Hyderabad',
+          description: 'Work from home allowance provided. Office in Hyderabad.',
+        }),
+        q,
+        { now: NOW },
+      ),
+    ).toBe(false);
+    // Genuine remote wording still passes without a board flag.
+    expect(
+      matchesQuery(job({ location: 'Pune', description: 'This is a fully remote position.' }), q, {
+        now: NOW,
+      }),
+    ).toBe(true);
+  });
+
+  it('matches country-level locations in both directions', () => {
+    expect(locationAllowed({ location: 'Hyderabad' }, ['India'])).toBe(true);
+    expect(locationAllowed({ location: 'India' }, ['Hyderabad'])).toBe(true);
+    expect(locationAllowed({ location: 'New York' }, ['India'])).toBe(false);
+    expect(locationAllowed({ location: 'Pune' }, ['Hyderabad'])).toBe(false);
   });
 });

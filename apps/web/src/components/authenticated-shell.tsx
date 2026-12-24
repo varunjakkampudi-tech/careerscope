@@ -18,13 +18,14 @@ import {
 } from './dashboard-shell';
 import { ErrorState, LoadingState } from './ui-states';
 import LegalAcceptance from './legal-acceptance';
+import CommandPalette from './command-palette';
 import styles from './dashboard-shell.module.css';
 
 // The one place CS-6 requires: every authenticated route renders through
 // this component, and it is the only place that decides whether private
 // content may render at all. An unauthenticated or still-resolving visit
 // never reaches `children` — it sees a neutral loading state or is bounced
-// to `/`, never so much as a flash of the shell or any page's data.
+// to `/sign-in`, never so much as a flash of the shell or any page's data.
 export default function AuthenticatedShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -48,6 +49,10 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
   const reduceMotion = profile.data?.reducedMotion === true;
 
   useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  useEffect(() => {
     const root = document.documentElement;
     if (authenticated && reduceMotion) root.dataset.reducedMotion = 'true';
     else delete root.dataset.reducedMotion;
@@ -61,14 +66,14 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
     // was the only one that did not clear the cache. The other two — logout
     // and SESSION_EXPIRED_EVENT — both call `cache.clear()` below. A session
     // that resolves as unauthenticated WITHOUT a 401 (so the API client never
-    // dispatches the expiry event) redirected to `/` while leaving every data
+    // dispatches the expiry event) redirected to `/sign-in` while leaving every data
     // key intact, so the next owner to sign in could be served the previous
     // one's cached profile and leads. Narrow, because a 401 is the usual way
     // a session ends — but a teardown path that skips the reset is exactly the
     // kind of gap that stops being narrow after one unrelated refactor.
     if (session.isSuccess && !authenticated) {
       clearAuthQueryCache(cache);
-      router.replace('/');
+      router.replace('/sign-in');
     }
   }, [authenticated, cache, router, session.isSuccess]);
 
@@ -90,7 +95,7 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
     const onExpired = () => {
       if (hasUnsavedChanges() && !window.confirm(localizedText(locale, 'sessionExpired'))) return;
       clearAuthQueryCache(cache);
-      router.replace('/?expired=1');
+      router.replace('/sign-in?expired=1');
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
@@ -110,21 +115,25 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
       // Logout changes the owner-discovery query just as login does. Refresh
       // it explicitly after clearing private cached state.
       await session.refetch();
-      router.replace('/');
+      router.replace('/sign-in');
     },
   });
 
+  // Batch 150: the pending/error shell carries the stored Muse 5 theme
+  // like the settled shell; without it a dark-theme owner got a white
+  // card on the light canvas while the workspace was unavailable.
   if (session.isPending) {
     return (
-      <div lang={locale}>
+      <div lang={locale} className={styles.stateShell} data-theme={theme}>
         <LoadingState message={t('loadingWorkspace')} />
       </div>
     );
   }
   if (session.isError) {
     return (
-      <div lang={locale}>
+      <div lang={locale} className={styles.stateShell} data-theme={theme}>
         <ErrorState
+          titleAs="h1"
           title={t('workspaceUnavailable')}
           message={t('localServiceError')}
           onRetry={() => session.refetch()}
@@ -135,6 +144,9 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
   if (!authenticated) return null;
 
   const active = navKeyForPath(pathname);
+  const confirmSignOut = () => {
+    if (!logout.isPending && window.confirm(t('confirmSignOut'))) logout.mutate();
+  };
   return (
     <div className={styles.shell} data-theme={theme}>
       <a className={styles.skipLink} href="#main-content" lang={locale}>
@@ -146,13 +158,18 @@ export default function AuthenticatedShell({ children }: { children: ReactNode }
           theme={theme}
           onToggleTheme={toggle}
           identity={session.data?.email}
-          onSignOut={() => {
-            if (!logout.isPending && window.confirm(t('confirmSignOut'))) logout.mutate();
-          }}
+          onSignOut={confirmSignOut}
           signOutPending={logout.isPending}
         />
-        <DashboardMobileNav active={active} />
+        <DashboardMobileNav
+          active={active}
+          theme={theme}
+          onToggleTheme={toggle}
+          onSignOut={confirmSignOut}
+          signOutPending={logout.isPending}
+        />
         <LegalAcceptance />
+        <CommandPalette />
         <main id="main-content" className={styles.content} tabIndex={-1}>
           {children}
         </main>

@@ -20,7 +20,7 @@
 // is local: a check run against a `dist` holding a module that no longer exists
 // in source is a check passing against code that is not there.
 
-import { readdirSync, rmSync, statSync } from 'node:fs';
+import { lstatSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import process from 'node:process';
@@ -30,20 +30,37 @@ const root = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, 
 /** Workspace directories whose build output this may remove. */
 const workspaceRoots = ['packages', 'apps', join('apps', 'workers')];
 
+function refuseSymlink(path) {
+  console.error(
+    `::error::refusing to clean through symlinked path ${path}: ` +
+      'its real target may be outside the repository tree',
+  );
+  process.exit(1);
+}
+
 function workspaces() {
   const found = [];
   for (const group of workspaceRoots) {
+    const groupPath = join(root, group);
     let entries;
     try {
-      entries = readdirSync(join(root, group));
-    } catch {
-      continue;
+      // A symlinked group or workspace directory would make every path
+      // under it resolve outside the tree while still passing a lexical
+      // containment check, so deletion must refuse rather than follow.
+      if (lstatSync(groupPath).isSymbolicLink()) refuseSymlink(groupPath);
+      entries = readdirSync(groupPath);
+    } catch (error) {
+      if (error?.code === 'ENOENT') continue;
+      throw error;
     }
     for (const entry of entries) {
       const candidate = join(root, group, entry);
       try {
-        if (statSync(candidate).isDirectory()) found.push(candidate);
-      } catch {
+        const stat = lstatSync(candidate);
+        if (stat.isSymbolicLink()) refuseSymlink(candidate);
+        if (stat.isDirectory()) found.push(candidate);
+      } catch (error) {
+        if (error?.code !== 'ENOENT') throw error;
         /* raced away; nothing to clean */
       }
     }
@@ -73,9 +90,20 @@ for (const workspace of workspaces()) {
     }
     let entry;
     try {
-      entry = statSync(target);
+      entry = lstatSync(target);
     } catch {
       continue;
+    }
+    // A symlinked dist/tsbuildinfo is removed as a link only; its target,
+    // wherever it lives, is never touched.
+    if (entry.isSymbolicLink()) {
+      rmSync(target, { force: true });
+      removed.push(relative(root, target).split(/[\\/]/).join('/'));
+      continue;
+    }
+    if (!realpathSync(target).startsWith(realpathSync(root) + sep)) {
+      console.error(`::error::refusing to remove ${target}, which resolves outside ${root}`);
+      process.exit(1);
     }
     if (name === 'tsconfig.tsbuildinfo' ? !entry.isFile() : !entry.isDirectory()) continue;
     rmSync(target, { recursive: true, force: true });

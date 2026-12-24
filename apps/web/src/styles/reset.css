@@ -14,8 +14,18 @@ body {
 body {
   background: var(--canvas);
   color: var(--ink);
-  font-family: var(--font-sans), 'Segoe UI', sans-serif;
+  /* Inter (the embedded --font-sans) covers Latin only. Telugu and
+     Devanagari fall through to these system faces instead of an arbitrary
+     last-resort font, which is what causes clipped conjuncts and uneven
+     line heights in the te/hi interface. DejaVu Sans is the named symbol
+     fallback (the command-palette shortcut line's command sign): without
+     it, a machine with no other symbol face substitutes a different
+     glyph and the whole line reflows. */
+  font-family:
+    var(--font-sans), 'Segoe UI', 'Noto Sans Telugu', 'Noto Sans Devanagari', 'Hind', 'Mangal',
+    'Gautami', 'DejaVu Sans', sans-serif;
   font-size: 14px;
+  line-height: 1.55;
   letter-spacing: 0;
 }
 
@@ -37,12 +47,31 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 summary:focus-visible {
-  outline: 3px solid var(--dash-focus, #4055d6);
+  outline: 3px solid var(--dash-focus, var(--focus));
   outline-offset: 3px;
 }
 
 img,
 svg {
   display: block;
+  max-width: 100%;
+}
+
+/* 360px overflow guard (CI #1160): form controls size to their longest
+   option/content by default, which pushed result-filter selects past the
+   viewport on small screens. Controls must shrink with their container on
+   every route; feature CSS can still set explicit widths below 100%. */
+input,
+select,
+textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+img,
+svg,
+video,
+canvas,
+iframe {
   max-width: 100%;
 }

@@ -17,13 +17,18 @@ import { createApp } from '../../apps/api/src/app.js';
  * It records percentiles rather than asserting an invented target, and fails only
  * on limits that would be user-visible regressions.
  */
+const perfDurationMs = Number(process.env.PERF_DURATION_MS ?? 30_000);
+assert.ok(
+  Number.isFinite(perfDurationMs) && perfDurationMs > 0,
+  `PERF_DURATION_MS must be a positive number of milliseconds, got ${process.env.PERF_DURATION_MS}`,
+);
 const configured = process.env.DATABASE_URL;
 assert.ok(configured);
 const url = new URL(configured);
 assert.ok(['localhost', '127.0.0.1'].includes(url.hostname));
 const admin = new Database(configured);
 const name = `perf_${randomUUID().replaceAll('-', '')}`;
-await admin.pool.query(`CREATE DATABASE "${name}"`);
+await admin.pool.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
 url.pathname = `/${name}`;
 const database = new Database(url.href);
 const origin = 'http://localhost:5280';
@@ -142,7 +147,7 @@ try {
   // than single-request timings. Eight concurrent readers is well above the
   // single-owner design point, so it is a deliberate safety margin.
   const concurrency = 8;
-  const durationMs = Number(process.env.PERF_DURATION_MS ?? 30_000);
+  const durationMs = perfDurationMs;
   const paths = Object.values(routes);
   const latencies: number[] = [];
   const deadline = Date.now() + durationMs;

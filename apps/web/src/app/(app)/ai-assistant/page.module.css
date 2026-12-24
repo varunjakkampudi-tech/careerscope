@@ -1,0 +1,114 @@
+/* Fresh Path (Stitch v2) page scope. Tokens are re-pointed locally so this
+   route matches the design without touching globals or the shell (slice A).
+   Light: warm white, ink, deep teal, amber accent, mint surfaces, hairline
+   borders, 16px white cards with a soft shadow. Dark keeps the same hues at
+   AA contrast instead of forcing light surfaces. */
+.page {
+  --canvas: #fffcf7;
+  --surface: #fff;
+  --surface-subtle: #e6f4ef;
+  --ink: #101828;
+  --muted: #475467;
+  --border: #e7e2d9;
+  --accent: #0b6b5b;
+  --accent-hover: #08594c;
+  --accent-solid: #0b6b5b;
+  --accent-solid-hover: #08594c;
+  --accent-tint: #e6f4ef;
+  --accent-tint-border: #bfe0d4;
+  --good: #0b6b5b;
+  --focus: #0b6b5b;
+  --card-radius: 16px;
+  --control-radius: 12px;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 4%), 0 8px 24px rgb(16 24 40 / 5%);
+  --dash-surface: #fff;
+  --dash-surface-subtle: #e6f4ef;
+  --dash-ink: #101828;
+  --dash-muted: #475467;
+  --dash-border: #e7e2d9;
+  --dash-accent: #0b6b5b;
+  --dash-on-accent: #fff;
+  --dash-control-border: #857a68;
+  --dash-focus: #0b6b5b;
+  --dash-card-radius: 16px;
+  --fp-amber: #f2a93b;
+  --fp-amber-surface: #fff3dc;
+  --fp-amber-ink: #7a4a00;
+  --fp-mint: #e6f4ef;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+:global([data-theme='dark']) .page {
+  --canvas: #0c1714;
+  --surface: #13211c;
+  --surface-subtle: #1a2e26;
+  --ink: #f4f7f5;
+  --muted: #bccdc5;
+  --border: #2a4036;
+  --accent: #63d6ba;
+  --accent-hover: #8ae6cf;
+  --accent-solid: #0b6b5b;
+  --accent-solid-hover: #08594c;
+  --accent-tint: #17362c;
+  --accent-tint-border: #2f5a4b;
+  --good: #63d6ba;
+  --focus: #63d6ba;
+  --shadow-card: none;
+  --dash-surface: #13211c;
+  --dash-surface-subtle: #1a2e26;
+  --dash-ink: #f4f7f5;
+  --dash-muted: #bccdc5;
+  --dash-border: #2a4036;
+  --dash-accent: #0b6b5b;
+  --dash-control-border: #7d9489;
+  --dash-focus: #63d6ba;
+  --fp-amber-surface: #3a2d14;
+  --fp-amber-ink: #f5c877;
+  --fp-mint: #17362c;
+}
+.page :global(h1),
+.page :global(h2),
+.page :global(h3) {
+  font-family:
+    var(--font-display, 'Plus Jakarta Sans'), var(--font-sans), 'Noto Sans Telugu',
+    'Noto Sans Devanagari', sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.page :global(h1) {
+  font-size: clamp(26px, 3.4vw, 34px);
+  line-height: 1.15;
+}
+.page :global(.eyebrow) {
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.page :global(input),
+.page :global(select),
+.page :global(textarea) {
+  border-radius: 12px;
+  max-width: 100%;
+  min-width: 0;
+}
+.page :global(button),
+.page :global(a) {
+  overflow-wrap: anywhere;
+}
+.page :global(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .page :global(h1) {
+    font-size: clamp(23px, 7vw, 28px);
+  }
+}
+
+.page :global(section) {
+  min-width: 0;
+}

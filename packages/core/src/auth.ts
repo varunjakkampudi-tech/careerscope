@@ -11,6 +11,8 @@ import { z } from 'zod';
 import type { Database } from './database.js';
 import { logFailure } from './failure.js';
 import { testUsers } from './test-users.js';
+import { invalidateRecoveryEmailClaims } from './recovery-email.js';
+import { claimPrivilegedCodeInTransaction } from './admin-second-factor.js';
 
 /** Cookie names and token lifetimes. The access token is short-lived (15 minutes); the refresh token lasts 30 days and is single use. */
 export const sessionCookie = 'careerscope_v2_session';
@@ -35,12 +37,36 @@ export type SessionCredentials = {
 /** Tokens the browser already holds; `createSession` revokes them so a re-login does not leave the old session live. */
 export type PreviousSession = { accessToken?: string; refreshToken?: string };
 
+/**
+ * A session was refused because an existing privileged (or suspended) account did not present a
+ * valid authenticator code. Callers answer exactly as for a wrong email code, and because it is
+ * thrown inside the sign-in transaction, neither code is consumed.
+ */
+export class SecondFactorRejectedError extends Error {
+  constructor() {
+    super('Second factor rejected');
+    this.name = 'SecondFactorRejectedError';
+  }
+}
+
 /** Authentication service backed by the `users`, `sessions` and `session_refresh_tokens` tables. */
 export class Auth {
   // Verified against when the email is unknown, so unknown and wrong-password logins take similar time.
   private readonly dummyHash = passwordHash(randomBytes(32).toString('hex'));
 
+  /** The most recent background sweep, kept so callers and tests can wait for it. */
+  private pendingSweep: Promise<number> | undefined;
+
   constructor(private readonly database: Database) {}
+
+  /** A new session for an account, inside the caller's transaction (used when a change ends every other session). */
+  async sessionInTransaction(
+    client: import('pg').PoolClient,
+    ownerId: string,
+    deviceLabel?: string,
+  ): Promise<SessionCredentials> {
+    return this.createSession(client, ownerId, undefined, deviceLabel);
+  }
 
   // Must run inside the caller's transaction so the revoke of the previous session and the insert of
   // the new one commit together.
@@ -103,7 +129,12 @@ export class Auth {
    * waits for a second one, and a login burst can exhaust the pool that way.
    */
   private sweepAfterCommit(): void {
-    void this.sweepExpiredSessions();
+    this.pendingSweep = this.sweepExpiredSessions();
+  }
+
+  /** Resolves when the most recent background sweep has finished. Sweeps never reject. */
+  async settleSweeps(): Promise<void> {
+    await this.pendingSweep;
   }
 
   /** Inserts a password account. A duplicate email is silently ignored, so the response does not reveal whether it exists. */
@@ -111,11 +142,25 @@ export class Auth {
     const normalized = z.string().email().max(254).parse(email.trim().toLowerCase());
     z.string().min(12).max(256).parse(password);
     const hashed = await passwordHash(password);
-    await this.database.pool.query(
-      `INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3)
-       ON CONFLICT (email) DO NOTHING`,
-      [randomUUID(), normalized, hashed],
-    );
+    const client = await this.database.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const inserted = await client.query(
+        `INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3)
+         ON CONFLICT (email) DO NOTHING
+         RETURNING id`,
+        [randomUUID(), normalized, hashed],
+      );
+      // Claiming this address as a sign-in address ends any recovery claim another account had
+      // on it, in the same transaction, so its mailbox cannot recover that account.
+      if (inserted.rows[0]) await invalidateRecoveryEmailClaims(client, normalized);
+      await client.query('COMMIT');
+    } catch (error) {
+      await rollback(client);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   /**
@@ -137,6 +182,7 @@ export class Auth {
         normalized,
         hashed,
       ]);
+      await invalidateRecoveryEmailClaims(client, normalized);
       await client.query('COMMIT');
     } catch (error) {
       await rollback(client);
@@ -156,21 +202,30 @@ export class Auth {
     previous?: PreviousSession,
     deviceLabel?: string,
   ): Promise<SessionCredentials | null> {
-    const result = await this.database.pool.query<{ id: string; password_hash: string }>(
-      'SELECT id, password_hash FROM users WHERE email = $1',
-      [email.toLowerCase().trim()],
-    );
+    const result = await this.database.pool.query<{
+      id: string;
+      password_hash: string;
+      suspended_at: Date | null;
+    }>('SELECT id, password_hash, suspended_at FROM users WHERE email = $1', [
+      email.toLowerCase().trim(),
+    ]);
     const user = result.rows[0];
-    const valid = await verify(user?.password_hash ?? (await this.dummyHash), password);
-    if (!user || !valid) return null;
+    // A stored hash that no longer decodes (corrupt row, format change) is a
+    // failed login, not a server fault: verify() throws on malformed input,
+    // and that throw would distinguish the account from a wrong password.
+    const valid = await verify(user?.password_hash ?? (await this.dummyHash), password).catch(
+      () => false,
+    );
+    // A suspended account (16.04) fails exactly like a wrong password.
+    if (!user || !valid || user.suspended_at) return null;
     const client = await this.database.pool.connect();
     try {
       await client.query('BEGIN');
-      const current = await client.query<{ password_hash: string }>(
-        'SELECT password_hash FROM users WHERE id = $1 FOR UPDATE',
+      const current = await client.query<{ password_hash: string; suspended_at: Date | null }>(
+        'SELECT password_hash, suspended_at FROM users WHERE id = $1 FOR UPDATE',
         [user.id],
       );
-      if (current.rows[0]?.password_hash !== user.password_hash) {
+      if (current.rows[0]?.password_hash !== user.password_hash || current.rows[0]?.suspended_at) {
         await rollback(client);
         return null;
       }
@@ -227,30 +282,47 @@ export class Auth {
     }
   }
 
-  /** As `loginWithVerifiedEmail` on the caller's transaction, so the code consumption and session creation commit together. Marks the email verified. */
+  /**
+   * As `loginWithVerifiedEmail` on the caller's transaction, so the code consumption and session
+   * creation commit together. Marks the email verified. With `revokeOtherSessions` (recovery
+   * sign-in, where the sign-in mailbox may be compromised) every other live session of the
+   * account is revoked in the same transaction, so only the new session survives.
+   */
   async loginWithVerifiedEmailInTransaction(
     client: import('pg').PoolClient,
     email: string,
     previous?: PreviousSession,
     deviceLabel?: string,
+    options: { revokeOtherSessions?: boolean } = {},
   ): Promise<SessionCredentials | null> {
     const normalized = z.string().email().max(254).parse(email.trim().toLowerCase());
-    const user = await client.query<{ id: string }>(
-      'SELECT id FROM users WHERE email = $1 FOR UPDATE',
+    const user = await client.query<{ id: string; suspended_at: Date | null }>(
+      'SELECT id, suspended_at FROM users WHERE email = $1 FOR UPDATE',
       [normalized],
     );
-    if (!user.rows[0]) return null;
+    if (!user.rows[0] || user.rows[0].suspended_at) return null;
     await client.query(
       'UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1',
       [user.rows[0].id],
     );
-    return this.createSession(client, user.rows[0].id, previous, deviceLabel);
+    const credentials = await this.createSession(client, user.rows[0].id, previous, deviceLabel);
+    if (options.revokeOtherSessions)
+      await client.query(
+        `UPDATE sessions SET revoked_at = COALESCE(revoked_at, now())
+         WHERE owner_id = $1 AND id <> $2 AND revoked_at IS NULL`,
+        [user.rows[0].id, credentials.sessionId],
+      );
+    return credentials;
   }
 
   /**
    * Returns a session for a verified email, creating the account and recording consent if it is new.
-   * If another request created the account first, this logs in to that account and does not write
-   * consent from the losing request. Must run in the caller's transaction.
+   * If the address already has an account, this logs in to that account and does not write consent
+   * from the losing request — but only after the privileged second-factor check: sign-up intent
+   * must never be a way around the authenticator code a privileged account needs to sign in, so a
+   * missing or wrong code throws `SecondFactorRejectedError` and the caller's transaction (email
+   * code consumption included) rolls back. A newly created account also clears any recovery claim
+   * another account had on the address. Must run in the caller's transaction.
    */
   async createOtpAccountInTransaction(
     client: import('pg').PoolClient,
@@ -262,8 +334,9 @@ export class Auth {
       marketingOptIn: boolean;
       marketingVersion?: string;
     },
-    previous?: PreviousSession,
-    deviceLabel?: string,
+    previous: PreviousSession | undefined,
+    deviceLabel: string | undefined,
+    secondFactor: { code?: string; secret: Uint8Array },
   ): Promise<SessionCredentials> {
     const normalized = z.string().email().max(254).parse(email.trim().toLowerCase());
     const existing = await client.query<{ id: string }>(
@@ -271,6 +344,14 @@ export class Auth {
       [normalized],
     );
     if (existing.rows[0]) {
+      const claim = await claimPrivilegedCodeInTransaction(
+        client,
+        normalized,
+        secondFactor.code,
+        secondFactor.secret,
+      );
+      if (claim === 'rejected') throw new SecondFactorRejectedError();
+      await invalidateRecoveryEmailClaims(client, normalized);
       const credentials = await this.loginWithVerifiedEmailInTransaction(
         client,
         normalized,
@@ -291,7 +372,15 @@ export class Auth {
     if (!inserted.rows[0]) {
       // A concurrent account creator won the unique-email race. Treat it as an
       // existing identity: do not rewrite or append consent based on the losing
-      // request's signup payload.
+      // request's signup payload. The second-factor check still applies.
+      const claim = await claimPrivilegedCodeInTransaction(
+        client,
+        normalized,
+        secondFactor.code,
+        secondFactor.secret,
+      );
+      if (claim === 'rejected') throw new SecondFactorRejectedError();
+      await invalidateRecoveryEmailClaims(client, normalized);
       const credentials = await this.loginWithVerifiedEmailInTransaction(
         client,
         normalized,
@@ -303,6 +392,9 @@ export class Auth {
     }
     const ownerId = inserted.rows[0].id;
     if (!ownerId) throw new Error('OTP account finalization did not persist an owner');
+    // This address is now a sign-in address, so it can no longer be another account's recovery
+    // address: its mailbox must not be able to recover that account.
+    await invalidateRecoveryEmailClaims(client, normalized);
 
     const records = [
       { document: 'terms', version: acceptance.termsVersion, accepted: true },
@@ -334,23 +426,29 @@ export class Auth {
     const account = testUsers.find((user) => user.email === normalized);
     if (!account) return null;
     // Auto-create user if they don't exist (no password required for test mode)
-    const existing = await this.database.pool.query<{ id: string }>(
-      'SELECT id FROM users WHERE email = $1',
-      [normalized],
-    );
+    const existing = await this.database.pool.query<{
+      id: string;
+      suspended_at: Date | null;
+    }>('SELECT id, suspended_at FROM users WHERE email = $1', [normalized]);
     let userId: string;
     if (existing.rows[0]) {
       if (existing.rows[0].id !== account.id)
         throw new Error('Test identity conflicts with an existing account');
+      // A suspended test account gets no session, like every other
+      // sign-in path; session lookup would refuse it anyway, so do not
+      // mint (and sweep around) a session that can never be used.
+      if (existing.rows[0].suspended_at) return null;
       userId = account.id;
     } else {
       userId = account.id;
       const dummyHash = await passwordHash(randomBytes(32).toString('hex'));
-      await this.database.pool.query(
+      const inserted = await this.database.pool.query(
         `INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3)
-         ON CONFLICT (email) DO NOTHING`,
+         ON CONFLICT (email) DO NOTHING
+         RETURNING id`,
         [userId, normalized, dummyHash],
       );
+      if (inserted.rows[0]) await invalidateRecoveryEmailClaims(this.database.pool, normalized);
       // Re-fetch in case of race condition
       const refetch = await this.database.pool.query<{ id: string }>(
         'SELECT id FROM users WHERE email = $1',
@@ -362,6 +460,16 @@ export class Auth {
     const client = await this.database.pool.connect();
     try {
       await client.query('BEGIN');
+      // Re-check under the user row lock, so a suspension landing after
+      // the lookup above still refuses the session.
+      const current = await client.query<{ suspended_at: Date | null }>(
+        'SELECT suspended_at FROM users WHERE id = $1 FOR UPDATE',
+        [userId],
+      );
+      if (!current.rows[0] || current.rows[0].suspended_at) {
+        await rollback(client);
+        return null;
+      }
       const credentials = await this.createSession(client, userId, previous, deviceLabel);
       await client.query('COMMIT');
       this.sweepAfterCommit();
@@ -392,9 +500,10 @@ export class Auth {
   async session(token?: string) {
     if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
     const result = await this.database.pool.query<{ id: string; owner_id: string }>(
-      `SELECT id, owner_id FROM sessions
-       WHERE token_hash = $1 AND access_expires_at > now() AND expires_at > now()
-         AND revoked_at IS NULL`,
+      `SELECT sessions.id, sessions.owner_id FROM sessions
+       JOIN users ON users.id = sessions.owner_id AND users.suspended_at IS NULL
+       WHERE sessions.token_hash = $1 AND sessions.access_expires_at > now()
+         AND sessions.expires_at > now() AND sessions.revoked_at IS NULL`,
       [digest(token)],
     );
     const session = result.rows[0];
@@ -432,6 +541,7 @@ export class Auth {
                 (rt.expires_at > now() AND s.expires_at > now()) AS unexpired
          FROM session_refresh_tokens rt
          JOIN sessions s ON s.id = rt.session_id
+         JOIN users u ON u.id = s.owner_id AND u.suspended_at IS NULL
          WHERE rt.token_hash = $1
          FOR UPDATE OF rt, s`,
         [digest(token)],
@@ -486,7 +596,11 @@ export class Auth {
 
   /** Constant-time comparison of the expected CSRF value with the one provided; format is checked first because the comparison needs equal lengths. */
   validCsrf(expected: string, provided: unknown) {
+    // Both sides are format-checked: timingSafeEqual throws on a length
+    // mismatch, so a malformed expected value must be a refusal, not a fault.
     return (
+      typeof expected === 'string' &&
+      /^[a-f0-9]{64}$/.test(expected) &&
       typeof provided === 'string' &&
       /^[a-f0-9]{64}$/.test(provided) &&
       timingSafeEqual(Buffer.from(expected), Buffer.from(provided))
@@ -505,7 +619,7 @@ export class Auth {
                  AND s.device_label IS NOT DISTINCT FROM $2) AS known,
          EXISTS (SELECT 1 FROM sessions s WHERE s.owner_id = u.id) AS has_sessions
        FROM users u WHERE u.email = $1`,
-      [email, deviceLabel ?? null],
+      [email.trim().toLowerCase(), deviceLabel ?? null],
     );
     const row = result.rows[0];
     return Boolean(row && row.has_sessions && !row.known);
@@ -553,13 +667,18 @@ export class Auth {
     }));
   }
 
-  /** Revokes one of the user's sessions. False if it does not exist or belongs to someone else. */
+  /**
+   * Revokes one of the user's live sessions. False when the id is unknown,
+   * belongs to someone else, or is already revoked or expired, so the API
+   * answers the same 404 for every "not one of your live sessions" case and
+   * reveals nothing about whether the id exists for another account.
+   */
   async revokeSession(ownerId: string, sessionId: string) {
     z.string().uuid().parse(ownerId);
     z.string().uuid().parse(sessionId);
     const result = await this.database.pool.query(
-      `UPDATE sessions SET revoked_at = COALESCE(revoked_at, now())
-       WHERE owner_id = $1 AND id = $2`,
+      `UPDATE sessions SET revoked_at = now()
+       WHERE owner_id = $1 AND id = $2 AND revoked_at IS NULL AND expires_at > now()`,
       [ownerId, sessionId],
     );
     return result.rowCount === 1;

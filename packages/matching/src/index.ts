@@ -11,6 +11,7 @@ export {
   extractDemandedSkills,
   extractYears,
   detectRemote,
+  detectWorkMode,
   detectEmploymentType,
 } from './demands.js';
 export type { DemandSource } from './demands.js';
@@ -18,7 +19,9 @@ export type { DemandSource } from './demands.js';
 export {
   clamp01,
   scoreCompensation,
+  scoreEducation,
   scoreExperience,
+  scoreIndustry,
   scoreLocation,
   scoreRecency,
   scoreSeniority,
@@ -48,3 +51,23 @@ export {
 export type { ScoreOptions } from './score.js';
 
 export { buildCandidateContext } from './context.js';
+export { extractEducationRequirement, extractIndustries } from './education-industry.js';
+export type { EducationRequirement, EducationRequirementKind } from './education-industry.js';
+
+export {
+  applyHybridRanking,
+  candidateRankingText,
+  hybridRank,
+  similarityScores,
+  textSimilarity,
+  tokenizeForSimilarity,
+  HYBRID_RANKING_VERSION,
+  HYBRID_WEIGHTS,
+  SIMILARITY_VERSION,
+} from './similarity.js';
+export type {
+  HybridRankInput,
+  HybridRankResult,
+  HybridRankedMatch,
+  SimilarityResult,
+} from './similarity.js';

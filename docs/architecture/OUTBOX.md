@@ -1,9 +1,10 @@
 # Transactional outbox and queue guarantees
 
 Code: `packages/core/src/database.ts` (outbox, claim, settle), `dispatch.ts`
-(publisher and consumer), `queue.ts` (Redis transport through BullMQ).
+(publisher and consumer), `queue.ts` and `bull-queue.ts` (Redis queue transports).
 Tests: `packages/core/src/outbox.integration.test.ts` (failure injection),
-`packages/core/src/queue.integration.test.ts`, and the outbox section of
+`packages/core/src/queue.integration.test.ts`,
+`packages/core/src/bull-queue.integration.test.ts`, and the outbox section of
 `tests/integration/database.integration.test.ts`.
 
 ## Model
@@ -12,6 +13,8 @@ Tests: `packages/core/src/outbox.integration.test.ts` (failure injection),
    transaction. A command exists if and only if its run exists.
 2. The publisher (`publishPending`) reads unpublished rows, sends them to Redis,
    then sets `published_at`. Redis is only a transport, never the source of truth.
+   Each row is attempted in isolation, so one poison row cannot starve later
+   commands; both queue transports send idempotently under the command id.
 3. A worker (`consumeMessage`) checks the message against the stored command,
    takes a fenced lease (`command_executions`: `claim`, `renew`, `release`),
    runs the handler, and settles in a single transaction that re-checks the
@@ -49,3 +52,13 @@ database fence, not the queue, decides which attempt may apply them.
 - The queue connection must carry the Redis password from `QUEUE_REDIS_URL`.
   A defect that dropped it (every queue call failed with NOAUTH against the
   authenticated local Redis) was found by these tests and fixed in `queue.ts`.
+
+## Stage 01 item 1.06 verification
+
+Review date: 2026-11-06. The owner roadmap classifies “Transactional outbox verification” as existing and requiring verification. The PostgreSQL transaction creates the run and outbox command together; the publisher marks rows only after queue acceptance; consumers validate the command against durable state and settle effects under a live fenced lease before acknowledging delivery. The failure-injection and integration tests above cover publisher crash windows, Redis outage and data loss, worker crash/retry, duplicate and concurrent delivery, retry exhaustion, and cancellation races.
+
+The historical `npm run test:integration` run passed on the Stage 01 item 1.06 review branch on 2026-11-06, including PostgreSQL/Redis outbox tests and the BullMQ suite (2 tests, 0 failures). The companion `npm run test:queue-runtime` rerun passed during the preceding item 1.05 review on the same application source baseline. Those local runs used Node 22.23.2, below the repository's Node 24 minimum.
+
+On 2026-11-16, the historical `dev` push at `fad57ea3253024983f29183acefaee59328d0d01` passed the Quality gates and Services, integration, and browser suites jobs on Node 24 ([run 43957299898](https://github.com/varunjakkampudi-tech/careerscope/actions/runs/43957299898)). The Services log records fresh PostgreSQL migrations and passing tests for recovering an outbox row after a worker crash while fencing out the old worker, and for re-sending a published command lost from Redis. The Production image build job was skipped on that push; it was not a pass.
+
+These results apply to that historical revision and isolated test environment, not to the current `dev` head or production. They do not establish production load, deployment, backup, or restore behavior. This evidence refresh changes no outbox code or test behavior.

@@ -4,6 +4,8 @@ Deployment is: build an archive **from a committed revision**, ship it, build
 images labelled with that revision, bring the stack up, then prove that every
 answer to "what is deployed" agrees.
 
+Before considering a release, consult the [production release evidence checklist](RELEASE-READINESS.md). It is an evidence index, not deployment authorization.
+
 Never deploy from a dirty working tree. Never `scp` a hand-edited file onto the
 host — provenance checking exists because that has happened.
 
@@ -18,28 +20,31 @@ does not enable signup, create arbitrary users, or delete database records.
 
 All under [infra](../../infra), in `host/` (run on or against the host) and `checks/` (verification). See [infra/README.md](../../infra/README.md).
 
-| Script                                | Purpose                                                                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `host/provision-host.sh`              | Prepares a fresh Ubuntu 24.04 host. Idempotent. Installs Docker from Docker's repository.         |
-| `host/ship.sh`                        | Ships a build context to the host. **Preserves `infra/.env`.**                                    |
-| `host/build-images.sh`                | Builds both images, recording the source revision in each                                         |
-| `host/deploy.sh`                      | Brings the stack up. Generates secrets on the host; they never leave it.                          |
-| `host/apply-migrations.sh`            | Applies pending migrations and reports the publisher's hot query plan                             |
-| `host/restart-stack.sh`               | **The only supported way to restart the proxy**                                                   |
-| `host/maintenance.sh`                 | Proxy-level maintenance page: `enable` / `disable` / `status`                                     |
-| `checks/check-provenance.sh`          | Asserts the deployed revision agrees everywhere                                                   |
-| `checks/check-live-origin.sh`         | Explicit staging smoke: existing test identity, secure cookies, Origin refusal and logout         |
-| `checks/check-host-firewall.sh`       | Firewall and Docker networking assertions                                                         |
-| `host/scan-images.sh`                 | Trivy scan of both images with a clean cache                                                      |
-| `host/purge-verification-accounts.sh` | Removes `verify-*` throwaway accounts                                                             |
-| `host/setup-monitoring.sh`            | Installs the host monitor (systemd timer). See [MONITORING.md](MONITORING.md)                     |
-| `host/monitor.sh`                     | The monitor itself — unreachable/unhealthy/stopped/stale/ok, alerts on change                     |
-| `checks/check-monitoring.sh`          | Proves the monitor's classification and alerting logic against stub `docker`/`curl`               |
-| `host/setup-discovery.sh`             | Installs the scheduled-discovery timer. See [DISCOVERY-SCHEDULE.md](DISCOVERY-SCHEDULE.md)        |
-| `host/setup-lead-lifecycle.sh`        | Installs the liveness/retention timers. See [LEAD-LIFECYCLE.md](LEAD-LIFECYCLE.md)                |
-| `host/setup-proxy-recovery.sh`        | Installs the proxy split-brain detector/auto-recovery. See [PROXY-RECOVERY.md](PROXY-RECOVERY.md) |
-| `host/recover-proxy.sh`               | The detector/recovery itself - confirms an outage, runs `restart-stack.sh`, circuit-breaks        |
-| `checks/check-proxy-recovery.sh`      | Proves the confirm-then-act-then-cooldown state machine against stub `curl`/`restart-stack.sh`    |
+| Script                                   | Purpose                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `host/provision-host.sh`                 | Prepares a fresh Ubuntu 24.04 host. Idempotent. Installs Docker from Docker's repository.         |
+| `host/ship.sh`                           | Ships a build context to the host. **Preserves `infra/.env`.**                                    |
+| `host/build-images.sh`                   | Builds both images, recording the source revision in each                                         |
+| `host/deploy.sh`                         | Brings the stack up. Generates secrets on the host; they never leave it.                          |
+| `host/apply-migrations.sh`               | Applies pending migrations and reports the publisher's hot query plan                             |
+| `host/restart-stack.sh`                  | **The only supported way to restart the proxy**                                                   |
+| `host/maintenance.sh`                    | Proxy-level maintenance page: `enable` / `disable` / `status`                                     |
+| `checks/check-provenance.sh`             | Asserts the deployed revision agrees everywhere                                                   |
+| `checks/check-live-origin.sh`            | Explicit staging smoke: existing test identity, secure cookies, Origin refusal and logout         |
+| `checks/check-host-firewall.sh`          | Firewall and Docker networking assertions                                                         |
+| `host/scan-images.sh`                    | Trivy scan of both images with a clean cache                                                      |
+| `host/purge-verification-accounts.sh`    | Removes `verify-*` throwaway accounts at the one domain in `PURGE_EMAIL_DOMAIN` (required)        |
+| `host/setup-monitoring.sh`               | Installs the host monitor (systemd timer). See [MONITORING.md](MONITORING.md)                     |
+| `host/monitor.sh`                        | The monitor itself — unreachable/unhealthy/stopped/stale/ok, alerts on change                     |
+| `checks/check-monitoring.sh`             | Proves the monitor's classification and alerting logic against stub `docker`/`curl`               |
+| `host/setup-discovery.sh`                | Installs the scheduled-discovery timer. See [DISCOVERY-SCHEDULE.md](DISCOVERY-SCHEDULE.md)        |
+| `host/setup-lead-lifecycle.sh`           | Installs the liveness/retention timers. See [LEAD-LIFECYCLE.md](LEAD-LIFECYCLE.md)                |
+| `host/setup-proxy-recovery.sh`           | Installs the proxy split-brain detector/auto-recovery. See [PROXY-RECOVERY.md](PROXY-RECOVERY.md) |
+| `host/recover-proxy.sh`                  | The detector/recovery itself - confirms an outage, runs `restart-stack.sh`, circuit-breaks        |
+| `checks/check-proxy-recovery.sh`         | Proves the confirm-then-act-then-cooldown state machine against stub `curl`/`restart-stack.sh`    |
+| `checks/check-queue-contract-secrecy.sh` | Proves `check-queue-contract.sh` passes the Redis password to docker by name, never in argv       |
+| `checks/check-purge-scope.sh`            | Proves the verification purge refuses without a domain and deletes only at that domain            |
+| `checks/check-volume-encryption.sh`      | Deploy-time gate: data paths must sit on LUKS or filesystem-encrypted volumes                     |
 
 ---
 
@@ -146,6 +151,27 @@ serves while the stack is down. `/api/health` stays reachable throughout.
 
 ---
 
+## One-time follow-up required for the Stage 4 parsed-text encryption release
+
+Legacy `resume_results` rows hold extracted text in plaintext
+(`parsed -> 'text'`, `parsed_text_encrypted` null). After migrations, with
+the production storage key present, re-encrypt them in place:
+
+```bash
+ssh -i <DEPLOY_KEY> <DEPLOY_USER>@<DEPLOY_HOST> "
+  cd /opt/careerscope/infra &&
+  docker exec careerscope-api-1 node --import tsx /app/scripts/jobs/backfill-parsed-text-encryption.ts
+"
+```
+
+The job (`npm run db:backfill-parsed-text` locally) is idempotent and
+batched: it encrypts each legacy row with the storage master key, verifies
+the envelope decrypts back to the exact original, then clears `parsed.text`
+in the same guarded update. It refuses to run without configured resume
+storage, logs counts only, and is safe to re-run after an interruption.
+Remove this section once the step has been exercised against production and
+a re-run reports zero rows scanned.
+
 ## One-time follow-up required for the CS-28 release
 
 CS-28 ("two different openings can be merged into one") changed how a job
@@ -162,6 +188,12 @@ ssh -i <DEPLOY_KEY> <DEPLOY_USER>@<DEPLOY_HOST> "
   docker exec careerscope-api-1 node --import tsx /app/scripts/jobs/backfill-job-sightings.ts
 "
 ```
+
+During replay, the most recent claimed posting date is retained if a later
+observation reports a stale or missing date. Seeing that same recent date
+again does not increase the repost count. This matches live collection's date
+comparison. Replay still orders by search-run creation time, not the historical
+commit time, so delayed settlements can leave a precision difference.
 
 Corrected 2026-09-23: the `bootstrap` service's compose definition only
 mounts `bootstrap.mjs` (`volumes: ['private:/private',
@@ -367,10 +399,37 @@ Host-side scripts that connect to Redis directly (for example
 
 ---
 
+## Host-volume encryption gate
+
+Application-layer encryption covers resume objects and parsed resume text,
+but the database volume still holds derived resume fields, profile data and
+every other table, and the private volume holds the encryption key file.
+The host volumes holding Docker data and the private resume directory must
+therefore be encrypted at rest (LUKS, or the provider's encrypted volume
+with operator attestation recorded in the owner's private operations notes,
+since provider encryption is invisible from inside the guest).
+
+Before the stack first serves traffic on a host, run:
+
+```sh
+infra/checks/check-volume-encryption.sh /var/lib/docker "$RESUME_STORAGE_DIRECTORY"
+```
+
+It exits non-zero unless each path is backed by a LUKS (`crypt`) layer or a
+filesystem-level encryption type. A failing check blocks deployment; do not
+work around it by pointing it at other paths. Corrected 2026-12-23: an
+isolated VM deployment is live (verified 2026-12-22, earlier revision), but
+this encryption gate has not been recorded as passing on that host, so
+Stage 4.02 stays partial until it passes there with evidence recorded.
+
+---
+
 ## CI/CD
 
 GitHub Actions runs tests, type checking, linting, formatting and builds.
-Actions are pinned to commit SHAs, with Dependabot maintaining them.
+CI actions are pinned to commit SHAs, with Dependabot maintaining them;
+the Pages workflow pins checkout/setup-node the same way, while its
+configure/upload/deploy Pages actions still use version tags.
 
 It does **not** deploy. There are no deployment credentials in the repository,
 and no push, pull-request, merge, tag, schedule or upstream-workflow trigger

@@ -4,14 +4,14 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 32px 16px;
+  padding: var(--dash-space-10) var(--dash-space-5);
   text-align: center;
-  color: var(--dash-muted, #6b7280);
+  color: var(--dash-muted, #475467);
 }
 
 .loadingIcon {
   animation: spin 0.9s linear infinite;
-  color: var(--dash-accent, #4055d6);
+  color: var(--dash-accent, #0b6b5b);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -41,7 +41,8 @@
 .title {
   margin: 0;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   color: inherit;
 }
 
@@ -53,8 +54,8 @@
 
 .actionRow {
   display: flex;
-  gap: 8px;
-  margin-top: 4px;
+  gap: var(--dash-space-2);
+  margin-top: var(--dash-space-1);
 }
 
 .retryButton {
@@ -64,8 +65,9 @@
   border: 1px solid currentColor;
   background: transparent;
   color: inherit;
-  border-radius: 6px;
-  padding: 5px 12px;
+  border-radius: var(--control-radius);
+  min-height: 44px;
+  padding: 6px 14px;
   cursor: pointer;
   font-size: 13px;
 }
@@ -74,16 +76,184 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border-radius: 6px;
-  padding: 5px 12px;
+  border-radius: var(--control-radius);
+  min-height: 44px;
+  padding: 6px 14px;
   font-size: 13px;
   font-weight: 600;
-  background: var(--dash-accent, #4055d6);
+  background: var(--dash-accent, #0b6b5b);
   color: var(--on-solid);
   text-decoration: none;
 }
 
+.emptyCard {
+  background: var(--dash-surface, #ffffff);
+  border: 1px dashed var(--dash-accent-tint-border, #bfe0d4);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+  padding: var(--dash-space-10, 40px) var(--dash-space-6, 24px);
+  color: var(--dash-ink, #101828);
+}
+
+.emptyCard .description {
+  color: var(--dash-muted, #475467);
+}
+
 .emptyIcon {
-  color: var(--dash-muted, #9ca3af);
-  opacity: 0.7;
+  /* Tinted icon tile, same rhythm as the dashboard stat cards. */
+  width: 56px;
+  height: 56px;
+  padding: 14px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: var(--dash-accent-tint, #e6f4ef);
+  color: var(--dash-link, #0b6b5b);
+}
+
+.retryButton:hover {
+  background: var(--dash-surface-subtle, #e6f4ef);
+}
+
+.actionLink:hover {
+  background: var(--dash-accent-hover, #08594c);
+  text-decoration: none;
+}
+
+/*
+ * Batch 140 block error card: a route-level failure (invitations,
+ * referrals, recruiter, admin, insights) reads as the same white 16px
+ * card family as the empty states, with the danger tone kept to the
+ * icon, title and retry — never bare red text on the canvas.
+ */
+.errorWrap {
+  background: var(--dash-surface, #ffffff);
+  border: 1px solid var(--dash-border, #e7e2d9);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+  padding: var(--dash-space-10, 40px) var(--dash-space-6, 24px);
+  color: var(--dash-ink, #101828);
+}
+.errorWrap .title {
+  color: var(--danger-text);
+}
+.errorWrap .description {
+  color: var(--dash-muted, #475467);
+}
+.errorIcon {
+  width: 56px;
+  height: 56px;
+  padding: 14px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: var(--dash-surface-subtle, #e6f4ef);
+}
+
+/* Fresh Path v2 system states (Stitch sys-loading / sys-access-empty /
+   sys-feedback boards): mint icon circle, Jakarta title, one teal
+   primary action. Tokens come from the page/shell scope; fallbacks
+   are the board values so standalone states still match. */
+.wrap {
+  gap: 12px;
+}
+.loadingIcon {
+  color: var(--dash-accent, #0b6b5b);
+}
+.title {
+  font-family:
+    'Plus Jakarta Sans',
+    Inter,
+    'Noto Sans Telugu',
+    'Noto Sans Devanagari',
+    'DejaVu Sans',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.description {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--dash-muted, #475467);
+}
+.emptyCard {
+  border: 1px dashed var(--dash-accent-tint-border, #bfe3d8);
+  border-radius: 16px;
+  padding: 40px 24px;
+}
+.emptyIcon,
+.errorIcon,
+.successIcon {
+  width: 72px;
+  height: 72px;
+  padding: 20px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--dash-accent-tint, #e6f4ef);
+  color: var(--dash-accent, #0b6b5b);
+}
+.errorWrap {
+  border-radius: 16px;
+  padding: 40px 24px;
+}
+.errorIcon {
+  background: #fef3c7;
+  color: #92400e;
+}
+:global([data-theme='dark']) .errorIcon {
+  background: var(--dash-surface-subtle);
+  color: var(--warning-text);
+}
+.successWrap {
+  composes: wrap;
+  background: var(--dash-surface, #ffffff);
+  border: 1px solid var(--dash-border, #e7e2d9);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+  padding: 40px 24px;
+  color: var(--dash-ink, #101828);
+}
+.retryButton {
+  min-height: 48px;
+  padding: 12px 24px;
+  border: 1px solid var(--dash-accent, #0b6b5b);
+  background: var(--dash-accent, #0b6b5b);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 14px;
+}
+.retryButton:hover {
+  background: var(--dash-accent-hover, #08574a);
+}
+.actionLink {
+  min-height: 48px;
+  padding: 12px 24px;
+  font-size: 14px;
+  background: var(--dash-accent, #0b6b5b);
+}
+.actionLink:hover {
+  background: var(--dash-accent-hover, #08574a);
+}
+.retryButton:focus-visible,
+.actionLink:focus-visible {
+  outline: 3px solid var(--dash-focus, #0b6b5b);
+  outline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .emptyCard,
+  .errorWrap,
+  .successWrap {
+    padding: 32px 18px;
+  }
+  .actionRow {
+    flex-direction: column;
+    width: 100%;
+  }
+  .retryButton,
+  .actionLink {
+    width: 100%;
+    justify-content: center;
+  }
 }

@@ -21,7 +21,11 @@
 import { createHash } from 'node:crypto';
 import { detectEmploymentType, detectRemote, extractYears } from '@careerscope/matching';
 import {
+  canonicalCompany,
+  canonicalLocation,
+  canonicalTitle,
   extractSkills,
+  jobIdentityKey,
   parseCompensation,
   toAnnual,
   type EmploymentType,
@@ -31,6 +35,8 @@ import {
 } from '@careerscope/shared';
 import { descriptionToText, snippet } from './html.js';
 
+export { canonicalCompany, canonicalLocation, canonicalTitle };
+
 export interface NormalizeOptions {
   /** Injected for deterministic tests. */
   now?: number;
@@ -39,10 +45,23 @@ export interface NormalizeOptions {
 /** Turn one provider result into the record the rest of the app uses. */
 export function normalizeJob(raw: RawJob, options: NormalizeOptions = {}): Job {
   const nowIso = new Date(options.now ?? Date.now()).toISOString();
+  const sourceUrl = normalizeUrl(raw.sourceUrl);
+  if (!sourceUrl) throw new Error('Provider listing has no valid source URL');
 
-  const title = collapse(raw.title) || 'Untitled role';
-  const companyName = collapse(raw.companyName) || 'Unknown company';
-  const descriptionText = descriptionToText(raw.description, raw.descriptionIsHtml);
+  // Storage caps (collectedJobSchema) are enforced here, at the boundary,
+  // by bounding the field — the same rule over-long links and component
+  // lists already follow. An over-long board field used to fail storage
+  // validation in the worker and skip the whole posting.
+  const title = boundedText(collapse(raw.title), 500) || 'Untitled role';
+  const companyName = boundedText(collapse(raw.companyName), 500) || 'Unknown company';
+  const descriptionText = boundedText(
+    descriptionToText(raw.description, raw.descriptionIsHtml),
+    100_000,
+  );
+  const describedYears = extractYears(descriptionText);
+  const titledYears = extractYears(title);
+  const requiredYears =
+    describedYears.min !== null || describedYears.max !== null ? describedYears : titledYears;
 
   // Skills are read from the title too: "Senior React Native Engineer" names a
   // stack that the body of a thin listing may never repeat.
@@ -54,7 +73,7 @@ export function normalizeJob(raw: RawJob, options: NormalizeOptions = {}): Job {
     raw.isRemote === true,
     `${title}\n${raw.location ?? ''}`,
   );
-  const location = normalizeLocation(raw.location, isRemote);
+  const location = boundedText(normalizeLocation(raw.location, isRemote), 500);
 
   const employmentType: EmploymentType | null =
     raw.employmentType ?? detectEmploymentType(searchable);
@@ -65,7 +84,7 @@ export function normalizeJob(raw: RawJob, options: NormalizeOptions = {}): Job {
     id: fingerprint,
     fingerprint,
     source: raw.source,
-    sourceJobId: raw.sourceJobId,
+    sourceJobId: boundedSourceJobId(raw.sourceJobId, fingerprint),
     title,
     company: {
       id: companySlug(companyName),
@@ -86,10 +105,10 @@ export function normalizeJob(raw: RawJob, options: NormalizeOptions = {}): Job {
     // wrong; the flag follows the text, not the claim.
     hasFullDescription: raw.hasFullDescription && descriptionText.length > 0,
     techStack,
-    requiredYears: descriptionText ? extractYears(descriptionText) : { min: null, max: null },
-    applyUrl: normalizeUrl(raw.applyUrl) ?? normalizeUrl(raw.sourceUrl) ?? raw.sourceUrl,
-    sourceUrl: normalizeUrl(raw.sourceUrl) ?? raw.sourceUrl,
-    sourcePublisher: collapse(raw.sourcePublisher ?? '') || null,
+    requiredYears,
+    applyUrl: normalizeUrl(raw.applyUrl) ?? sourceUrl,
+    sourceUrl,
+    sourcePublisher: boundedText(collapse(raw.sourcePublisher ?? ''), 200) || null,
     firstSeenAt: nowIso,
     lastSeenAt: nowIso,
   };
@@ -123,85 +142,50 @@ export function jobFingerprint(
   isRemote = false,
 ): string {
   // SHA-1 here is an identifier, not a security control; 16 hex characters keep ids short.
-  const key = [
-    canonicalTitle(title),
-    canonicalCompany(company),
-    isRemote ? 'remote' : canonicalLocation(location),
-  ].join('|');
+  const key = jobIdentityKey(title, company, location, isRemote);
   return createHash('sha1').update(key).digest('hex').slice(0, 16);
 }
 
-/**
- * Strip the decoration boards bolt onto titles — trailing req ids, bracketed
- * locations, "(Remote)", gendered German suffixes — so the same role posted
- * twice produces one key.
- */
-export function canonicalTitle(title: string): string {
-  return collapse(
-    title
-      .toLowerCase()
-      .replace(/\((?:m\/f\/d|m\/w\/d|f\/m\/x|all genders)\)/g, ' ')
-      .replace(/[([{][^)\]}]*[)\]}]/g, ' ')
-      .replace(/\b(?:job\s*)?(?:id|req(?:uisition)?|ref)[\s#:-]*[a-z0-9-]{3,}\b/g, ' ')
-      // A trailing "- JR-2291" or "- 88213": a code, not part of the role.
-      .replace(/[–—-]\s*[a-z]{0,4}[\s#:-]*\d{3,}[a-z0-9-]*\s*$/g, ' ')
-      .replace(/[^a-z0-9+#.\s]/g, ' '),
-  );
-}
-
-/** Drop the legal suffixes that make "Acme" and "Acme Pvt Ltd" look different. */
-export function canonicalCompany(company: string): string {
-  return collapse(
-    company
-      .toLowerCase()
-      .replace(/[([{][^)\]}]*[)\]}]/g, ' ')
-      .replace(
-        /\b(?:pvt|private|pte|ltd|limited|llp|llc|inc|incorporated|corp|corporation|co|company|gmbh|plc|technologies|technology|solutions|labs|systems|india)\b\.?/g,
-        ' ',
-      )
-      .replace(/[^a-z0-9+&\s]/g, ' '),
-  );
-}
-
-/**
- * Reduce a location to its city. Boards write the same place a dozen ways
- * ("Bengaluru, Karnataka, India", "Bangalore, KA", "Bangalore/Hybrid"), and
- * only the leading city token is reliably comparable.
- */
-export function canonicalLocation(location: string): string {
-  const first = location
-    .toLowerCase()
-    .split(/[,/|;·]|\s+-\s+/)[0]
-    ?.replace(/\b(?:hybrid|on-?site|in-?office|remote|wfh)\b/g, ' ');
-  const city = collapse((first ?? '').replace(/[^a-z0-9\s]/g, ' '));
-  return CITY_ALIASES[city] ?? city;
-}
-
-/** Cities whose two names appear interchangeably in the same market. */
-const CITY_ALIASES: Record<string, string> = {
-  bengaluru: 'bangalore',
-  bangaluru: 'bangalore',
-  gurugram: 'gurgaon',
-  mumbai: 'mumbai',
-  bombay: 'mumbai',
-  calcutta: 'kolkata',
-  madras: 'chennai',
-  trivandrum: 'thiruvananthapuram',
-  'new delhi': 'delhi',
-  ncr: 'delhi',
-  noida: 'noida',
-  'san francisco bay area': 'san francisco',
-  sf: 'san francisco',
-  nyc: 'new york',
-  'new york city': 'new york',
-};
-
 /** URL-safe, stable company key. Same input, same id, across runs and sources. */
+const GENERIC_COMPANY_WORDS = new Set([
+  'pvt',
+  'private',
+  'pte',
+  'ltd',
+  'limited',
+  'llp',
+  'llc',
+  'inc',
+  'incorporated',
+  'corp',
+  'corporation',
+  'co',
+  'company',
+  'gmbh',
+  'plc',
+  'technologies',
+  'technology',
+  'solutions',
+  'labs',
+  'systems',
+  'india',
+]);
+
 export function companySlug(name: string): string {
-  const slug = canonicalCompany(name).replace(/\s+/g, '-');
-  // A name made entirely of stripped suffixes ("Pvt Ltd") slugs to nothing;
-  // hashing the original keeps the id unique instead of colliding on ''.
-  return slug || `c-${createHash('sha1').update(name.toLowerCase()).digest('hex').slice(0, 10)}`;
+  const canonical = canonicalCompany(name);
+  const slug = canonical.replace(/\s+/g, '-');
+  // Hash rather than slug when the ASCII slug would not identify the
+  // company: a name made entirely of generic words ("Pvt Ltd" — the
+  // canonical form now keeps those words so identity keys do not collide
+  // on ''), or a non-ASCII name whose slug would drop/keep characters
+  // outside the URL-safe set and could collide with a different employer
+  // sharing its ASCII part ("Acme <Telugu>" vs "Acme").
+  const genericOnly =
+    canonical.length > 0 && canonical.split(' ').every((word) => GENERIC_COMPANY_WORDS.has(word));
+  if (!slug || genericOnly || /[^a-z0-9+&-]/u.test(slug)) {
+    return `c-${createHash('sha1').update(name.normalize('NFC').toLowerCase()).digest('hex').slice(0, 10)}`;
+  }
+  return slug;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -217,13 +201,20 @@ export function companySlug(name: string): string {
  * numbers do not.
  */
 export function normalizeSalary(raw: RawJob): Salary {
-  const rawText = raw.salaryRaw?.trim() || null;
+  const components = normalizeComponents(raw.compensationComponents);
+  // The board's wording is display text; bound it like every other
+  // stored field so a pathological payload cannot bloat the row or UI.
+  const rawText = boundedText(raw.salaryRaw?.trim() ?? '', 1_000) || null;
+  const parsed = parseCompensation(rawText);
   const hasNumbers = isFiniteNumber(raw.salaryMin) || isFiniteNumber(raw.salaryMax);
 
   if (hasNumbers) {
     const min = isFiniteNumber(raw.salaryMin) ? raw.salaryMin : null;
     const max = isFiniteNumber(raw.salaryMax) ? raw.salaryMax : null;
-    const period = raw.salaryPeriod ?? 'year';
+    // Structured bounds remain authoritative, while the source wording can
+    // supply missing currency/period metadata (for example `80,000/month`).
+    const period = raw.salaryPeriod ?? parsed.period;
+    const currency = normalizeCurrency(raw.salaryCurrency) ?? parsed.currency;
     // Some boards send min and max the wrong way round.
     const lo = min !== null && max !== null ? Math.min(min, max) : min;
     const hi = min !== null && max !== null ? Math.max(min, max) : max;
@@ -231,31 +222,84 @@ export function normalizeSalary(raw: RawJob): Salary {
       raw: rawText,
       min: lo,
       max: hi,
-      currency: raw.salaryCurrency ?? null,
+      currency,
       period,
-      annualMin: lo === null ? null : toAnnual(lo, period),
-      annualMax: hi === null ? null : toAnnual(hi, period),
+      annualMin: plausibleAnnual(lo, period),
+      annualMax: plausibleAnnual(hi, period),
+      ...(components.length ? { components } : {}),
     };
   }
 
-  const parsed = parseCompensation(rawText);
   return {
     raw: rawText,
     min: parsed.min,
     max: parsed.max,
-    currency: raw.salaryCurrency ?? parsed.currency,
+    currency: normalizeCurrency(raw.salaryCurrency) ?? parsed.currency,
     period: parsed.period,
-    annualMin: parsed.annualMin,
-    annualMax: parsed.annualMax,
+    annualMin: parsed.period === null ? null : parsed.annualMin,
+    annualMax: parsed.period === null ? null : parsed.annualMax,
+    ...(components.length ? { components } : {}),
   };
+}
+
+/** Normalize source currency codes before strict matching compares them. */
+function normalizeCurrency(value: string | undefined): string | null {
+  const code = value?.trim().toUpperCase();
+  return code && /^[A-Z]{3}$/.test(code) ? code : null;
+}
+
+type SalaryComponent = NonNullable<Salary['components']>[number];
+
+/**
+ * Compensation components at the same boundary as the salary itself: a board
+ * value that cannot be read as stated is dropped rather than repaired into a
+ * different figure. Non-finite or negative bounds are not pay, a percentage
+ * component carries no currency or period, currency codes are normalised like
+ * the salary currency, reversed bounds are ordered like the salary bounds,
+ * and the list is capped at the schema maximum so a board cannot push an
+ * unbounded component list into storage or the interface.
+ */
+function normalizeComponents(components: RawJob['compensationComponents']): SalaryComponent[] {
+  const bound = (value: number | null): number | null =>
+    value !== null && Number.isFinite(value) && value >= 0 ? value : null;
+  return (components ?? []).slice(0, 20).map((component) => {
+    const percent = component.unit === 'percent';
+    const min = bound(component.min);
+    const max = bound(component.max);
+    return {
+      kind: component.kind,
+      min: min !== null && max !== null ? Math.min(min, max) : min,
+      max: min !== null && max !== null ? Math.max(min, max) : max,
+      currency: percent ? null : normalizeCurrency(component.currency ?? undefined),
+      period: percent ? null : component.period,
+      ...(percent ? { unit: 'percent' as const } : {}),
+      ...(component.raw !== undefined
+        ? { raw: component.raw === null ? null : boundedText(component.raw, 500) }
+        : {}),
+    };
+  });
+}
+
+/** Above this a yearly figure is a board error (a figure in the wrong unit or a corrupted number), not pay. */
+const MAX_PLAUSIBLE_ANNUAL = 1e10;
+
+/**
+ * The annualised figure, or null when it is not plausible. A board that sends 1e300 an hour must not produce a
+ * finite but absurd annual figure, so it is left unknown (S1-F026), in keeping with "never invent".
+ */
+function plausibleAnnual(amount: number | null, period: Salary['period']): number | null {
+  if (amount === null || period === null) return null;
+  const annual = toAnnual(amount, period);
+  return Number.isFinite(annual) && annual > 0 && annual <= MAX_PLAUSIBLE_ANNUAL ? annual : null;
 }
 
 /** Tidy a location string, or say "Remote" when that is all we know. */
 export function normalizeLocation(location: string | undefined, isRemote: boolean): string {
-  const cleaned = collapse((location ?? '').replace(/\s*[,|/]\s*/g, ', ')).replace(
-    /^,\s*|,\s*$/g,
-    '',
-  );
+  // Runs of whitespace are collapsed before the separators are rewritten, so the pattern cannot backtrack over
+  // them (S1-F025). The result is the same: `collapse` removes any spacing that is left over.
+  const cleaned = collapse(
+    (location ?? '').replace(/\s+/g, ' ').replace(/ ?[,|/] ?/g, ', '),
+  ).replace(/^,\s*|,\s*$/g, '');
   if (cleaned) return titleCaseLocation(cleaned);
   return isRemote ? 'Remote' : 'Location not stated';
 }
@@ -292,13 +336,23 @@ export function normalizeDate(
     const digits = Number(input.trim());
     ms = digits < 1e12 ? digits * 1000 : digits;
   } else {
+    // Date.parse can roll an impossible ISO calendar day into the next
+    // month. Validate the source day before applying any UTC offset.
+    const calendar = /^(\d{4})-(\d{2})-(\d{2})(?=$|[Tt\s])/.exec(input.trim());
+    if (calendar) {
+      const dateOnly = new Date(calendar[0]);
+      if (!Number.isFinite(dateOnly.getTime()) || !dateOnly.toISOString().startsWith(calendar[0])) {
+        return null;
+      }
+    }
     ms = Date.parse(input);
   }
 
   if (!Number.isFinite(ms)) return null;
   // Before 1990 is a parse artefact, not a job posting.
   if (ms < 631_152_000_000) return null;
-  return new Date(Math.min(ms, now)).toISOString();
+  const at = Number.isFinite(now) ? now : Date.now();
+  return new Date(Math.min(ms, at)).toISOString();
 }
 
 /**
@@ -311,8 +365,13 @@ export function normalizeUrl(input: string | undefined | null): string | null {
   try {
     const url = new URL(value);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (url.username || url.password) return null;
     url.protocol = 'https:';
-    return url.toString();
+    const normalized = url.toString();
+    // Downstream link schemas cap links at 4096 chars. An over-long
+    // optional link (company website, apply URL) drops to null/fallback
+    // here instead of failing validation for the whole collection run.
+    return normalized.length <= 4096 ? normalized : null;
   } catch {
     return null;
   }
@@ -335,18 +394,67 @@ export function normalizeUrl(input: string | undefined | null): string | null {
  * A shared fingerprint only says two postings *might* be the same opening —
  * title, company and city are not an identity, they are a resemblance. See
  * `resolveFingerprintGroup` for how a genuine collision is told apart from a
- * coincidence.
+ * coincidence. The optional observer sees only members of each resolved group.
  */
-export function dedupeJobs(jobs: readonly Job[]): Job[] {
+export function dedupeJobs(
+  jobs: readonly Job[],
+  onGroup?: (job: Job, members: readonly Job[]) => void,
+): Job[] {
   const groups = new Map<string, Job[]>();
-  for (const job of jobs) {
+  for (const job of collapseExactSourceRevisions(jobs)) {
     const list = groups.get(job.fingerprint);
     if (list) list.push(job);
     else groups.set(job.fingerprint, [job]);
   }
   const result: Job[] = [];
-  for (const group of groups.values()) result.push(...resolveFingerprintGroup(group));
+  for (const group of groups.values()) result.push(...resolveFingerprintGroup(group, onGroup));
   return result;
+}
+
+// Repeated observations of the very same source record may have different titles or
+// locations. Require its full source URL as well as its provider-local ID so an ID
+// reused by another tenant does not collapse distinct postings.
+function collapseExactSourceRevisions(jobs: readonly Job[]): Job[] {
+  const revisions = new Map<string, Job[]>();
+  const remaining: Job[] = [];
+  for (const job of jobs) {
+    if (!job.sourceJobId.trim()) {
+      remaining.push(job);
+      continue;
+    }
+    const key = JSON.stringify([job.source, job.sourceJobId, job.sourceUrl]);
+    const matches = revisions.get(key);
+    if (matches) matches.push(job);
+    else revisions.set(key, [job]);
+  }
+  for (const matches of revisions.values()) {
+    if (
+      new Set(matches.map((job) => job.fingerprint)).size === 1 ||
+      new Set(matches.map((job) => job.company.id)).size > 1 ||
+      hasConflictingRoleDetails(matches)
+    ) {
+      remaining.push(...matches);
+      continue;
+    }
+    // Same-time records do not establish which title is current. Prefer the richer
+    // observation, then use a stable content tie-break, never arrival order.
+    const [latest, ...other] = [...matches].sort(
+      (a, b) =>
+        b.lastSeenAt.localeCompare(a.lastSeenAt) ||
+        richness(b) - richness(a) ||
+        a.fingerprint.localeCompare(b.fingerprint) ||
+        JSON.stringify(a).localeCompare(JSON.stringify(b)),
+    );
+    if (!latest) continue;
+    remaining.push({
+      ...latest,
+      firstSeenAt: other.reduce(
+        (first, job) => earlier(first, job.firstSeenAt),
+        latest.firstSeenAt,
+      ),
+    });
+  }
+  return remaining;
 }
 
 /**
@@ -380,7 +488,10 @@ export function dedupeJobs(jobs: readonly Job[]): Job[] {
  * one lead. See docs/KNOWN-LIMITATIONS.md ("Job identity disambiguation only
  * fires when one source proves multiplicity").
  */
-function resolveFingerprintGroup(jobs: readonly Job[]): Job[] {
+function resolveFingerprintGroup(
+  jobs: readonly Job[],
+  onGroup?: (job: Job, members: readonly Job[]) => void,
+): Job[] {
   const clusters = new Map<string, Job[]>();
   for (const job of jobs) {
     const key = `${job.source}:${job.sourceJobId}`;
@@ -388,8 +499,24 @@ function resolveFingerprintGroup(jobs: readonly Job[]): Job[] {
     if (list) list.push(job);
     else clusters.set(key, [job]);
   }
-  const merged = [...clusters.values()].map((list) => list.reduce(mergeDuplicates));
-  if (merged.length === 1) return merged;
+  const membersByRepresentative = new Map<Job, Job[]>();
+  const merged = [...clusters.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([, list]) => {
+      const representative = list.reduce(mergeDuplicates);
+      membersByRepresentative.set(representative, list);
+      return representative;
+    });
+  const emit = (job: Job, group: readonly Job[]): Job => {
+    if (onGroup) {
+      onGroup(
+        job,
+        group.flatMap((member) => membersByRepresentative.get(member) ?? [member]),
+      );
+    }
+    return job;
+  };
+  if (merged.length === 1) return merged.map((job) => emit(job, [job]));
 
   const sourcesSeen = new Set<string>();
   let split = false;
@@ -397,9 +524,144 @@ function resolveFingerprintGroup(jobs: readonly Job[]): Job[] {
     if (sourcesSeen.has(job.source)) split = true;
     sourcesSeen.add(job.source);
   }
-  if (!split) return [merged.reduce(mergeDuplicates)];
+  if (split) return merged.map((job) => emit(disambiguateFingerprint(job), [job]));
 
-  return merged.map(disambiguateFingerprint);
+  // A title/company/location resemblance is not enough to merge postings when
+  // their explicit role details contradict each other. This check is
+  // intentionally one-way: missing or compatible details do not block a
+  // cross-source merge. Partitioning prevents one conflicting pair from
+  // forcing compatible listings in the same fingerprint group apart.
+  if (hasConflictingRoleDetails(merged)) {
+    const compatibleGroups = partitionCompatibleJobs(merged);
+    return compatibleGroups.map((group, index) => {
+      const combined = group.reduce(mergeDuplicates);
+      // The first compatible group is chosen deterministically from sorted
+      // source ids; other groups need distinct stable fingerprints.
+      return emit(index === 0 ? combined : disambiguateFingerprint(combined), group);
+    });
+  }
+
+  return [emit(merged.reduce(mergeDuplicates), merged)];
+}
+
+/**
+ * Two annual salary ranges in one currency conflict only when they are
+ * strongly disjoint: the lower range tops out below 70% of where the
+ * higher starts. Boards report the same opening's pay with real variance
+ * (base versus total, rounded bands), so merely disjoint ranges still
+ * merge; a range that ends far below where another begins is two
+ * different requisitions wearing one title.
+ */
+function salaryRangesConflict(
+  a: { min: number; max: number },
+  b: { min: number; max: number },
+): boolean {
+  const [lower, higher] = a.max <= b.max ? [a, b] : [b, a];
+  return lower.max < higher.min * 0.7;
+}
+
+function annualSalaryRange(job: Job): { currency: string; min: number; max: number } | null {
+  // Currency codes compare case-insensitively everywhere else; a legacy
+  // lowercase 'inr' must still conflict with an 'INR' range, or two
+  // different requisitions merge on a casing difference. Invalid bounds
+  // are unknown, never a range that conflicts (or fails to).
+  const currency = job.salary.currency?.trim().toUpperCase() || null;
+  const bound = (value: number | null) =>
+    value !== null && Number.isFinite(value) && value > 0 ? value : null;
+  const annualMin = bound(job.salary.annualMin);
+  const annualMax = bound(job.salary.annualMax);
+  if (!currency || (annualMin === null && annualMax === null)) return null;
+  return {
+    currency,
+    min: Math.min(annualMin ?? annualMax!, annualMax ?? annualMin!),
+    max: Math.max(annualMin ?? annualMax!, annualMax ?? annualMin!),
+  };
+}
+
+function hasConflictingRoleDetails(jobs: readonly Job[]): boolean {
+  const employmentTypes = new Set(
+    jobs.flatMap((job) => (job.employmentType ? [job.employmentType] : [])),
+  );
+  if (employmentTypes.size > 1) return true;
+
+  const salaryRanges = jobs.flatMap((job) => {
+    const range = annualSalaryRange(job);
+    return range ? [range] : [];
+  });
+  for (let i = 0; i < salaryRanges.length; i += 1) {
+    for (let j = i + 1; j < salaryRanges.length; j += 1) {
+      const a = salaryRanges[i]!;
+      const b = salaryRanges[j]!;
+      if (a.currency === b.currency && salaryRangesConflict(a, b)) return true;
+    }
+  }
+
+  // Intervals on a line have a shared intersection unless the greatest lower
+  // bound exceeds the least upper bound. Unknown bounds stay unbounded.
+  let greatestMinimum = Number.NEGATIVE_INFINITY;
+  let leastMaximum = Number.POSITIVE_INFINITY;
+  for (const job of jobs) {
+    if (job.requiredYears.min !== null) {
+      greatestMinimum = Math.max(greatestMinimum, job.requiredYears.min);
+    }
+    if (job.requiredYears.max !== null) {
+      leastMaximum = Math.min(leastMaximum, job.requiredYears.max);
+    }
+    if (greatestMinimum > leastMaximum) return true;
+  }
+  return false;
+}
+
+function partitionCompatibleJobs(jobs: readonly Job[]): Job[][] {
+  const ordered = [...jobs].sort((left, right) =>
+    `${left.source}:${left.sourceJobId}`.localeCompare(`${right.source}:${right.sourceJobId}`),
+  );
+  const groups: Array<{
+    jobs: Job[];
+    employmentType: Job['employmentType'];
+    greatestMinimum: number;
+    leastMaximum: number;
+    salaryRanges: { currency: string; min: number; max: number }[];
+  }> = [];
+
+  for (const job of ordered) {
+    const minimum = job.requiredYears.min ?? Number.NEGATIVE_INFINITY;
+    const maximum = job.requiredYears.max ?? Number.POSITIVE_INFINITY;
+    const salary = annualSalaryRange(job);
+    const group = groups.find((candidate) => {
+      const typeCompatible =
+        !candidate.employmentType ||
+        !job.employmentType ||
+        candidate.employmentType === job.employmentType;
+      const salaryCompatible =
+        !salary ||
+        candidate.salaryRanges.every(
+          (range) => range.currency !== salary.currency || !salaryRangesConflict(range, salary),
+        );
+      return (
+        typeCompatible &&
+        salaryCompatible &&
+        Math.max(candidate.greatestMinimum, minimum) <= Math.min(candidate.leastMaximum, maximum)
+      );
+    });
+
+    if (group) {
+      group.jobs.push(job);
+      group.employmentType ??= job.employmentType;
+      group.greatestMinimum = Math.max(group.greatestMinimum, minimum);
+      group.leastMaximum = Math.min(group.leastMaximum, maximum);
+      if (salary) group.salaryRanges.push(salary);
+    } else {
+      groups.push({
+        jobs: [job],
+        employmentType: job.employmentType,
+        greatestMinimum: minimum,
+        leastMaximum: maximum,
+        salaryRanges: salary ? [salary] : [],
+      });
+    }
+  }
+  return groups.map((group) => group.jobs);
 }
 
 /**
@@ -455,16 +717,24 @@ export function mergeDuplicates(a: Job, b: Job): Job {
       atsPortalUrl: winner.company.atsPortalUrl ?? other.company.atsPortalUrl,
       careersEmail: winner.company.careersEmail ?? other.company.careersEmail,
     },
-    salary: hasSalary(winner.salary) ? winner.salary : other.salary,
-    postedAt: winner.postedAt ?? other.postedAt,
+    salary: mergeSalary(winner.salary, other.salary),
+    // Freshest stated date wins: the richer copy is not necessarily the
+    // newest sighting, and recency must not be understated by merge order.
+    postedAt:
+      winner.postedAt && other.postedAt
+        ? later(winner.postedAt, other.postedAt)
+        : (winner.postedAt ?? other.postedAt),
     sourcePublisher: winner.sourcePublisher ?? other.sourcePublisher,
     employmentType: winner.employmentType ?? other.employmentType,
     isRemote: winner.isRemote || other.isRemote,
     techStack: [...new Set([...winner.techStack, ...other.techStack])],
-    requiredYears: {
-      min: winner.requiredYears.min ?? other.requiredYears.min,
-      max: winner.requiredYears.max ?? other.requiredYears.max,
-    },
+    // Never combine bounds across copies into a band neither stated
+    // (winner 5+ plus other up-to-3 would fabricate an inverted 5-3 ask),
+    // the same rule mergeSalary applies to pay ranges.
+    requiredYears:
+      winner.requiredYears.min !== null || winner.requiredYears.max !== null
+        ? winner.requiredYears
+        : other.requiredYears,
     firstSeenAt: earlier(winner.firstSeenAt, other.firstSeenAt),
     lastSeenAt: later(winner.lastSeenAt, other.lastSeenAt),
   };
@@ -475,6 +745,7 @@ function richness(job: Job): number {
   let score = 0;
   if (job.hasFullDescription) score += 1000;
   if (hasSalary(job.salary)) score += 200;
+  else if (hasStatedSalary(job.salary)) score += 50;
   score += Math.min(job.descriptionText.length / 100, 100);
   score += SOURCE_RANK[job.source] ?? 0;
   return score;
@@ -485,6 +756,59 @@ function hasSalary(salary: Salary): boolean {
   return salary.annualMin !== null || salary.annualMax !== null;
 }
 
+/** True when the source stated any pay at all: figures, components or wording. */
+function hasStatedSalary(salary: Salary): boolean {
+  return (
+    hasSalary(salary) ||
+    salary.min !== null ||
+    salary.max !== null ||
+    (salary.components?.length ?? 0) > 0 ||
+    salary.raw !== null
+  );
+}
+
+/**
+ * Merge two copies' pay without throwing stated facts away. The copy with
+ * an annual figure supplies the headline range (the winner's when both
+ * have one, since the winner already won on richness/source rank); a copy
+ * with only components (bonus/equity) or only stated wording still
+ * contributes those when the headline copy omitted them. Components are
+ * unioned with exact duplicates removed — each carries its own currency
+ * or percent unit, so nothing is converted or summed — and capped at the
+ * schema maximum. Bounds are never combined across copies into a range
+ * neither source stated.
+ */
+function mergeSalary(winner: Salary, other: Salary): Salary {
+  const base = hasSalary(winner)
+    ? winner
+    : hasSalary(other)
+      ? other
+      : hasStatedSalary(winner)
+        ? winner
+        : other;
+  const rest = base === winner ? other : winner;
+  const seen = new Set<string>();
+  const components = [...(base.components ?? []), ...(rest.components ?? [])]
+    .filter((component) => {
+      const key = JSON.stringify(component);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 20);
+  return {
+    ...base,
+    // Wording that only described components must not become the headline
+    // salary text of a range it never stated.
+    raw:
+      base.raw ??
+      (hasSalary(base) && !hasSalary(rest) && rest.min === null && rest.max === null
+        ? null
+        : rest.raw),
+    ...(components.length ? { components } : {}),
+  };
+}
+
 /* -------------------------------------------------------------------------- */
 /* Small helpers                                                              */
 /* -------------------------------------------------------------------------- */
@@ -492,6 +816,27 @@ function hasSalary(salary: Salary): boolean {
 /** Collapse whitespace runs to single spaces and trim. */
 function collapse(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
+}
+
+/** At most `max` code points, never splitting a surrogate pair. */
+function boundedText(value: string, max: number): string {
+  if (value.length <= max) return value;
+  return [...value].slice(0, max).join('').trimEnd();
+}
+
+/**
+ * The board's own id within the storage cap. An empty id falls back to
+ * the fingerprint (storage requires a non-empty id; the fingerprint is
+ * this posting's stable identity). An over-long id keeps a hash suffix
+ * so two ids sharing a long prefix stay distinct postings instead of
+ * collapsing into one dedupe cluster on the truncated prefix.
+ */
+function boundedSourceJobId(value: string, fingerprint: string): string {
+  const id = value.trim();
+  if (!id) return fingerprint;
+  if (id.length <= 256) return id;
+  const suffix = createHash('sha1').update(id).digest('hex').slice(0, 16);
+  return `${boundedText(id, 239)}-${suffix}`;
 }
 
 /** True for a positive finite number; zero is treated as "not provided". */
@@ -540,6 +885,10 @@ export function employmentTypeFrom(raw: string | null | undefined): EmploymentTy
     .replace(/[_-]+/g, ' ')
     .replace(/\b(full|part)\s*time\b/gi, '$1-time')
     .trim();
+  // Board vocabulary only: a bare "Contract"/"contractor"/"freelance" label
+  // is an employment type, even though the prose detector deliberately
+  // requires "contract role/basis" so "smart contract" never gates a role.
+  if (/^(?:contract|contractor|freelance)$/i.test(spaced.trim())) return 'contract';
   return detectEmploymentType(spaced);
 }
 
@@ -549,18 +898,31 @@ export function employmentTypeFrom(raw: string | null | undefined): EmploymentTy
  * Each ATS spells the same five periods differently — Lever writes
  * `per-year-salary`, Ashby writes `1 YEAR`, Recruitee writes `yearly` — and the
  * cost of getting it wrong is a 2080× error in the annualised figure the user
- * compares against their expected CTC. An unrecognised interval returns null so
- * that `normalizeSalary` treats the amount as annual rather than silently
- * multiplying it.
+ * compares against their expected CTC. An unrecognised interval returns null,
+ * so the amount stays stated-but-not-annualised rather than being scaled by
+ * guesswork. That includes intervals the salary shape cannot annualise
+ * honestly — biweekly, semi-monthly, fortnightly, quarterly: reading
+ * "biweekly" as weekly (or "semi-monthly" as monthly) on a substring match
+ * doubles the annual figure, the same rule `parseCompensation` applies to
+ * free text. An interval naming two different periods is likewise unknown.
  */
 export function periodFrom(interval: string | null | undefined): Salary['period'] {
-  const value = (interval ?? '').toLowerCase();
-  if (!value) return null;
-  if (value.includes('hour')) return 'hour';
-  if (value.includes('week')) return 'week';
-  if (value.includes('month')) return 'month';
-  if (value.includes('year') || value.includes('annual')) return 'year';
-  // Checked last: "daily" is distinctive, but "day" appears inside other words.
-  if (/\bday|daily\b/.test(value)) return 'day';
-  return null;
+  const value = (interval ?? '').toLowerCase().replace(/[_-]+/g, ' ');
+  if (!value.trim()) return null;
+  if (
+    /\bbi\s?weekly\b|\bsemi\s?monthly\b|\bhalf\s?monthly\b|\bfortnight(?:ly)?\b|\bquarter(?:ly)?\b|\bevery\s+(?:two|\d+)\s+weeks\b|\b\d+\s+weeks?\b|\btwice\s+(?:(?:a|per)\s+month|monthly)\b/.test(
+      value,
+    )
+  ) {
+    return null;
+  }
+  const found = new Set<NonNullable<Salary['period']>>();
+  if (/\bhour(?:ly|s)?\b|\bhrs?\b/.test(value)) found.add('hour');
+  if (/\bdaily\b|\bdays?\b|\bper\s+diem\b/.test(value)) found.add('day');
+  if (/\bweek(?:ly|s)?\b|\bwks?\b/.test(value)) found.add('week');
+  if (/\bmonth(?:ly|s)?\b|\bmos?\b|\bper\s+mensem\b/.test(value)) found.add('month');
+  if (/\byear(?:ly|s)?\b|\byrs?\b|\bannual(?:ly)?\b|\bannum\b|\bp\.?\s?a\.?\b/.test(value)) {
+    found.add('year');
+  }
+  return found.size === 1 ? [...found][0]! : null;
 }

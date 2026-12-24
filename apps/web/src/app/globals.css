@@ -1,26 +1,95 @@
 @import '../styles/reset.css';
 
+/*
+ * Fresh Path v2 (approved 2026-12-23): warm white canvas, ink text, deep
+ * teal primary, amber used sparingly, soft mint surfaces and warm hairline
+ * borders. Plus Jakarta Sans headings, Inter body. Keep these values in
+ * step with the --dash-* tokens in dashboard-shell.module.css and with
+ * docs/architecture/DESIGN-SYSTEM.md.
+ */
 :root {
-  --canvas: #f6f7f9;
+  --canvas: #fffcf7;
   --surface: #fff;
-  --ink: #111725;
-  --muted: #4a5364;
-  --border: #e2e5ec;
-  --accent: #4055d6;
-  --good: #157539;
+  --surface-subtle: #e6f4ef;
+  --ink: #101828;
+  --muted: #475467;
+  --border: #e7e2d9;
+  --accent: #0b6b5b;
+  --accent-hover: #08594c;
+  /* Solid fills keep the deep teal in both themes (white text on it is
+     6.43:1); --accent itself lightens in dark theme for text on dark
+     surfaces. */
+  --accent-solid: #0b6b5b;
+  --accent-solid-hover: #08594c;
+  --accent-tint: #e6f4ef;
+  --accent-tint-border: #bfe0d4;
+  /* Fresh Path named tokens for new work. */
+  --teal: #0b6b5b;
+  --teal-hover: #08594c;
+  --amber: #f2a93b;
+  --mint: #e6f4ef;
+  --hairline: #e7e2d9;
+  /* Input/select boundaries need 3:1 against the surface (WCAG non-text
+     contrast); the decorative hairline alone is too pale for a control. */
+  --control-border: #857a68;
+  --good: #0b6b5b;
   /* Semantic tokens shared by the CSS modules. The dark values apply under [data-theme='dark']. */
   --danger-text: #b3261e;
+  --warning-text: #8a4b00;
+  --flag-text: #8a4b00;
+  --excluded-text: #9c2b22;
+  --excluded-surface: #fde8e6;
+  --failed-text: #a62424;
   --danger-solid: #b42318;
   --on-solid: #fff;
-  --shadow-card: 0 2px 8px rgba(13, 18, 36, 0.04);
-  --shadow-popover: 0 12px 32px rgb(16 19 35 / 18%);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 4%), 0 8px 24px rgb(16 24 40 / 5%);
+  /* Shape: white 16px cards, 12px controls and buttons. */
+  --card-radius: 16px;
+  --control-radius: 12px;
+  /* Focus ring outside the shell (--dash-focus wins inside it). Deep teal
+     is 6.28:1 on the warm canvas; amber alone would fail 3:1. */
+  --focus: #0b6b5b;
+  --shadow-popover: 0 12px 32px rgb(16 24 40 / 16%);
+}
+html {
+  /* Sticky dashboard topbar: scrolled-to content stays below it. */
+  scroll-padding-top: 96px;
 }
 
 [data-theme='dark'] {
+  /* Dark Fresh Path: deep green-tinted surfaces so the public pages,
+     sign-in and route-state screens that honour the stored theme render
+     the same palette family as the signed-in shell. The shell's own
+     mapping is more specific and wins inside it. */
+  --canvas: #0c1714;
+  --surface: #13211c;
+  --surface-subtle: #1a2e26;
+  --ink: #f4f7f5;
+  --muted: #bccdc5;
+  --border: #2a4036;
+  --accent-tint: #17362c;
+  --accent-tint-border: #2f5a4b;
+  --mint: #17362c;
+  --hairline: #2a4036;
+  --control-border: #7d9489;
+  /* Accent as text on dark surfaces: deep teal is too dark there, so it
+     lightens to a mint-teal that stays well past AA. Solid fills use
+     --accent-solid, unchanged. */
+  --accent: #63d6ba;
+  --accent-hover: #8ae6cf;
+  --teal: #63d6ba;
+  --teal-hover: #8ae6cf;
+  --good: #63d6ba;
   --danger-text: #f6b3bf;
+  --warning-text: #f2c14e;
+  --flag-text: #f2c14e;
+  --excluded-text: #f6b3bf;
+  --excluded-surface: #3a1d20;
+  --failed-text: #f6b3bf;
   --shadow-card: none;
+  --shadow-popover: 0 12px 32px rgb(0 0 0 / 45%);
+  --focus: #63d6ba;
 }
-
 .header-actions {
   display: flex;
   gap: 8px;
@@ -38,22 +107,22 @@
 }
 .workspace-nav button[aria-current] {
   color: var(--accent);
-  background: #eaedfc;
-  border-color: #cdd4f7;
+  background: var(--accent-tint);
+  border-color: var(--accent-tint-border);
 }
 .career-overview {
-  max-width: 1050px;
+  max-width: 1180px;
 }
 .career-links-intro {
   text-wrap: pretty;
 }
 .preparation {
-  max-width: 960px;
-  padding: 28px 24px;
+  max-width: 1180px;
+  padding: 4px 0 8px;
   overflow-wrap: anywhere;
 }
 .preparation h1 {
-  font-size: 28px;
+  font-size: clamp(24px, 3vw, 30px);
 }
 .preparation-heading {
   text-wrap: balance;
@@ -82,6 +151,28 @@
   margin-top: 28px;
   border-top: 1px solid var(--border);
 }
+/* Batch 146: preparation selects and answer textareas were bare native
+   controls — white boxes with black text on the dark surface,
+   touching their labels. They now carry the same control styling as
+   the rest of the workspace in both themes. */
+.preparation select,
+.preparation textarea {
+  display: block;
+  box-sizing: border-box;
+  margin-top: 8px;
+  max-width: 100%;
+  padding: 10px 12px;
+  min-height: 44px;
+  border: 1px solid var(--dash-control-border, var(--control-border));
+  border-radius: var(--control-radius);
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+}
+.preparation textarea {
+  width: min(640px, 100%);
+  box-sizing: border-box;
+}
 .ai-elaboration-trigger {
   display: flex;
   align-items: center;
@@ -98,8 +189,8 @@
 .ai-elaboration {
   margin-top: 8px;
   padding: 12px 14px;
-  border-radius: 8px;
-  background: var(--surface-subtle, rgba(99, 102, 241, 0.08));
+  border-radius: 12px;
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
   font-size: 14px;
 }
@@ -111,7 +202,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--accent, #6366f1);
+  color: var(--accent);
   margin-bottom: 6px;
 }
 .overview-actions {
@@ -131,16 +222,26 @@
   max-width: 480px;
   margin: 24px 0;
 }
+/* Career Links rows sit in one white 20px card, the same panel rhythm as
+   every other signed-in route, instead of bare rows on the canvas. */
 .resource-list {
   list-style: none;
-  padding: 0;
+  padding: 6px 20px;
   margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
 }
 .resource-list li {
   border-bottom: 1px solid var(--border);
 }
+.resource-list li:last-child {
+  border-bottom: 0;
+}
 .resource-list a,
 .resource-list button {
+  text-decoration: none;
   display: flex;
   width: 100%;
   justify-content: space-between;
@@ -191,7 +292,7 @@
   clip-path: none;
 }
 .profile-page {
-  max-width: 1000px;
+  max-width: 1180px;
 }
 .profile-form fieldset {
   border: 0;
@@ -233,11 +334,11 @@
   resize: vertical;
   min-height: 90px;
   padding: 11px 12px;
-  border: 1px solid var(--dash-control-border, #7c879f);
-  border-radius: 5px;
+  border: 1px solid var(--dash-control-border, var(--control-border));
+  border-radius: var(--control-radius);
 }
 .profile-form textarea:focus-visible {
-  outline: 3px solid var(--dash-focus, #4055d6);
+  outline: 3px solid var(--dash-focus, var(--focus));
   outline-offset: 3px;
 }
 .check-row {
@@ -308,8 +409,8 @@
   margin: 0 0 12px;
   padding: 8px 12px;
   border-radius: 6px;
-  background: #fde8e6;
-  color: #9c2b22;
+  background: var(--excluded-surface);
+  color: var(--excluded-text);
   font-size: 13px;
   font-weight: 600;
 }
@@ -318,7 +419,7 @@
   flex-wrap: wrap;
   gap: 12px;
   font-size: 12px;
-  color: #914309;
+  color: var(--flag-text);
 }
 .match-dimensions {
   display: grid;
@@ -372,19 +473,43 @@ button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 42px;
+  min-height: 44px;
+  font-weight: 600;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--control-radius);
   padding: 9px 14px;
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
 }
 button:disabled {
-  cursor: wait;
-  opacity: 0.6;
+  /* No opacity dimming: it drops text below 4.5:1 and axe flags
+     color-contrast (CI #1151). Muted ink on the subtle surface stays
+     AA in both themes (--muted follows the dark shell tokens). */
+  cursor: not-allowed;
+  color: var(--muted);
+  background: var(--surface-subtle);
+}
+.primary:disabled {
+  /* White on this grey-green is >5.9:1; still reads as inactive next to
+     the solid accent. */
+  color: var(--on-solid);
+  background: #5c665f;
+  border-color: #5c665f;
+}
+button {
+  /* Border only: animating background-color/color makes plain buttons pass
+     through ~1:1 contrast mid-flight when the theme toggles (white surface
+     and navy ink swap to navy surface and near-white ink), which axe flags
+     as color-contrast (CI #1119). Theme changes must land instantly. */
+  transition: border-color 140ms ease;
 }
 button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
   border-color: var(--accent);
 }
 input {
@@ -392,10 +517,10 @@ input {
   width: 100%;
   padding: 11px 12px;
   min-height: 44px;
-  border: 1px solid var(--dash-control-border, #7c879f);
-  border-radius: 5px;
+  border: 1px solid var(--dash-control-border, var(--control-border));
+  border-radius: var(--control-radius);
   color: var(--ink);
-  background: white;
+  background: var(--surface);
 }
 a {
   color: var(--accent);
@@ -404,49 +529,78 @@ a {
 a:hover {
   text-decoration: underline;
 }
+/* Links inside running text (terms/privacy consent labels, account
+   notices) must not rely on colour alone to be identifiable
+   (axe link-in-text-block, CI #1151). */
+p a,
+label a,
+small a,
+li a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 h1,
 h2,
 h3,
 p {
   margin-top: 0;
 }
+h1,
+h2,
+h3 {
+  font-family:
+    var(--font-display), var(--font-sans), 'Segoe UI', 'Noto Sans Telugu', 'Noto Sans Devanagari',
+    sans-serif;
+}
 h1 {
-  font-size: 26px;
-  line-height: 1.25;
-  font-weight: 650;
+  font-size: clamp(28px, 3.4vw, 36px);
+  line-height: 1.22;
+  font-weight: 800;
+  letter-spacing: -0.025em;
   margin-bottom: 18px;
 }
 h2 {
-  font-size: 17px;
-  font-weight: 650;
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+::selection {
+  background: var(--accent-tint);
+  color: var(--ink);
 }
 h3 {
   font-size: 17px;
   line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   margin: 0 0 9px;
 }
 .topbar {
-  height: 70px;
-  padding: 0 30px;
+  height: 68px;
+  padding: 0 28px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   border-bottom: 1px solid var(--border);
-  background: white;
+  background: var(--surface);
 }
 .brand-logo {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   color: var(--ink);
-  font-size: 19px;
+  font-family:
+    var(--font-display), var(--font-sans), 'Segoe UI', 'Noto Sans Telugu', 'Noto Sans Devanagari',
+    'DejaVu Sans', sans-serif;
+  font-size: 20px;
   font-weight: 800;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   line-height: 1;
   white-space: nowrap;
 }
 .brand-logo-compact {
-  font-size: 17px;
+  font-size: 19px;
 }
 .brand-logo img {
   width: 38px;
@@ -458,10 +612,7 @@ h3 {
   height: 32px;
 }
 .brand-logo-name {
-  background: linear-gradient(100deg, #152d78 0%, #147be5 72%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+  color: var(--ink);
 }
 .brand-version {
   color: var(--muted);
@@ -489,30 +640,38 @@ h3 {
 }
 .icon-button {
   padding: 0;
-  height: 42px;
-  width: 42px;
+  height: 44px;
+  width: 44px;
   flex-shrink: 0;
 }
 .primary {
-  color: white;
-  background: var(--accent);
-  border-color: var(--accent);
+  color: var(--on-solid);
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
+}
+.primary:hover:not(:disabled) {
+  background: var(--accent-solid-hover);
+  border-color: var(--accent-solid-hover);
 }
 .workspace {
   display: grid;
-  grid-template-columns: 255px minmax(0, 1fr);
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
   min-height: calc(100vh - 70px);
 }
 .history {
-  background: white;
-  border-right: 1px solid var(--border);
-  padding: 26px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+  padding: 20px 16px;
 }
 .history h2 {
   display: flex;
   gap: 9px;
   padding: 0 8px;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
   font-size: 15px;
 }
 .history nav {
@@ -530,8 +689,8 @@ h3 {
   min-width: 0;
 }
 .history nav button[aria-current] {
-  background: #eaedfc;
-  color: #3044b9;
+  background: var(--accent-tint);
+  color: var(--accent);
 }
 .history nav strong {
   overflow-wrap: anywhere;
@@ -542,9 +701,10 @@ h3 {
 }
 .results {
   width: 100%;
-  max-width: 1150px;
-  padding: 34px 42px 60px;
-  margin: 0 auto;
+  /* The shell content column already provides the page measure and
+     padding; the results column starts at the same left edge as every
+     other signed-in route instead of re-centring inside it. */
+  padding: 4px 0 40px;
   min-width: 0;
 }
 .section-heading {
@@ -575,7 +735,7 @@ h3 {
   line-height: 1.4;
 }
 [data-theme='dark'] .source-unavailable-reason {
-  color: var(--dash-muted);
+  color: var(--dash-muted, #bccdc5);
 }
 .search-form {
   display: flex;
@@ -624,7 +784,7 @@ h3 {
   min-width: 0;
 }
 .count {
-  background: #e7eaee;
+  background: var(--surface-subtle);
   color: var(--muted);
   border-radius: 4px;
   padding: 3px 7px;
@@ -639,7 +799,7 @@ h3 {
   color: var(--good);
 }
 .status.partial {
-  color: #8a4b00;
+  color: var(--warning-text);
 }
 .source-outcomes {
   padding-left: 20px;
@@ -651,11 +811,7 @@ h3 {
 }
 .status.failed,
 [role='alert'] {
-  color: #a62424;
-}
-[data-theme='dark'] .status.failed,
-[data-theme='dark'] [role='alert'] {
-  color: #f6b3bf;
+  color: var(--failed-text);
 }
 .progress {
   display: flex;
@@ -674,9 +830,16 @@ h3 {
 }
 .job {
   border: 1px solid var(--border);
-  border-radius: 6px;
-  background: white;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
+}
+.job {
+  transition: border-color 140ms ease;
+}
+.job:hover {
+  border-color: var(--accent-tint-border);
 }
 .job summary {
   display: flex;
@@ -716,6 +879,15 @@ h3 {
 .job-posted {
   color: var(--muted);
 }
+.job-similar-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  color: var(--muted);
+}
 .job-skill-chips {
   display: flex;
   flex-wrap: wrap;
@@ -726,7 +898,7 @@ h3 {
   font-size: 11px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #eef0f6;
+  background: var(--accent-tint);
   color: var(--muted);
 }
 .job-body {
@@ -769,32 +941,65 @@ h3 {
 }
 .job-feedback select,
 .job-feedback button {
-  min-height: 40px;
+  min-height: 44px;
 }
 .job-feedback [role='status'],
 .job-feedback [role='alert'] {
   flex-basis: 100%;
   margin: 0;
 }
+/* Leave the empty feedback live region mounted without adding a blank flex row. */
+.job-feedback [role='status']:empty {
+  position: absolute;
+}
+/* Batch 150: the unsigned workspace-unavailable screen reads as the
+   same card family as sign-in and the signed-in error card, never
+   bare text on the canvas. */
 .state {
+  width: min(440px, calc(100% - 32px));
   min-height: 220px;
+  margin: 72px auto;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
   color: var(--muted);
-  padding: 28px;
+  padding: 32px 28px;
   text-align: center;
+}
+.state h1 {
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+@media (max-width: 600px) {
+  .state {
+    margin: 28px auto;
+    padding: 28px 22px 24px;
+  }
 }
 .state h2,
 .state p {
   margin-bottom: 0;
 }
 .login {
-  max-width: 390px;
-  margin: 70px auto;
-  padding: 0 24px;
+  max-width: 420px;
+  margin: 72px auto;
+  padding: 36px 36px 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+}
+@media (max-width: 600px) {
+  .login {
+    margin: 28px 16px;
+    padding: 28px 22px 24px;
+  }
 }
 .login h1 {
   letter-spacing: -0.02em;
@@ -815,11 +1020,11 @@ h3 {
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   margin-top: 12px;
   padding: 9px 14px;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--control-radius);
   background: var(--surface);
   color: var(--ink);
   font-weight: 600;
@@ -854,6 +1059,20 @@ h3 {
 .resume-upload input {
   width: 100%;
   min-width: 0;
+}
+.resume-upload input[type='text'],
+.resume-upload select,
+.resume-section > label select {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
 }
 .resume-list {
   list-style: none;
@@ -918,15 +1137,33 @@ h3 {
   flex: none;
 }
 .save-job-icon:hover {
-  background: var(--surface-subtle, rgba(99, 102, 241, 0.08));
+  background: var(--surface-subtle);
   border-color: var(--border);
 }
 .save-job-icon[aria-pressed='true'] {
   color: var(--accent);
 }
 .save-job-icon:disabled {
-  opacity: 0.6;
+  color: var(--muted);
   cursor: default;
+}
+/* Icon-only save failures (saved-state check, save, undo) surface under the
+   button instead of failing silently; the wrapper keeps the card corner
+   layout unchanged while nothing has failed. */
+.save-job-icon-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex: none;
+  min-width: 0;
+}
+.save-job-icon-error {
+  max-width: 220px;
+  color: var(--danger-text);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: end;
 }
 .spin {
   animation: spin 1s linear infinite;
@@ -951,26 +1188,34 @@ h3 {
   transition-delay: 0ms !important;
   transition-duration: 0.01ms !important;
 }
-@media (max-width: 760px) {
-  .topbar {
-    padding: 0 16px;
-    height: 62px;
+/* Batch 75 (17.11): the operating-system preference gets the same global
+   guard as the in-app setting above. Before this, prefers-reduced-motion
+   only stopped the animations each stylesheet remembered to name (the
+   spinners, route loader/skeleton, drawer, progress bar), while plain
+   transitions elsewhere — navigation and job-card hovers, button and
+   input border colours — kept running for people who had already asked
+   their system for reduced motion. Durations collapse instead of
+   `animation: none` so end states (a filled progress bar, a settled
+   entrance) still land where the unanimated layout puts them. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
   }
-  .brand {
-    font-size: 19px;
-    gap: 8px;
-  }
-  .brand span {
-    margin-left: 0;
-    font-size: 10px;
-  }
+}
+@media (max-width: 1024px) {
   .workspace {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
   }
   .history {
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
     padding: 15px;
   }
   .history h2 {
@@ -991,8 +1236,22 @@ h3 {
     max-width: 140px;
     overflow: hidden;
   }
+}
+@media (max-width: 767px) {
+  .topbar {
+    padding: 0 16px;
+    height: 62px;
+  }
+  .brand {
+    font-size: 19px;
+    gap: 8px;
+  }
+  .brand span {
+    margin-left: 0;
+    font-size: 10px;
+  }
   .results {
-    padding: 25px 16px;
+    padding: 4px 0 28px;
   }
   h1 {
     font-size: 22px;
@@ -1042,21 +1301,405 @@ h3 {
 [data-theme='dark'] .history,
 [data-theme='dark'] .job,
 [data-theme='dark'] .resume-section {
-  background: var(--dash-surface);
-  border-color: var(--dash-border);
-  color: var(--dash-ink);
+  background: var(--dash-surface, #13211c);
+  border-color: var(--dash-border, #2a4036);
+  color: var(--dash-ink, #f4f7f5);
 }
 [data-theme='dark'] .job-body {
-  border-top-color: var(--dash-border);
+  border-top-color: var(--dash-border, #2a4036);
 }
 [data-theme='dark'] .job-skill-chips span {
-  background: var(--dash-surface-subtle);
-  color: var(--dash-muted);
+  background: var(--dash-surface-subtle, #1a2e26);
+  color: var(--dash-muted, #bccdc5);
 }
 [data-theme='dark'] .results input,
 [data-theme='dark'] .results select,
 [data-theme='dark'] .results textarea {
-  background: var(--dash-surface);
-  border-color: var(--dash-control-border);
-  color: var(--dash-ink);
+  background: var(--dash-surface, #13211c);
+  border-color: var(--dash-control-border, #7d9489);
+  color: var(--dash-ink, #f4f7f5);
+}
+
+/*
+ * Fresh Path v2 shared by desktop, tablet and mobile, plus responsive
+ * hardening. Keep tokens in step with dashboard-shell.module.css and
+ * docs/architecture/DESIGN-SYSTEM.md.
+ */
+body {
+  background: var(--canvas);
+  color: var(--ink);
+}
+[data-theme='dark'] body {
+  background: #0c1714;
+}
+img,
+svg,
+video {
+  max-width: 100%;
+}
+/* CI #1141: populated jobs workspace overflowed at 360px. Flex/grid
+   children must be allowed to shrink below their content size, and long
+   unbroken strings (queries, company names, URLs) must wrap. */
+.workspace,
+.workspace > *,
+.history,
+.history nav,
+.results,
+.result-toolbar,
+.job-list,
+.job,
+.job summary > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.result-toolbar {
+  flex-wrap: wrap;
+}
+.result-toolbar button {
+  max-width: 100%;
+  white-space: normal;
+}
+.history nav strong,
+.job summary,
+.source-outcomes,
+.description {
+  overflow-wrap: anywhere;
+}
+.job summary {
+  gap: 12px;
+}
+button,
+input,
+select,
+textarea {
+  border-radius: var(--control-radius);
+}
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+@media (max-width: 767px) {
+  .workspace {
+    gap: 14px;
+  }
+  .history {
+    padding: 16px 14px;
+  }
+  .history nav {
+    max-width: 100%;
+    padding-bottom: 4px;
+  }
+  .results {
+    padding: 20px 2px 40px;
+  }
+  .job summary,
+  .job-body {
+    padding: 16px;
+  }
+  .job-match {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+}
+
+/* Route loader, error and not-found surfaces (Fresh Path v2). */
+.route-state {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+.route-state-card {
+  width: min(440px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-card);
+  padding: 32px 28px;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.route-state-card h1 {
+  font-size: 24px;
+  margin: 4px 0 0;
+  letter-spacing: -0.02em;
+}
+.route-state-card p {
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.55;
+}
+.route-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 10px;
+}
+.route-state-actions a,
+.route-state-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: var(--control-radius);
+  font-weight: 600;
+  text-decoration: none;
+}
+.route-state-primary {
+  background: var(--accent-solid);
+  border: 1px solid var(--accent-solid);
+  color: var(--on-solid);
+}
+.route-state-secondary {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+.route-loader-ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 4px solid var(--accent-tint);
+  border-top-color: var(--accent);
+  animation: route-loader-spin 800ms linear infinite;
+}
+.route-skeleton {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.route-skeleton span {
+  display: block;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--accent-tint);
+}
+.route-skeleton span:nth-child(2) {
+  width: 72%;
+  justify-self: center;
+}
+.route-skeleton span:nth-child(3) {
+  width: 48%;
+  justify-self: center;
+}
+@keyframes route-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Gentle entrance for page content; disabled for reduced motion.
+   Transform only, never opacity: faded text drops below WCAG AA contrast
+   mid-animation (axe color-contrast sampled the matching transparency page
+   at 320px during the fade, CI #1167), and text should never render at
+   reduced contrast even briefly. */
+@media (prefers-reduced-motion: no-preference) {
+  .route-state-card {
+    animation: route-state-in 320ms ease both;
+  }
+  @keyframes route-state-in {
+    from {
+      transform: translateY(8px);
+    }
+    to {
+      transform: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-loader-ring {
+    animation: none;
+  }
+}
+
+/* Application analytics (Batch 4, 9.13): long titles/companies and stat
+   values wrap inside the card at 360px instead of widening the page. */
+.application-analytics {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.application-analytics-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.application-analytics-stats > div {
+  min-width: 0;
+}
+.application-analytics li {
+  overflow-wrap: anywhere;
+}
+
+/* Small-screen page padding: 48px side padding left only ~264px of content
+   at 360px, squeezing filter controls and cards on every workspace route. */
+@media (max-width: 600px) {
+  .results {
+    padding: 24px 16px 48px;
+  }
+  .preparation {
+    padding: 20px 16px;
+  }
+  .job summary {
+    padding: 16px;
+    gap: 10px;
+  }
+  .check-row label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Matching dimension bars (17.06): visual twin of the printed percentage. */
+.match-bar {
+  display: block;
+  height: 6px;
+  margin: 6px 0;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  overflow: hidden;
+}
+.match-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-solid);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .match-bar > span {
+    transition: width 240ms ease;
+  }
+  main > * {
+    animation: route-state-in 240ms ease both;
+  }
+}
+
+/*
+ * Jobs-card treatment in the Fresh Path family: the
+ * result card reads title-first with the company under it, the match
+ * score is the concept's green pill (same treatment as the dashboard
+ * job cards), and skill chips are tinted rectangles, not grey pills.
+ * Source choices get cards wide enough that the unavailable reason
+ * reads on one or two lines instead of wrapping in a narrow column.
+ */
+.job summary h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.job .company {
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+.job-match > span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--mint);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+[data-theme='dark'] .job-match > span {
+  background: #17362c;
+  color: #63d6ba;
+}
+.job-skill-chips span {
+  padding: 4px 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-weight: 550;
+}
+.source-option-copy > span:first-child {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.job summary > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.job summary h3 {
+  order: -1;
+}
+
+/* Batch 141 sign-in unavailable: registration-closed note and real
+   public links under the unavailable card, same link family. */
+.login-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 16px;
+}
+.login-links a {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+.login-links a:hover {
+  text-decoration: underline;
+}
+
+/*
+ * Sign-in and the route-state screens honour the stored Fresh Path theme
+ * like the signed-in shell and public pages.
+ */
+.auth-shell {
+  min-height: 100dvh;
+  background: var(--canvas);
+}
+.auth-shell[data-theme='dark'],
+.route-state[data-theme='dark'] {
+  background: #0c1714;
+  color: var(--ink);
+}
+[data-theme='dark'] .brand-logo-name {
+  color: #f4f7f5;
+}
+
+/*
+ * Fresh Path v2 shared controls: badges, chips and form fields that live
+ * outside a CSS module read the same tokens as the shell. Amber is a dot /
+ * progress accent only — never body text, where it would fail AA.
+ */
+.count,
+.job-similar-badge {
+  background: var(--mint);
+  color: var(--accent);
+  border: 1px solid var(--accent-tint-border);
+  border-radius: 999px;
+  font-weight: 650;
+}
+.eyebrow {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+input,
+select,
+textarea {
+  border-radius: var(--control-radius);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+}
+.progress-bar,
+.match-bar {
+  background: var(--mint);
+}
+.match-bar > span {
+  background: var(--accent-solid);
 }

@@ -18,6 +18,7 @@ import { recruiteeAdapter } from './recruitee.js';
 import { smartRecruitersAdapter } from './smartrecruiters.js';
 import { createWorkableAdapter } from './workable.js';
 import { context, query, routedFetch } from '../harness.fixtures.js';
+import { canonicalLocation, normalizeJob } from '../normalize.js';
 
 const ref = (source: BoardRef['source'], slug: string, company: string): BoardRef => ({
   source,
@@ -144,10 +145,54 @@ describe('lever', () => {
     });
   });
 
+  it('normalizes a representative provider posting across experience, salary, and location', () => {
+    const raw = leverAdapter.toRawJob(
+      {
+        ...posting,
+        text: 'Senior Backend Engineer — 6+ years of experience',
+        description: '<p>Build reliable payment services.</p>',
+        categories: { ...posting.categories, location: 'New York — Hybrid' },
+      },
+      board,
+    );
+    expect(raw).not.toBeNull();
+
+    const job = normalizeJob(raw!, { now: Date.parse('2026-09-05T12:00:00Z') });
+
+    expect(job.requiredYears).toEqual({ min: 6, max: null });
+    expect(job.salary).toMatchObject({
+      min: 150000,
+      max: 180000,
+      currency: 'USD',
+      period: 'year',
+      annualMin: 150000,
+      annualMax: 180000,
+    });
+    expect(canonicalLocation(job.location)).toBe('new york');
+  });
+
   it('omits salary fields entirely when the board states no range', () => {
     const job = leverAdapter.toRawJob({ ...posting, salaryRange: undefined }, board)!;
     expect(job.salaryMin).toBeUndefined();
     expect(job.salaryMax).toBeUndefined();
+    expect(job.compensationComponents).toBeUndefined();
+  });
+
+  it('records the stated salary range as the base compensation component', () => {
+    expect(leverAdapter.toRawJob(posting, board)?.compensationComponents).toEqual([
+      { kind: 'base', min: 150000, max: 180000, currency: 'USD', period: 'year' },
+    ]);
+  });
+
+  it('preserves an explicit zero salary bound', () => {
+    const job = leverAdapter.toRawJob(
+      { ...posting, salaryRange: { interval: 'per-year-salary', currency: 'USD', min: 0 } },
+      board,
+    )!;
+    expect(job.salaryMin).toBe(0);
+    expect(job.compensationComponents).toEqual([
+      { kind: 'base', min: 0, max: null, currency: 'USD', period: 'year' },
+    ]);
   });
 
   it('converts the epoch timestamp Lever uses for createdAt', () => {
@@ -190,6 +235,7 @@ describe('ashby', () => {
     location: 'San Francisco',
     secondaryLocations: [{ location: 'Remote' }],
     isRemote: false,
+    workplaceType: 'OnSite',
     isListed: true,
     employmentType: 'FullTime',
     publishedAt: '2026-08-15T00:00:00Z',
@@ -228,10 +274,39 @@ describe('ashby', () => {
     });
   });
 
+  it('keeps equity percentage as a stated percentage component', () => {
+    expect(ashbyAdapter.toRawJob(posting, board)?.compensationComponents).toEqual([
+      { kind: 'base', min: 211400, max: 290600, currency: 'USD', period: 'year' },
+      { kind: 'equity', min: 0.1, max: 0.2, currency: null, period: null, unit: 'percent' },
+    ]);
+  });
+
   it('keeps the human summary, which says things the two numbers cannot', () => {
     expect(ashbyAdapter.toRawJob(posting, board)?.salaryRaw).toBe(
       '$211.4K – $290.6K • Offers Equity',
     );
+  });
+
+  it('preserves an explicit zero salary bound', () => {
+    const job = ashbyAdapter.toRawJob(
+      {
+        ...posting,
+        compensation: {
+          summaryComponents: [
+            {
+              compensationType: 'Salary',
+              interval: '1 YEAR',
+              currencyCode: 'USD',
+              minValue: 0,
+              maxValue: null,
+            },
+          ],
+        },
+      },
+      board,
+    );
+    expect(job).toMatchObject({ salaryMin: 0, salaryCurrency: 'USD', salaryPeriod: 'year' });
+    expect(job?.salaryMax).toBeUndefined();
   });
 
   it('prefers HTML over the plain-text duplicate', () => {
@@ -248,6 +323,26 @@ describe('ashby', () => {
 
   it('normalises the CamelCase employment type', () => {
     expect(ashbyAdapter.toRawJob(posting, board)?.employmentType).toBe('fulltime');
+  });
+
+  it('distinguishes remote from hybrid using workplaceType', () => {
+    expect(
+      ashbyAdapter.toRawJob({ ...posting, isRemote: true, workplaceType: 'Remote' }, board)
+        ?.isRemote,
+    ).toBe(true);
+    expect(
+      ashbyAdapter.toRawJob({ ...posting, isRemote: true, workplaceType: 'Hybrid' }, board)
+        ?.isRemote,
+    ).toBeUndefined();
+    expect(
+      ashbyAdapter.toRawJob({ ...posting, isRemote: true, workplaceType: 'OnSite' }, board)
+        ?.isRemote,
+    ).toBeUndefined();
+  });
+
+  it('uses isRemote only when workplaceType is absent', () => {
+    const { workplaceType: _workplaceType, ...legacyPosting } = posting;
+    expect(ashbyAdapter.toRawJob({ ...legacyPosting, isRemote: true }, board)?.isRemote).toBe(true);
   });
 
   it('drops postings the company has unlisted', async () => {
@@ -501,6 +596,15 @@ describe('recruitee', () => {
     expect(job.salaryPeriod).toBe('month');
   });
 
+  it('records the stated salary range as the base compensation component', () => {
+    expect(recruiteeAdapter.toRawJob(offer, board)?.compensationComponents).toEqual([
+      { kind: 'base', min: 70000, max: 90000, currency: 'EUR', period: 'year' },
+    ]);
+    expect(
+      recruiteeAdapter.toRawJob({ ...offer, salary: undefined }, board)?.compensationComponents,
+    ).toBeUndefined();
+  });
+
   it('keeps a recruiting mailbox, because the employer published it themselves', () => {
     expect(recruiteeAdapter.toRawJob(offer, board)?.companyCareersEmail).toBe(
       'careers@tellent.com',
@@ -544,5 +648,91 @@ describe('recruitee', () => {
     const items = await recruiteeAdapter.listBoard(board, context(impl), query());
     expect(items).toHaveLength(1);
     expect(calls[0]).toBe('https://jobs.recruitee.com/api/offers/');
+  });
+});
+
+describe('lever dates (S1-F028)', () => {
+  const board = ref('lever', 'matchgroup', 'Match Group');
+  const base = {
+    id: 'd1',
+    text: 'Platform Engineer',
+    hostedUrl: 'https://jobs.lever.co/matchgroup/d1',
+    categories: { location: 'Remote' },
+  };
+
+  it('keeps the posting when the creation time cannot be read, and leaves its date unknown', () => {
+    const job = leverAdapter.toRawJob({ ...base, createdAt: Number.NaN }, board);
+    expect(job).not.toBeNull();
+    expect(job?.postedAt).toBeUndefined();
+  });
+
+  it('still converts a valid creation time', () => {
+    const job = leverAdapter.toRawJob({ ...base, createdAt: 1_756_000_000_000 }, board);
+    expect(job?.postedAt).toBe(new Date(1_756_000_000_000).toISOString());
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* Page ceilings are logged (S1-F030, S1-F031)                                */
+/* -------------------------------------------------------------------------- */
+
+describe('list page ceilings are logged (S1-F030, S1-F031)', () => {
+  it('workable says so when the page ceiling, not the end of the board, stops the walk', async () => {
+    let counter = 0;
+    const impl: FetchLike = async () => {
+      const results = Array.from({ length: 10 }, () => ({
+        shortcode: `s${(counter += 1)}`,
+        title: 'Job',
+      }));
+      return new Response(JSON.stringify({ results, nextPage: 'more' }), { status: 200 });
+    };
+    const ctx = context(impl);
+    const items = await createWorkableAdapter().listBoard(
+      ref('workable', 'apna', 'Apna'),
+      ctx,
+      query(),
+    );
+    expect(items).toHaveLength(200);
+    expect(ctx.events.some((event) => event.message.includes('stopped after 200 postings'))).toBe(
+      true,
+    );
+  });
+
+  it('smartrecruiters says so when the page ceiling stops the walk before the total', async () => {
+    let counter = 0;
+    const impl: FetchLike = async () => {
+      const content = Array.from({ length: 100 }, () => ({
+        id: `p${(counter += 1)}`,
+        name: 'Job',
+      }));
+      return new Response(JSON.stringify({ totalFound: 5000, content }), { status: 200 });
+    };
+    const ctx = context(impl);
+    const board = ref('smartrecruiters', 'swiggy', 'Swiggy');
+    const items = await smartRecruitersAdapter.listBoard(board, ctx, query());
+    expect(items).toHaveLength(1000);
+    expect(ctx.events.some((event) => event.message.includes('stopped after 1000 postings'))).toBe(
+      true,
+    );
+  });
+
+  it('smartrecruiters stays silent when the reported total is reached', async () => {
+    let counter = 0;
+    const impl: FetchLike = async () => {
+      const remaining = 150 - counter;
+      const content = Array.from({ length: Math.min(100, remaining) }, () => ({
+        id: `p${(counter += 1)}`,
+        name: 'Job',
+      }));
+      return new Response(JSON.stringify({ totalFound: 150, content }), { status: 200 });
+    };
+    const ctx = context(impl);
+    const items = await smartRecruitersAdapter.listBoard(
+      ref('smartrecruiters', 'swiggy', 'Swiggy'),
+      ctx,
+      query(),
+    );
+    expect(items).toHaveLength(150);
+    expect(ctx.events.some((event) => event.message.includes('stopped after'))).toBe(false);
   });
 });

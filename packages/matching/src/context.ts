@@ -4,8 +4,10 @@
  */
 
 import {
+  educationLevelOf,
   normalizeSkillList,
   parseCompensation,
+  toAnnual,
   type CandidateContext,
   type MatchableProfile,
 } from '@careerscope/shared';
@@ -21,12 +23,12 @@ import {
  * including zero, wins over the resume's estimate. Only unknown experience may
  * be filled from resume evidence (see resolveYears).
  * Skills and titles are not a conflict to resolve: the resume's contribution
- * is unioned into the typed list, additive and permanent for as long as the
- * resume is on file. There is no per-skill exclusion - the only way to remove
- * a resume-derived skill or title from every future match is to delete the
- * resume itself (see resumeSkills/resumeConsidered on CandidateContext, which
- * exist specifically so this always-on contribution is visible in match
- * evidence, not silently folded into "skills" as if the user had typed it).
+ * is unioned into the typed list. The snapshot's derived resume is already the
+ * owner's corrected view (Stage 7.02): a parsed skill the owner excluded or
+ * renamed never reaches this union, while a skill they typed stays theirs.
+ * resumeSkills/resumeConsidered on CandidateContext exist so the resume's
+ * contribution is visible in match evidence, not silently folded into
+ * "skills" as if the user had typed it.
  */
 export function buildCandidateContext(
   profile: MatchableProfile,
@@ -46,8 +48,19 @@ export function buildCandidateContext(
     willingToRelocate: application.willingToRelocate,
     expectedSalary: annualFloor(application.expectedCtc),
     expectedCurrency: parseCompensation(application.expectedCtc).currency,
-    minSalary: preferences.minSalary,
+    minSalary: positiveFinite(preferences.minSalary),
+    minSalaryCurrency: preferences.minSalaryCurrency,
     employmentTypes: preferences.employmentTypes,
+    // Level only: the snapshot may carry candidate.educationLevel; a stored
+    // full profile falls back to deriving the level from its education lines
+    // and the derived resume lines. Raw text/institution never crosses.
+    educationLevel:
+      candidate.educationLevel ??
+      educationLevelOf([
+        ...(((candidate as { education?: string[] }).education ?? []) as string[]),
+        ...(derived?.education ?? []),
+      ]),
+    preferredIndustries: preferences.preferredIndustries ?? [],
     excludeKeywords: preferences.excludeKeywords,
     excludeCompanies: preferences.excludeCompanies,
     resumeText,
@@ -62,14 +75,28 @@ export function buildCandidateContext(
  * happily take as a shortfall.
  */
 function annualFloor(ctc: string): number | null {
+  // Candidate expected CTC follows the product's annual expectation convention.
   const parsed = parseCompensation(ctc);
-  return parsed.annualMin ?? parsed.annualMax;
+  const minimum = parsed.min ?? parsed.max;
+  if (minimum === null) return null;
+  return positiveFinite(toAnnual(minimum, parsed.period ?? 'year'));
 }
 
 /** An explicit candidate value (including zero) wins; the resume fills unknowns. */
 function resolveYears(entered: number | null, derived: number | null | undefined): number | null {
-  if (entered !== null) return entered;
-  return derived ?? null;
+  // Invalid years are unknown, never a seniority/experience signal. An
+  // explicit invalid value does not fall back to the resume estimate:
+  // the candidate did state something, it just cannot be read.
+  if (entered !== null) return validYears(entered);
+  return validYears(derived ?? null);
+}
+
+function validYears(value: number | null): number | null {
+  return value !== null && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+function positiveFinite(value: number | null): number | null {
+  return value !== null && Number.isFinite(value) && value > 0 ? value : null;
 }
 
 /** Trim and case-insensitively dedupe, keeping the first spelling seen and dropping blanks. */

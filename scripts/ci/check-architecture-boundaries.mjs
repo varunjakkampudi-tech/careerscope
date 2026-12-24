@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Enforces the workspace dependency graph documented in
 // docs/architecture/BOUNDARIES.md by reading every workspace's source imports.
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -69,11 +69,24 @@ export function loadWorkspaces(root) {
   });
 }
 
-function* walk(directory) {
+function* walk(directory, visited = new Set()) {
+  // Follow symlinked directories: a link must not hide source from the
+  // boundary check. Real paths are visited once, so link cycles terminate.
+  const real = realpathSync(directory);
+  if (visited.has(real)) return;
+  visited.add(real);
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     if (SKIPPED_DIRECTORIES.has(entry.name)) continue;
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) yield* walk(path);
+    let isDirectory = entry.isDirectory();
+    if (entry.isSymbolicLink()) {
+      try {
+        isDirectory = statSync(path).isDirectory();
+      } catch {
+        continue; // Broken link: nothing to scan behind it.
+      }
+    }
+    if (isDirectory) yield* walk(path, visited);
     else if (SOURCE_FILE.test(entry.name) && !entry.name.endsWith('.d.ts')) yield path;
   }
 }
@@ -123,11 +136,14 @@ export function stripComments(source) {
 export function extractSpecifiers(source) {
   const text = stripComments(source);
   const specifiers = new Set();
+  // No-space forms (`import{x}from'…'`) and template-literal dynamic imports
+  // (`import(\`…\`)` with no interpolation) are valid syntax and must not
+  // slip a cross-boundary specifier past the checker.
   const patterns = [
-    /\b(?:import|export)\s[^'";]*?\sfrom\s*['"]([^'"]+)['"]/g,
+    /\b(?:import|export)\b[^'";]*?\bfrom\s*['"]([^'"]+)['"]/g,
     /^\s*import\s*['"]([^'"]+)['"]/gm,
-    /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
-    /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
+    /\bimport\s*\(\s*['"`]([^'"`$]+)['"`]\s*\)/g,
+    /\brequire\s*\(\s*['"`]([^'"`$]+)['"`]\s*\)/g,
   ];
   for (const pattern of patterns)
     for (const match of text.matchAll(pattern)) specifiers.add(match[1]);
@@ -193,6 +209,14 @@ export function analyze(root, { webCoreBaseline = WEB_CORE_BASELINE } = {}) {
       }
     }
   }
+  // An empty scan is a broken checker, not a clean graph: a root with no
+  // workspaces or no source files must fail, never pass vacuously.
+  if (workspaces.length === 0 || files === 0)
+    violations.push({
+      file: '(root)',
+      specifier: '',
+      rule: `no workspace source files scanned (${workspaces.length} workspaces, ${files} files)`,
+    });
   return { violations, warnings, files, workspaces: workspaces.length };
 }
 

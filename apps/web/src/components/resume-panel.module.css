@@ -10,7 +10,7 @@
 .fileInput::file-selector-button {
   min-height: 44px;
   margin: -5px 10px -5px -5px;
-  padding: 8px 12px;
+  padding: var(--dash-space-2) var(--dash-space-3);
   border: 0;
   border-right: 1px solid var(--border);
   background: var(--canvas);
@@ -26,4 +26,56 @@
   flex-basis: 100%;
   color: var(--muted);
   font-size: 13px;
+}
+
+.draftSelection {
+  display: grid;
+  justify-items: start;
+  gap: var(--dash-space-3);
+}
+
+.draftSelection fieldset {
+  box-sizing: border-box;
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  padding: var(--dash-space-3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.draftSelection legend {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.draftSelection label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--dash-space-2);
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+}
+
+.draftSelection label input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  margin: 2px 0 0;
+}
+
+.extractedText {
+  display: block;
+  width: 100%;
+  max-height: 280px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+
+.extractedText:focus-visible {
+  outline: 3px solid var(--dash-focus, #0b5ce6);
+  outline-offset: 3px;
 }

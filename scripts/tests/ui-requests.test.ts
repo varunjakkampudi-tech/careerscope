@@ -36,6 +36,33 @@ test('settlement drops only search list/detail reads belonging to an earlier rou
 test('settlement drops only fetch and script reads belonging to an earlier route', () => {
   // The shell and settings reads, a router prefetch and a chunk load that a navigation cancelled.
   assert.equal(staleEarlierRouteRead('GET', 'fetch', 1, 2, 'chromium'), true);
+  assert.equal(
+    staleEarlierRouteRead('GET', 'fetch', 1, 2, 'chromium', '/api/searches/synthetic-run-id'),
+    true,
+  );
+  assert.equal(
+    staleEarlierRouteRead('GET', 'fetch', 2, 2, 'chromium', '/api/searches/synthetic-run-id'),
+    false,
+  );
+  // CI #1153: Firefox also leaves ordinary earlier-route GET fetches/scripts
+  // pending without finish/failure, so it matches Chromium there. The
+  // current route, writes and images still block settlement in Firefox.
+  assert.equal(
+    staleEarlierRouteRead('GET', 'fetch', 1, 2, 'firefox', '/api/searches/synthetic-run-id'),
+    true,
+  );
+  assert.equal(
+    staleEarlierRouteRead('GET', 'fetch', 2, 2, 'firefox', '/api/searches/synthetic-run-id'),
+    false,
+  );
+  assert.equal(staleEarlierRouteRead('GET', 'fetch', 1, 2, 'firefox', '/jobs', true), true);
+  assert.equal(staleEarlierRouteRead('GET', 'fetch', 2, 2, 'firefox', '/jobs', true), false);
+  assert.equal(staleEarlierRouteRead('GET', 'fetch', 1, 2, 'webkit', '/jobs', true), false);
+  assert.equal(staleEarlierRouteRead('GET', 'fetch', 2, 2, 'webkit', '/jobs', true), false);
+  assert.equal(staleEarlierRouteRead('POST', 'fetch', 1, 2, 'firefox', '/jobs', true), false);
+  assert.equal(staleEarlierRouteRead('GET', 'script', 1, 2, 'firefox', '/jobs', true), true);
+  assert.equal(staleEarlierRouteRead('GET', 'script', 2, 2, 'firefox', '/jobs', true), false);
+  assert.equal(staleEarlierRouteRead('GET', 'image', 1, 2, 'firefox', '/_next/image', true), false);
   assert.equal(staleEarlierRouteRead('GET', 'script', 1, 2, 'chromium'), true);
   // The current route's read still counts, so a real hang on this route is still caught.
   assert.equal(staleEarlierRouteRead('GET', 'fetch', 2, 2, 'chromium'), false);
@@ -43,6 +70,42 @@ test('settlement drops only fetch and script reads belonging to an earlier route
   // Writes never disappear from the barrier.
   assert.equal(staleEarlierRouteRead('PUT', 'fetch', 1, 2, 'chromium'), false);
   assert.equal(staleEarlierRouteRead('POST', 'fetch', 1, 2, 'chromium'), false);
+  // The one stateless POST: resume-builder preview render from an earlier
+  // route in Chromium, whose aborted fetch Chromium never reports finished.
+  assert.equal(
+    staleEarlierRouteRead('POST', 'fetch', 1, 2, 'chromium', '/api/resume-builder/render'),
+    true,
+  );
+  // Current route, other engines, other paths and other types still count.
+  assert.equal(
+    staleEarlierRouteRead('POST', 'fetch', 2, 2, 'chromium', '/api/resume-builder/render'),
+    false,
+  );
+  for (const engine of ['firefox', 'webkit', ''])
+    assert.equal(
+      staleEarlierRouteRead('POST', 'fetch', 1, 2, engine, '/api/resume-builder/render'),
+      false,
+      engine,
+    );
+  for (const pathname of [
+    '/api/resume-builder/render/',
+    '/api/resume-builder/analyze',
+    '/api/resume-builder/documents',
+    '/api/searches',
+  ])
+    assert.equal(
+      staleEarlierRouteRead('POST', 'fetch', 1, 2, 'chromium', pathname),
+      false,
+      pathname,
+    );
+  assert.equal(
+    staleEarlierRouteRead('POST', 'script', 1, 2, 'chromium', '/api/resume-builder/render'),
+    false,
+  );
+  assert.equal(
+    staleEarlierRouteRead('PUT', 'fetch', 1, 2, 'chromium', '/api/resume-builder/render'),
+    false,
+  );
   assert.equal(staleEarlierRouteRead('DELETE', 'fetch', 1, 2, 'chromium'), false);
   // Neither do documents, images or other resource types.
   assert.equal(staleEarlierRouteRead('GET', 'document', 1, 2, 'chromium'), false);
@@ -54,8 +117,8 @@ test('settlement drops only fetch and script reads belonging to an earlier route
   assert.equal(staleEarlierRouteRead('GET', 'image', 2, 2, 'chromium', '/_next/image'), false);
   assert.equal(staleEarlierRouteRead('GET', 'image', 1, 2, 'firefox', '/_next/image'), false);
   assert.equal(staleEarlierRouteRead('GET', 'fetch', 1, 2, 'chromium', '/_next/image'), true);
-  // The allowance was measured only in Chromium; other engines keep every request in the barrier.
-  for (const engine of ['firefox', 'webkit', '']) {
+  // WebKit and unknown engines keep every request in the barrier.
+  for (const engine of ['webkit', '']) {
     assert.equal(staleEarlierRouteRead('GET', 'fetch', 1, 2, engine), false, engine);
     assert.equal(staleEarlierRouteRead('GET', 'script', 1, 2, engine), false, engine);
   }
@@ -90,7 +153,10 @@ test('browser diagnostics retain only same-origin normalized paths', () => {
   assert.equal(sameOriginBrowserPath('https://attacker.example/path?token=secret', origin), null);
   assert.equal(sameOriginBrowserPath('not a URL', origin), null);
   assert.equal(
-    sameOriginBrowserPath('http://localhost:5280/profile/varun@example.com?token=secret', origin),
+    sameOriginBrowserPath(
+      'http://localhost:5280/profile/candidate@example.test?token=secret',
+      origin,
+    ),
     '/profile/:segment',
   );
   assert.equal(sameOriginBrowserPath('http://localhost:5280/private-user', origin), '/:segment');

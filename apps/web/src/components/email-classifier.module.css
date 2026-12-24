@@ -1,0 +1,14 @@
+/* Application email check: card rhythm overrides for the shared insights
+   card it borrows — the selected theme's 20px radius, the same top gap as
+   the neighbouring /applications panels, and an icon-and-title heading row
+   like contacts instead of the icon stacked above the title. */
+.card {
+  border-radius: var(--dash-card-radius);
+  margin-top: var(--dash-space-5);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--dash-space-2);
+}

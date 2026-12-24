@@ -103,3 +103,45 @@ describe('rarity and families', () => {
     expect(isRelatedSkill('React', 'React')).toBe(false);
   });
 });
+
+describe('ambiguous aliases count only in context (S1-F036)', () => {
+  it('does not read ordinary prose as Express, REST, Spring, Node, Docker or Mentoring', () => {
+    expect(extractSkills('We will express interest and keep the rest of the team.')).toEqual([]);
+    expect(extractSkills('Spring 2026 cohort; our worker node pool runs the pipeline.')).toEqual(
+      [],
+    );
+    expect(extractSkills('Shared containers and coaching sessions for the team.')).toEqual([]);
+  });
+
+  it('still reads the same words as skills in a list or beside a role or verb', () => {
+    expect(extractSkills('Languages: Java, Node, Express, Spring')).toEqual(
+      expect.arrayContaining(['Node.js', 'Express.js', 'Spring Boot']),
+    );
+    expect(extractSkills('Built APIs in Express and Node.js')).toContain('Express.js');
+    expect(extractSkills('Senior Spring developer')).toContain('Spring Boot');
+  });
+});
+
+describe('slice B regressions — first list item context', () => {
+  it('reads an ambiguous skill as the first item after a colon', () => {
+    // Every later item sat after a comma and was read; the first sat after
+    // the colon and was not, so "Languages: Go, Rust" demanded only Rust.
+    expect(extractSkills('Languages: Go, Rust')).toEqual(expect.arrayContaining(['Go', 'Rust']));
+    expect(extractSkills('Stack: Node, React')).toContain('Node.js');
+    expect(extractSkills('Stack: Express, React')).toContain('Express.js');
+    expect(extractSkills('Skills: C, Python')).toContain('C');
+  });
+
+  it('reads an ambiguous skill on a bulleted or numbered line', () => {
+    expect(extractSkills('Skills:\n- Go\n- Rust')).toEqual(expect.arrayContaining(['Go', 'Rust']));
+    expect(extractSkills('Skills:\n1. Go\n2. Rust')).toEqual(
+      expect.arrayContaining(['Go', 'Rust']),
+    );
+    expect(extractSkills('- Node\n- React')).toContain('Node.js');
+  });
+
+  it('still does not read ordinary prose after a colon or dash as a skill', () => {
+    expect(extractSkills('Note: go to market with the rest of the team')).toEqual([]);
+    expect(extractSkills('- go to market and beyond')).not.toContain('Go');
+  });
+});

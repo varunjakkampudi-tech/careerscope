@@ -17,7 +17,7 @@ import {
   localizedValue,
   useInterfaceLocale,
 } from '../lib/locale';
-import { ErrorState } from './ui-states';
+import { ErrorState, NoticeState } from './ui-states';
 import RecoveryEmailSection from './recovery-email-section';
 import styles from './account-security.module.css';
 
@@ -71,7 +71,7 @@ export default function AccountSecurity({
   const [emailChangePending, setEmailChangePending] = useState(false);
   const [emailChangeError, setEmailChangeError] = useState('');
   const [emailChangeNotice, setEmailChangeNotice] = useState('');
-  const busy = revoking;
+  const busy = revoking || revokingSessionId !== null;
   useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
 
   async function requestEmailChange(event: FormEvent<HTMLFormElement>) {
@@ -84,7 +84,7 @@ export default function AccountSecurity({
       await apiJson('/account/email-change/request', {
         method: 'POST',
         headers: { 'x-csrf-token': csrf },
-        body: JSON.stringify({ newEmail }),
+        body: JSON.stringify({ newEmail, locale }),
       });
       setEmailChangeRequested(true);
       setCurrentEmailVerified(false);
@@ -158,6 +158,7 @@ export default function AccountSecurity({
           : t('pleaseTryAgain'),
       );
     } finally {
+      await queryClient.invalidateQueries({ queryKey: ['accountSessions'] });
       setRevoking(false);
     }
   }
@@ -215,11 +216,11 @@ export default function AccountSecurity({
     <section className={styles.panel} aria-labelledby="security-heading" lang={locale}>
       <h2 id="security-heading">{t('accountSecurity')}</h2>
       {session.data?.authenticated && !testMode && (
-        <p role="status">
+        <NoticeState tone="status">
           {session.data.emailVerifiedAt
             ? t('emailVerifiedOn', dateLabel(session.data.emailVerifiedAt, locale))
             : t('emailVerificationNotRecorded')}
-        </p>
+        </NoticeState>
       )}
       {!testMode && session.data?.emailOtpEnabled && (
         <section aria-labelledby="email-change-heading">
@@ -298,8 +299,8 @@ export default function AccountSecurity({
               </button>
             </div>
           )}
-          {emailChangeError && <p role="alert">{emailChangeError}</p>}
-          {emailChangeNotice && <p role="status">{emailChangeNotice}</p>}
+          {emailChangeError && <NoticeState tone="alert" message={emailChangeError} />}
+          {emailChangeNotice && <NoticeState tone="status" message={emailChangeNotice} />}
         </section>
       )}
       <button type="button" onClick={revokeOthers} disabled={busy}>
@@ -313,7 +314,7 @@ export default function AccountSecurity({
       <section aria-labelledby="active-sessions-heading">
         <h2 id="active-sessions-heading">{t('activeSessions')}</h2>
         {sessionsQuery.isPending ? (
-          <p role="status">{t('activeSessionsLoading')}</p>
+          <NoticeState tone="status" message={t('activeSessionsLoading')} />
         ) : sessionsQuery.isError ? (
           <>
             <ErrorState
@@ -363,7 +364,7 @@ export default function AccountSecurity({
       <section aria-labelledby="marketing-consent-heading">
         <h2 id="marketing-consent-heading">{t('optionalProductUpdates')}</h2>
         {marketingQuery.isPending ? (
-          <p role="status">{t('loadingMarketingPreference')}</p>
+          <NoticeState tone="status" message={t('loadingMarketingPreference')} />
         ) : marketingQuery.isError ? (
           <>
             <ErrorState
@@ -415,7 +416,7 @@ export default function AccountSecurity({
       {sessionError && (
         <ErrorState variant="inline" what={t('couldNotSignOutSessions')} detail={sessionError} />
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <NoticeState tone="status" message={notice} />}
       <RecoveryEmailSection csrf={csrf} />
     </section>
   );

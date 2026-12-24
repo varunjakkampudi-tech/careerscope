@@ -3,6 +3,7 @@ import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { collect, searchHandler } from './collect.js';
 import {
+  collectedJobSchema,
   matchingProfile,
   writableProfileSchema,
   type Database,
@@ -16,6 +17,7 @@ import {
   createLeverProvider,
   createWorkableProvider,
   HttpClient,
+  type JobProvider,
 } from '@careerscope/providers';
 
 const request = { query: 'React', sources: ['remoteok'] as ['remoteok'] };
@@ -180,7 +182,36 @@ test('multi-source collection retains validated partial results and preserves ca
     ...request,
     sources: ['remoteok', 'himalayas'] as ['remoteok', 'himalayas'],
   };
-  const { jobs: result, status } = await collect(multiRequest, signal, [remote, himalayas]);
+  const incremental: Array<{ source: string; jobs: number }> = [];
+  const progressOrder: string[] = [];
+  const { jobs: result, status } = await collect(
+    multiRequest,
+    signal,
+    [remote, himalayas],
+    undefined,
+    {
+      onSourceStart: async (source) => {
+        progressOrder.push(`started:${source}`);
+      },
+      onSourceComplete: async (jobs, outcome) => {
+        progressOrder.push(`finished:${outcome.source}`);
+        incremental.push({ source: outcome.source, jobs: jobs.length });
+        assert.ok(jobs.every((job) => job.source === outcome.source));
+      },
+    },
+  );
+  // Incremental results (8.07): each source reports as it finishes, before settlement.
+  assert.deepEqual(incremental, [
+    { source: 'remoteok', jobs: 1 },
+    { source: 'himalayas', jobs: 2 },
+  ]);
+  // Per-source progress (8.06): each source starts before it finishes, in order.
+  assert.deepEqual(progressOrder, [
+    'started:remoteok',
+    'finished:remoteok',
+    'started:himalayas',
+    'finished:himalayas',
+  ]);
   assert.equal(status, 'completed');
   assert.equal(result.length, 2);
   assert.equal(result.find((job) => job.company === 'Example')?.source, 'himalayas');
@@ -224,6 +255,36 @@ test('multi-source collection retains validated partial results and preserves ca
     name: 'AbortError',
   });
   assert.equal(secondCalled, false);
+});
+
+test('a provider yielding invalid postings forever is cut off, not looped on', async () => {
+  let yielded = 0;
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search() {
+      for (;;) {
+        yielded += 1;
+        // No valid source URL: every row is skipped, so none counts toward
+        // the collected cap that normally ends the walk.
+        yield {
+          source: 'remoteok' as const,
+          sourceJobId: `invalid-${yielded}`,
+          title: 'React Engineer',
+          companyName: 'Example',
+          location: 'Remote',
+          hasFullDescription: false,
+          sourceUrl: 'not a url',
+          applyUrl: 'https://example.test/apply',
+        };
+      }
+    },
+  };
+  const result = await collect(request, signal, provider);
+  assert.equal(yielded, 1_000);
+  assert.equal(result.jobs.length, 0);
+  assert.equal(result.outcomes[0]!.status, 'failed');
+  assert.equal(result.outcomes[0]!.errorCode, 'invalid_response');
+  assert.equal(result.outcomes[0]!.limited, true);
 });
 
 test('two distinct reqs from one source with the same title, company and city stay two leads', async () => {
@@ -332,6 +393,77 @@ test('a three-way ambiguous split keeps every posting apart with only its own so
     );
   }
 });
+
+for (const firstGroupHasCompatibleCopies of [true, false]) {
+  test(`source links follow compatible groups (first group has copies: ${firstGroupHasCompatibleCopies})`, async () => {
+    const base = {
+      title: 'Senior Backend Engineer',
+      companyName: 'Acme',
+      location: 'Bangalore',
+      isRemote: false,
+      hasFullDescription: true,
+      description: 'Works on backend services.',
+    };
+    const remote = {
+      ...createRemoteOkProvider(),
+      async *search() {
+        yield {
+          ...base,
+          source: 'remoteok' as const,
+          sourceJobId: 'r-1',
+          employmentType: 'fulltime' as const,
+          sourceUrl: 'https://remoteok.com/remote-jobs/full-time',
+        };
+      },
+    } satisfies JobProvider;
+    const himalayas = {
+      ...createHimalayasProvider(),
+      async *search() {
+        yield {
+          ...base,
+          source: 'himalayas' as const,
+          sourceJobId: 'h-1',
+          employmentType: firstGroupHasCompatibleCopies
+            ? ('contract' as const)
+            : ('fulltime' as const),
+          sourceUrl: 'https://himalayas.app/jobs/contract',
+        };
+      },
+    } satisfies JobProvider;
+    const greenhouse = {
+      ...createGreenhouseProvider(),
+      async *search() {
+        yield {
+          ...base,
+          source: 'greenhouse' as const,
+          sourceJobId: 'g-1',
+          employmentType: firstGroupHasCompatibleCopies
+            ? ('fulltime' as const)
+            : ('contract' as const),
+          sourceUrl: 'https://boards.greenhouse.io/acme/jobs/1',
+        };
+      },
+    } satisfies JobProvider;
+    const { jobs } = await collect(
+      { ...request, sources: ['remoteok', 'himalayas', 'greenhouse'] },
+      signal,
+      [remote, himalayas, greenhouse],
+    );
+    assert.equal(jobs.length, 2);
+    const greenhouseJob = jobs.find((job) => job.source === 'greenhouse');
+    const himalayasJob = jobs.find((job) => job.source === 'himalayas');
+    assert.ok(greenhouseJob && himalayasJob);
+    const single = firstGroupHasCompatibleCopies ? himalayasJob : greenhouseJob;
+    const merged = firstGroupHasCompatibleCopies ? greenhouseJob : himalayasJob;
+    assert.deepEqual(single.sourceLinks, [{ source: single.source, url: single.sourceUrl }]);
+    assert.deepEqual(merged.sourceLinks, [
+      { source: 'remoteok', url: 'https://remoteok.com/remote-jobs/full-time' },
+      { source: merged.source, url: merged.sourceUrl },
+    ]);
+    assert.equal(single.applyUrl, single.sourceUrl);
+    assert.equal(merged.applyUrl, merged.sourceUrl);
+  });
+}
 
 test('search uses the established provider normalization and attribution', async () => {
   const http = new HttpClient({
@@ -711,6 +843,55 @@ test(
   },
 );
 
+test('a provider deadline remains distinguishable after an invalid listing', async (context) => {
+  const deadline = new AbortController();
+  const timeout = AbortSignal.timeout;
+  context.mock.method(AbortSignal, 'timeout', (milliseconds: number) =>
+    milliseconds === 25_000 ? deadline.signal : timeout(milliseconds),
+  );
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search() {
+      const valid = {
+        source: 'remoteok' as const,
+        sourceJobId: 'retained',
+        title: 'React Engineer',
+        companyName: 'Synthetic',
+        location: 'Remote',
+        description: 'Validated fixture',
+        hasFullDescription: true,
+        sourceUrl: 'https://remoteok.com/remote-jobs/retained',
+        applyUrl: 'https://example.test/apply',
+      };
+      yield valid;
+      yield { ...valid, sourceJobId: 'invalid', sourceUrl: 'missing-listing-url' };
+      deadline.abort(new DOMException('Synthetic provider deadline', 'TimeoutError'));
+      throw deadline.signal.reason;
+    },
+  };
+
+  const result = await collect(request, signal, provider);
+  assert.equal(result.status, 'partial');
+  assert.deepEqual(
+    result.jobs.map((job) => job.sourceJobId),
+    ['retained'],
+  );
+  assert.equal(result.outcomes.length, 1);
+  assert.deepEqual(
+    { ...result.outcomes[0], durationMs: 0 },
+    {
+      source: 'remoteok',
+      status: 'failed',
+      accepted: 1,
+      limited: false,
+      durationMs: 0,
+      errorCode: 'source_timeout',
+    },
+  );
+  assert.ok(Number.isInteger(result.outcomes[0]!.durationMs));
+  assert.ok(result.outcomes[0]!.durationMs! >= 0);
+});
+
 test('provider scan ceilings remain visible even when no jobs match', async () => {
   let requests = 0;
   const http = new HttpClient({
@@ -862,7 +1043,17 @@ test('a skill known only from the parsed resume still reaches scoring through co
       preferences: { titles: ['Platform Engineer'], techStack: ['React'] },
       application: { yearsOfExperience: 4 },
     }),
-    { techStack: ['Kubernetes'], recentSkills: [], titles: [], yearsOfExperience: null },
+    {
+      techStack: ['Kubernetes'],
+      recentSkills: [],
+      titles: [],
+      yearsOfExperience: null,
+      education: [],
+      educationClaims: [],
+      experience: [],
+      experienceClaims: [],
+      extractionEvidence: [],
+    },
   );
   const job = {
     source: 'remoteok' as const,
@@ -886,6 +1077,13 @@ test('a skill known only from the parsed resume still reaches scoring through co
   };
   const { jobs: results } = await collect(request, signal, provider, undefined, { profile, now });
   const scored = results[0]!;
+  assert.ok(
+    scored.matchingInput,
+    `stored search results retain the normalized score input: ${JSON.stringify(scored)}`,
+  );
+  const { matchingInput: _privateInput, ...apiJob } = scored;
+  const publicJob = collectedJobSchema.omit({ matchingInput: true }).parse(apiJob);
+  assert.equal('matchingInput' in publicJob, false, 'private scoring input is not API output');
   assert.equal(scored.match?.resumeConsidered, true);
   assert.ok(scored.match!.matchedSkills.includes('Kubernetes'));
   assert.deepEqual(scored.match!.resumeSkills, ['Kubernetes']);
@@ -971,13 +1169,18 @@ test('malformed source rows are excluded while successful empty sources are mark
   // CS-23: a provider that ran without error but yielded nothing is 'empty',
   // never 'completed' - that silence is exactly what a job board's markup
   // breaking looks like, and must not be reported as an ordinary success.
-  assert.deepEqual(result.outcomes[1], {
-    source: 'himalayas',
-    status: 'empty',
-    accepted: 0,
-    limited: false,
-    errorCode: null,
-  });
+  assert.deepEqual(
+    { ...result.outcomes[1], durationMs: 0 },
+    {
+      source: 'himalayas',
+      status: 'empty',
+      accepted: 0,
+      limited: false,
+      durationMs: 0,
+      errorCode: null,
+    },
+  );
+  assert.ok(result.outcomes[1]!.durationMs! >= 0);
   const successfulEmpty = await collect({ ...request, sources: ['himalayas'] }, signal, empty);
   // Every source in this run was empty, not completed - the run as a whole
   // must not read as an unqualified success either.
@@ -1053,6 +1256,8 @@ test('search worker collects currently permitted sources and records only denied
   const providerCalls = { greenhouse: 0, lever: 0 };
   let startCalls = 0;
   let settled: { jobs: unknown[]; outcomes: unknown[] } | undefined;
+  const partials: Array<{ source: string; jobs: number }> = [];
+  const startedSources: string[] = [];
   const database = {
     async getSearch() {
       return {
@@ -1075,7 +1280,23 @@ test('search worker collects currently permitted sources and records only denied
       settled = { jobs, outcomes };
       return true;
     },
+    async appendPartialCollection(
+      _command: unknown,
+      _fence: number,
+      jobs: unknown[],
+      outcome: { source: string },
+    ) {
+      partials.push({ source: outcome.source, jobs: jobs.length });
+      return true;
+    },
+    async recordSourceStarted(_command: unknown, _fence: number, source: string) {
+      startedSources.push(source);
+      return true;
+    },
     async recentSourceStatuses() {
+      return [];
+    },
+    async recentSourceOutcomes() {
       return [];
     },
   } as unknown as Database;
@@ -1113,25 +1334,145 @@ test('search worker collects currently permitted sources and records only denied
   );
   assert.equal(startCalls, 1);
   assert.deepEqual(providerCalls, { greenhouse: 1, lever: 0 });
-  assert.deepEqual(settled, {
-    jobs: [],
-    outcomes: [
-      {
-        source: 'greenhouse',
-        status: 'empty',
-        accepted: 0,
-        limited: false,
-        errorCode: null,
-      },
-      {
-        source: 'lever',
+  assert.deepEqual(partials, [{ source: 'greenhouse', jobs: 0 }]);
+  // Only the permitted source is recorded as started; the denied source
+  // never runs, so it never claims progress.
+  assert.deepEqual(startedSources, ['greenhouse']);
+  assert.deepEqual(
+    {
+      ...settled,
+      outcomes: (settled!.outcomes as Record<string, unknown>[]).map((outcome) =>
+        'durationMs' in outcome ? { ...outcome, durationMs: 0 } : outcome,
+      ),
+    },
+    {
+      jobs: [],
+      outcomes: [
+        {
+          source: 'greenhouse',
+          status: 'empty',
+          accepted: 0,
+          limited: false,
+          durationMs: 0,
+          errorCode: null,
+        },
+        {
+          source: 'lever',
+          status: 'failed',
+          accepted: 0,
+          limited: false,
+          errorCode: 'source_permission_pending',
+        },
+      ],
+    },
+  );
+});
+
+test('search worker skips a source suspended after repeated failures and runs the rest', async () => {
+  const providerCalls = { greenhouse: 0, lever: 0 };
+  let settled: { jobs: unknown[]; outcomes: unknown[] } | undefined;
+  const now = Date.now();
+  const database = {
+    async getSearch() {
+      return {
+        status: 'queued',
+        request: { query: 'React', origin: 'manual', sources: ['greenhouse', 'lever'] },
+        createdAt: new Date(now),
+        matchingProfile: null,
+      };
+    },
+    async startSearch() {
+      return true;
+    },
+    async completeCollection(
+      _command: unknown,
+      _fence: number,
+      jobs: unknown[],
+      outcomes: unknown[],
+    ) {
+      settled = { jobs, outcomes };
+      return true;
+    },
+    async appendPartialCollection() {
+      return true;
+    },
+    async recordSourceStarted() {
+      return true;
+    },
+    async recentSourceStatuses() {
+      return [];
+    },
+    async recentSourceOutcomes(source: string) {
+      // Greenhouse has a fresh five-failure streak; lever has no history.
+      if (source !== 'greenhouse') return [];
+      return Array.from({ length: 5 }, (_, index) => ({
         status: 'failed',
-        accepted: 0,
-        limited: false,
-        errorCode: 'source_permission_pending',
-      },
-    ],
-  });
+        errorCode: 'source_failed',
+        createdAt: new Date(now - (index + 1) * 60_000),
+      }));
+    },
+  } as unknown as Database;
+  const greenhouse = {
+    ...createGreenhouseProvider(),
+    async *search() {
+      providerCalls.greenhouse += 1;
+      yield* [];
+    },
+  };
+  const lever = {
+    ...createLeverProvider(),
+    async *search() {
+      providerCalls.lever += 1;
+      yield* [];
+    },
+  };
+  const command = {
+    id: '00000000-0000-4000-8000-000000000021',
+    type: 'search.collect',
+    version: 1,
+    aggregateId: '00000000-0000-4000-8000-000000000022',
+    ownerId: '00000000-0000-4000-8000-000000000023',
+    occurredAt: '2026-10-20T00:00:00.000Z',
+    correlationId: '00000000-0000-4000-8000-000000000024',
+  } as const satisfies Command;
+
+  assert.equal(
+    await searchHandler(database, [greenhouse, lever], () => true)(
+      command,
+      1,
+      new AbortController().signal,
+    ),
+    true,
+  );
+  assert.deepEqual(providerCalls, { greenhouse: 0, lever: 1 });
+  assert.deepEqual(
+    {
+      ...settled,
+      outcomes: (settled!.outcomes as Record<string, unknown>[]).map((outcome) =>
+        'durationMs' in outcome ? { ...outcome, durationMs: 0 } : outcome,
+      ),
+    },
+    {
+      jobs: [],
+      outcomes: [
+        {
+          source: 'lever',
+          status: 'empty',
+          accepted: 0,
+          limited: false,
+          durationMs: 0,
+          errorCode: null,
+        },
+        {
+          source: 'greenhouse',
+          status: 'failed',
+          accepted: 0,
+          limited: false,
+          errorCode: 'source_suspended',
+        },
+      ],
+    },
+  );
 });
 
 test('an http apply link is upgraded and one invalid posting does not end the provider loop', async () => {
@@ -1156,17 +1497,308 @@ test('an http apply link is upgraded and one invalid posting does not end the pr
     async *search() {
       yield row('first');
       yield row('plain-http', { applyUrl: 'http://example.test/apply/plain-http' });
-      // Fails collectedJobSchema (description over the 100,000 character limit).
+      // Over the 100,000 character storage limit: bounded at
+      // normalisation and kept, not skipped.
       yield row('oversized', { description: 'x'.repeat(100_001) });
+      // No valid source URL: genuinely invalid, skipped.
+      yield row('invalid', { sourceUrl: 'not-a-url' });
       yield row('last');
     },
   };
   const result = await collect(request, signal, provider);
   const ids = result.jobs.map((job) => job.sourceJobId).sort();
-  assert.deepEqual(ids, ['first', 'last', 'plain-http']);
+  assert.deepEqual(ids, ['first', 'last', 'oversized', 'plain-http']);
   const plain = result.jobs.find((job) => job.sourceJobId === 'plain-http');
   assert.equal(plain?.applyUrl, 'https://example.test/apply/plain-http');
-  assert.equal(result.outcomes[0]!.accepted, 3);
+  const oversized = result.jobs.find((job) => job.sourceJobId === 'oversized');
+  assert.ok((oversized?.description.length ?? Infinity) <= 100_000);
+  assert.equal(result.outcomes[0]!.accepted, 4);
   // The skipped posting is still reported, but it no longer discards the postings after it.
   assert.equal(result.outcomes[0]!.errorCode, 'invalid_response');
+});
+
+test('an invalid detail response retains the valid original listing', async () => {
+  const provider = {
+    ...createGreenhouseProvider(),
+    async *search() {
+      yield {
+        source: 'greenhouse' as const,
+        sourceJobId: 'listing-123',
+        title: 'React Engineer',
+        companyName: 'Example',
+        location: 'Remote',
+        sourceUrl: 'https://example.test/123',
+        hasFullDescription: false,
+      };
+    },
+    async fetchDetail(
+      job: Parameters<NonNullable<ReturnType<typeof createGreenhouseProvider>['fetchDetail']>>[0],
+    ) {
+      return { ...job, sourceUrl: 'not-a-listing-url' };
+    },
+  };
+  const result = await collect({ query: 'React', sources: ['greenhouse'] }, signal, provider);
+  assert.equal(result.jobs.length, 1);
+  assert.equal(result.jobs[0]!.sourceUrl, 'https://example.test/123');
+  assert.equal(result.outcomes[0]!.accepted, 1);
+  assert.equal(result.outcomes[0]!.errorCode, 'source_failed');
+  assert.equal(result.status, 'partial');
+});
+
+test('a malformed listing source does not discard a following valid row from the same provider', async () => {
+  const fixture = {
+    source: 'remoteok' as const,
+    title: 'React Engineer',
+    companyName: 'Synthetic',
+    location: 'Remote',
+    description: 'Validated fixture',
+    hasFullDescription: true,
+  };
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search() {
+      yield {
+        ...fixture,
+        sourceJobId: 'bad-listing',
+        sourceUrl: 'not-a-listing-url',
+        applyUrl: 'https://example.test/apply/bad-listing',
+      };
+      yield {
+        ...fixture,
+        sourceJobId: 'valid-listing',
+        sourceUrl: 'https://remoteok.com/remote-jobs/valid-listing',
+        applyUrl: 'https://example.test/apply/valid-listing',
+      };
+    },
+  };
+
+  const result = await collect(request, signal, provider);
+  assert.deepEqual(
+    result.jobs.map(({ sourceJobId }) => sourceJobId),
+    ['valid-listing'],
+  );
+  assert.equal(result.outcomes[0]?.accepted, 1);
+  assert.equal(result.outcomes[0]?.errorCode, 'invalid_response');
+});
+
+test('collection stores hybrid ranking evidence and orders by it (7.15)', async () => {
+  const profile = matchingProfile(
+    writableProfileSchema.parse({
+      candidate: {
+        fullName: 'Synthetic Candidate',
+        email: 'synthetic@example.test',
+        location: 'Remote',
+      },
+      preferences: {
+        titles: ['React Engineer'],
+        techStack: ['React', 'TypeScript', 'GraphQL'],
+      },
+      application: {},
+    }),
+  );
+  const base = {
+    source: 'remoteok' as const,
+    title: 'React Engineer',
+    companyName: 'Example',
+    location: 'Remote',
+    isRemote: true,
+    hasFullDescription: true,
+    applyUrl: 'https://example.test/apply',
+  };
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search() {
+      yield {
+        ...base,
+        sourceJobId: 'backend-leaning',
+        companyName: 'Backend Example',
+        description:
+          'Node PostgreSQL Kafka Redis Docker services, database migrations and queues. '.repeat(8),
+        sourceUrl: 'https://remoteok.com/remote-jobs/backend-leaning',
+      };
+      yield {
+        ...base,
+        sourceJobId: 'frontend-leaning',
+        companyName: 'Frontend Example',
+        description:
+          'React TypeScript GraphQL interfaces with accessible CSS and Jest tests. '.repeat(8),
+        sourceUrl: 'https://remoteok.com/remote-jobs/frontend-leaning',
+      };
+    },
+  };
+  const { jobs } = await collect(request, signal, provider, undefined, {
+    profile,
+    now: Date.parse('2026-12-21T00:00:00Z'),
+  });
+  assert.equal(jobs.length, 2);
+  assert.ok(jobs.every((job) => job.match?.ranking?.version === 'hybrid-v1'));
+  const hybridScores = jobs.map((job) => job.match!.ranking!.hybridScore);
+  assert.ok(hybridScores[0]! >= hybridScores[1]!);
+  const frontend = jobs.find((job) => job.company === 'Frontend Example');
+  assert.ok(frontend?.match?.ranking?.sharedTerms.includes('react'));
+  // Ranking evidence never carries candidate identity.
+  assert.equal(JSON.stringify(jobs).includes('Synthetic Candidate'), false);
+  assert.equal(JSON.stringify(jobs).includes('synthetic@example.test'), false);
+});
+
+test('candidate cancellation aborts in-flight provider work and settles nothing (8.09)', async () => {
+  let cancelled = false;
+  let providerAborted = false;
+  let settleCalls = 0;
+  const database = {
+    async getSearch() {
+      return {
+        status: 'queued',
+        request: { query: 'React', origin: 'manual', sources: ['remoteok'] },
+        matchingProfile: null,
+        createdAt: new Date('2026-12-21T00:00:00.000Z'),
+      };
+    },
+    async recentSourceOutcomes() {
+      return [];
+    },
+    async startSearch() {
+      return true;
+    },
+    async isSearchCancelled() {
+      return cancelled;
+    },
+    async recordSourceStarted() {
+      return true;
+    },
+    async appendPartialCollection() {
+      return true;
+    },
+    async completeCollection() {
+      settleCalls += 1;
+      return true;
+    },
+  } as unknown as Database;
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search(_query: unknown, ctx: { signal?: AbortSignal }) {
+      // Simulate an in-flight provider request that only ends on abort.
+      await new Promise<void>((resolve) => {
+        if (ctx.signal?.aborted) {
+          providerAborted = true;
+          resolve();
+          return;
+        }
+        ctx.signal?.addEventListener(
+          'abort',
+          () => {
+            providerAborted = true;
+            resolve();
+          },
+          { once: true },
+        );
+        setTimeout(() => (cancelled = true), 30);
+      });
+      yield* [];
+    },
+  };
+  const command = {
+    id: '00000000-0000-4000-8000-000000000011',
+    type: 'search.collect',
+    version: 1,
+    aggregateId: '00000000-0000-4000-8000-000000000012',
+    ownerId: '00000000-0000-4000-8000-000000000013',
+    occurredAt: '2026-12-21T00:00:00.000Z',
+    correlationId: '00000000-0000-4000-8000-000000000014',
+  } as const satisfies Command;
+  const started = Date.now();
+  const handled = await searchHandler(database, [provider], () => true, {
+    cancellationPollMs: 10,
+  })(command, 1, new AbortController().signal);
+  assert.equal(handled, true);
+  assert.equal(providerAborted, true);
+  assert.equal(settleCalls, 0);
+  assert.ok(Date.now() - started < 5_000, 'cancellation must not wait out source timeouts');
+});
+
+test('an over-long company website or invalid salary detail skips no valid listing and never fails the run', async () => {
+  const base = {
+    source: 'remoteok' as const,
+    title: 'React Engineer',
+    companyName: 'Synthetic',
+    location: 'Remote',
+    description: 'Validated fixture',
+    hasFullDescription: true,
+    applyUrl: 'https://example.test/apply',
+  };
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search() {
+      yield {
+        ...base,
+        sourceJobId: 'long-website',
+        sourceUrl: 'https://remoteok.com/remote-jobs/long-website',
+        companyWebsite: `https://example.test/${'a'.repeat(5000)}`,
+      };
+      yield {
+        ...base,
+        sourceJobId: 'bad-salary',
+        title: 'Vue Engineer',
+        sourceUrl: 'https://remoteok.com/remote-jobs/bad-salary',
+        compensationComponents: [
+          { kind: 'lottery', min: 1, max: 2, currency: 'INR', period: 'year' },
+        ],
+      };
+      yield {
+        ...base,
+        sourceJobId: 'after',
+        title: 'Angular Engineer',
+        sourceUrl: 'https://remoteok.com/remote-jobs/after',
+      };
+    },
+  };
+  const result = await collect(request, signal, provider as never);
+  assert.deepEqual(result.jobs.map((job) => job.sourceJobId).sort(), ['after', 'long-website']);
+  assert.equal(result.jobs.find((job) => job.sourceJobId === 'long-website')?.companyWebsite, null);
+  assert.equal(result.outcomes[0]!.accepted, 2);
+  assert.equal(result.outcomes[0]!.errorCode, 'invalid_response');
+  assert.ok(Number.isInteger(result.outcomes[0]!.durationMs));
+});
+
+test('without a profile, results order by freshness, not fingerprint hash', async () => {
+  const now = Date.parse('2026-09-18T12:00:00Z');
+  const base = {
+    source: 'remoteok',
+    location: 'Remote',
+    description: 'Build React services with TypeScript and Node.js.',
+    hasFullDescription: true,
+  };
+  const provider = {
+    ...createRemoteOkProvider(),
+    async *search() {
+      yield {
+        ...base,
+        sourceJobId: 'old',
+        title: 'React Engineer',
+        companyName: 'Old Co',
+        sourceUrl: 'https://remoteok.com/remote-jobs/old',
+        postedAt: new Date(now - 20 * 86_400_000).toISOString(),
+      };
+      yield {
+        ...base,
+        sourceJobId: 'undated',
+        title: 'Vue Engineer',
+        companyName: 'Undated Co',
+        sourceUrl: 'https://remoteok.com/remote-jobs/undated',
+      };
+      yield {
+        ...base,
+        sourceJobId: 'new',
+        title: 'Angular Engineer',
+        companyName: 'New Co',
+        sourceUrl: 'https://remoteok.com/remote-jobs/new',
+        postedAt: new Date(now - 86_400_000).toISOString(),
+      };
+    },
+  };
+  const result = await collect(request, signal, provider as never, undefined, { now });
+  assert.deepEqual(
+    result.jobs.map((job) => job.sourceJobId),
+    ['new', 'old', 'undated'],
+  );
 });

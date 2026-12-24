@@ -1,6 +1,9 @@
 /**
  * Outbox publisher process. Loops once a second: sends unpublished commands to their queues,
  * materialises due interview reminders, settles dead letters, and reports backlog health.
+ * Once a minute it also runs the scheduled notification generators (job-match
+ * alerts, application reminders, saved-search alerts, digest release) on the unified spine; email
+ * itself drains in the API process, which alone holds the Resend key.
  * Depends on `@careerscope/core` for all state.
  */
 
@@ -18,6 +21,10 @@ import {
   shutdownSignal,
   ResumeUploadRepository,
   publishDueInterviewReminders,
+  generateJobMatchAlerts,
+  generateApplicationReminders,
+  generateSavedSearchAlerts,
+  releaseDueDigests,
 } from '@careerscope/core';
 
 installProcessFailureHandlers();
@@ -48,6 +55,10 @@ try {
   const backlogIntervalMs = 60000;
   const backlogWarnSeconds = 300;
   let lastBacklogReport = 0;
+  // Job-match, application and digest generation is minute-scale work; the
+  // generators are idempotent, so a missed or repeated pass is harmless.
+  const notificationGenerationIntervalMs = 60000;
+  let lastNotificationGeneration = 0;
   const reportBacklog = async () => {
     if (Date.now() - lastBacklogReport < backlogIntervalMs) return;
     const backlog = await db.backlog();
@@ -75,7 +86,17 @@ try {
     logger.info('outbox publisher ready');
     while (!shutdown.signal.aborted) {
       try {
-        await publishPending(db, { 'search.collect': queue, 'resume.parse': filesQueue });
+        try {
+          await publishPending(db, {
+            'search.collect': queue,
+            'search.recompute': queue,
+            'resume.parse': filesQueue,
+          });
+        } catch (error) {
+          // One poison outbox command must not stop reminders, notification
+          // generation or digests in this or later iterations.
+          logFailure(error, {}, 'Outbox publish failed; records remain available for retry');
+        }
         try {
           const created = await publishDueInterviewReminders(db);
           if (created > 0)
@@ -88,6 +109,30 @@ try {
             {},
             'Due interview reminders could not be materialized; they remain retryable',
           );
+        }
+        if (Date.now() - lastNotificationGeneration >= notificationGenerationIntervalMs) {
+          lastNotificationGeneration = Date.now();
+          // Each generator is attempted even when another fails; counts only
+          // are logged, never owners, postings or applications.
+          const generation: Record<string, number> = {};
+          for (const [name, generate] of [
+            ['jobMatchAlerts', generateJobMatchAlerts],
+            ['applicationReminders', generateApplicationReminders],
+            ['savedSearchAlerts', generateSavedSearchAlerts],
+            ['digestsReleased', releaseDueDigests],
+          ] as const) {
+            try {
+              generation[name] = await generate(db);
+            } catch (error) {
+              logFailure(
+                error,
+                {},
+                `Scheduled notification generation (${name}) failed; it remains retryable`,
+              );
+            }
+          }
+          if (Object.values(generation).some((count) => count > 0))
+            logger.info(generation, 'scheduled notifications generated');
         }
         // A dead letter that does not match a stored command must not stop the other reconciliations or the backlog report.
         if (filesQueue) {

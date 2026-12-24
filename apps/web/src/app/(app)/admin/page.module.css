@@ -1,0 +1,116 @@
+/* Fresh Path v2 (Stitch 3286983778051890016) page-level token scope:
+   warm white #FFFCF7, ink #101828, teal #0B6B5B, amber #F2A93B,
+   mint #E6F4EF, hairline #E7E2D9. Slice A owns globals/shell; these
+   match the board so merging is visually a no-op. Dark inherits the
+   shell tokens unchanged. */
+.wrap {
+  --dash-canvas: #fffcf7;
+  --dash-surface: #ffffff;
+  --dash-ink: #101828;
+  --dash-muted: #475467;
+  --dash-border: #e7e2d9;
+  --dash-accent: #0b6b5b;
+  --dash-accent-hover: #08594c;
+  --dash-link: #0b6b5b;
+  --dash-accent-tint: #e6f4ef;
+  --dash-accent-tint-border: #bfe0d4;
+  --dash-surface-subtle: #e6f4ef;
+  --dash-control-border: #857a68;
+  --dash-focus: #0b6b5b;
+  --dash-card-radius: 16px;
+  --canvas: #fffcf7;
+  --surface: #ffffff;
+  --surface-subtle: #e6f4ef;
+  --ink: #101828;
+  --muted: #475467;
+  --border: #e7e2d9;
+  --accent: #0b6b5b;
+  --accent-hover: #08594c;
+  --accent-solid: #0b6b5b;
+  --accent-solid-hover: #08594c;
+  --accent-tint: #e6f4ef;
+  --accent-tint-border: #bfe0d4;
+  --card-radius: 16px;
+  --control-radius: 12px;
+  --focus: #0b6b5b;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 4%), 0 8px 24px rgb(16 24 40 / 5%);
+  color: var(--dash-ink);
+}
+:global([data-theme='dark']) .wrap {
+  --dash-canvas: inherit;
+  --dash-surface: inherit;
+  --dash-ink: inherit;
+  --dash-muted: inherit;
+  --dash-border: inherit;
+  --dash-accent: inherit;
+  --dash-accent-hover: inherit;
+  --dash-link: inherit;
+  --dash-accent-tint: inherit;
+  --dash-accent-tint-border: inherit;
+  --dash-surface-subtle: inherit;
+  --dash-control-border: inherit;
+  --dash-focus: inherit;
+  --dash-card-radius: inherit;
+  --canvas: inherit;
+  --surface: inherit;
+  --surface-subtle: inherit;
+  --ink: inherit;
+  --muted: inherit;
+  --border: inherit;
+  --accent: inherit;
+  --accent-hover: inherit;
+  --accent-solid: inherit;
+  --accent-solid-hover: inherit;
+  --accent-tint: inherit;
+  --accent-tint-border: inherit;
+  --card-radius: inherit;
+  --control-radius: inherit;
+  --focus: inherit;
+  --shadow-card: inherit;
+  color: inherit;
+}
+.wrap h1,
+.wrap h2,
+.wrap h3 {
+  font-family:
+    'Plus Jakarta Sans',
+    Inter,
+    'Noto Sans Telugu',
+    'Noto Sans Devanagari',
+    'DejaVu Sans',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 767px) {
+  /* Last card/button stays clear of the fixed mobile bottom tab bar
+     (shell reserves its height; this is breathing room + safe area). */
+  .wrap {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+.wrap h1 {
+  font-size: clamp(28px, 3.5vw, 34px);
+  line-height: 1.15;
+}
+.wrap input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.wrap select,
+.wrap textarea {
+  min-height: 48px;
+  border-radius: 12px;
+}
+.wrap input:focus-visible,
+.wrap select:focus-visible,
+.wrap textarea:focus-visible,
+.wrap button:focus-visible,
+.wrap a:focus-visible {
+  outline: 3px solid var(--dash-focus);
+  outline-offset: 2px;
+}
+.wrap button {
+  min-height: 44px;
+  border-radius: 12px;
+}

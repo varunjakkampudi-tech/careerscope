@@ -33,6 +33,7 @@ import { resumeUploadMetadataSchema, type ResumeObject } from './storage.js';
 import { Conflict } from './errors.js';
 import { logFailure } from './failure.js';
 import { ResumeStorageLimit } from './resumes.js';
+import { ParsedContentCipher } from './parsed-content-crypto.js';
 
 /** Storage-side view of an object: the upload metadata plus owner and resume ids, with unknown keys rejected. */
 const objectSchema = resumeUploadMetadataSchema
@@ -167,6 +168,8 @@ export class PrivateFileResumeStorage {
   private lastMarkerRecountMs = 0;
   private reclaimedTemporaries = 0;
   private ready = false;
+  /** Set by `close()`; a closed store can never be re-initialised on zeroed keys. */
+  private closed = false;
   /** The in-flight `initialize`, shared by concurrent callers. Cleared when it settles. */
   private initializing: Promise<void> | undefined;
 
@@ -232,6 +235,9 @@ export class PrivateFileResumeStorage {
    */
   initialize(signal?: AbortSignal): Promise<void> {
     signal?.throwIfAborted();
+    // close() zeroed the keys: re-initialising would resurrect the store
+    // encrypting under an all-zero key anyone can reproduce.
+    if (this.closed) throw new Error('Resume storage is closed');
     if (this.initializing) return this.initializing;
     const run = this.runInitialize(signal).finally(() => {
       if (this.initializing === run) this.initializing = undefined;
@@ -932,8 +938,21 @@ export class PrivateFileResumeStorage {
     throw new Error('Resume object changed during cancellation', { cause: contention });
   }
 
+  /**
+   * Cipher for parsed resume text in PostgreSQL, derived from the same master
+   * key under its own HKDF info string (see `parsed-content-crypto.ts`). The
+   * raw key never leaves this class. Create one per process; `close()` on the
+   * store does not zero a cipher already handed out, so processes must drop
+   * it on shutdown alongside the store.
+   */
+  parsedContentCipher(): ParsedContentCipher {
+    if (this.closed) throw new Error('Resume storage is closed');
+    return new ParsedContentCipher(this.key);
+  }
+
   /** Marks the store unusable and zeroes the in-memory keys. */
   close() {
+    this.closed = true;
     this.ready = false;
     this.key.fill(0);
     this.markerKey.fill(0);

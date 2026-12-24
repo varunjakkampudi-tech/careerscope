@@ -38,8 +38,6 @@ function localUrl(value: string, protocols: string[]) {
  * - Size: it decodes to at least 32 bytes.
  * - Character classes: the text uses at least two of lowercase letters, uppercase letters, digits and
  *   symbols (rejects, for example, a long all-lowercase passphrase that happens to be valid base64).
- * - Spread: at least 24 distinct byte values (32 random bytes average about 30; fewer than 24 is
- *   far in the tail, so a genuine secret is very unlikely to be refused).
  * - Not periodic: the bytes are not a repetition of a block of 1 to 16 bytes.
  * - Not arithmetic: consecutive bytes do not all differ by one constant step modulo 256 (rejects the
  *   counter 00 01 02 ... 1f and constant fill).
@@ -59,7 +57,6 @@ export function isRandomSecret(value: string) {
     pattern.test(text),
   ).length;
   if (classes < 2) return false;
-  if (new Set(bytes).size < 24) return false;
   for (let period = 1; period <= 16; period++) {
     if (bytes.every((byte, index) => byte === bytes[index % period])) return false;
   }
@@ -154,6 +151,28 @@ function withRedisPassword(value: string, password: string) {
   return url.toString();
 }
 
+/** Plain-token rule shared by the database and Redis password files. */
+const plainPasswordPattern = /^[A-Za-z0-9._~-]{16,}$/;
+
+/**
+ * The database URL for a process, with the password taken from DATABASE_PASSWORD_FILE when the URL has
+ * none. Production keeps the password out of the environment this way, so `docker inspect` does not show
+ * it. The file is always read and validated when set, and a value already in the URL is not replaced.
+ */
+export function resolveDatabaseUrl(source: NodeJS.ProcessEnv = process.env): string {
+  const url = source.DATABASE_URL;
+  if (!url) throw new ConfigurationError('DATABASE_URL is required');
+  if (!source.DATABASE_PASSWORD_FILE) return url;
+  const password = readSecretFile('DATABASE_PASSWORD_FILE', source.DATABASE_PASSWORD_FILE).trim();
+  if (!plainPasswordPattern.test(password))
+    throw new ConfigurationError(
+      'DATABASE_PASSWORD_FILE must contain a plain password of at least 16 characters',
+    );
+  const parsed = new URL(url);
+  if (!parsed.password) parsed.password = password;
+  return parsed.toString();
+}
+
 /**
  * Parses and validates the environment. Rejects unsafe combinations: non-loopback database or Redis
  * hosts, queue and rate-limit Redis sharing one URL, registration without OTP and versioned legal
@@ -189,6 +208,8 @@ export function configuration(
         .enum(['development', 'staging', 'production'])
         .default('development'),
       REGISTRATION_ENABLED: z.enum(['true', 'false']).default('false'),
+      RECRUITER_PORTAL_ENABLED: z.enum(['true', 'false']).default('false'),
+      REFERRALS_ENABLED: z.enum(['true', 'false']).default('false'),
       EMAIL_OTP_ENABLED: z.enum(['true', 'false']).default('false'),
       EMAIL_OTP_HMAC_SECRET: z.string().optional(),
       RESEND_API_KEY: z.string().optional(),
@@ -216,6 +237,7 @@ export function configuration(
         .join('; '),
     );
   const env = parsed.data;
+  env.DATABASE_URL = resolveDatabaseUrl(source);
   localUrl(env.DATABASE_URL, ['postgres:', 'postgresql:']);
   localUrl(env.REDIS_URL, ['redis:']);
   localEndpoint(env.QUEUE_REDIS_URL);
@@ -247,6 +269,15 @@ export function configuration(
         throw new ConfigurationError(`${name} must use HTTPS`);
     }
   }
+  // Stage 13/14 surfaces stay off until registration itself is legally open (B-03):
+  // enabling either flag earlier fails startup instead of exposing the surface.
+  if (
+    (env.RECRUITER_PORTAL_ENABLED === 'true' || env.REFERRALS_ENABLED === 'true') &&
+    env.REGISTRATION_ENABLED !== 'true'
+  )
+    throw new ConfigurationError(
+      'Recruiter portal and referrals require registration with approved legal documents',
+    );
   if (env.DEPLOYMENT_ENVIRONMENT === 'production' && env.EMAIL_OTP_ENABLED !== 'true')
     throw new ConfigurationError('Production requires email OTP sign-in to be enabled');
   if (env.EMAIL_OTP_ENABLED === 'true') {
@@ -264,7 +295,7 @@ export function configuration(
   // empty or malformed file fails startup. Its value is used only for a URL that carries no password.
   if (source.REDIS_PASSWORD_FILE) {
     const password = readSecretFile('REDIS_PASSWORD_FILE', source.REDIS_PASSWORD_FILE).trim();
-    if (!/^[A-Za-z0-9._~-]{16,}$/.test(password))
+    if (!plainPasswordPattern.test(password))
       throw new ConfigurationError(
         'REDIS_PASSWORD_FILE must contain a plain password of at least 16 characters',
       );
@@ -300,9 +331,12 @@ export async function rateLimiter(url: string, prefix = 'careerscope:v2:rate:') 
      */
     async consume(key: string, limit: number, seconds: number, peek = false) {
       const count = await client.eval(
+        // Repair a counter that somehow has no TTL (manual key, older
+        // writer): without this it would lock the bucket out forever
+        // instead of for one window.
         `if ARGV[2] == '1' then return tonumber(redis.call('GET', KEYS[1]) or '0') end
         local count = redis.call('INCR', KEYS[1])
-        if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+        if count == 1 or redis.call('TTL', KEYS[1]) < 0 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
         return count`,
         { keys: [`${prefix}${key}`], arguments: [String(seconds), peek ? '1' : '0'] },
       );

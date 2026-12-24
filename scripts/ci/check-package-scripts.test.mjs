@@ -14,6 +14,10 @@ const read = (path) => readFileSync(`${root}${path}`, 'utf8');
 const { scripts } = JSON.parse(read('package.json'));
 const workflow = read('.github/workflows/ci.yml');
 
+test('Stage 01 file audit requires complete review coverage', () => {
+  assert.match(scripts['audit:stage01'], /check-file-audit\.mjs --require-complete$/);
+});
+
 test('test:integration puts --test-concurrency=1 directly after --test', () => {
   assert.ok(
     scripts['test:integration'].includes('--test --test-concurrency=1 '),
@@ -91,4 +95,40 @@ test('the CI job display names match the required status checks of the branch ru
     assert.ok(names.includes(required), `ci.yml must keep a job named "${required}"`);
   assert.equal(jobs.checks.name, 'Quality gates');
   assert.equal(jobs.services.name, 'Services, integration, and browser suites');
+});
+
+test('release matrix and RC plan generators are wired into scripts and test:unit', () => {
+  assert.equal(scripts['release:matrix'], 'node scripts/release/generate-feature-matrix.mjs');
+  assert.equal(scripts['release:rc-plan'], 'node scripts/release/plan-release-candidate.mjs');
+  assert.equal(scripts['release:blockers'], 'node scripts/release/generate-blocker-report.mjs');
+  assert.equal(
+    scripts['release:rollback-check'],
+    'node scripts/release/check-rollback-compatibility.mjs',
+  );
+  assert.equal(scripts['release:journeys'], 'node scripts/release/generate-journey-reports.mjs');
+  assert.equal(scripts['release:assurance'], 'node scripts/release/generate-assurance-reports.mjs');
+  assert.equal(
+    scripts['release:final-report'],
+    'node scripts/release/generate-final-readiness-report.mjs',
+  );
+  assert.equal(
+    scripts['release:engineering-review'],
+    'node scripts/release/generate-engineering-review-reports.mjs',
+  );
+  for (const file of [
+    'scripts/release/generate-feature-matrix.test.mjs',
+    'scripts/release/plan-release-candidate.test.mjs',
+    'scripts/release/generate-blocker-report.test.mjs',
+    'scripts/release/check-rollback-compatibility.test.mjs',
+    'scripts/release/generate-journey-reports.test.mjs',
+    'scripts/release/generate-assurance-reports.test.mjs',
+    'scripts/release/generate-final-readiness-report.test.mjs',
+    'scripts/release/generate-engineering-review-reports.test.mjs',
+  ]) {
+    assert.equal(
+      scripts['test:unit'].split(file).length - 1,
+      1,
+      `test:unit must run ${file} exactly once`,
+    );
+  }
 });

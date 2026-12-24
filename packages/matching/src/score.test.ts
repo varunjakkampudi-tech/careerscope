@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MATCH_THRESHOLD,
   LOW_CONFIDENCE_SCORE_CEILING,
+  MATCH_WEIGHTS,
+  MATCH_WEIGHTS_VERSION,
+  MATCH_WEIGHT_HISTORY,
   matchBreakdownSchema,
+  matchWeightsForScoringVersion,
 } from '@careerscope/shared';
 import {
+  applyConfidenceCeiling,
   combine,
   hardGate,
   hasReadableDescription,
@@ -124,18 +129,36 @@ describe('scoreJob — breakdown', () => {
     expect(matchBreakdownSchema.strict().parse(legacy).scoringVersion).toBeNull();
   });
 
-  it('returns all seven dimensions with their weights and reasons', () => {
+  it('returns all nine dimensions with their weights and reasons', () => {
     const breakdown = scoreJob(job({ descriptionText: NEAR_EXACT_JD }), candidate(), opts);
     const keys = Object.keys(breakdown.dimensions).sort();
     expect(keys).toEqual([
       'compensation',
+      'education',
       'experience',
+      'industry',
       'location',
       'recency',
       'seniority',
       'skills',
       'title',
     ]);
+    expect(breakdown.scoringVersion).toBe('deterministic-v4');
+    expect(
+      Object.fromEntries(
+        Object.entries(breakdown.dimensions).map(([key, value]) => [key, value.weight]),
+      ),
+    ).toEqual({
+      skills: 0.36,
+      title: 0.13,
+      seniority: 0.12,
+      experience: 0.09,
+      education: 0.05,
+      location: 0.09,
+      industry: 0.05,
+      compensation: 0.07,
+      recency: 0.04,
+    });
     for (const dimension of Object.values(breakdown.dimensions)) {
       expect(dimension.score).toBeGreaterThanOrEqual(0);
       expect(dimension.score).toBeLessThanOrEqual(1);
@@ -212,8 +235,34 @@ describe('hardGate', () => {
     expect(reason).toMatch(/Sales/);
   });
 
-  it('excludes a non-remote role for a remote-only candidate', () => {
-    expect(hardGate(job(), candidate({ remoteOnly: true }))).toMatch(/remote/i);
+  it('excludes a stated non-remote role for a remote-only candidate', () => {
+    const onsite = job({ descriptionText: 'This is an on-site role in Hyderabad.' });
+    expect(hardGate(onsite, candidate({ remoteOnly: true }))).toMatch(/remote/i);
+    const hybrid = job({ descriptionText: 'Hybrid role, 3 days in office.' });
+    expect(hardGate(hybrid, candidate({ remoteOnly: true }))).toMatch(/hybrid/i);
+  });
+
+  it('does not exclude a posting that never states its work mode', () => {
+    // Unknown stays unknown: no remote wording and no on-site wording is
+    // not evidence of ineligibility, exactly like an unstated employment
+    // type. The location dimension says the mode is unstated instead.
+    expect(hardGate(job(), candidate({ remoteOnly: true }))).toBeNull();
+    const breakdown = scoreJob(
+      job({ descriptionText: NEAR_EXACT_JD }),
+      candidate({ remoteOnly: true }),
+      opts,
+    );
+    // NEAR_EXACT_JD states a hybrid arrangement, so it does gate.
+    expect(breakdown.excludedReason).toMatch(/hybrid/i);
+  });
+
+  it('does not exclude a remote role whose board flag was never set', () => {
+    const remote = job({
+      isRemote: false,
+      location: 'Pune, India',
+      descriptionText: 'This is a fully remote position.',
+    });
+    expect(hardGate(remote, candidate({ remoteOnly: true }))).toBeNull();
   });
 
   it('matches excluded terms as whole words, not internal substrings', () => {
@@ -260,7 +309,7 @@ describe('scoreJob — excluded listings', () => {
     expect(breakdown.excludedReason).toMatch(/Backend/);
     expect(breakdown.matchedSkills).toEqual([]);
     // The drawer still renders — every dimension is present, just not scored.
-    expect(Object.keys(breakdown.dimensions)).toHaveLength(7);
+    expect(Object.keys(breakdown.dimensions)).toHaveLength(9);
   });
 
   // A hard gate must not swallow whether a resume was on file - an excluded
@@ -331,5 +380,51 @@ describe('hasReadableDescription', () => {
     expect(
       hasReadableDescription(job({ descriptionText: NEAR_EXACT_JD, hasFullDescription: false })),
     ).toBe(false);
+  });
+});
+
+describe('versioned matching weights (7.11)', () => {
+  it('pins the current weights under an independent version summing to 1', () => {
+    expect(MATCH_WEIGHTS_VERSION).toBe('weights-v4');
+    const total = Object.values(MATCH_WEIGHTS).reduce((sum, w) => sum + w, 0);
+    expect(total).toBeCloseTo(1, 10);
+    const current = MATCH_WEIGHT_HISTORY.at(-1)!;
+    expect(current.weightsVersion).toBe(MATCH_WEIGHTS_VERSION);
+    expect(current.scoringVersion).toBe(MATCH_SCORING_VERSION);
+    expect(current.weights).toBe(MATCH_WEIGHTS);
+  });
+
+  it('resolves weights for a known scoring version and never guesses unknown ones', () => {
+    expect(matchWeightsForScoringVersion(MATCH_SCORING_VERSION)).toBe(MATCH_WEIGHTS);
+    expect(matchWeightsForScoringVersion('deterministic-v999')).toBeNull();
+    expect(matchWeightsForScoringVersion(null)).toBeNull();
+  });
+
+  it('keeps every history entry complete and summing to 1', () => {
+    const versions = new Set<string>();
+    for (const entry of MATCH_WEIGHT_HISTORY) {
+      expect(versions.has(entry.weightsVersion)).toBe(false);
+      versions.add(entry.weightsVersion);
+      const total = Object.values(entry.weights).reduce((sum, w) => sum + w, 0);
+      expect(total).toBeCloseTo(1, 10);
+      expect(Object.keys(entry.weights).sort()).toEqual(Object.keys(MATCH_WEIGHTS).sort());
+    }
+  });
+});
+
+describe('invalid stored dimension values', () => {
+  it('combine and the confidence ceiling never return NaN or out-of-range scores', () => {
+    const breakdown = scoreJob(job({ descriptionText: NEAR_EXACT_JD }), candidate(), opts);
+    const poisoned = {
+      ...breakdown.dimensions,
+      skills: { ...breakdown.dimensions.skills, score: Number.NaN, weight: Number.NaN },
+      title: { ...breakdown.dimensions.title, score: 4 },
+    };
+    const combined = combine(poisoned);
+    expect(Number.isFinite(combined)).toBe(true);
+    expect(combined).toBeGreaterThanOrEqual(0);
+    expect(combined).toBeLessThanOrEqual(1);
+    expect(applyConfidenceCeiling(Number.NaN, 'high')).toBe(0);
+    expect(applyConfidenceCeiling(4, 'low')).toBe(LOW_CONFIDENCE_SCORE_CEILING);
   });
 });

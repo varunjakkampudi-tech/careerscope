@@ -117,7 +117,11 @@ export function analyze(root) {
       errors.push(
         `${name} major differs between workspaces: ${entries.map((e) => `${e.path}=${e.major}`).join(', ')}`,
       );
-    const locked = lock?.packages?.[`node_modules/${name}`];
+    const locked =
+      lock?.packages?.[`node_modules/${name}`] ??
+      Object.entries(lock?.packages ?? {}).find(([path]) =>
+        path.endsWith(`/node_modules/${name}`),
+      )?.[1];
     if (!locked?.version) {
       errors.push(`package-lock.json does not resolve ${name}`);
       continue;

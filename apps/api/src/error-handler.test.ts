@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Database } from '@careerscope/core';
+import { apiErrorSchema, resumeImportFieldSchema } from '@careerscope/shared';
+import { errorEnvelope } from './errors.js';
 import { createApp } from './app.js';
 
 const origin = 'http://localhost:5280';
@@ -59,13 +61,28 @@ const sessionDatabase = (failures = false) =>
   ({
     pool: {
       query: async (sql: string) => {
-        if (sql.includes('token_hash = $1 AND access_expires_at'))
+        if (sql.includes('access_expires_at > now()'))
           return { rows: [{ id: sessionId, owner_id: ownerId }] };
         if (failures) throw new Error('synthetic private database detail');
         return { rows: [], rowCount: 0 };
       },
     },
   }) as unknown as Database;
+
+test('Swagger UI serves its stylesheet through the patched static dependency', async () => {
+  const app = await createApp(sessionDatabase(), origin, async () => true);
+  try {
+    const response = await app.inject({
+      url: '/api/docs/static/swagger-ui.css',
+      headers: { cookie },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.match(response.headers['content-type'] ?? '', /^text\/css\b/);
+    assert.match(response.body, /\.swagger-ui/);
+  } finally {
+    await app.close();
+  }
+});
 
 const assertEnvelope = (response: { statusCode: number; body: string; json(): unknown }) => {
   const body = response.json() as Record<string, unknown>;
@@ -278,6 +295,31 @@ test('the OpenAPI document declares the envelope for every error response', asyn
         }
       }
     }
+    const photoPath = document.paths['/api/profile/photo'];
+    assert.ok(photoPath, 'profile photo routes must be documented');
+    const photoGet = photoPath.get?.responses;
+    assert.deepEqual(
+      Object.keys(photoGet?.['200']?.content ?? {}),
+      ['image/webp'],
+      'profile photo success must be documented as WebP',
+    );
+    assert.deepEqual(
+      Object.keys(photoGet?.['401']?.content ?? {}),
+      ['application/json'],
+      'profile photo errors must be documented as JSON',
+    );
+    for (const [method, responses] of [
+      ['GET', photoGet],
+      ['PUT', photoPath.put?.responses],
+      ['DELETE', photoPath.delete?.responses],
+    ] as const) {
+      assert.ok(responses?.['204'], `${method} profile photo must document 204`);
+      assert.deepEqual(
+        Object.keys(responses['204']?.content ?? {}),
+        [],
+        `${method} profile photo 204 must not declare a response body`,
+      );
+    }
     assert.ok(checked > 100, `only ${checked} error responses were declared`);
     // The retired password registration stub is no longer routed or documented.
     assert.equal(document.paths['/api/register'], undefined);
@@ -391,7 +433,7 @@ test('the API and shared loggers write no error message text to a log line', asy
     `import { logFailure, logger } from '@careerscope/core';`,
     `const secret = ${JSON.stringify(secretMessage)};`,
     `const database = { pool: { query: async (sql) => {`,
-    `  if (sql.includes('token_hash = $1 AND access_expires_at'))`,
+    `  if (sql.includes('access_expires_at > now()'))`,
     `    return { rows: [{ id: '22222222-2222-4222-8222-222222222222', owner_id: '11111111-1111-4111-8111-111111111111' }] };`,
     `  throw Object.assign(new TypeError(secret), { code: '57P01' });`,
     `} } };`,
@@ -556,6 +598,81 @@ test('the session response reports AI as disabled (v12 gate)', async () => {
     const response = await app.inject({ url: '/api/session', headers: { cookie } });
     assert.equal(response.statusCode, 200);
     assert.equal(response.json().aiEnabled, false);
+  } finally {
+    await app.close();
+  }
+});
+
+// The shared contract (S1-F019) must describe the envelope the API really writes, not a nested shape.
+test('the shared API error schema matches the envelope the API writes', () => {
+  assert.deepEqual(apiErrorSchema.parse(errorEnvelope(404, 'request-1')), {
+    code: 'NOT_FOUND',
+    message: 'Not found',
+    requestId: 'request-1',
+  });
+  const withDetails = errorEnvelope(400, 'request-2', { details: { issues: [{ path: 'email' }] } });
+  assert.equal(apiErrorSchema.parse(withDetails).requestId, 'request-2');
+  assert.throws(() => apiErrorSchema.parse({ error: { code: 'X', message: 'y' } }));
+});
+
+test('OpenAPI documents optional resume import provenance for profile reads and saves', async () => {
+  const app = await createApp(database, origin, async () => true);
+  try {
+    await app.ready();
+    type Schema = {
+      required?: string[];
+      properties?: Record<string, Schema>;
+    };
+    type Payload = { content?: Record<string, { schema?: Schema }> };
+    type Operation = { requestBody?: Payload; responses: Record<string, Payload> };
+    const document = app.swagger() as unknown as {
+      paths: Record<string, Record<string, Operation>>;
+    };
+    const path = document.paths['/api/profile'];
+    assert.ok(path?.get);
+    assert.ok(path.put);
+    const payloads = [path.put.requestBody, path.get.responses['200'], path.put.responses['200']];
+    for (const payload of payloads) {
+      const profile = payload?.content?.['application/json']?.schema?.properties?.profile;
+      assert.ok(profile);
+      assert.ok(!profile.required?.includes('resumeId'));
+      assert.ok(!profile.required?.includes('resumeImportFields'));
+      const resumeId = profile.properties?.resumeId as
+        | {
+            type?: string;
+            format?: string;
+            nullable?: boolean;
+            default?: unknown;
+            description?: string;
+          }
+        | undefined;
+      assert.ok(resumeId);
+      assert.equal(resumeId.type, 'string');
+      assert.equal(resumeId.format, 'uuid');
+      assert.equal(resumeId.nullable, true);
+      assert.equal(resumeId.default, null);
+      assert.match(
+        resumeId.description ?? '',
+        /non-null resumeId requires at least one resumeImportFields value/,
+      );
+      const fields = profile.properties?.resumeImportFields as
+        | {
+            type?: string;
+            items?: { enum?: string[] };
+            maxItems?: number;
+            uniqueItems?: boolean;
+            description?: string;
+            default?: unknown;
+          }
+        | undefined;
+      assert.ok(fields);
+      assert.equal(fields.type, 'array');
+      assert.deepEqual(fields.items?.enum, resumeImportFieldSchema.options);
+      assert.equal(fields.maxItems, 12);
+      assert.equal(fields.uniqueItems, true);
+      assert.deepEqual(fields.default, []);
+      assert.match(fields.description ?? '', /nonempty list requires a non-null resumeId/);
+    }
   } finally {
     await app.close();
   }

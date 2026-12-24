@@ -6,6 +6,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
+import { isDeepStrictEqual } from 'node:util';
 import { Job, Queue, Worker } from 'bullmq';
 import { commandSchema, type Command } from './commands.js';
 import { logFailure } from './failure.js';
@@ -108,10 +109,29 @@ export class LocalQueue {
     return { queue: this.queue, worker: this.worker };
   }
 
-  /** Validates the command against `commandSchema` and enqueues it; the job type is the command type. */
+  /**
+   * Validates the command against `commandSchema` and enqueues it; the job
+   * type is the command type. Idempotent like `BullSearchQueue.send`: the
+   * job id is the command id, so the publisher's at-least-once republication
+   * (a crash between send and mark-published, or the two-minute lost-message
+   * republish while the job still waits behind a backlog) cannot stack
+   * duplicate jobs for one command. An existing job with different data is
+   * an error; an existing job in a terminal BullMQ state is retried,
+   * because the durable command was not settled or the publisher would not
+   * be sending it again.
+   */
   async send(command: Command) {
     const { queue } = this.ready();
-    await queue.add(command.type, commandSchema.parse(command));
+    const parsed = commandSchema.parse(command);
+    const existing = await queue.getJob(parsed.id);
+    if (existing) {
+      if (!isDeepStrictEqual(existing.data, parsed)) throw new Error('Queue data mismatch');
+      const transportState = await existing.getState();
+      if (transportState === 'completed' || transportState === 'failed')
+        await existing.retry(transportState);
+      return;
+    }
+    await queue.add(parsed.type, parsed, { jobId: parsed.id });
   }
 
   /**

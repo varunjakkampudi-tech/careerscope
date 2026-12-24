@@ -73,7 +73,17 @@ export function createBoardProvider<TItem>(
   adapter: BoardAdapter<TItem>,
   options: BoardProviderOptions = {},
 ): JobProvider {
-  const boards = options.boards ?? boardsFor(adapter.id);
+  // `options.boards` overrides the whole curated list, which is mixed-source
+  // (the registry hands the same list to every ATS provider, and
+  // `mergeBoards` produces exactly such a list). Each provider walks only
+  // its own source's boards: walking the rest would query this ATS with
+  // another ATS's slugs and attribute whatever answered to the wrong
+  // employer. Duplicate slugs walk once, for the same reason.
+  const boards = [
+    ...new Map(
+      boardsFor(adapter.id, options.boards).map((board) => [board.slug.toLowerCase(), board]),
+    ).values(),
+  ];
   const now = options.now ?? (() => Date.now());
 
   const provider: JobProvider = {

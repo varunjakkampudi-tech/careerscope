@@ -28,6 +28,7 @@ import { createSmartRecruitersProvider } from './ats/smartrecruiters.js';
 import { createWorkableProvider } from './ats/workable.js';
 import type { BoardRef } from './boards.js';
 import { createGmailProvider } from './email/gmail.js';
+import { createOutlookProvider } from './email/outlook.js';
 import { createAdzunaProvider } from './keyed/adzuna.js';
 import { createJoobleProvider } from './keyed/jooble.js';
 import { createJSearchProvider } from './keyed/jsearch.js';
@@ -99,6 +100,9 @@ export function createProviders(options: RegistryOptions = {}): JobProvider[] {
     createAdzunaProvider(keyed),
     createJoobleProvider(keyed),
     createGmailProvider(keyed),
+    // Always unavailable until publisher verification, approved legal pages
+    // and permitted-use evidence exist; listed so the gap stays visible.
+    createOutlookProvider(),
 
     createScrapeProvider(linkedinAdapter, scrape),
     createScrapeProvider(naukriAdapter, scrape),

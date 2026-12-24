@@ -8,6 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { formatSalary } from '@careerscope/shared';
 import { collect, context, query, routedFetch } from '../harness.fixtures.js';
 import {
   createFeedProvider,
@@ -18,6 +19,7 @@ import {
 import { createHimalayasProvider, himalayasAdapter, type HimalayasJob } from './himalayas.js';
 import { createRemoteOkProvider, remoteOkAdapter, type RemoteOkJob } from './remoteok.js';
 import { createRemotiveProvider, remotiveAdapter, type RemotiveJob } from './remotive.js';
+import { canonicalLocation, dedupeJobs, normalizeJob } from '../normalize.js';
 
 /** A fixed instant so recency and expiry assertions do not drift. */
 const NOW = Date.parse('2026-09-05T12:00:00Z');
@@ -301,6 +303,35 @@ describe('remotive adapter', () => {
     );
   });
 
+  it('normalizes a representative remote-feed output without inventing a pay period', () => {
+    const raw = remotiveAdapter.toRawJob(
+      {
+        ...REMOTIVE_JOB,
+        title: 'Senior Backend Engineer',
+        description: '<p>Requirements: 5+ years of experience.</p>',
+        salary: '$20,000 - $35,000',
+        candidate_required_location: 'USA - Remote',
+      },
+      NOW,
+    );
+    expect(raw).not.toBeNull();
+
+    const job = normalizeJob(raw!, { now: NOW });
+
+    expect(job.requiredYears).toEqual({ min: 5, max: null });
+    expect(job.salary).toMatchObject({
+      min: 20_000,
+      max: 35_000,
+      currency: 'USD',
+      period: null,
+      annualMin: null,
+      annualMax: null,
+    });
+    expect(formatSalary(job.salary)).toBe('$20,000 - $35,000 (pay period not stated)');
+    expect(job.location).toBe('USA - Remote');
+    expect(canonicalLocation(job.location)).toBe('usa');
+  });
+
   it('marks a posting with no description as low confidence', () => {
     const job = remotiveAdapter.toRawJob({ ...REMOTIVE_JOB, description: undefined }, NOW);
 
@@ -385,6 +416,26 @@ describe('remoteok adapter', () => {
     expect(job?.applyUrl).toBe('https://boards.greenhouse.io/gitlab/jobs/1099821');
     // ...but the link back to RemoteOK is what the terms require, so it stays.
     expect(job?.sourceUrl).toBe(REMOTEOK_JOB.url);
+  });
+
+  it('leaves an omitted apply link raw and keeps the normalized listing fallback', () => {
+    for (const apply_url of [undefined, null]) {
+      const job = remoteOkAdapter.toRawJob({ ...REMOTEOK_JOB, apply_url }, NOW);
+      if (!job) throw new Error('Expected a job');
+      expect(job.applyUrl).toBeUndefined();
+      expect(job.sourceUrl).toBe(REMOTEOK_JOB.url);
+      const normalized = normalizeJob(job, { now: NOW });
+      const legacy = normalizeJob({ ...job, applyUrl: job.sourceUrl }, { now: NOW });
+      expect(normalized.applyUrl).toBe(job.sourceUrl);
+      expect(normalized).toEqual(legacy);
+      const alternate = {
+        ...normalized,
+        source: 'greenhouse' as const,
+        sourceJobId: 'alternate',
+        applyUrl: 'https://example.test/apply/alternate',
+      };
+      expect(dedupeJobs([normalized, alternate])).toEqual(dedupeJobs([legacy, alternate]));
+    }
   });
 
   it('skips the legal notice that leads the array', () => {
@@ -523,6 +574,55 @@ describe('himalayas adapter', () => {
     expect(himalayasAdapter.toRawJob(expired, NOW - 5 * 86_400_000)).not.toBeNull();
   });
 
+  it('does not yield a posting once its declared expiry instant is reached', async () => {
+    const deadline = NOW / 1000;
+    const atDeadline = { ...HIMALAYAS_JOB, expiryDate: deadline };
+    const future = {
+      ...HIMALAYAS_JOB,
+      guid: `${HIMALAYAS_JOB.guid}-future`,
+      expiryDate: deadline + 1,
+    };
+    const ctx = context(routedFetch({ 'jobs/api': page([atDeadline, future]) }).impl);
+
+    expect(himalayasAdapter.toRawJob(atDeadline, NOW - 1)).not.toBeNull();
+    const jobs = await collect(createHimalayasProvider({ now: () => NOW }).search(query(), ctx));
+    expect(jobs.map((job) => job.sourceJobId)).toEqual([future.guid]);
+  });
+
+  it.each([undefined, 0, -1, Number.NaN, Number.NEGATIVE_INFINITY, 1.5, Number.MAX_SAFE_INTEGER])(
+    'does not infer closure from a missing or invalid expiry (%s)',
+    (expiryDate) => {
+      expect(himalayasAdapter.toRawJob({ ...HIMALAYAS_JOB, expiryDate }, NOW)).not.toBeNull();
+    },
+  );
+
+  it('keeps missing, null, and textual expiry values unknown at the wire boundary', async () => {
+    const missing = { ...HIMALAYAS_JOB, expiryDate: undefined };
+    const invalid = {
+      ...HIMALAYAS_JOB,
+      guid: `${HIMALAYAS_JOB.guid}-invalid-expiry`,
+      expiryDate: String(NOW / 1000),
+    };
+    const nullExpiry = {
+      ...HIMALAYAS_JOB,
+      guid: `${HIMALAYAS_JOB.guid}-null-expiry`,
+      expiryDate: null,
+    };
+    const fetch = routedFetch({
+      'jobs/api': { jobs: [missing, invalid, nullExpiry], nextCursor: null },
+    });
+    const jobs = await collect(
+      createHimalayasProvider({ now: () => NOW }).search(query(), context(fetch.impl)),
+    );
+
+    expect(jobs.map((job) => job.sourceJobId)).toEqual([
+      missing.guid,
+      invalid.guid,
+      nullExpiry.guid,
+    ]);
+    expect(fetch.calls).toHaveLength(1);
+  });
+
   it('marks an excerpt-only posting low confidence but still returns it', () => {
     const job = himalayasAdapter.toRawJob({ ...HIMALAYAS_JOB, description: undefined }, NOW);
 
@@ -548,10 +648,24 @@ describe('himalayas adapter', () => {
     expect(job?.salaryCurrency).toBeUndefined();
   });
 
-  it('falls back to the guid when there is no application link', () => {
-    const job = himalayasAdapter.toRawJob({ ...HIMALAYAS_JOB, applicationLink: undefined }, NOW);
-
-    expect(job?.applyUrl).toBe(HIMALAYAS_JOB.guid);
+  it('leaves an omitted apply link raw and keeps the normalized guid fallback', () => {
+    for (const applicationLink of [undefined, null]) {
+      const job = himalayasAdapter.toRawJob({ ...HIMALAYAS_JOB, applicationLink }, NOW);
+      if (!job) throw new Error('Expected a job');
+      expect(job.applyUrl).toBeUndefined();
+      expect(job.sourceUrl).toBe(HIMALAYAS_JOB.guid);
+      const normalized = normalizeJob(job, { now: NOW });
+      const legacy = normalizeJob({ ...job, applyUrl: job.sourceUrl }, { now: NOW });
+      expect(normalized.applyUrl).toBe(job.sourceUrl);
+      expect(normalized).toEqual(legacy);
+      const alternate = {
+        ...normalized,
+        source: 'greenhouse' as const,
+        sourceJobId: 'alternate',
+        applyUrl: 'https://example.test/apply/alternate',
+      };
+      expect(dedupeJobs([normalized, alternate])).toEqual(dedupeJobs([legacy, alternate]));
+    }
   });
 
   it('skips an item with no guid or no title', () => {
@@ -620,5 +734,17 @@ describe('himalayas adapter', () => {
     expect(capped).toMatchObject({ limited: true });
     expect(capped?.message).toContain('103909');
     expect(capped?.message).toContain('were not read');
+  });
+});
+
+describe('Himalayas company link (S1-F027)', () => {
+  it('encodes the company slug so a feed value cannot add a path, query or fragment', () => {
+    const job = himalayasAdapter.toRawJob({ ...HIMALAYAS_JOB, companySlug: 'acme/../x?y#z' }, NOW);
+    expect(job?.companyCareersUrl).toBe('https://himalayas.app/companies/acme%2F..%2Fx%3Fy%23z');
+  });
+
+  it('keeps an ordinary slug unchanged', () => {
+    const job = himalayasAdapter.toRawJob({ ...HIMALAYAS_JOB, companySlug: 'acme-labs' }, NOW);
+    expect(job?.companyCareersUrl).toBe('https://himalayas.app/companies/acme-labs');
   });
 });

@@ -19,6 +19,7 @@ function demands(overrides: Partial<JobDemands> = {}): JobDemands {
     maxYears: null,
     seniority: null,
     isRemote: false,
+    workMode: 'unknown',
     employmentType: null,
     ...overrides,
   };
@@ -89,6 +90,11 @@ describe('scoreSkills', () => {
       me,
     );
     expect(missPreferred.dimension.score).toBeGreaterThan(missRequired.dimension.score);
+    // 7.08/7.09: emphasis split is exposed for labelling/prioritisation.
+    expect(missPreferred.matchedRequired).toEqual(['React']);
+    expect(missPreferred.missingPreferred).toEqual(['Kafka']);
+    expect(missPreferred.missingRequired).toEqual([]);
+    expect(missRequired.missingRequired).toEqual(['Kafka']);
   });
 
   it('does not discount anything when the resume had no dated experience', () => {
@@ -206,6 +212,22 @@ describe('scoreExperience', () => {
     expect(out.reason).toMatch(/experience is unknown/i);
   });
 
+  it('scores a fractional months band from a months-stated ask (7.03)', () => {
+    // "6-12 months of experience" extracts to min 0.5 / max 1.
+    expect(
+      scoreExperience(
+        demands({ minYears: 0.5, maxYears: 1 }),
+        candidate({ yearsOfExperience: 0.75 }),
+      ).score,
+    ).toBe(1);
+    const short = scoreExperience(
+      demands({ minYears: 0.5, maxYears: 1 }),
+      candidate({ yearsOfExperience: 0 }),
+    );
+    expect(short.score).toBeCloseTo(0.875, 5);
+    expect(short.reason).toMatch(/0\.5-year minimum/);
+  });
+
   it('treats an explicit zero as known and applies the stated shortfall', () => {
     const out = scoreExperience(
       demands({ minYears: 5, maxYears: 8 }),
@@ -217,6 +239,14 @@ describe('scoreExperience', () => {
 });
 
 describe('scoreLocation', () => {
+  it('a blank preferred place never counts as a match', () => {
+    const result = scoreLocation(
+      job({ location: 'Pune' }),
+      candidate({ homeLocation: '   ', locations: [] }),
+    );
+    expect(result.score).not.toBe(1);
+    expect(result.reason).toBe('No preferred locations set');
+  });
   it('gives full marks to a remote role regardless of preference', () => {
     expect(scoreLocation(job({ isRemote: true, location: 'Anywhere' }), candidate()).score).toBe(1);
   });
@@ -229,6 +259,24 @@ describe('scoreLocation', () => {
     expect(scoreLocation(job({ location: 'Gachibowli' }), candidate()).score).toBe(0.85);
   });
 
+  it('does not treat a city-name substring inside an unrelated place as the same metro', () => {
+    const result = scoreLocation(
+      job({ location: 'Puneet Nagar' }),
+      candidate({ homeLocation: 'Mumbai, India', locations: [], willingToRelocate: false }),
+    );
+    expect(result.score).toBe(0.2);
+    expect(result.reason).toBe('Puneet Nagar is outside your preferred locations');
+  });
+
+  it('still matches a city name within a larger location description', () => {
+    expect(
+      scoreLocation(
+        job({ location: 'Whitefield, Bengaluru, Karnataka' }),
+        candidate({ homeLocation: 'Bangalore, India', locations: [] }),
+      ).score,
+    ).toBe(0.85);
+  });
+
   it('gives partial credit when the candidate can relocate', () => {
     expect(scoreLocation(job({ location: 'Pune, India' }), candidate()).score).toBe(0.6);
   });
@@ -238,9 +286,68 @@ describe('scoreLocation', () => {
     expect(scoreLocation(job({ location: 'Pune, India' }), rooted).score).toBe(0.2);
   });
 
-  it('zeroes a non-remote role for a remote-only candidate', () => {
+  it('grades by distance/commute from the nearest wanted city (7.05)', () => {
+    const rooted = candidate({
+      homeLocation: 'Hyderabad, India',
+      locations: [],
+      willingToRelocate: false,
+    });
+    // Warangal is roughly 140 km from Hyderabad: beyond a daily commute.
+    const warangal = scoreLocation(job({ location: 'Warangal, Telangana' }), rooted);
+    expect(warangal.score).toBe(0.4);
+    expect(warangal.reason).toContain('km from Hyderabad');
+    const relocating = scoreLocation(
+      job({ location: 'Warangal, Telangana' }),
+      candidate({ homeLocation: 'Hyderabad, India', locations: [], willingToRelocate: true }),
+    );
+    expect(relocating.score).toBe(0.65);
+    // Visakhapatnam is roughly 500 km away: relocation fallback with distance.
+    const visakhapatnam = scoreLocation(job({ location: 'Visakhapatnam' }), rooted);
+    expect(visakhapatnam.score).toBe(0.2);
+    expect(visakhapatnam.reason).toContain('km from Hyderabad');
+    // A nearby town inside the daily-commute band beats the metro score.
+    const nearby = scoreLocation(
+      job({ location: 'Bhimavaram' }),
+      candidate({ homeLocation: 'Tanuku', locations: [], willingToRelocate: false }),
+    );
+    expect(nearby.score).toBe(0.95);
+    expect(nearby.reason).toContain('short commute');
+  });
+
+  it('zeroes a stated non-remote role for a remote-only candidate', () => {
     const remoteOnly = candidate({ remoteOnly: true });
-    expect(scoreLocation(job({ location: 'Hyderabad, India' }), remoteOnly).score).toBe(0);
+    const onsite = job({
+      location: 'Hyderabad, India',
+      descriptionText: 'This is an on-site role in our Hyderabad office.',
+    });
+    expect(scoreLocation(onsite, remoteOnly).score).toBe(0);
+    const hybrid = job({
+      location: 'Hyderabad, India',
+      descriptionText: 'Hybrid — 3 days in office, 2 days remote.',
+    });
+    const hybridScore = scoreLocation(hybrid, remoteOnly);
+    expect(hybridScore.score).toBe(0);
+    expect(hybridScore.reason).toContain('hybrid');
+  });
+
+  it('keeps an unstated work mode unknown for a remote-only candidate', () => {
+    // A city in the location field is not proof the role is on-site, and a
+    // matching city must not silently turn unknown into full credit.
+    const remoteOnly = candidate({ remoteOnly: true });
+    const out = scoreLocation(job({ location: 'Hyderabad, India' }), remoteOnly);
+    expect(out.score).toBe(0.5);
+    expect(out.reason).toContain('does not state whether');
+    expect(out.reasonCode).toBe('locationWorkModeUnknown');
+  });
+
+  it('credits a genuinely remote role whose board flag was never set', () => {
+    const remoteOnly = candidate({ remoteOnly: true });
+    const remote = job({
+      location: 'Pune, India',
+      isRemote: false,
+      descriptionText: 'This is a fully remote position, anywhere in India.',
+    });
+    expect(scoreLocation(remote, remoteOnly).score).toBe(1);
   });
 });
 
@@ -272,6 +379,26 @@ describe('scoreCompensation', () => {
     expect(far.score).toBe(0);
   });
 
+  it('never calls an up-to range a whole-range match', () => {
+    // "Up to 22 LPA" states no floor: the top meets the 20 LPA expectation,
+    // but nothing says the offer would.
+    const upTo = { ...salary(0, 2_200_000), min: null, annualMin: null };
+    const out = scoreCompensation(job({ salary: upTo }), candidate());
+    expect(out.score).toBe(0.85);
+    expect(out.reason).toContain('Top of the range');
+  });
+
+  it('never says a floor-only range tops out below the expectation', () => {
+    const onwards = { ...salary(1_800_000, 0), max: null, annualMax: null };
+    const out = scoreCompensation(job({ salary: onwards }), candidate());
+    expect(out.score).toBeGreaterThanOrEqual(0.6);
+    expect(out.reason).toContain('top is not stated');
+    expect(out.reasonCode).toBe('compensationFloorOnly');
+    // A floor already above the expectation is a whole-range match.
+    const above = { ...salary(2_200_000, 0), max: null, annualMax: null };
+    expect(scoreCompensation(job({ salary: above }), candidate()).score).toBe(1);
+  });
+
   it('stays neutral rather than zero when the salary is undisclosed', () => {
     // Most Indian postings hide the range; zeroing them would sink good matches
     // for a reason that says nothing about fit.
@@ -285,7 +412,31 @@ describe('scoreCompensation', () => {
     const usd = candidate({ expectedSalary: 150_000, expectedCurrency: 'USD' });
     const out = scoreCompensation(job({ salary: salary(2_200_000, 2_800_000) }), usd);
     expect(out.score).toBe(0.6);
-    expect(out.reason).toBe('currency differs');
+    expect(out.reason).toContain('not converted without a dated exchange rate');
+  });
+
+  it('does not compare a structured USD salary floor against an INR range', () => {
+    const usdFloor = candidate({
+      expectedSalary: null,
+      expectedCurrency: null,
+      minSalary: 150_000,
+      minSalaryCurrency: 'USD',
+    });
+    const out = scoreCompensation(job({ salary: salary(2_200_000, 2_800_000) }), usdFloor);
+    expect(out.score).toBe(0.6);
+    expect(out.reason).toContain('not converted without a dated exchange rate');
+  });
+
+  it('uses a structured salary floor when its currency matches the job', () => {
+    const inrFloor = candidate({
+      expectedSalary: null,
+      expectedCurrency: null,
+      minSalary: 2_000_000,
+      minSalaryCurrency: 'INR',
+    });
+    expect(scoreCompensation(job({ salary: salary(2_200_000, 2_800_000) }), inrFloor).score).toBe(
+      1,
+    );
   });
 
   it('still compares when the currencies agree or one side names none', () => {
@@ -294,6 +445,74 @@ describe('scoreCompensation', () => {
     expect(scoreCompensation(job({ salary: usdJob }), usd).score).toBe(1);
     const unknown = candidate({ expectedCurrency: null });
     expect(scoreCompensation(job({ salary: salary(2_200_000, 2_800_000) }), unknown).score).toBe(1);
+  });
+
+  it('compares total compensation when stated components complete the picture (7.07)', () => {
+    const withComponents = {
+      ...salary(1_600_000, 1_800_000),
+      components: [
+        {
+          kind: 'base' as const,
+          min: 1_600_000,
+          max: 1_800_000,
+          currency: 'INR',
+          period: 'year' as const,
+        },
+        {
+          kind: 'bonus' as const,
+          min: 400_000,
+          max: 400_000,
+          currency: 'INR',
+          period: 'year' as const,
+        },
+      ],
+    };
+    const out = scoreCompensation(job({ salary: withComponents }), candidate());
+    expect(out.score).toBe(1);
+    expect(out.reason).toContain('including stated bonus/equity components');
+    // An unquantified component invents no total: base range alone is scored.
+    const incomplete = {
+      ...salary(1_600_000, 1_800_000),
+      components: [
+        {
+          kind: 'base' as const,
+          min: 1_600_000,
+          max: 1_800_000,
+          currency: 'INR',
+          period: 'year' as const,
+        },
+        {
+          kind: 'equity' as const,
+          min: null,
+          max: null,
+          currency: 'INR',
+          period: null,
+          raw: 'ESOPs',
+        },
+      ],
+    };
+    const partial = scoreCompensation(job({ salary: incomplete }), candidate());
+    expect(partial.score).toBeLessThan(1);
+    expect(partial.reason).not.toContain('including stated');
+  });
+
+  it('names stated benefits without valuing them (7.07)', () => {
+    const out = scoreCompensation(
+      job({
+        salary: salary(1_700_000, 1_800_000),
+        descriptionText: 'Health insurance, provident fund and paid leave included.',
+      }),
+      candidate(),
+    );
+    expect(out.reason).toContain('benefits stated: health insurance, provident fund, paid leave');
+    expect(out.reason).toContain('(not valued)');
+    const undisclosed = scoreCompensation(
+      job({ descriptionText: 'Gratuity and a learning budget are offered.' }),
+      candidate(),
+    );
+    expect(undisclosed.score).toBe(0.6);
+    expect(undisclosed.reason).toContain('Salary not disclosed');
+    expect(undisclosed.reason).toContain('gratuity');
   });
 
   it('stays neutral when the candidate set no expectation', () => {
@@ -427,5 +646,238 @@ describe('CS-66: reason is constrained at the boundary both inlets converge on',
     // were part of it. This is that regression, asserted.
     const { reason } = scoreTitle('Engineer', candidate({ titles: ['Staff Engineer'] }));
     expect(reason).toContain('“Staff Engineer”');
+  });
+});
+
+describe('reason codes for localisation', () => {
+  it('every scorer emits a stable code, with params for templated reasons', () => {
+    const skills = scoreSkills(demands({ skills: ask('React', 'Go') }), candidate()).dimension;
+    expect(skills.reasonCode).toBe('skillsCoverage');
+    expect(skills.reasonParams).toEqual({ matched: 1, total: 2 });
+
+    const title = scoreTitle('Senior React Engineer', candidate());
+    expect(title.reasonCode).toMatch(/^title(Close|Partial|Different)$/);
+    expect(typeof title.reasonParams?.title).toBe('string');
+
+    const location = scoreLocation(job({ location: 'Hyderabad', isRemote: false }), candidate());
+    expect(location.reasonCode).toBe('locationIn');
+    expect(location.reasonParams).toEqual({ place: 'Hyderabad' });
+
+    const compensation = scoreCompensation(job(), candidate());
+    expect(compensation.reasonCode).toMatch(/^compensation/);
+    expect(compensation.reasonParams).toHaveProperty('benefits');
+
+    const recency = scoreRecency(job({ postedAt: new Date(NOW).toISOString() }), 30, NOW);
+    expect(recency.reasonCode).toBe('recencyToday');
+  });
+
+  it('constrains param text like the reason itself', () => {
+    const title = scoreTitle('Engineer', candidate({ titles: ['<script>alert(1)</script>'] }));
+    expect(String(title.reasonParams?.title)).not.toContain('<');
+    expect(String(title.reasonParams?.title).length).toBeLessThanOrEqual(160);
+  });
+});
+
+describe('code-only audit regressions', () => {
+  it('component-only pay is disclosed; duplicate base never sums', () => {
+    const comp = (kind: string, amount: number) => ({
+      kind: kind as never,
+      min: amount,
+      max: amount,
+      currency: 'INR',
+      period: 'year' as const,
+    });
+    const disclosed = scoreCompensation(
+      job({
+        salary: {
+          raw: null,
+          min: null,
+          max: null,
+          currency: null,
+          period: null,
+          annualMin: null,
+          annualMax: null,
+          components: [comp('base', 2_000_000), comp('bonus', 200_000)],
+        },
+      }),
+      candidate(),
+    );
+    expect(disclosed.reason).not.toContain('not disclosed');
+    expect(disclosed.score).toBe(1);
+    const dup = scoreCompensation(
+      job({
+        salary: {
+          raw: null,
+          min: null,
+          max: null,
+          currency: 'INR',
+          period: 'year',
+          annualMin: 1_200_000,
+          annualMax: 1_200_000,
+          components: [comp('base', 1_200_000), comp('base', 1_100_000)],
+        },
+      }),
+      candidate({ expectedSalary: 1_800_000 }),
+    );
+    expect(dup.score).toBeLessThan(1);
+  });
+  it('location substring is token-safe', () => {
+    expect(
+      scoreLocation(
+        job({ location: 'Puneet Nagar' }),
+        candidate({ homeLocation: 'Pune', locations: [] }),
+      ).score,
+    ).toBeLessThan(1);
+    expect(scoreLocation(job({ location: 'A' }), candidate()).score).toBeLessThan(1);
+  });
+  it('a trailing word of a multi-word wanted city is not that city', () => {
+    // York (England) is not New York; the reverse containment that lets
+    // "Bangalore" satisfy "Bangalore, Karnataka" must not promote a
+    // partial city name to a full-credit local match.
+    const york = scoreLocation(
+      job({ location: 'York' }),
+      candidate({ homeLocation: 'New York', locations: [], willingToRelocate: false }),
+    );
+    expect(york.score).toBeLessThan(1);
+    expect(
+      scoreLocation(
+        job({ location: 'New York' }),
+        candidate({ homeLocation: 'York', locations: [], willingToRelocate: false }),
+      ).score,
+    ).toBeLessThan(1);
+    // A state-only location is likewise not the wanted city inside it.
+    expect(
+      scoreLocation(
+        job({ location: 'Karnataka' }),
+        candidate({
+          homeLocation: 'Bangalore, Karnataka',
+          locations: [],
+          willingToRelocate: false,
+        }),
+      ).score,
+    ).toBeLessThan(1);
+    expect(
+      scoreLocation(
+        job({ location: 'Bangalore' }),
+        candidate({ homeLocation: 'Bangalore, Karnataka', locations: [] }),
+      ).score,
+    ).toBe(1);
+    expect(
+      scoreLocation(
+        job({ location: 'New York, NY' }),
+        candidate({ homeLocation: 'New York', locations: [] }),
+      ).score,
+    ).toBe(1);
+  });
+});
+
+describe('invalid numeric evidence stays unknown, never a fabricated mismatch', () => {
+  it('deduplicates demanded skills and ignores invalid ask weights', () => {
+    const out = scoreSkills(
+      demands({
+        skills: [
+          { skill: 'React', weight: 0.5 },
+          { skill: 'react', weight: 1 },
+          { skill: 'Kafka', weight: Number.NaN },
+          { skill: ' ', weight: 1 },
+        ],
+      }),
+      candidate(),
+    );
+    expect(out.dimension.score).toBe(1);
+    expect(out.matched).toEqual(['react']);
+    expect(out.dimension.reason).toContain('1 of 1');
+  });
+
+  it('reads a transposed experience band in order and invalid years as unknown', () => {
+    expect(scoreExperience(demands({ minYears: 6, maxYears: 3 }), candidate()).score).toBe(1);
+    const unknown = scoreExperience(
+      demands({ minYears: 3, maxYears: 6 }),
+      candidate({ yearsOfExperience: Number.NaN }),
+    );
+    expect(unknown.score).toBe(0.7);
+    expect(unknown.reason).not.toContain('NaN');
+    expect(
+      scoreExperience(demands({ minYears: Number.NaN, maxYears: -2 }), candidate()).score,
+    ).toBe(0.7);
+  });
+
+  it('ignores invalid salary bounds and expectations instead of NaN percentages', () => {
+    const out = scoreCompensation(
+      job({
+        salary: {
+          raw: null,
+          min: null,
+          max: null,
+          currency: 'INR',
+          period: 'year',
+          annualMin: Number.NaN,
+          annualMax: -5,
+        },
+      }),
+      candidate({ expectedSalary: Number.POSITIVE_INFINITY, minSalary: -1 }),
+    );
+    expect(Number.isFinite(out.score)).toBe(true);
+    expect(out.reason).not.toMatch(/NaN|Infinity/);
+  });
+
+  it('recency survives an invalid window and clock', () => {
+    const out = scoreRecency(
+      job({ postedAt: new Date(NOW - 20 * 86_400_000).toISOString() }),
+      Number.NaN,
+      Number.NaN,
+    );
+    expect(Number.isFinite(out.score)).toBe(true);
+    expect(out.reason).not.toContain('NaN');
+  });
+});
+
+describe('slice B regressions — stated pay without a period, country locations', () => {
+  it('a stated figure with no pay period is disclosed, not undisclosed', () => {
+    const out = scoreCompensation(
+      job({
+        salary: {
+          raw: 'Salary: 50000',
+          min: 50_000,
+          max: 50_000,
+          currency: null,
+          period: null,
+          annualMin: null,
+          annualMax: null,
+        },
+      }),
+      candidate(),
+    );
+    expect(out.score).toBe(0.6);
+    expect(out.reason).toContain('Pay stated without a comparable annual total');
+    expect(out.reason).not.toContain('not disclosed');
+  });
+
+  it('a country preference matches a city posting in that country', () => {
+    const india = candidate({ homeLocation: 'India', locations: [] });
+    expect(scoreLocation(job({ location: 'Hyderabad' }), india).score).toBe(1);
+    expect(scoreLocation(job({ location: 'New York' }), india).score).toBeLessThan(1);
+  });
+
+  it('a country-only posting has an unknown city, not an outside location', () => {
+    const out = scoreLocation(job({ location: 'India' }), candidate());
+    expect(out.score).toBe(0.5);
+    expect(out.reason).toContain('country but not a city');
+  });
+});
+
+describe('slice B regressions — family credit order', () => {
+  it('earns recent-relative credit whichever order relatives are listed', () => {
+    const askReact = demands({ skills: ask('React') });
+    const olderFirst = scoreSkills(
+      askReact,
+      candidate({ skills: ['Vue', 'Angular'], recentSkills: ['Angular'] }),
+    );
+    const recentFirst = scoreSkills(
+      askReact,
+      candidate({ skills: ['Angular', 'Vue'], recentSkills: ['Angular'] }),
+    );
+    expect(olderFirst.dimension.score).toBe(recentFirst.dimension.score);
+    expect(olderFirst.dimension.score).toBeCloseTo(0.5);
   });
 });

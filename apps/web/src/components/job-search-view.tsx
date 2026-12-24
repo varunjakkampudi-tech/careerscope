@@ -1,11 +1,14 @@
 'use client';
+import { canWatchSearchRun, refreshSearchCache, resyncSearchRun } from '../lib/query-cache';
 
 import '../lib/zod-config';
-import { Suspense, useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Download,
   ExternalLink,
   LoaderCircle,
@@ -13,11 +16,16 @@ import {
   RefreshCw,
   Search,
   Square,
+  Trash2,
 } from 'lucide-react';
 import {
   JOB_SOURCE_PERMISSION_PENDING_MESSAGE,
   LAUNCH_JOB_SOURCE_CANDIDATES,
   SOURCE_LABELS,
+  assessJobTrust,
+  compensationBreakdownLabel,
+  formatSalaryLabel,
+  salaryFreshness,
   jobFeedbackReasons,
   type CreateSearch,
   type JobFeedbackReason,
@@ -28,14 +36,31 @@ import {
   parseJobSourceCatalog,
   parseSearchCreated,
   parseSearchDetail,
+  parseSearchHistoryCleared,
   parseSearchRuns,
   type SearchDetail,
 } from '@/lib/api-schemas';
-import { localizedText, useInterfaceLocale } from '@/lib/locale';
+import { summarizeRecentSourceHealth } from '@/lib/source-health';
+import { postingPossiblyClosed } from '@/lib/posting-freshness';
+import {
+  parseProgressEventData,
+  parseSnapshotEventData,
+  sourceProgressRows,
+} from '@/lib/search-progress';
+import type { SearchSourceProgress } from '@/lib/api-schemas';
+import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
+import { paginateSearchResults } from '@/lib/search-pagination';
+import {
+  emptySearchResultFilters,
+  filterSearchResults,
+  similarListingGroups,
+  type SearchResultFilters,
+  type SearchResultSort,
+} from '@/lib/search-results';
 import { ownerKey, useSession } from '@/lib/session';
 import { SaveJob } from '@/components/saved-leads';
 import MatchEvidence from '@/components/match-evidence';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui-states';
+import { EmptyState, ErrorState, LoadingState, NoticeState } from '@/components/ui-states';
 import styles from './job-search-view.module.css';
 
 const sourceNames = {
@@ -54,6 +79,21 @@ const feedbackLabelKeys = {
   unavailable: 'feedbackUnavailable',
   suspicious: 'feedbackSuspicious',
 } as const satisfies Record<JobFeedbackReason, Parameters<typeof localizedText>[1]>;
+
+// Known run statuses are localized by their stable id; an unknown status
+// renders exactly as received rather than being guessed at.
+const runStatusLabelKeys: Record<string, Parameters<typeof localizedText>[1]> = {
+  queued: 'searchRunStatus_queued',
+  running: 'searchRunStatus_running',
+  completed: 'searchRunStatus_completed',
+  partial: 'searchRunStatus_partial',
+  failed: 'searchRunStatus_failed',
+  cancelled: 'searchRunStatus_cancelled',
+};
+function runStatusLabel(locale: 'en' | 'te' | 'hi', status: string): string {
+  const key = runStatusLabelKeys[status];
+  return key ? localizedText(locale, key) : status;
+}
 
 function relativeTime(iso: string | null, locale: 'en' | 'te' | 'hi'): string | null {
   if (!iso) return null;
@@ -82,7 +122,7 @@ function relativeTime(iso: string | null, locale: 'en' | 'te' | 'hi'): string | 
 function JobFeedback({
   jobId,
   csrf,
-  reason: initialReason,
+  reason: savedReason,
   onSaved,
 }: {
   jobId: string;
@@ -92,7 +132,8 @@ function JobFeedback({
 }) {
   const locale = useInterfaceLocale();
   const t = (key: Parameters<typeof localizedText>[1]) => localizedText(locale, key);
-  const [reason, setReason] = useState<JobFeedbackReason | ''>(initialReason ?? '');
+  const [draftReason, setDraftReason] = useState<JobFeedbackReason | '' | null>(null);
+  const reason = draftReason ?? savedReason ?? '';
   const feedback = useMutation({
     mutationFn: (nextReason: JobFeedbackReason) =>
       apiParsed(`/search-jobs/${jobId}/feedback`, parseJobFeedback, {
@@ -102,12 +143,13 @@ function JobFeedback({
       }),
     onSuccess: (result) => {
       onSaved(result.reason);
+      setDraftReason(null);
     },
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (reason) feedback.mutate(reason);
+    if (reason && reason !== savedReason && !feedback.isPending) feedback.mutate(reason);
   }
 
   return (
@@ -116,7 +158,11 @@ function JobFeedback({
         <span>{t('reportPostingIssue')}</span>
         <select
           value={reason}
-          onChange={(event) => setReason(event.target.value as JobFeedbackReason | '')}
+          onChange={(event) => {
+            feedback.reset();
+            const next = event.target.value as JobFeedbackReason | '';
+            setDraftReason(next === (savedReason ?? '') ? null : next);
+          }}
           disabled={feedback.isPending}
         >
           <option value="">{t('chooseFeedbackReason')}</option>
@@ -127,15 +173,19 @@ function JobFeedback({
           ))}
         </select>
       </label>
-      <button type="submit" disabled={!reason || feedback.isPending || reason === initialReason}>
+      <button type="submit" disabled={!reason || feedback.isPending || reason === savedReason}>
         {feedback.isPending
           ? t('savingFeedback')
-          : initialReason
+          : savedReason
             ? t('updateFeedback')
             : t('sendFeedback')}
       </button>
-      {feedback.error && <p role="alert">{t('feedbackSaveError')}</p>}
-      {initialReason && !feedback.error && <p role="status">{t('feedbackRecorded')}</p>}
+      {feedback.error && <NoticeState tone="alert" message={t('feedbackSaveError')} />}
+      <NoticeState tone="status" ariaAtomic>
+        {savedReason && draftReason === null && !feedback.isPending && !feedback.error
+          ? t(savedReason === 'suspicious' ? 'feedbackReportedForReview' : 'feedbackRecorded')
+          : ''}
+      </NoticeState>
     </form>
   );
 }
@@ -158,9 +208,27 @@ function JobSearchWorkspace() {
   // CS-61: present exactly when authenticated.
   const owner = session.data?.owner;
   const [selected, setSelected] = useState<string | null>(null);
-  const [filter, setFilter] = useState('');
+  const rerunHintId = useId();
+  const [resultView, setResultView] = useState<{
+    runId: string | undefined;
+    filters: SearchResultFilters;
+    sort: SearchResultSort;
+    page: number;
+  }>({ runId: undefined, filters: emptySearchResultFilters, sort: 'match', page: 1 });
+  const filterInputRef = useRef<HTMLInputElement>(null);
+  const keyboardHelpRef = useRef<HTMLDetailsElement>(null);
+  const pageStatusRef = useRef<HTMLSpanElement>(null);
   const [sourceSelection, setSourceSelection] = useState<CreateSearch['sources'] | null>(null);
   const [useProfileTitles, setUseProfileTitles] = useState(false);
+  const [historyMessage, setHistoryMessage] = useState<string | null>(null);
+  const [historyFilter, setHistoryFilter] = useState('');
+  const [historyStatus, setHistoryStatus] = useState('all');
+  // Per-source progress (8.06) received live over SSE, keyed by run so a
+  // selection change never shows another run's sources.
+  const [liveSourceProgress, setLiveSourceProgress] = useState<{
+    runId: string;
+    events: { sourceProgress: SearchSourceProgress }[];
+  } | null>(null);
 
   const sourceCatalog = useQuery({
     queryKey: ownerKey(owner, 'job-sources'),
@@ -179,16 +247,54 @@ function JobSearchWorkspace() {
     refetchInterval: 5000,
     retry: 1,
   });
+  const recentSourceHealth = summarizeRecentSourceHealth(runs.data?.items ?? []);
   // The run being viewed is addressable (CS forensic audit F-3): a link to a
   // specific discovery run must open THAT run, not whichever one happens to be
-  // newest. The URL wins when it carries `?run=`, so back/forward and a shared
-  // or bookmarked link are all authoritative; without the parameter the
+  // newest. The URL wins when it carries a nonempty `?run=`, so back/forward and a shared
+  // or bookmarked link are all authoritative; with a missing or empty parameter the
   // previous behaviour — local selection, else the most recent run — is
   // unchanged. An unknown, foreign-owner or malformed id is simply a run the
   // API refuses (404/400) and surfaces in this view's existing error state;
   // it is never trusted client-side.
-  const runParam = params.get('run');
+  const runParam = params.get('run') || null;
   const selectedId = runParam ?? selected ?? runs.data?.items[0]?.id;
+  // Reset the workspace result inputs when the actual selection changes, including
+  // browser history and URL navigation. An untouched intervening run must still reset them.
+  if (resultView.runId !== selectedId) {
+    setResultView({
+      runId: selectedId,
+      filters: emptySearchResultFilters,
+      sort: 'match',
+      page: 1,
+    });
+  }
+  const {
+    filters,
+    sort: resultSort,
+    page: resultPage,
+  } = resultView.runId === selectedId
+    ? resultView
+    : { filters: emptySearchResultFilters, sort: 'match' as SearchResultSort, page: 1 };
+  const filter = filters.text;
+  const updateFilters = (patch: Partial<SearchResultFilters>) =>
+    setResultView((current) => ({
+      runId: selectedId,
+      filters: {
+        ...(current.runId === selectedId ? current.filters : emptySearchResultFilters),
+        ...patch,
+      },
+      sort: current.runId === selectedId ? current.sort : 'match',
+      page: 1,
+    }));
+  const updateSort = (sort: SearchResultSort) =>
+    setResultView((current) => ({
+      runId: selectedId,
+      filters: current.runId === selectedId ? current.filters : emptySearchResultFilters,
+      sort,
+      page: 1,
+    }));
+  const updatePage = (page: number) =>
+    setResultView((current) => ({ ...current, runId: selectedId, page }));
   // Keeps the address bar in step with the selection so the view stays
   // linkable. `push` for a deliberate pick (back returns to the previous run),
   // `replace` for a run this view just created on the owner's behalf — that
@@ -207,9 +313,7 @@ function JobSearchWorkspace() {
     queryFn: ({ signal }) => apiParsed(`/searches/${selectedId}`, parseSearchDetail, { signal }),
     retry: 1,
     refetchInterval: (query) =>
-      ['completed', 'partial', 'failed', 'cancelled'].includes(query.state.data?.status ?? '')
-        ? false
-        : 10000,
+      canWatchSearchRun(query.state.data?.status, query.state.error) ? 10000 : false,
   });
   const search = useMutation({
     mutationFn: (request: CreateSearch) =>
@@ -223,9 +327,8 @@ function JobSearchWorkspace() {
       }),
     onSuccess: (result) => {
       showRun(result.runId, 'replace');
-      setFilter('');
       exportSearch.reset();
-      void cache.invalidateQueries({ queryKey: ['searches'] });
+      void refreshSearchCache(cache, owner);
     },
   });
   const cancel = useMutation({
@@ -234,8 +337,48 @@ function JobSearchWorkspace() {
         method: 'POST',
         headers: { 'x-csrf-token': session.data?.csrf ?? '' },
       }),
-    onSettled: () => {
-      void cache.invalidateQueries({ queryKey: ['searches'] });
+    onSettled: (_data, _error, runId) => {
+      void refreshSearchCache(cache, owner, runId);
+    },
+  });
+  // 8.05 search-history delete/clear: settled runs only (the API refuses a
+  // queued/running run with 409); saved jobs keep their own snapshot.
+  const forgetRunSelection = (runIds: readonly string[]) => {
+    if (!selectedId || !runIds.includes(selectedId)) return;
+    setSelected(null);
+    const next = new URLSearchParams(params.toString());
+    next.delete('run');
+    const query = next.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+  const deleteRun = useMutation({
+    mutationFn: (runId: string) =>
+      apiJson(`/searches/${runId}`, {
+        method: 'DELETE',
+        headers: { 'x-csrf-token': session.data?.csrf ?? '' },
+      }),
+    onSuccess: (_data, runId) => {
+      setHistoryMessage(t('searchHistoryDeleted'));
+      forgetRunSelection([runId]);
+      cache.removeQueries({ queryKey: ownerKey(owner, 'searches', runId), exact: true });
+      void refreshSearchCache(cache, owner);
+    },
+  });
+  const clearHistory = useMutation({
+    mutationFn: () =>
+      apiParsed('/searches', parseSearchHistoryCleared, {
+        method: 'DELETE',
+        headers: { 'x-csrf-token': session.data?.csrf ?? '' },
+      }),
+    onSuccess: (result) => {
+      setHistoryMessage(localizedValue(locale, 'searchHistoryCleared', String(result.deleted)));
+      const settledIds = (runs.data?.items ?? [])
+        .filter((run) => ['completed', 'partial', 'failed', 'cancelled'].includes(run.status))
+        .map((run) => run.id);
+      forgetRunSelection(settledIds);
+      for (const runId of settledIds)
+        cache.removeQueries({ queryKey: ownerKey(owner, 'searches', runId), exact: true });
+      void refreshSearchCache(cache, owner);
     },
   });
   const exportSearch = useMutation({
@@ -258,18 +401,33 @@ function JobSearchWorkspace() {
   });
 
   const streamActive =
-    session.data?.authenticated === true &&
-    ['queued', 'running'].includes(detail.data?.status ?? '');
+    session.data?.authenticated === true && canWatchSearchRun(detail.data?.status, detail.error);
   useEffect(() => {
     if (!streamActive || !selectedId) return;
     const source = new EventSource(`/api/searches/${selectedId}/events`);
     const refresh = () => {
-      void cache.invalidateQueries({ queryKey: ['searches'] });
+      void refreshSearchCache(cache, owner, selectedId);
     };
-    source.addEventListener('progress', refresh);
-    source.addEventListener('reset', () => {
-      cache.removeQueries({ queryKey: ['searches', selectedId] });
+    source.addEventListener('progress', (event) => {
+      const progress = parseProgressEventData((event as MessageEvent<string>).data);
+      if (progress)
+        setLiveSourceProgress((current) => ({
+          runId: selectedId,
+          events: [
+            ...(current?.runId === selectedId ? current.events : []),
+            { sourceProgress: progress },
+          ].slice(-50),
+        }));
       refresh();
+    });
+    source.addEventListener('reset', () => {
+      void resyncSearchRun(cache, owner, selectedId);
+    });
+    source.addEventListener('snapshot', (event) => {
+      // Cursor predated the retained window (8.08): the snapshot names the
+      // run state and retained bounds; resync from run detail regardless.
+      parseSnapshotEventData((event as MessageEvent<string>).data);
+      void resyncSearchRun(cache, owner, selectedId);
     });
     source.addEventListener('settled', () => {
       source.close();
@@ -279,8 +437,8 @@ function JobSearchWorkspace() {
       source.close();
       // Single centralized handler now (AuthenticatedShell listens for
       // SESSION_EXPIRED_EVENT) — Independent Reviewer finding 3, 2026-09-23:
-      // this used to also call router.replace('/?expired=1') itself while
-      // AuthenticatedShell separately replaced to plain '/' on the same
+      // this used to also call router.replace('/sign-in?expired=1') itself while
+      // AuthenticatedShell separately replaced to plain '/sign-in' on the same
       // tick, a last-write-wins race that could silently drop the query
       // param. One dispatch, one listener, one redirect target.
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
@@ -289,13 +447,16 @@ function JobSearchWorkspace() {
       cache.removeQueries({ queryKey: ['leads'] });
     });
     return () => source.close();
-  }, [cache, selectedId, streamActive]);
+  }, [cache, owner, selectedId, streamActive]);
 
   function startSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     if (sources.length)
       search.mutate({
+        // Stored run label sent to the API as data, not interface copy:
+        // it stays in English so source queries never change with the
+        // interface language.
         query: useProfileTitles ? 'Saved target roles' : String(data.get('query')),
         sources,
         origin: 'manual',
@@ -303,7 +464,6 @@ function JobSearchWorkspace() {
       });
   }
 
-  const filtered = filter.toLowerCase();
   const availableSources = new Set(
     sourceCatalog.data?.items.filter((source) => source.available).map((source) => source.id) ?? [],
   );
@@ -314,11 +474,75 @@ function JobSearchWorkspace() {
   const hasAvailableSelection = sources.some((source) =>
     availableSources.has(source as LaunchSource),
   );
-  const jobs = (
-    detail.data?.jobs.filter(({ data }) =>
-      `${data.title} ${data.company} ${data.location}`.toLowerCase().includes(filtered),
-    ) ?? []
-  ).sort((a, b) => (b.data.match?.score ?? -1) - (a.data.match?.score ?? -1));
+  const currentRun = detail.data;
+  const canRerunCurrentSearch =
+    currentRun &&
+    ['completed', 'partial', 'failed', 'cancelled'].includes(currentRun.status) &&
+    currentRun.request.sources.length > 0 &&
+    sourceCatalog.isSuccess &&
+    currentRun.request.sources.every((source) => availableSources.has(source as LaunchSource));
+  const filteredResults = filterSearchResults(
+    (detail.data?.jobs ?? []).map((job) => ({
+      ...job,
+      data: {
+        ...job.data,
+        matchScore: job.data.match?.score ?? null,
+        rankingScore: job.data.match?.ranking?.hybridScore ?? null,
+      },
+    })),
+    filters,
+    resultSort,
+  );
+  const jobs = filteredResults.items;
+  const resultPageWindow = paginateSearchResults(jobs, resultPage);
+  // Duplicate grouping (6.05) over all filtered results, not just the page:
+  // resemblance only, nothing is hidden or merged.
+  const similarGroups = similarListingGroups(jobs);
+
+  // Keyboard-first search (8.12): / or f filter, j/k move between jobs, n/p
+  // pages, ? help. Ignored while typing, with modifiers, or in a dialog.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      )
+        return;
+      if (document.querySelector('dialog[open]')) return;
+      if (event.key === '/' || event.key === 'f') {
+        event.preventDefault();
+        filterInputRef.current?.focus();
+      } else if (event.key === '?') {
+        const help = keyboardHelpRef.current;
+        if (help) {
+          help.open = !help.open;
+          if (help.open) help.querySelector('summary')?.focus();
+        }
+      } else if (event.key === 'j' || event.key === 'k') {
+        const summaries = [...document.querySelectorAll<HTMLElement>('.job-list .job > summary')];
+        if (summaries.length === 0) return;
+        const index = summaries.indexOf(document.activeElement as HTMLElement);
+        const next =
+          event.key === 'j'
+            ? summaries[Math.min(summaries.length - 1, index + 1)]
+            : summaries[Math.max(0, index - 1)];
+        next?.focus();
+      } else if (event.key === 'n' && resultPageWindow.page < resultPageWindow.pageCount) {
+        updatePage(resultPageWindow.page + 1);
+      } else if (event.key === 'p' && resultPageWindow.page > 1) {
+        updatePage(resultPageWindow.page - 1);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // updatePage is recreated per render; page window values are the inputs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultPageWindow.page, resultPageWindow.pageCount, selectedId]);
 
   return (
     <div className="workspace">
@@ -338,32 +562,195 @@ function JobSearchWorkspace() {
           />
         )}
         {runs.data?.items.length === 0 && (
-          // The history has no filter control, so this is always the
-          // "nothing yet" case (AC3), unlike the results list further down.
+          // No runs at all: the "nothing yet" case. A filter with no
+          // matches is handled separately below (reason="filtered").
           <EmptyState variant="inline" reason="nothing-yet" message={t('noSearchHistory')} />
         )}
-        <nav aria-label={t('searchHistoryLabel')}>
-          {runs.data?.items.map((run) => (
-            <button
-              key={run.id}
-              aria-current={selectedId === run.id ? 'true' : undefined}
-              onClick={() => {
-                showRun(run.id);
-                setFilter('');
-                cancel.reset();
-                exportSearch.reset();
-              }}
-            >
-              <strong lang="und">{run.request.query}</strong>
-              <span>
-                <span lang="en">{run.status}</span> &middot;{' '}
-                {new Date(run.createdAt).toLocaleDateString(
-                  locale === 'en' ? 'en-IN' : locale === 'te' ? 'te-IN' : 'hi-IN',
-                )}
-              </span>
-            </button>
-          ))}
-        </nav>
+        {runs.data && runs.data.items.length > 0 && (
+          <>
+            <div className={styles.historyFilter}>
+              <label>
+                {t('searchHistoryFilterLabel')}
+                <input
+                  type="search"
+                  value={historyFilter}
+                  placeholder={t('searchHistoryFilterPlaceholder')}
+                  onChange={(event) => setHistoryFilter(event.target.value)}
+                />
+              </label>
+              <label>
+                {t('searchHistoryStatusAll')}
+                <select
+                  value={historyStatus}
+                  onChange={(event) => setHistoryStatus(event.target.value)}
+                >
+                  <option value="all">{t('searchHistoryStatusAll')}</option>
+                  {[...new Set(runs.data.items.map((run) => run.status))].map((status) => (
+                    <option key={status} value={status}>
+                      {runStatusLabel(locale, status)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p className={styles.historyRetention}>{t('searchHistoryRetention')}</p>
+            {runs.data.items.filter(
+              (run) =>
+                (historyStatus === 'all' || run.status === historyStatus) &&
+                run.request.query.toLowerCase().includes(historyFilter.trim().toLowerCase()),
+            ).length === 0 && (
+              <EmptyState
+                variant="inline"
+                reason="filtered"
+                message={t('searchHistoryNoMatches')}
+              />
+            )}
+            <nav aria-label={t('searchHistoryLabel')}>
+              {runs.data.items
+                .filter(
+                  (run) =>
+                    (historyStatus === 'all' || run.status === historyStatus) &&
+                    run.request.query.toLowerCase().includes(historyFilter.trim().toLowerCase()),
+                )
+                .map((run) => (
+                  <div key={run.id} className={styles.historyItem}>
+                    <button
+                      aria-current={selectedId === run.id ? 'true' : undefined}
+                      onClick={() => {
+                        showRun(run.id);
+                        cancel.reset();
+                        exportSearch.reset();
+                      }}
+                    >
+                      <strong lang="und">{run.request.query}</strong>
+                      <span>
+                        <span>{runStatusLabel(locale, run.status)}</span> &middot;{' '}
+                        {new Date(run.createdAt).toLocaleDateString(
+                          locale === 'en' ? 'en-IN' : locale === 'te' ? 'te-IN' : 'hi-IN',
+                        )}
+                      </span>
+                    </button>
+                    {['completed', 'partial', 'failed', 'cancelled'].includes(run.status) && (
+                      <button
+                        type="button"
+                        className={styles.historyDelete}
+                        aria-label={localizedValue(
+                          locale,
+                          'searchHistoryDeleteLabel',
+                          run.request.query,
+                        )}
+                        title={t('searchHistoryDelete')}
+                        disabled={deleteRun.isPending || clearHistory.isPending}
+                        onClick={() => {
+                          if (window.confirm(t('searchHistoryDeleteConfirm'))) {
+                            setHistoryMessage(null);
+                            deleteRun.mutate(run.id);
+                          }
+                        }}
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+            </nav>
+            {runs.data.items.some((run) =>
+              ['completed', 'partial', 'failed', 'cancelled'].includes(run.status),
+            ) && (
+              <button
+                type="button"
+                className={styles.historyClear}
+                disabled={deleteRun.isPending || clearHistory.isPending}
+                onClick={() => {
+                  if (window.confirm(t('searchHistoryClearConfirm'))) {
+                    setHistoryMessage(null);
+                    clearHistory.mutate();
+                  }
+                }}
+              >
+                <Trash2 size={16} aria-hidden="true" />
+                {t('searchHistoryClear')}
+              </button>
+            )}
+            {historyMessage && (
+              <NoticeState tone="status" className={styles.historyStatus}>
+                {historyMessage}
+              </NoticeState>
+            )}
+            {(deleteRun.error || clearHistory.error) && (
+              <ErrorState
+                variant="inline"
+                what={t('searchHistoryActionError')}
+                detail={
+                  locale === 'en'
+                    ? (deleteRun.error?.message ?? clearHistory.error?.message ?? '')
+                    : ''
+                }
+              />
+            )}
+          </>
+        )}
+        {runs.data && runs.data.items.length > 0 && (
+          <section className={styles.sourceHealth} aria-labelledby="source-health-heading">
+            <h3 id="source-health-heading">{t('sourceHealthHeading')}</h3>
+            <p>{t('sourceHealthScope')}</p>
+            {recentSourceHealth.length === 0 ? (
+              <p>{t('sourceHealthNone')}</p>
+            ) : (
+              <ul>
+                {recentSourceHealth.map((summary) => {
+                  const latest =
+                    summary.latestStatus === 'completed'
+                      ? t('sourceHealthCompleted')
+                      : summary.latestStatus === 'empty'
+                        ? t('sourceHealthEmpty')
+                        : summary.latestErrorCode === 'source_permission_pending'
+                          ? t('sourceHealthPermissionPending')
+                          : summary.latestErrorCode === 'source_suspended'
+                            ? t('sourceHealthSuspended')
+                            : t('sourceHealthFailed');
+                  return (
+                    <li key={summary.source}>
+                      <strong>{sourceNames[summary.source]}</strong>
+                      <span>
+                        {t('sourceHealthLatest')}: {latest} · {t('sourceHealthObservations')}:{' '}
+                        {summary.observations}
+                      </span>
+                      <span>
+                        {summary.completed} {t('sourceHealthCompleted')} · {summary.empty}{' '}
+                        {t('sourceHealthEmpty')} ·{' '}
+                        {summary.failed - summary.permissionPending - summary.suspended}{' '}
+                        {t('sourceHealthFailed')}
+                        {summary.permissionPending > 0 &&
+                          ` · ${summary.permissionPending} ${t('sourceHealthPermissionPending')}`}
+                        {summary.suspended > 0 &&
+                          ` · ${summary.suspended} ${t('sourceHealthSuspended')}`}
+                      </span>
+                      <span>
+                        {t('sourceHealthAccepted')}: {summary.accepted}
+                      </span>
+                      {summary.latestDurationMs !== null && (
+                        <span>
+                          {t('sourceHealthLatestDuration')}:{' '}
+                          {new Intl.NumberFormat(locale, {
+                            style: 'unit',
+                            unit: 'millisecond',
+                          }).format(summary.latestDurationMs)}
+                        </span>
+                      )}
+                      <span>
+                        {t('sourceHealthLatestRun')}:{' '}
+                        {new Date(summary.latestRunAt).toLocaleString(
+                          locale === 'en' ? 'en-IN' : locale === 'te' ? 'te-IN' : 'hi-IN',
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        )}
       </aside>
       <section className="results">
         <div className="section-heading" lang={locale}>
@@ -421,7 +808,7 @@ function JobSearchWorkspace() {
             );
           })}
         </fieldset>
-        <p id="source-availability" role="status" aria-live="polite" lang={locale}>
+        <NoticeState id="source-availability" tone="status" ariaLive="polite" lang={locale}>
           {sourceCatalog.isPending
             ? t('checkingApprovedSources')
             : sourceCatalog.error
@@ -431,7 +818,7 @@ function JobSearchWorkspace() {
                 : availableSources.size === 0
                   ? t('noApprovedSources')
                   : undefined}
-        </p>
+        </NoticeState>
         {sourceCatalog.error && (
           <div lang={locale}>
             <ErrorState
@@ -524,23 +911,25 @@ function JobSearchWorkspace() {
         ) : (
           detail.data && (
             <>
-              <p className="source-label" aria-label="Search sources" lang="en">
-                {detail.data.request.sources.map((source) => sourceNames[source]).join(' + ')}
+              <p className="source-label" aria-label={t('searchSourcesLabel')} lang={locale}>
+                <span lang="en">
+                  {detail.data.request.sources.map((source) => sourceNames[source]).join(' + ')}
+                </span>
               </p>
-              <div className="result-toolbar" lang="en">
+              <div className="result-toolbar" lang={locale}>
                 <h2>
                   <span lang="und">{detail.data.request.query}</span>
                   <span className="count">{detail.data.jobs.length}</span>
                 </h2>
-                <span className={`status ${detail.data.status}`} role="status">
-                  {detail.data.status}
-                </span>
+                <NoticeState as="span" tone="status" className={`status ${detail.data.status}`}>
+                  {runStatusLabel(locale, detail.data.status)}
+                </NoticeState>
                 {['completed', 'partial'].includes(detail.data.status) && (
                   <button
                     className="icon-button"
                     type="button"
-                    title="Download all results as JSON"
-                    aria-label="Download all results as JSON"
+                    title={t('searchDownloadJson')}
+                    aria-label={t('searchDownloadJson')}
                     disabled={exportSearch.isPending}
                     onClick={() => exportSearch.mutate(detail.data!.runId)}
                   >
@@ -555,11 +944,12 @@ function JobSearchWorkspace() {
                   <button
                     className="icon-button"
                     type="button"
-                    title="Cancel search"
-                    aria-label="Cancel search"
+                    title={t('searchCancel')}
+                    aria-label={t('searchCancel')}
                     disabled={cancel.isPending}
                     onClick={() => {
-                      if (window.confirm('Cancel this search?')) cancel.mutate(detail.data!.runId);
+                      if (window.confirm(t('searchCancelConfirm')))
+                        cancel.mutate(detail.data!.runId);
                     }}
                   >
                     {cancel.isPending ? (
@@ -570,50 +960,121 @@ function JobSearchWorkspace() {
                   </button>
                 )}
               </div>
+              {canRerunCurrentSearch && currentRun && (
+                <div lang={locale}>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={search.isPending}
+                    aria-describedby={rerunHintId}
+                    onClick={() =>
+                      search.mutate({
+                        ...currentRun.request,
+                        origin: 'manual',
+                      })
+                    }
+                  >
+                    {t('rerunWithCurrentProfile')}
+                  </button>
+                  <p id={rerunHintId}>{t('rerunWithCurrentProfileHint')}</p>
+                </div>
+              )}
               {exportSearch.variables === detail.data.runId && exportSearch.error && (
-                <ErrorState
-                  variant="inline"
-                  what="Could not export this search."
-                  detail={exportSearch.error.message}
-                />
+                <div lang={locale}>
+                  <ErrorState
+                    variant="inline"
+                    what={t('searchExportError')}
+                    detail={locale === 'en' ? exportSearch.error.message : ''}
+                  />
+                </div>
               )}
               {exportSearch.variables === detail.data.runId && exportSearch.isSuccess && (
-                <p role="status">Download started.</p>
+                <NoticeState tone="status" lang={locale}>
+                  {t('searchDownloadStarted')}
+                </NoticeState>
               )}
               {['queued', 'running'].includes(detail.data.status) && (
-                <p className="progress" role="status">
-                  <LoaderCircle className="spin" size={16} />
-                  Search in progress
-                </p>
+                <>
+                  <NoticeState tone="status" className="progress" lang={locale}>
+                    <LoaderCircle className="spin" size={16} />
+                    {t('searchInProgress')}
+                  </NoticeState>
+                  <div lang={locale}>
+                    <h3>{t('searchSourceProgressHeading')}</h3>
+                    <ul className="source-outcomes" aria-label={t('searchSourceProgressHeading')}>
+                      {sourceProgressRows(
+                        detail.data.request.sources,
+                        [
+                          ...detail.data.events,
+                          ...(liveSourceProgress?.runId === detail.data.runId
+                            ? liveSourceProgress.events
+                            : []),
+                        ],
+                        detail.data.sourceOutcomes,
+                      ).map((row) => (
+                        <li key={row.source}>
+                          <strong>{sourceNames[row.source]}</strong>:{' '}
+                          {t(
+                            row.state === 'waiting'
+                              ? 'searchSourceWaiting'
+                              : row.state === 'started'
+                                ? 'searchSourceStarted'
+                                : row.state === 'completed'
+                                  ? 'searchSourceCompleted'
+                                  : row.state === 'empty'
+                                    ? 'searchSourceEmpty'
+                                    : 'searchSourceFailed',
+                          )}
+                          {row.accepted !== null
+                            ? ` · ${localizedValue(locale, 'searchSourceAccepted', row.accepted)}`
+                            : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </>
               )}
               {detail.data.status === 'failed' && (
-                <ErrorState
-                  variant="inline"
-                  what="This search failed."
-                  detail="Start a new search to try again."
-                />
+                <div lang={locale}>
+                  <ErrorState
+                    variant="inline"
+                    what={t('searchFailed')}
+                    detail={t('searchFailedDetail')}
+                  />
+                </div>
               )}
               {detail.data.status === 'partial' && (
-                <p role="status">Partial results. Some sources did not finish.</p>
+                <NoticeState tone="status" lang={locale}>
+                  {t('searchPartialResults')}
+                </NoticeState>
               )}
               {detail.data.sourceOutcomes && (
-                <ul className="source-outcomes" aria-label="Source outcomes" lang="en">
+                <ul
+                  className="source-outcomes"
+                  aria-label={t('searchSourceOutcomesLabel')}
+                  lang={locale}
+                >
                   {detail.data.sourceOutcomes.map((outcome) => (
                     <li key={outcome.source}>
-                      <strong>{sourceNames[outcome.source]}</strong>: {outcome.accepted} accepted
+                      <strong lang="en">{sourceNames[outcome.source]}</strong>:{' '}
+                      {localizedValue(locale, 'searchOutcomeAccepted', outcome.accepted)}
                       {'; '}
-                      {outcome.status === 'completed'
-                        ? 'complete'
-                        : outcome.status === 'empty'
-                          ? 'no results'
-                          : outcome.errorCode === 'source_timeout'
-                            ? 'timed out'
-                            : outcome.errorCode === 'invalid_response'
-                              ? 'invalid response'
-                              : outcome.errorCode === 'source_permission_pending'
-                                ? 'permission review pending'
-                                : 'source failed'}
-                      {outcome.limited ? '; collection limit reached' : ''}
+                      {t(
+                        outcome.status === 'completed'
+                          ? 'searchOutcomeComplete'
+                          : outcome.status === 'empty'
+                            ? 'searchOutcomeEmpty'
+                            : outcome.errorCode === 'source_timeout'
+                              ? 'searchOutcomeTimeout'
+                              : outcome.errorCode === 'invalid_response'
+                                ? 'searchOutcomeInvalidResponse'
+                                : outcome.errorCode === 'source_permission_pending'
+                                  ? 'searchOutcomePermissionPending'
+                                  : outcome.errorCode === 'source_suspended'
+                                    ? 'searchOutcomeSuspended'
+                                    : 'searchOutcomeFailed',
+                      )}
+                      {outcome.limited ? `; ${t('searchOutcomeLimited')}` : ''}
                     </li>
                   ))}
                 </ul>
@@ -621,10 +1082,12 @@ function JobSearchWorkspace() {
               {detail.data.sourceOutcomes?.some(
                 (outcome) =>
                   outcome.status === 'failed' &&
+                  outcome.errorCode !== 'source_suspended' &&
                   availableSources.has(outcome.source as LaunchSource),
               ) && (
                 <button
                   type="button"
+                  lang={locale}
                   disabled={search.isPending}
                   onClick={() =>
                     search.mutate({
@@ -642,18 +1105,223 @@ function JobSearchWorkspace() {
                   }
                 >
                   <RefreshCw size={16} />
-                  Retry failed sources
+                  {t('searchRetryFailedSources')}
                 </button>
               )}
               {detail.data.jobs.length > 0 && (
-                <label className="filter">
-                  <span className="sr-only">Filter results</span>
-                  <input
-                    placeholder="Filter results"
-                    value={filter}
-                    onChange={(event) => setFilter(event.target.value)}
-                  />
-                </label>
+                <div lang={locale}>
+                  <label className="filter">
+                    <span className="sr-only">{t('searchFilterResults')}</span>
+                    <input
+                      ref={filterInputRef}
+                      placeholder={t('searchFilterResults')}
+                      value={filter}
+                      onChange={(event) => updateFilters({ text: event.target.value })}
+                    />
+                  </label>
+                  <div className={styles.resultFilters}>
+                    <label>
+                      {t('filterCompany')}
+                      <select
+                        value={filters.company}
+                        onChange={(event) => updateFilters({ company: event.target.value })}
+                      >
+                        <option value="">{t('filterAny')}</option>
+                        {filteredResults.facets.companies.map((facet) => (
+                          <option key={facet.value} value={facet.value}>
+                            {facet.value} ({facet.count})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterLocation')}
+                      <select
+                        value={filters.location}
+                        onChange={(event) => updateFilters({ location: event.target.value })}
+                      >
+                        <option value="">{t('filterAny')}</option>
+                        {filteredResults.facets.locations.map((facet) => (
+                          <option key={facet.value} value={facet.value}>
+                            {facet.value} ({facet.count})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterSource')}
+                      <select
+                        value={filters.source}
+                        onChange={(event) => updateFilters({ source: event.target.value })}
+                      >
+                        <option value="">{t('filterAny')}</option>
+                        {filteredResults.facets.sources.map((facet) => (
+                          <option key={facet.value} value={facet.value}>
+                            {sourceNames[facet.value as LaunchSource] ?? facet.value} ({facet.count}
+                            )
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterRemote')}
+                      <select
+                        value={filters.remote}
+                        onChange={(event) =>
+                          updateFilters({
+                            remote: event.target.value as SearchResultFilters['remote'],
+                          })
+                        }
+                      >
+                        <option value="all">{t('filterAny')}</option>
+                        <option value="remote">{t('filterRemoteOnly')}</option>
+                        <option value="not-remote">{t('filterNotRemote')}</option>
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterEmployment')}
+                      <select
+                        value={filters.employmentType}
+                        onChange={(event) =>
+                          updateFilters({
+                            employmentType: event.target
+                              .value as SearchResultFilters['employmentType'],
+                          })
+                        }
+                      >
+                        <option value="">{t('filterAny')}</option>
+                        {(
+                          ['fulltime', 'parttime', 'contract', 'internship', 'temporary'] as const
+                        ).map((value) => (
+                          <option key={value} value={value}>
+                            {t(`employment_${value}` as Parameters<typeof t>[0])}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterPostedWithin')}
+                      <select
+                        value={filters.postedWithinDays ?? ''}
+                        onChange={(event) =>
+                          updateFilters({
+                            postedWithinDays: event.target.value
+                              ? Number(event.target.value)
+                              : null,
+                          })
+                        }
+                      >
+                        <option value="">{t('filterAny')}</option>
+                        {[7, 30, 90].map((days) => (
+                          <option key={days} value={days}>
+                            {localizedValue(locale, 'filterPostedDays', days)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterMinMatch')}
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={filters.minMatchPercent ?? ''}
+                        onChange={(event) =>
+                          updateFilters({
+                            minMatchPercent: event.target.value
+                              ? Math.min(100, Math.max(0, Number(event.target.value)))
+                              : null,
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      {t('filterSalaryCurrency')}
+                      <select
+                        value={filters.salaryCurrency}
+                        onChange={(event) => updateFilters({ salaryCurrency: event.target.value })}
+                      >
+                        <option value="">{t('filterAny')}</option>
+                        {filteredResults.facets.salaryCurrencies.map((facet) => (
+                          <option key={facet.value} value={facet.value}>
+                            {facet.value} ({facet.count})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t('filterMinSalary')}
+                      <input
+                        type="number"
+                        min={0}
+                        value={filters.minSalary ?? ''}
+                        onChange={(event) =>
+                          updateFilters({
+                            minSalary: event.target.value ? Number(event.target.value) : null,
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      {t('filterTrust')}
+                      <select
+                        value={filters.trust}
+                        onChange={(event) =>
+                          updateFilters({
+                            trust: event.target.value as SearchResultFilters['trust'],
+                          })
+                        }
+                      >
+                        <option value="all">{t('trustAll')}</option>
+                        <option value="no-caution">{t('trustNoCaution')}</option>
+                        <option value="caution-only">{t('trustCautionOnly')}</option>
+                      </select>
+                    </label>
+                    <label>
+                      {t('sortResults')}
+                      <select
+                        value={resultSort}
+                        onChange={(event) => updateSort(event.target.value as SearchResultSort)}
+                      >
+                        <option value="match">{t('sortMatch')}</option>
+                        <option value="newest">{t('sortNewest')}</option>
+                        <option value="company">{t('sortCompany')}</option>
+                        <option value="salary">{t('sortSalary')}</option>
+                        <option value="trust">{t('sortTrust')}</option>
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() =>
+                        setResultView({
+                          runId: selectedId,
+                          filters: emptySearchResultFilters,
+                          sort: 'match',
+                          page: 1,
+                        })
+                      }
+                    >
+                      {t('clearAllFilters')}
+                    </button>
+                  </div>
+                  <p aria-live="polite">
+                    {localizedValue(
+                      locale,
+                      'showingResults',
+                      `${jobs.length} / ${filteredResults.total}`,
+                    )}
+                  </p>
+                  {filteredResults.unknownExcluded > 0 && (
+                    <p>
+                      {localizedValue(locale, 'unknownExcluded', filteredResults.unknownExcluded)}
+                    </p>
+                  )}
+                  <details ref={keyboardHelpRef}>
+                    <summary>{t('keyboardShortcuts')}</summary>
+                    <p>{t('keyboardShortcutsHelp')}</p>
+                  </details>
+                </div>
               )}
               {jobs.length === 0 && ['completed', 'partial'].includes(detail.data.status) && (
                 <div lang={locale}>
@@ -670,15 +1338,25 @@ function JobSearchWorkspace() {
                         : t('noResultsMatchFilter')
                     }
                     action={
-                      detail.data.jobs.length > 0 && filter
-                        ? { label: t('clearSearchFilter'), onClick: () => setFilter('') }
+                      detail.data.jobs.length > 0
+                        ? {
+                            label: t('clearAllFilters'),
+                            onClick: () => {
+                              setResultView({
+                                runId: selectedId,
+                                filters: emptySearchResultFilters,
+                                sort: 'match',
+                                page: 1,
+                              });
+                            },
+                          }
                         : undefined
                     }
                   />
                 </div>
               )}
               <div className="job-list">
-                {jobs.map(({ id, data, feedbackReason }) => (
+                {resultPageWindow.items.map(({ id, data, feedbackReason, observation }) => (
                   <details className="job" key={id}>
                     <summary>
                       <div>
@@ -696,6 +1374,29 @@ function JobSearchWorkspace() {
                             </span>
                           )}
                         </p>
+                        {similarGroups.get(id) && (
+                          <p lang={locale}>
+                            <span className="job-similar-badge">
+                              {localizedValue(
+                                locale,
+                                'duplicateSimilar',
+                                String(similarGroups.get(id)!.count),
+                              )}
+                            </span>
+                          </p>
+                        )}
+                        {(data.isRemote || data.employmentType) && (
+                          <p lang={locale}>
+                            {[
+                              data.isRemote ? t('remoteLabel') : null,
+                              data.employmentType
+                                ? t(`employment_${data.employmentType}` as Parameters<typeof t>[0])
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        )}
                         {data.match && data.match.matchedSkills.length > 0 && (
                           <div className="job-skill-chips" lang="und">
                             {data.match.matchedSkills.slice(0, 5).map((skill) => (
@@ -704,17 +1405,21 @@ function JobSearchWorkspace() {
                           </div>
                         )}
                       </div>
-                      <div className="job-match" lang="en">
+                      <div className="job-match" lang={locale}>
                         <span>
                           {data.match
-                            ? `${Math.round(data.match.score * 100)}% match`
-                            : 'Not scored'}
+                            ? localizedValue(
+                                locale,
+                                'searchMatchPercent',
+                                Math.round(data.match.score * 100),
+                              )
+                            : t('searchNotScored')}
                         </span>
                         <ChevronDown size={20} aria-hidden="true" />
                       </div>
                     </summary>
                     <div className="job-body">
-                      <div lang="en">
+                      <div>
                         <SaveJob
                           jobId={id}
                           csrf={session.data?.csrf ?? ''}
@@ -737,18 +1442,100 @@ function JobSearchWorkspace() {
                             target="_blank"
                             rel="noopener noreferrer"
                           >
-                            {sourceNames[link.source]} <ExternalLink size={14} />
+                            {link.source === 'manual'
+                              ? t('manualLeadSource')
+                              : sourceNames[link.source]}{' '}
+                            <ExternalLink size={14} />
                           </a>
                         ))}
-                        <a href={data.applyUrl} target="_blank" rel="noopener noreferrer">
-                          Open Posting <ExternalLink size={14} />
+                        <a
+                          href={data.applyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          lang={locale}
+                        >
+                          {t('searchOpenPosting')} <ExternalLink size={14} />
                         </a>
                       </div>
+                      {similarGroups.get(id) && <p lang={locale}>{t('duplicateSimilarNote')}</p>}
+                      {observation && (
+                        <p lang={locale}>
+                          {t('jobFirstObserved')}:{' '}
+                          <time dateTime={observation.firstSeenAt}>
+                            {new Date(observation.firstSeenAt).toLocaleDateString(locale)}
+                          </time>
+                          {' · '}
+                          {t('jobLastObserved')}:{' '}
+                          <time dateTime={observation.lastSeenAt}>
+                            {new Date(observation.lastSeenAt).toLocaleDateString(locale)}
+                          </time>
+                        </p>
+                      )}
+                      {(observation?.claimedDateAdvances ?? 0) > 0 && (
+                        <p lang={locale}>{t('jobClaimedDateChanged')}</p>
+                      )}
+                      {postingPossiblyClosed(observation?.lastSeenAt) && (
+                        <p lang={locale}>{t('postingPossiblyClosed')}</p>
+                      )}
+                      {data.salary && (
+                        <p lang="en">
+                          {formatSalaryLabel(
+                            data.salary,
+                            data.source === 'manual'
+                              ? t('manualLeadSource')
+                              : sourceNames[data.source],
+                          )}
+                          {' · '}
+                          {
+                            salaryFreshness(data.salary, observation?.lastSeenAt ?? data.postedAt)
+                              .label
+                          }
+                          {data.salary.components?.length ? (
+                            <>
+                              {' · '}
+                              <span lang={locale}>
+                                {compensationBreakdownLabel(data.salary.components, {
+                                  base: t('compensationBase'),
+                                  bonus: t('compensationBonus'),
+                                  equity: t('compensationEquity'),
+                                  other: t('compensationOther'),
+                                  notQuantified: t('compensationNotQuantified'),
+                                  perYear: t('compensationPerYear'),
+                                  total: t('compensationTotal'),
+                                })}
+                              </span>
+                            </>
+                          ) : null}
+                        </p>
+                      )}
+                      {(() => {
+                        const trust = assessJobTrust({
+                          applyUrl: data.applyUrl,
+                          sourceUrl: data.sourceUrl,
+                          source: data.source,
+                          companyWebsite: data.companyWebsite ?? null,
+                          title: data.title,
+                          description: data.description,
+                        });
+                        return (
+                          <section aria-label={t('jobTrustHeading')} lang={locale}>
+                            <h4>
+                              {t('jobTrustHeading')}
+                              {trust.level === 'review' ? ` — ${t('jobTrustReview')}` : ''}
+                            </h4>
+                            <ul lang="en">
+                              {trust.observations.map((o) => (
+                                <li key={o.code}>{o.message}</li>
+                              ))}
+                            </ul>
+                            <p>{t('jobTrustNote')}</p>
+                          </section>
+                        );
+                      })()}
                       <p className="description" lang={data.description ? 'und' : locale}>
                         {data.description || t('jobDescriptionUnavailable')}
                       </p>
                       <JobFeedback
-                        key={`${id}:${feedbackReason ?? 'none'}`}
                         jobId={id}
                         csrf={session.data?.csrf ?? ''}
                         reason={feedbackReason}
@@ -771,6 +1558,40 @@ function JobSearchWorkspace() {
                   </details>
                 ))}
               </div>
+              {resultPageWindow.pageCount > 1 && (
+                <nav className={styles.resultPagination} aria-label={t('searchResultPages')}>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={resultPageWindow.page === 1}
+                    onClick={() => {
+                      const page = resultPageWindow.page - 1;
+                      if (page === 1) pageStatusRef.current?.focus();
+                      updatePage(page);
+                    }}
+                  >
+                    <ChevronLeft size={16} aria-hidden="true" />
+                    {t('searchPreviousPage')}
+                  </button>
+                  <span aria-live="polite" ref={pageStatusRef} tabIndex={-1}>
+                    {t('searchPageLabel')} {resultPageWindow.page} {t('searchPageOf')}{' '}
+                    {resultPageWindow.pageCount}
+                  </span>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={resultPageWindow.page === resultPageWindow.pageCount}
+                    onClick={() => {
+                      const page = resultPageWindow.page + 1;
+                      if (page === resultPageWindow.pageCount) pageStatusRef.current?.focus();
+                      updatePage(page);
+                    }}
+                  >
+                    {t('searchNextPage')}
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </nav>
+              )}
             </>
           )
         )}

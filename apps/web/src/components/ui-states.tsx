@@ -1,6 +1,9 @@
-import type { ReactNode } from 'react';
+'use client';
+
+import type { CSSProperties, ReactNode } from 'react';
+import { localizedText, useInterfaceLocale } from '../lib/locale';
 import Link from 'next/link';
-import { AlertTriangle, LoaderCircle, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, LoaderCircle, type LucideIcon } from 'lucide-react';
 import styles from './ui-states.module.css';
 
 // CS-13: one shared loading/empty/error treatment for every signed-in route,
@@ -29,6 +32,7 @@ type LoadingStateProps =
   | { variant: 'inline'; message: string; className?: string; icon?: ReactNode };
 
 export function LoadingState(props: LoadingStateProps) {
+  const locale = useInterfaceLocale();
   if (props.variant === 'inline') {
     return (
       <p className={props.className} role="status">
@@ -41,7 +45,7 @@ export function LoadingState(props: LoadingStateProps) {
   return (
     <div className={styles.wrap} role="status">
       <LoaderCircle size={22} className={styles.loadingIcon} aria-hidden="true" />
-      <p className={styles.description}>{props.message ?? 'Loading…'}</p>
+      <p className={styles.description}>{props.message ?? localizedText(locale, 'loading')}</p>
     </div>
   );
 }
@@ -70,6 +74,10 @@ type ErrorStateProps =
       message: string;
       onRetry?: () => void;
       retryLabel?: string;
+      // Batch 150: a standalone failure screen (the shell's workspace-
+      // unavailable card) has no other heading, so its title is the
+      // page h1; in-page error cards keep the paragraph title.
+      titleAs?: 'p' | 'h1';
     }
   // CS-13 F-2: the inline variant took a single unconstrained `message`, so
   // `<ErrorState variant="inline" message={err.message} />` — a bare transport
@@ -108,19 +116,34 @@ type ErrorStateProps =
     };
 
 export function ErrorState(props: ErrorStateProps) {
+  const locale = useInterfaceLocale();
   if (props.variant === 'inline') {
+    // Batch 141: several call sites pass the same sentence as both halves
+    // (the copy already ends with its own recovery instruction), which
+    // rendered the identical sentence twice in a row. Identical halves
+    // render once; distinct what/detail pairs are unchanged.
+    const text =
+      props.what.trim() === props.detail.trim()
+        ? props.what.trim()
+        : `${props.what} ${props.detail}`.trim();
     return (
       <p className={props.className} id={props.id} role="alert">
-        {`${props.what} ${props.detail}`.trim()}
+        {text}
         {props.action}
       </p>
     );
   }
-  const { title, message, onRetry, retryLabel = 'Try again' } = props;
+  const {
+    title,
+    message,
+    onRetry,
+    retryLabel = localizedText(locale, 'retry'),
+    titleAs: Title = 'p',
+  } = props;
   return (
     <div className={styles.errorWrap} role="alert">
       <AlertTriangle size={22} className={styles.errorIcon} aria-hidden="true" />
-      <p className={styles.title}>{title}</p>
+      <Title className={styles.title}>{title}</Title>
       <p className={styles.description}>{message}</p>
       {onRetry && (
         <div className={styles.actionRow}>
@@ -225,7 +248,7 @@ export function EmptyState(props: EmptyStateProps) {
   }
   const { icon: Icon, title, description, action } = props;
   return (
-    <div className={styles.wrap} data-empty-reason={props.reason}>
+    <div className={`${styles.wrap} ${styles.emptyCard}`} data-empty-reason={props.reason}>
       <Icon size={28} className={styles.emptyIcon} aria-hidden="true" />
       <p className={styles.title}>{title}</p>
       <p className={styles.description}>{description}</p>
@@ -249,8 +272,102 @@ export function EmptyState(props: EmptyStateProps) {
   );
 }
 
+/**
+ * One-line notice (saved / saving / a form-level error that already names
+ * what failed in its own copy). Batch 37: bare `<p role="alert|status">`
+ * sites migrate here so the element/role decision lives in this module,
+ * exactly as LoadingState/ErrorState/EmptyState already do. Markup is
+ * unchanged: a single <p> with the caller's class and the same role, so
+ * copy, layout and live-region behaviour do not move. This does NOT
+ * replace ErrorState where a what-failed + detail pair is required.
+ *
+ * Batch 74 (17.12): `children` is accepted as an alternative to the
+ * `message` string, so multiline notices whose copy is built from
+ * expressions, icons or adjacent text migrate without flattening their
+ * copy into a string first. The union keeps the two spellings exclusive;
+ * the rendered <p>, role, class and id are exactly as before either way.
+ *
+ * Batch 75 (17.12): `ariaLive`, `ariaAtomic` and `lang` pass through to
+ * the same <p>, so notices that already declared an explicit live-region
+ * politeness/atomicity or a language migrate without changing how
+ * assistive technology announces them. All three are optional and are
+ * omitted from the markup when not supplied, exactly as before.
+ *
+ * Batch 86 (17.12): `as` selects the rendered element (`p` by default,
+ * `span` for inline badges, `div` for regions that contain controls or
+ * route-level cards), and `ariaLabel`/`style` pass through, so the last
+ * bare role sites migrate with identical markup, copy, layout and
+ * live-region behaviour. No bare role="alert"/"status" site remains
+ * outside this module; the design-system test pins that at zero.
+ */
+type NoticeStateProps = {
+  tone: 'status' | 'alert';
+  as?: 'p' | 'span' | 'div';
+  className?: string;
+  id?: string;
+  ariaLive?: 'polite' | 'assertive' | 'off';
+  ariaAtomic?: boolean;
+  ariaLabel?: string;
+  lang?: string;
+  style?: CSSProperties;
+} & ({ message: string; children?: never } | { children: ReactNode; message?: never });
+
+export function NoticeState(props: NoticeStateProps) {
+  const Element = props.as ?? 'p';
+  return (
+    <Element
+      className={props.className}
+      id={props.id}
+      role={props.tone}
+      aria-live={props.ariaLive}
+      aria-atomic={props.ariaAtomic}
+      aria-label={props.ariaLabel}
+      lang={props.lang}
+      style={props.style}
+    >
+      {props.message ?? props.children}
+    </Element>
+  );
+}
+
 function isActionDescriptor(
   value: unknown,
 ): value is { label: string; href?: string; onClick?: () => void } {
   return typeof value === 'object' && value !== null && 'label' in value;
+}
+
+/**
+ * Success confirmation (Fresh Path sys-feedback board): mint check
+ * circle, plain title, one next action. Announced politely; the
+ * caller supplies already-localized copy like every other state here.
+ */
+export function SuccessState({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: { label: string; href?: string; onClick?: () => void };
+}) {
+  return (
+    <div className={styles.successWrap} role="status">
+      <CheckCircle2 size={32} className={styles.successIcon} aria-hidden="true" />
+      <p className={styles.title}>{title}</p>
+      {description ? <p className={styles.description}>{description}</p> : null}
+      {action ? (
+        <div className={styles.actionRow}>
+          {action.href ? (
+            <Link href={action.href} className={styles.actionLink}>
+              {action.label}
+            </Link>
+          ) : (
+            <button type="button" className={styles.actionLink} onClick={action.onClick}>
+              {action.label}
+            </button>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
 }

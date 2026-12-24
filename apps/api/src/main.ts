@@ -4,8 +4,13 @@
  * has not finished after 10 seconds, or a second signal during cleanup, exits 1 immediately.
  */
 
+import { randomUUID } from 'node:crypto';
 import {
+  appendAiUsageLedger,
+  createAiGatewayFromEnv,
   Database,
+  NotificationOutbox,
+  ResendNotificationTransport,
   configuration,
   configuredFileResumeStorage,
   ResendEmailOtpProvider,
@@ -47,6 +52,7 @@ let resumeStorage: Awaited<ReturnType<typeof configuredFileResumeStorage>>;
 let app: Awaited<ReturnType<typeof createApp>> | undefined;
 let cleaned = false;
 let stopReclaim: (() => void) | undefined;
+let stopNotificationEmail: (() => void) | undefined;
 
 /** True when `error` is the abort caused by the shutdown signal rather than a real failure. */
 function isShutdownAbort(error: unknown, signal: AbortSignal): boolean {
@@ -62,7 +68,15 @@ try {
     env.EMAIL_OTP_ENABLED === 'true'
       ? {
           secret: Buffer.from(env.EMAIL_OTP_HMAC_SECRET!, 'utf8'),
-          provider: new ResendEmailOtpProvider(env.RESEND_API_KEY!, env.RESEND_FROM_EMAIL),
+          provider: new ResendEmailOtpProvider(
+            env.RESEND_API_KEY!,
+            env.RESEND_FROM_EMAIL,
+            fetch,
+            // The logo is served by the web app. Mail clients fetch it, so it needs a public HTTPS origin.
+            env.APP_ORIGIN.startsWith('https://')
+              ? `${env.APP_ORIGIN}/brand/logo-full-transparent.png`
+              : undefined,
+          ),
         }
       : undefined;
   database = new Database(env.DATABASE_URL);
@@ -72,8 +86,28 @@ try {
     const openLimiter = limiter;
     resumeStorage = await configuredFileResumeStorage();
     shutdown.signal.throwIfAborted();
+    // AI gateway singleton (10.07/10.14), built once from the environment
+    // and shared by the bullet-rewrite route and the admin AI usage registry
+    // (16.17) so both see the same in-process budget ledger. Building it
+    // makes no call; it stays disabled unless configuration explicitly
+    // enables it (US$1 hard cap, zero-data-retention routing), and a present
+    // provider key alone never enables anything.
+    const ledgerDatabase = database;
+    const aiGateway = createAiGatewayFromEnv(process.env, {
+      // Durable ledger (10.14/16.17): settled attempts append metadata-only
+      // rows so spend survives restarts. Disabled gateway writes nothing.
+      onUsage: async (record) => {
+        await appendAiUsageLedger(
+          (sql, params) => ledgerDatabase.pool.query(sql, params),
+          randomUUID(),
+          record,
+        );
+      },
+    });
     app = await createApp(database, env.APP_ORIGIN, openLimiter.consume, {
       registrationEnabled: env.REGISTRATION_ENABLED === 'true',
+      recruiterPortalEnabled: env.RECRUITER_PORTAL_ENABLED === 'true',
+      referralsEnabled: env.REFERRALS_ENABLED === 'true',
       registrationPolicy:
         env.LEGAL_TERMS_VERSION &&
         env.LEGAL_TERMS_URL &&
@@ -88,6 +122,20 @@ try {
               marketingVersion: env.LEGAL_MARKETING_VERSION,
             }
           : undefined,
+      // Admin provider view (16.13): configured/not booleans only; the
+      // credential values themselves never leave this process.
+      providerCredentialConfigured: {
+        adzuna: Boolean(process.env.ADZUNA_APP_ID?.trim() && process.env.ADZUNA_APP_KEY?.trim()),
+        jooble: Boolean(process.env.JOOBLE_API_KEY?.trim()),
+        jsearch: Boolean(process.env.RAPIDAPI_KEY?.trim()),
+        gmail: Boolean(
+          process.env.GMAIL_CLIENT_ID?.trim() &&
+          process.env.GMAIL_CLIENT_SECRET?.trim() &&
+          process.env.GMAIL_REFRESH_TOKEN?.trim(),
+        ),
+      },
+      aiGateway,
+      aiCredentialConfigured: Boolean(process.env.OPENROUTER_API_KEY?.trim()),
       testAccess: testAccessConfiguration(process.env, env.APP_ORIGIN),
       emailOtp,
       readiness: async () => {
@@ -96,6 +144,7 @@ try {
       resumeStorage: resumeStorage
         ? {
             bucket: resumeStorage.bucket,
+            parsedContentCipher: resumeStorage.parsedContentCipher.bind(resumeStorage),
             initialize: resumeStorage.initialize.bind(resumeStorage),
             put: resumeStorage.put.bind(resumeStorage),
             get: resumeStorage.get.bind(resumeStorage),
@@ -122,6 +171,31 @@ try {
         onError: (error) => logFailure(error, {}, 'Resume storage sweep failed'),
       });
     }
+    // Notification email drains here, not in the publisher worker: this
+    // process alone holds the Resend key (see docs/operations/SECRETS.md).
+    // Without a configured provider nothing is claimed, so email stays
+    // pending fail-closed instead of being sent or dropped.
+    if (emailOtp?.provider.sendNotice) {
+      const outbox = new NotificationOutbox(database);
+      const transport = new ResendNotificationTransport(database, emailOtp.provider);
+      let draining = false;
+      const drain = async () => {
+        if (draining || shutdown.signal.aborted) return;
+        draining = true;
+        try {
+          const claimed = await outbox.deliverBatch({ email: transport }, 20);
+          if (claimed > 0) logger.info({ claimed }, 'notification email deliveries processed');
+        } catch (error) {
+          logFailure(error, {}, 'Notification email drain failed; deliveries remain retryable');
+        } finally {
+          draining = false;
+        }
+      };
+      const timer = setInterval(() => void drain(), 30_000);
+      timer.unref();
+      stopNotificationEmail = () => clearInterval(timer);
+      void drain();
+    }
     await app.listen({ host: '127.0.0.1', port: API_PORT });
     // Ties a running process to the source it was built from. Deliberately not on
     // /api/health, which is unauthenticated.
@@ -145,6 +219,7 @@ try {
     // Close in this order (a source-order test guards it): stop the sweep, drain the app, then the
     // rate limiter, the database and resume storage that the app was using.
     stopReclaim?.();
+    stopNotificationEmail?.();
     await app?.close();
     await limiter?.close();
     await database?.close();

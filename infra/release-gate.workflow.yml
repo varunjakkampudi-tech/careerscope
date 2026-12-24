@@ -1,0 +1,89 @@
+name: CareerScope release gate
+
+# Failed-release blocking (21.10), hosted wiring ready pack. The GitHub
+# App used for snapshot pushes has no workflows permission (push refused
+# 403 on 2026-12-21), so this file is kept at infra/ and must be copied
+# to .github/workflows/release-gate.yml through the GitHub web UI (or
+# after granting the App workflows permission) before it can run.
+# Manual dispatch only:
+# this workflow never creates a tag, a GitHub Release or a deployment.
+# It collects the release evidence manifest for the dispatched revision
+# and runs the fail-closed release gate; while any traceability item is
+# unverified or gated, or a supplied conclusion is not success, the gate
+# blocks and this workflow fails. That failure is the intended result
+# until a real release candidate is ready and owner-approved.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Candidate version (must match package.json)
+        type: string
+        required: true
+        default: 3.0.0
+      ci_conclusion:
+        description: Exact-head CI conclusion for this revision
+        type: choice
+        required: true
+        default: success
+        options:
+          - success
+          - failure
+          - cancelled
+          - skipped
+          - timed_out
+      audit_conclusion:
+        description: Dependency and secret audit conclusion
+        type: choice
+        required: true
+        default: success
+        options:
+          - success
+          - failure
+          - cancelled
+          - skipped
+          - timed_out
+
+permissions:
+  contents: read
+
+jobs:
+  release-gate:
+    name: Failed-release blocking gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the dispatched revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+
+      - name: Collect release evidence for this revision
+        env:
+          CANDIDATE_VERSION: ${{ inputs.version }}
+        run: |
+          node scripts/ci/generate-sbom.mjs --out sbom.cdx.json
+          node scripts/release/collect-evidence.mjs \
+            --version "$CANDIDATE_VERSION" \
+            --commit "$GITHUB_SHA" \
+            --date "$(date -u +%F)" \
+            --artifact sbom.cdx.json \
+            --out release-evidence.json
+
+      - name: Run the fail-closed release gate
+        env:
+          CANDIDATE_VERSION: ${{ inputs.version }}
+          CI_CONCLUSION: ${{ inputs.ci_conclusion }}
+          AUDIT_CONCLUSION: ${{ inputs.audit_conclusion }}
+        run: |
+          node scripts/release/check-release-gate.mjs \
+            --evidence release-evidence.json \
+            --ci-conclusion "$CI_CONCLUSION" \
+            --audit-conclusion "$AUDIT_CONCLUSION" \
+            --expect-version "$CANDIDATE_VERSION" \
+            --expect-commit "$GITHUB_SHA"

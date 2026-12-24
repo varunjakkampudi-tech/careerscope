@@ -1,31 +1,33 @@
 /*
- * Visual language extracted from the four owner-supplied design images
- * (design/) — dark sidebar, light topbar, stat-card row, tabbed
- * lists. Scoped entirely to this module so it cannot affect any other
- * page's styling or existing visual-regression baselines (CS-13's shared
- * treatment is a separate, not-yet-built concern).
+ * Fresh Path v2 (approved 2026-12-23): warm white canvas, white sidebar
+ * and cards, ink text, deep teal primary, amber sparingly, soft mint
+ * active states and warm hairline borders. Plus Jakarta Sans headings,
+ * Inter body. Tokens mirror :root in globals.css; keep both and
+ * docs/architecture/DESIGN-SYSTEM.md in step.
  */
 
-.shell {
-  --dash-canvas: #eef1f7;
+.shell,
+.stateShell {
+  --dash-canvas: #fffcf7;
   --dash-surface: #ffffff;
-  --dash-ink: #101323;
-  --dash-muted: #5b6373;
-  --dash-border: #e1e5ee;
-  --dash-accent: #4055d6;
-  --dash-sidebar: #0d1224;
-  --dash-sidebar-ink: #e7eaf5;
-  --dash-sidebar-muted: #8891ad;
-  --dash-sidebar-active: #1c2340;
-  /* Application Details design spec (Visual Designer, 2026-09-23) — extends
-     rather than replaces the tokens above. */
-  --dash-accent-hover: #3447bd;
+  --dash-ink: #101828;
+  --dash-muted: #475467;
+  --dash-border: #e7e2d9;
+  --dash-accent: #0b6b5b;
+  --dash-accent-tint: #e6f4ef;
+  --dash-accent-tint-border: #bfe0d4;
+  --dash-sidebar: #ffffff;
+  --dash-sidebar-ink: #101828;
+  --dash-sidebar-muted: #475467;
+  --dash-sidebar-active: #e6f4ef;
+  --dash-accent-hover: #08594c;
   --dash-on-accent: #ffffff;
-  --dash-link: #4055d6;
-  --dash-surface-subtle: #f5f7fc;
-  --dash-control-border: #7c879f;
-  --dash-focus: #4055d6;
-  --dash-card-radius: 14px;
+  --dash-link: #0b6b5b;
+  --dash-surface-subtle: #e6f4ef;
+  --dash-control-border: #857a68;
+  --dash-focus: #0b6b5b;
+  --dash-amber: #f2a93b;
+  --dash-card-radius: 16px;
   --dash-space-1: 4px;
   --dash-space-2: 8px;
   --dash-space-3: 12px;
@@ -35,65 +37,97 @@
   --dash-space-8: 32px;
   --dash-space-10: 40px;
   --dash-space-12: 48px;
-  --dash-status-saved-bg: #f1f5f9;
-  --dash-status-saved-fg: #475569;
-  --dash-status-applied-bg: #eaf0ff;
-  --dash-status-applied-fg: #3047b5;
+  --dash-status-saved-bg: #f3efe6;
+  --dash-status-saved-fg: #5c5344;
+  --dash-status-applied-bg: #e6f4ef;
+  --dash-status-applied-fg: #0b6b5b;
   --dash-status-interviewing-bg: #f3edff;
   --dash-status-interviewing-fg: #6b38a6;
-  --dash-status-offer-bg: #e7f5ee;
-  --dash-status-offer-fg: #146440;
+  --dash-status-offer-bg: #e6f4ef;
+  --dash-status-offer-fg: #08594c;
   --dash-status-rejected-bg: #fdeced;
   --dash-status-rejected-fg: #a3293c;
-  --dash-status-archived-bg: #eef0f4;
-  --dash-status-archived-fg: #555f70;
-  --dash-status-withdrawn-bg: #eef0f4;
-  --dash-status-withdrawn-fg: #555f70;
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  min-height: 100vh;
+  --dash-status-archived-bg: #f3efe6;
+  --dash-status-archived-fg: #5c5344;
+  --dash-status-withdrawn-bg: #f3efe6;
+  --dash-status-withdrawn-fg: #5c5344;
   background: var(--dash-canvas);
   color: var(--dash-ink);
 }
 
-.shell[data-theme='dark'] {
-  /* The base tokens in globals.css (--surface, --ink, ...) have no dark values of their own.
-     Inside the dark shell they follow the --dash-* values, so a panel that uses a base token
-     is not a white card with light text. Light theme is unchanged. */
+.shell {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+}
+
+/* Batch 150: pending/error shell (session loading or workspace
+   unavailable) shares the shell tokens and dark mapping, centred like
+   the route-state screens instead of a full-width card at the top. It
+   deliberately does not compose .shell: the tablet icon-rail rule
+   would squeeze its single card into the 76px rail column. */
+.stateShell {
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+}
+.stateShell > * {
+  width: min(440px, 100%);
+}
+
+.shell[data-theme='dark'],
+.stateShell[data-theme='dark'] {
+  /* Base tokens follow the --dash-* values inside the dark shell, so a
+     panel using a base token is never a white card with light text. */
   --canvas: var(--dash-canvas);
   --surface: var(--dash-surface);
+  --surface-subtle: var(--dash-surface-subtle);
   --ink: var(--dash-ink);
   --muted: var(--dash-muted);
   --border: var(--dash-border);
-  --dash-canvas: #0b0e19;
-  --dash-surface: #141a2e;
-  --dash-ink: #e7eaf5;
-  --dash-muted: #98a2bd;
-  --dash-border: #232b45;
-  --dash-link: #a5b4fc;
-  --dash-surface-subtle: #1b233b;
-  --dash-control-border: #687693;
-  --dash-focus: #a5b4fc;
-  --dash-status-saved-bg: #233047;
-  --dash-status-saved-fg: #cbd5e1;
-  --dash-status-applied-bg: #202e55;
-  --dash-status-applied-fg: #b7c6ff;
+  --accent: #63d6ba;
+  --accent-hover: #8ae6cf;
+  --good: #63d6ba;
+  --accent-tint: var(--dash-surface-subtle);
+  --accent-tint-border: var(--dash-border);
+  --dash-canvas: #0c1714;
+  --dash-surface: #13211c;
+  --dash-ink: #f4f7f5;
+  --dash-muted: #bccdc5;
+  --dash-border: #2a4036;
+  --dash-accent-tint: #17362c;
+  --dash-accent-tint-border: #2f5a4b;
+  --dash-sidebar: #0f1e18;
+  --dash-sidebar-ink: #f4f7f5;
+  --dash-sidebar-muted: #bccdc5;
+  --dash-sidebar-active: #17362c;
+  --dash-link: #63d6ba;
+  --dash-accent-hover: #8ae6cf;
+  --dash-surface-subtle: #1a2e26;
+  --dash-control-border: #7d9489;
+  --dash-focus: #63d6ba;
+  --dash-status-saved-bg: #2a261d;
+  --dash-status-saved-fg: #e3d9c4;
+  --dash-status-applied-bg: #17362c;
+  --dash-status-applied-fg: #8ae6cf;
   --dash-status-interviewing-bg: #34234f;
   --dash-status-interviewing-fg: #d8baff;
-  --dash-status-offer-bg: #183c30;
-  --dash-status-offer-fg: #96e0b7;
+  --dash-status-offer-bg: #17362c;
+  --dash-status-offer-fg: #8ae6cf;
   --dash-status-rejected-bg: #482631;
   --dash-status-rejected-fg: #f6b3bf;
-  --dash-status-archived-bg: #292e3d;
-  --dash-status-archived-fg: #b9c1d0;
-  --dash-status-withdrawn-bg: #292e3d;
-  --dash-status-withdrawn-fg: #b9c1d0;
+  --dash-status-archived-bg: #2a261d;
+  --dash-status-archived-fg: #e3d9c4;
+  --dash-status-withdrawn-bg: #2a261d;
+  --dash-status-withdrawn-fg: #e3d9c4;
 }
 
 .sidebar {
   background: var(--dash-sidebar);
   color: var(--dash-sidebar-ink);
-  padding: 20px 14px;
+  padding: 22px var(--dash-space-4);
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -118,7 +152,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 4px 8px 14px;
+  padding: var(--dash-space-1) var(--dash-space-2) 14px;
   flex: none;
 }
 
@@ -127,9 +161,14 @@
   height: 32px;
 }
 
+/* The wordmark follows the sidebar ink in both themes. */
+.sidebar :global(.brand-logo-name) {
+  color: var(--dash-sidebar-ink);
+}
+
 .brandRow > div {
   width: 100%;
-  padding: 0 8px;
+  padding: 0 var(--dash-space-2);
 }
 
 .brandName {
@@ -139,7 +178,10 @@
 }
 
 .brandTagline {
-  font-size: 11px;
+  padding-left: 47px;
+  margin-top: -var(--dash-space-1);
+  white-space: nowrap;
+  font-size: 10.5px;
   color: var(--dash-sidebar-muted);
   width: 100%;
 }
@@ -156,14 +198,17 @@
 }
 
 .navItem {
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
+  gap: 12px;
+  padding: 10px var(--dash-space-3);
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: 10px;
   color: var(--dash-sidebar-ink);
-  font-size: 14px;
+  font-size: 14.5px;
   text-decoration: none;
   border: none;
   background: transparent;
@@ -173,33 +218,25 @@
 }
 
 .navItem:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
 }
 
+.navItem:focus-visible {
+  outline: 2px solid var(--dash-focus);
+  outline-offset: 2px;
+}
+
+/* Mint active item with deep-teal text, as in the Fresh Path design. */
 .navItem[aria-current='page'] {
   background: var(--dash-sidebar-active);
-  font-weight: 600;
+  color: var(--dash-link);
+  font-weight: 700;
 }
 
-.navItemDisabled {
-  composes: navItem;
-  color: var(--dash-sidebar-muted);
-  cursor: default;
-}
-
-.navItemDisabled:hover {
-  background: transparent;
-}
-
-.navSoon {
-  margin-left: auto;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--dash-sidebar-muted);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  padding: 1px 6px;
+.navItem[aria-current='page']:hover {
+  background: var(--dash-sidebar-active);
+  color: var(--dash-link);
 }
 
 .sidebarFooter {
@@ -210,22 +247,22 @@
 .sidebarIllustration {
   flex: none;
   margin-top: auto;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--dash-accent-tint);
+  border: 1px solid var(--dash-accent-tint-border);
   border-radius: 12px;
   padding: 14px;
   color: var(--dash-sidebar-ink);
 }
 
 .sidebarIllustration svg {
-  margin-bottom: 8px;
+  margin-bottom: var(--dash-space-2);
   color: var(--dash-sidebar-muted);
 }
 
 .sidebarIllustration strong {
   display: block;
   font-size: 13px;
-  margin-bottom: 4px;
+  margin-bottom: var(--dash-space-1);
 }
 
 .sidebarIllustration p {
@@ -238,8 +275,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 10px var(--dash-space-3);
+  border-top: 1px solid var(--dash-border);
   flex: none;
 }
 
@@ -264,6 +301,13 @@
   font-weight: 700;
   background: var(--dash-accent);
   color: var(--on-solid);
+  overflow: hidden;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .main {
@@ -299,7 +343,7 @@
 .skipLink:focus {
   width: auto;
   height: auto;
-  padding: 12px 16px;
+  padding: var(--dash-space-3) var(--dash-space-4);
   clip-path: none;
   outline: 2px solid var(--dash-focus);
   outline-offset: 2px;
@@ -309,8 +353,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 24px;
+  gap: var(--dash-space-3);
+  padding: 14px var(--dash-space-8);
   background: var(--dash-surface);
   border-bottom: 1px solid var(--dash-border);
 }
@@ -321,14 +365,19 @@
   max-width: 560px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dash-space-2);
   padding: 9px 14px;
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   border: 1px solid var(--dash-border);
   color: var(--dash-muted);
   text-decoration: none;
   font-size: 13px;
   overflow: hidden;
+}
+
+.topbarSearch:hover {
+  border-color: var(--dash-accent-tint-border);
+  text-decoration: none;
 }
 
 .topbarSearch span {
@@ -340,7 +389,7 @@
 .topbarActions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dash-space-2);
 }
 
 .iconButton {
@@ -354,6 +403,11 @@
   background: var(--dash-surface);
   color: var(--dash-ink);
   cursor: pointer;
+}
+
+.iconButton:hover {
+  background: var(--dash-surface-subtle);
+  border-color: var(--dash-accent-tint-border);
 }
 
 .iconButton:focus-visible,
@@ -381,7 +435,7 @@
   right: -5px;
   min-width: 17px;
   height: 17px;
-  padding: 0 4px;
+  padding: 0 var(--dash-space-1);
   border-radius: 999px;
   background: var(--danger-solid);
   color: var(--on-solid);
@@ -399,7 +453,7 @@
   width: min(340px, calc(100vw - 24px));
   max-height: min(70vh, 520px);
   overflow: auto;
-  padding: 16px;
+  padding: var(--dash-space-4);
   border: 1px solid var(--dash-border);
   border-radius: 12px;
   background: var(--dash-surface);
@@ -413,7 +467,7 @@
 }
 
 .notificationPrivacy {
-  margin: 6px 0 12px;
+  margin: 6px 0 var(--dash-space-3);
   color: var(--dash-muted);
   font-size: 12px;
 }
@@ -447,7 +501,7 @@
 .notificationList li > div {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--dash-space-3);
 }
 
 .notificationList a,
@@ -464,17 +518,19 @@
 }
 
 .content {
-  padding: 24px;
+  width: 100%;
+  padding: 24px 28px var(--dash-space-8);
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  max-width: 1280px;
+  gap: 18px;
+  max-width: 1400px;
+  margin-inline: auto;
 }
 
 .masterGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 16px;
+  gap: var(--dash-space-4);
   align-items: start;
 }
 
@@ -482,14 +538,14 @@
 .rightColumn {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--dash-space-4);
   min-width: 0;
 }
 
 .splitPanels {
   display: grid;
   grid-template-columns: 1.4fr 1fr;
-  gap: 16px;
+  gap: var(--dash-space-4);
 }
 
 @media (max-width: 1024px) {
@@ -502,55 +558,89 @@
 .hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--dash-accent) 0%, #2c3ea8 100%);
-  color: #fff;
-  border-radius: 14px;
-  padding: 26px 28px;
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  padding: var(--dash-space-8) 34px;
+  min-height: 228px;
+  justify-content: center;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
+.shell[data-theme='dark'] .hero {
+  background: var(--dash-surface);
+}
+
 .heroIllustration {
   position: absolute;
   inset: 0;
-  width: 60%;
+  width: 68%;
   height: 100%;
   margin-left: auto;
   pointer-events: none;
+  /* The mountain photograph melts into the card, with no hard edge:
+     fully transparent at its left edge, fully opaque by 46% across,
+     matching the selected concept's long left fade. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, rgb(0 0 0 / 55%) 24%, #000 46%);
+  mask-image: linear-gradient(90deg, transparent 0, rgb(0 0 0 / 55%) 24%, #000 46%);
 }
 
-.heroIllustration svg {
+/* Dark theme: the illustration is bright daylight artwork, so dim it and
+   start its fade later — hero text must stay on the dark ground, never
+   washed out over the pale sky. */
+.shell[data-theme='dark'] .heroIllustration {
+  opacity: 0.45;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, rgb(0 0 0 / 40%) 34%, #000 62%);
+  mask-image: linear-gradient(90deg, transparent 0, rgb(0 0 0 / 40%) 34%, #000 62%);
+}
+
+.heroIllustration img {
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  /* Keep the snow peaks and the cloud band in frame at hero aspect. */
+  object-position: 50% 58%;
+  display: block;
 }
 
 .heroEyebrow {
   position: relative;
   font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.85;
+  color: var(--dash-link);
 }
 
 .hero h1 {
   position: relative;
   margin: 2px 0 0;
-  font-size: 26px;
+  font-size: 38px;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  max-width: 22ch;
 }
 
 .heroSubtext {
   position: relative;
-  opacity: 0.9;
-  font-size: 13px;
-  margin: 4px 0 2px;
+  color: var(--dash-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 52ch;
+  margin: var(--dash-space-1) 0 2px;
 }
 
 .heroSubtextSecondary {
   position: relative;
-  opacity: 0.9;
+  color: var(--dash-muted);
   font-size: 12px;
-  margin: 0 0 12px;
+  line-height: 1.55;
+  max-width: 52ch;
+  margin: 0 0 14px;
 }
 
 .heroActions {
@@ -563,8 +653,8 @@
 .heroActions a {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
+  gap: var(--dash-space-2);
+  padding: 10px var(--dash-space-4);
   border-radius: 9px;
   text-decoration: none;
   font-size: 13px;
@@ -572,14 +662,24 @@
 }
 
 .heroActions a[data-primary] {
-  background: #fff;
-  color: var(--dash-accent);
+  background: var(--dash-accent);
+  color: var(--on-solid);
+  border: 1px solid var(--dash-accent);
+}
+
+.heroActions a[data-primary]:hover {
+  background: var(--dash-accent-hover);
+  border-color: var(--dash-accent-hover);
 }
 
 .heroActions a[data-secondary] {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  border: 1px solid var(--dash-border);
+}
+
+.heroActions a[data-secondary]:hover {
+  border-color: var(--dash-accent-tint-border);
 }
 
 .progressBarTrack {
@@ -587,7 +687,7 @@
   border-radius: 999px;
   background: var(--dash-border);
   overflow: hidden;
-  margin: 8px 0 12px;
+  margin: var(--dash-space-2) 0 var(--dash-space-3);
 }
 
 .progressBarFill {
@@ -602,14 +702,14 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--dash-space-2);
   font-size: 13px;
 }
 
 .checklist li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dash-space-2);
 }
 
 .checklist [data-done='true'] {
@@ -623,8 +723,9 @@
 .aiPanel {
   background: var(--dash-surface);
   border: 1px solid var(--dash-border);
-  border-radius: 12px;
-  padding: 16px 18px;
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  padding: 18px var(--dash-space-5);
 }
 
 .aiPanelHeader {
@@ -639,7 +740,7 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   border-radius: 999px;
-  padding: 2px 8px;
+  padding: 2px var(--dash-space-2);
   background: var(--dash-border);
   color: var(--dash-muted);
 }
@@ -651,12 +752,25 @@
 }
 
 .jobCard {
+  background: var(--dash-surface);
   border: 1px solid var(--dash-border);
-  border-radius: 10px;
-  padding: 12px 14px;
+  /* Inner card inside the 20px panel: one step down, same everywhere. */
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  padding: var(--dash-space-4);
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.jobCard {
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.jobCard:hover {
+  border-color: var(--dash-accent-tint-border);
 }
 
 .jobCardHeader {
@@ -667,9 +781,9 @@
 
 .jobCardLogo {
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -688,7 +802,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--dash-space-2);
 }
 
 .jobCardTitle {
@@ -709,23 +823,34 @@
 }
 
 .jobCardFooter a {
-  font-size: 12px;
+  /* Fresh Path job card: full-width outlined View Details button. */
+  flex: 1;
+  justify-content: center;
+  padding: 9px 14px;
+  border: 1px solid var(--dash-border);
+  border-radius: 9px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--dash-link);
+  color: var(--dash-ink);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--dash-space-1);
+}
+.jobCardFooter a:hover {
+  border-color: var(--dash-accent-tint-border);
+  color: var(--dash-link);
 }
 
 .matchBadge {
   flex: none;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--good);
-  border: 1px solid var(--good);
+  background: color-mix(in srgb, var(--good) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--good) 45%, transparent);
   border-radius: 999px;
-  padding: 1px 8px;
+  padding: 1px var(--dash-space-2);
   white-space: nowrap;
 }
 
@@ -737,10 +862,12 @@
 
 .tagRow span {
   font-size: 11px;
-  border: 1px solid var(--dash-border);
-  border-radius: 6px;
-  padding: 2px 6px;
-  color: var(--dash-muted);
+  font-weight: 550;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 3px 9px;
+  background: var(--dash-accent-tint);
+  color: var(--dash-ink);
 }
 
 .activityList {
@@ -760,8 +887,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #e6ecff;
-  color: #3452e0;
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
 }
 
 .activityList li {
@@ -803,11 +930,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--dash-space-3);
   background: var(--dash-surface);
   border: 1px solid var(--dash-border);
-  border-radius: 12px;
-  padding: 12px 18px;
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  padding: 14px var(--dash-space-5);
   font-size: 13px;
 }
 
@@ -821,60 +949,67 @@
   font-size: 12px;
   font-style: italic;
   color: var(--dash-muted);
-  padding: 8px 0 4px;
+  padding: var(--dash-space-2) 0 var(--dash-space-1);
 }
 
 .statRow {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
+  gap: var(--dash-space-3);
 }
 
 .statCard {
   background: var(--dash-surface);
   border: 1px solid var(--dash-border);
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  padding: var(--dash-space-5);
+  /* Fresh Path stat card: tinted icon tile left, big number + label right. */
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: center;
 }
 
 .statIcon {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  grid-row: 1 / span 3;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 4px;
 }
 
 .statIcon[data-tone='blue'] {
-  background: #e6ecff;
-  color: #3452e0;
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
 }
 .statIcon[data-tone='purple'] {
-  background: #f1e9ff;
-  color: #7c3aed;
+  background: #f3edff;
+  color: #6b38a6;
 }
 .statIcon[data-tone='green'] {
-  background: #e3f7e9;
+  background: #e6f4ef;
   color: var(--good);
 }
 .statIcon[data-tone='orange'] {
-  background: #fdedd9;
-  color: #b3560a;
+  background: #fff1dc;
+  color: #8a4b00;
 }
 
 .statValue {
-  font-size: 22px;
+  font-size: 29px;
+  line-height: 1.1;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .statLabel {
-  font-size: 12px;
-  color: var(--dash-muted);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dash-ink);
 }
 
 .statHint {
@@ -885,30 +1020,33 @@
 .panel {
   background: var(--dash-surface);
   border: 1px solid var(--dash-border);
-  border-radius: 12px;
-  padding: 18px 20px;
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  padding: 22px var(--dash-space-6);
 }
 
 .panel h2 {
-  font-size: 15px;
-  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin: 0 0 14px;
 }
 
 .panelHeaderRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--dash-space-3);
 }
 
 .panelHeaderRow h2 {
-  margin: 0 0 12px;
+  margin: 0 0 var(--dash-space-3);
 }
 
 .viewAllLink {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--dash-space-1);
   font-size: 13px;
   font-weight: 600;
   color: var(--dash-link);
@@ -923,19 +1061,25 @@
 .quickActions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--dash-space-2);
 }
 
 .quickActions a {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
+  padding: 9px var(--dash-space-3);
   border-radius: 9px;
   border: 1px solid var(--dash-border);
   text-decoration: none;
   color: var(--dash-ink);
   font-size: 13px;
+}
+
+.quickActions a:hover {
+  background: var(--dash-surface-subtle);
+  border-color: var(--dash-accent-tint-border);
+  text-decoration: none;
 }
 
 .quickActions a .statIcon {
@@ -950,8 +1094,8 @@
 .ctaLink {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 12px;
+  gap: var(--dash-space-1);
+  margin-top: var(--dash-space-3);
   color: var(--dash-link);
   font-weight: 600;
   font-size: 13px;
@@ -971,7 +1115,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 12px;
+  padding: 9px var(--dash-space-3);
   border-radius: 8px;
   text-decoration: none;
   color: var(--dash-ink);
@@ -995,7 +1139,7 @@
 }
 
 .retryButton {
-  margin-left: 8px;
+  margin-left: var(--dash-space-2);
   border: 1px solid var(--dash-border);
   background: var(--dash-surface);
   border-radius: 6px;
@@ -1011,7 +1155,7 @@
   gap: 10px;
   font-size: 12px;
   color: var(--dash-muted);
-  margin-bottom: 4px;
+  margin-bottom: var(--dash-space-1);
 }
 
 .freshnessRefresh {
@@ -1028,7 +1172,7 @@
 }
 
 .freshnessRefresh:disabled {
-  opacity: 0.6;
+  color: var(--dash-muted);
   cursor: default;
 }
 
@@ -1052,7 +1196,7 @@
   display: none;
   min-width: 0;
   gap: 6px;
-  padding: 10px 16px;
+  padding: 10px var(--dash-space-4);
   overflow-x: auto;
   scrollbar-width: none;
   background: var(--dash-surface);
@@ -1068,7 +1212,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
+  padding: 7px var(--dash-space-3);
   min-height: 44px;
   border-radius: 999px;
   border: 1px solid var(--dash-border);
@@ -1078,20 +1222,30 @@
   color: var(--dash-ink);
 }
 
+.mobileNavItem:hover {
+  border-color: var(--dash-accent-tint-border);
+  text-decoration: none;
+}
+
 .mobileNavItem[aria-current='page'] {
   background: var(--dash-accent);
   border-color: var(--dash-accent);
   color: var(--on-solid);
 }
 
-.mobileNavItemDisabled {
-  composes: mobileNavItem;
-  color: var(--dash-muted);
-}
-
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .topbar {
+    padding: var(--dash-space-3) var(--dash-space-4);
+  }
+  .content {
+    padding: var(--dash-space-5) var(--dash-space-4) 28px;
+    gap: 18px;
+  }
+  .hero {
+    padding: 22px var(--dash-space-5);
   }
   .sidebar {
     display: none;
@@ -1105,6 +1259,20 @@
 }
 
 @media (max-width: 600px) {
+  .statCard {
+    grid-template-columns: 42px minmax(0, 1fr);
+    column-gap: 10px;
+    padding: var(--dash-space-4);
+  }
+  .statIcon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+  .statValue {
+    font-size: 24px;
+  }
+
   /* Keep the panel on screen at 320px: anchor to the viewport, not the bell.
      top approximates the topbar height (14px + 44px button + 14px). */
   .notificationPanel {
@@ -1120,11 +1288,1671 @@
     inset: auto;
     width: 100%;
     height: 96px;
-    margin: 0 0 4px;
+    margin: 0 0 var(--dash-space-1);
   }
 
-  .heroIllustration svg {
+  .heroIllustration img {
     display: block;
     height: 100%;
+  }
+}
+
+/*
+ * /* Fresh Path v2 shell layer: warm canvas, white cards, mint active
+ * states and a bottom tab bar on small screens. No fake streaks, scores
+ * or premium upsell are reproduced; every value is the candidate's
+ * real data.
+ */
+.shell {
+  --dash-canvas: #fffcf7;
+  --dash-card-radius: 16px;
+  background: var(--dash-canvas);
+}
+.shell[data-theme='dark'] {
+  background: var(--dash-canvas);
+}
+.topbarBrand {
+  display: none;
+  flex: none;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: color-mix(in srgb, var(--dash-surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+.topbarSearch {
+  border-radius: 12px;
+  padding: 11px var(--dash-space-4);
+  background: var(--dash-surface-subtle);
+}
+.iconButton {
+  border-radius: 999px;
+  box-shadow: var(--shadow-card);
+}
+.avatar {
+  width: 42px;
+  height: 42px;
+  box-shadow:
+    0 0 0 2px var(--dash-surface),
+    0 0 0 4px var(--dash-accent-tint-border);
+}
+.sidebarAccount .avatar {
+  width: 34px;
+  height: 34px;
+}
+.navItem {
+  border-radius: 12px;
+}
+.panel,
+.statCard,
+.aiPanel,
+.proTip {
+  border-radius: var(--dash-card-radius);
+}
+.panel h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.jobCardLogo {
+  border-radius: 13px;
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
+  border: 1px solid var(--dash-accent-tint-border);
+}
+.matchBadge {
+  background: var(--dash-accent-tint);
+  border-color: transparent;
+  color: var(--dash-link);
+  padding: var(--dash-space-1) 10px;
+}
+.shell[data-theme='dark'] .matchBadge {
+  background: #17362c;
+  color: #63d6ba;
+}
+.tagRow span {
+  border-radius: 8px;
+  padding: var(--dash-space-1) 9px;
+}
+.heroActions a {
+  border-radius: 12px;
+  padding: var(--dash-space-3) 18px;
+}
+.progressBarTrack {
+  background: var(--dash-accent-tint);
+}
+.progressBarFill {
+  background: var(--dash-accent);
+  transition: width 600ms ease;
+}
+/* Career progress is the one deep-teal card. */
+.rightColumn .panel[aria-label='Your career progress'] {
+  background: #0b6b5b;
+  border-color: #0b6b5b;
+  color: #ffffff;
+}
+.rightColumn .panel[aria-label='Your career progress'] .checklist [data-done='true'] {
+  color: #ffffff;
+}
+.rightColumn .panel[aria-label='Your career progress'] .checklist [data-done='false'] {
+  color: #d7ece5;
+}
+.rightColumn .panel[aria-label='Your career progress'] .progressBarTrack {
+  background: rgb(255 255 255 / 18%);
+}
+.rightColumn .panel[aria-label='Your career progress'] .ctaLink {
+  color: #ffffff;
+}
+
+/* Tablet: icon rail sidebar, same icons and theme, more room for content. */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .shell {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  .sidebar {
+    padding: var(--dash-space-5) 10px;
+    align-items: center;
+  }
+  .brandRow {
+    align-items: center;
+    padding: var(--dash-space-1) 0 10px;
+  }
+  .brandRow > div,
+  .sidebarIllustration,
+  .sidebarAccount > div {
+    display: none;
+  }
+  .nav {
+    width: 100%;
+    padding: 6px 2px;
+  }
+  .navItem {
+    justify-content: center;
+    padding: var(--dash-space-3) 0;
+    font-size: 0;
+    gap: 0;
+  }
+  .navItem svg {
+    width: 20px;
+    height: 20px;
+  }
+  .sidebarAccount {
+    justify-content: center;
+    padding: 10px 0;
+  }
+  .content {
+    padding: var(--dash-space-6) 22px var(--dash-space-8);
+  }
+  .statRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile: Fresh Path layout — brand top bar, greeting hero, two-column
+   stat cards, bottom tab bar with icon-over-label items. */
+@media (max-width: 767px) {
+  .topbar {
+    padding: 10px 14px;
+    gap: var(--dash-space-2);
+  }
+  .topbarBrand {
+    display: inline-flex;
+    min-width: 0;
+  }
+  .topbarBrand :global(.brand-logo-name) {
+    display: none;
+  }
+  .topbarSearch {
+    padding: 10px var(--dash-space-3);
+  }
+  .iconButton {
+    width: 42px;
+    height: 42px;
+    flex: none;
+  }
+  .content {
+    padding: 18px var(--dash-space-4) 104px;
+    gap: var(--dash-space-4);
+  }
+  .hero {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 6px 2px 2px;
+    min-height: 0;
+  }
+  .shell[data-theme='dark'] .hero {
+    background: transparent;
+  }
+  .heroIllustration {
+    display: none;
+  }
+  .heroEyebrow {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--dash-muted);
+  }
+  .hero h1 {
+    font-size: 32px;
+    font-weight: 800;
+  }
+  .heroActions a {
+    flex: 1;
+    justify-content: center;
+    min-height: 48px;
+  }
+  .statRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--dash-space-3);
+  }
+  .panel {
+    padding: 18px;
+  }
+  .jobCardList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .splitPanels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mobileNavFade {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 16;
+  }
+  .mobileNavFade::after {
+    bottom: 0;
+    width: 36px;
+  }
+  .mobileNav {
+    gap: 2px;
+    padding: var(--dash-space-2) 10px calc(var(--dash-space-2) + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--dash-surface) 94%, transparent);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--dash-border);
+    border-bottom: 0;
+    box-shadow: 0 -8px 24px rgb(16 24 40 / 8%);
+  }
+  .mobileNavItem {
+    flex: 1 0 58px;
+    flex-direction: column;
+    gap: 3px;
+    padding: 7px var(--dash-space-1) 5px;
+    min-height: 56px;
+    border: 0;
+    border-radius: 14px;
+    font-size: 11px;
+    font-weight: 550;
+    color: var(--dash-muted);
+  }
+  .mobileNavItem[aria-current='page'] {
+    background: var(--dash-accent-tint);
+    color: var(--dash-link);
+    font-weight: 700;
+  }
+}
+@media (max-width: 420px) {
+  .topbarSearch span {
+    display: none;
+  }
+  .topbarSearch {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    justify-content: center;
+    padding: 0;
+  }
+  .topbarActions {
+    margin-left: auto;
+    gap: 6px;
+  }
+  .statCard {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--dash-space-2);
+    padding: var(--dash-space-4);
+  }
+  .statIcon {
+    grid-row: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progressBarFill {
+    transition: none;
+  }
+}
+
+/* Self-review fixes: tablet rail brand, job-card title/badge wrapping. */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .brandRow :global(.brand-logo-name) {
+    display: none;
+  }
+  .brandRow {
+    width: 100%;
+  }
+}
+.jobCardList {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.jobCardTop {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.jobCardTitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.jobCardMeta {
+  overflow-wrap: anywhere;
+}
+
+/* Token-coloured success icon (17.02): follows --good in both themes
+   instead of a literal SVG colour prop. */
+.goodIcon {
+  color: var(--good);
+}
+
+/*
+ * Batch 137 structural fidelity to the selected Fresh Path Fresh Path
+ * desktop concept + Fresh Path: full-width hero with the glass journey
+ * card inside it, full-width stat row, Recommended + Application
+ * Pipeline beside Upcoming Deadlines, topbar ⌘K chip with generic
+ * name/role, and a clean five-tab mobile bar with a More sheet.
+ * Every value remains the candidate's real data.
+ */
+.dashboardGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--dash-space-4);
+  align-items: start;
+}
+.hero {
+  flex-direction: row;
+  align-items: center;
+  gap: 28px;
+  min-height: 196px;
+  padding: 28px 32px;
+}
+.heroMain {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.hero h1 {
+  font-size: 34px;
+}
+.heroSubtext {
+  max-width: 46ch;
+  margin-bottom: 10px;
+}
+.heroActions a[data-primary] {
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  border: 1px solid var(--dash-border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-card);
+}
+.heroActions a[data-primary]:hover {
+  border-color: var(--dash-accent-tint-border);
+  color: var(--dash-link);
+}
+.heroActions a[data-secondary] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--dash-link);
+}
+.freshnessRow {
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+.journeyCard {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 330px;
+  max-width: 100%;
+  padding: 16px 18px;
+  border-radius: var(--dash-card-radius);
+  border: 1px solid rgb(255 255 255 / 65%);
+  background: color-mix(in srgb, var(--dash-surface) 90%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 32px rgb(16 24 40 / 12%);
+  color: var(--dash-ink);
+}
+.journeyHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.journeyHeader h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.journeyHeader p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--dash-muted);
+}
+.journeyHeader strong {
+  font-size: 20px;
+  color: var(--dash-link);
+  font-variant-numeric: tabular-nums;
+}
+.journeySteps {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  font-size: 12px;
+}
+.journeySteps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.journeySteps li[data-done='true'] {
+  color: var(--good);
+  font-weight: 600;
+}
+.journeySteps li[data-done='false'] {
+  color: var(--dash-muted);
+}
+.statRow {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pipelineStrip {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.pipelineStrip li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-bottom: 14px;
+}
+.pipelineStrip li::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--dash-accent-tint);
+}
+.pipelineStrip li:nth-child(1)::after {
+  background: #0b6b5b;
+}
+.pipelineStrip li:nth-child(2)::after {
+  background: #6b38a6;
+}
+.pipelineStrip li:nth-child(3)::after {
+  background: #b96a00;
+}
+.pipelineStrip li:nth-child(4)::after {
+  background: #0b6b5b;
+}
+.pipelineStrip .statIcon {
+  grid-row: auto;
+  width: 42px;
+  height: 42px;
+  flex: none;
+}
+.pipelineStageText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--dash-muted);
+}
+.pipelineStageText strong {
+  font-size: 18px;
+  line-height: 1.15;
+  color: var(--dash-ink);
+  font-variant-numeric: tabular-nums;
+}
+.pipelineTotal {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--dash-muted);
+}
+.deadlineList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.deadlineList li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.deadlineDate {
+  flex: none;
+  width: 52px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.deadlineBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+.deadlineBody strong {
+  overflow-wrap: anywhere;
+}
+.deadlineBody small {
+  color: var(--dash-muted);
+  font-size: 11px;
+}
+.deadlineBadge {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #e6f4ef;
+  color: #0b6b5b;
+}
+.deadlineBadge[data-tone='soon'] {
+  background: #fff1dc;
+  color: #8a4b00;
+}
+.deadlineBadge[data-tone='overdue'] {
+  background: #fde3e3;
+  color: #b3261e;
+}
+.topbarSearch {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.topbarKbd {
+  margin-left: auto;
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--dash-border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--dash-surface);
+  color: var(--dash-muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+.topbarAccount {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.topbarAccountText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.topbarAccountName {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--dash-ink);
+}
+.topbarAccountRole {
+  font-size: 11px;
+  color: var(--dash-muted);
+}
+@media (max-width: 1100px) {
+  .topbarAccountText {
+    display: none;
+  }
+}
+@media (max-width: 1024px) {
+  .dashboardGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Tablet hero stacks the journey card below the greeting, so the
+     photograph fade starts later and the greeting text stays on the
+     white ground instead of over blue sky. */
+  .heroIllustration {
+    width: 84%;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, rgb(0 0 0 / 32%) 38%, #000 72%);
+    mask-image: linear-gradient(90deg, transparent 0, rgb(0 0 0 / 32%) 38%, #000 72%);
+  }
+  .heroSubtext {
+    max-width: 38ch;
+  }
+  .statRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .journeyCard {
+    width: auto;
+  }
+}
+@media (max-width: 767px) {
+  .hero {
+    padding: 6px 2px 2px;
+    gap: 16px;
+  }
+  .journeyCard {
+    background: var(--dash-surface);
+    border-color: var(--dash-border);
+  }
+  .topbarKbd {
+    display: none;
+  }
+  .mobileNavFade::after {
+    display: none;
+  }
+  .mobileNav {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .mobileNavItem {
+    flex: none;
+    min-width: 0;
+    justify-content: center;
+    background: transparent;
+    font: inherit;
+    font-size: 10.5px;
+    letter-spacing: -0.01em;
+    padding-inline: 2px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .mobileNavItem[data-active='true'] {
+    background: var(--dash-accent-tint);
+    color: var(--dash-link);
+    font-weight: 700;
+  }
+  .mobileMoreSheet {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: calc(100% + 10px);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 12px;
+    border: 1px solid var(--dash-border);
+    border-radius: var(--dash-card-radius);
+    background: var(--dash-surface);
+    box-shadow: 0 16px 40px rgb(10 31 68 / 18%);
+  }
+  .mobileMoreItem {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    color: var(--dash-ink);
+    font-size: 13px;
+    font-weight: 550;
+    text-decoration: none;
+  }
+  .mobileMoreItem[aria-current='page'] {
+    background: var(--dash-accent-tint);
+    color: var(--dash-link);
+    font-weight: 700;
+  }
+  .pipelineStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .statCard {
+    grid-template-columns: 42px minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .statIcon {
+    grid-row: 1 / span 3;
+  }
+  .heroActions a {
+    flex: none;
+  }
+  .heroActions a[data-secondary] {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 767px) {
+  .heroActions a {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+/* Batch 152: at 320px each bottom-tab column is about 48px, narrower
+   than the Dashboard and Applications labels at 10.5px, so both
+   clipped. The narrow regime tightens the bar and label size until
+   every label fits its column in all three interface languages;
+   390px Fresh Path rendering is unchanged. */
+@media (max-width: 360px) {
+  .mobileNav {
+    gap: 0;
+    padding-inline: 6px;
+    /* The longest labels (Dashboard, Applications) get wider columns
+       than the shortest (More) instead of six equal slices. */
+    grid-template-columns: 1.1fr 0.85fr 1.15fr 0.9fr 0.85fr 0.75fr;
+  }
+  .mobileNavItem {
+    font-size: 9px;
+    letter-spacing: -0.02em;
+    padding-inline: 0;
+  }
+}
+
+/*
+ * Batch 139 sidebar / mobile topbar / jobs-card fidelity to the selected
+ * Fresh Path Fresh Path desktop concept + Fresh Path. The sidebar keeps
+ * all twelve real destinations (the concept shows seven); what moves to
+ * the concept is the brand block, the nav rhythm and the promo card.
+ * Below 768px the topbar keeps only brand, search, bell and avatar —
+ * theme and sign-out are labelled rows in the More sheet. No fake
+ * premium upsell, streak, score or location is reproduced.
+ */
+.sidebar {
+  padding: 20px var(--dash-space-4) 16px;
+  gap: 12px;
+}
+.brandRow {
+  padding: 2px 14px 8px;
+}
+.brandRow img {
+  width: 34px;
+  height: 34px;
+}
+.sidebar :global(.brand-logo-compact) {
+  font-size: 19px;
+}
+/* Twelve real destinations must all fit a 900px viewport without the
+   nav scrolling, so the concept rhythm stops at 44px rows. */
+.nav {
+  gap: 2px;
+  padding: 6px 2px;
+}
+.navItem {
+  min-height: 44px;
+  padding: 10px 14px;
+  gap: 13px;
+}
+.sidebarIllustration {
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: linear-gradient(160deg, rgb(255 255 255 / 9%), rgb(255 255 255 / 4%));
+}
+.sidebarIllustration strong {
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.sidebarIllustration p {
+  line-height: 1.5;
+}
+.sidebarAccount {
+  padding: 12px 14px 2px;
+}
+.jobCardList {
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+.jobCard {
+  padding: 18px;
+  gap: 8px;
+}
+.jobCardLogo {
+  width: 46px;
+  height: 46px;
+}
+.jobCardTitle {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.jobCardMeta {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.jobCardFooter {
+  margin-top: 10px;
+}
+.jobCardFooter a {
+  padding: 10px 14px;
+  border-radius: var(--control-radius);
+}
+.journeySteps {
+  gap: 8px 14px;
+  font-size: 12.5px;
+}
+@media (max-width: 767px) {
+  /* Theme/sign-out circles leave the mobile top bar; the same actions
+     are labelled rows in the More sheet (DashboardMobileNav). */
+  .topbarUtility {
+    display: none;
+  }
+  .mobileMoreAction {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .mobileMoreAction:disabled {
+    color: var(--dash-muted);
+    cursor: default;
+  }
+  .mobileMoreAction:focus-visible {
+    outline: 2px solid var(--dash-focus);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Batch 140 account menu: the Fresh Path top bar ends bell, avatar, name/role
+ * and a chevron. Theme and sign-out move from utility circles into the
+ * menu that chevron opens; no location selector is faked.
+ */
+.accountControl {
+  position: relative;
+  flex: none;
+}
+.accountControl > summary {
+  list-style: none;
+  cursor: pointer;
+  border-radius: 999px;
+  padding: 4px 6px 4px 4px;
+}
+.accountControl > summary::-webkit-details-marker {
+  display: none;
+}
+.accountControl > summary:hover {
+  background: var(--dash-surface-subtle);
+}
+.accountControl > summary:focus-visible {
+  outline: 2px solid var(--dash-focus);
+  outline-offset: 2px;
+}
+.accountChevron {
+  color: var(--dash-muted);
+  flex: none;
+  transition: transform 160ms ease;
+}
+.accountControl[open] .accountChevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .accountChevron {
+    transition: none;
+  }
+}
+.accountPanel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(260px, calc(100vw - 24px));
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-card-radius);
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  box-shadow: var(--shadow-popover);
+}
+.accountItem {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  gap: 10px;
+  min-height: 44px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dash-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 550;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.accountItem:hover {
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
+}
+.accountItem:focus-visible {
+  outline: 2px solid var(--dash-focus);
+  outline-offset: -2px;
+}
+.accountItem:disabled {
+  color: var(--dash-muted);
+  cursor: default;
+}
+
+/*
+ * Batch 141 Fresh Path/Fresh Path remaining fidelity: the sidebar ends with the
+ * concept's Help & Support row (real contact page) instead of an email
+ * block, the signed-in identity moves into the account menu header, stat
+ * cards carry the concept's truthful sublabels, and the mobile avatar
+ * matches the bell's circle instead of dwarfing it.
+ */
+.sidebarHelp {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-top: 1px solid rgb(255 255 255 / 10%);
+  color: var(--dash-sidebar-muted);
+  font-size: 14.5px;
+  font-weight: 550;
+  text-decoration: none;
+}
+.sidebarHelp:hover {
+  color: var(--dash-sidebar-ink);
+}
+.sidebarHelp:focus-visible {
+  outline: 2px solid var(--dash-focus);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+.accountIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--dash-border);
+  margin-bottom: 4px;
+  min-width: 0;
+}
+.accountIdentityEmail {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--dash-ink);
+  overflow-wrap: anywhere;
+}
+.accountIdentityNote {
+  font-size: 11px;
+  color: var(--dash-muted);
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+  .sidebarHelp {
+    justify-content: center;
+    padding: 10px 0;
+    width: 100%;
+  }
+  .sidebarHelp span {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .topbarAccount .avatar {
+    width: 38px;
+    height: 38px;
+    font-size: 13px;
+  }
+  .accountControl > summary {
+    padding: 2px 2px 2px 2px;
+  }
+}
+
+/*
+ * Batch 142 tablet rail repair: screenshot audit at 768px showed every
+ * rail destination as a blank tile — the nav SVG flex-shrank to 0px wide
+ * (later .navItem padding overrides also narrowed the tile). The icon is
+ * the only visible label on the rail, so it must never shrink.
+ */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .navItem {
+    padding: 10px 0;
+  }
+  .navItem svg,
+  .sidebarHelp svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/*
+ * Desktop density vs the selected Fresh Path concept: narrower sidebar,
+ * tighter content padding/gaps, slimmer topbar search and hero. Canvas and
+ * 20px card radius stay the recorded Fresh Path tokens at every width.
+ */
+@media (min-width: 1025px) {
+  .shell {
+    grid-template-columns: 224px minmax(0, 1fr);
+  }
+  .content {
+    padding: 20px 24px var(--dash-space-8);
+    gap: var(--dash-space-4);
+  }
+  .topbar {
+    padding: 10px 24px;
+  }
+  .topbarSearch {
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+  }
+  .nav {
+    gap: 4px;
+  }
+  .navItem {
+    font-size: 15px;
+    padding: 11px var(--dash-space-3);
+    border-radius: 10px;
+  }
+  .brandName {
+    font-size: 16px;
+  }
+  .hero {
+    min-height: 184px;
+    padding: 24px 28px;
+  }
+  .hero h1 {
+    font-size: 36px;
+    letter-spacing: -0.02em;
+  }
+  /* Selected journey card is glass over the mountain strip, not solid. */
+  .journeyCard {
+    background: color-mix(in srgb, var(--dash-surface) 85%, transparent);
+    border-color: rgb(255 255 255 / 70%);
+  }
+  .shell[data-theme='dark'] .journeyCard {
+    background: color-mix(in srgb, var(--dash-surface) 88%, transparent);
+    border-color: var(--dash-border);
+  }
+  .statCard {
+    padding: 18px;
+  }
+  .panel {
+    padding: 20px 22px;
+  }
+}
+/* Entrance matches the selected fade-out feel without opacity: transform
+   only, so text never drops below AA contrast mid-animation (axe). */
+@media (prefers-reduced-motion: no-preference) {
+  .hero,
+  .statCard,
+  .panel,
+  .aiPanel {
+    animation: dash-card-in 280ms ease-out backwards;
+  }
+  .statRow > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .statRow > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .statRow > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  @keyframes dash-card-in {
+    from {
+      transform: translateY(6px);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+}
+
+/*
+ * Journey/hero fidelity to the selected Fresh Path Fresh Path desktop
+ * concept + Fresh Path, measured against the 2048px reference scaled to the
+ * 1440px desktop regime: the journey card ends at its steps (progress
+ * percent beside the bar, step circles over their labels, filled blue
+ * check for a completed step), stat and panel type sit at the concept
+ * scale, pipeline stages are circled icons joined by arrows over one
+ * segmented bar with a total/updated footer, deadline tiles read month
+ * over day, the assistant panel carries the concept's pale-blue gradient,
+ * and recommended jobs are three concept cards (logo, title, company,
+ * location, disclosed pay with its source, match pill, tags, details).
+ * Every value remains the candidate's real data; no delta, streak, score
+ * or premium claim from the concept is reproduced.
+ */
+.journeyHeader {
+  display: block;
+}
+.journeyHeader h2 {
+  font-size: 16px;
+}
+.journeyHeader p {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.journeyProgressRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 14px;
+}
+.journeyProgressRow .progressBarTrack {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.journeyProgressRow strong {
+  flex: none;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--dash-ink);
+  font-variant-numeric: tabular-nums;
+}
+.journeySteps {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.journeySteps li {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.journeyStepIcon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--dash-control-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-solid);
+  background: transparent;
+}
+.journeySteps li[data-done='true'] {
+  color: var(--dash-ink);
+}
+.journeySteps li[data-done='true'] .journeyStepIcon {
+  background: var(--dash-accent);
+  border-color: var(--dash-accent);
+}
+.freshnessRow {
+  font-size: 11.5px;
+}
+.statValue {
+  font-size: 32px;
+}
+.statLabel {
+  font-size: 14.5px;
+}
+.statHint {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.panel h2 {
+  font-size: 18px;
+}
+.viewAllLink {
+  font-size: 13.5px;
+}
+.pipelineStrip .statIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+}
+.pipelineStageText {
+  font-size: 13px;
+}
+.pipelineStageText strong {
+  font-size: 20px;
+}
+.pipelineArrow {
+  flex: none;
+  margin-left: auto;
+  color: var(--dash-muted);
+}
+.pipelineFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--dash-muted);
+}
+.deadlineDate {
+  width: 50px;
+  padding: 7px 4px;
+  border-radius: 12px;
+  gap: 0;
+  line-height: 1.25;
+}
+.deadlineDate span {
+  font-size: 11px;
+  font-weight: 600;
+}
+.deadlineDate strong {
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.deadlineList li:nth-child(2) .deadlineDate {
+  background: #f3edff;
+  color: #6b38a6;
+}
+.deadlineList li:nth-child(3) .deadlineDate {
+  background: #e6f4ef;
+  color: #0b6b5b;
+}
+.shell[data-theme='dark'] .deadlineList li:nth-child(2) .deadlineDate {
+  background: #34234f;
+  color: #d8baff;
+}
+.shell[data-theme='dark'] .deadlineList li:nth-child(3) .deadlineDate {
+  background: #183c30;
+  color: #96e0b7;
+}
+.aiPanel {
+  background: linear-gradient(135deg, var(--dash-accent-tint) 0%, var(--dash-surface) 68%);
+}
+.shell[data-theme='dark'] .aiPanel {
+  background: var(--dash-accent-tint);
+}
+.jobCardHeader {
+  align-items: center;
+  justify-content: space-between;
+}
+.jobCardLogo {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 18px;
+}
+.jobCardTitle {
+  font-size: 16px;
+  line-height: 1.3;
+}
+.jobCardCompany {
+  font-size: 13.5px;
+  color: var(--dash-muted);
+}
+.jobCardMeta {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 12.5px;
+}
+.jobCardMeta svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--dash-link);
+}
+.jobCardPayRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+.jobCardSalary {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.matchBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (min-width: 1025px) {
+  .hero {
+    min-height: 196px;
+    padding: 26px 30px;
+    gap: 32px;
+  }
+  .hero h1 {
+    font-size: 40px;
+  }
+  .heroSubtext {
+    font-size: 15px;
+    max-width: 44ch;
+  }
+  .journeyCard {
+    width: 320px;
+    padding: 18px 20px;
+  }
+  .statCard {
+    padding: 20px;
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  .statCard .statIcon {
+    width: 52px;
+    height: 52px;
+  }
+  .jobCardList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+  .hero h1 {
+    font-size: 36px;
+  }
+  .jobCardList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .journeySteps li {
+    font-size: 10.5px;
+  }
+  .statValue {
+    font-size: 26px;
+  }
+  .statLabel {
+    font-size: 13px;
+  }
+  .pipelineArrow {
+    display: none;
+  }
+  .panel h2 {
+    font-size: 17px;
+  }
+}
+
+/*
+ * Fresh Path v2 foundation layer (approved 2026-12-23). This is the final
+ * word on the shared shell: white sidebar with mint active item, warm
+ * canvas, hairline topbar, 16px cards, 12px controls, mint badges.
+ * Route-specific layout stays in the rules above / other slices.
+ */
+.shell {
+  grid-template-columns: 264px minmax(0, 1fr);
+  background: var(--dash-canvas);
+}
+.shell[data-theme='dark'] {
+  background: var(--dash-canvas);
+}
+.sidebar {
+  background: var(--dash-sidebar);
+  color: var(--dash-sidebar-ink);
+  border-right: 1px solid var(--dash-border);
+  padding: 20px 16px;
+  gap: 14px;
+}
+.brandRow {
+  padding: 2px 8px 16px;
+  border-bottom: 1px solid var(--dash-border);
+}
+.brandTagline {
+  color: var(--dash-sidebar-muted);
+}
+.nav {
+  gap: 4px;
+  padding: 6px 2px;
+}
+.navItem,
+.sidebarHelp {
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: var(--control-radius);
+  color: var(--dash-sidebar-muted);
+  font-size: 14.5px;
+  font-weight: 550;
+}
+.navItem svg,
+.sidebarHelp svg {
+  flex: none;
+  color: inherit;
+}
+.navItem:hover,
+.sidebarHelp:hover {
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
+  text-decoration: none;
+}
+.navItem[aria-current='page'] {
+  background: var(--dash-sidebar-active);
+  color: var(--dash-link);
+  font-weight: 700;
+}
+.sidebarIllustration {
+  background: var(--dash-accent-tint);
+  border: 1px solid var(--dash-accent-tint-border);
+  border-radius: var(--dash-card-radius);
+  color: var(--dash-ink);
+}
+.sidebarIllustration svg {
+  color: var(--dash-link);
+}
+.sidebarIllustration p,
+.sidebarFooter {
+  color: var(--dash-sidebar-muted);
+}
+.sidebarAccount {
+  border-top: 1px solid var(--dash-border);
+}
+.sidebarAccountEmail {
+  color: var(--dash-sidebar-ink);
+}
+.avatar {
+  background: var(--dash-accent);
+  color: var(--on-solid);
+  box-shadow: none;
+}
+.topbar {
+  min-height: 68px;
+  padding: 12px 28px;
+  background: color-mix(in srgb, var(--dash-surface) 94%, transparent);
+  border-bottom: 1px solid var(--dash-border);
+}
+.topbarSearch {
+  border: 1px solid var(--dash-border);
+  border-radius: var(--control-radius);
+  background: var(--dash-surface);
+  color: var(--dash-muted);
+}
+.topbarSearch:hover {
+  border-color: var(--dash-accent-tint-border);
+  color: var(--dash-link);
+}
+.iconButton {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--control-radius);
+  border: 1px solid var(--dash-border);
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  box-shadow: none;
+}
+.iconButton:hover {
+  background: var(--dash-accent-tint);
+  border-color: var(--dash-accent-tint-border);
+  color: var(--dash-link);
+}
+.notificationPanel,
+.accountPanel {
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-card-radius);
+  background: var(--dash-surface);
+  box-shadow: var(--shadow-popover);
+}
+.accountItem {
+  border-radius: var(--control-radius);
+  color: var(--dash-ink);
+}
+.accountItem:hover {
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
+}
+.content {
+  padding: 28px 32px 40px;
+  gap: 20px;
+}
+.panel,
+.statCard,
+.aiPanel,
+.proTip,
+.jobCard,
+.hero,
+.journeyCard {
+  background: var(--dash-surface);
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  color: var(--dash-ink);
+}
+.panel h2,
+.statValue,
+.jobCardTitle {
+  font-family:
+    var(--font-display), var(--font-sans), 'Segoe UI', 'Noto Sans Telugu', 'Noto Sans Devanagari',
+    sans-serif;
+  letter-spacing: -0.015em;
+}
+.hero h1 {
+  font-size: clamp(30px, 3.4vw, 38px);
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.heroEyebrow {
+  color: var(--dash-link);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.heroActions a {
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: var(--control-radius);
+  font-size: 14px;
+  font-weight: 650;
+}
+.heroActions a[data-primary] {
+  border-radius: var(--control-radius);
+  background: var(--dash-accent);
+  border: 1px solid var(--dash-accent);
+  color: var(--on-solid);
+  box-shadow: none;
+}
+.heroActions a[data-primary]:hover {
+  background: var(--dash-accent-hover);
+  border-color: var(--dash-accent-hover);
+  color: var(--on-solid);
+}
+.heroActions a[data-secondary] {
+  border-radius: var(--control-radius);
+  background: var(--dash-surface);
+  border: 1px solid var(--dash-border);
+  color: var(--dash-ink);
+}
+.heroActions a[data-secondary]:hover {
+  border-color: var(--dash-accent-tint-border);
+  color: var(--dash-link);
+}
+.matchBadge,
+.aiBadge,
+.tagRow span,
+.deadlineBadge {
+  background: var(--dash-accent-tint);
+  border: 1px solid var(--dash-accent-tint-border);
+  color: var(--dash-link);
+  border-radius: 999px;
+  font-weight: 650;
+}
+.deadlineBadge[data-tone='soon'],
+.deadlineBadge[data-tone='overdue'] {
+  background: #fff1dc;
+  border-color: #f0d3a6;
+  color: #8a4b00;
+}
+.shell[data-theme='dark'] .deadlineBadge[data-tone='soon'],
+.shell[data-theme='dark'] .deadlineBadge[data-tone='overdue'] {
+  background: #3a2c14;
+  border-color: #6b5322;
+  color: #f2c14e;
+}
+.progressBarTrack {
+  height: 8px;
+  background: var(--dash-accent-tint);
+  border-radius: 999px;
+}
+.progressBarFill {
+  background: var(--dash-accent);
+  border-radius: 999px;
+}
+.statIcon {
+  border-radius: 12px;
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
+}
+.quickActions a,
+.runList li a {
+  border: 1px solid var(--dash-border);
+  border-radius: var(--control-radius);
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+}
+.quickActions a:hover,
+.runList li a:hover {
+  background: var(--dash-accent-tint);
+  border-color: var(--dash-accent-tint-border);
+  color: var(--dash-link);
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+  .shell {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  .sidebar {
+    padding: 20px 10px;
+  }
+  .content {
+    padding: 24px 22px 36px;
+  }
+}
+@media (max-width: 767px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .topbar {
+    min-height: 62px;
+    padding: 9px 14px;
+  }
+  .content {
+    padding: 20px 16px 108px;
+    gap: 16px;
+  }
+  .mobileNav {
+    background: color-mix(in srgb, var(--dash-surface) 96%, transparent);
+    border-top: 1px solid var(--dash-border);
+    box-shadow: 0 -8px 24px rgb(16 24 40 / 8%);
+  }
+  .mobileNavItem {
+    border-radius: var(--control-radius);
+    color: var(--dash-muted);
+    min-width: 0;
+    padding-inline: 2px;
+    font-size: 10.5px;
+  }
+  .mobileNavItem[aria-current='page'],
+  .mobileNavItem[data-active='true'] {
+    background: var(--dash-accent-tint);
+    color: var(--dash-link);
+    font-weight: 700;
+  }
+  .mobileMoreSheet {
+    background: var(--dash-surface);
+    border: 1px solid var(--dash-border);
+    border-radius: var(--dash-card-radius);
+    box-shadow: var(--shadow-popover);
+  }
+  .mobileMoreItem {
+    border-radius: var(--control-radius);
+    color: var(--dash-ink);
+  }
+  .mobileMoreItem[aria-current='page'] {
+    background: var(--dash-accent-tint);
+    color: var(--dash-link);
+    font-weight: 700;
   }
 }

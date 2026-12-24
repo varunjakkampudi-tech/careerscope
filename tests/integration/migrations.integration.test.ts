@@ -13,7 +13,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import * as schema from '../../packages/core/src/schema.js';
 
-// Stage 01 item 1.05: the committed migration, the Drizzle schema, the journal and the snapshot
+// Owner roadmap Stage 01 item 1.04 / repository Foundations item 1.07: migrations, schema, journal and snapshot
 // must describe the same database. Nothing here touches the project database: every test creates
 // and drops its own fresh database on the PostgreSQL named by DATABASE_URL.
 
@@ -39,7 +39,7 @@ async function freshDatabase<T>(run: (pool: pg.Pool) => Promise<T>) {
   assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname), 'Tests require local PostgreSQL');
   const admin = new pg.Pool({ connectionString: configured, max: 1 });
   const name = `test_${randomUUID().replaceAll('-', '')}`;
-  await admin.query(`CREATE DATABASE "${name}"`);
+  await admin.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
   url.pathname = `/${name}`;
   const pool = new pg.Pool({ connectionString: url.href, max: 2 });
   try {
@@ -240,8 +240,7 @@ test('drizzle-orm migrate() on a fresh database records exactly the journal entr
   });
 });
 
-// With a single migration there is nothing to survive. This is declared as todo, not skipped, so the
-// run output keeps naming it, and it becomes a real test the moment a second journal entry lands.
+// Current journal entries are applied one at a time so this test proves earlier data survives each later migration.
 // If a later migration renames or drops users, update the seed below deliberately.
 test(
   'rows written under earlier migrations survive every later migration',
@@ -270,6 +269,35 @@ test(
     });
   },
 );
+
+test('resume version group counters backfill the next number from existing uploads', async () => {
+  const journal = await readJournal();
+  const groupId = randomUUID();
+  const secondId = randomUUID();
+  await freshDatabase(async (pool) => {
+    await applyEntries(pool, journal.entries.slice(0, 6));
+    const ownerId = randomUUID();
+    await pool.query(`INSERT INTO users (id, email, password_hash) VALUES ($1, $2, 'synthetic')`, [
+      ownerId,
+      `${ownerId}@example.test`,
+    ]);
+    await pool.query(
+      `INSERT INTO resume_uploads
+       (id, owner_id, idempotency_key, bucket, sha256, bytes, content_type, target_role, version_group_id, version_number)
+       VALUES
+       ($1, $3, 'migration-version-one', 'synthetic-resumes', $4, 100, 'application/pdf', 'Data Analyst', $1, 1),
+       ($2, $3, 'migration-version-four', 'synthetic-resumes', $4, 100, 'application/pdf', 'Data Analyst', $1, 4)`,
+      [groupId, secondId, ownerId, 'a'.repeat(64)],
+    );
+    await applyEntries(pool, [journal.entries[6]!]);
+    const counter = await pool.query<{ nextVersionNumber: number }>(
+      `SELECT next_version_number AS "nextVersionNumber" FROM resume_version_groups
+       WHERE owner_id = $1 AND id = $2`,
+      [ownerId, groupId],
+    );
+    assert.equal(counter.rows[0]?.nextVersionNumber, 5);
+  });
+});
 
 test('schema.ts produces no diff against the committed snapshot', async () => {
   const snapshots = (await readdir(join(migrationsFolder, 'meta')))
@@ -342,4 +370,96 @@ test('journal, SQL files and snapshots are consistent', async () => {
     seen.add(snapshot.id);
     previousId = snapshot.id;
   }
+});
+
+test('search outcome storage accepts six validated sources and rejects oversized arrays', async () => {
+  await freshDatabase(async (pool) => {
+    await applyJournal(pool);
+    const ownerId = randomUUID();
+    const runId = randomUUID();
+    const sources = ['remoteok', 'himalayas', 'greenhouse', 'lever', 'ashby', 'workable'];
+    const outcomes = sources.map((source) => ({
+      source,
+      status: 'completed',
+      accepted: 1,
+      limited: false,
+      errorCode: null,
+    }));
+    await pool.query('INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3)', [
+      ownerId,
+      ownerId + '@example.test',
+      'synthetic',
+    ]);
+    await pool.query(
+      "INSERT INTO search_runs (id, owner_id, request, request_hash, idempotency_key) VALUES ($1, $2, $3::jsonb, 'synthetic', 'six-source-boundary')",
+      [runId, ownerId, JSON.stringify({ query: 'React', origin: 'manual', sources })],
+    );
+    await pool.query('UPDATE search_runs SET source_outcomes = $1::jsonb WHERE id = $2', [
+      JSON.stringify(outcomes),
+      runId,
+    ]);
+    const saved = await pool.query<{ source_outcomes: unknown }>(
+      'SELECT source_outcomes FROM search_runs WHERE id = $1',
+      [runId],
+    );
+    assert.deepEqual(saved.rows[0]?.source_outcomes, outcomes);
+    await assert.rejects(
+      pool.query('UPDATE search_runs SET source_outcomes = $1::jsonb WHERE id = $2', [
+        JSON.stringify([...outcomes, outcomes[0]]),
+        runId,
+      ]),
+      { code: '23514', constraint: 'search_outcomes_bounded' },
+    );
+  });
+});
+
+test('recovery-email uniqueness migration clears claimed and duplicate recovery addresses', async () => {
+  const journal = await readJournal();
+  const entry = journal.entries.find((candidate) =>
+    candidate.tag.endsWith('_recovery_email_uniqueness'),
+  );
+  assert.ok(entry, 'the recovery-email uniqueness migration is journalled');
+  await freshDatabase(async (pool) => {
+    await applyEntries(pool, journal.entries.slice(0, entry.idx));
+    const insert = (email: string, recoveryEmail: string | null, verifiedHoursAgo: number) =>
+      pool.query(
+        `INSERT INTO users (id, email, password_hash, recovery_email, recovery_email_verified_at)
+         VALUES ($1, $2, 'synthetic', $3, now() - ($4::int * interval '1 hour'))`,
+        [randomUUID(), email, recoveryEmail, verifiedHoursAgo],
+      );
+    // A recovery address that another account has since claimed as its sign-in address, a
+    // recovery address equal to the account's own sign-in address, and two accounts sharing one
+    // recovery address (the earlier confirmation keeps it).
+    await insert('victim@example.test', 'claimed@example.test', 100);
+    await insert('claimed@example.test', null, 100);
+    await insert('self@example.test', 'self@example.test', 100);
+    await insert('earlier@example.test', 'shared@example.test', 100);
+    await insert('later@example.test', 'SHARED@example.test', 50);
+    await insert('untouched@example.test', 'fine@example.test', 100);
+
+    await applyEntries(pool, [entry]);
+
+    const rows = await pool.query<{ email: string; recovery_email: string | null }>(
+      'SELECT email, recovery_email FROM users ORDER BY email',
+    );
+    assert.deepEqual(rows.rows, [
+      { email: 'claimed@example.test', recovery_email: null },
+      { email: 'earlier@example.test', recovery_email: 'shared@example.test' },
+      { email: 'later@example.test', recovery_email: null },
+      { email: 'self@example.test', recovery_email: null },
+      { email: 'untouched@example.test', recovery_email: 'fine@example.test' },
+      { email: 'victim@example.test', recovery_email: null },
+    ]);
+    // The unique index and check constraint now refuse both shapes directly.
+    await assert.rejects(
+      pool.query(
+        "UPDATE users SET recovery_email = 'FINE@example.test' WHERE email = 'later@example.test'",
+      ),
+      { code: '23505' },
+    );
+    await assert.rejects(
+      pool.query("UPDATE users SET recovery_email = email WHERE email = 'later@example.test'"),
+      { code: '23514' },
+    );
+  });
 });

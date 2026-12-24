@@ -1,7 +1,7 @@
 .panel {
   composes: panel from '../styles/surface.module.css';
-  margin-block: 24px;
-  padding: 24px;
+  margin-block: var(--dash-space-6);
+  padding: var(--dash-space-6);
 }
 
 .heading h2 {
@@ -16,13 +16,13 @@
 }
 
 .control {
-  margin-top: 20px;
+  margin-top: var(--dash-space-5);
 }
 
 .checkItem {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--dash-space-3);
   min-height: 44px;
   line-height: 1.5;
 }
@@ -32,7 +32,7 @@
   height: 20px;
   margin-top: 2px;
   flex: 0 0 auto;
-  accent-color: var(--dash-accent, #4055d6);
+  accent-color: var(--dash-accent, #0b5ce6);
 }
 
 .checkItem input:focus-visible {
@@ -41,12 +41,64 @@
 }
 
 .note {
-  margin: 8px 0 0 32px;
+  margin: var(--dash-space-2) 0 0 var(--dash-space-8);
   font-size: 0.9rem;
 }
 
 .error {
   color: var(--danger-solid);
+}
+
+.kindGroup {
+  border: 1px solid var(--dash-border, #d7dde8);
+  border-radius: 12px;
+  margin: var(--dash-space-4) 0 0;
+  padding: var(--dash-space-3) var(--dash-space-4) var(--dash-space-1);
+  min-width: 0;
+}
+
+.kindGroup legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+
+.fieldRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dash-space-4);
+  margin-top: var(--dash-space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--dash-space-4);
+  line-height: 1.5;
+  min-width: 0;
+}
+
+.fieldRow .field {
+  margin-top: 0;
+  flex: 1 1 200px;
+}
+
+.field select,
+.field input {
+  min-height: 44px;
+  padding: var(--dash-space-2) 10px;
+  border: 1px solid var(--dash-border, #d7dde8);
+  border-radius: var(--control-radius);
+  background: var(--dash-surface, #fff);
+  color: inherit;
+  font: inherit;
+  max-width: 100%;
+}
+
+.field select:focus-visible,
+.field input:focus-visible {
+  outline: 3px solid var(--dash-focus);
+  outline-offset: 2px;
 }
 
 @media (max-width: 600px) {

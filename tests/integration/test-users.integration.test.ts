@@ -7,13 +7,29 @@ import { createApp } from '../../apps/api/src/app.js';
 import { Database } from '../../packages/core/src/database.js';
 import { testAccessConfiguration, testUsers } from '../../packages/core/src/test-users.js';
 
+// DROP ... WITH (FORCE) can terminate a pooled connection that is still draining after
+// app/database close, surfacing "terminating connection due to administrator command" as a
+// test failure (CI run 1107, integration 89/90). Wait for the test database's sessions to
+// drain first, then drop without FORCE; only terminate as a bounded last resort.
+async function dropTestDatabase(admin: Database, name: string): Promise<void> {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const { rows } = await admin.pool.query<{ count: string }>(
+      'SELECT count(*) AS count FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()',
+      [name],
+    );
+    if (Number(rows[0]?.count ?? 0) === 0) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  await admin.pool.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+}
+
 test('private test selection enforces the edge boundary, allowlist, rotation and owner isolation', async () => {
   assert.ok(process.env.DATABASE_URL);
   const url = new URL(process.env.DATABASE_URL);
   assert.ok(['localhost', '127.0.0.1'].includes(url.hostname));
   const admin = new Database(url.href);
   const name = `test_${randomUUID().replaceAll('-', '')}`;
-  await admin.pool.query(`CREATE DATABASE "${name}"`);
+  await admin.pool.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
   url.pathname = `/${name}`;
   const database = new Database(url.href);
   const origin = 'https://staging.example.invalid';
@@ -248,7 +264,7 @@ test('private test selection enforces the edge boundary, allowlist, rotation and
   } finally {
     await app.close();
     await database.close();
-    await admin.pool.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+    await dropTestDatabase(admin, name);
     await admin.close();
   }
 });
@@ -291,7 +307,7 @@ test('local test access is refused unless both the configured origin and the pee
   assert.ok(['localhost', '127.0.0.1'].includes(url.hostname));
   const admin = new Database(url.href);
   const name = `test_${randomUUID().replaceAll('-', '')}`;
-  await admin.pool.query(`CREATE DATABASE "${name}"`);
+  await admin.pool.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
   url.pathname = `/${name}`;
   const database = new Database(url.href);
   const app = await createApp(database, 'http://localhost:5280', async () => true, {
@@ -335,7 +351,7 @@ test('local test access is refused unless both the configured origin and the pee
   } finally {
     await app.close();
     await database.close();
-    await admin.pool.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+    await dropTestDatabase(admin, name);
     await admin.close();
   }
 });

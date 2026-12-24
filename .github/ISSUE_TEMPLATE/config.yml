@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability (private)
+    url: https://github.com/varunjakkampudi-tech/careerscope/security/advisories/new
+    about: Report vulnerabilities privately. Never open a public issue for a security problem.
+  - name: Documentation
+    url: https://github.com/varunjakkampudi-tech/careerscope/blob/develop/docs/README.md
+    about: Product, architecture, security and operations documentation.
+  - name: Support guidance
+    url: https://github.com/varunjakkampudi-tech/careerscope/blob/develop/SUPPORT.md
+    about: Where to get help, and what support cannot do.

@@ -243,7 +243,8 @@ function readPostedAt(item: JSearchJob): string | undefined {
     // Seconds, as every observed payload has used. A millisecond value would
     // land in the year 58680, so the guard is worth the two comparisons.
     const ms = epoch < 1e12 ? epoch * 1000 : epoch;
-    return new Date(ms).toISOString();
+    // A value outside the representable date range would make toISOString throw and discard the posting (S1-F028).
+    return Number.isFinite(new Date(ms).getTime()) ? new Date(ms).toISOString() : undefined;
   }
   return undefined;
 }
@@ -261,7 +262,7 @@ function readSalary(
     {
       // JSearch spells periods `YEAR`, `MONTH`, `HOUR`; `periodFrom` lowercases
       // and matches on the stem, and returns null for anything it does not know
-      // rather than guessing — which normalizes as annual, the safer reading.
+      // rather than guessing — the figure then stays un-annualised, never scaled.
       period: periodFrom(item.job_salary_period ?? nested?.period),
     };
   if (min !== undefined) salary.min = min;

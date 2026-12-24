@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { DerivedResume, MatchableProfile } from '@careerscope/shared';
+import {
+  applyAllResumeCorrections,
+  type DerivedResume,
+  type MatchableProfile,
+} from '@careerscope/shared';
 import { buildCandidateContext } from './context.js';
 
 function derived(overrides: Partial<DerivedResume> = {}): DerivedResume {
@@ -8,6 +12,11 @@ function derived(overrides: Partial<DerivedResume> = {}): DerivedResume {
     recentSkills: [],
     titles: [],
     yearsOfExperience: null,
+    education: [],
+    educationClaims: [],
+    experience: [],
+    experienceClaims: [],
+    extractionEvidence: [],
     ...overrides,
   };
 }
@@ -28,9 +37,11 @@ function profile(
       locations: ['Hyderabad', 'Bangalore'],
       remoteOnly: false,
       minSalary: 1_600_000,
+      minSalaryCurrency: null,
       employmentTypes: ['fulltime'],
       excludeKeywords: [],
       excludeCompanies: [],
+      preferredIndustries: [],
       ...overrides.preferences,
     },
     application: {
@@ -116,6 +127,22 @@ describe('buildCandidateContext — skills and titles', () => {
     expect(ctx.recentSkills).toEqual(['React']);
   });
 
+  it('never scores a parsed skill the owner excluded, and keeps typed skills', () => {
+    const corrected = applyAllResumeCorrections(
+      derived({ techStack: ['Node.js', 'jQuery'], recentSkills: ['jQuery'] }),
+      [],
+      [{ skill: 'jQuery', decision: 'excluded', replacement: null }],
+    );
+    const ctx = buildCandidateContext(
+      profile({ preferences: { techStack: ['React', 'jQuery'] }, derived: corrected }),
+    );
+    // The resume no longer contributes jQuery or marks it recent; the typed
+    // profile skill remains, because exclusion withdraws only the resume.
+    expect(ctx.resumeSkills).toEqual(['Node.js']);
+    expect(ctx.recentSkills).toEqual([]);
+    expect(ctx.skills).toEqual(expect.arrayContaining(['React', 'jQuery', 'Node.js']));
+  });
+
   it('dedupes titles case-insensitively and drops blanks', () => {
     const ctx = buildCandidateContext(
       profile({
@@ -142,6 +169,10 @@ describe('buildCandidateContext — expected salary', () => {
     expect(expected('₹24,00,000')).toBe(2_400_000);
   });
 
+  it('uses the candidate expected-CTC annual convention for a bare number', () => {
+    expect(expected('150000')).toBe(150_000);
+  });
+
   it('is null when the user left it blank', () => {
     expect(expected('')).toBeNull();
     expect(expected('negotiable')).toBeNull();
@@ -153,6 +184,18 @@ describe('buildCandidateContext — expected salary', () => {
     expect(currency('20 LPA')).toBe('INR');
     expect(currency('$150k')).toBe('USD');
     expect(currency('150000')).toBeNull();
+  });
+
+  it('carries the currency attached to the structured minimum salary', () => {
+    const ctx = buildCandidateContext(
+      profile({
+        preferences: { minSalary: 1_800_000, minSalaryCurrency: 'INR' },
+        application: { expectedCtc: '' },
+      }),
+    );
+    expect(ctx.minSalary).toBe(1_800_000);
+    expect(ctx.minSalaryCurrency).toBe('INR');
+    expect(ctx.expectedSalary).toBeNull();
   });
 });
 
@@ -213,14 +256,18 @@ describe('buildCandidateContext — home location', () => {
         locations: [],
         remoteOnly: false,
         minSalary: null,
+        minSalaryCurrency: null,
         employmentTypes: ['fulltime' as const],
         excludeKeywords: [],
         excludeCompanies: [],
+        preferredIndustries: [],
       },
       application: {
         currentCtc: '14 LPA',
         expectedCtc: '20 LPA',
         noticePeriodDays: 60,
+        availabilityStatus: 'notice_period' as const,
+        preferredContactMethod: 'phone' as const,
         willingToRelocate: true,
         yearsOfExperience: 4,
       },
@@ -232,5 +279,21 @@ describe('buildCandidateContext — home location', () => {
     expect(ctx.expectedSalary).toBe(2_000_000);
     expect(ctx.willingToRelocate).toBe(true);
     expect(ctx.yearsOfExperience).toBe(4);
+    expect(ctx).not.toHaveProperty('availabilityStatus');
+    expect(ctx).not.toHaveProperty('preferredContactMethod');
+  });
+});
+
+describe('buildCandidateContext invalid numbers', () => {
+  it('reads invalid years and salary floors as unknown', () => {
+    const ctx = buildCandidateContext(
+      profile({
+        preferences: { minSalary: Number.NaN },
+        application: { yearsOfExperience: Number.POSITIVE_INFINITY, expectedCtc: '' },
+      }),
+    );
+    expect(ctx.yearsOfExperience).toBeNull();
+    expect(ctx.minSalary).toBeNull();
+    expect(ctx.expectedSalary).toBeNull();
   });
 });

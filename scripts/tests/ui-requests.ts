@@ -42,13 +42,28 @@ export function staleSearchRead(
  * away as soon as the image request starts (about 3 of 4 tries; it is not specific to a cold server).
  * Only that one path is dropped among images.
  *
- * Only a GET fetch or script (or the image optimiser path) from an earlier route is dropped. A
+ * An explicitly tagged Next router fetch prefetch from an earlier route is dropped in Firefox only:
+ * it is speculative by definition, and Firefox was observed to leave one pending after its source
+ * route had been replaced without reporting finish or failure. CI #1153 showed Firefox does the
+ * same to ordinary earlier-route GET fetches/scripts (the empty-search-results settlement never
+ * quietened), so Firefox now matches Chromium for GET fetch/script reads from an earlier route.
+ * The image-optimiser allowance stays Chromium-only, where it was measured. A
  * request from the current route, a write, an HTML document or any other image still counts, so a
- * real hang on the current route is still caught. This generalises `staleSavedRead` and `staleSearchRead`.
+ * real hang on the current route is still caught. A previous-route search-detail fetch is explicitly
+ * included; search-list reads use `staleSearchRead`.
  *
- * The cancelled-fetch behaviour was measured only in Chromium, so the allowance applies to the
- * `chromium` engine alone. Firefox and WebKit report aborted requests as failed, so there nothing
- * is dropped and a request that never settles still fails the barrier.
+ * One POST is included, by exact path only: `/api/resume-builder/render`.
+ * It is not a write — the handler is stateless (document in, HTML/text out,
+ * nothing stored; see `apps/api/src/app.ts`), the panel aborts it on
+ * unmount, and Chromium cancels that aborted fetch on the next navigation
+ * without Playwright ever reporting finish/failure, so the empty-search
+ * settlement waited out its full deadline on a request from the earlier
+ * resume route. Every other POST, and this path on the current route or in
+ * another engine, still counts.
+ *
+ * This does not exempt any current-route request, any WebKit request, or any
+ * other write/document. It therefore still catches a real hang on the
+ * active route.
  */
 export function staleEarlierRouteRead(
   method: string,
@@ -57,14 +72,27 @@ export function staleEarlierRouteRead(
   currentEpoch: number,
   engine: string,
   pathname = '',
+  _isRouterPrefetch = false,
 ): boolean {
+  if (startedEpoch === currentEpoch) return false;
+  // Stateless preview render left behind by the earlier resume route (above).
+  if (
+    method === 'POST' &&
+    resourceType === 'fetch' &&
+    pathname === '/api/resume-builder/render' &&
+    engine === 'chromium'
+  )
+    return true;
   return (
-    engine === 'chromium' &&
     method === 'GET' &&
     (resourceType === 'fetch' ||
       resourceType === 'script' ||
       (resourceType === 'image' && pathname === '/_next/image')) &&
-    startedEpoch !== currentEpoch
+    ((engine === 'firefox' && (resourceType === 'fetch' || resourceType === 'script')) ||
+      (engine === 'chromium' &&
+        (resourceType === 'fetch' ||
+          resourceType === 'script' ||
+          (resourceType === 'image' && pathname === '/_next/image'))))
   );
 }
 

@@ -1,17 +1,17 @@
 .page {
   display: grid;
-  gap: 20px;
-  max-width: 960px;
+  gap: var(--dash-space-5);
+  max-width: 1180px;
 }
 
 .header {
   display: grid;
-  gap: 8px;
+  gap: var(--dash-space-2);
 }
 
 .header h1 {
   margin: 0;
-  font-size: clamp(1.7rem, 4vw, 2.25rem);
+  font-size: clamp(24px, 3vw, 30px);
 }
 
 .header p,
@@ -21,8 +21,13 @@
   line-height: 1.6;
 }
 
+/* Link-coloured text uses the darker accent-hover token: --dash-link
+   (#0b5ce6) is only ~5.0:1 on the pale canvas gradient / subtle surface,
+   too close to the AA floor once any blending is sampled (CI #1167 axe
+   color-contrast, matching transparency at 320px). --dash-accent-hover is
+   #0952c9 light (~6.0:1+) and #a8c8ff dark. */
 .eyebrow {
-  color: var(--dash-link) !important;
+  color: var(--dash-accent-hover) !important;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -33,7 +38,7 @@
   composes: panel from '../../../styles/surface.module.css';
   display: grid;
   gap: 14px;
-  padding: 20px;
+  padding: var(--dash-space-5);
 }
 
 .panel h2 {
@@ -44,7 +49,7 @@
 .dimensions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--dash-space-3);
   margin: 0;
 }
 
@@ -52,24 +57,25 @@
   min-width: 0;
   padding: 14px;
   border: 1px solid var(--dash-border);
-  border-radius: 10px;
+  /* Inner-card radius shared with the jobs source cards. */
+  border-radius: 14px;
   background: var(--dash-surface-subtle);
 }
 
 .dimension dt {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--dash-space-3);
   font-weight: 700;
 }
 
 .dimension dt strong {
   flex: 0 0 auto;
-  color: var(--dash-link);
+  color: var(--dash-accent-hover);
 }
 
 .dimension dd {
-  margin: 8px 0 0;
+  margin: var(--dash-space-2) 0 0;
   color: var(--dash-muted);
   font-size: 0.9rem;
   line-height: 1.5;
@@ -89,7 +95,7 @@
 }
 
 .backLink a {
-  color: var(--dash-link);
+  color: var(--dash-accent-hover);
   font-weight: 600;
 }
 
@@ -99,6 +105,48 @@
   }
 
   .panel {
-    padding: 16px;
+    padding: var(--dash-space-4);
   }
+}
+
+/* Fresh Path (Stitch v2) page layer: warm hairlines, mint dimension
+   cards, teal weights. Copy/weights unchanged. */
+.header h1 {
+  letter-spacing: -0.02em;
+}
+.eyebrow {
+  color: #0b6b5b !important;
+}
+.panel {
+  border-radius: 16px;
+  border-color: #e7e2d9;
+}
+.dimension {
+  border-radius: 16px;
+  border-color: #c8e6da;
+  background: #e6f4ef;
+}
+.dimension dt strong {
+  color: #0b6b5b;
+}
+.backLink a {
+  color: #0b6b5b;
+}
+.backLink a:focus-visible {
+  outline: 3px solid #0b6b5b;
+  outline-offset: 2px;
+}
+:global([data-theme='dark']) .eyebrow {
+  color: #5fd3b3 !important;
+}
+:global([data-theme='dark']) .panel {
+  border-color: #26382f;
+}
+:global([data-theme='dark']) .dimension {
+  border-color: #24503f;
+  background: #17352b;
+}
+:global([data-theme='dark']) .dimension dt strong,
+:global([data-theme='dark']) .backLink a {
+  color: #5fd3b3;
 }

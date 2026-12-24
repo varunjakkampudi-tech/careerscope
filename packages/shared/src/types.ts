@@ -4,13 +4,20 @@
  * helpers used by both the API and the web client.
  */
 
-import type { EmploymentType, SeniorityLabel, SourceId } from './constants.js';
+import type {
+  EducationLevel,
+  EmploymentType,
+  Industry,
+  SeniorityLabel,
+  SourceId,
+} from './constants.js';
 import type {
   ApplicationDetails,
   Candidate,
   DerivedResume,
   MatchBreakdown,
   Preferences,
+  ResumeImportField,
   Salary,
 } from './schemas.js';
 
@@ -45,6 +52,7 @@ export interface RawJob {
   salaryMax?: number;
   salaryCurrency?: string;
   salaryPeriod?: Salary['period'];
+  compensationComponents?: NonNullable<Salary['components']>;
   postedAt?: string;
   applyUrl?: string;
   sourceUrl: string;
@@ -116,7 +124,13 @@ export interface CandidateContext {
    */
   expectedCurrency: string | null;
   minSalary: number | null;
+  /** Currency of the structured minimum salary, null for older or unspecified profiles. */
+  minSalaryCurrency: string | null;
   employmentTypes: EmploymentType[];
+  /** Highest education level only (7.04); null when unknown. No raw text/institution. */
+  educationLevel: EducationLevel | null;
+  /** Preferred industries (7.06); empty means no preference, never a gate. */
+  preferredIndustries: Industry[];
   excludeKeywords: string[];
   excludeCompanies: string[];
   /** Full resume text. */
@@ -140,13 +154,23 @@ export interface DemandedSkill {
   weight: number;
 }
 
+/**
+ * Where a posting says the work happens. `unknown` is a real state, not a
+ * guess: a posting that never states its work mode is neither remote nor
+ * on-site, and must not be silently treated as either. `onsite` covers both
+ * explicit on-site wording and an explicit denial of remote work.
+ */
+export type WorkMode = 'remote' | 'hybrid' | 'onsite' | 'unknown';
+
 /** What the engine reads out of a job description before scoring. */
 export interface JobDemands {
   skills: DemandedSkill[];
   minYears: number | null;
   maxYears: number | null;
   seniority: SeniorityLabel | null;
+  /** True only when `workMode` is `remote`; unknown is not remote. */
   isRemote: boolean;
+  workMode: WorkMode;
   employmentType: EmploymentType | null;
 }
 
@@ -177,7 +201,10 @@ export interface Paginated<T> {
  * this structurally.
  */
 export type MatchableProfile = {
-  candidate: Pick<Candidate, 'location'>;
+  candidate: Pick<Candidate, 'location'> & {
+    /** Level only, derived from candidate.education; raw entries stay out of snapshots. */
+    educationLevel?: EducationLevel | null;
+  };
   preferences: Preferences;
   application: Pick<ApplicationDetails, 'expectedCtc' | 'yearsOfExperience' | 'willingToRelocate'>;
   derived: DerivedResume | null;
@@ -214,13 +241,39 @@ export type CollectedJob = {
   company: string;
   location: string;
   description: string;
-  source: SearchSourceName;
+  // 'manual' is a candidate-entered save-from-URL lead, never a search source.
+  source: SearchSourceName | 'manual';
   sourceUrl: string;
-  sourceLinks?: { source: SearchSourceName; url: string }[] | undefined;
+  sourceLinks?: { source: SearchSourceName | 'manual'; url: string }[] | undefined;
   applyUrl: string;
   postedAt: string | null;
+  /** Absent on legacy rows: unknown, not "not remote". */
+  isRemote?: boolean | undefined;
+  /** Absent/null when the posting did not state an employment type. */
+  employmentType?: EmploymentType | null | undefined;
+  salary?: Salary | undefined;
+  companyWebsite?: string | null | undefined;
   match: MatchBreakdown | null;
 };
+
+/**
+ * Candidate-declared verification claim. Nothing has checked it: the status
+ * is always `claimed-unverified` and must never be shown as verified.
+ */
+export type VerificationClaim = {
+  type:
+    'education' | 'employment' | 'certification' | 'identity-document' | 'profile-link' | 'other';
+  issuer: string;
+  reference: string;
+  date: string;
+  id: string;
+  status: 'claimed-unverified';
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Profile visibility. Private-only until an approved consent model exists. */
+export type ProfilePrivacy = { visibility: 'private' };
 
 /** Validated profile content a client may write. */
 export type WritableProfile = {
@@ -228,6 +281,10 @@ export type WritableProfile = {
   preferences: Preferences;
   application: ApplicationDetails;
   accessibility: { reducedMotion: boolean };
+  verificationClaims: VerificationClaim[];
+  privacy: ProfilePrivacy;
+  resumeId: string | null;
+  resumeImportFields: ResumeImportField[];
 };
 
 /** Compile-time equality check used by core to keep its Zod-derived types in step with the ones above. */

@@ -24,7 +24,9 @@
 :global([data-theme='dark']) .header {
   box-shadow: none;
 }
-@media (max-width: 680px) {
+/* Mobile 1 regime is below 768px (768px itself is tablet); the saved/
+   applications content switches with the shell, not at 680px. */
+@media (max-width: 767px) {
   .header {
     padding: var(--dash-space-4);
   }
@@ -40,7 +42,7 @@
   flex-shrink: 0;
   width: 48px;
   height: 48px;
-  border-radius: 12px;
+  border-radius: var(--control-radius);
   background: var(--dash-surface-subtle);
   color: var(--dash-muted);
   display: flex;
@@ -52,16 +54,19 @@
 
 .headerText {
   min-width: 0;
+  /* Follow-up notes and possible-duplicate warnings (Batch 4) carry long
+     titles/companies; wrap them instead of widening the page at 360px. */
+  overflow-wrap: anywhere;
 }
 .headerText h1 {
-  font-size: 28px;
+  font-size: clamp(24px, 3vw, 30px);
   line-height: 36px;
   font-weight: 700;
   letter-spacing: -0.02em;
   margin: 0;
   overflow-wrap: anywhere;
 }
-@media (max-width: 680px) {
+@media (max-width: 767px) {
   .headerText h1 {
     font-size: 24px;
     line-height: 32px;
@@ -85,7 +90,9 @@
 .metaRow span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--dash-space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .latestChange {
   font-size: 13px;
@@ -110,16 +117,10 @@
 }
 
 .statusBadge {
-  display: inline-flex;
-  align-items: center;
+  composes: pillStatus from '../styles/pill.module.css';
   gap: 6px;
   min-height: 28px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
   line-height: 18px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 .statusBadge[data-status='saved'] {
   background: var(--dash-status-saved-bg);
@@ -156,53 +157,18 @@
   background: currentColor;
 }
 
+/* Shared button system: styles/button.module.css (17.02). */
 .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--dash-space-2);
-  min-height: 44px;
-  padding: 10px 16px;
-  border-radius: 8px;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition:
-    background-color 120ms,
-    border-color 120ms;
-}
-.btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+  composes: btn from '../styles/button.module.css';
 }
 .btnPrimary {
-  composes: btn;
-  background: var(--dash-accent);
-  color: var(--dash-on-accent);
-}
-.btnPrimary:hover:not(:disabled) {
-  background: var(--dash-accent-hover);
+  composes: btnPrimary from '../styles/button.module.css';
 }
 .btnSecondary {
-  composes: btn;
-  background: var(--dash-surface);
-  color: var(--dash-ink);
-  border-color: var(--dash-control-border);
+  composes: btnSecondary from '../styles/button.module.css';
 }
 .btnFullWidth {
   width: 100%;
-}
-.btn:focus-visible {
-  outline: 3px solid var(--dash-focus);
-  outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .btn {
-    transition: none;
-  }
 }
 
 /* Three-column grid: Job Details / Application Timeline / Application Actions */
@@ -212,7 +178,7 @@
   gap: var(--dash-space-4);
   margin-bottom: var(--dash-space-6);
 }
-@media (max-width: 1039px) {
+@media (max-width: 1024px) {
   .grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -220,7 +186,7 @@
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 680px) {
+@media (max-width: 767px) {
   .grid {
     grid-template-columns: 1fr;
   }
@@ -240,7 +206,7 @@
 :global([data-theme='dark']) .card {
   box-shadow: none;
 }
-@media (max-width: 680px) {
+@media (max-width: 767px) {
   .card {
     padding: var(--dash-space-4);
   }
@@ -254,7 +220,18 @@
 .cardSubtitle {
   font-size: 13px;
   color: var(--dash-muted);
-  margin: -8px 0 var(--dash-space-4);
+  margin: -var(--dash-space-2) 0 var(--dash-space-4);
+}
+
+.emailTemplate {
+  margin-bottom: var(--dash-space-6);
+  overflow-wrap: anywhere;
+}
+.emailTemplateText {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0 0 var(--dash-space-4);
 }
 
 /* Job details label/value list */
@@ -276,12 +253,52 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.postingSources {
+  margin: 0;
+  padding-inline-start: 1.2em;
+}
+.postingSources a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.postingSources a:focus-visible {
+  outline: 2px solid var(--dash-focus);
+  outline-offset: 2px;
+}
+
+/* Trust evidence (9.03): same observations the search view shows, kept in
+   the job-details card beside the recorded links they describe. */
+.trustEvidence {
+  margin-top: var(--dash-space-4);
+  border-top: 1px solid var(--dash-border);
+  padding-top: var(--dash-space-4);
+}
+.trustEvidence h3 {
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 600;
+  margin: 0 0 var(--dash-space-2);
+}
+.trustEvidence ul {
+  margin: 0 0 var(--dash-space-2);
+  padding-inline-start: 1.2em;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dash-ink);
+  overflow-wrap: anywhere;
+}
+.trustEvidence p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dash-muted);
+}
 @media (max-width: 360px) {
   .detailList {
     grid-template-columns: 1fr;
   }
   .detailList dd {
-    margin-top: 4px;
+    margin-top: var(--dash-space-1);
   }
 }
 
@@ -332,18 +349,18 @@
   font-size: 13px;
   line-height: 20px;
   color: var(--dash-muted);
-  margin: 4px 0 0;
+  margin: var(--dash-space-1) 0 0;
 }
 .timelineMeta {
   font-size: 12px;
   line-height: 18px;
   color: var(--dash-muted);
-  margin: 4px 0 0;
+  margin: var(--dash-space-1) 0 0;
 }
 .timelineLatest {
   background: var(--dash-surface-subtle);
   padding: var(--dash-space-3);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   margin-top: var(--dash-space-1);
 }
 .timelineLatestLabel {
@@ -351,7 +368,7 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--dash-muted);
-  margin-bottom: 4px;
+  margin-bottom: var(--dash-space-1);
 }
 .tzNote {
   font-size: 12px;
@@ -396,9 +413,9 @@
 .evidenceForm select {
   width: 100%;
   min-height: 44px;
-  padding: 9px 12px;
+  padding: 9px var(--dash-space-3);
   border: 1px solid var(--dash-control-border);
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   background: var(--dash-surface);
   color: var(--dash-ink);
   font: inherit;
@@ -416,7 +433,7 @@
   gap: var(--dash-space-4);
   margin-bottom: var(--dash-space-6);
 }
-@media (max-width: 680px) {
+@media (max-width: 767px) {
   .lowerGrid {
     grid-template-columns: 1fr;
   }
@@ -463,7 +480,7 @@
   font-size: 11px;
   line-height: 16px;
   font-weight: 600;
-  padding: 4px 8px;
+  padding: var(--dash-space-1) var(--dash-space-2);
   border-radius: 999px;
   background: var(--dash-border);
   color: var(--dash-muted);
@@ -527,6 +544,41 @@
   border-color: transparent;
   color: var(--dash-on-accent);
 }
+/* 9.02 search + bulk archive tools row above the lead list. */
+.leadTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dash-space-3);
+  margin-bottom: var(--dash-space-5);
+  min-width: 0;
+}
+.leadTools p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dash-muted);
+}
+.leadSearch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dash-space-2);
+  min-width: 0;
+  color: var(--dash-muted);
+}
+.leadSearch input {
+  min-height: 44px;
+  width: min(320px, 70vw);
+  padding: 6px var(--dash-space-3);
+  border-radius: 999px;
+  border: 1px solid var(--dash-control-border);
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  font-size: 13px;
+}
+.leadSearch input:focus-visible {
+  outline: 3px solid var(--dash-focus);
+  outline-offset: 2px;
+}
 .layout {
   display: grid;
   grid-template-columns: minmax(240px, 1fr) minmax(0, 2.2fr);
@@ -548,6 +600,11 @@
 .leadCard {
   composes: card;
   display: grid !important;
+  /* The global button rule centres its content; without this the card's
+     single grid column shrink-wraps and floats mid-card with a blank
+     left gutter (found by the Batch 143 populated baseline audit). */
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
   gap: var(--dash-space-2) !important;
   text-align: left;
   min-width: 0;
@@ -624,9 +681,9 @@
 .tagField input {
   width: 100%;
   min-height: 44px;
-  padding: 9px 12px;
+  padding: 9px var(--dash-space-3);
   border: 1px solid var(--dash-control-border);
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   background: var(--dash-surface);
   color: var(--dash-ink);
   font: inherit;
@@ -651,9 +708,9 @@
 }
 .statusSelect select {
   font: inherit;
-  padding: 10px 12px;
+  padding: 10px var(--dash-space-3);
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   border: 1px solid var(--dash-control-border);
   background: var(--dash-surface);
   color: var(--dash-ink);
@@ -676,11 +733,194 @@
   font-size: 14px;
   padding: var(--dash-space-3);
   border: 1px solid var(--dash-control-border, var(--dash-border));
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   background: var(--dash-surface);
   color: var(--dash-ink);
 }
 .notesField textarea:focus-visible {
   outline: 2px solid var(--dash-focus);
   outline-offset: 2px;
+}
+
+/* Custom application stages (9.05). */
+.field {
+  display: grid;
+  gap: var(--dash-space-2);
+  margin-bottom: var(--dash-space-3);
+}
+.form {
+  display: grid;
+  gap: var(--dash-space-2);
+}
+.muted {
+  color: var(--dash-muted);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dash-space-3);
+  padding: var(--dash-space-2) 0;
+}
+.badge {
+  composes: pill from '../styles/pill.module.css';
+}
+
+/* Batch 128 manual save-from-URL clipper. */
+.manualLead {
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-card-radius);
+  background: var(--dash-surface);
+  padding: var(--dash-space-4);
+  margin-bottom: var(--dash-space-5);
+  display: grid;
+  gap: var(--dash-space-3);
+  min-width: 0;
+}
+.manualLead h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.manualLead p {
+  margin: 0;
+  color: var(--dash-muted);
+  font-size: 13px;
+}
+.manualLeadGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--dash-space-3);
+}
+.manualLeadGrid label {
+  display: grid;
+  gap: var(--dash-space-1);
+  font-size: 13px;
+  min-width: 0;
+}
+.manualLeadGrid input {
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px var(--dash-space-3);
+  border-radius: var(--control-radius);
+  border: 1px solid var(--dash-control-border);
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  font-size: 14px;
+}
+.manualLeadGrid input:focus-visible {
+  outline: 3px solid var(--dash-focus);
+  outline-offset: 2px;
+}
+.manualLead > button {
+  justify-self: start;
+}
+
+/* Empty list: one full-measure column, no blank detail track beside it. */
+.layoutEmpty {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Empty list state: a dashed card in the Muse 5 rhythm instead of
+   plain text on the canvas — tinted icon tile, message and its one
+   action centred inside the card, like the jobs empty state. */
+.emptyListCard {
+  display: grid;
+  justify-items: center;
+  gap: var(--dash-space-3);
+  margin: 0;
+  padding: var(--dash-space-10) var(--dash-space-6);
+  background: var(--dash-surface);
+  border: 1px dashed var(--dash-accent-tint-border);
+  border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.emptyListIcon {
+  width: 56px;
+  height: 56px;
+  padding: 14px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: var(--dash-accent-tint);
+  color: var(--dash-link);
+}
+
+.emptyListMessage {
+  margin: 0;
+  color: var(--dash-muted);
+  font-size: 14px;
+}
+
+.emptyListAction {
+  margin-top: var(--dash-space-1);
+}
+
+/* Fresh Path (Stitch v2) page layer for /saved + /applications:
+   white 16px cards, warm hairlines, mint company tile, teal focus.
+   Board/list behaviour and real lead data unchanged. */
+.header,
+.card {
+  border-radius: 16px;
+  border-color: #e7e2d9;
+}
+.companyTile {
+  border-radius: 14px;
+  background: #e6f4ef;
+  color: #0b6b5b;
+}
+.headerText h1 {
+  letter-spacing: -0.02em;
+}
+.evidenceForm input:focus-visible,
+.evidenceForm select:focus-visible {
+  outline: 3px solid #0b6b5b;
+  outline-offset: 2px;
+}
+:global([data-theme='dark']) .header,
+:global([data-theme='dark']) .card {
+  border-color: #26382f;
+}
+:global([data-theme='dark']) .companyTile {
+  background: #17352b;
+  color: #5fd3b3;
+}
+.tab[aria-pressed='true'] {
+  background: #0b6b5b;
+  color: #ffffff;
+}
+.tab:focus-visible,
+.leadCard:focus-visible {
+  outline: 3px solid #0b6b5b;
+  outline-offset: 2px;
+}
+.leadCard {
+  border-radius: 16px;
+}
+.leadCard[aria-current='true'] {
+  border-color: #0b6b5b;
+  box-shadow: 0 0 0 1px #0b6b5b;
+  background: #e6f4ef;
+}
+.leadSearch input {
+  border-radius: 12px;
+  border-color: #e7e2d9;
+}
+.tag {
+  background: #e6f4ef;
+  border-color: #c8e6da;
+  color: #0b6b5b;
+}
+:global([data-theme='dark']) .leadCard[aria-current='true'] {
+  border-color: #5fd3b3;
+  box-shadow: 0 0 0 1px #5fd3b3;
+  background: #17352b;
+}
+:global([data-theme='dark']) .tag {
+  background: #17352b;
+  border-color: #24503f;
+  color: #5fd3b3;
+}
+:global([data-theme='dark']) .leadSearch input {
+  border-color: #26382f;
 }

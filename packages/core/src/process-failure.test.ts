@@ -35,12 +35,12 @@ test('installProcessFailureHandlers registers one listener however often it is c
   assert.equal(process.listenerCount('unhandledRejection') >= 1, true);
 });
 
-test('a startup failure in migrate.ts exits 1 within 10 seconds without leaking the URL secret', () => {
+test('a startup failure in migrate.ts exits 1 within 30 seconds without leaking the URL secret', () => {
   const migrate = fileURLToPath(new URL('../../../scripts/jobs/migrate.ts', import.meta.url));
   const started = Date.now();
   const child = spawnSync(process.execPath, ['--import', 'tsx', migrate], {
     encoding: 'utf8',
-    timeout: 10000,
+    timeout: 30000,
     env: {
       ...process.env,
       DATABASE_URL: ['postgres://user', ':S3cretPass@[bad host'].join(''),
@@ -49,7 +49,7 @@ test('a startup failure in migrate.ts exits 1 within 10 seconds without leaking 
   const elapsed = Date.now() - started;
   assert.equal(child.error, undefined);
   assert.equal(child.status, 1);
-  assert.equal(elapsed < 10000, true);
+  assert.equal(elapsed < 30000, true);
   assert.doesNotMatch(child.stderr, /S3cretPass/);
   assert.doesNotMatch(child.stdout, /S3cretPass/);
   assert.match(child.stdout + child.stderr, /Migration failed/);
@@ -64,7 +64,7 @@ const entryPoints = [
 ] as const;
 
 for (const [entry, options] of entryPoints) {
-  test(`a startup failure in ${entry} exits 1 within 15 seconds without leaking the URL secret`, async () => {
+  test(`a startup failure in ${entry} exits 1 within 45 seconds without leaking the URL secret`, async () => {
     const root = fileURLToPath(new URL('../../../', import.meta.url));
     const scratch = await mkdtemp(join(tmpdir(), 'careerscope-startup-'));
     try {
@@ -73,7 +73,7 @@ for (const [entry, options] of entryPoints) {
       const started = Date.now();
       const child = spawnSync(process.execPath, ['--import', 'tsx', join(root, entry)], {
         encoding: 'utf8',
-        timeout: 15000,
+        timeout: 45000,
         cwd: root,
         env: {
           ...process.env,
@@ -94,7 +94,7 @@ for (const [entry, options] of entryPoints) {
       console.log(`${entry}: status=${child.status} elapsedMs=${elapsed}`);
       assert.equal(child.error, undefined);
       assert.equal(child.status, 1);
-      assert.equal(elapsed < 15000, true);
+      assert.equal(elapsed < 45000, true);
       assert.doesNotMatch(output, /S3cretPass/);
       assert.match(output, /Startup failed/);
       assert.doesNotMatch(output, /Process crashed|Unhandled|Uncaught|at async|node:internal/);

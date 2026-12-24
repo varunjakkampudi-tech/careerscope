@@ -1,6 +1,5 @@
 /**
- * Delivers one-time codes by email through Resend, with an optional failover provider. Used by the
- * API sign-in and email-change routes; the codes themselves come from `email-otp.ts`.
+ * Delivers one-time codes by email through Resend. Used by the API sign-in and email-change routes; the codes themselves come from `email-otp.ts`.
  */
 
 import { z } from 'zod';
@@ -55,6 +54,125 @@ const subjectByPurpose: Record<NonNullable<EmailOtpDeliveryMessage['purpose']>, 
   'recovery-sign-in': 'Your CareerScope recovery sign-in code',
 };
 
+/** Languages a verification email can be sent in; mirrors the web interface locales. */
+export type EmailLocale = 'en' | 'te' | 'hi';
+const emailLocaleSchema = z.enum(['en', 'te', 'hi']);
+
+/**
+ * Telugu/Hindi wording for each purpose. The client sends its interface
+ * language with the code request, so a Telugu/Hindi interface does not
+ * produce an English-only email. Machine-drafted; native-speaker review is
+ * still required before release, like the interface catalogue.
+ */
+const localizedCopy: Record<
+  Exclude<EmailLocale, 'en'>,
+  Record<NonNullable<EmailOtpDeliveryMessage['purpose']>, CodeCopy>
+> = {
+  te: {
+    'sign-in': {
+      intro: 'సైన్ ఇన్ చేయడానికి ఈ ధృవీకరణ కోడ్‌ను ఉపయోగించండి:',
+      text: 'మీ CareerScope ధృవీకరణ కోడ్',
+    },
+    'email-change-current': {
+      intro:
+        'మీ CareerScope ఖాతా సైన్-ఇన్ ఇమెయిల్‌ను మార్చడానికి అభ్యర్థన వచ్చింది. మీ ప్రస్తుత ఇమెయిల్ చిరునామా యాక్సెస్‌ను ధృవీకరించడానికి ఈ కోడ్‌ను ఉపయోగించండి. కొత్త చిరునామాను కూడా ధృవీకరిస్తేనే మార్పు అమల్లోకి వస్తుంది.',
+      text: 'మీ CareerScope ప్రస్తుత చిరునామా ధృవీకరణ కోడ్',
+    },
+    'email-change-new': {
+      intro:
+        'CareerScope ఖాతా కోసం ఈ చిరునామాను ఉపయోగించడానికి అభ్యర్థన వచ్చింది. కొత్త చిరునామాను ధృవీకరించడానికి ఈ కోడ్‌ను ఉపయోగించండి. ప్రస్తుత చిరునామాను కూడా ధృవీకరిస్తేనే మార్పు అమల్లోకి వస్తుంది.',
+      text: 'మీ CareerScope కొత్త చిరునామా ధృవీకరణ కోడ్',
+    },
+    'recovery-setup': {
+      intro:
+        'CareerScope ఖాతాకు ఈ చిరునామాను రికవరీ చిరునామాగా ఉపయోగించడానికి అభ్యర్థన వచ్చింది. దాన్ని నిర్ధారించడానికి ఈ కోడ్‌ను ఉపయోగించండి. నిర్ధారించిన 72 గంటల వరకు రికవరీ సైన్-ఇన్ అందుబాటులో ఉండదు.',
+      text: 'మీ CareerScope రికవరీ చిరునామా ధృవీకరణ కోడ్',
+    },
+    'recovery-sign-in': {
+      intro:
+        'ఈ రికవరీ చిరునామా ద్వారా CareerScope ఖాతా యాక్సెస్‌ను తిరిగి పొందడానికి అభ్యర్థన వచ్చింది. సైన్ ఇన్ చేయడానికి ఈ కోడ్‌ను ఉపయోగించండి. మీరు అభ్యర్థించకపోతే, ఈ ఇమెయిల్‌ను పట్టించుకోకండి.',
+      text: 'మీ CareerScope రికవరీ సైన్-ఇన్ కోడ్',
+    },
+  },
+  hi: {
+    'sign-in': {
+      intro: 'साइन इन करने के लिए इस सत्यापन कोड का उपयोग करें:',
+      text: 'आपका CareerScope सत्यापन कोड है',
+    },
+    'email-change-current': {
+      intro:
+        'आपके CareerScope खाते का साइन-इन ईमेल बदलने का अनुरोध किया गया है। अपने वर्तमान ईमेल पते की पहुँच सत्यापित करने के लिए इस कोड का उपयोग करें। बदलाव तभी लागू होगा जब नया पता भी सत्यापित हो।',
+      text: 'आपका CareerScope वर्तमान-पता सत्यापन कोड है',
+    },
+    'email-change-new': {
+      intro:
+        'CareerScope खाते के लिए इस पते का उपयोग करने का अनुरोध किया गया है। नया पता सत्यापित करने के लिए इस कोड का उपयोग करें। बदलाव तभी लागू होगा जब वर्तमान पता भी सत्यापित हो।',
+      text: 'आपका CareerScope नया-पता सत्यापन कोड है',
+    },
+    'recovery-setup': {
+      intro:
+        'CareerScope खाते के लिए इस पते को रिकवरी पते के रूप में उपयोग करने का अनुरोध किया गया है। इसे पुष्ट करने के लिए इस कोड का उपयोग करें। पुष्टि के 72 घंटे तक रिकवरी साइन-इन उपलब्ध नहीं होगा।',
+      text: 'आपका CareerScope रिकवरी-पता सत्यापन कोड है',
+    },
+    'recovery-sign-in': {
+      intro:
+        'इस रिकवरी पते के माध्यम से CareerScope खाते की पहुँच वापस पाने का अनुरोध किया गया है। साइन इन करने के लिए इस कोड का उपयोग करें। यदि आपने अनुरोध नहीं किया है, तो इस ईमेल को अनदेखा करें।',
+      text: 'आपका CareerScope रिकवरी साइन-इन कोड है',
+    },
+  },
+};
+
+const localizedSubject: Record<
+  Exclude<EmailLocale, 'en'>,
+  Record<NonNullable<EmailOtpDeliveryMessage['purpose']>, string>
+> = {
+  te: {
+    'sign-in': 'మీ CareerScope ధృవీకరణ కోడ్',
+    'email-change-current': 'మీ CareerScope ఇమెయిల్ మార్పును ధృవీకరించండి',
+    'email-change-new': 'మీ CareerScope ఇమెయిల్ మార్పును ధృవీకరించండి',
+    'recovery-setup': 'మీ CareerScope రికవరీ చిరునామాను నిర్ధారించండి',
+    'recovery-sign-in': 'మీ CareerScope రికవరీ సైన్-ఇన్ కోడ్',
+  },
+  hi: {
+    'sign-in': 'आपका CareerScope सत्यापन कोड',
+    'email-change-current': 'अपना CareerScope ईमेल बदलाव सत्यापित करें',
+    'email-change-new': 'अपना CareerScope ईमेल बदलाव सत्यापित करें',
+    'recovery-setup': 'अपना CareerScope रिकवरी पता पुष्ट करें',
+    'recovery-sign-in': 'आपका CareerScope रिकवरी साइन-इन कोड',
+  },
+};
+
+/** Fixed email chrome (code label, expiry, footnote) per language. */
+const chromeByLocale: Record<
+  EmailLocale,
+  { codeLabel: string; copyHint: string; footnote: string; expiry: string }
+> = {
+  en: {
+    codeLabel: 'Your verification code',
+    copyHint: 'Select the code to copy it.',
+    footnote:
+      'This code expires in 5 minutes. Never share it with anyone. If you did not request it, you can ignore this email.',
+    expiry:
+      'It expires in 5 minutes. Never share this code. If you did not request it, ignore this email.',
+  },
+  te: {
+    codeLabel: 'మీ ధృవీకరణ కోడ్',
+    copyHint: 'కాపీ చేయడానికి కోడ్‌ను ఎంచుకోండి.',
+    footnote:
+      'ఈ కోడ్ 5 నిమిషాల్లో ముగుస్తుంది. దీన్ని ఎవరితోనూ పంచుకోకండి. మీరు అభ్యర్థించకపోతే, ఈ ఇమెయిల్‌ను పట్టించుకోకపోవచ్చు.',
+    expiry:
+      'ఇది 5 నిమిషాల్లో ముగుస్తుంది. ఈ కోడ్‌ను ఎవరితోనూ పంచుకోకండి. మీరు అభ్యర్థించకపోతే, ఈ ఇమెయిల్‌ను పట్టించుకోకండి.',
+  },
+  hi: {
+    codeLabel: 'आपका सत्यापन कोड',
+    copyHint: 'कॉपी करने के लिए कोड चुनें।',
+    footnote:
+      'यह कोड 5 मिनट में समाप्त हो जाता है। इसे किसी के साथ साझा न करें। यदि आपने अनुरोध नहीं किया है, तो इस ईमेल को अनदेखा कर सकते हैं।',
+    expiry:
+      'यह 5 मिनट में समाप्त हो जाता है। इस कोड को किसी के साथ साझा न करें। यदि आपने अनुरोध नहीं किया है, तो इस ईमेल को अनदेखा करें।',
+  },
+};
+
 const resendEndpoint = 'https://api.resend.com/emails';
 
 /** One delivery. `idempotencyKey` lets the provider drop a duplicate if a send is retried. */
@@ -64,15 +182,20 @@ export type EmailOtpDeliveryMessage = {
   idempotencyKey: string;
   purpose?:
     'sign-in' | 'email-change-current' | 'email-change-new' | 'recovery-setup' | 'recovery-sign-in';
+  /** Interface language of the requester; defaults to English. */
+  locale?: EmailLocale;
 };
 
-/** A mail backend that either sends or throws `EmailOtpProviderError`. */
-/** A code-free notice, such as a new-device sign-in alert. */
+/** A code-free notice, such as a new-device sign-in alert or a notification email. */
 export type EmailNoticeMessage = {
   email: string;
   subject: string;
   text: string;
   idempotencyKey: string;
+  /** Footer explaining why the mail arrived; defaults to the account-security wording. */
+  footnote?: string;
+  /** BCP-47 language for the HTML shell; defaults to English. */
+  language?: string;
 };
 
 const noticeSubjectSchema = z
@@ -86,25 +209,64 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 }
 
+type EmailLayout = {
+  preheader: string;
+  heading: string;
+  paragraphs: string[];
+  code?: string;
+  footnote: string;
+  logoUrl?: string;
+  language?: string;
+  codeLabel?: string;
+  copyHint?: string;
+};
+
+const brandAccent = '#4055d6';
+const brandInk = '#111725';
+const brandMuted = '#4a5364';
+
+/**
+ * The one HTML shell for every CareerScope email. Table layout with inline styles and no web fonts,
+ * so it renders the same in mail clients. The logo is an image only when a public HTTPS URL is
+ * configured; otherwise the wordmark is text. Every value is escaped here.
+ */
+function renderEmailHtml({
+  preheader,
+  heading,
+  paragraphs,
+  code,
+  footnote,
+  logoUrl,
+  language = 'en',
+  codeLabel = 'Your verification code',
+  copyHint = 'Select the code to copy it.',
+}: EmailLayout): string {
+  const logoHtml = logoUrl
+    ? `<img src="${escapeHtml(logoUrl)}" width="168" alt="CareerScope" style="display:block;width:168px;height:auto;margin:0 auto;border:0;outline:none;text-decoration:none">`
+    : `<p style="margin:0;font-size:24px;font-weight:700;letter-spacing:-0.2px;color:${brandInk};text-align:center">CareerScope</p>`;
+  const paragraphHtml = paragraphs
+    .map(
+      (text) =>
+        `<p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:${brandMuted};text-align:center">${escapeHtml(text)}</p>`,
+    )
+    .join('');
+  const codeHtml = code
+    ? `<p style="margin:24px 0 8px;font-size:12px;line-height:1.4;color:${brandMuted};text-align:center">${escapeHtml(codeLabel)}</p><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 auto"><tr><td align="center" style="background:#f3f6ff;border:1px dashed ${brandAccent};border-radius:12px;padding:18px 12px"><span style="font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:34px;font-weight:700;letter-spacing:10px;color:${brandInk};user-select:all;-webkit-user-select:all">${escapeHtml(code)}</span></td></tr></table><p style="margin:10px 0 0;font-size:12px;line-height:1.5;color:${brandMuted};text-align:center">${escapeHtml(copyHint)}</p>`
+    : '';
+  return `<!doctype html><html lang="${escapeHtml(language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escapeHtml(heading)}</title></head><body style="margin:0;padding:0;background:#f4f6fb;font-family:Arial,Helvetica,sans-serif"><span style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escapeHtml(preheader)}</span><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f6fb"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border:1px solid #e3e8f2;border-radius:16px;overflow:hidden"><tr><td style="height:4px;background:${brandAccent};font-size:0;line-height:0">&nbsp;</td></tr><tr><td style="padding:32px 32px 8px">${logoHtml}</td></tr><tr><td style="padding:20px 32px 32px"><h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:${brandInk};text-align:center">${escapeHtml(heading)}</h1>${paragraphHtml}${codeHtml}</td></tr><tr><td style="padding:18px 32px 26px;border-top:1px solid #e3e8f2"><p style="margin:0;font-size:12px;line-height:1.6;color:#64748b;text-align:center">${escapeHtml(footnote)}</p></td></tr></table><p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#94a3b8;text-align:center">CareerScope</p></td></tr></table></body></html>`;
+}
+
 /** A mail backend that either sends or throws `EmailOtpProviderError`. Notices are optional. */
 export interface EmailOtpProvider {
   send(message: EmailOtpDeliveryMessage): Promise<void>;
   sendNotice?(notice: EmailNoticeMessage): Promise<void>;
 }
 
-/** Safe provider failure: carries only whether a retry or the fallback might succeed, never the response, address or code. */
+/** Safe provider failure: carries only whether a retry might succeed, never the response, address or code. */
 export class EmailOtpProviderError extends Error {
   constructor(readonly retryable: boolean) {
     super('Email OTP provider request failed');
     this.name = 'EmailOtpProviderError';
-  }
-}
-
-/** Thrown when no provider could send; the message is deliberately generic. */
-export class EmailOtpDeliveryUnavailable extends Error {
-  constructor() {
-    super('Email OTP delivery is temporarily unavailable');
-    this.name = 'EmailOtpDeliveryUnavailable';
   }
 }
 
@@ -114,7 +276,10 @@ export class ResendEmailOtpProvider implements EmailOtpProvider {
     private readonly apiKey: string,
     private readonly from: string,
     private readonly fetcher: typeof fetch = fetch,
+    private readonly logoUrl?: string,
   ) {
+    if (logoUrl !== undefined && !/^https:\/\/[^\s"<>]+$/.test(logoUrl))
+      throw new Error('Invalid email provider configuration');
     if (apiKey.trim().length === 0 || apiKey.length > 512)
       throw new Error('Invalid email provider configuration');
     if (!senderSchema.safeParse(from).success)
@@ -130,13 +295,26 @@ export class ResendEmailOtpProvider implements EmailOtpProvider {
     const code = codeSchema.parse(message.code);
     const idempotencyKey = idempotencyKeySchema.parse(message.idempotencyKey);
     const purpose = message.purpose ?? 'sign-in';
-    const copy = copyByPurpose[purpose];
+    const locale = emailLocaleSchema.parse(message.locale ?? 'en');
+    const copy = locale === 'en' ? copyByPurpose[purpose] : localizedCopy[locale][purpose];
+    const subject = locale === 'en' ? subjectByPurpose[purpose] : localizedSubject[locale][purpose];
+    const chrome = chromeByLocale[locale];
     const body = JSON.stringify({
       from: this.from,
       to: [email],
-      subject: subjectByPurpose[purpose],
-      text: `${copy.text} ${code}. It expires in 5 minutes. Never share this code. If you did not request it, ignore this email.`,
-      html: `<main style="margin:0 auto;max-width:560px;padding:32px 20px;font-family:Arial,Helvetica,sans-serif;color:#0b1f44;line-height:1.5"><h1 style="font-size:24px;margin:0 0 20px">CareerScope</h1><p>${copy.intro}</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:24px 0">${code}</p><p>This code expires in 5 minutes. Never share it with anyone.</p><p>If you did not request it, you can ignore this email.</p></main>`,
+      subject,
+      text: `${copy.text} ${code}. ${chrome.expiry}`,
+      html: renderEmailHtml({
+        preheader: copy.text.replace(/ is$/, '.') + ' ' + code,
+        heading: subject,
+        paragraphs: [copy.intro],
+        code,
+        logoUrl: this.logoUrl,
+        footnote: chrome.footnote,
+        language: locale,
+        codeLabel: chrome.codeLabel,
+        copyHint: chrome.copyHint,
+      }),
     });
 
     await this.post(body, idempotencyKey);
@@ -151,12 +329,27 @@ export class ResendEmailOtpProvider implements EmailOtpProvider {
     const idempotencyKey = idempotencyKeySchema.parse(notice.idempotencyKey);
     const subject = noticeSubjectSchema.parse(notice.subject);
     const text = noticeTextSchema.parse(notice.text);
+    const footnote = noticeTextSchema.parse(
+      notice.footnote ??
+        'You are receiving this security notice because of activity on your CareerScope account. No action is needed unless the activity was not yours. If it was not yours, change your account security settings.',
+    );
+    const language = z
+      .string()
+      .regex(/^[a-z]{2}(-[A-Za-z]{2})?$/)
+      .parse(notice.language ?? 'en');
     const body = JSON.stringify({
       from: this.from,
       to: [email],
       subject,
       text,
-      html: `<main style="margin:0 auto;max-width:560px;padding:32px 20px;font-family:Arial,Helvetica,sans-serif;color:#0b1f44;line-height:1.5"><h1 style="font-size:24px;margin:0 0 20px">CareerScope</h1><p>${escapeHtml(text)}</p></main>`,
+      html: renderEmailHtml({
+        preheader: notice.subject,
+        heading: notice.subject,
+        paragraphs: [notice.text],
+        logoUrl: this.logoUrl,
+        footnote,
+        language,
+      }),
     });
     await this.post(body, idempotencyKey);
   }
@@ -197,36 +390,6 @@ export class ResendEmailOtpProvider implements EmailOtpProvider {
         response.status >= 500;
       if (!retryable || attempt === 1) throw new EmailOtpProviderError(retryable);
       await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-  }
-}
-
-/**
- * Sends through one configured primary and then an injected fallback provider.
- * The fallback vendor remains a composition choice; this class does not assume
- * credentials or create an account for it.
- */
-export class FailoverEmailOtpDelivery {
-  constructor(
-    private readonly primary: EmailOtpProvider,
-    private readonly fallback: EmailOtpProvider,
-  ) {}
-
-  /** Tries the primary, then the fallback only when the primary failure was retryable. Returns which one sent. */
-  async send(message: EmailOtpDeliveryMessage): Promise<'primary' | 'fallback'> {
-    try {
-      await this.primary.send(message);
-      return 'primary';
-    } catch (error) {
-      if (!(error instanceof EmailOtpProviderError) || !error.retryable)
-        throw new EmailOtpDeliveryUnavailable();
-    }
-
-    try {
-      await this.fallback.send(message);
-      return 'fallback';
-    } catch {
-      throw new EmailOtpDeliveryUnavailable();
     }
   }
 }

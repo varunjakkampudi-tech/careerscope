@@ -287,15 +287,15 @@ test('the Item 1.02 prose and the register must quote the inventory counts', asy
       rmSync(root, { recursive: true, force: true });
     }
   };
-  const trace = await stale('docs/TRACEABILITY.md', '67 IMPLEMENTED', '68 IMPLEMENTED');
+  const trace = await stale('docs/TRACEABILITY.md', '68 IMPLEMENTED', '69 IMPLEMENTED');
   assert.equal(trace.length, 1);
   assert.match(
     trace[0],
-    /docs\/TRACEABILITY\.md must quote the inventory counts exactly: "319 clauses \(67 IMPLEMENTED/,
+    /docs\/TRACEABILITY\.md must quote the inventory counts exactly: "319 clauses \(68 IMPLEMENTED/,
   );
   const claim = await stale(
     'docs/TRACEABILITY.md',
-    '165 launch-blocking gaps',
+    '153 launch-blocking gaps',
     '0 launch-blocking gaps',
   );
   assert.match(claim[0], /TRACEABILITY/);
@@ -385,6 +385,7 @@ test('a test wired only into a dispatch-only step or job is an orphan unless mar
 
 test('a step that also admits push, pull_request or a non-dispatch event is not dispatch-only', () => {
   assert.equal(isDispatchOnly("github.event_name == 'workflow_dispatch'"), true);
+  assert.equal(isDispatchOnly('github.event_name == "workflow_dispatch"'), true);
   assert.equal(isDispatchOnly(undefined), false);
   assert.equal(isDispatchOnly("github.event_name != 'workflow_dispatch' || inputs.x"), false);
   assert.equal(
@@ -395,4 +396,107 @@ test('a step that also admits push, pull_request or a non-dispatch event is not 
 
 test('the real repository has no orphan test files', () => {
   assert.deepEqual(findOrphanTests(fileURLToPath(new URL('../..', import.meta.url))), []);
+});
+
+test('only steps that can run on push or pull_request count as CI evidence', async () => {
+  const { canRunOnPushOrPullRequest, runCommandsOf } = await import('./workflow-steps.mjs');
+  // Event-only, disabled and failure-only steps are not push/pull_request evidence,
+  // however they are spelled; unknown atoms (env.*) still count.
+  for (const condition of [
+    "github.event_name == 'release'",
+    "github.event_name == 'schedule'",
+    "github.event_name == 'workflow_dispatch'",
+    "github.event_name != 'push' && github.event_name != 'pull_request'",
+    'false',
+    '${{ false }}',
+    'failure()',
+    'contains(fromJSON(\'["all","checks"]\'), inputs.suite)',
+  ])
+    assert.equal(canRunOnPushOrPullRequest(condition), false, condition);
+  assert.equal(canRunOnPushOrPullRequest(false), false);
+  for (const condition of [
+    undefined,
+    "github.event_name != 'workflow_dispatch' || contains(fromJSON('[\"all\"]'), inputs.suite)",
+    "github.event_name == 'schedule' || github.event_name == 'pull_request'",
+    "always() && env.SCENARIO == 'x'",
+    "github.event_name == 'push' && github.ref == 'refs/heads/main'",
+  ])
+    assert.equal(canRunOnPushOrPullRequest(condition), true, String(condition));
+
+  const steps = [{ run: 'npm run test:unit' }];
+  // A workflow that never triggers on push/pull_request contributes nothing,
+  // including pull_request_target, which runs the base branch's code.
+  for (const on of [
+    { workflow_dispatch: {} },
+    { release: {} },
+    { pull_request_target: {} },
+    'schedule',
+  ])
+    assert.deepEqual(runCommandsOf({ on, jobs: { a: { steps } } }), [], JSON.stringify(on));
+  assert.deepEqual(runCommandsOf({ on: { push: {} }, jobs: { a: { steps } } }), [
+    'npm run test:unit',
+  ]);
+  assert.deepEqual(
+    runCommandsOf({
+      on: ['push'],
+      jobs: { a: { if: "github.event_name == 'release'", steps } },
+    }),
+    [],
+  );
+});
+
+test('echoed, commented, forgiven or unreachable commands are not CI evidence', async () => {
+  const { executableRunText, runCommandsOf } = await import('./workflow-steps.mjs');
+  assert.equal(executableRunText('echo npm run test:unit'), '');
+  assert.equal(executableRunText('# npm run test:unit'), '');
+  assert.equal(executableRunText('npm run test:unit || true'), '');
+  assert.equal(executableRunText('true || npm run test:unit'), '');
+  assert.equal(executableRunText('false && npm run test:unit'), '');
+  assert.equal(executableRunText('exit 0\nnpm run test:unit'), '');
+  assert.equal(executableRunText('npm run test:unit || echo failed'), '');
+  assert.equal(executableRunText('set +e\nnpm run test:unit'), '');
+  assert.equal(executableRunText('set +e\nset -e\nnpm run test:unit'), 'npm run test:unit');
+  assert.equal(executableRunText('echo starting && npm run test:unit'), 'npm run test:unit');
+  assert.equal(
+    executableRunText('npm run test:unit && npm run test:domain'),
+    'npm run test:unit\nnpm run test:domain',
+  );
+  assert.deepEqual(
+    runCommandsOf({
+      on: { push: {} },
+      jobs: { a: { steps: [{ run: 'echo node --test x.test.ts' }] } },
+    }),
+    [],
+  );
+  // Negated, backgrounded, condition-position and trap/set-forgiven
+  // commands never fail the step, so they are not gate evidence either.
+  for (const run of [
+    '! npm run test:unit',
+    'npm run test:unit &',
+    'npm run test:unit & wait',
+    'if npm run test:unit; then echo ok; fi',
+    'while npm run test:unit; do echo ok; done',
+    'set +ex\nnpm run test:unit',
+    'set +o errexit\nnpm run test:unit',
+    "trap 'exit 0' ERR\nnpm run test:unit",
+    'npm run test:unit || (true)',
+  ])
+    assert.ok(!executableRunText(run).includes('npm run test:unit'), run);
+  assert.equal(executableRunText('npm run test:unit 2>&1'), 'npm run test:unit 2>&1');
+  // continue-on-error at job or step scope forgives the failure.
+  assert.deepEqual(
+    runCommandsOf({
+      on: { push: {} },
+      jobs: {
+        a: { 'continue-on-error': true, steps: [{ run: 'npm run test:unit' }] },
+        b: {
+          steps: [
+            { run: 'npm run test:domain', 'continue-on-error': '${{ true }}' },
+            { run: 'npm run build', 'continue-on-error': false },
+          ],
+        },
+      },
+    }),
+    ['npm run build'],
+  );
 });

@@ -17,7 +17,7 @@ test(
     assert.ok(['127.0.0.1', 'localhost'].includes(databaseUrl.hostname));
     const admin = new Database(configuredDatabase);
     const name = `test_${randomUUID().replaceAll('-', '')}`;
-    await admin.pool.query(`CREATE DATABASE "${name}"`);
+    await admin.pool.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
     databaseUrl.pathname = `/${name}`;
     const database = new Database(databaseUrl.href);
     const origin = 'https://careerscope.test';
@@ -70,8 +70,15 @@ test(
           foreignJobId,
           otherOwnerId,
           foreignSearch.id,
-          'synthetic-foreign-feedback-posting',
+          job.fingerprint,
         ],
+      );
+
+      const foreignObservedAt = '2026-01-03T08:00:00.000Z';
+      await database.pool.query(
+        `INSERT INTO job_sightings (owner_id, fingerprint, title, company, first_seen_at, last_seen_at, repost_count)
+         VALUES ($1, $2, $3, $4, $5, $5, 99)`,
+        [otherOwnerId, job.fingerprint, job.title, job.company, foreignObservedAt],
       );
 
       const auth = new Auth(database);
@@ -134,6 +141,24 @@ test(
       });
       assert.equal(listBefore.statusCode, 200);
       assert.equal(listBefore.json().jobs[0].feedbackReason, null);
+      assert.equal(listBefore.json().jobs[0].observation, null);
+      const firstSeenAt = '2026-02-01T10:20:30.000Z';
+      const lastSeenAt = '2026-02-05T13:10:05.000Z';
+      await database.pool.query(
+        `INSERT INTO job_sightings (owner_id, fingerprint, title, company, first_seen_at, last_seen_at, repost_count)
+         VALUES ($1, $2, $3, $4, $5, $6, 2)`,
+        [ownerId, job.fingerprint, job.title, job.company, firstSeenAt, lastSeenAt],
+      );
+      const observed = await app.inject({
+        url: `/api/searches/${ownerSearch.id}`,
+        headers: { cookie: ownerCookie },
+      });
+      assert.equal(observed.statusCode, 200);
+      assert.deepEqual(observed.json().jobs[0].observation, {
+        firstSeenAt,
+        lastSeenAt,
+        claimedDateAdvances: 2,
+      });
       assert.equal(
         (
           await app.inject({
@@ -153,7 +178,7 @@ test(
           payload: { reason },
         });
         assert.equal(saved.statusCode, 200, saved.body);
-        assert.deepEqual(saved.json(), { reason });
+        assert.deepEqual(saved.json(), { reason, reportedForReview: false });
       }
       const row = await database.pool.query(
         'SELECT owner_id, job_id, reason FROM job_feedback WHERE owner_id = $1 AND job_id = $2',
@@ -161,6 +186,54 @@ test(
       );
       assert.deepEqual(row.rows, [{ owner_id: ownerId, job_id: ownerJobId, reason: 'duplicate' }]);
       assert.equal((await database.pool.query('SELECT id FROM job_feedback')).rowCount, 1);
+      assert.equal(
+        (await database.pool.query('SELECT id FROM moderation_cases')).rowCount,
+        0,
+        'personal feedback reasons open no moderation case',
+      );
+
+      // Candidate reporting (6.10): suspicious opens exactly one moderation
+      // case for the posting fingerprint; repeating it while the case is
+      // open is idempotent, and the posting is not hidden by the report.
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const reported: LightMyRequestResponse = await app.inject({
+          method: 'PUT',
+          url: endpoint,
+          headers,
+          payload: { reason: 'suspicious' },
+        });
+        assert.equal(reported.statusCode, 200, reported.body);
+        assert.deepEqual(reported.json(), { reason: 'suspicious', reportedForReview: true });
+      }
+      const cases = await database.pool.query(
+        `SELECT reporter_id, subject_type, subject_id, reason, details, status
+         FROM moderation_cases`,
+      );
+      assert.deepEqual(cases.rows, [
+        {
+          reporter_id: ownerId,
+          subject_type: 'job',
+          subject_id: job.fingerprint,
+          reason: 'suspicious',
+          details: '',
+          status: 'open',
+        },
+      ]);
+      assert.equal(
+        (await database.pool.query('SELECT subject_id FROM moderated_subjects')).rowCount,
+        0,
+        'a candidate report alone never hides the posting',
+      );
+      // Changing the personal reason afterwards neither duplicates nor
+      // withdraws the case already with moderators.
+      const changed: LightMyRequestResponse = await app.inject({
+        method: 'PUT',
+        url: endpoint,
+        headers,
+        payload: { reason: 'duplicate' },
+      });
+      assert.deepEqual(changed.json(), { reason: 'duplicate', reportedForReview: false });
+      assert.equal((await database.pool.query('SELECT id FROM moderation_cases')).rowCount, 1);
 
       const detailAfter = await app.inject({
         url: `/api/searches/${ownerSearch.id}`,

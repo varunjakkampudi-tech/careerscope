@@ -19,7 +19,7 @@ import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
-import { isDispatchOnly, runCommandsOf } from './workflow-steps.mjs';
+import { executableRunText, isDispatchOnly, runCommandsOf } from './workflow-steps.mjs';
 
 export { isDispatchOnly };
 
@@ -60,14 +60,18 @@ export function ciExecutedText(root, extraText = '') {
   const scripts = manifest.scripts ?? {};
   const seen = new Set();
   const pending = [...CI_ROOTS];
-  for (const match of extraText.matchAll(/npm run ([\w:-]+)/g)) pending.push(match[1]);
+  // Only executable segments count: an echoed, commented or `|| true`-
+  // forgiven `npm run …` (or test path) in a script is not CI evidence.
+  for (const match of executableRunText(extraText).matchAll(/npm run ([\w:-]+)/g))
+    pending.push(match[1]);
   let text = '';
   while (pending.length) {
     const name = pending.pop();
     if (seen.has(name) || typeof scripts[name] !== 'string') continue;
     seen.add(name);
-    text += `\n${scripts[name]}`;
-    for (const match of scripts[name].matchAll(/npm run ([\w:-]+)/g)) pending.push(match[1]);
+    const executable = executableRunText(scripts[name]);
+    text += `\n${executable}`;
+    for (const match of executable.matchAll(/npm run ([\w:-]+)/g)) pending.push(match[1]);
   }
   return text;
 }

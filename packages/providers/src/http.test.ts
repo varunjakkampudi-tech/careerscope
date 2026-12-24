@@ -266,6 +266,237 @@ describe('HttpClient — retry', () => {
 });
 
 /* -------------------------------------------------------------------------- */
+/* Circuit breaker                                                           */
+/* -------------------------------------------------------------------------- */
+
+describe('HttpClient — circuit breaker', () => {
+  it('opens after consecutive exhausted failures and resets after one recovery probe', async () => {
+    const { impl, calls } = fakeFetch([
+      text('busy', { status: 503 }),
+      text('busy', { status: 503 }),
+      json({ ok: true }),
+      json({ ok: true }),
+      json({ ok: true }),
+    ]);
+    const clock = fakeClock();
+    const http = client(impl, {
+      now: clock.now,
+      retries: 0,
+      cacheTtlMs: 0,
+      circuitBreakerThreshold: 2,
+      circuitBreakerResetMs: 100,
+    });
+
+    await expect(http.get('https://a.test/first')).rejects.toMatchObject({ kind: 'http' });
+    await expect(http.get('https://a.test/second')).rejects.toMatchObject({ kind: 'http' });
+    await expect(http.get('https://a.test/blocked')).rejects.toMatchObject({
+      kind: 'circuit-open',
+      retryable: false,
+      retryAfterMs: 100,
+    });
+    await http.get('https://b.test/independent');
+    expect(calls).toHaveLength(3);
+
+    clock.advance(100);
+    await http.get('https://a.test/recovery-probe');
+    await http.get('https://a.test/after-recovery');
+    expect(calls).toHaveLength(5);
+  });
+
+  it('allows only one half-open probe per host at a time', async () => {
+    const clock = fakeClock();
+    const calls: string[] = [];
+    let releaseProbe: ((response: Response) => void) | undefined;
+    const impl: FetchLike = async (url) => {
+      calls.push(url);
+      if (url.endsWith('/initial')) return new Response('busy', { status: 503 });
+      if (url.endsWith('/probe')) {
+        return new Promise<Response>((resolve) => {
+          releaseProbe = resolve;
+        });
+      }
+      return new Response('ok', { status: 200 });
+    };
+    const http = client(impl, {
+      now: clock.now,
+      retries: 0,
+      cacheTtlMs: 0,
+      circuitBreakerThreshold: 1,
+      circuitBreakerResetMs: 100,
+    });
+
+    await expect(http.get('https://a.test/initial')).rejects.toMatchObject({ kind: 'http' });
+    clock.advance(100);
+    const probe = http.get('https://a.test/probe');
+    await nextTick(undefined);
+
+    await expect(http.get('https://a.test/other')).rejects.toMatchObject({
+      kind: 'circuit-open',
+    });
+    expect(calls).toHaveLength(2);
+    releaseProbe?.(new Response('ok', { status: 200 }));
+    await probe;
+    await http.get('https://a.test/after-probe');
+    expect(calls).toHaveLength(3);
+  });
+
+  it('keeps the circuit open when probe accepts a transient HTTP status', async () => {
+    const { impl, calls } = fakeFetch([
+      text('busy', { status: 503 }),
+      text('still busy', { status: 503 }),
+    ]);
+    const clock = fakeClock();
+    const http = client(impl, {
+      now: clock.now,
+      retries: 0,
+      cacheTtlMs: 0,
+      circuitBreakerThreshold: 1,
+      circuitBreakerResetMs: 100,
+    });
+
+    await expect(http.get('https://a.test/initial')).rejects.toMatchObject({ kind: 'http' });
+    clock.advance(100);
+    await expect(http.probe('https://a.test/recovery')).resolves.toMatchObject({
+      ok: false,
+      status: 503,
+    });
+    await expect(http.get('https://a.test/blocked')).rejects.toMatchObject({
+      kind: 'circuit-open',
+      retryAfterMs: 100,
+    });
+    expect(calls).toHaveLength(2);
+  });
+
+  it('does not let a pre-open in-flight success clear the newer open circuit', async () => {
+    let releaseSlowSuccess: ((response: Response) => void) | undefined;
+    const calls: string[] = [];
+    const impl: FetchLike = async (url) => {
+      calls.push(url);
+      if (url.endsWith('/slow-success')) {
+        return new Promise<Response>((resolve) => {
+          releaseSlowSuccess = resolve;
+        });
+      }
+      return new Response('busy', { status: 503 });
+    };
+    const http = client(impl, {
+      retries: 0,
+      cacheTtlMs: 0,
+      circuitBreakerThreshold: 1,
+      circuitBreakerResetMs: 100,
+    });
+
+    const slowSuccess = http.get('https://a.test/slow-success');
+    await nextTick(undefined);
+    await expect(http.get('https://a.test/open')).rejects.toMatchObject({ kind: 'http' });
+    releaseSlowSuccess?.(new Response('ok', { status: 200 }));
+    await slowSuccess;
+
+    await expect(http.get('https://a.test/blocked')).rejects.toMatchObject({
+      kind: 'circuit-open',
+    });
+    expect(calls).toHaveLength(2);
+  });
+
+  it('ignores a pre-recovery failure that completes after a successful probe', async () => {
+    let releaseSlowFailure: ((response: Response) => void) | undefined;
+    const calls: string[] = [];
+    const impl: FetchLike = async (url) => {
+      calls.push(url);
+      if (url.endsWith('/slow-failure')) {
+        return new Promise<Response>((resolve) => {
+          releaseSlowFailure = resolve;
+        });
+      }
+      if (url.endsWith('/open')) return new Response('busy', { status: 503 });
+      return new Response('ok', { status: 200 });
+    };
+    const clock = fakeClock();
+    const http = client(impl, {
+      now: clock.now,
+      retries: 0,
+      cacheTtlMs: 0,
+      circuitBreakerThreshold: 1,
+      circuitBreakerResetMs: 100,
+    });
+
+    const slowFailure = http.get('https://a.test/slow-failure');
+    await nextTick(undefined);
+    await expect(http.get('https://a.test/open')).rejects.toMatchObject({ kind: 'http' });
+    clock.advance(100);
+    await http.get('https://a.test/recovery');
+    releaseSlowFailure?.(new Response('busy', { status: 503 }));
+    await expect(slowFailure).rejects.toMatchObject({ kind: 'http' });
+
+    await expect(http.get('https://a.test/after-recovery')).resolves.toMatchObject({
+      status: 200,
+    });
+    expect(calls).toHaveLength(4);
+  });
+
+  it('does not let a stale success clear a newer closed-state failure streak', async () => {
+    let releaseSlowSuccess: ((response: Response) => void) | undefined;
+    const calls: string[] = [];
+    const impl: FetchLike = async (url) => {
+      calls.push(url);
+      if (url.endsWith('/slow-success')) {
+        return new Promise<Response>((resolve) => {
+          releaseSlowSuccess = resolve;
+        });
+      }
+      if (url.endsWith('/failure-one') || url.endsWith('/failure-two')) {
+        return new Response('busy', { status: 503 });
+      }
+      return new Response('ok', { status: 200 });
+    };
+    const http = client(impl, {
+      retries: 0,
+      cacheTtlMs: 0,
+      circuitBreakerThreshold: 2,
+      circuitBreakerResetMs: 100,
+    });
+
+    const slowSuccess = http.get('https://a.test/slow-success');
+    await nextTick(undefined);
+    await expect(http.get('https://a.test/failure-one')).rejects.toMatchObject({ kind: 'http' });
+    releaseSlowSuccess?.(new Response('ok', { status: 200 }));
+    await slowSuccess;
+    await expect(http.get('https://a.test/failure-two')).rejects.toMatchObject({ kind: 'http' });
+
+    await expect(http.get('https://a.test/blocked')).rejects.toMatchObject({
+      kind: 'circuit-open',
+    });
+    expect(calls).toHaveLength(3);
+  });
+
+  it('counts concurrent failures admitted within the same generation', async () => {
+    const pending: Array<(response: Response) => void> = [];
+    const impl: FetchLike = async () =>
+      new Promise<Response>((resolve) => {
+        pending.push(resolve);
+      });
+    const http = client(impl, {
+      retries: 0,
+      cacheTtlMs: 0,
+      circuitBreakerThreshold: 2,
+      circuitBreakerResetMs: 100,
+    });
+
+    const first = http.get('https://a.test/concurrent-one');
+    const second = http.get('https://a.test/concurrent-two');
+    await nextTick(undefined);
+    pending[0]?.(new Response('busy', { status: 503 }));
+    await expect(first).rejects.toMatchObject({ kind: 'http' });
+    pending[1]?.(new Response('busy', { status: 503 }));
+    await expect(second).rejects.toMatchObject({ kind: 'http' });
+    await expect(http.get('https://a.test/blocked')).rejects.toMatchObject({
+      kind: 'circuit-open',
+    });
+    expect(pending).toHaveLength(2);
+  });
+});
+
+/* -------------------------------------------------------------------------- */
 /* Cancellation and limits                                                    */
 /* -------------------------------------------------------------------------- */
 
@@ -539,6 +770,47 @@ describe('HttpClient — cache', () => {
     await expect(http.get('https://a.test/jobs')).rejects.toBeInstanceOf(HttpError);
     await expect(http.get('https://a.test/jobs')).resolves.toMatchObject({ status: 200 });
     expect(calls).toHaveLength(2);
+  });
+
+  it('an accepted error status never satisfies a later plain GET from cache', async () => {
+    // A probe accepts every status; caching its 404 used to make the next
+    // plain GET resolve with the 404 body as if it had succeeded.
+    const { impl, calls } = fakeFetch([
+      text('nope', { status: 404 }),
+      text('nope', { status: 404 }),
+    ]);
+    const http = client(impl, { cacheTtlMs: 60_000 });
+
+    await expect(http.probe('https://a.test/jobs')).resolves.toMatchObject({
+      ok: false,
+      status: 404,
+    });
+    await expect(http.get('https://a.test/jobs')).rejects.toMatchObject({ status: 404 });
+    expect(calls).toHaveLength(2);
+
+    // The same holds for a board-style accepted 404, and a repeat request
+    // with the same acceptance still shares the cached entry.
+    const board = fakeFetch([text('gone', { status: 404 }), json({ ok: true })]);
+    const boardHttp = client(board.impl, { cacheTtlMs: 60_000 });
+    await expect(
+      boardHttp.get('https://a.test/board', { acceptStatuses: [404, 410] }),
+    ).resolves.toMatchObject({ status: 404 });
+    await expect(
+      boardHttp.get('https://a.test/board', { acceptStatuses: [410, 404] }),
+    ).resolves.toMatchObject({ status: 404, fromCache: true });
+    await expect(boardHttp.get('https://a.test/board')).resolves.toMatchObject({ status: 200 });
+    expect(board.calls).toHaveLength(2);
+  });
+
+  it('a cancelled caller is not served from cache or an in-flight share', async () => {
+    const { impl } = fakeFetch([json({ ok: true })]);
+    const http = client(impl, { cacheTtlMs: 60_000 });
+    await http.get('https://a.test/jobs');
+    const controller = new AbortController();
+    controller.abort();
+    await expect(http.get('https://a.test/jobs', { signal: controller.signal })).rejects.toSatisfy(
+      isAbortError,
+    );
   });
 });
 

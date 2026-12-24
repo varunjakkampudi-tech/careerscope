@@ -72,6 +72,7 @@ COPY --from=build /app/apps/workers/search/dist ./apps/workers/search/dist
 COPY --from=build /app/apps/web/package.json ./apps/web/package.json
 COPY --from=build /app/apps/web/next.config.ts ./apps/web/next.config.ts
 COPY --from=build /app/apps/web/.next ./apps/web/.next
+COPY --from=build /app/apps/web/public ./apps/web/public
 COPY --from=build /app/migrations ./migrations
 COPY --from=build /app/scripts/jobs/migrate.ts ./scripts/jobs/migrate.ts
 COPY --from=build /app/scripts/jobs/setup-owner.ts ./scripts/jobs/setup-owner.ts
@@ -80,6 +81,7 @@ COPY --from=build /app/scripts/jobs/setup-owner.ts ./scripts/jobs/setup-owner.ts
 # landed here, alongside the same gap for CS-26's script, rather than in two
 # separate changes.
 COPY --from=build /app/scripts/jobs/backfill-job-sightings.ts ./scripts/jobs/backfill-job-sightings.ts
+COPY --from=build /app/scripts/jobs/backfill-parsed-text-encryption.ts ./scripts/jobs/backfill-parsed-text-encryption.ts
 COPY --from=build /app/scripts/jobs/run-scheduled-discovery.ts ./scripts/jobs/run-scheduled-discovery.ts
 COPY --from=build /app/scripts/jobs/check-lead-liveness.ts ./scripts/jobs/check-lead-liveness.ts
 COPY --from=build /app/scripts/jobs/enforce-search-retention.ts ./scripts/jobs/enforce-search-retention.ts

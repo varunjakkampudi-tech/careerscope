@@ -8,5 +8,6 @@
   background: var(--dash-surface);
   border: 1px solid var(--dash-border);
   border-radius: var(--dash-card-radius);
+  box-shadow: var(--shadow-card);
   color: var(--dash-ink);
 }

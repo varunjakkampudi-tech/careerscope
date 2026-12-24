@@ -2,10 +2,17 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { LoaderCircle, ShieldCheck, User } from 'lucide-react';
-import { apiJson, apiParsed } from '../lib/api';
+import { ApiError, apiJson, apiParsed } from '../lib/api';
 import { parseOtpRequest } from '../lib/api-schemas';
 import RecoverySignIn from './recovery-sign-in';
-import { localizedText, localizedValue, useInterfaceLocale } from '../lib/locale';
+import {
+  localizedApiErrorMessage,
+  localizedAuthErrorMessage,
+  localizedText,
+  localizedValue,
+  useInterfaceLocale,
+} from '../lib/locale';
+import { NoticeState } from './ui-states';
 
 type Account = { email: string; role: 'candidate' | 'admin' };
 
@@ -89,7 +96,11 @@ export default function AccountForm({
       });
       await onAuthenticated();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('apiErrorDefault'));
+      setError(
+        failure instanceof ApiError
+          ? localizedApiErrorMessage(locale, failure.status)
+          : t('apiErrorDefault'),
+      );
     } finally {
       setPending(null);
     }
@@ -105,8 +116,16 @@ export default function AccountForm({
         method: 'POST',
         body: JSON.stringify(
           intent === 'sign-up'
-            ? { email, intent, termsAccepted, privacyAcknowledged, marketingOptIn, dateOfBirth }
-            : { email },
+            ? {
+                email,
+                intent,
+                locale,
+                termsAccepted,
+                privacyAcknowledged,
+                marketingOptIn,
+                dateOfBirth,
+              }
+            : { email, locale },
         ),
       });
       const requestedAt = Date.now();
@@ -115,7 +134,11 @@ export default function AccountForm({
       setCodeSent(true);
       setCode('');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('couldNotRequestCode'));
+      setError(
+        failure instanceof ApiError
+          ? localizedAuthErrorMessage(locale, failure.status)
+          : t('couldNotRequestCode'),
+      );
     } finally {
       if (intent === 'sign-up') setDateOfBirth('');
       setPending(null);
@@ -136,7 +159,11 @@ export default function AccountForm({
       setCode('');
       await onAuthenticated();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t('couldNotVerifyCode'));
+      setError(
+        failure instanceof ApiError
+          ? localizedAuthErrorMessage(locale, failure.status)
+          : t('couldNotVerifyCode'),
+      );
       setCode('');
     } finally {
       setPending(null);
@@ -156,8 +183,10 @@ export default function AccountForm({
         <>
           <h1 id="account-heading">{t('selectTestAccount')}</h1>
           <p style={{ marginBottom: '1.5rem' }}>{t('chooseRoleToEnter')}</p>
-          {(error || expired) && <p role="alert">{error || t('sessionExpiredUnsaved')}</p>}
-          {notice && <p role="status">{notice}</p>}
+          {(error || expired) && (
+            <NoticeState tone="alert" message={error || t('sessionExpiredUnsaved')} />
+          )}
+          {notice && <NoticeState tone="status" message={notice} />}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {accounts.map((account) => {
               const Icon = account.role === 'admin' ? ShieldCheck : User;
@@ -206,13 +235,15 @@ export default function AccountForm({
           <p style={{ marginBottom: '1.5rem' }}>
             {intent === 'sign-up' ? t('verifyEmailSignUp') : t('verifyEmailSignIn')}
           </p>
-          {(error || expired) && <p role="alert">{error || t('sessionExpiredUnsaved')}</p>}
-          {notice && <p role="status">{notice}</p>}
+          {(error || expired) && (
+            <NoticeState tone="alert" message={error || t('sessionExpiredUnsaved')} />
+          )}
+          {notice && <NoticeState tone="status" message={notice} />}
           {codeSent ? (
             <form onSubmit={verifyCode}>
-              <p role="status" aria-live="polite">
+              <NoticeState tone="status" ariaLive="polite">
                 {t('checkInboxForCode')}
-              </p>
+              </NoticeState>
               <label htmlFor="otp-email">{t('emailAddress')}</label>
               <input id="otp-email" type="email" value={email} readOnly autoComplete="email" />
               <label htmlFor="otp-code">{t('sixDigitVerificationCode')}</label>
@@ -301,6 +332,7 @@ export default function AccountForm({
                     <a href={legalDocuments.termsUrl} target="_blank" rel="noreferrer">
                       {t('termsOfServiceWithVersion', legalDocuments.termsVersion)}
                     </a>
+                    {t('acceptTermsSuffix') ? <> {t('acceptTermsSuffix')}</> : null}
                   </label>
                   <label>
                     <input
@@ -313,6 +345,7 @@ export default function AccountForm({
                     <a href={legalDocuments.privacyUrl} target="_blank" rel="noreferrer">
                       {t('privacyNoticeWithVersion', legalDocuments.privacyVersion)}
                     </a>
+                    {t('acknowledgePrivacySuffix') ? <> {t('acknowledgePrivacySuffix')}</> : null}
                   </label>
                   <label>
                     <input
@@ -362,8 +395,19 @@ export default function AccountForm({
       ) : (
         <>
           <h1 id="account-heading">{t('signInUnavailable')}</h1>
-          <p role="status">{t('noSignInMethod')}</p>
-          {(error || expired) && <p role="alert">{error || t('sessionExpiredUnsaved')}</p>}
+          <NoticeState tone="status" message={t('noSignInMethod')} />
+          <NoticeState tone="status" message={t('publicClosedNote')} />
+          {/* Batch 150: the expired/rate-limited notices render in this
+              branch too, in the same position as the other branches; the
+              rate-limited notice was silently dropped here. */}
+          {(error || expired) && (
+            <NoticeState tone="alert" message={error || t('sessionExpiredUnsaved')} />
+          )}
+          {notice && <NoticeState tone="status" message={notice} />}
+          <p className="login-links">
+            <a href="/features">{t('publicFeatures')}</a>
+            <a href="/contact">{t('publicContact')}</a>
+          </p>
         </>
       )}
     </section>

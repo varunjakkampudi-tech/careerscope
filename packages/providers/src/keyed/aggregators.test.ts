@@ -971,6 +971,25 @@ describe('jooble', () => {
     expect(warning?.message).toContain('valid one');
   });
 
+  it('does not call a JSON 403 a bot check (S1-F032)', async () => {
+    const { impl } = routedFetch({
+      'jooble.org': () =>
+        new Response('{"error":"forbidden"}', {
+          status: 403,
+          headers: { 'content-type': 'application/json' },
+        }),
+    });
+    const ctx = context(impl);
+
+    await collect(
+      createJoobleProvider(JOOBLE_CREDS).search(query({ titles: ['Backend Engineer'] }), ctx),
+    );
+
+    const message = ctx.events.find((event) => event.level === 'warn')?.message ?? '';
+    expect(message).not.toContain('bot check');
+    expect(message).toContain('JOOBLE_API_KEY');
+  });
+
   it('says plainly when the key was rejected', async () => {
     const { impl } = routedFetch({
       'jooble.org': () => new Response('{"error":"unauthorized"}', { status: 401 }),
@@ -1009,5 +1028,33 @@ describe('jooble', () => {
     );
 
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe('JSearch unreadable dates (S1-F028)', () => {
+  it('keeps the posting when the epoch timestamp is outside the representable range', () => {
+    const job = jsearchAdapter.toRawJob(
+      { ...JSEARCH_JOB, job_posted_at_datetime_utc: undefined, job_posted_at_timestamp: 1e20 },
+      NOW,
+    );
+    expect(job).not.toBeNull();
+    expect(job?.postedAt).toBeUndefined();
+  });
+});
+
+describe('slice B regressions — duplicate keywords', () => {
+  it('searches a duplicated title once, not once per spelling', async () => {
+    const adapter = fakeAdapter();
+    const provider = createKeyedProvider(adapter, KEYED);
+    await collect(
+      provider.search(
+        query({
+          titles: ['Backend Engineer', 'backend  engineer', 'Backend Engineer'],
+          maxResults: 1,
+        }),
+        context(NO_ROUTES),
+      ),
+    );
+    expect(adapter.requests).toEqual([{ keyword: 'Backend Engineer', page: 1 }]);
   });
 });

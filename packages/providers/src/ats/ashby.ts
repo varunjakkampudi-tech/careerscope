@@ -44,6 +44,7 @@ interface AshbyJob {
   location?: string;
   secondaryLocations?: Array<{ location?: string }>;
   isRemote?: boolean;
+  workplaceType?: string;
   isListed?: boolean;
   employmentType?: string;
   publishedAt?: string;
@@ -87,6 +88,13 @@ const adapter: BoardAdapter<AshbyJob> = {
     const salary = (item.compensation?.summaryComponents ?? []).find(
       (component) => component.compensationType === 'Salary',
     );
+    // Ashby defines isRemote as true for both Remote and Hybrid. Prefer the
+    // more precise workplaceType so hybrid postings are not presented or
+    // matched as fully remote. Keep the boolean as a fallback for older
+    // payloads that do not include workplaceType.
+    const isRemote = item.workplaceType
+      ? item.workplaceType.toLowerCase() === 'remote'
+      : item.isRemote === true;
 
     return {
       source: 'ashby',
@@ -94,12 +102,12 @@ const adapter: BoardAdapter<AshbyJob> = {
       title: item.title,
       companyName: board.company,
       location: item.location ?? item.secondaryLocations?.[0]?.location,
-      ...(item.isRemote === true ? { isRemote: true } : {}),
+      ...(isRemote ? { isRemote: true } : {}),
       employmentType: employmentTypeFrom(item.employmentType),
       description,
       descriptionIsHtml: html.length > 0,
       hasFullDescription: description.length > 0,
-      ...(salary?.minValue || salary?.maxValue
+      ...(salary && (salary.minValue != null || salary.maxValue != null)
         ? {
             salaryMin: salary.minValue ?? undefined,
             salaryMax: salary.maxValue ?? undefined,
@@ -107,6 +115,29 @@ const adapter: BoardAdapter<AshbyJob> = {
             salaryPeriod: periodFrom(salary.interval),
           }
         : {}),
+      // Ashby states equity (and sometimes bonus) as a percentage component
+      // (for example EquityPercentage with interval NONE). That is a stated
+      // percentage, not a currency amount and not an unquantified extra, so
+      // the unit is preserved and no currency or period is attached to it.
+      compensationComponents: (item.compensation?.summaryComponents ?? []).map((c) => {
+        const type = c.compensationType ?? '';
+        const percent = type.endsWith('Percentage');
+        return {
+          kind:
+            type === 'Salary'
+              ? ('base' as const)
+              : type.startsWith('Bonus')
+                ? ('bonus' as const)
+                : type.startsWith('Equity')
+                  ? ('equity' as const)
+                  : ('other' as const),
+          min: c.minValue ?? null,
+          max: c.maxValue ?? null,
+          currency: percent ? null : (c.currencyCode ?? null),
+          period: percent ? null : (periodFrom(c.interval) ?? null),
+          ...(percent ? { unit: 'percent' as const } : {}),
+        };
+      }),
       salaryRaw:
         item.compensation?.compensationTierSummary ??
         item.compensation?.scrapeableCompensationSalarySummary ??
@@ -127,4 +158,3 @@ export function createAshbyProvider(options: BoardProviderOptions = {}): JobProv
 
 /** Exported so tests can exercise the mapping without the network. */
 export const ashbyAdapter: BoardAdapter<AshbyJob> = adapter;
-export type { AshbyJob };

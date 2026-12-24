@@ -249,6 +249,35 @@ describe('periodFrom', () => {
     expect(periodFrom(undefined)).toBeNull();
     expect(periodFrom('')).toBeNull();
   });
+
+  it('never reads a two-unit interval as one unit, which would double the annual figure', () => {
+    for (const value of [
+      'bi-weekly',
+      'BIWEEKLY',
+      'semi-monthly',
+      'SEMI_MONTHLY',
+      'fortnightly',
+      'quarterly',
+      'per quarter',
+    ]) {
+      expect(periodFrom(value), value).toBeNull();
+    }
+  });
+
+  it('reads per-annum and abbreviated spellings instead of leaving the period unknown', () => {
+    expect(periodFrom('per annum')).toBe('year');
+    expect(periodFrom('per-annum')).toBe('year');
+    expect(periodFrom('yr')).toBe('year');
+    expect(periodFrom('mo')).toBe('month');
+    expect(periodFrom('hr')).toBe('hour');
+    expect(periodFrom('wk')).toBe('week');
+    expect(periodFrom('daily')).toBe('day');
+  });
+
+  it('returns null when an interval names two different periods', () => {
+    expect(periodFrom('monthly/yearly')).toBeNull();
+    expect(periodFrom('per month per year')).toBeNull();
+  });
 });
 
 describe('employmentTypeFrom', () => {
@@ -275,5 +304,45 @@ describe('provider identity', () => {
     const provider = createBoardProvider(stubAdapter({}), { boards: [board('a')] });
     expect(provider.kind).toBe('ats');
     expect(vi.isMockFunction(provider.search)).toBe(false);
+  });
+});
+
+describe('board vocabulary residuals (code-only batch)', () => {
+  it('reads bare Contract as contract, prose smart contract stays unknown', () => {
+    expect(employmentTypeFrom('Contract')).toBe('contract');
+    expect(employmentTypeFrom('contract')).toBe('contract');
+    expect(employmentTypeFrom('freelance')).toBe('contract');
+  });
+  it('periodFrom refuses digit/half-month intervals', () => {
+    for (const v of ['every 2 weeks', '2 weeks', '2-week', 'twice monthly', 'half-monthly'])
+      expect(periodFrom(v), v).toBeNull();
+    expect(periodFrom('weekly')).toBe('week');
+    expect(periodFrom('monthly')).toBe('month');
+  });
+});
+
+describe('slice B regressions — mixed-source board override', () => {
+  const ctx = context(routedFetch({}).impl);
+
+  it('walks only its own source boards from a mixed override list', async () => {
+    // The registry hands the same mixed list to every ATS provider; a
+    // Greenhouse provider must not query Greenhouse with Lever slugs.
+    const seen: string[] = [];
+    const provider = createBoardProvider(
+      stubAdapter({ a: [{ id: '1' }], other: [{ id: '2' }] }, (slug) => seen.push(slug)),
+      {
+        boards: [board('a'), { source: 'lever', slug: 'other', company: 'Other' }, board('a')],
+      },
+    );
+    const jobs = await collect(provider.search(query(), ctx));
+    expect(seen).toEqual(['a']);
+    expect(jobs.map((job) => job.sourceJobId)).toEqual(['a:1']);
+  });
+
+  it('reports unavailable when the override has no boards for its source', () => {
+    const provider = createBoardProvider(stubAdapter({}), {
+      boards: [{ source: 'lever', slug: 'other', company: 'Other' }],
+    });
+    expect(provider.unavailableReason).toMatch(/no stub company boards/i);
   });
 });

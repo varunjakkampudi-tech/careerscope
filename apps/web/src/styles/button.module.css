@@ -1,0 +1,64 @@
+/*
+ * Shared button system for the authenticated shell (17.02). CSS modules
+ * pull these in with `composes: btnPrimary from '../styles/button.module.css'`
+ * (path adjusted per module) and add only layout of their own. Colours come
+ * from the --dash-* tokens, so light and dark themes stay consistent, and
+ * every button keeps a 44px minimum target.
+ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dash-space-2);
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: var(--control-radius);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  /* Border only: animating background-color makes the secondary button
+     (surface/ink swap on theme toggle) pass through ~1:1 contrast
+     mid-flight, which axe flags as color-contrast. Theme changes land
+     instantly; see globals.css button rule. */
+  transition: border-color 120ms;
+}
+.btn:disabled {
+  /* Explicit AA colours instead of opacity dimming (axe CI #1151). */
+  color: var(--dash-muted);
+  background: var(--dash-surface-subtle);
+  cursor: not-allowed;
+}
+.btnPrimary {
+  composes: btn;
+  background: var(--dash-accent);
+  color: var(--dash-on-accent);
+}
+.btnPrimary:disabled {
+  color: var(--dash-on-accent);
+  background: #5c665f;
+}
+.btnPrimary:hover:not(:disabled) {
+  background: var(--dash-accent-hover);
+}
+.btnSecondary {
+  composes: btn;
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  border-color: var(--dash-border);
+}
+.btnSecondary:hover:not(:disabled) {
+  border-color: var(--dash-accent);
+  color: var(--dash-link);
+}
+.btn:focus-visible {
+  outline: 3px solid var(--dash-focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}

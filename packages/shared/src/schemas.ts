@@ -12,6 +12,7 @@ import {
   DEFAULT_MATCH_THRESHOLD,
   DEFAULT_MAX_RESULTS,
   DEFAULT_SEARCH_DAYS,
+  INDUSTRIES,
   MATCH_WEIGHTS,
   type MatchDimension,
 } from './constants.js';
@@ -30,6 +31,8 @@ export const candidateSchema = z.object({
   segment: z.enum(['student', 'fresher', 'experienced']).optional(),
   /** Candidate-entered education details; private profile data, not verified evidence. */
   education: z.array(z.string().trim().min(1).max(200)).max(20).default([]),
+  /** Candidate-entered work-history summaries; private claims, not verified evidence or matching input. */
+  experience: z.array(z.string().trim().min(1).max(200)).max(20).default([]),
   graduationYear: z.number().int().min(1900).max(2100).optional(),
   /** Candidate-entered project summaries; private profile data, not matching evidence. */
   projects: z.array(z.string().trim().min(1).max(200)).max(20).default([]),
@@ -60,24 +63,100 @@ export const preferencesSchema = z.object({
   techStack: z.array(ownerText()).min(1, 'Add at least one skill').max(120),
   locations: z.array(ownerText()).max(25).default([]),
   remoteOnly: z.boolean().default(false),
-  /** Annual figure in the profile currency. null = no floor. */
+  /** Annual figure in the currency recorded by minSalaryCurrency. null = no floor. */
   minSalary: z.number().int().nonnegative().nullable().default(null),
+  /** ISO 4217 code for minSalary. Null preserves legacy profiles with no currency recorded. */
+  minSalaryCurrency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/, 'Use a three-letter currency code')
+    .nullable()
+    .default(null),
   employmentTypes: z.array(z.enum(EMPLOYMENT_TYPES)).min(1).default(['fulltime']),
   /** A listing containing any of these is excluded outright. */
   excludeKeywords: z.array(ownerText()).max(60).default([]),
   /** Shown in results but flagged — never auto-applied to. */
   excludeCompanies: z.array(ownerText()).max(200).default([]),
+  /** Preferred industries for the industry-fit dimension (7.06); never a hard gate. */
+  preferredIndustries: z
+    .array(z.enum(INDUSTRIES))
+    .max(12)
+    .refine((values) => new Set(values).size === values.length, 'Industries must be unique')
+    .default([]),
 });
 
-/** Details used when applying and by the matching engine (compensation, notice, relocation). */
-export const applicationSchema = z.object({
+const applicationFieldsSchema = z.object({
   currentCtc: z.string().trim().max(40).default(''),
   expectedCtc: z.string().trim().max(40).default(''),
   noticePeriodDays: z.number().int().min(0).max(365).default(0),
+  /** Candidate-declared availability. Legacy profiles infer this from their saved notice days. */
+  availabilityStatus: z.enum(['immediate', 'notice_period', 'not_specified']).optional(),
+  /** Private candidate preference; it is not included in job matching snapshots. */
+  preferredContactMethod: z.enum(['email', 'phone', 'no_preference']).default('no_preference'),
   willingToRelocate: z.boolean().default(true),
   /** Null means unknown; an explicit zero remains a valid candidate statement. */
   yearsOfExperience: z.number().min(0).max(60).nullable().default(null),
 });
+
+/** Details used when applying and by the matching engine (compensation, notice, relocation). */
+export const applicationSchema = applicationFieldsSchema
+  .strict()
+  .transform((application, context) => {
+    const availabilityStatus =
+      application.availabilityStatus ??
+      (application.noticePeriodDays === 0 ? 'immediate' : 'notice_period');
+    if (
+      (availabilityStatus === 'immediate' || availabilityStatus === 'not_specified') &&
+      application.noticePeriodDays !== 0
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['noticePeriodDays'],
+        message: 'Notice days must be zero unless a notice period is selected',
+      });
+    }
+    if (availabilityStatus === 'notice_period' && application.noticePeriodDays === 0) {
+      context.addIssue({
+        code: 'custom',
+        path: ['noticePeriodDays'],
+        message: 'Enter the number of notice days',
+      });
+    }
+    return { ...application, availabilityStatus };
+  });
+
+/** Partial profile updates must not apply full-profile defaults before deep merge. */
+export const applicationUpdateSchema = z.object({
+  currentCtc: z.string().trim().max(40).optional(),
+  expectedCtc: z.string().trim().max(40).optional(),
+  noticePeriodDays: z.number().int().min(0).max(365).optional(),
+  availabilityStatus: z.enum(['immediate', 'notice_period', 'not_specified']).optional(),
+  preferredContactMethod: z.enum(['email', 'phone', 'no_preference']).optional(),
+  willingToRelocate: z.boolean().optional(),
+  yearsOfExperience: z.number().min(0).max(60).nullable().optional(),
+});
+
+/** Fields a candidate explicitly accepted from a parsed resume into the profile draft. */
+export const resumeImportFieldSchema = z.enum([
+  'fullName',
+  'email',
+  'phone',
+  'location',
+  'linkedin',
+  'github',
+  'portfolio',
+  'techStack',
+  'titles',
+  'yearsOfExperience',
+  'education',
+  'experience',
+]);
+export type ResumeImportField = z.infer<typeof resumeImportFieldSchema>;
+export const resumeImportFieldsSchema = z
+  .array(resumeImportFieldSchema)
+  .max(12)
+  .refine((fields) => new Set(fields).size === fields.length);
 
 /** The full stored profile: candidate, preferences and application details plus the linked resume. */
 export const profileSchema = z.object({
@@ -85,7 +164,8 @@ export const profileSchema = z.object({
   candidate: candidateSchema,
   preferences: preferencesSchema,
   application: applicationSchema,
-  resumeId: z.string().nullable().default(null),
+  resumeId: z.string().uuid().nullable().default(null),
+  resumeImportFields: resumeImportFieldsSchema.default([]),
   updatedAt: z.string().optional(),
 });
 
@@ -98,8 +178,9 @@ export type Profile = z.infer<typeof profileSchema>;
 export const profileUpdateSchema = z.object({
   candidate: candidateSchema.partial().optional(),
   preferences: preferencesSchema.partial().optional(),
-  application: applicationSchema.partial().optional(),
-  resumeId: z.string().nullable().optional(),
+  application: applicationUpdateSchema.optional(),
+  resumeId: z.string().uuid().nullable().optional(),
+  resumeImportFields: resumeImportFieldsSchema.optional(),
 });
 export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
 
@@ -133,6 +214,117 @@ export const derivedResumeSchema = z.object({
    */
   titlesStatus: z.enum(['derived', 'no-content', 'undeterminable']).optional(),
   yearsOfExperience: z.number().nullable(),
+  /** Candidate-supplied education text copied from the labeled resume section; not verified. */
+  education: z.array(z.string().trim().min(1).max(200)).max(20).default([]),
+  /**
+   * Owner-corrected experience lines (see resume-corrections.ts). The parser
+   * itself only fills `experienceClaims`; this list exists so an edited or
+   * rejected experience field has an effective value to carry. Defaulted so
+   * results parsed before corrections existed still validate.
+   */
+  experience: z.array(z.string().trim().min(1).max(200)).max(20).default([]),
+  /** Structured, explicitly unverified claims with source text retained for review. */
+  educationClaims: z
+    .array(
+      z
+        .object({
+          normalizedText: z.string().trim().min(1).max(200),
+          sourceText: z.string().trim().min(1).max(200),
+          sourceSection: z.literal('education'),
+          /** Parser confidence only; credential authenticity is always unverified. */
+          extractionConfidence: z.enum(['probable', 'unverified']),
+          credentialStatus: z.literal('unverified'),
+          degree: z.string().trim().min(1).max(80).optional(),
+          fieldOfStudy: z.string().trim().min(1).max(120).optional(),
+          institution: z.string().trim().min(1).max(120).optional(),
+          startYear: z.number().int().min(1900).max(2200).optional(),
+          endYear: z.number().int().min(1900).max(2200).optional(),
+        })
+        .strict()
+        .superRefine((claim, context) => {
+          if (
+            claim.startYear !== undefined &&
+            claim.endYear !== undefined &&
+            claim.startYear > claim.endYear
+          ) {
+            context.addIssue({
+              code: 'custom',
+              path: ['startYear'],
+              message: 'startYear must not be after endYear',
+            });
+          }
+        }),
+    )
+    .max(20)
+    .default([]),
+  /** Structured candidate-supplied work history; extraction never verifies employment. */
+  experienceClaims: z
+    .array(
+      z
+        .object({
+          normalizedText: z.string().trim().min(1).max(200),
+          sourceText: z.string().trim().min(1).max(200),
+          sourceSection: z.literal('experience'),
+          extractionConfidence: z.enum(['probable', 'unverified']),
+          claimStatus: z.literal('unverified'),
+          title: z.string().trim().min(1).max(80).optional(),
+          employer: z.string().trim().min(1).max(120).optional(),
+          startDate: z
+            .number()
+            .int()
+            .min(Date.UTC(1970, 0, 1)),
+          endDate: z
+            .number()
+            .int()
+            .min(Date.UTC(1970, 0, 1)),
+          description: z.string().trim().min(1).max(200).optional(),
+        })
+        .strict()
+        .superRefine((claim, context) => {
+          if (claim.startDate > claim.endDate) {
+            context.addIssue({
+              code: 'custom',
+              path: ['startDate'],
+              message: 'startDate must not be after endDate',
+            });
+          }
+        }),
+    )
+    .max(30)
+    .default([]),
+  extractionEvidence: z
+    .array(
+      z
+        .object({
+          field: z.enum([
+            'techStack',
+            'recentSkills',
+            'titles',
+            'yearsOfExperience',
+            'education',
+            'experience',
+          ]),
+          value: z.string().trim().min(1).max(200),
+          sourceSection: z.enum([
+            'document',
+            'other',
+            'summary',
+            'experience',
+            'skills',
+            'education',
+            'projects',
+            'certifications',
+          ]),
+          sourceText: z.string().trim().min(1).max(200),
+          /** Whether this excerpt directly states the value or supports a derived value. */
+          evidenceKind: z.enum(['direct-claim', 'supporting-source']).default('direct-claim'),
+          /** Parser confidence only; never a claim that a candidate-supplied fact is verified. */
+          extractionConfidence: z.enum(['probable', 'unverified']),
+        })
+        .strict(),
+    )
+    .max(350)
+    .default([]),
 });
 export type DerivedResume = z.infer<typeof derivedResumeSchema>;
 
@@ -188,13 +380,32 @@ export type Company = z.infer<typeof companySchema>;
 export const salarySchema = z.object({
   /** The board's original text, preserved verbatim for display. */
   raw: z.string().nullable(),
-  min: z.number().nullable(),
-  max: z.number().nullable(),
+  // Finite only: an infinite or NaN bound is not a stated salary. A single
+  // bound with the other null is a one-sided range ("up to", "onwards"),
+  // never an exact figure.
+  min: z.number().finite().nullable(),
+  max: z.number().finite().nullable(),
   currency: z.string().nullable(),
   period: z.enum(['year', 'month', 'week', 'day', 'hour']).nullable(),
   /** min/max normalised to an annual figure in `currency`. */
-  annualMin: z.number().nullable(),
-  annualMax: z.number().nullable(),
+  annualMin: z.number().finite().nullable(),
+  annualMax: z.number().finite().nullable(),
+  /** Base/bonus/equity components when the source states them (15.03). */
+  components: z
+    .array(
+      z.object({
+        kind: z.enum(['base', 'bonus', 'equity', 'other']),
+        min: z.number().finite().nullable(),
+        max: z.number().finite().nullable(),
+        currency: z.string().nullable(),
+        period: z.enum(['year', 'month', 'week', 'day', 'hour']).nullable(),
+        /** 'percent' for a stated percentage (for example equity); absent means a currency amount. */
+        unit: z.enum(['currency', 'percent']).optional(),
+        raw: z.string().nullable().optional(),
+      }),
+    )
+    .max(20)
+    .optional(),
 });
 export type Salary = z.infer<typeof salarySchema>;
 
@@ -266,6 +477,24 @@ export const matchDimensionScoreSchema = z.object({
   weight: z.number().min(0).max(1),
   /** One line explaining the score, shown on hover in the UI. */
   reason: z.string(),
+  /**
+   * Stable template code for `reason`, so the UI can render the same
+   * explanation in the interface language (en/te/hi) instead of showing
+   * English engine text. Absent on breakdowns stored before codes existed;
+   * the UI then falls back to `reason` marked language-undetermined.
+   */
+  reasonCode: z
+    .string()
+    .regex(/^[a-z][a-zA-Z0-9]*$/)
+    .max(64)
+    .optional(),
+  /** Substitution values for the reason template; bounded like evidence text. */
+  reasonParams: z
+    .record(
+      z.string().regex(/^[a-z][a-zA-Z0-9]*$/),
+      z.union([z.string().max(160), z.number().finite()]),
+    )
+    .optional(),
 });
 export type MatchDimensionScore = z.infer<typeof matchDimensionScoreSchema>;
 
@@ -274,7 +503,19 @@ export type MatchDimensionScore = z.infer<typeof matchDimensionScoreSchema>;
  * engine is a one-line change that the schema and the UI both pick up.
  */
 const dimensionShape = Object.fromEntries(
-  (Object.keys(MATCH_WEIGHTS) as MatchDimension[]).map((d) => [d, matchDimensionScoreSchema]),
+  (Object.keys(MATCH_WEIGHTS) as MatchDimension[]).map((d) => [
+    d,
+    // Legacy deterministic-v2 breakdowns have no education/industry
+    // dimensions. They parse with weight 0 so the stored score is unchanged
+    // and the reason says plainly that the signal was not scored then.
+    d === 'education' || d === 'industry'
+      ? matchDimensionScoreSchema.default({
+          score: 0.5,
+          weight: 0,
+          reason: 'Not scored in this earlier scoring version',
+        })
+      : matchDimensionScoreSchema,
+  ]),
 ) as Record<MatchDimension, typeof matchDimensionScoreSchema>;
 
 export const matchDimensionsSchema = z.object(dimensionShape);
@@ -291,6 +532,13 @@ export const matchBreakdownSchema = z.object({
   dimensions: matchDimensionsSchema,
   matchedSkills: z.array(z.string()),
   missingSkills: z.array(z.string()),
+  /** 7.08: matched/missing split by how firmly the posting asked.
+   * Required = weight 1 (incl. title/neutral asks), preferred = weight 0.5.
+   * Default [] so breakdowns stored before this split still parse. */
+  matchedRequiredSkills: z.array(z.string()).default([]),
+  matchedPreferredSkills: z.array(z.string()).default([]),
+  missingRequiredSkills: z.array(z.string()).default([]),
+  missingPreferredSkills: z.array(z.string()).default([]),
   /** 'low' when only a snippet was available — score is capped in that case. */
   confidence: z.enum(['high', 'low']),
   /** Populated when a hard gate rejected the listing. */
@@ -303,6 +551,18 @@ export const matchBreakdownSchema = z.object({
   /** Matched skills that came from the resume specifically, not the profile's
    * typed tech stack, so the resume's contribution is visible in the evidence. */
   resumeSkills: z.array(z.string()).default([]),
+  /** 7.15 hybrid ranking evidence, filled when a result list is ordered.
+   * Null for a single scored job and for breakdowns stored before hybrid
+   * ordering existed; the headline `score` stays the heuristic score. */
+  ranking: z
+    .object({
+      version: z.string().min(1),
+      hybridScore: z.number().min(0).max(1),
+      similarityScore: z.number().min(0).max(1),
+      sharedTerms: z.array(z.string()).max(8).default([]),
+    })
+    .nullable()
+    .default(null),
 });
 export type MatchBreakdown = z.infer<typeof matchBreakdownSchema>;
 
@@ -546,12 +806,16 @@ export const sourceCatalogSchema = z.object({
 });
 export type SourceCatalog = z.infer<typeof sourceCatalogSchema>;
 
-/** Shape of every API error body. */
-export const apiErrorSchema = z.object({
-  error: z.object({
+/**
+ * Shape of every failed API response, as written by apps/api/src/errors.ts: a flat envelope with a stable
+ * machine code, client-safe text and the request id. Details carry field paths and issue codes only.
+ */
+export const apiErrorSchema = z
+  .object({
     code: z.string(),
     message: z.string(),
-    details: z.unknown().optional(),
-  }),
-});
-export type ApiError = z.infer<typeof apiErrorSchema>;
+    requestId: z.string(),
+    details: z.record(z.string(), z.unknown()).optional(),
+  })
+  .strict();
+export type ApiErrorEnvelope = z.infer<typeof apiErrorSchema>;

@@ -18,15 +18,15 @@ const emitted: Record<string, string[]> = {
   'run event type': matches(read('packages/core/src/database.ts'), /'(Search[A-Za-z]+)'/g),
   'notification kind': matches(
     read('packages/core/src/notification-delivery.ts'),
-    /NotificationKind\s*=\s*([^;]+);/g,
+    /export type NotificationKind\s*=\s*([^;]+);/g,
   ).flatMap((union) => [...union.matchAll(/'([a-z_]+)'/g)].map((match) => match[1]!)),
   'notification template': matches(
     read('packages/core/src/notification-delivery.ts'),
-    /^ {4}([a-z_]+): \{\s*(?:subject|$)/gm,
+    /^ {4}([a-z_]+): \{\n {6}subject:/gm,
   ),
   'notification channel': matches(
     read('packages/core/src/notification-delivery.ts'),
-    /NotificationChannel\s*=\s*([^;]+);/g,
+    /export type NotificationChannel\s*=\s*([^;]+);/g,
   ).flatMap((union) => [...union.matchAll(/'([a-z_]+)'/g)].map((match) => match[1]!)),
   'server-sent event': matches(read('apps/api/src/app.ts'), /event: ([a-z-]+)\\n/g),
   'email code purpose': matches(
@@ -41,12 +41,15 @@ test('the extractors find the kinds they are meant to guard', () => {
   assert.ok(emitted['run event type']!.length >= 6);
   assert.deepEqual(emitted['notification kind']!.sort(), [
     'application',
+    'digest',
     'interview',
+    'job_match',
     'marketing',
+    'recruiter',
     'security',
   ]);
   assert.ok(emitted['notification template']!.includes('interview_reminder'));
-  assert.equal(emitted['notification template']!.length, 4);
+  assert.equal(emitted['notification template']!.length, 7);
   assert.deepEqual(emitted['notification channel']!.sort(), ['email', 'in_app', 'web_push']);
   assert.ok(emitted['server-sent event']!.includes('progress'));
   assert.equal(emitted['email code purpose']!.length, 5);
@@ -136,7 +139,7 @@ function emittedFields(): Record<string, string[]> {
   };
   const app = read('apps/api/src/app.ts');
   const progress = app.match(
-    /query<\{([^}]*)\}>\(\s*`SELECT sequence::text AS cursor, type, created_at AS "createdAt" FROM run_events/,
+    /query<\{([^}]*)\}>\(\s*`SELECT sequence::text AS cursor, type, created_at AS "createdAt", detail FROM run_events/,
   )?.[1];
   assert.ok(progress, 'the progress event query was not found');
   const reset = app.match(/event: reset\\ndata: (\{[^']*\})/)?.[1];
@@ -148,9 +151,9 @@ function emittedFields(): Record<string, string[]> {
       read('packages/core/src/notification-delivery.ts'),
       'NotificationEvent',
     ),
-    // `leadId` is joined at read time (packages/core/src/notifications.ts), not a stored column.
-    'in-app reminder row': [...columnsOf('in_app_notifications'), 'leadId'],
-    progress: fieldNames(progress),
+    // The stored `detail` column is re-validated and streamed as
+    // `sourceProgress`; the wire field is what section 7 documents.
+    progress: fieldNames(progress).map((field) => (field === 'detail' ? 'sourceProgress' : field)),
     reset: Object.keys(JSON.parse(reset) as object),
     'email delivery message': typeBody(
       read('packages/core/src/email-otp-delivery.ts'),
@@ -216,14 +219,14 @@ test('the payload extractors find the fields they are meant to guard', () => {
     'sequence',
     'type',
   ]);
-  assert.deepEqual(fields.progress!.sort(), ['createdAt', 'cursor', 'type']);
+  assert.deepEqual(fields.progress!.sort(), ['createdAt', 'cursor', 'sourceProgress', 'type']);
   assert.deepEqual(fields.reset, ['reason']);
   assert.ok(fields['notification event']!.includes('payload'));
   assert.deepEqual(fields['email delivery message']!.sort(), [
     'code',
     'email',
     'idempotencyKey',
+    'locale',
     'purpose',
   ]);
-  assert.ok(fields['in-app reminder row']!.includes('retiredAt'));
 });

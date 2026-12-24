@@ -15,6 +15,272 @@
       "when": 1793462727130,
       "tag": "0001_recovery_email_and_intents",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793509849850,
+      "tag": "0002_admin_role_and_totp",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793512778212,
+      "tag": "0003_support_cases",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794057516164,
+      "tag": "0004_profile_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794407984916,
+      "tag": "0005_resume_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794414192236,
+      "tag": "0006_resume_version_group_counters",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796795534973,
+      "tag": "0007_six_source_search_outcomes",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797531704022,
+      "tag": "0008_resume_corrections_and_parsed_text_encryption",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797610048420,
+      "tag": "0009_notification_spine",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797667189574,
+      "tag": "0010_admin_moderation_dsar",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797671710570,
+      "tag": "0011_recruiter_referrals",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797679826912,
+      "tag": "0012_resume_builder_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797686320339,
+      "tag": "0013_moderated_subjects_saved_searches",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797695013838,
+      "tag": "0014_offers",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797699261172,
+      "tag": "0015_general_complaints",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797705266276,
+      "tag": "0016_user_suspension",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797757012483,
+      "tag": "0017_soft_wendell_rand",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797771179646,
+      "tag": "0018_lyrical_saracen",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797780262711,
+      "tag": "0019_offer_decision_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797796199476,
+      "tag": "0020_withdrawal_reason",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797798824982,
+      "tag": "0021_fraud_investigation_status_proposals",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797799731557,
+      "tag": "0022_skill_study_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797804137492,
+      "tag": "0023_recruiter_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797805822693,
+      "tag": "0024_recruiter_scheduling_referral_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797807149293,
+      "tag": "0025_referrer_verification_claim",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797810253653,
+      "tag": "0026_employer_company_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797810799585,
+      "tag": "0027_recruiter_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797812703035,
+      "tag": "0028_candidate_verification_claim",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797841241094,
+      "tag": "0029_employer_member_invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797843275480,
+      "tag": "0030_ai_usage_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797843502029,
+      "tag": "0031_custom_application_stages",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797849524672,
+      "tag": "0032_content_cms",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797850998214,
+      "tag": "0033_ai_user_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797852426953,
+      "tag": "0034_resume_skill_corrections",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797880339438,
+      "tag": "0035_network_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797880460822,
+      "tag": "0036_resume_templates_minimal_executive",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797969952503,
+      "tag": "0037_recovery_email_uniqueness",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798026983051,
+      "tag": "0038_moderated_subject_repoint",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798082953086,
+      "tag": "0039_content_scheduled_publishing",
+      "breakpoints": true
     }
   ]
 }

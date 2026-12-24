@@ -235,3 +235,28 @@ cannot watch its own timer. The eventual architecture is
 dead-man's-switch -> alert`; the third stage is **not built**. Recorded and
 explicitly accepted in [KNOWN-LIMITATIONS](../KNOWN-LIMITATIONS.md), "Nothing
 watches the watcher."
+
+## Job-source health and automated suspension
+
+Per-source collection outcomes (status, error code, duration) are persisted on
+every search run and summarized for the signed-in user in the localized
+source-health panel. System-wide, the search worker derives suspension from
+that same recorded history across all users (`packages/core/src/source-health.ts`):
+
+- Five consecutive real failures (`source_failed`, `source_timeout`,
+  `invalid_response`) suspend the source. Permission-pending and
+  already-suspended outcomes are not provider runs and neither extend nor
+  break the streak; a `completed` or `empty` outcome breaks it.
+- A suspended source is skipped and recorded as `source_suspended` for a
+  six-hour cooldown from the newest real failure. After the cooldown the next
+  run is a probe: success or empty clears the streak, another failure
+  re-suspends for a fresh cooldown. Recording suspended outcomes therefore
+  cannot postpone recovery.
+- The worker logs a structured warning when a streak reaches suspension and
+  on every skipped search (`source`, `consecutiveFailures`, `retryAt`), which
+  is the operator alerting surface; there is no external paging integration.
+- The suspension check is fail-open: if the history read fails, the source
+  runs and the failure is logged, so monitoring can never block discovery.
+- Terms/permission changes stay governed by the permission profile: a source
+  without a current profile is recorded `source_permission_pending` and never
+  run, independent of suspension.

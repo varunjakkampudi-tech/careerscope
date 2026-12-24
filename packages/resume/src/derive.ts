@@ -24,17 +24,269 @@ export interface Contact {
   portfolio?: string;
 }
 
-/** Extracts email, phone and profile links from the flattened text. Never invents a value. */
+/**
+ * Extracts email, phone and profile links from the candidate's own contact
+ * areas only: the header block, an explicit contact/personal/links section
+ * and the summary. Experience, education, project and certification sections
+ * are never mined for contact details, and neither is a references block —
+ * the first email or phone there belongs to an employer, an institution or a
+ * referee, and adopting it as the candidate's contact is worse than finding
+ * none. A line that labels its contact as a third party's (manager,
+ * supervisor, referee, HR, employer, …) is dropped wherever it appears, and
+ * an explicitly first-person line ("contact me at …", "my email: …") is
+ * honoured even inside an otherwise excluded section. Never invents a value.
+ */
 export function deriveContact(text: string): Contact {
-  const flat = text.replace(/\s+/g, ' ');
-  const email = first(flat, /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+  const scoped = candidateContactLines(text);
+  const flat = scoped.all.join(' ').replace(/\s+/g, ' ');
+  // A bare domain in the summary is as likely an employer's site as the
+  // candidate's portfolio, so the portfolio search stays in the header /
+  // contact / links areas where a personal site is actually listed.
+  const portfolioFlat = scoped.portfolio.join(' ').replace(/\s+/g, ' ');
+  // Bounded quantifiers keep this linear. The unbounded form backtracks quadratically on a long run of
+  // address characters with no '@' or top-level domain, which a hostile resume can supply (S1-F022).
+  const email = first(flat, /[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}/);
   return {
     email,
     phone: derivePhone(flat),
     linkedin: toUrl(first(flat, /linkedin\.com\/in\/[A-Za-z0-9\-_%]+/i)),
     github: toUrl(first(flat, /github\.com\/[A-Za-z0-9\-_]+/i)),
-    portfolio: derivePortfolio(flat, email),
+    portfolio: derivePortfolio(portfolioFlat, email),
   };
+}
+
+type ContactScope = 'candidate' | 'summary' | 'excluded' | 'references';
+
+/** Headings whose block lists the candidate's own contact details. */
+const CANDIDATE_HEADINGS = new Set([
+  'contact',
+  'contact details',
+  'contact information',
+  'contact info',
+  'personal details',
+  'personal information',
+  'personal info',
+  'get in touch',
+  'reach me',
+  'connect with me',
+  'links',
+  'online profiles',
+  'social links',
+  'profiles',
+  'portfolio',
+  'declaration',
+]);
+
+/** Headings whose block is the candidate's own prose; contact details may appear in it. */
+const SUMMARY_HEADINGS = new Set([
+  'summary',
+  'professional summary',
+  'career summary',
+  'executive summary',
+  'career objective',
+  'objective',
+  'profile',
+  'professional profile',
+  'personal profile',
+  'about me',
+  'about',
+]);
+
+/**
+ * Headings whose block describes employers, institutions, projects or other
+ * third parties. Contact-shaped strings there are theirs, not the
+ * candidate's, so the block is never mined.
+ */
+const EXCLUDED_HEADINGS = new Set([
+  'experience',
+  'professional experience',
+  'work experience',
+  'employment history',
+  'work history',
+  'career history',
+  'relevant experience',
+  'employment',
+  'internships',
+  'internship experience',
+  'skills',
+  'technical skills',
+  'core competencies',
+  'technical proficiencies',
+  'technologies',
+  'tech stack',
+  'skills & abilities',
+  'key skills',
+  'expertise',
+  'education',
+  'academic background',
+  'academics',
+  'qualifications',
+  'projects',
+  'personal projects',
+  'key projects',
+  'certifications',
+  'certificates',
+  'licenses',
+  'licences',
+  'courses',
+  'training',
+  'languages',
+  'interests',
+  'hobbies',
+  'achievements',
+  'awards',
+  'publications',
+  'volunteering',
+  'volunteer experience',
+  'conferences',
+  'workshops',
+  // References commonly hide under these; the candidate's own contact
+  // details have their own headings above.
+  'additional information',
+  'additional details',
+  'other details',
+  'miscellaneous',
+]);
+
+const REFERENCE_HEADINGS = new Set([
+  'references',
+  'reference',
+  'referees',
+  'referee',
+  'professional references',
+  'character references',
+  'work references',
+]);
+
+/**
+ * A line that labels the contact details on it as someone else's:
+ * "Manager: …", "Referee - …", "HR contact: …", "Employer's email: …".
+ * The label must lead the line, so a candidate headline that merely contains
+ * a title such as "Engineering Manager" is not dropped by this pattern.
+ */
+const THIRD_PARTY_LABEL =
+  /^\s*(?:[-*•·]\s*)?(?:(?:professional|character|work)\s+)?(?:references?|referees?|manager|supervisor|reporting\s+(?:manager|to)|employer|company|hr|human\s+resources|recruiter|hiring\s+manager|team\s+lead|mentor|guide)\b\s*(?:['’]s)?\s*(?:contact|email|phone|mobile|website|details|info)?\s*[:\-–—]/i;
+
+/**
+ * A third-party person label ("Manager: Jane Doe") also opens a block: the
+ * unlabelled email and phone on the following lines are that person's, so
+ * they stay excluded until the next heading. Organisation labels
+ * ("Company: …" in personal details) only drop their own line.
+ */
+const THIRD_PARTY_PERSON_LABEL =
+  /^\s*(?:[-*•·]\s*)?(?:manager|supervisor|reporting\s+(?:manager|to)|hr|human\s+resources|recruiter|hiring\s+manager|team\s+lead|mentor|guide)\b\s*(?:['’]s)?\s*(?:contact|email|phone|mobile|website|details|info)?\s*[:\-–—]/i;
+
+/** "References available on request" starts no block; it is just dropped. */
+const REFERENCES_ON_REQUEST =
+  /\breferences?\b[^.\n]{0,40}\b(?:available|provided|furnished)\b[^.\n]{0,40}\b(?:request|demand)\b/i;
+
+/** Explicitly first-person contact lines, honoured in any section. */
+const SELF_CONTACT =
+  /\b(?:reach|contact|email|call|message)\s+me\b|\bi\s+can\s+be\s+reached\b|^\s*(?:[-*•·]\s*)?my\s+(?:email|phone|mobile|linkedin|github|portfolio|website)\s*[:\-–—]/i;
+
+/**
+ * A segment that names a third party next to a contact-shaped string, e.g.
+ * "my manager Jane (jane@acme.example)". Segments are split on the usual
+ * header separators first, so "Engineering Manager | candidate@…" keeps the
+ * candidate's segment; a bare job title containing "manager" is exempt.
+ */
+function isThirdPartySegment(segment: string): boolean {
+  if (
+    !/\b(?:manager|supervisor|referees?|references?|employer|recruiter)\b/i.test(segment) ||
+    !/(?:@|linkedin\.com|github\.com|https?:\/\/|\+\d|\b[a-z0-9-]+\.(?:com|io|dev|in|co|net|org)\b)/i.test(
+      segment,
+    )
+  )
+    return false;
+  const isOwnTitle =
+    /\b(?:engineering|product|project|program|programme|technical|senior|lead|general|operations|sales|marketing|account|delivery|quality|test|data|design|hr|human\s+resources)\s+manager\b/i.test(
+      segment,
+    ) && !/\bmy\b|manager\s*(?:['’]s)?\s*[:\-–—]/i.test(segment);
+  return !isOwnTitle;
+}
+
+/** The scope a heading line switches to, or null when the line is no heading. */
+function contactHeadingScope(line: string): ContactScope | null {
+  const cleaned = line
+    .replace(/^[^A-Za-z]+/, '')
+    .replace(/[:•\-–—_|]+$/, '')
+    .trim()
+    .toLowerCase();
+  // Headings are short; a long line is prose even when it starts with a
+  // heading word ("Experience with React and …").
+  if (!cleaned || cleaned.length > 48) return null;
+  if (REFERENCE_HEADINGS.has(cleaned)) return 'references';
+  if (CANDIDATE_HEADINGS.has(cleaned)) return 'candidate';
+  if (SUMMARY_HEADINGS.has(cleaned)) return 'summary';
+  if (EXCLUDED_HEADINGS.has(cleaned)) return 'excluded';
+  // "Experience (2019 - Present)" style: a known heading plus a short suffix
+  // that is not a job title ("Education Consultant" stays content).
+  for (const [headings, scope] of [
+    [REFERENCE_HEADINGS, 'references'],
+    [CANDIDATE_HEADINGS, 'candidate'],
+    [SUMMARY_HEADINGS, 'summary'],
+    [EXCLUDED_HEADINGS, 'excluded'],
+  ] as const) {
+    for (const heading of headings) {
+      if (!cleaned.startsWith(`${heading} `) && !cleaned.startsWith(`${heading}(`)) continue;
+      const suffix = cleaned.slice(heading.length);
+      if (suffix.length > 20) continue;
+      if (
+        /\b(?:at|consultant|designer|engineer|manager|lead|analyst|developer|specialist|architect|coordinator|officer|intern|associate|administrator|executive)\b/.test(
+          suffix,
+        )
+      )
+        continue;
+      return scope;
+    }
+  }
+  return null;
+}
+
+/**
+ * Lines that may carry the candidate's own contact details, split into the
+ * full set (email/phone/profile links) and the narrower set a bare portfolio
+ * domain may be read from. The header block before the first heading is
+ * candidate scope, matching where resumes put contact details.
+ */
+function candidateContactLines(text: string): { all: string[]; portfolio: string[] } {
+  const all: string[] = [];
+  const portfolio: string[] = [];
+  let scope: ContactScope = 'candidate';
+  for (const line of text.split(/\r?\n/)) {
+    const heading = contactHeadingScope(line);
+    if (heading) {
+      scope = heading;
+      continue;
+    }
+    if (REFERENCES_ON_REQUEST.test(line)) continue;
+    // A references label carrying its first entry on the same line
+    // ("References: Jane Doe, Manager") still opens a references block, so
+    // the referee's email and phone on the following lines stay excluded.
+    if (
+      /^\s*(?:[-*•·]\s*)?(?:(?:professional|character|work)\s+)?(?:references?|referees?)\b\s*[:\-–—]/i.test(
+        line,
+      )
+    ) {
+      scope = 'references';
+      continue;
+    }
+    if (THIRD_PARTY_PERSON_LABEL.test(line)) {
+      scope = 'excluded';
+      continue;
+    }
+    if (THIRD_PARTY_LABEL.test(line)) continue;
+    const self = SELF_CONTACT.test(line);
+    if (!self && scope !== 'candidate' && scope !== 'summary') continue;
+    const kept = line
+      .split(/\s*[|•·]\s*/)
+      .filter((segment) => segment && !isThirdPartySegment(segment))
+      .join(' | ');
+    if (!kept) continue;
+    all.push(kept);
+    if (self || scope === 'candidate') portfolio.push(kept);
+  }
+  return { all, portfolio };
 }
 
 function derivePhone(flat: string): string | undefined {
@@ -75,7 +327,7 @@ function derivePortfolio(flat: string, email?: string): string | undefined {
   // "M.Tech" on an education line otherwise read as websites, and a degree is a
   // much more common string in a resume than a personal site.
   const matches = flat.matchAll(
-    /\b((?:https?:\/\/)?(?:www\.)?[a-z0-9][a-z0-9-]+\.(?:in|io|dev|me|app|tech|xyz|co|com|net|site|page)(?:\/[^\s,;]*)?)\b/gi,
+    /\b((?:https?:\/\/)?(?:www\.)?[a-z0-9][a-z0-9-]{1,61}\.(?:in|io|dev|me|app|tech|xyz|co|com|net|site|page)(?:\/[^\s,;]*)?)\b/gi,
   );
   for (const m of matches) {
     const url = (m[1] ?? '').replace(/^https?:\/\//i, '').replace(/^www\./i, '');
@@ -270,7 +522,7 @@ const MONTHS: Record<string, number> = {
 };
 
 const MONTH_ALT = Object.keys(MONTHS).join('|');
-const DATE_TOKEN = `(?:(?:${MONTH_ALT})[a-z]*\\.?[ ]?[',]?[ ]?\\d{4}|\\d{1,2}[/-]\\d{4}|\\d{4})`;
+const DATE_TOKEN = `(?:(?:${MONTH_ALT})[a-z]{0,6}\\.?[ ]?[',]?[ ]?\\d{4}|\\d{1,2}[/-]\\d{4}|\\d{4})`;
 const PRESENT = `present|current|now|till date|to date|ongoing`;
 const RANGE_RE = new RegExp(
   `(${DATE_TOKEN})\\s*(?:-|–|—|to|until|through)\\s*(${PRESENT}|${DATE_TOKEN})`,
@@ -289,7 +541,7 @@ function parseDateToken(token: string, now: number): number | null {
   const value = token.trim().toLowerCase();
   if (new RegExp(`^(?:${PRESENT})$`, 'i').test(value)) return now;
 
-  const monthYear = value.match(new RegExp(`^(${MONTH_ALT})[a-z]*\\.?[ ]?[',]?[ ]?(\\d{4})$`));
+  const monthYear = value.match(new RegExp(`^(${MONTH_ALT})[a-z]{0,6}\\.?[ ]?[',]?[ ]?(\\d{4})$`));
   if (monthYear) {
     const month = MONTHS[monthYear[1] ?? ''] ?? 0;
     return Date.UTC(Number(monthYear[2]), month, 1);
@@ -297,8 +549,11 @@ function parseDateToken(token: string, now: number): number | null {
 
   const numeric = value.match(/^(\d{1,2})[/-](\d{4})$/);
   if (numeric) {
-    const month = Math.min(11, Math.max(0, Number(numeric[1]) - 1));
-    return Date.UTC(Number(numeric[2]), month, 1);
+    // An out-of-range month (00, 13+) is not a date; clamping it would
+    // fabricate a start/end month the resume never stated.
+    const monthNumber = Number(numeric[1]);
+    if (monthNumber < 1 || monthNumber > 12) return null;
+    return Date.UTC(Number(numeric[2]), monthNumber - 1, 1);
   }
 
   const yearOnly = value.match(/^(\d{4})$/);
@@ -338,14 +593,18 @@ export function findDateRanges(text: string, now = Date.now()): DateRange[] {
  */
 export function deriveYears(text: string, experience: string, now = Date.now()): number | null {
   const explicit = text.match(
-    /(\d{1,2}(?:\.\d)?)\s*\+?\s*(?:years?|yrs?)(?:\s+\d+\s*(?:months?|mos?))?\s+(?:of\s+)?(?:professional\s+|industry\s+|relevant\s+|hands[- ]on\s+)?(?:work\s+)?experience/i,
+    /(\d{1,2}(?:\.\d)?)\s*\+?\s*(?:years?|yrs?)(?:\s+(\d{1,2})\s*(?:months?|mos?))?\s+(?:of\s+)?(?:professional\s+|industry\s+|relevant\s+|hands[- ]on\s+)?(?:work\s+)?experience/i,
   );
   if (explicit) {
-    const value = Number(explicit[1]);
-    if (Number.isFinite(value) && value > 0 && value < 60) return value;
+    // "5 years 6 months of experience" states 5.5 years; consuming the
+    // months in the pattern but dropping them understates the claim.
+    const value = Number(explicit[1]) + Number(explicit[2] ?? 0) / 12;
+    if (Number.isFinite(value) && value > 0 && value < 60) return Math.round(value * 10) / 10;
   }
 
-  const ranges = findDateRanges(experience || text, now);
+  // Only date ranges from the explicitly identified experience section can
+  // support an inferred employment duration. Education dates are not work history.
+  const ranges = findDateRanges(experience, now);
   if (ranges.length === 0) return null;
 
   // Merge first so overlapping jobs are not double counted. 365.25 days per year averages out leap years.
@@ -396,7 +655,7 @@ const ROLE_WORDS =
 /** Matches a full date range or a bare month-year, so titles can be de-dated. */
 const DATE_STRIP_RE = new RegExp(
   `(?:${DATE_TOKEN})\\s*(?:-|–|—|to|until|through)\\s*(?:${PRESENT}|${DATE_TOKEN})` +
-    `|(?:${MONTH_ALT})[a-z]*\\.?[ ]?[',]?[ ]?\\d{4}`,
+    `|(?:${MONTH_ALT})[a-z]{0,6}\\.?[ ]?[',]?[ ]?\\d{4}`,
   'gi',
 );
 
@@ -642,6 +901,110 @@ function roleBoundaries(ranges: DateRange[]): DateRange[] {
   return out;
 }
 
+/** Derives dated work-history claims only from the explicitly labeled experience section. */
+export function deriveExperienceClaims(experience: string, now = Date.now()): ExperienceClaim[] {
+  if (!experience) return [];
+  const records: ExperienceClaim[] = [];
+  const seen = new Set<string>();
+  const lines = experience.split(/\r?\n/);
+  const offsets: number[] = [];
+  let cursor = 0;
+  for (const line of lines) {
+    offsets.push(cursor);
+    cursor += line.length + 1;
+  }
+
+  const isRoleHeader = (candidate: string): boolean => {
+    const trimmed = candidate.trim();
+    if (!trimmed || trimmed.length > 100 || /^[-•*·]/.test(trimmed)) return false;
+    const hasRole = ROLE_WORDS.test(trimmed.replace(RANGE_RE, ' '));
+    if (!hasRole) return false;
+    return (
+      findDateRanges(trimmed, now).length > 0 ||
+      /\s+(?:at|\||[–—])\s+/i.test(trimmed) ||
+      trimmed.length <= 80
+    );
+  };
+
+  for (const [lineIndex, line] of lines.entries()) {
+    const ranges = findDateRanges(line, now);
+    const cleanLine = line.trim();
+    if (
+      ranges.length &&
+      !/^[-•*·]/.test(cleanLine) &&
+      ROLE_WORDS.test(cleanLine.replace(RANGE_RE, ' '))
+    ) {
+      const titleLine = cleanLine
+        .replace(RANGE_RE, ' ')
+        .replace(/[|–—-]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const title = titleLine
+        .split(/\s+at\s+|\s+\|\s+|\s+[–—]\s+/i)[0]
+        ?.replace(/[|–—-]+$/g, '')
+        .trim();
+      const employer = titleLine
+        .split(/\s+at\s+|\s+\|\s+|\s+[–—]\s+/i)
+        .slice(1)
+        .join(' ')
+        .replace(/[|–—-]+$/g, '')
+        .trim();
+      const previousLine = lineIndex > 0 ? lines[lineIndex - 1]?.trim() : undefined;
+      const previousRanges = previousLine ? findDateRanges(previousLine, now) : [];
+      const adjacentSameDates = Boolean(
+        previousLine &&
+        previousRanges.some(
+          (range) => range.start === ranges[0]!.start && range.end === ranges[0]!.end,
+        ),
+      );
+      const labeledEmployer = previousLine?.match(
+        /^(?:employer|company|organization)\s*:\s*(.+)$/i,
+      );
+      const matchingEmployerHeader = adjacentSameDates
+        ? labeledEmployer?.[1]
+            ?.replace(RANGE_RE, ' ')
+            .trim()
+            .replace(/[|–—-]+$/g, '')
+            .trim()
+        : undefined;
+      const key = `${titleLine.toLocaleLowerCase()}|${ranges[0]!.start}|${ranges[0]!.end}`;
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      const nextBoundary = lines.findIndex(
+        (candidate, index) => index > lineIndex && isRoleHeader(candidate),
+      );
+      const blockEnd =
+        nextBoundary < 0 ? experience.length : (offsets[nextBoundary] ?? experience.length);
+      const sourceStartLine = adjacentSameDates ? Math.max(0, lineIndex - 1) : lineIndex;
+      const roleBlock = experience.slice(offsets[sourceStartLine] ?? 0, blockEnd).trim();
+      const sourceText = boundedText(roleBlock, 200);
+      const description = lines
+        .slice(lineIndex + 1, nextBoundary < 0 ? lines.length : nextBoundary)
+        .map((candidate) => candidate.trim().replace(/^[-•*·]\s*/, ''))
+        .find((candidate) => candidate && !isRoleHeader(candidate));
+      records.push({
+        normalizedText: boundedText([titleLine, sourceText].filter(Boolean).join(' — '), 200),
+        sourceText,
+        sourceSection: 'experience',
+        extractionConfidence: title ? 'probable' : 'unverified',
+        claimStatus: 'unverified',
+        ...(title ? { title: boundedText(title, 80) } : {}),
+        ...(employer && employer.length <= 120
+          ? { employer }
+          : matchingEmployerHeader && matchingEmployerHeader.length <= 120
+            ? { employer: matchingEmployerHeader }
+            : {}),
+        startDate: ranges[0]!.start,
+        endDate: ranges[0]!.end,
+        ...(description ? { description: boundedText(description, 200) } : {}),
+      });
+    }
+  }
+  return records.slice(0, 30);
+}
+
 /* -------------------------------------------------------------------------- */
 /* Entry point                                                                */
 /* -------------------------------------------------------------------------- */
@@ -661,6 +1024,251 @@ export interface DerivedFields {
   /** Why `titles` is what it is; cannot be inferred from the array alone. */
   titlesStatus: TitleDerivationStatus;
   yearsOfExperience: number | null;
+  /** Education claims copied from the explicitly labeled education section. */
+  education: string[];
+  educationClaims: EducationClaim[];
+  /** Structured work-history claims with bounded source text and unverified provenance. */
+  experienceClaims: ExperienceClaim[];
+  extractionEvidence: ExtractionEvidence[];
+}
+
+export interface ExperienceClaim {
+  normalizedText: string;
+  sourceText: string;
+  sourceSection: 'experience';
+  extractionConfidence: 'probable' | 'unverified';
+  claimStatus: 'unverified';
+  title?: string;
+  employer?: string;
+  startDate: number;
+  endDate: number;
+  description?: string;
+}
+
+export interface EducationClaim {
+  normalizedText: string;
+  sourceText: string;
+  sourceSection: 'education';
+  /** Confidence in parsing the text, never evidence that the credential is authentic. */
+  extractionConfidence: 'probable' | 'unverified';
+  credentialStatus: 'unverified';
+  degree?: string;
+  fieldOfStudy?: string;
+  institution?: string;
+  startYear?: number;
+  endYear?: number;
+}
+
+export interface ExtractionEvidence {
+  field: 'techStack' | 'recentSkills' | 'titles' | 'yearsOfExperience' | 'education' | 'experience';
+  value: string;
+  sourceSection:
+    | 'document'
+    | 'other'
+    | 'summary'
+    | 'experience'
+    | 'skills'
+    | 'education'
+    | 'projects'
+    | 'certifications';
+  sourceText: string;
+  /** Direct claims quote the asserted value; supporting sources explain a derived value. */
+  evidenceKind: 'direct-claim' | 'supporting-source';
+  /** Confidence describes extraction only; it does not verify candidate-supplied claims. */
+  extractionConfidence: 'probable' | 'unverified';
+}
+
+/**
+ * First `max` characters without splitting a surrogate pair: a plain
+ * `slice` at the bound can leave a lone surrogate, which the stored
+ * parsed-result JSONB cannot hold.
+ */
+function boundedText(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max);
+  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
+}
+
+function boundedSourceExcerpt(line: string, matchIndex: number): string {
+  let start = Math.max(0, Math.min(matchIndex - 70, line.length - 200));
+  // Never start inside a surrogate pair either.
+  if (/[\uDC00-\uDFFF]/.test(line[start] ?? '')) start += 1;
+  return boundedText(line.slice(start), 200);
+}
+
+function findFieldEvidence(
+  field: ExtractionEvidence['field'],
+  values: string[],
+  candidates: Array<{ section: ExtractionEvidence['sourceSection']; text: string }>,
+): ExtractionEvidence[] {
+  const result: ExtractionEvidence[] = [];
+  for (const value of values) {
+    const normalizedValue = value.toLocaleLowerCase();
+    const variants = [normalizedValue];
+    // The skill extractor canonicalizes a few JavaScript packages with `.js`;
+    // resumes commonly use their exact package token without that suffix.
+    if (field === 'techStack' && /\.js$/.test(normalizedValue)) {
+      variants.push(normalizedValue.replace(/\.js$/, ''));
+    }
+    const tokenMatches = variants.map((variant) => {
+      const escaped = variant.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return new RegExp(`(^|[^\\p{L}\\p{N}])(${escaped})(?=$|[^\\p{L}\\p{N}])`, 'u');
+    });
+    for (const candidate of candidates) {
+      const matched = candidate.text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .map((line) => ({
+          line,
+          match: tokenMatches.map((regex) => regex.exec(line.toLocaleLowerCase())).find(Boolean),
+        }))
+        .find((match) => match.match !== undefined);
+      if (matched?.match) {
+        result.push({
+          field,
+          value,
+          sourceSection: candidate.section,
+          sourceText: boundedSourceExcerpt(
+            matched.line,
+            matched.match.index + matched.match[1]!.length,
+          ),
+          // A document-wide match proves presence only; it does not show which
+          // section established the derived field. Keep that provenance weaker.
+          evidenceKind: candidate.section === 'document' ? 'supporting-source' : 'direct-claim',
+          extractionConfidence: candidate.section === 'document' ? 'unverified' : 'probable',
+        });
+        break;
+      }
+    }
+  }
+  return result;
+}
+
+/**
+ * Copy candidate education lines only from the dedicated education section.
+ * Keep wording and dates intact: these are unverified claims, not normalized
+ * credentials. Drop blanks and obvious contact-only lines, and cap the output.
+ */
+export function deriveEducation(educationSection: string): string[] {
+  return educationSection
+    .split(/\r?\n/)
+    .map((line) =>
+      line
+        .replace(/^[\s•*\-–—]+/, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .filter((line) => line.length >= 3 && line.length <= 200)
+    .filter((line) => !/^(?:email|phone|mobile|linkedin|github|portfolio)\s*:/i.test(line))
+    .slice(0, 20);
+}
+
+const DEGREE =
+  /\b(Doctor of Philosophy|Ph\.?D\.?|Doctorate|Master of Business Administration|M\.?B\.?A\.?|Master of Science|M\.?Sc\.?|M\.?S\.?|Bachelor of Science|B\.?Sc\.?|B\.?S\.?|Master of Technology|M\.?Tech\.?|Bachelor of Technology|B\.?Tech\.?|Master of Engineering|M\.?Eng\.?|M\.?E\.?|Bachelor of Engineering|B\.?Eng\.?|B\.?E\.?|Master of Arts|M\.?A\.?|Bachelor of Arts|B\.?A\.?|Master of Computer Applications|M\.?C\.?A\.?|Bachelor of Computer Applications|B\.?C\.?A\.?)(?=\s|,|\(|$)/i;
+const YEAR = /\b(?:19|20|21)\d{2}\b/g;
+
+/** Extract conservative structure while retaining exact candidate-provided evidence. */
+export function deriveEducationClaims(educationSection: string): EducationClaim[] {
+  return deriveEducation(educationSection).map((sourceText) => {
+    // Normalising inserts spaces around commas and parentheses, so a
+    // 200-character source line can grow past the stored claim bound;
+    // cap it (the exact source text is kept beside it) or the whole
+    // parse is rejected for one long education line.
+    const normalizedText = boundedText(
+      sourceText
+        .replace(/[\u2010-\u2015]/g, '-')
+        .replace(/\s*,\s*/g, ', ')
+        .replace(/\s*\(\s*/g, ' (')
+        .replace(/\s*\)\s*/g, ') ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+      200,
+    );
+    const parts = normalizedText
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const degreeMatch = normalizedText.match(DEGREE)?.[0];
+    const years = [...normalizedText.matchAll(YEAR)].map((match) => Number(match[0]));
+    const degreePartIndex = parts.findIndex((part) => DEGREE.test(part));
+    const degreePart = degreePartIndex >= 0 ? parts[degreePartIndex]! : undefined;
+    const fieldOfStudy = degreePart
+      ?.match(/\bin\s+(.+?)(?=\s+(?:at|from)\b|\s*\(|$)/i)?.[1]
+      ?.trim();
+    const institutionMarkers =
+      /\b(?:university|college|institute|school|polytechnic|academy|campus)\b|\b(?:iit|iiit|nit|iim|bits)\b/i;
+    const institutionFromPhrase = normalizedText.match(/\b(?:at|from)\s+([^,;()]+)/i)?.[1]?.trim();
+    const institution = [
+      institutionFromPhrase,
+      ...parts.filter((part, index) => index !== degreePartIndex),
+    ].find(
+      (candidate) =>
+        candidate &&
+        // The stored claim bounds institution at 120; skip a longer
+        // candidate so a shorter one can still be recorded.
+        candidate.length <= 120 &&
+        !/\b(?:19|20|21)\d{2}\b/.test(candidate) &&
+        institutionMarkers.test(candidate),
+    );
+    const yearRangeValid = years.length < 2 || years[0]! <= years[years.length - 1]!;
+    const claim: EducationClaim = {
+      normalizedText,
+      sourceText,
+      sourceSection: 'education',
+      extractionConfidence:
+        degreeMatch && institution && years.length > 0 && yearRangeValid
+          ? 'probable'
+          : 'unverified',
+      credentialStatus: 'unverified',
+    };
+    if (degreeMatch) claim.degree = normalizeDegree(degreeMatch);
+    // The stored claim bounds both at 120; a longer value is omitted
+    // rather than rejecting the whole parse (as employer already is).
+    if (fieldOfStudy && fieldOfStudy.length <= 120) claim.fieldOfStudy = fieldOfStudy;
+    if (institution) claim.institution = institution;
+    if (years.length === 1 && yearRangeValid) claim.endYear = years[0];
+    if (years.length >= 2 && yearRangeValid) {
+      claim.startYear = years[0];
+      claim.endYear = years[years.length - 1];
+    }
+    return claim;
+  });
+}
+
+function normalizeDegree(degree: string): string {
+  const compact = degree.replace(/[^a-z]/gi, '').toLowerCase();
+  const known: Record<string, string> = {
+    doctorofphilosophy: 'Doctor of Philosophy',
+    phd: 'Doctor of Philosophy',
+    doctorate: 'Doctorate',
+    masterofbusinessadministration: 'Master of Business Administration',
+    mba: 'Master of Business Administration',
+    masterofscience: 'Master of Science',
+    msc: 'Master of Science',
+    ms: 'Master of Science',
+    bachelorofscience: 'Bachelor of Science',
+    bsc: 'Bachelor of Science',
+    bs: 'Bachelor of Science',
+    masteroftechnology: 'Master of Technology',
+    mtech: 'Master of Technology',
+    bacheloroftechnology: 'Bachelor of Technology',
+    btech: 'Bachelor of Technology',
+    masterofengineering: 'Master of Engineering',
+    meng: 'Master of Engineering',
+    me: 'Master of Engineering',
+    bachelorofengineering: 'Bachelor of Engineering',
+    beng: 'Bachelor of Engineering',
+    be: 'Bachelor of Engineering',
+    masterofarts: 'Master of Arts',
+    ma: 'Master of Arts',
+    bachelorofarts: 'Bachelor of Arts',
+    ba: 'Bachelor of Arts',
+    masterofcomputerapplications: 'Master of Computer Applications',
+    mca: 'Master of Computer Applications',
+    bachelorofcomputerapplications: 'Bachelor of Computer Applications',
+    bca: 'Bachelor of Computer Applications',
+  };
+  return known[compact] ?? degree.replace(/\./g, '').replace(/\s+/g, ' ').trim();
 }
 
 /** Runs every extractor over the resume text. `now` is injectable so years of experience are testable. */
@@ -669,6 +1277,110 @@ export function deriveFields(text: string, now = Date.now()): DerivedFields {
   const contact = deriveContact(text);
   const { techStack, recentSkills } = deriveSkills(text, sections, now);
   const titles = deriveTitles(text, sections.experience);
+  const educationClaims = deriveEducationClaims(sections.education);
+  const experienceClaims = deriveExperienceClaims(sections.experience, now);
+  const evidenceSections = [
+    { section: 'skills' as const, text: sections.skills },
+    { section: 'experience' as const, text: sections.experience },
+    { section: 'summary' as const, text: sections.summary },
+    { section: 'other' as const, text: sections.other },
+    { section: 'education' as const, text: sections.education },
+    { section: 'projects' as const, text: sections.projects },
+    { section: 'certifications' as const, text: sections.certifications },
+    { section: 'document' as const, text },
+  ];
+  const explicitYears = text.match(
+    /\d{1,2}(?:\.\d)?\s*\+?\s*(?:years?|yrs?)(?:\s+\d+\s*(?:months?|mos?))?\s+(?:of\s+)?(?:professional\s+|industry\s+|relevant\s+|hands[- ]on\s+)?(?:work\s+)?experience/i,
+  )?.[0];
+  const yearEvidenceSources = sections.experience
+    ? [{ section: 'experience' as const, text: sections.experience }]
+    : [];
+  const inferredYearLines = yearEvidenceSources
+    .flatMap(({ section, text: source }) =>
+      source
+        .split(/\r?\n/)
+        .filter((line) => findDateRanges(line, now).length > 0)
+        .map((line) => ({ section, line })),
+    )
+    .slice(0, 40);
+  const yearsEvidenceSource = explicitYears
+    ? evidenceSections
+        .map((section) => ({
+          ...section,
+          line: section.text
+            .split(/\r?\n/)
+            .find((line) => line.toLocaleLowerCase().includes(explicitYears.toLocaleLowerCase())),
+        }))
+        .find((section) => section.line)
+    : undefined;
+  const yearsOfExperience = deriveYears(text, sections.experience, now);
+  const extractionEvidence = [
+    ...findFieldEvidence('techStack', techStack, [
+      { section: 'skills', text: sections.skills },
+      { section: 'experience', text: sections.experience },
+      { section: 'summary', text: sections.summary },
+      { section: 'projects', text: sections.projects },
+      { section: 'certifications', text: sections.certifications },
+      { section: 'document', text },
+    ]),
+    ...findFieldEvidence('recentSkills', recentSkills, [
+      { section: 'experience', text: sections.experience },
+    ]),
+    ...findFieldEvidence('titles', titles.titles, [
+      { section: 'experience', text: sections.experience },
+      { section: 'other', text: sections.other },
+    ]),
+    ...(yearsEvidenceSource?.line && yearsOfExperience !== null
+      ? [
+          {
+            field: 'yearsOfExperience' as const,
+            value: String(yearsOfExperience),
+            sourceSection: yearsEvidenceSource.section,
+            sourceText: boundedSourceExcerpt(
+              yearsEvidenceSource.line,
+              yearsEvidenceSource.line
+                .toLocaleLowerCase()
+                .indexOf(explicitYears?.toLocaleLowerCase() ?? ''),
+            ),
+            evidenceKind: 'direct-claim' as const,
+            extractionConfidence: 'probable' as const,
+          },
+        ]
+      : !explicitYears && inferredYearLines.length > 0 && yearsOfExperience !== null
+        ? inferredYearLines.map(({ section, line }) => {
+            const normalizedLine = line.trim();
+            const matchIndex = /\b(?:19|20|21)\d{2}\b/.exec(normalizedLine)?.index ?? 0;
+            return {
+              field: 'yearsOfExperience' as const,
+              value: String(yearsOfExperience),
+              sourceSection: section,
+              sourceText: boundedSourceExcerpt(normalizedLine, matchIndex),
+              evidenceKind: 'supporting-source' as const,
+              extractionConfidence: 'probable' as const,
+            };
+          })
+        : []),
+    ...educationClaims.map((claim) => ({
+      field: 'education' as const,
+      value: claim.normalizedText,
+      sourceSection: claim.sourceSection,
+      sourceText: claim.sourceText,
+      evidenceKind: 'direct-claim' as const,
+      extractionConfidence: claim.extractionConfidence,
+    })),
+    ...experienceClaims.map((claim) => ({
+      field: 'experience' as const,
+      value: claim.normalizedText,
+      sourceSection: claim.sourceSection,
+      sourceText: claim.sourceText,
+      evidenceKind: 'direct-claim' as const,
+      extractionConfidence: claim.extractionConfidence,
+    })),
+    // The stored derived resume bounds evidence at 350 entries. A
+    // keyword-stuffed resume can evidence every taxonomy skill twice
+    // (techStack and recentSkills); cap the supplementary evidence
+    // instead of rejecting the whole parse.
+  ].slice(0, 350);
 
   return {
     fullName: deriveName(text, contact.email),
@@ -682,6 +1394,10 @@ export function deriveFields(text: string, now = Date.now()): DerivedFields {
     recentSkills,
     titles: titles.titles,
     titlesStatus: titles.status,
-    yearsOfExperience: deriveYears(text, sections.experience, now),
+    yearsOfExperience,
+    education: deriveEducation(sections.education),
+    educationClaims,
+    experienceClaims,
+    extractionEvidence,
   };
 }

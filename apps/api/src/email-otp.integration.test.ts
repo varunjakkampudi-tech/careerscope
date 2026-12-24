@@ -5,6 +5,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
 import {
+  Auth,
   Database,
   EmailOtpProviderError,
   createEmailOtp,
@@ -23,11 +24,16 @@ test(
     assert.ok(configuredDatabase, 'integration test requires an isolated DATABASE_URL');
     assert.ok(configuredRedis, 'integration test requires an isolated REDIS_URL');
     const databaseUrl = new URL(configuredDatabase);
+    const redisUrl = new URL(configuredRedis);
     assert.ok(['127.0.0.1', 'localhost'].includes(databaseUrl.hostname));
+    assert.ok(
+      ['127.0.0.1', 'localhost', '[::1]'].includes(redisUrl.hostname),
+      'integration test requires a loopback REDIS_URL',
+    );
 
     const admin = new Database(configuredDatabase);
     const name = `test_${randomUUID().replaceAll('-', '')}`;
-    await admin.pool.query(`CREATE DATABASE "${name}"`);
+    await admin.pool.query(`CREATE DATABASE "${name}" TEMPLATE template0`);
     databaseUrl.pathname = `/${name}`;
     const database = new Database(databaseUrl.href);
     const redisPrefix = `test:email-otp:${randomUUID()}:`;
@@ -129,6 +135,56 @@ test(
           payload: { email, code, ...extra },
           remoteAddress,
         });
+
+      const registrationDisabled = await createApp(database, origin, limiterOne.consume, {
+        emailOtp: { secret, provider },
+      });
+      try {
+        const disabledSession = await registrationDisabled.inject('/api/session');
+        assert.equal(disabledSession.json().registrationEnabled, false);
+        const deliveredBeforeSignup = delivered.length;
+        const rejectedSignup = await requestCode(registrationDisabled, 'new@example.test', {
+          intent: 'sign-up',
+          dateOfBirth: '1990-01-01',
+          termsAccepted: true,
+          privacyAcknowledged: true,
+        });
+        assert.equal(rejectedSignup.statusCode, 404);
+        assert.equal(rejectedSignup.json().message, 'Registration unavailable');
+        assert.equal(
+          delivered.length,
+          deliveredBeforeSignup,
+          'disabled registration must not send a verification code',
+        );
+
+        const rejectedVerification = await verifyCode(
+          registrationDisabled,
+          'new@example.test',
+          '000000',
+          { intent: 'sign-up' },
+        );
+        assert.equal(rejectedVerification.statusCode, 404);
+        assert.equal(rejectedVerification.json().message, 'Registration unavailable');
+        assert.equal(rejectedVerification.headers['set-cookie'], undefined);
+        assert.equal(
+          (await database.pool.query('SELECT id FROM users WHERE email = $1', ['new@example.test']))
+            .rowCount,
+          0,
+          'disabled registration must not create an account during verification',
+        );
+        const disabledEmailHash = hashOtpEmail('new@example.test', secret);
+        assert.equal(
+          (
+            await database.pool.query('SELECT id FROM email_otp_challenges WHERE email_hash = $1', [
+              disabledEmailHash,
+            ])
+          ).rowCount,
+          0,
+          'disabled registration must not persist an OTP challenge',
+        );
+      } finally {
+        await registrationDisabled.close();
+      }
 
       const legacyPasswordLogin = await appOne.inject({
         method: 'POST',
@@ -269,9 +325,71 @@ test(
       const rotatedAccess = rotatedCookies.find((value) =>
         value.startsWith('careerscope_v2_session='),
       )!;
+      const rotatedRefresh = rotatedCookies.find((value) =>
+        value.startsWith('careerscope_v2_refresh='),
+      )!;
       assert.ok(rotatedAccess);
       assert.notEqual(rotatedAccess.split(';', 1)[0], sessionValue);
       const rotatedAccessValue = rotatedAccess.split(';', 1)[0]!;
+      assert.ok(rotatedRefresh);
+      const rotatedRefreshValue = rotatedRefresh.split(';', 1)[0]!;
+      assert.notEqual(rotatedRefreshValue, refreshValue);
+      assert.equal(
+        (
+          await appOne!.inject({
+            url: '/api/session',
+            headers: { cookie: sessionValue },
+          })
+        ).json().authenticated,
+        false,
+        'rotation invalidates the previous access token',
+      );
+      assert.equal(
+        (
+          await appOne!.inject({
+            url: '/api/session',
+            headers: { cookie: rotatedAccessValue },
+          })
+        ).json().authenticated,
+        true,
+        'rotation establishes the replacement access session',
+      );
+      const rotatedAgain = await appOne!.inject({
+        method: 'POST',
+        url: '/api/session/refresh',
+        headers: { origin, cookie: rotatedRefreshValue },
+        payload: {},
+      });
+      assert.equal(rotatedAgain.statusCode, 200, 'the replacement refresh token remains usable');
+      const rotatedAgainHeaders = rotatedAgain.headers['set-cookie'];
+      const rotatedAgainCookies = Array.isArray(rotatedAgainHeaders)
+        ? rotatedAgainHeaders
+        : [String(rotatedAgainHeaders)];
+      const rotatedAgainAccess = rotatedAgainCookies.find((value) =>
+        value.startsWith('careerscope_v2_session='),
+      )!;
+      assert.ok(rotatedAgainAccess);
+      const rotatedAgainAccessValue = rotatedAgainAccess.split(';', 1)[0]!;
+      assert.notEqual(rotatedAgainAccessValue, rotatedAccessValue);
+      assert.equal(
+        (
+          await appOne!.inject({
+            url: '/api/session',
+            headers: { cookie: rotatedAgainAccessValue },
+          })
+        ).json().authenticated,
+        true,
+      );
+      assert.equal(
+        (
+          await appOne!.inject({
+            url: '/api/session',
+            headers: { cookie: rotatedAccessValue },
+          })
+        ).json().authenticated,
+        false,
+        'a second rotation invalidates the previously issued access token',
+      );
       assert.equal(
         (
           await database.pool.query<{ email_verified_at: Date | null }>(
@@ -352,9 +470,10 @@ test(
         'reuse racing a rotation revokes the resulting session family',
       );
 
-      // OTP consumption and session establishment use separate transactions.
-      // Prove a failure in the latter creates no partial session and remains
-      // recoverable by requesting a fresh code after the normal resend cooldown.
+      // OTP consumption, the privileged second-factor check and session establishment commit in
+      // one transaction, so neither code is burned by the other failing. Prove a session
+      // persistence failure creates no partial session and rolls the consumption back, so the
+      // same code can be retried once the failure clears.
       await database.pool.query(`
         CREATE FUNCTION reject_synthetic_session_insert() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN
@@ -393,23 +512,17 @@ test(
             hashOtpEmail('session-failure@example.test', secret),
           ])
         ).rowCount,
-        0,
-        'a consumed OTP is not reusable after session persistence fails',
+        1,
+        'a failed session establishment rolls the OTP consumption back',
       );
       await database.pool.query(`
         DROP TRIGGER reject_synthetic_session_insert ON sessions;
         DROP FUNCTION reject_synthetic_session_insert();
       `);
-      await limiterOne.client.del(
-        `${redisPrefix}otp:request:email-cooldown:${hashOtpEmail('session-failure@example.test', secret)}`,
-      );
-      const recoveryRequest = await requestCode(appOne!, 'session-failure@example.test');
-      assert.equal(recoveryRequest.statusCode, 202);
-      assert.equal(delivered.at(-1)?.email, 'session-failure@example.test');
       const recovered = await verifyCode(
         appOne!,
         'session-failure@example.test',
-        delivered.at(-1)!.code,
+        failedSessionChallenge.code,
       );
       assert.equal(recovered.statusCode, 200);
       assert.equal(recovered.json().authenticated, true);
@@ -885,8 +998,8 @@ test(
         url: '/api/account/email-change/request',
         headers: {
           origin,
-          cookie: rotatedAccessValue,
-          'x-csrf-token': rotated.json().csrf,
+          cookie: rotatedAgainAccessValue,
+          'x-csrf-token': rotatedAgain.json().csrf,
         },
         payload: { newEmail: changedEmail },
       });
@@ -908,14 +1021,21 @@ test(
       assert.notEqual(persistedEmailChange.rows[0]?.current_digest, currentAddressCode.code);
       assert.notEqual(persistedEmailChange.rows[0]?.new_digest, newAddressCode.code);
 
+      // A second device signed in before the change. The completed change must end it too.
+      const otherDevice = await new Auth(database).loginWithVerifiedEmail(
+        'candidate@example.test',
+        undefined,
+        'Other device',
+      );
+      assert.ok(otherDevice);
       const verifyEmailAddress = (address: 'current' | 'new', code: string) =>
         appOne!.inject({
           method: 'POST',
           url: '/api/account/email-change/verify',
           headers: {
             origin,
-            cookie: rotatedAccessValue,
-            'x-csrf-token': rotated.json().csrf,
+            cookie: rotatedAgainAccessValue,
+            'x-csrf-token': rotatedAgain.json().csrf,
           },
           payload: { address, code },
         });
@@ -955,17 +1075,43 @@ test(
         401,
         'a completed email change cannot replay either code',
       );
+      // Completion ends every earlier session, including the one that made the change, and sets
+      // replacement cookies for this browser. The old cookie and the other device's session stop working.
+      const previousSession = await appOne!.inject({
+        method: 'GET',
+        url: '/api/session',
+        headers: { cookie: rotatedAgainAccessValue },
+      });
+      assert.equal(
+        previousSession.json().authenticated,
+        false,
+        'the old session no longer signs in',
+      );
+      assert.equal(
+        (
+          await database.pool.query(
+            "SELECT 1 FROM sessions WHERE owner_id = $1 AND device_label = 'Other device' AND revoked_at IS NULL",
+            [candidateId],
+          )
+        ).rowCount,
+        0,
+        'the other device session is revoked by the change',
+      );
+      const replacementAccess = newVerified.cookies.find(
+        (cookie) => cookie.name === 'careerscope_v2_session',
+      );
+      assert.ok(replacementAccess, 'the completing request receives a replacement session');
       const changedSession = await appOne!.inject({
         method: 'GET',
         url: '/api/session',
-        headers: { cookie: rotatedAccessValue },
+        headers: { cookie: `careerscope_v2_session=${replacementAccess.value}` },
       });
       assert.equal(changedSession.json().email, changedEmail);
 
       const publicApiDocs = await appOne!.inject({
         method: 'GET',
         url: '/api/docs/json',
-        headers: { cookie: rotatedAccessValue },
+        headers: { cookie: `careerscope_v2_session=${replacementAccess.value}` },
       });
       assert.ok(publicApiDocs.json().paths['/api/account/email-change/request']?.post);
       assert.ok(publicApiDocs.json().paths['/api/account/email-change/verify']?.post);
@@ -973,7 +1119,7 @@ test(
       const docs = await appOne!.inject({
         method: 'GET',
         url: '/api/docs/json',
-        headers: { cookie: rotatedAccessValue },
+        headers: { cookie: `careerscope_v2_session=${replacementAccess.value}` },
       });
       assert.equal(docs.statusCode, 200);
       const openapi = docs.json();
@@ -1005,17 +1151,17 @@ test(
       assert.equal(
         replayedRefresh.statusCode,
         401,
-        'reuse of a consumed refresh token is rejected',
+        'a previously consumed refresh token cannot be used again',
       );
       const revoked = await appOne!.inject({
         method: 'GET',
         url: '/api/session',
-        headers: { cookie: rotatedAccessValue },
+        headers: { cookie: rotatedAgainAccessValue },
       });
       assert.equal(
         revoked.json().authenticated,
         false,
-        'reuse revokes the complete session family',
+        'the replaced access token remains unauthenticated',
       );
 
       const unavailable = await createApp(
