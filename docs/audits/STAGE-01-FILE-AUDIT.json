@@ -8273,10 +8273,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03.",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (promotion review 2026-12-24)",
-      "sha256": "075fd8cb2965bbc74f3f66663a8ef4731a1f7b3332f973a2b584c5edcd5b7b24",
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "867448dc48e370e17e9324d4d95d6435d74a126003a95e6f44ab80ec34a950cb",
       "history": [
         {
           "observations": "Reviewed 2026-12-24: promotion of 18.01 and 20.12 on exact-head CI run 51546826913 (develop a3e595c) green; counts 174/328 -> 176/328 (53.7%), 139 partial; registration closed B-03.",
@@ -9311,10 +9311,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03.",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (promotion review 2026-12-24)",
-      "sha256": "73ce51a1ad4868bcf67b26fb5bdf3ee0509e0a01565b36fad1860a68f5abbcfb",
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "8886bfe106a413b2bdadee0ff0cfb583cf7b3c32a6ee30e53992017da40f47a8",
       "history": [
         {
           "observations": "Reviewed 2026-12-24: promotion of 18.01 and 20.12 on exact-head CI run 51546826913 (develop a3e595c) green; counts 174/328 -> 176/328 (53.7%), 139 partial; registration closed B-03.",
@@ -9647,10 +9647,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03.",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (promotion review 2026-12-24)",
-      "sha256": "42b9bdc27bd0a79d77aa93bd78b07256c25e1d5142a143a711da623fe3a59dd4",
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "7393573d557dac281c0fe1d4c89015a2467a17ee872300318a0d520c8037da92",
       "history": [
         {
           "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only.",
@@ -9751,10 +9751,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03.",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (promotion review 2026-12-24)",
-      "sha256": "a44f552dfa10be69f7b17f78c0cdfed3e59a717077e524c116bb7fa518e59f2e",
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "cfc00fa29389538cb1716d7514f05aa883f145d3c666423fb42f0f097460bcd7",
       "history": [
         {
           "observations": "Reviewed 2026-12-24: promotion of 18.01 and 20.12 on exact-head CI run 51546826913 (develop a3e595c) green; counts 174/328 -> 176/328 (53.7%), 139 partial; registration closed B-03.",
@@ -10318,10 +10318,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03.",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (promotion review 2026-12-24)",
-      "sha256": "03baacefc388c9093c13dc120b32e3e2bba5b2bf0db340cd00f621b42734b8a8",
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "af1603c3ee2fa91661ad92d3cc45d5314aa1322b6156d973fb58b330b794c004",
       "history": [
         {
           "observations": "Reviewed 2026-12-24: promotion of 18.01 and 20.12 on exact-head CI run 51546826913 (develop a3e595c) green; counts 174/328 -> 176/328 (53.7%), 139 partial; registration closed B-03.",
@@ -12364,10 +12364,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read the complete 155-line guide. Documents CI-only workflow triggers, ephemeral services, check mapping, exact-SHA evidence, manual suite limits, local requirements, and no automated deployment. Its GitHub ruleset details are explicitly dated 2026-11-02 and must be rechecked live before final closure; no current external-state claim is made from this audit read.",
+      "observations": "Read the complete 155-line guide. Documents CI-only workflow triggers, ephemeral services, check mapping, exact-SHA evidence, manual suite limits, local requirements, and no automated deployment. Its GitHub ruleset details are explicitly dated 2026-11-02 and must be rechecked live before final closure; no current external-state claim is made from this audit read. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Current source content inspected on codex/stage01-item-101-audit.",
-      "reviewer": "Codex (Stage 01 item 1.01)",
-      "sha256": "3d778df2adfeeb1c2b59c893d01e5a5810212f5ae93e94741f13d2174c36d112"
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "bb3be1d4c2449180377d32cc7e3656ed6a512c8b753573ba876b4591d34792ab"
     },
     {
       "path": "docs/operations/DEPLOYMENT.md",
@@ -12506,10 +12506,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03.",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (promotion review 2026-12-24)",
-      "sha256": "f5c3a62fec896a58ac2adb31667c7027a43ea7c1f6f345b4d10c4097c2b5b976",
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "ab17cd3af9fdf64ee3d28e9da86bfe4d5efede9532a78d4079e1d5827f2a8792",
       "history": [
         {
           "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets.",
@@ -12556,10 +12556,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03.",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (promotion review 2026-12-24)",
-      "sha256": "e8e3f9d0a4a00e10f1a95e423c319b3948c7e204110d8c66630047db10a73ec0",
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "20ef0cf1279d895b734dfcdeba0e495c69e22fd1d8c7e3da290a6503d90fe9a0",
       "history": [
         {
           "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets.",
@@ -12808,10 +12808,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push. Re-reviewed 2026-12-24 20:52 batch: 7.03 experience labelled-corpus evaluation + overall/total extraction fix + browser reason assertion + 17.19 evidence refresh; matching 261/261, domain 1281/1281 locally, exact-head CI pending on this head, counts stay 177/328. No finding.",
+      "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push. Re-reviewed 2026-12-24 20:52 batch: 7.03 experience labelled-corpus evaluation + overall/total extraction fix + browser reason assertion + 17.19 evidence refresh; matching 261/261, domain 1281/1281 locally, exact-head CI pending on this head, counts stay 177/328. No finding. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Focused release-generator tests pass; traceability check passes (328 items); prettier on touched files.",
       "reviewer": "Muse (2026-12-24 20:52 batch)",
-      "sha256": "18796ebe25e47bda7eefc402286290a68deba52ee26fea606afb81234bacdb4e",
+      "sha256": "ec7069ea2eaf7163ff5a8b4007ac40460ba4cf586ebf4d0ed3da0c4a9b0626b7",
       "history": ["2026-12-22 Batch 168 five-agent merge review refresh"]
     },
     {
@@ -12865,10 +12865,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Both recorded screenshot gaps closed: 1,020 screens, 26/26 route patterns, 0 recorded gaps; exact-head CI still required before promotion; reviewed 2026-12-22. Re-reviewed 2026-12-24 20:52 batch: 7.03 experience labelled-corpus evaluation + overall/total extraction fix + browser reason assertion + 17.19 evidence refresh; matching 261/261, domain 1281/1281 locally, exact-head CI pending on this head, counts stay 177/328. No finding.",
+      "observations": "Both recorded screenshot gaps closed: 1,020 screens, 26/26 route patterns, 0 recorded gaps; exact-head CI still required before promotion; reviewed 2026-12-22. Re-reviewed 2026-12-24 20:52 batch: 7.03 experience labelled-corpus evaluation + overall/total extraction fix + browser reason assertion + 17.19 evidence refresh; matching 261/261, domain 1281/1281 locally, exact-head CI pending on this head, counts stay 177/328. No finding. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Focused checks 2026-12-22: visual coverage guard 1020/1020 twins 26/26 routes 0 gaps; new-baseline compare 90/90 at 0 changed pixels; neighbouring not-found/resources/sign-in-te compares pass; unit tests (visual-coverage, locale, resource-guides, content-registry) 41 pass; eslint, web tsc, test typecheck, prettier and traceability pass. Exact-head CI pending.",
       "reviewer": "Muse (2026-12-24 20:52 batch)",
-      "sha256": "d0f451ce899329342d77595958e36acbb8431c8ab916842a76357588043d5a3d"
+      "sha256": "44c633c9f8d6a16cb4512d19c614cbac0a252e8bef31f429a9515e6d67f3f561"
     },
     {
       "path": "docs/requirements/CareerScope-v12.md",
@@ -12889,10 +12889,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch: 7.03 experience labelled-corpus evaluation + overall/total extraction fix + browser reason assertion + 17.19 evidence refresh; matching 261/261, domain 1281/1281 locally, exact-head CI pending on this head, counts stay 177/328. No finding.",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch: 7.03 experience labelled-corpus evaluation + overall/total extraction fix + browser reason assertion + 17.19 evidence refresh; matching 261/261, domain 1281/1281 locally, exact-head CI pending on this head, counts stay 177/328. No finding. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
       "reviewer": "Muse (2026-12-24 20:52 batch)",
-      "sha256": "0bd1c19d19f01348c7f2e3ea64307eb3dcae433cc42ec6293e256763bb94463c",
+      "sha256": "57a48b93882db23fd86a8f19ef0500ef999256492be0560237cb0441622f9018",
       "history": [
         {
           "observations": "Reviewed 2026-12-24: promotion of 18.01 and 20.12 on exact-head CI run 51546826913 (develop a3e595c) green; counts 174/328 -> 176/328 (53.7%), 139 partial; registration closed B-03.",
@@ -21171,10 +21171,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed for Stage 01 item 1.14: the checker validates the pinned 328-item owner roadmap and source digest, exact sequential IDs and stages, status/gap evidence, referenced files and CI-run tests. The focused checker tests and full Node 24.22.1 unit suite passed. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
+      "observations": "Reviewed for Stage 01 item 1.14: the checker validates the pinned 328-item owner roadmap and source digest, exact sequential IDs and stages, status/gap evidence, referenced files and CI-run tests. The focused checker tests and full Node 24.22.1 unit suite passed. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "",
-      "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "959deaae9860843361380a8d531db10cc7b3375dee50528878958ef6c46e7933"
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "221822b8865eeb149b461c5e0b95e959545d9a6185cf824a99c2720778f643f1"
     },
     {
       "path": "scripts/ci/check-roadmap-traceability.test.mjs",
@@ -21183,10 +21183,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed for Stage 01 item 1.14: the 328-item owner roadmap traceability inventory, checker, CI wiring and documentation cross-references. Referenced paths and CI test execution pass the checker; focused checker tests pass. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
+      "observations": "Reviewed for Stage 01 item 1.14: the 328-item owner roadmap traceability inventory, checker, CI wiring and documentation cross-references. Referenced paths and CI test execution pass the checker; focused checker tests pass. Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "",
-      "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "a7d9e9d07de9697feca148126aebae60e15e8c2545e82a9d08001765ddcabbf8"
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "2f1be7cadcf3a075a0f67f576b60b1fd3e41137fbcf29423b5f62ed6c9201a2d"
     },
     {
       "path": "scripts/ci/check-scheduled-checks.mjs",
@@ -21983,10 +21983,10 @@
           "sha256": "b0da3f974ee90e05eda8bcbd481552dfee8a7edcc844507231fd510557c381ba"
         }
       ],
-      "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets.",
+      "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Focused release-generator tests pass; traceability check passes (328 items); prettier on touched files.",
-      "reviewer": "Muse (Batch 166 checklist prep 2026-12-22)",
-      "sha256": "162de50247c8669a2e4b4cbaa054b163f6276207fdab7e32da41b64fd9c90243"
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "ac120f50b66fa345f29f306767cb38daeb5f36c3cdbfc85c0111c9b9d8e44df9"
     },
     {
       "path": "scripts/release/generate-assurance-reports.test.mjs",
@@ -22076,10 +22076,10 @@
           "sha256": "8c58cd5b35edcaf6650c97f25f2d1172296f07567cc7921bcf2a057d01aafd34"
         }
       ],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03.",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (promotion review 2026-12-24)",
-      "sha256": "3fb3ccb57d5e6086be3b6e701e1715abe32b8948a6e475b070e35ec0267f8a65"
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "324da0832a7dc1ad9f359e78fc86ff91349df7c5fd1e02b3c32779a5dee66054"
     },
     {
       "path": "scripts/release/generate-blocker-report.mjs",
@@ -22143,10 +22143,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets.",
+      "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Focused release-generator tests pass; traceability check passes (328 items); prettier on touched files.",
-      "reviewer": "Muse (Batch 166 checklist prep 2026-12-22)",
-      "sha256": "7fbb454b18ebb4d1091f83c1589cebf5b4c1c1e6025d1dde68778e4521677b88",
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "a1de75f65fd7772a60df3c8212747565d3fb153eecb62c5ed5c45a17d7492296",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/release/generate-engineering-review-reports.mjs (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -22229,10 +22229,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03.",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (promotion review 2026-12-24)",
-      "sha256": "5c2002807312809ff494f01f2860556e08e4523bb280810a7b473dc2fb1154f2",
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "284fc0135652a1411f400ac861e33a4e126ae874bdf833557825ed742837732d",
       "history": [
         {
           "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets.",
@@ -22367,10 +22367,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets.",
+      "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Focused release-generator tests pass; traceability check passes (328 items); prettier on touched files.",
-      "reviewer": "Muse (Batch 166 checklist prep 2026-12-22)",
-      "sha256": "e31b5971051d80a848045a4f7414cb297047377a8e8962dd4aaaaee9ae6093fb",
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "15a64c1aba49fd7d02e8f4d7e62709bd92d05b7fb7a016f497e688807dafe734",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/release/generate-final-readiness-report.mjs (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
@@ -22454,10 +22454,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03.",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
       "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (promotion review 2026-12-24)",
-      "sha256": "04611d633fa17dfb89e13bfd7e7a7972b6523cc5e49e6b663e349ed916016191",
+      "reviewer": "Muse (2026-12-24 20:52 batch)",
+      "sha256": "596ed670c5b024b9fecaea0e5517d8199df9c07288179e68d94c999c14eafb37",
       "history": [
         {
           "observations": "Reviewed 2026-12-24: promotion of 18.01 and 20.12 on exact-head CI run 51546826913 (develop a3e595c) green; counts 174/328 -> 176/328 (53.7%), 139 partial; registration closed B-03.",
