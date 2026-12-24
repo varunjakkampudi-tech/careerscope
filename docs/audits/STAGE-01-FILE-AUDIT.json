@@ -21333,10 +21333,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 162 change reviewed 2026-12-22: scripts/ci/ensure-visual-fonts.mjs (DejaVu Sans named symbol fallback for command sign; container palette captures match local); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 162.",
-      "evidence": "Isolated container visual reproduction (906/912 before, palette 18/18 after) and exact-head CI for Batch 162 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 162, local review)",
-      "sha256": "4a1f2230485a6d26d4426c9054cfcc7b30a84ab96f18602f5174d14fbe548d5e",
+      "observations": "Reviewed 2026-12-24: scripts/ci/ensure-visual-fonts.mjs (apt-get update plus fonts-noto-core, which ships NotoSansDevanagari/Telugu, fonts-noto-extra weights, DejaVu and fontconfig; fontconfig local rule prepends Noto Sans Devanagari for Hindi and Noto Sans Telugu for Telugu patterns; fc-cache refresh; hard fc-match verification generic and named; local no-op).",
+      "evidence": "Local no-op run, Prettier check, and fontconfig rule verified with FONTCONFIG_FILE fc-match resolving :lang=hi to Noto Sans Devanagari and :lang=te to Noto Sans Telugu; exact-head CI pending.",
+      "reviewer": "Muse (local review)",
+      "sha256": "d5e735dbc1398fa033b50e4c4a8f57698d6b038c808bc002630883ed7f9a32ff",
       "history": [
         {
           "observations": "Batch 161 new file reviewed 2026-12-22: scripts/ci/ensure-visual-fonts.mjs (installs Noto core/extra on GitHub Actions only when Telugu face is missing; local no-op verified); gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 161.",
