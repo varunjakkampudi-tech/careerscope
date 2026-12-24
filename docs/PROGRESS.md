@@ -2,7 +2,7 @@
 
 Current status (2026-12-22, Batch 166 checklist prep): the
 [owner roadmap](requirements/OWNER-ROADMAP-TRACEABILITY.json) records
-**174/328 verified (53.0%), 141 partial, 12 gated, 1 not-started**
+**176/328 verified (53.7%), 139 partial, 12 gated, 1 not-started**
 (5.06 Workday, de-scoped). **Stages 1–4 are 50/57**; the seven remaining
 items are external gates only — 2.05 registration (legal B-03),
 2.06/2.10/2.12/4.11 (native Telugu/Hindi review), 4.06 (native

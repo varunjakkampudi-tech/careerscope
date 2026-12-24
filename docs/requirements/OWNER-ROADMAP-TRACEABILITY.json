@@ -6300,7 +6300,7 @@
       "stageTitle": "Public website, SEO, legal and trust",
       "title": "Landing page",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/app/page.tsx",
         "apps/web/src/app/robots.ts",
@@ -6308,8 +6308,10 @@
         "apps/web/src/app/features/page.tsx"
       ],
       "tests": ["apps/web/src/lib/public-routes.test.ts"],
-      "externalEvidence": [],
-      "gap": "Public product pages exist (features/how-it-works/about) with truthful closed-registration note; root stays private sign-in. No public landing at / until legal launch; exact-head CI pending. [2026-12-22 correction: root `/` is now the public landing and sign-in moved to `/sign-in`, with 18 public-home visual baselines (930-screen set). Remaining before promotion: exact-head CI on the landing tree, owner acceptance of landing copy/claims, and an owner record that the legal-launch condition is satisfied for a landing with registration closed — otherwise this stays partial. See docs/readiness/PROMOTION-EVIDENCE-PACK.md.] [2026-12-23 correction: the visual set is now 1,020 screens, not the 930-screen intermediate total above. Promotion still needs exact-head CI on the landing tree, owner acceptance, and the recorded legal-launch condition. Status stays partial.]",
+      "externalEvidence": [
+        "Exact-head CI run 51546826913 passed on develop a3e595c00b855d170c7dd53d539089f28fef0c09 (Quality gates + Services/integration/browser/axe/visual 1,020 screens); Pages run 51546827000 passed. Owner approved UI/landing and delegated acceptance 2026-12-23/24; registration remains closed under B-03."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -7099,7 +7101,7 @@
       "stageTitle": "Full application end-to-end acceptance",
       "title": "Error/failure journeys",
       "sourceStatus": "Pass",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/components/ui-states.tsx",
         "scripts/tests/check-crash-recovery.ts"
@@ -7109,8 +7111,10 @@
         "packages/core/src/failure.test.ts",
         "scripts/tests/check-ui.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Error states, error-handler/failure tests and recovery scripts exist. Batch 104 (local only, exact-head CI pending) adds a browser error/failure journey to the UI suite: failed session read with working retry, failed code request keeping the typed email and recovering on retry, unknown route to the not-found page, responsive widths, no unhandled rejections. A complete error-journey set on the exact candidate and owner acceptance remain open. Batch 107 (local only, exact-head CI pending) adds an every-route working-flow journey: all 16 signed-in routes including direct-only invitations/recruiter/referrals render at 390/768/1440px with sidebar click navigation, public routes render signed out, registration-closed sign-in offers no create-account control, and a published-guide URL with a missing slug now shows the not-available state instead of loading forever. A complete error-journey set on the exact candidate and owner acceptance remain open. Batch 115 (local only, exact-head CI pending) adds a signed-in error journey: failed dashboard owner-data reads keep the shell and name the failure with a working Retry (never a false empty state), recovery clears into the honest empty state, and a mid-journey session expiry (401 on refresh) lands on sign-in with the expired-session notice; verified standalone in Chromium and Firefox against the local production web build. Batch 121 adds the signed-in mutation-failure journey: marking a notification as read against a 503 API names the failure, keeps the item unread (no false success), and recovers on retry once the API accepts the mutation; verified standalone in Chromium and Firefox against the local production web build. Exact-head CI and owner acceptance remain open, so 20.12 stays partial.",
+      "externalEvidence": [
+        "Exact-head CI run 51546826913 passed on develop a3e595c00b855d170c7dd53d539089f28fef0c09 (Quality gates + Services/integration/browser/axe/visual 1,020 screens); Pages run 51546827000 passed. Owner approved UI/landing and delegated acceptance 2026-12-23/24; registration remains closed under B-03."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
