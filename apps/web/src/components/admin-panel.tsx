@@ -4,13 +4,25 @@
  * Administration (16.03): moderation queue, privacy (DSAR) queue with
  * execution, employer (16.06), referrer (14.02) and candidate claim
  * (16.05, claims-only) verification queues, content management (16.11:
- * built-in guide registry plus the database-backed draft/review/publish
- * editor), audit log and super-admin role assignment. Sections render only
+ * built-in guide registry plus the database-backed
+ * draft/review/schedule/publish editor), audit log and super-admin role
+ * assignment. Sections render only
  * for permissions the API confirms for this account; every decision is
  * audited server-side in the same transaction.
  */
 import { useState } from 'react';
-import { Archive, BookOpen, Pencil, Plus, RotateCcw, Save, Send, Trash2, X } from 'lucide-react';
+import {
+  Archive,
+  BookOpen,
+  CalendarClock,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Save,
+  Send,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiJson, apiParsed } from '@/lib/api';
 import {
@@ -37,7 +49,7 @@ import {
   parseReleaseStatus,
   parseSystemHealth,
 } from '@/lib/api-schemas';
-import { contentAdminSummary, type ContentStatus } from '@/lib/content-registry';
+import { contentAdminSummary } from '@/lib/content-registry';
 import { localizedText, localizedValue, useInterfaceLocale } from '@/lib/locale';
 import { ownerKey, useOwner } from '@/lib/session';
 import { ErrorState, LoadingState, NoticeState } from './ui-states';
@@ -66,10 +78,12 @@ const verificationStatuses: VerificationStatus[] = [
   'suspended',
 ];
 
-/** Editorial status labels for the read-only content registry (16.11). */
-const contentStatusKeys: Record<ContentStatus, LocaleKey> = {
+/** Editorial status labels for the content registry and editor (16.11). */
+type AdminContentStatus = AdminContentEntry['status'];
+const contentStatusKeys: Record<AdminContentStatus, LocaleKey> = {
   draft: 'adminContentStatusDraft',
   in_review: 'adminContentStatusInReview',
+  scheduled: 'adminContentStatusScheduled',
   published: 'adminContentStatusPublished',
   archived: 'adminContentStatusArchived',
 };
@@ -224,8 +238,9 @@ function contentSectionDrafts(entry: AdminContentEntry): ContentSectionDraft[] {
 
 /**
  * Database-backed content editor (16.11). Drafts stay private, review
- * freezes the working copy, and publishing is the only step that changes
- * what readers see; the server enforces every transition and audits it.
+ * freezes the working copy, publishing changes what readers see now and
+ * scheduling changes it at the chosen future time; the server enforces
+ * every transition and audits it.
  */
 function ContentEditor({
   entries,
@@ -238,7 +253,7 @@ function ContentEditor({
   pending: boolean;
   onCreate: (payload: unknown) => void;
   onSave: (id: string, payload: unknown) => void;
-  onTransition: (id: string, to: ContentStatus) => void;
+  onTransition: (id: string, to: AdminContentStatus, publishAt?: string) => void;
 }) {
   const locale = useInterfaceLocale();
   const t = (key: LocaleKey) => localizedText(locale, key);
@@ -249,6 +264,8 @@ function ContentEditor({
   const [metaTitle, setMetaTitle] = useState('');
   const [metaDescription, setMetaDescription] = useState('');
   const [sections, setSections] = useState<ContentSectionDraft[]>([{ heading: '', body: '' }]);
+  const [scheduleAt, setScheduleAt] = useState<Record<string, string>>({});
+  const [scheduleReady, setScheduleReady] = useState<Record<string, boolean>>({});
 
   const reset = () => {
     setEditingId(null);
@@ -284,26 +301,34 @@ function ContentEditor({
     payload.sections.every(
       (section) => section.heading.length > 0 && section.paragraphs.length > 0,
     );
-  const transitionLabel = (entry: AdminContentEntry, to: ContentStatus) =>
+  const transitionLabel = (entry: AdminContentEntry, to: AdminContentStatus) =>
     to === 'in_review'
-      ? t('adminContentSendReview')
+      ? entry.status === 'scheduled'
+        ? t('adminContentCancelSchedule')
+        : t('adminContentSendReview')
       : to === 'published'
         ? t('adminContentPublish')
-        : to === 'archived'
-          ? t('adminContentArchive')
-          : entry.status === 'archived'
-            ? t('adminContentRestoreDraft')
-            : t('adminContentReturnDraft');
-  const transitionIcon = (to: ContentStatus) =>
+        : to === 'scheduled'
+          ? t('adminContentSchedule')
+          : to === 'archived'
+            ? t('adminContentArchive')
+            : entry.status === 'archived'
+              ? t('adminContentRestoreDraft')
+              : t('adminContentReturnDraft');
+  const transitionIcon = (to: AdminContentStatus) =>
     to === 'in_review' ? (
       <Send size={16} aria-hidden="true" />
     ) : to === 'published' ? (
       <BookOpen size={16} aria-hidden="true" />
+    ) : to === 'scheduled' ? (
+      <CalendarClock size={16} aria-hidden="true" />
     ) : to === 'archived' ? (
       <Archive size={16} aria-hidden="true" />
     ) : (
       <RotateCcw size={16} aria-hidden="true" />
     );
+  // A schedule needs a future local time, checked when the editor picks
+  // it; the server re-checks the bound on the transition itself.
 
   return (
     <>
@@ -320,12 +345,38 @@ function ContentEditor({
             <p className={styles.muted}>
               {entry.hasPublishedSnapshot
                 ? `${t('adminContentLiveVersion')} ${entry.publishedVersion}`
-                : t('adminContentNotLive')}{' '}
+                : t('adminContentNotLive')}
+              {entry.scheduledPublishAt
+                ? ` · ${t('adminContentScheduledFor')} ${new Intl.DateTimeFormat(
+                    locale === 'en' ? 'en-IN' : locale,
+                    { dateStyle: 'medium', timeStyle: 'short' },
+                  ).format(new Date(entry.scheduledPublishAt))}`
+                : ''}{' '}
               ·{' '}
               {entry.problems.length === 0
                 ? t('adminContentValid')
                 : `${t('adminContentProblems')}: ${entry.problems.join('; ')}`}
             </p>
+            {entry.status === 'in_review' && (
+              <div className={styles.field}>
+                <label htmlFor={`admin-content-schedule-${entry.id}`}>
+                  {t('adminContentScheduleAt')}
+                </label>
+                <input
+                  id={`admin-content-schedule-${entry.id}`}
+                  type="datetime-local"
+                  value={scheduleAt[entry.id] ?? ''}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setScheduleAt((current) => ({ ...current, [entry.id]: value }));
+                    setScheduleReady((current) => ({
+                      ...current,
+                      [entry.id]: !!value && new Date(value).getTime() > Date.now(),
+                    }));
+                  }}
+                />
+              </div>
+            )}
             <div className={styles.actions}>
               {entry.status === 'draft' && (
                 <button type="button" disabled={pending} onClick={() => startEdit(entry)}>
@@ -336,8 +387,16 @@ function ContentEditor({
                 <button
                   key={to}
                   type="button"
-                  disabled={pending}
-                  onClick={() => onTransition(entry.id, to)}
+                  disabled={pending || (to === 'scheduled' && !scheduleReady[entry.id])}
+                  onClick={() =>
+                    onTransition(
+                      entry.id,
+                      to,
+                      to === 'scheduled'
+                        ? new Date(scheduleAt[entry.id]!).toISOString()
+                        : undefined,
+                    )
+                  }
                 >
                   {transitionIcon(to)} {transitionLabel(entry, to)}
                 </button>
@@ -1532,11 +1591,11 @@ export default function AdminPanel() {
                   body: payload,
                 })
               }
-              onTransition={(id, to) =>
+              onTransition={(id, to, publishAt) =>
                 contentWrite.mutate({
                   path: `/admin/content/${id}/transition`,
                   method: 'POST',
-                  body: { to },
+                  body: publishAt ? { to, publishAt } : { to },
                 })
               }
             />

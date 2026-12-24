@@ -113,6 +113,7 @@ const contentEntry = object({
   sections: array(contentSection, { minItems: 1, maxItems: 20 }),
   publishedVersion: integer({ minimum: 0 }),
   publishedAt: nullable(timestamp),
+  scheduledPublishAt: nullable(timestamp),
   createdAt: timestamp,
   updatedAt: timestamp,
   problems: array(text()),
@@ -4204,7 +4205,7 @@ function contracts(options: {
       {
         failures: [429],
         description:
-          'No account needed. Only the published snapshot of non-archived entries is listed; drafts and in-review revisions are never exposed.',
+          'No account needed. Only the published snapshot of non-archived entries is listed, or a scheduled snapshot whose publish time has been reached (served as the next version); drafts, in-review revisions and not-yet-due schedules are never exposed.',
       },
     ),
     'GET /api/content/guides/:slug': operation(
@@ -4224,7 +4225,7 @@ function contracts(options: {
       {
         failures: [400, 404, 429],
         description:
-          'No account needed. An unpublished, archived or unknown slug is a plain 404, indistinguishable from a guide that never existed.',
+          'No account needed. A scheduled snapshot is served only once its publish time is reached; until then the previous published snapshot (if any) stays live. An unpublished, archived or unknown slug is a plain 404, indistinguishable from a guide that never existed.',
       },
     ),
     'GET /api/admin/content': operation(
@@ -4267,10 +4268,12 @@ function contracts(options: {
       'Move a content entry through review and publishing (admin and above)',
       object({ entry: contentEntry }),
       {
-        body: object({ to: text({ enum: [...contentEntryStatuses] }) }, ['to']),
+        body: object({ to: text({ enum: [...contentEntryStatuses] }), publishAt: timestamp }, [
+          'to',
+        ]),
         failures: [400, 403, 404, 409, 429],
         description:
-          'Requires the content:write permission. Legal moves: draft to in_review or archived, in_review to published or draft, published to draft (new revision; snapshot stays live) or archived (snapshot withdrawn), archived to draft. Entering review or publishing requires a complete, placeholder-free entry. Publishing copies the working copy into the public snapshot and bumps its version. Records a content.entry.transition audit entry in the same transaction, with slug, state and version only.',
+          'Requires the content:write permission. Legal moves: draft to in_review or archived, in_review to published, scheduled or draft, scheduled to published (publish now), in_review (cancel the schedule) or archived, published to draft (new revision; snapshot stays live) or archived (snapshot withdrawn), archived to draft. Scheduling requires a publishAt in the future and within 366 days, and publishAt is refused for every other move. Entering review, publishing or scheduling requires a complete, placeholder-free entry. Publishing copies the working copy into the public snapshot and bumps its version; scheduling freezes it into a scheduled snapshot that public reads serve as the next version once the time is reached, leaving the current snapshot live until then. Records a content.entry.transition audit entry in the same transaction, with slug, state, version and any scheduled time only.',
       },
     ),
     'PUT /api/referrals/profile/availability': operation(

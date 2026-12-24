@@ -212,6 +212,22 @@ describe('scoreExperience', () => {
     expect(out.reason).toMatch(/experience is unknown/i);
   });
 
+  it('scores a fractional months band from a months-stated ask (7.03)', () => {
+    // "6-12 months of experience" extracts to min 0.5 / max 1.
+    expect(
+      scoreExperience(
+        demands({ minYears: 0.5, maxYears: 1 }),
+        candidate({ yearsOfExperience: 0.75 }),
+      ).score,
+    ).toBe(1);
+    const short = scoreExperience(
+      demands({ minYears: 0.5, maxYears: 1 }),
+      candidate({ yearsOfExperience: 0 }),
+    );
+    expect(short.score).toBeCloseTo(0.875, 5);
+    expect(short.reason).toMatch(/0\.5-year minimum/);
+  });
+
   it('treats an explicit zero as known and applies the stated shortfall', () => {
     const out = scoreExperience(
       demands({ minYears: 5, maxYears: 8 }),

@@ -7,7 +7,12 @@
  * snapshot, and only that snapshot is readable without signing in. Editing
  * a published guide therefore changes nothing a reader sees until the
  * revision is reviewed and published again, and archiving withdraws the
- * snapshot from public reads. Every create, edit and transition is audited
+ * snapshot from public reads. A reviewed entry may instead be scheduled:
+ * the working copy is frozen into a separate scheduled snapshot with a
+ * future publish time, public reads keep serving the current published
+ * snapshot (if any) until that time, and from that time they serve the
+ * scheduled snapshot as the next version. No worker is needed because
+ * the due check is part of the public read itself. Every create, edit and transition is audited
  * by the API in the same transaction; audit metadata carries slug and
  * state only, never the article text.
  *
@@ -17,19 +22,28 @@
  */
 
 /** Editorial lifecycle of the working copy. */
-export const contentEntryStatuses = ['draft', 'in_review', 'published', 'archived'] as const;
+export const contentEntryStatuses = [
+  'draft',
+  'in_review',
+  'scheduled',
+  'published',
+  'archived',
+] as const;
 export type ContentEntryStatus = (typeof contentEntryStatuses)[number];
 
 /**
  * Legal editorial transitions. A draft goes to review or is archived;
- * review either publishes or returns the entry to draft for rework; a
+ * review publishes now, schedules publication for a future time, or
+ * returns the entry to draft for rework; a scheduled entry may publish
+ * now, return to review (cancelling the schedule) or be archived; a
  * published entry may start a new revision (back to draft, while the
  * published snapshot stays live) or be archived (snapshot withdrawn);
  * an archived entry may return to draft.
  */
 const contentEntryTransitions: Record<ContentEntryStatus, readonly ContentEntryStatus[]> = {
   draft: ['in_review', 'archived'],
-  in_review: ['published', 'draft'],
+  in_review: ['published', 'scheduled', 'draft'],
+  scheduled: ['published', 'in_review', 'archived'],
   published: ['draft', 'archived'],
   archived: ['draft'],
 };
@@ -167,6 +181,32 @@ export function validateContentEntryDraft(draft: ContentEntryDraft): string[] {
   ].join('\n');
   if (placeholderPattern.test(copy)) problems.push('placeholder copy must not be published');
   return [...new Set(problems)];
+}
+
+/** Bounds for a scheduled publication time. */
+export const contentScheduleLimits = {
+  /** Furthest ahead an entry may be scheduled, in milliseconds (366 days). */
+  maxLeadMilliseconds: 366 * 24 * 60 * 60 * 1000,
+} as const;
+
+/**
+ * Problem with a requested scheduled publish time, or null when it may be
+ * used. The time must be in the future (publish now instead of scheduling
+ * into the past) and at most 366 days ahead, so a schedule can never be
+ * forgotten indefinitely.
+ */
+export function validateContentSchedule(publishAt: Date, now: Date): string | null {
+  if (Number.isNaN(publishAt.getTime())) return 'publishAt must be a valid date and time';
+  if (publishAt.getTime() <= now.getTime())
+    return 'publishAt must be in the future; publish now instead';
+  if (publishAt.getTime() - now.getTime() > contentScheduleLimits.maxLeadMilliseconds)
+    return 'publishAt must be within 366 days';
+  return null;
+}
+
+/** Whether a scheduled snapshot's publish time has been reached. */
+export function isScheduledContentDue(scheduledPublishAt: Date | null, now: Date): boolean {
+  return scheduledPublishAt !== null && scheduledPublishAt.getTime() <= now.getTime();
 }
 
 /**

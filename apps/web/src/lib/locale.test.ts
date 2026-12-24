@@ -1486,3 +1486,11 @@ test('compensation breakdown copy is localized in all three languages', () => {
   assert.equal(localizedText('en', 'compensationBase'), 'Base');
   assert.equal(localizedText('en', 'compensationNotQuantified'), 'not quantified');
 });
+
+test('admin content copy carries no process wording in any language', () => {
+  for (const locale of interfaceLocales) {
+    const note = localizedText(locale, 'adminContentNote');
+    assert.ok(note.length > 0);
+    assert.doesNotMatch(note, /code[- ]review|కోడ్ సమీక్ష|कोड-समीक्षित/i);
+  }
+});

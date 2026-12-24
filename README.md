@@ -1,6 +1,6 @@
 # CareerScope
 
-![CareerScope](apps/web/public/brand/logo-full-transparent.png)
+![CareerScope](apps/web/public/brand/logo-full.svg)
 
 [![CI](https://github.com/varunjakkampudi-tech/careerscope/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/varunjakkampudi-tech/careerscope/actions/workflows/ci.yml)
 [![License: Proprietary](https://img.shields.io/badge/license-proprietary-red.svg)](LICENSE)
@@ -25,8 +25,8 @@ unknown provider data is shown as unknown rather than guessed.
 - Fastify 5, PostgreSQL with Drizzle, Redis
 - Transactional outbox with publisher, search and file workers
 - Encrypted private resume storage, Caddy and Docker
-- Passwordless test-account selection with opaque server sessions; hosted
-  tests require a private password-protected proxy
+- Email one-time-code sign-in with opaque server sessions; registration is
+  closed until launch
 
 ## Runtime map
 
@@ -102,6 +102,9 @@ configure a live provider. Never commit `.env` or credentials.
 | `npm run gates:test`                                                          | Node/deploy policy tests plus `check`; what CI runs     |
 | `npm run db:generate`, `db:migrate`                                           | Generate and apply Drizzle migrations                   |
 | `npm run services`, `services:queue`                                          | Start local Docker dependencies                         |
+| `npm run traceability:check`, `npm run sbom`                                  | Requirement traceability gate / dependency inventory    |
+| `npm run release:matrix`, `release:blockers`                                  | Deterministic feature-matrix and blocker reports        |
+| `npm run release:gate`, `release:final-report`                                | Fail-closed release gate / readiness report             |
 
 `npm run check` runs line-ending and privacy checks, the Stage 01 file audit,
 architecture and traceability checks, then formatting, lint, type checks and unit tests.

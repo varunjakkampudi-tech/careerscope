@@ -189,6 +189,71 @@ const YEAR_PLAIN =
  */
 const YEAR_LABELLED =
   /\b(?:experience|exp)\s*(?:required|needed)?\s*[:\-–]?\s*(?:of\s+)?(\d{1,2}(?:\.\d+)?)\s*(?:years?|yrs?)\b(?!\s*ago)/i;
+/** "3 years or more of experience" / "5 or more years of experience": an open floor the plain pattern cannot see past "or more". */
+const YEAR_OR_MORE =
+  /(\d{1,2}(?:\.\d+)?)\s*(?:(?:years?|yrs?)\s+or\s+(?:more|above|higher)|or\s+(?:more|above|higher)\s+(?:years?|yrs?))\b/gi;
+
+/*
+ * Entry-level asks are stated in months as often as in years ("6 months of
+ * experience", "Experience: 0-6 months", "6 months to 2 years"), and every
+ * one of them used to read as no ask at all — except the mixed range, which
+ * the plain pattern misread as a 2-year floor. Months are also how contracts,
+ * notice periods and probation are stated, so a months figure is believed
+ * only when "experience" is attached to it (right after the unit, or as the
+ * label right before it), never on the loose 40-character window years use.
+ */
+const MIXED_MONTH_YEAR_RANGE =
+  /(\d{1,2})\s*(?:months?|mos\.?)\s*(?:-|–|—|to)\s*(\d{1,2}(?:\.\d+)?)\s*(?:years?|yrs?)\b/gi;
+const MONTH_RANGE = /(\d{1,2})\s*(?:-|–|—|to)\s*(\d{1,2})\s*(?:months?|mos\.?)\b/gi;
+/** "1 year 6 months of experience" is one 1.5-year floor, not a 6-month one. */
+const YEARS_AND_MONTHS =
+  /(\d{1,2}(?:\.\d+)?)\s*(?:years?|yrs?)\s+(?:and\s+)?(\d{1,2})\s*(?:months?|mos\.?)\b/gi;
+const MONTH_MENTION =
+  /(up\s+to|at\s+most|no\s+more\s+than|maximum(?:\s+of)?|max\.?|minimum(?:\s+of)?|at\s+least)?\s*(\d{1,2})(\+)?\s*(?:months?|mos\.?)\b(\s+or\s+(?:more|above|higher))?/gi;
+
+/*
+ * Prose postings spell the figure out: "at least two years of experience",
+ * "two to four years of experience". Word figures are a fallback only — a
+ * numeric ask anywhere in the posting outranks them, as it already outranks
+ * a second numeric mention.
+ */
+const WORD_NUMBERS: Readonly<Record<string, number>> = Object.freeze({
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  fifteen: 15,
+  twenty: 20,
+});
+const WORD_FIGURE = Object.keys(WORD_NUMBERS).join('|');
+const WORD_RANGE = new RegExp(
+  `\\b(${WORD_FIGURE})\\s*(?:-|–|—|to)\\s*(${WORD_FIGURE})\\s*(?:years?|yrs?)\\b(?!\\s*ago)`,
+  'gi',
+);
+const WORD_CEILING = new RegExp(
+  `(?:up\\s+to|at\\s+most|maximum(?:\\s+of)?)\\s+(${WORD_FIGURE})\\s*(?:years?|yrs?)\\b`,
+  'gi',
+);
+const WORD_MINIMUM = new RegExp(
+  `(?:minimum\\s+(?:of\\s+)?|at\\s+least\\s+)(${WORD_FIGURE})\\s*(?:years?|yrs?)\\b`,
+  'gi',
+);
+const WORD_OR_MORE = new RegExp(
+  `\\b(${WORD_FIGURE})\\s+(?:years?|yrs?)\\s+or\\s+(?:more|above|higher)\\b`,
+  'gi',
+);
+const WORD_PLAIN = new RegExp(
+  `\\b(${WORD_FIGURE})\\s*(?:years?|yrs?)['’]?\\s+(?:of\\s+)?(?:relevant\\s+|professional\\s+|hands[- ]on\\s+|proven\\s+|industry\\s+|solid\\s+)?(?:work\\s+)?(?:experience|exp)\\b`,
+  'gi',
+);
 
 /** How far, in characters, the word "experience" may sit from a years figure. */
 const EXPERIENCE_WINDOW = 40;
@@ -218,11 +283,79 @@ function firstExperienceMatch(text: string, pattern: RegExp): RegExpMatchArray |
 }
 
 /**
+ * True when "experience" is attached to the match: immediately after it
+ * ("6 months of relevant experience") or as the label immediately before it
+ * ("Experience required: 6 months"). This is the tighter test months figures
+ * must pass, so "6 months contract, React experience needed" and "Notice
+ * period: 3 months" are not read as experience asks.
+ */
+function experienceAttached(text: string, start: number, end: number): boolean {
+  const after = text.slice(end, end + 60);
+  if (
+    /^['’]?\s+(?:of\s+)?(?:minimum\s+|relevant\s+|professional\s+|hands[- ]on\s+|proven\s+|industry\s+|solid\s+)?(?:work\s+)?(?:experience|exp)\b/i.test(
+      after,
+    )
+  )
+    return true;
+  const before = text.slice(Math.max(0, start - 60), start);
+  const clause = before.slice(Math.max(before.lastIndexOf('.'), before.lastIndexOf('\n')) + 1);
+  return /(?:experience|exp)\s*(?:required|needed)?\s*(?:is\s+|of\s+)?[:\-–]?\s*$/i.test(clause);
+}
+
+/** The first match of `pattern` (a global regex) with "experience" attached to it. */
+function firstAttachedMatch(text: string, pattern: RegExp): RegExpMatchArray | null {
+  for (const match of text.matchAll(pattern)) {
+    const start = match.index ?? 0;
+    if (experienceAttached(text, start, start + match[0].length)) return match;
+  }
+  return null;
+}
+
+/** Months as years, to two decimals: 6 months is 0.5, 8 months is 0.67. */
+function monthsToYears(months: number): number {
+  return Math.round((months / 12) * 100) / 100;
+}
+
+/**
+ * Floor and ceiling stated as single months figures ("minimum 6 months of
+ * experience", "up to 12 months of experience", "Experience: 6 months").
+ * The first attached mention of each kind wins; unattached mentions
+ * (contracts, notice, probation) are skipped entirely.
+ */
+function monthBounds(text: string): { min: number | null; max: number | null } {
+  let min: number | null = null;
+  let max: number | null = null;
+  for (const match of text.matchAll(MONTH_MENTION)) {
+    const start = match.index ?? 0;
+    if (!experienceAttached(text, start, start + match[0].length)) continue;
+    const value = monthsToYears(Number(match[2]));
+    if (!isSaneYear(value)) continue;
+    const qualifier = match[1]?.toLowerCase() ?? '';
+    if (/up\s+to|at\s+most|no\s+more|maximum|max/.test(qualifier)) max ??= value;
+    else min ??= value;
+    if (min !== null && max !== null) break;
+  }
+  return { min, max };
+}
+
+/**
  * The experience band the posting asks for. Returns nulls when the posting is
  * silent, which the experience dimension treats as neutral rather than as a
  * mismatch — most postings simply don't say.
  */
 export function extractYears(text: string): { min: number | null; max: number | null } {
+  // A mixed band first: "6 months to 2 years of experience" is 0.5–2, and the
+  // plain years pattern below would otherwise claim its upper figure as a
+  // 2-year floor and score a 1-year candidate as short.
+  const mixed = firstAttachedMatch(text, MIXED_MONTH_YEAR_RANGE);
+  if (mixed) {
+    const a = monthsToYears(Number(mixed[1]));
+    const b = Number(mixed[2]);
+    const min = Math.min(a, b);
+    const max = Math.max(a, b);
+    if (isSaneYear(min) && isSaneYear(max)) return { min, max };
+  }
+
   const range = firstExperienceMatch(text, YEAR_RANGE);
   if (range) {
     const a = Number(range[1]);
@@ -231,6 +364,22 @@ export function extractYears(text: string): { min: number | null; max: number | 
     const min = Math.min(a, b);
     const max = Math.max(a, b);
     if (isSaneYear(min) && isSaneYear(max)) return { min, max };
+  }
+
+  const monthRange = firstAttachedMatch(text, MONTH_RANGE);
+  if (monthRange) {
+    const a = monthsToYears(Number(monthRange[1]));
+    const b = monthsToYears(Number(monthRange[2]));
+    const min = Math.min(a, b);
+    const max = Math.max(a, b);
+    if (isSaneYear(min) && isSaneYear(max)) return { min, max };
+  }
+
+  const wordRange = firstExperienceMatch(text, WORD_RANGE);
+  if (wordRange) {
+    const a = WORD_NUMBERS[wordRange[1]!.toLowerCase()]!;
+    const b = WORD_NUMBERS[wordRange[2]!.toLowerCase()]!;
+    return { min: Math.min(a, b), max: Math.max(a, b) };
   }
 
   // "Up to 5 years of experience" is a ceiling: the plain pattern below would
@@ -260,18 +409,66 @@ export function extractYears(text: string): { min: number | null; max: number | 
 
   const plus = outsideCeiling(firstExperienceMatch(text, YEAR_MIN));
   const explicitMinimum = outsideCeiling(firstExperienceMatch(text, YEAR_MINIMUM));
+  const orMore = outsideCeiling(firstExperienceMatch(text, YEAR_OR_MORE));
   const labelled = firstOutsideCeiling(YEAR_LABELLED);
   const plain = firstOutsideCeiling(YEAR_PLAIN);
-  const minimum = [plus, explicitMinimum, labelled, plain].find(
+  const firm = [plus, explicitMinimum, orMore].find(
     (match) => match && isSaneYear(Number(match[1])),
   );
-  const min = minimum ? Number(minimum[1]) : null;
+  const soft = [labelled, plain].find((match) => match && isSaneYear(Number(match[1])));
 
-  if (min !== null && ceilingMax !== null) {
+  // "1 year 6 months of experience" outranks the labelled/plain reading of
+  // its own first figure ("Experience: 1 year 6 months" is not a 1-year ask).
+  const yearsAndMonths = firstAttachedMatch(text, YEARS_AND_MONTHS);
+  const yearsAndMonthsMin =
+    yearsAndMonths && Number(yearsAndMonths[2]) < 12
+      ? Math.round((Number(yearsAndMonths[1]) + Number(yearsAndMonths[2]) / 12) * 100) / 100
+      : null;
+
+  // Months and word figures fill in only where no numeric years ask exists:
+  // "3 years of experience, 6 months of React experience" keeps its 3-year
+  // floor, and a months ceiling still completes a numeric floor into a band.
+  const months = monthBounds(text);
+  const wordCeiling = firstExperienceMatch(text, WORD_CEILING);
+  // WORD_PLAIN carries its own "experience" inside the pattern, so it needs
+  // no attachment test; the others sit next to the word like numeric years.
+  // A word minimum that is the word ceiling's own figure ("up to five years
+  // of experience" also matches the plain pattern) is not a floor.
+  const wordCeilingSpan = wordCeiling
+    ? {
+        start: wordCeiling.index ?? 0,
+        end: (wordCeiling.index ?? 0) + wordCeiling[0].length,
+      }
+    : null;
+  const outsideWordCeiling = (match: RegExpMatchArray | null): RegExpMatchArray | null => {
+    if (!match || !wordCeilingSpan) return match;
+    const start = match.index ?? 0;
+    return start < wordCeilingSpan.end && start + match[0].length > wordCeilingSpan.start
+      ? null
+      : match;
+  };
+  const wordMinimum =
+    outsideWordCeiling(firstExperienceMatch(text, WORD_MINIMUM)) ??
+    outsideWordCeiling(firstExperienceMatch(text, WORD_OR_MORE)) ??
+    [...text.matchAll(WORD_PLAIN)].find((match) => outsideWordCeiling(match)) ??
+    null;
+  const wordMin = wordMinimum ? WORD_NUMBERS[wordMinimum[1]!.toLowerCase()]! : null;
+
+  const min = firm
+    ? Number(firm[1])
+    : yearsAndMonthsMin !== null && isSaneYear(yearsAndMonthsMin)
+      ? yearsAndMonthsMin
+      : soft
+        ? Number(soft[1])
+        : (months.min ?? wordMin);
+  const max =
+    ceilingMax ?? months.max ?? (wordCeiling ? WORD_NUMBERS[wordCeiling[1]!.toLowerCase()]! : null);
+
+  if (min !== null && max !== null) {
     // Transposed bounds read in order, as the range pattern already does.
-    return { min: Math.min(min, ceilingMax), max: Math.max(min, ceilingMax) };
+    return { min: Math.min(min, max), max: Math.max(min, max) };
   }
-  if (ceilingMax !== null) return { min: null, max: ceilingMax };
+  if (max !== null) return { min: null, max };
   return { min, max: null };
 }
 

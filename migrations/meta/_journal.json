@@ -274,6 +274,13 @@
       "when": 1798026983051,
       "tag": "0038_moderated_subject_repoint",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798082953086,
+      "tag": "0039_content_scheduled_publishing",
+      "breakpoints": true
     }
   ]
 }

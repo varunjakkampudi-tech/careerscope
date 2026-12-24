@@ -2229,6 +2229,11 @@ export const aiUsageLedger = pgTable(
  * Publishing copies the working copy into the snapshot in one transaction,
  * so a draft or in-review revision never changes public content, and
  * archiving withdraws the snapshot from public reads without deleting it.
+ * Scheduling copies the reviewed working copy into the `scheduled_*`
+ * snapshot with a future `scheduled_publish_at`; public reads serve that
+ * snapshot as the next version only once the time is reached, and until
+ * then keep serving the published snapshot, so scheduling a revision
+ * never takes the live version down early.
  * Author and editor references null out if that administrator's account is
  * erased; the entry itself is platform content, not personal data.
  */
@@ -2250,6 +2255,12 @@ export const contentEntries = pgTable(
     publishedSections: jsonb('published_sections').$type<ContentSection[]>(),
     publishedVersion: integer('published_version').notNull().default(0),
     publishedAt: timestamp('published_at', { withTimezone: true }),
+    scheduledTitle: text('scheduled_title'),
+    scheduledSummary: text('scheduled_summary'),
+    scheduledMetaTitle: text('scheduled_meta_title'),
+    scheduledMetaDescription: text('scheduled_meta_description'),
+    scheduledSections: jsonb('scheduled_sections').$type<ContentSection[]>(),
+    scheduledPublishAt: timestamp('scheduled_publish_at', { withTimezone: true }),
     authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
     updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -2263,7 +2274,7 @@ export const contentEntries = pgTable(
     ),
     check(
       'content_entries_status_valid',
-      sql`${table.status} IN ('draft', 'in_review', 'published', 'archived')`,
+      sql`${table.status} IN ('draft', 'in_review', 'scheduled', 'published', 'archived')`,
     ),
     check('content_entries_title_bounded', sql`length(btrim(${table.title})) BETWEEN 1 AND 160`),
     check(
@@ -2294,7 +2305,25 @@ export const contentEntries = pgTable(
           AND ${table.publishedSections} IS NOT NULL
           AND jsonb_typeof(${table.publishedSections}) = 'array')`,
     ),
+    check(
+      'content_entries_schedule_consistent',
+      sql`(${table.status} <> 'scheduled' AND ${table.scheduledPublishAt} IS NULL
+          AND ${table.scheduledTitle} IS NULL AND ${table.scheduledSummary} IS NULL
+          AND ${table.scheduledMetaTitle} IS NULL
+          AND ${table.scheduledMetaDescription} IS NULL
+          AND ${table.scheduledSections} IS NULL)
+        OR (${table.status} = 'scheduled' AND ${table.scheduledPublishAt} IS NOT NULL
+          AND ${table.scheduledTitle} IS NOT NULL
+          AND ${table.scheduledSummary} IS NOT NULL
+          AND ${table.scheduledMetaTitle} IS NOT NULL
+          AND ${table.scheduledMetaDescription} IS NOT NULL
+          AND ${table.scheduledSections} IS NOT NULL
+          AND jsonb_typeof(${table.scheduledSections}) = 'array'
+          AND jsonb_array_length(${table.scheduledSections}) BETWEEN 1 AND 20
+          AND octet_length(${table.scheduledSections}::text) <= 262144)`,
+    ),
     index('content_entries_status_updated_idx').on(table.status, table.updatedAt),
+    index('content_entries_scheduled_publish_idx').on(table.scheduledPublishAt),
   ],
 );
 

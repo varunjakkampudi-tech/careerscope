@@ -1647,7 +1647,7 @@ export type ContentSectionView = z.infer<typeof contentSectionSchema>;
 const contentEntrySchema = z.object({
   id: z.string(),
   slug: z.string(),
-  status: z.enum(['draft', 'in_review', 'published', 'archived']),
+  status: z.enum(['draft', 'in_review', 'scheduled', 'published', 'archived']),
   title: z.string(),
   summary: z.string(),
   metaTitle: z.string(),
@@ -1655,10 +1655,11 @@ const contentEntrySchema = z.object({
   sections: z.array(contentSectionSchema),
   publishedVersion: z.number(),
   publishedAt: z.string().nullable(),
+  scheduledPublishAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
   problems: z.array(z.string()),
-  nextStatuses: z.array(z.enum(['draft', 'in_review', 'published', 'archived'])),
+  nextStatuses: z.array(z.enum(['draft', 'in_review', 'scheduled', 'published', 'archived'])),
   hasPublishedSnapshot: z.boolean(),
 });
 export type AdminContentEntry = z.infer<typeof contentEntrySchema>;

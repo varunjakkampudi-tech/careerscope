@@ -214,6 +214,7 @@ import {
   contentEntryStatuses,
   contentEntryTransition,
   validateContentEntryDraft,
+  validateContentSchedule,
   type ContentEntryDraft,
   type ContentEntryStatus,
   type CandidateClaimStatus,
@@ -524,7 +525,14 @@ const contentEntryPatchSchema = z
 const contentEntryListQuerySchema = z
   .object({ status: z.enum(contentEntryStatuses).optional(), limit: listLimitSchema })
   .strict();
-const contentEntryTransitionSchema = z.object({ to: z.enum(contentEntryStatuses) }).strict();
+const contentEntryTransitionSchema = z
+  .object({
+    to: z.enum(contentEntryStatuses),
+    // Only a scheduling transition carries a publish time; the handler
+    // refuses it for every other move so it can never be silently ignored.
+    publishAt: z.string().datetime({ offset: true }).optional(),
+  })
+  .strict();
 const contentGuideSlugSchema = z.object({
   slug: z
     .string()
@@ -6341,8 +6349,9 @@ export async function createApp(
            WHERE subject_type IN ('account', 'profile') AND subject_id = $1::text`,
         [ownerId],
       ),
-      // Authored content is the owner's own free text: draft and published
-      // wording are both included, not just slug/status metadata.
+      // Authored content is the owner's own free text: draft, published
+      // and scheduled wording are all included, not just slug/status
+      // metadata.
       database.pool.query(
         `SELECT slug, status, title, summary,
                 meta_title AS "metaTitle", meta_description AS "metaDescription",
@@ -6353,6 +6362,12 @@ export async function createApp(
                 published_sections AS "publishedSections",
                 published_version AS "publishedVersion",
                 published_at AS "publishedAt",
+                scheduled_title AS "scheduledTitle",
+                scheduled_summary AS "scheduledSummary",
+                scheduled_meta_title AS "scheduledMetaTitle",
+                scheduled_meta_description AS "scheduledMetaDescription",
+                scheduled_sections AS "scheduledSections",
+                scheduled_publish_at AS "scheduledPublishAt",
                 created_at AS "createdAt", updated_at AS "updatedAt"
            FROM content_entries WHERE author_id = $1
            ORDER BY created_at DESC LIMIT 200`,
@@ -7066,13 +7081,17 @@ export async function createApp(
 
   // Content management (16.11): administrator-only editor over
   // database-backed guides. The working copy moves draft -> in_review ->
-  // published -> archived; publishing copies it into the published
-  // snapshot in the same transaction as the audit row, and the public
-  // routes below serve that snapshot only. A draft or in-review revision
-  // of a published guide therefore changes nothing a reader sees, and
-  // archiving withdraws the snapshot. Audit metadata carries slug, state
-  // and version only, never article text. Registration stays closed;
-  // reading a published guide needs no account.
+  // published -> archived, or in_review -> scheduled for a future publish
+  // time; publishing copies it into the published snapshot in the same
+  // transaction as the audit row, and the public routes below serve that
+  // snapshot only. Scheduling freezes it into a separate scheduled
+  // snapshot that public reads serve as the next version once its time is
+  // reached, so a scheduled revision never takes the live version down
+  // early and no worker is needed. A draft or in-review revision of a
+  // published guide therefore changes nothing a reader sees, and
+  // archiving withdraws the snapshot. Audit metadata carries slug, state,
+  // version and any scheduled time only, never article text. Registration
+  // stays closed; reading a published guide needs no account.
   type ContentEntryRow = {
     id: string;
     slug: string;
@@ -7084,12 +7103,14 @@ export async function createApp(
     sections: ContentEntryDraft['sections'];
     publishedVersion: number;
     publishedAt: Date | null;
+    scheduledPublishAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
   };
   const contentEntryColumns = `id, slug, status, title, summary,
     meta_title AS "metaTitle", meta_description AS "metaDescription", sections,
     published_version AS "publishedVersion", published_at AS "publishedAt",
+    scheduled_publish_at AS "scheduledPublishAt",
     created_at AS "createdAt", updated_at AS "updatedAt"`;
   const contentEntryView = (row: ContentEntryRow) => ({
     ...row,
@@ -7102,11 +7123,20 @@ export async function createApp(
     if (!(await consumeRateLimit(request, `content-guides:ip:${addressHash}`, 120, 60)))
       throw new HttpError(429, 'Too many requests');
     const result = await database.pool.query(
-      `SELECT slug, published_title AS title, published_summary AS summary,
-         published_version AS "publishedVersion", published_at AS "publishedAt"
+      `SELECT slug,
+         CASE WHEN scheduled_publish_at <= now() THEN scheduled_title
+              ELSE published_title END AS title,
+         CASE WHEN scheduled_publish_at <= now() THEN scheduled_summary
+              ELSE published_summary END AS summary,
+         published_version
+           + CASE WHEN scheduled_publish_at <= now() THEN 1 ELSE 0 END
+           AS "publishedVersion",
+         CASE WHEN scheduled_publish_at <= now() THEN scheduled_publish_at
+              ELSE published_at END AS "publishedAt"
        FROM content_entries
-       WHERE published_version >= 1 AND status <> 'archived'
-       ORDER BY published_at DESC, slug ASC LIMIT 100`,
+       WHERE status <> 'archived'
+         AND (published_version >= 1 OR scheduled_publish_at <= now())
+       ORDER BY "publishedAt" DESC, slug ASC LIMIT 100`,
     );
     return { guides: result.rows };
   });
@@ -7116,13 +7146,26 @@ export async function createApp(
       throw new HttpError(429, 'Too many requests');
     const { slug } = contentGuideSlugSchema.parse(request.params);
     const result = await database.pool.query(
-      `SELECT slug, published_title AS title, published_summary AS summary,
-         published_meta_title AS "metaTitle",
-         published_meta_description AS "metaDescription",
-         published_sections AS sections,
-         published_version AS "publishedVersion", published_at AS "publishedAt"
+      `SELECT slug,
+         CASE WHEN scheduled_publish_at <= now() THEN scheduled_title
+              ELSE published_title END AS title,
+         CASE WHEN scheduled_publish_at <= now() THEN scheduled_summary
+              ELSE published_summary END AS summary,
+         CASE WHEN scheduled_publish_at <= now() THEN scheduled_meta_title
+              ELSE published_meta_title END AS "metaTitle",
+         CASE WHEN scheduled_publish_at <= now()
+              THEN scheduled_meta_description
+              ELSE published_meta_description END AS "metaDescription",
+         CASE WHEN scheduled_publish_at <= now() THEN scheduled_sections
+              ELSE published_sections END AS sections,
+         published_version
+           + CASE WHEN scheduled_publish_at <= now() THEN 1 ELSE 0 END
+           AS "publishedVersion",
+         CASE WHEN scheduled_publish_at <= now() THEN scheduled_publish_at
+              ELSE published_at END AS "publishedAt"
        FROM content_entries
-       WHERE slug = $1 AND published_version >= 1 AND status <> 'archived'`,
+       WHERE slug = $1 AND status <> 'archived'
+         AND (published_version >= 1 OR scheduled_publish_at <= now())`,
       [slug],
     );
     const guide = result.rows[0];
@@ -7270,9 +7313,21 @@ export async function createApp(
       if (!current) throw new HttpError(404, 'Content entry not found');
       if (!contentEntryTransition(current.status, input.to))
         throw new HttpError(409, 'This entry cannot move to that state');
-      // Review and publish both require a complete, placeholder-free
-      // working copy, so unfinished copy can never reach readers.
-      if (input.to === 'in_review' || input.to === 'published') {
+      // A publish time belongs to scheduling only, and scheduling needs
+      // one: refuse both mismatches instead of silently ignoring the time.
+      if (input.to === 'scheduled' && !input.publishAt)
+        throw new HttpError(400, 'Scheduling requires a publishAt time');
+      if (input.to !== 'scheduled' && input.publishAt)
+        throw new HttpError(400, 'publishAt is only accepted when scheduling');
+      const publishAt = input.publishAt ? new Date(input.publishAt) : null;
+      if (publishAt) {
+        const problem = validateContentSchedule(publishAt, new Date());
+        if (problem) throw new HttpError(400, problem);
+      }
+      // Review, publish and scheduling all require a complete,
+      // placeholder-free working copy, so unfinished copy can never
+      // reach readers, now or at the scheduled time.
+      if (input.to === 'in_review' || input.to === 'published' || input.to === 'scheduled') {
         const problems = validateContentEntryDraft(current);
         if (problems.length > 0)
           throw new HttpError(
@@ -7280,6 +7335,16 @@ export async function createApp(
             'Fix the entry first; validation problems are listed on the entry',
           );
       }
+      // Publishing now (including from scheduled) copies the working copy
+      // into the published snapshot and clears any schedule; scheduling
+      // freezes it into the scheduled snapshot and leaves the published
+      // snapshot live; every other move clears the schedule, so returning
+      // a scheduled entry to review cancels it and archiving withdraws
+      // both snapshots from public reads.
+      const clearSchedule = `scheduled_title = NULL, scheduled_summary = NULL,
+                   scheduled_meta_title = NULL,
+                   scheduled_meta_description = NULL,
+                   scheduled_sections = NULL, scheduled_publish_at = NULL`;
       const saved =
         input.to === 'published'
           ? await client.query<ContentEntryRow>(
@@ -7290,18 +7355,34 @@ export async function createApp(
                    published_meta_description = meta_description,
                    published_sections = sections,
                    published_version = published_version + 1,
-                   published_at = now(), updated_by = $2, updated_at = now()
+                   published_at = now(), ${clearSchedule},
+                   updated_by = $2, updated_at = now()
                WHERE id = $1
                RETURNING ${contentEntryColumns}`,
               [id, request.ownerId!],
             )
-          : await client.query<ContentEntryRow>(
-              `UPDATE content_entries
-               SET status = $2, updated_by = $3, updated_at = now()
-               WHERE id = $1
-               RETURNING ${contentEntryColumns}`,
-              [id, input.to, request.ownerId!],
-            );
+          : input.to === 'scheduled'
+            ? await client.query<ContentEntryRow>(
+                `UPDATE content_entries
+                 SET status = 'scheduled',
+                     scheduled_title = title, scheduled_summary = summary,
+                     scheduled_meta_title = meta_title,
+                     scheduled_meta_description = meta_description,
+                     scheduled_sections = sections,
+                     scheduled_publish_at = $2,
+                     updated_by = $3, updated_at = now()
+                 WHERE id = $1
+                 RETURNING ${contentEntryColumns}`,
+                [id, publishAt, request.ownerId!],
+              )
+            : await client.query<ContentEntryRow>(
+                `UPDATE content_entries
+                 SET status = $2, ${clearSchedule},
+                     updated_by = $3, updated_at = now()
+                 WHERE id = $1
+                 RETURNING ${contentEntryColumns}`,
+                [id, input.to, request.ownerId!],
+              );
       const entry = saved.rows[0]!;
       await insertAuditEntry(
         client,
@@ -7316,6 +7397,7 @@ export async function createApp(
             from: current.status,
             to: input.to,
             publishedVersion: entry.publishedVersion,
+            ...(publishAt ? { scheduledPublishAt: publishAt.toISOString() } : {}),
           },
           requestId: request.id,
         }),

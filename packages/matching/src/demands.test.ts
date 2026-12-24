@@ -124,6 +124,97 @@ describe('extractYears', () => {
   it('reads a transposed range in the order the author meant', () => {
     expect(extractYears('8-3 years of experience')).toEqual({ min: 3, max: 8 });
   });
+
+  it('reads an "or more" floor in both word orders', () => {
+    expect(extractYears('3 years or more of experience')).toEqual({ min: 3, max: null });
+    expect(extractYears('5 or more years of experience')).toEqual({ min: 5, max: null });
+  });
+});
+
+describe('extractYears — months asks (7.03)', () => {
+  it('reads a months floor, range and ceiling as fractional years', () => {
+    expect(extractYears('6 months of experience required')).toEqual({ min: 0.5, max: null });
+    expect(extractYears('6-12 months of experience')).toEqual({ min: 0.5, max: 1 });
+    expect(extractYears('Experience: 0-6 months')).toEqual({ min: 0, max: 0.5 });
+    expect(extractYears('Up to 6 months of experience')).toEqual({ min: null, max: 0.5 });
+    expect(extractYears('18+ months of experience')).toEqual({ min: 1.5, max: null });
+    expect(extractYears('Experience: 6 months')).toEqual({ min: 0.5, max: null });
+    expect(extractYears('8 months of relevant experience')).toEqual({ min: 0.67, max: null });
+  });
+
+  it('reads a mixed months-to-years band instead of claiming its upper figure as the floor', () => {
+    expect(extractYears('6 months to 2 years of experience')).toEqual({ min: 0.5, max: 2 });
+    expect(extractYears('Experience: 6 months - 1 year')).toEqual({ min: 0.5, max: 1 });
+  });
+
+  it('keeps both bounds when months floor and ceiling are stated separately', () => {
+    expect(extractYears('minimum 6 months of experience, up to 12 months of experience')).toEqual({
+      min: 0.5,
+      max: 1,
+    });
+    expect(extractYears('minimum 1 year of experience, up to 18 months of experience')).toEqual({
+      min: 1,
+      max: 1.5,
+    });
+  });
+
+  it('reads years-and-months as one floor, not its first figure alone', () => {
+    expect(extractYears('1 year 6 months of experience required')).toEqual({
+      min: 1.5,
+      max: null,
+    });
+    expect(extractYears('Experience: 1 year 6 months')).toEqual({ min: 1.5, max: null });
+  });
+
+  it('does not read contract, notice or probation months as an experience ask', () => {
+    expect(extractYears('6 months contract role. React experience needed')).toEqual({
+      min: null,
+      max: null,
+    });
+    expect(extractYears('Notice period: 3 months. Experience with React required')).toEqual({
+      min: null,
+      max: null,
+    });
+    expect(extractYears('Probation period of 6 months. Prior experience preferred')).toEqual({
+      min: null,
+      max: null,
+    });
+    expect(extractYears('6-12 months contract, experience with React required')).toEqual({
+      min: null,
+      max: null,
+    });
+    expect(extractYears('12 months fixed-term contract, 3 years of experience required')).toEqual({
+      min: 3,
+      max: null,
+    });
+  });
+
+  it('keeps a numeric years floor over a skill-specific months mention', () => {
+    expect(extractYears('3 years of experience, 6 months of React experience')).toEqual({
+      min: 3,
+      max: null,
+    });
+  });
+});
+
+describe('extractYears — spelled-out figures (7.03)', () => {
+  it('reads word-figure floors, ranges and ceilings', () => {
+    expect(extractYears('at least two years of experience')).toEqual({ min: 2, max: null });
+    expect(extractYears('two to four years of experience')).toEqual({ min: 2, max: 4 });
+    expect(extractYears('five years of experience')).toEqual({ min: 5, max: null });
+    expect(extractYears('three years or more of experience')).toEqual({ min: 3, max: null });
+    expect(extractYears('up to five years of experience')).toEqual({ min: null, max: 5 });
+    expect(
+      extractYears('at least five years and up to eight years of experience required'),
+    ).toEqual({ min: 5, max: 8 });
+  });
+
+  it('does not read company history as an ask', () => {
+    expect(extractYears('two years ago we launched. Experience with React required')).toEqual({
+      min: null,
+      max: null,
+    });
+  });
 });
 
 describe('extractYears — experience context', () => {

@@ -30,6 +30,12 @@ type Entry = {
   publishedSections: unknown;
   publishedVersion: number;
   publishedAt: Date | null;
+  scheduledTitle: string | null;
+  scheduledSummary: string | null;
+  scheduledMetaTitle: string | null;
+  scheduledMetaDescription: string | null;
+  scheduledSections: unknown;
+  scheduledPublishAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -39,6 +45,7 @@ function fakeDatabase() {
     role: 'admin',
     entries: new Map<string, Entry>(),
     audit: [] as Array<{ action: string; metadata: string }>,
+    publicSql: [] as string[],
   };
   const view = (row: Entry) => ({
     id: row.id,
@@ -51,6 +58,7 @@ function fakeDatabase() {
     sections: row.sections,
     publishedVersion: row.publishedVersion,
     publishedAt: row.publishedAt,
+    scheduledPublishAt: row.scheduledPublishAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   });
@@ -87,12 +95,26 @@ function fakeDatabase() {
         publishedSections: null,
         publishedVersion: 0,
         publishedAt: null,
+        scheduledTitle: null,
+        scheduledSummary: null,
+        scheduledMetaTitle: null,
+        scheduledMetaDescription: null,
+        scheduledSections: null,
+        scheduledPublishAt: null,
         createdAt: new Date('2026-12-21T00:00:00Z'),
         updatedAt: new Date('2026-12-21T00:00:00Z'),
       };
       state.entries.set(row.id, row);
       return { rows: [view(row)], rowCount: 1 };
     }
+    const clearSchedule = (row: Entry) => {
+      row.scheduledTitle = null;
+      row.scheduledSummary = null;
+      row.scheduledMetaTitle = null;
+      row.scheduledMetaDescription = null;
+      row.scheduledSections = null;
+      row.scheduledPublishAt = null;
+    };
     if (sql.includes("SET status = 'published'")) {
       const row = state.entries.get(params[0] as string)!;
       row.status = 'published';
@@ -103,6 +125,18 @@ function fakeDatabase() {
       row.publishedSections = row.sections;
       row.publishedVersion += 1;
       row.publishedAt = new Date('2026-12-21T02:00:00Z');
+      clearSchedule(row);
+      return { rows: [view(row)], rowCount: 1 };
+    }
+    if (sql.includes("SET status = 'scheduled'")) {
+      const row = state.entries.get(params[0] as string)!;
+      row.status = 'scheduled';
+      row.scheduledTitle = row.title;
+      row.scheduledSummary = row.summary;
+      row.scheduledMetaTitle = row.metaTitle;
+      row.scheduledMetaDescription = row.metaDescription;
+      row.scheduledSections = row.sections;
+      row.scheduledPublishAt = params[1] as Date;
       return { rows: [view(row)], rowCount: 1 };
     }
     if (sql.includes('SET title = $2')) {
@@ -117,11 +151,16 @@ function fakeDatabase() {
     if (sql.includes('SET status = $2')) {
       const row = state.entries.get(params[0] as string)!;
       row.status = params[1] as string;
+      clearSchedule(row);
       return { rows: [view(row)], rowCount: 1 };
     }
-    if (sql.includes('FROM content_entries') && sql.includes('published_title AS title')) {
+    if (sql.includes('FROM content_entries') && sql.includes('scheduled_publish_at <= now()')) {
+      state.publicSql.push(sql);
+      const now = new Date();
+      const due = (row: Entry) =>
+        row.scheduledPublishAt !== null && row.scheduledPublishAt.getTime() <= now.getTime();
       const publicRows = [...state.entries.values()].filter(
-        (row) => row.publishedVersion >= 1 && row.status !== 'archived',
+        (row) => row.status !== 'archived' && (row.publishedVersion >= 1 || due(row)),
       );
       if (sql.includes('WHERE slug = $1')) {
         const row = publicRows.find((entry) => entry.slug === params[0]);
@@ -130,13 +169,15 @@ function fakeDatabase() {
             ? [
                 {
                   slug: row.slug,
-                  title: row.publishedTitle,
-                  summary: row.publishedSummary,
-                  metaTitle: row.publishedMetaTitle,
-                  metaDescription: row.publishedMetaDescription,
-                  sections: row.publishedSections,
-                  publishedVersion: row.publishedVersion,
-                  publishedAt: row.publishedAt,
+                  title: due(row) ? row.scheduledTitle : row.publishedTitle,
+                  summary: due(row) ? row.scheduledSummary : row.publishedSummary,
+                  metaTitle: due(row) ? row.scheduledMetaTitle : row.publishedMetaTitle,
+                  metaDescription: due(row)
+                    ? row.scheduledMetaDescription
+                    : row.publishedMetaDescription,
+                  sections: due(row) ? row.scheduledSections : row.publishedSections,
+                  publishedVersion: row.publishedVersion + (due(row) ? 1 : 0),
+                  publishedAt: due(row) ? row.scheduledPublishAt : row.publishedAt,
                 },
               ]
             : [],
@@ -145,10 +186,10 @@ function fakeDatabase() {
       }
       const rows = publicRows.map((row) => ({
         slug: row.slug,
-        title: row.publishedTitle,
-        summary: row.publishedSummary,
-        publishedVersion: row.publishedVersion,
-        publishedAt: row.publishedAt,
+        title: due(row) ? row.scheduledTitle : row.publishedTitle,
+        summary: due(row) ? row.scheduledSummary : row.publishedSummary,
+        publishedVersion: row.publishedVersion + (due(row) ? 1 : 0),
+        publishedAt: due(row) ? row.scheduledPublishAt : row.publishedAt,
       }));
       return { rows, rowCount: rows.length };
     }
@@ -368,6 +409,107 @@ test('placeholder copy cannot enter review', async () => {
       payload: { to: 'in_review' },
     });
     assert.equal(review.statusCode, 409);
+  } finally {
+    await app.close();
+  }
+});
+
+test('scheduling freezes a snapshot that readers see only once due', async () => {
+  const { app, headers, state } = await authedApp();
+  const transition = (id: string, payload: Record<string, unknown>) =>
+    app.inject({ method: 'POST', url: `/api/admin/content/${id}/transition`, headers, payload });
+  try {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/admin/content',
+      headers,
+      payload: { ...draft, slug: 'scheduled-guide' },
+    });
+    const id = created.json().entry.id as string;
+    assert.equal(created.json().entry.scheduledPublishAt, null);
+    await transition(id, { to: 'in_review' });
+
+    // Scheduling needs a future time, and a time belongs to scheduling only.
+    assert.equal((await transition(id, { to: 'scheduled' })).statusCode, 400);
+    const past = new Date(Date.now() - 60_000).toISOString();
+    assert.equal((await transition(id, { to: 'scheduled', publishAt: past })).statusCode, 400);
+    const far = new Date(Date.now() + 400 * 24 * 60 * 60 * 1000).toISOString();
+    assert.equal((await transition(id, { to: 'scheduled', publishAt: far })).statusCode, 400);
+    const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    assert.equal((await transition(id, { to: 'published', publishAt: future })).statusCode, 400);
+
+    const scheduled = await transition(id, { to: 'scheduled', publishAt: future });
+    assert.equal(scheduled.statusCode, 200);
+    assert.equal(scheduled.json().entry.status, 'scheduled');
+    assert.equal(scheduled.json().entry.scheduledPublishAt, future);
+    assert.deepEqual(scheduled.json().entry.nextStatuses, ['published', 'in_review', 'archived']);
+
+    // Not due yet: readers see nothing, and the working copy stays frozen.
+    const early = await app.inject({ method: 'GET', url: '/api/content/guides/scheduled-guide' });
+    assert.equal(early.statusCode, 404);
+    const frozen = await app.inject({
+      method: 'PATCH',
+      url: `/api/admin/content/${id}`,
+      headers,
+      payload: { title: 'Changed while scheduled' },
+    });
+    assert.equal(frozen.statusCode, 409);
+
+    // Cancelling returns to review and clears the schedule.
+    const cancelled = await transition(id, { to: 'in_review' });
+    assert.equal(cancelled.statusCode, 200);
+    assert.equal(cancelled.json().entry.scheduledPublishAt, null);
+
+    // Schedule again, then let the time pass: the scheduled snapshot is
+    // served as version 1 without any worker or further transition.
+    await transition(id, { to: 'scheduled', publishAt: future });
+    state.entries.get(id)!.scheduledPublishAt = new Date(Date.now() - 1000);
+    const due = await app.inject({ method: 'GET', url: '/api/content/guides/scheduled-guide' });
+    assert.equal(due.statusCode, 200);
+    assert.equal(due.json().guide.title, draft.title);
+    assert.equal(due.json().guide.publishedVersion, 1);
+    // The real query gates on the database clock, not application state.
+    assert.ok(state.publicSql.every((sql) => sql.includes('scheduled_publish_at <= now()')));
+
+    // Publishing now settles the same version into the published snapshot.
+    const published = await transition(id, { to: 'published' });
+    assert.equal(published.statusCode, 200);
+    assert.equal(published.json().entry.publishedVersion, 1);
+    assert.equal(published.json().entry.scheduledPublishAt, null);
+
+    // A scheduled revision keeps version 1 live until its time, then
+    // readers see version 2; the live version is never taken down early.
+    await transition(id, { to: 'draft' });
+    await app.inject({
+      method: 'PATCH',
+      url: `/api/admin/content/${id}`,
+      headers,
+      payload: { title: 'Reading a job description, second edition' },
+    });
+    await transition(id, { to: 'in_review' });
+    await transition(id, { to: 'scheduled', publishAt: future });
+    const stillLive = await app.inject({
+      method: 'GET',
+      url: '/api/content/guides/scheduled-guide',
+    });
+    assert.equal(stillLive.json().guide.title, draft.title);
+    assert.equal(stillLive.json().guide.publishedVersion, 1);
+    state.entries.get(id)!.scheduledPublishAt = new Date(Date.now() - 1000);
+    const second = await app.inject({ method: 'GET', url: '/api/content/guides/scheduled-guide' });
+    assert.equal(second.json().guide.title, 'Reading a job description, second edition');
+    assert.equal(second.json().guide.publishedVersion, 2);
+
+    // Archiving a scheduled entry withdraws it from public reads.
+    await transition(id, { to: 'archived' });
+    const withdrawn = await app.inject({
+      method: 'GET',
+      url: '/api/content/guides/scheduled-guide',
+    });
+    assert.equal(withdrawn.statusCode, 404);
+
+    // The schedule time is audited; article text never is.
+    assert.ok(state.audit.some((row) => row.metadata.includes(future)));
+    for (const row of state.audit) assert.equal(row.metadata.includes('responsibilities'), false);
   } finally {
     await app.close();
   }

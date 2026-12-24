@@ -3228,7 +3228,11 @@ try {
         .waitFor();
       await page.getByText('Run a search to see recommended jobs.', { exact: true }).waitFor();
       assert.ok((await page.getByText('Saved jobs', { exact: true }).count()) >= 1);
-      // Stat card plus the Application Pipeline stage of the same name.
+      // Stat card plus the Application Pipeline stage of the same name. The
+      // stat label renders immediately, but the pipeline stages only render
+      // once the pipeline query resolves, so wait for the second occurrence
+      // instead of reading the count mid-load (CI #1535 read 1 of 2).
+      await page.getByText('Applied', { exact: true }).nth(1).waitFor();
       assert.equal(await page.getByText('Applied', { exact: true }).count(), 2);
       assert.ok((await page.getByText('Not available yet', { exact: true }).count()) <= 1);
       await accessible(

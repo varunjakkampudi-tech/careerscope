@@ -265,6 +265,34 @@
   outline: 2px solid var(--dash-focus);
   outline-offset: 2px;
 }
+
+/* Trust evidence (9.03): same observations the search view shows, kept in
+   the job-details card beside the recorded links they describe. */
+.trustEvidence {
+  margin-top: var(--dash-space-4);
+  border-top: 1px solid var(--dash-border);
+  padding-top: var(--dash-space-4);
+}
+.trustEvidence h3 {
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 600;
+  margin: 0 0 var(--dash-space-2);
+}
+.trustEvidence ul {
+  margin: 0 0 var(--dash-space-2);
+  padding-inline-start: 1.2em;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dash-ink);
+  overflow-wrap: anywhere;
+}
+.trustEvidence p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dash-muted);
+}
 @media (max-width: 360px) {
   .detailList {
     grid-template-columns: 1fr;

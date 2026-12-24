@@ -40,6 +40,7 @@ import {
   type WithdrawalReason,
 } from '../lib/api-schemas';
 import { panelState, saveJobIconError, shouldSyncSelection } from '../lib/dashboard-state';
+import { leadTrustEvidence } from '../lib/lead-trust';
 import { stageEmailTemplate } from '../lib/email-templates';
 import { useOwner, ownerKey } from '../lib/session';
 import {
@@ -728,6 +729,9 @@ function LeadEditor({
     ? record.data.sourceLinks
     : [{ source: record.data.source, url: record.data.sourceUrl }];
   const postingHref = links[0]?.url ?? record.data.applyUrl;
+  // Same trust evidence the search view shows (9.03), derived offline from
+  // the lead's recorded links so click-through is never evidence-free.
+  const trust = leadTrustEvidence(record.data);
   return (
     <article aria-label={localizedText(locale, 'savedLeadDetailsLabel')} lang={locale}>
       <header className={styles.header}>
@@ -899,6 +903,22 @@ function LeadEditor({
               )}
             </dd>
           </dl>
+          <section
+            className={styles.trustEvidence}
+            aria-label={localizedText(locale, 'jobTrustHeading')}
+            lang={locale}
+          >
+            <h3>
+              {localizedText(locale, 'jobTrustHeading')}
+              {trust.level === 'review' ? ` — ${localizedText(locale, 'jobTrustReview')}` : ''}
+            </h3>
+            <ul lang="en">
+              {trust.observations.map((observation) => (
+                <li key={observation.code}>{observation.message}</li>
+              ))}
+            </ul>
+            <p>{localizedText(locale, 'jobTrustNote')}</p>
+          </section>
         </section>
 
         <section

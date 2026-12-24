@@ -45,9 +45,7 @@ function countExtractedCharacters(text: string): number {
   if (/^[ -~]*$/.test(trimmed)) return trimmed.length;
   // Older engines fall back to code points rather than splitting surrogate pairs.
   const units = characterSegmenter?.segment(trimmed) ?? trimmed;
-  let count = 0;
-  for (const _unit of units) count += 1;
-  return count;
+  return [...units].length;
 }
 
 /** Summarizes parser output only. It does not judge source accuracy or completeness. */

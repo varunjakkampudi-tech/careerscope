@@ -15,6 +15,13 @@ version is actually tagged under the release process.
 
 ### Fixed
 
+- Experience matching now reads asks stated in months ("6 months of
+  experience", "Experience: 0-6 months", "6 months to 2 years") and
+  spelled-out figures ("at least two years of experience"), which
+  previously scored as no stated ask — and the mixed months-to-years
+  band was misread as a floor at its upper figure. Contract, notice
+  and probation months are not read as experience asks.
+
 - The last silent failures in the core flow now speak up. If your
   saved resume-builder versions or profile details cannot load, or
   the builder preview cannot update, the screen says so and offers a

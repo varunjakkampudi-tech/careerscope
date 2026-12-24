@@ -381,3 +381,64 @@ test('one small-phone boundary and control radius on panel controls', () => {
       `${file} still has a literal control radius`,
     );
 });
+
+test('route modules do not drift from the Fresh Path token values', () => {
+  // Fresh Path v2 (approved 2026-12-23): warm white canvas, deep teal
+  // primary, amber accent. Route modules re-point tokens locally, so a
+  // hand-copied value can silently drift from globals.css / the shell
+  // (hover teals, mint borders and whole dark palettes had). Any local
+  // redefinition of a canonical token must carry the canonical light or
+  // dark value; --dash-accent stays the solid deep teal in both themes.
+  const canonical: Record<string, string[]> = {
+    '--canvas': ['#fffcf7', '#0c1714'],
+    '--surface': ['#ffffff', '#13211c'],
+    '--surface-subtle': ['#e6f4ef', '#1a2e26'],
+    '--ink': ['#101828', '#f4f7f5'],
+    '--muted': ['#475467', '#bccdc5'],
+    '--border': ['#e7e2d9', '#2a4036'],
+    '--accent': ['#0b6b5b', '#63d6ba'],
+    '--accent-hover': ['#08594c', '#8ae6cf'],
+    '--accent-solid': ['#0b6b5b'],
+    '--accent-solid-hover': ['#08594c'],
+    '--accent-tint': ['#e6f4ef', '#17362c'],
+    '--accent-tint-border': ['#bfe0d4', '#2f5a4b'],
+    '--teal': ['#0b6b5b', '#63d6ba'],
+    '--teal-hover': ['#08594c', '#8ae6cf'],
+    '--amber': ['#f2a93b'],
+    '--mint': ['#e6f4ef', '#17362c'],
+    '--hairline': ['#e7e2d9', '#2a4036'],
+    '--control-border': ['#857a68', '#7d9489'],
+    '--good': ['#0b6b5b', '#63d6ba'],
+    '--focus': ['#0b6b5b', '#63d6ba'],
+    '--on-solid': ['#ffffff'],
+    '--dash-canvas': ['#fffcf7', '#0c1714'],
+    '--dash-surface': ['#ffffff', '#13211c'],
+    '--dash-surface-subtle': ['#e6f4ef', '#1a2e26'],
+    '--dash-ink': ['#101828', '#f4f7f5'],
+    '--dash-muted': ['#475467', '#bccdc5'],
+    '--dash-border': ['#e7e2d9', '#2a4036'],
+    '--dash-accent': ['#0b6b5b'],
+    '--dash-accent-hover': ['#08594c', '#8ae6cf'],
+    '--dash-accent-tint': ['#e6f4ef', '#17362c'],
+    '--dash-accent-tint-border': ['#bfe0d4', '#2f5a4b'],
+    '--dash-link': ['#0b6b5b', '#63d6ba'],
+    '--dash-control-border': ['#857a68', '#7d9489'],
+    '--dash-focus': ['#0b6b5b', '#63d6ba'],
+    '--dash-amber': ['#f2a93b'],
+    '--dash-on-accent': ['#ffffff'],
+    '--dash-sidebar': ['#ffffff', '#0f1e18'],
+    '--dash-sidebar-ink': ['#101828', '#f4f7f5'],
+    '--dash-sidebar-muted': ['#475467', '#bccdc5'],
+    '--dash-sidebar-active': ['#e6f4ef', '#17362c'],
+  };
+  const normalize = (value: string) =>
+    value.toLowerCase() === '#fff' ? '#ffffff' : value.toLowerCase();
+  const drift: string[] = [];
+  for (const file of stylesheets)
+    for (const match of read(file).matchAll(/^\s*(--[\w-]+):\s*(#[0-9a-fA-F]{3,8});/gm)) {
+      const allowed = canonical[match[1]!];
+      if (allowed && !allowed.includes(normalize(match[2]!)))
+        drift.push(`${file.slice(root.length)} ${match[1]}: ${match[2]}`);
+    }
+  assert.deepEqual(drift, []);
+});

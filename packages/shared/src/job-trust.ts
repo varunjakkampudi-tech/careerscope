@@ -143,6 +143,17 @@ export function sourceVerification(
   source: string,
   sourcePublisher?: string | null,
 ): TrustObservation {
+  // 'manual' is a candidate-entered save-from-URL lead: no provider
+  // collected it and saving did not fetch the page, so it is neither an
+  // employer board nor an aggregator copy — unknown, stated plainly.
+  if (source.trim().toLowerCase() === 'manual') {
+    return {
+      code: 'source-manual',
+      kind: 'unknown',
+      message:
+        'Added by you from a link you entered; it was not collected from the employer or a board, and the employer has not independently confirmed this posting here.',
+    };
+  }
   const ats = new Set(['greenhouse', 'lever', 'ashby', 'workable', 'smartrecruiters', 'recruitee']);
   if (ats.has(source.trim().toLowerCase())) {
     return {
@@ -284,8 +295,10 @@ export interface JobTrustEvidence {
  * link read as supporting evidence only. Length, subdomain count and
  * free-hosting are excluded here: aggregator tracking URLs are legitimately
  * long and small employers legitimately sit on hosted subdomains.
+ * Exported so callers checking additional recorded source links (a saved
+ * lead's extra `sourceLinks`) apply the same caution set, not a copy.
  */
-const SOURCE_URL_CAUTION_CODES = new Set([
+export const SOURCE_URL_CAUTION_CODES: ReadonlySet<string> = new Set([
   'invalid-url',
   'non-https-scheme',
   'credentials-in-url',

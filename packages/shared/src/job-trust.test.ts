@@ -36,6 +36,25 @@ describe('sourceVerification (6.04) and scamIndicators (6.08)', () => {
     expect(sourceVerification('adzuna', 'LinkedIn').message).toContain('LinkedIn');
     expect(sourceVerification('adzuna').kind).toBe('unknown');
   });
+  it('a candidate-entered manual lead is unknown, never an aggregator copy (9.03)', () => {
+    const manual = sourceVerification('manual');
+    expect(manual.code).toBe('source-manual');
+    expect(manual.kind).toBe('unknown');
+    expect(manual.message).toContain('Added by you');
+    expect(manual.message).not.toMatch(/aggregator|board listing/i);
+    // Case/whitespace variants are the same source, and a publisher string
+    // never reframes a manual lead as aggregator-attributed.
+    expect(sourceVerification(' Manual ').code).toBe('source-manual');
+    expect(sourceVerification('manual', 'LinkedIn').code).toBe('source-manual');
+    const assessed = assessJobTrust({
+      applyUrl: 'https://careers.acme.example/jobs/1',
+      sourceUrl: 'https://careers.acme.example/jobs/1',
+      source: 'manual',
+      companyWebsite: 'https://acme.example',
+    });
+    expect(assessed.observations.map((o) => o.code)).toContain('source-manual');
+    expect(assessed.observations.map((o) => o.code)).not.toContain('source-aggregator');
+  });
   it('flags fee, OTP, chat-only and guaranteed-job text; clean text is silent', () => {
     const codes = scamIndicators(
       'Pay a refundable registration fee. Share OTP now. Contact on WhatsApp only. Guaranteed job, no interview.',
