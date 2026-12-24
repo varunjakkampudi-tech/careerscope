@@ -6250,7 +6250,13 @@ try {
       );
       page.once('dialog', (dialog) => dialog.accept());
       await openedLead.getByRole('combobox', { name: 'Status' }).selectOption('applied');
-      const evidenceForm = openedLead.locator('form');
+      // The lead article hosts several forms (stage, email text, tags,
+      // notes); scope to the record-application form by its heading so
+      // element-level assertions are not strict-mode ambiguous (CI run
+      // 51633111592: locator('form') resolved to 5 elements).
+      const evidenceForm = openedLead
+        .locator('form')
+        .filter({ has: page.getByRole('heading', { name: 'Record your application' }) });
       await evidenceForm.getByRole('heading', { name: 'Record your application' }).waitFor();
       await evidenceForm.getByLabel('Application method', { exact: true }).fill('Employer website');
       const confirmationSelect = evidenceForm
