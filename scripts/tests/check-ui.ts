@@ -49,7 +49,7 @@ import {
 // Surface the first failure as a CI annotation so the failing assertion is
 // visible from the run summary without downloading job logs. The error is
 // rethrown unchanged; no check is weakened or skipped.
-process.on('unhandledRejection', (reason) => {
+const reportUiFailure = (reason: unknown) => {
   const message = reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason);
   const safe = message
     .replaceAll('\n', ' | ')
@@ -57,7 +57,13 @@ process.on('unhandledRejection', (reason) => {
     .slice(0, 600);
   process.stdout.write(`::error::check-ui failed: ${safe}\n`);
   process.exit(1);
-});
+};
+process.on('unhandledRejection', reportUiFailure);
+// A top-level await rejection surfaces as an uncaught exception, not an
+// unhandled rejection; without this the CI annotation never fires and the
+// failing assertion is invisible without job-log access (CI run
+// 51626070547 browser step failed with only the generic annotation).
+process.on('uncaughtException', reportUiFailure);
 
 const notificationLifecycleOnly =
   process.env.CAREERSCOPE_UI_SCENARIO === 'notification-panel-close-before-mutation';

@@ -12506,10 +12506,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding.",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding. Re-reviewed 2026-12-24 CI-fix batch: restored owner-item count sentence pinned by generate-blocker-report test (quality gates run 51626070547 failed on its absence); counts unchanged 177/328, registration closed.",
       "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (2026-12-24 20:52 batch)",
-      "sha256": "ab17cd3af9fdf64ee3d28e9da86bfe4d5efede9532a78d4079e1d5827f2a8792",
+      "reviewer": "Muse (2026-12-24 CI-fix batch)",
+      "sha256": "b3adc1f2af59f2c65ac94695538cefd9e39398945f93f41213d46d6757eef4b9",
       "history": [
         {
           "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets.",
@@ -22798,9 +22798,9 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push. Re-reviewed 2026-12-24: export-link download filenames pinned on /saved and /applications so the WebKit CSV download journey cannot regress to a plain navigation; exact-head CI pending. Re-reviewed 2026-12-24 20:52 batch: 7.03 experience labelled-corpus evaluation + overall/total extraction fix + browser reason assertion + 17.19 evidence refresh; matching 261/261, domain 1281/1281 locally, exact-head CI pending on this head, counts stay 177/328. No finding.",
-      "reviewer": "Muse (2026-12-24 20:52 batch)",
-      "sha256": "61c3ceba925fe1ffca90957d08b38c2d9368a19122db2e1e00935868e9d15bc3",
+      "observations": "Public landing at root + sign-in moved to /sign-in reviewed 2026-12-22: registration stays closed, SEO canonical/robots/sitemap for root, launch-critical doc; focused tests (public-routes, registration-disabled, unauthorized-access), typecheck, web lint, localization, traceability, web build and visual baselines (18 new public-home, sign-in screens 0 changed pixels at /sign-in) recorded in commit; exact-head CI pending, local only. Re-reviewed 2026-12-22 Batch 168 five-agent local merge (UI exact Muse5/Mobile1, core truncation disclosure, checklist 20.05, SEO metadata, security); exact-head CI pending, no push. Re-reviewed 2026-12-24: export-link download filenames pinned on /saved and /applications so the WebKit CSV download journey cannot regress to a plain navigation; exact-head CI pending. Re-reviewed 2026-12-24 20:52 batch: 7.03 experience labelled-corpus evaluation + overall/total extraction fix + browser reason assertion + 17.19 evidence refresh; matching 261/261, domain 1281/1281 locally, exact-head CI pending on this head, counts stay 177/328. No finding. Re-reviewed 2026-12-24 CI-fix batch: uncaughtException now surfaces the same redacted ::error:: annotation as unhandledRejection, so a top-level browser assertion failure is visible in CI without job logs; no check weakened.",
+      "reviewer": "Muse (2026-12-24 CI-fix batch)",
+      "sha256": "fd476475ab4445e257842ab27ab9bf32ced34ac684e8d7bd4a835a18b500ca42",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/tests/check-ui.ts (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
