@@ -8850,7 +8850,7 @@
       "observations": "Batch 129-132 change reviewed 2026-12-22: docs/API-SURFACE.md (contacts tracker, LinkedIn checklist, portfolio export, career map, deeper ATS checks, Minimal/Executive templates, Features SEO and command-palette core flow; no promotion, verified stays 167/328); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 129-132. Re-reviewed 2026-12-22 local god-mode batch; content hash refreshed after defect fixes. Auth second-factor/recovery fix reviewed 2026-12-23: privileged TOTP required on sign-in, sign-up intent for existing accounts and recovery sign-in, claimed inside the email-code consumption transaction so neither code burns the other; recovery address never a sign-in address (target exclusion, claim invalidation on registration/email change, unique index migration 0037). Focused integration tests pass locally; registration stays closed; no UI change. Re-reviewed 2026-12-23 five-agent batch: audit advisory cheerio->parse5 + es-toolkit override, core-flow URL/truncation fixes, production wording.",
       "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 129-132 recorded in docs/PROGRESS.md; exact-head CI pending.",
       "reviewer": "Muse (auth second-factor/recovery fix)",
-      "sha256": "210be5e51315b5644948788121c8671ce004dec5843fc9661c6701fb86fab307",
+      "sha256": "95e65312eba9efa833b1482bd93a3a98b430dcb3e851b78eb223dec8546161a5",
       "history": [
         {
           "observations": "Batch 66 change reviewed 2026-12-21: docs/API-SURFACE.md (12.06 posting-decision notifications; stale audit-history sentence corrected); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 66.",
@@ -21419,7 +21419,7 @@
       "observations": "New 2026-12-24: 11 unit tests for workflow-steps.mjs CI-evidence filtering (dispatch-only, condition evaluation, executable segments, continue-on-error); wired into test:unit; passes locally. Re-reviewed 2026-12-24 five-agent batch (7.03 months/spelled-out experience asks, 9.03 saved-lead trust evidence, 16.11 CMS scheduled publishing, Fresh Path token alignment + process-wording removal, workflow-steps tests + README fix; registration closed, checklist stays 174/328): changed content reviewed by batch agents with focused tests passing locally; exact-head CI pending.",
       "evidence": "Updated following ChatGPT conditional review of PR #68 head 864e173abc0f3f8025730f74714fb52609d0b359. New exact-head CI and independent review remain pending.",
       "reviewer": "Codex (Stage 01 item 1.01 audit refresh)",
-      "sha256": "41ec9786978208bd808b6acdd80e1c945bcc3f906dc0c7ec1ca8f6cc95c7f1ff"
+      "sha256": "72575db95962935b5f59e3cd4280767c78cce259a2ff598087767ce0f2107597"
     },
     {
       "path": "scripts/dev/setup-local.mjs",
@@ -22134,7 +22134,7 @@
       "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets.",
       "evidence": "Focused release-generator tests pass; traceability check passes (328 items); prettier on touched files.",
       "reviewer": "Muse (Batch 166 checklist prep 2026-12-22)",
-      "sha256": "7a6b3e0ff8ee958541cd8134198dcee3037a261ccc92975b2ce0fe8b53ac57ac",
+      "sha256": "4099186b0671aaf7f6111f38dce44c337c3060b0b07697fbb8a0ab09a2ad3db0",
       "history": [
         {
           "observations": "Batch 83 change reviewed 2026-12-21: scripts/release/generate-engineering-review-reports.test.mjs (15.11/17.02/17.12 Skills and AI Assistant routes replace Soon nav items; 19.14 stays gated); focused tests and gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 83.",
