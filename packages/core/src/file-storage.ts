@@ -53,10 +53,11 @@ const versionSchema = z.string().uuid();
  *   from the storage key (info `keyIdInfo`); a reader whose key has a different id fails closed.
  * The GCM AAD is identical for both: the object identity and version (see `aad`).
  *
- * Migration rule: CSR1 objects stay readable indefinitely. Nothing rewrites them automatically. A
- * re-encrypt job (NOT built here) would, for each CSR1 object, read and verify it, write a CSR2
- * object under a new version and swap it in, and only then delete the CSR1 file. Until such a job
- * has run, the raw storage key must be retained and protected exactly as before.
+ * Migration rule: CSR1 objects stay readable indefinitely. Nothing rewrites them automatically;
+ * the resumable job in `scripts/jobs/reencrypt-legacy-resume-objects.ts` re-encrypts each CSR1
+ * object in place as CSR2 under the same version (atomic rename, so a crash leaves either the
+ * intact CSR1 or the verified CSR2 file, and a re-run skips CSR2). Until that job reports zero
+ * legacy objects, the raw storage key must be retained and protected exactly as before.
  */
 const legacyEnvelopeMagic = 'CSR1';
 const envelopeMagic = 'CSR2';
@@ -760,7 +761,7 @@ export class PrivateFileResumeStorage {
       const data = Buffer.concat([decipher.update(envelope.subarray(header)), decipher.final()]);
       this.validateBody(object, data);
       signal?.throwIfAborted();
-      return { version, data };
+      return { version, data, legacy };
     } finally {
       await handle.close();
     }
@@ -796,6 +797,59 @@ export class PrivateFileResumeStorage {
       if (!missing(error)) throw error;
     }
     await this.syncDirectory();
+  }
+
+  /**
+   * Re-encrypts one legacy CSR1 object in place as CSR2 under the same
+   * version, so the database reference needs no swap. Resumable and
+   * idempotent: a CSR2 object is reported 'already-current' untouched; a
+   * CSR1 object is decrypted and integrity-verified first, the CSR2
+   * envelope is written to a synced temporary and atomically renamed over
+   * the object path, then re-read and verified byte-for-byte. A crash
+   * before the rename leaves the intact CSR1 file (a re-run retries it);
+   * a crash after leaves the verified CSR2 file (a re-run skips it). The
+   * plaintext never touches disk.
+   */
+  async reencryptLegacyObject(
+    object: ResumeObject,
+    version: string,
+    signal?: AbortSignal,
+  ): Promise<'reencrypted' | 'already-current'> {
+    const current = await this.read(object, version, signal);
+    if (!current.legacy) return 'already-current';
+    const { filename } = await this.path(object, signal);
+    const nonce = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', this.encryptionKey, nonce);
+    cipher.setAAD(this.aad(object, version));
+    const encrypted = Buffer.concat([cipher.update(current.data), cipher.final()]);
+    const envelope = Buffer.concat([
+      Buffer.from(envelopeMagic),
+      this.keyId,
+      Buffer.from(version),
+      nonce,
+      cipher.getAuthTag(),
+      encrypted,
+    ]);
+    const release = await this.ensureCapacity(envelope.length, signal);
+    const temporary = join(this.root, `${randomUUID()}.pending`);
+    try {
+      await this.writeTemporary(temporary, envelope, signal);
+      signal?.throwIfAborted();
+      // Re-verify the legacy object is still the one we decrypted before
+      // replacing it; a concurrent change aborts this object only.
+      const again = await this.read(object, version, signal);
+      if (!again.legacy || !again.data.equals(current.data))
+        throw new Error('Resume object changed during re-encryption');
+      await rename(temporary, filename);
+      await this.syncDirectory();
+    } finally {
+      release();
+      await this.removeTemporary(temporary);
+    }
+    const verified = await this.read(object, version, signal);
+    if (verified.legacy || !verified.data.equals(current.data))
+      throw new Error('Resume object re-encryption verification failed');
+    return 'reencrypted';
   }
 
   /** The filesystem call behind `removeTemporary`; separate so tests can make it fail. */

@@ -12,6 +12,10 @@ import {
   recordAiUserDailySpend,
   reserveAiUserDailySpend,
   settleAiUserDailySpend,
+  readAiGlobalSpend,
+  recordAiGlobalSpend,
+  reserveAiGlobalSpend,
+  settleAiGlobalSpend,
 } from './ai-usage-ledger.js';
 
 const settled: AiUsageRecord = {
@@ -259,5 +263,49 @@ describe('ai usage ledger malformed-record hardening', () => {
       rows: [{ entries: '1', totalCostMicroUsd: '5', lastRecordedAt: '2024-02-29T00:00:00Z' }],
     }));
     assert.equal(summary.lastRecordedAt, '2024-02-29T00:00:00Z');
+  });
+});
+
+describe('durable global AI budget counter (10.14)', () => {
+  it('reserves atomically under the cap across processes and settles by delta', async () => {
+    // Two "processes" share one counter: only the reservations that fit
+    // under the cap land, exactly like the per-user quota.
+    let spent = 999_950;
+    const calls: string[] = [];
+    const query = async (sql: string, params?: unknown[]) => {
+      calls.push(sql);
+      if (sql.includes('INSERT INTO ai_budget_counter')) {
+        const reserve = Number(params?.[0]);
+        const cap = Number(params?.[1] ?? 1_000_000);
+        if (params?.[1] !== undefined && spent + reserve > cap) return { rows: [] };
+        spent = Math.min(1_000_000, spent + reserve);
+        return { rows: [{ spentMicroUsd: spent }] };
+      }
+      if (sql.includes('UPDATE ai_budget_counter')) {
+        spent = Math.max(0, spent + Number(params?.[0]) - Number(params?.[1]));
+        return { rows: [{ spentMicroUsd: spent }] };
+      }
+      return { rows: [{ spentMicroUsd: spent }] };
+    };
+    assert.equal(await reserveAiGlobalSpend(query, 1_000_000, 40), 999_990);
+    assert.equal(await reserveAiGlobalSpend(query, 1_000_000, 40), null);
+    assert.ok(calls[0]?.includes('WHERE ai_budget_counter.spent_micro_usd'));
+    assert.equal(await settleAiGlobalSpend(query, 40, 15), 999_965);
+    assert.equal(await readAiGlobalSpend(query), 999_965);
+    // Billed zero-price cost still records; zero/malformed never queries.
+    assert.equal(await recordAiGlobalSpend(query, 100), 1_000_000);
+    const before = calls.length;
+    assert.equal(await recordAiGlobalSpend(query, 0), null);
+    assert.equal(await reserveAiGlobalSpend(query, 1_000_000, 0), null);
+    assert.equal(await reserveAiGlobalSpend(query, 100, 101), null);
+    assert.equal(await reserveAiGlobalSpend(query, 2_000_000, 10), null);
+    assert.equal(await settleAiGlobalSpend(query, 40, -1), null);
+    assert.equal(calls.length, before);
+    // A malformed counter reads as the hard cap, never as low spend.
+    assert.equal(
+      await readAiGlobalSpend(async () => ({ rows: [{ spentMicroUsd: 'x' }] })),
+      1_000_000,
+    );
+    assert.equal(await readAiGlobalSpend(async () => ({ rows: [] })), 0);
   });
 });

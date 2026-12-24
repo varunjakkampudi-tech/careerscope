@@ -281,6 +281,13 @@
       "when": 1798082953086,
       "tag": "0039_content_scheduled_publishing",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798138109009,
+      "tag": "0040_ai_budget_counter",
+      "breakpoints": true
     }
   ]
 }

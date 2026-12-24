@@ -3,7 +3,7 @@
 Update 2026-12-24: the 1,020-screen set now has exact-head CI evidence
 (run 51546826913 on develop `a3e595c`; run 51603273366 Success on
 develop `db5c0fca`), 18.01/20.12/20.05 were promoted, and counts are
-**177/328 verified (54.0%), 138 partial, 12 gated, 1 not-started; Stages 1–4 50/57**.
+**179/328 verified (54.6%), 136 partial, 12 gated, 1 not-started; Stages 1–4 50/57**.
 Item 17.19's external evidence was refreshed to the 1,020-screen runs;
 its status did not change. The audit below is the Batch 165 record.
 Registration stays closed.

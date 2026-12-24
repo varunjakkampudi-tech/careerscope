@@ -1327,6 +1327,22 @@ test('CSR2 envelopes use a derived key, read legacy CSR1, and fail closed on tam
     assert.deepEqual(await storage.get(legacy, legacyVersion), body);
     assert.equal(await storage.recoverVersion(legacy), legacyVersion);
 
+    // Resumable migration: CSR1 re-encrypts in place as CSR2 under the
+    // same version, a re-run is a no-op, and a wrong version fails closed
+    // leaving the object untouched.
+    await assert.rejects(storage.reencryptLegacyObject(legacy, randomUUID()), /version mismatch/);
+    assert.equal((await readFile(file(legacy))).subarray(0, 4).toString(), 'CSR1');
+    assert.equal(await storage.reencryptLegacyObject(legacy, legacyVersion), 'reencrypted');
+    const migrated = await readFile(file(legacy));
+    assert.equal(migrated.subarray(0, 4).toString(), 'CSR2');
+    assert.equal(migrated.length, body.length + 72);
+    assert.equal(migrated.subarray(8, 44).toString(), legacyVersion);
+    assert.deepEqual(await storage.get(legacy, legacyVersion), body);
+    assert.equal(await storage.reencryptLegacyObject(legacy, legacyVersion), 'already-current');
+    assert.deepEqual(await readFile(file(legacy)), migrated);
+    // Restore the legacy envelope for the relabelling checks below.
+    await writeFile(file(legacy), legacyEnvelope);
+
     // Tampering with the key id or the magic fails closed.
     const tamperedId = Buffer.from(envelope);
     tamperedId[5] = tamperedId[5]! ^ 1;

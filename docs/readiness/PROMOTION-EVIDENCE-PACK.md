@@ -1,19 +1,12 @@
 # Promotion evidence pack — next exact-head CI (Batch 166)
 
-Update 2026-12-24: the exact-head CI named below landed (run
-51546826913 on develop `a3e595c`, run 51603273366 Success on develop
-`db5c0fca`) and 18.01, 20.12 and 20.05 were promoted under delegated
-acceptance, then merged to `main` as PR #221 (`2de212d`). Counts are
-now **177/328 verified (54.0%), 138 partial, 12 gated, 1 not-started; Stages 1–4 50/57**. The tables below are the Batch 166
-preparation record. Next candidates: 7.03 experience matching — its
-labelled-corpus calibration and browser reason assertion landed
-2026-12-24 — and 7.04 education eligibility / 7.06 industry fit,
-whose labelled synthetic corpus evaluation (44 education cases, 43
-industry cases covering all 16 industries, calibration floors) landed
-2026-12-24. Each promotes only on exact-head CI green on the head
-carrying its batch plus delegated acceptance (7.06 also native review
-of its strings), with the synthetic-corpus honest limit recorded as
-for verified 7.08; counts stay 177/328 until then. Registration stays closed, no provider is
+Update 2026-12-25: exact-head CI is green on develop `e8e0264` carrying
+the 7.03/7.04/7.06 evaluation batches. 7.03 experience matching and 7.04
+education eligibility are promoted under delegated acceptance, with the
+labelled synthetic-corpus honest limit recorded as for verified 7.08.
+7.06 industry fit is excluded and stays partial: native review of its
+strings is outstanding. Counts are now **179/328 verified (54.6%), 136 partial, 12 gated, 1 not-started; Stages 1–4 50/57**. The tables below are the Batch 166
+preparation record. Registration stays closed, no provider is
 activated, recruiter/referral surfaces stay flagged off, and no
 release candidate has been cut.
 

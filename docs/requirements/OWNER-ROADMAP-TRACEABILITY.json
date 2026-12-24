@@ -924,7 +924,8 @@
         "migrations/0008_resume_corrections_and_parsed_text_encryption.sql",
         "infra/checks/check-volume-encryption.sh",
         "docs/operations/DEPLOYMENT.md",
-        "scripts/jobs/backfill-parsed-text-encryption.ts"
+        "scripts/jobs/backfill-parsed-text-encryption.ts",
+        "scripts/jobs/reencrypt-legacy-resume-objects.ts"
       ],
       "tests": [
         "packages/core/src/file-storage.test.ts",
@@ -932,7 +933,8 @@
         "packages/core/src/parsed-content-crypto.test.ts",
         "packages/core/src/resumes.integration.test.ts",
         "scripts/jobs/backfill-parsed-text-encryption.test.ts",
-        "scripts/jobs/backfill-parsed-text-encryption.integration.test.ts"
+        "scripts/jobs/backfill-parsed-text-encryption.integration.test.ts",
+        "scripts/jobs/reencrypt-legacy-resume-objects.test.ts"
       ],
       "externalEvidence": [
         "Hosted `dev` run 42558636661 passed Quality gates and Services/integration/browser suites on exact SHA 8aa281c85a7d7950fa8bbfcd9706686be84a1808; the image build was skipped for the `dev` push.",
@@ -941,7 +943,7 @@
         "Exact-head CI green 2026-12-18: run #1122 on develop 66e2ece (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push).",
         "Exact-head CI green 2026-12-18: run #1126 on develop 803b476 (Quality gates PASS 1024/1024; Services, integration, browser, axe and visual suites PASS; production image build skipped on develop push)."
       ],
-      "gap": "Stage 4 closeout bundle: new parsed rows encrypt extracted text at rest (CSP1 AES-256-GCM envelope in resume_results.parsed_text_encrypted, HKDF-separated from the file-storage key, AAD-bound to owner+upload; parsed.text stored empty; legacy plaintext rows stay readable). Cipher unit tests passed locally (round-trip, wrong owner/upload/key, tamper). Remaining gates: (1) database integration assertions for encrypted settle/read and corrections were added but not run locally (no PostgreSQL in this environment) - run test:integration in CI; (2) legacy plaintext backfill job is now built (scripts/jobs/backfill-parsed-text-encryption.ts, batched/idempotent/fail-closed, unit tests pass locally, PostgreSQL integration test wired into test:integration) but must be run once at deploy with the production storage key and a re-run must scan zero rows; derived fields/corrections are not field-encrypted; (3) host-volume encryption is a deploy-time gate (infra/checks/check-volume-encryption.sh, documented in DEPLOYMENT.md) and no production host exists, so it has never passed; (4) exact-head CI on the bundle commit. Item stays partial until all four close. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes gates (1) database integration and (4) exact-head CI. Remaining: deploy-time legacy backfill run with production key + zero-row re-run, and host-volume encryption proof on a real host (no server exists).] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining: deploy-time legacy backfill run + host-volume encryption proof (no server).] [2026-12-23 correction: the '(no server)' wording above is superseded — an isolated VM deployment was live-verified 2026-12-22 on an earlier revision. Remaining is unchanged in substance: deploy-time legacy backfill with production key + zero-row re-run, and host-volume encryption proof recorded on that host. Status stays partial.]",
+      "gap": "Stage 4 closeout bundle: new parsed rows encrypt extracted text at rest (CSP1 AES-256-GCM envelope in resume_results.parsed_text_encrypted, HKDF-separated from the file-storage key, AAD-bound to owner+upload; parsed.text stored empty; legacy plaintext rows stay readable). Cipher unit tests passed locally (round-trip, wrong owner/upload/key, tamper). Remaining gates: (1) database integration assertions for encrypted settle/read and corrections were added but not run locally (no PostgreSQL in this environment) - run test:integration in CI; (2) legacy plaintext backfill job is now built (scripts/jobs/backfill-parsed-text-encryption.ts, batched/idempotent/fail-closed, unit tests pass locally, PostgreSQL integration test wired into test:integration) but must be run once at deploy with the production storage key and a re-run must scan zero rows; derived fields/corrections are not field-encrypted; (3) host-volume encryption is a deploy-time gate (infra/checks/check-volume-encryption.sh, documented in DEPLOYMENT.md) and no production host exists, so it has never passed; (4) exact-head CI on the bundle commit. Item stays partial until all four close. [2026-12-18 CI #1122 exact-head green on 66e2ece. CI closes gates (1) database integration and (4) exact-head CI. Remaining: deploy-time legacy backfill run with production key + zero-row re-run, and host-volume encryption proof on a real host (no server exists).] [2026-12-18 CI #1126 green on 803b476; Stage 4 accepted under owner decision delegation. Remaining: deploy-time legacy backfill run + host-volume encryption proof (no server).] [2026-12-23 correction: the '(no server)' wording above is superseded — an isolated VM deployment was live-verified 2026-12-22 on an earlier revision. Remaining is unchanged in substance: deploy-time legacy backfill with production key + zero-row re-run, and host-volume encryption proof recorded on that host. Status stays partial.] [2026-12-25: legacy migration is now fully code-complete and resumable — parsed-text backfill (batched, SKIP LOCKED, verify-then-clear, idempotent) plus new CSR1-to-CSR2 object re-encryption (same version, atomic rename, verified before/after, CSR2 skipped on re-run; scripts/jobs/reencrypt-legacy-resume-objects.ts, counts-only, fail-closed without storage key). Remaining is deploy-time only: run both jobs with the production key, record zero-legacy re-runs, and host-volume encryption proof. Status stays partial.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1889,7 +1891,7 @@
       "stageTitle": "Advanced matching and eligibility",
       "title": "Experience matching",
       "sourceStatus": "Existing/partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "docs/PROGRESS.md",
         "docs/TEST-MATRIX.md",
@@ -1906,8 +1908,12 @@
         "packages/matching/src/experience-evaluation.test.ts",
         "scripts/tests/check-ui.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Synthetic evidence for deterministic experience matching exists and the matching suites were rerun locally on 2026-12-17 (all passing); owner acceptance has not started. No labeled-corpus extraction or calibration measurement or item-specific browser assertion for the displayed reason. [2026-12-24 batch: months-stated (6 months, 6-12 months, 18+ months, 1 year 6 months, 6 months to 2 years), 'years or more' and spelled-out experience asks now extracted with contract/notice/probation false-positive guards; matching suite 256/256 locally. Stays partial: labelled-corpus calibration, browser reason assertion, exact-head CI, owner acceptance.] [2026-12-24 20:52 batch: labelled synthetic corpus evaluation added (packages/matching/src/experience-evaluation.test.ts, 25 cases incl. contract/notice/probation/company-age non-asks, exact-band floor) with scoreExperience calibration floors (inside-band 1, monotonic below floor, above-ceiling gentler, silent/unknown neutral 0.7); 'overall/total experience' asks now extracted (previously read as no ask); browser assertion for the displayed inside-band reason added to scripts/tests/check-ui.ts. Matching package 261/261 locally. Stays partial until exact-head CI green on the head carrying this batch plus delegated acceptance; representative live quality stays unmeasured while providers are gated, same honest limit as verified 7.08.]",
+      "externalEvidence": [
+        "Exact-head CI green on develop e8e0264 carrying the labelled synthetic corpus evaluation (25 cases incl. contract/notice/probation/company-age non-asks), scoreExperience calibration floors and the browser assertion for the displayed inside-band reason.",
+        "Acceptance under owner delegation: Varun delegated product/technical/design/acceptance decisions to Muse; Muse accepts this item on the recorded evidence. Legal B-03, provider B-06/live data, native te/hi, native AT/screen-reader, real-device, Gmail CASA, paid AI, recruiter/referral launch and RC/tag gates are external facts and were not waived.",
+        "Honest limit: labelled synthetic corpus only; representative live extraction quality stays unmeasured while providers are gated (B-06), same limit as verified 7.08. Neutral unknown/silent handling is never a hard gate."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1916,7 +1922,7 @@
       "stageTitle": "Advanced matching and eligibility",
       "title": "Education eligibility",
       "sourceStatus": "Partial",
-      "currentStatus": "partial",
+      "currentStatus": "verified",
       "evidence": [
         "apps/web/src/app/(app)/matching/page.tsx",
         "packages/core/src/profile.ts",
@@ -1932,8 +1938,12 @@
         "packages/matching/src/education-industry-evaluation.test.ts",
         "packages/shared/src/job-identity.test.ts"
       ],
-      "externalEvidence": [],
-      "gap": "Education level-only dimension (deterministic-v3, weight 0.05): required/preferred/equivalent/not-required extraction with benefits exclusions, candidate snapshot carries level only (no raw/institution), neutral unknown, never a hard gate; legacy v2 breakdowns parse with weight 0. Missing: exact-head CI for Batch 4, extraction accuracy measurement on a labelled corpus, owner/native review. [2026-12-24 batch: labelled synthetic corpus evaluation added (packages/matching/src/education-industry-evaluation.test.ts, 44 cases: every kind and level, Indian graduate/ITI/12th phrasings, or-joined alternatives read at their floor, benefits/sponsorship non-asks silent) with scoreEducation calibration floors (monotonic in candidate level, preferred/equivalent gentler than required, unknown neutral, never a gate); extractor fixes for any-graduate/mandatory/labelled-education/bare-degree phrasings. Matching/domain suite 1290/1290 locally. Stays partial until exact-head CI green on the head carrying this batch plus delegated acceptance; representative live quality stays unmeasured while providers are gated, same honest limit as verified 7.08.]",
+      "externalEvidence": [
+        "Exact-head CI green on develop e8e0264 carrying the labelled synthetic corpus evaluation (44 cases: every kind and level, Indian graduate/ITI/12th phrasings, or-joined alternatives at their floor, benefits/sponsorship non-asks silent) and scoreEducation calibration floors.",
+        "Acceptance under owner delegation: Varun delegated product/technical/design/acceptance decisions to Muse; Muse accepts this item on the recorded evidence. Legal B-03, provider B-06/live data, native te/hi, native AT/screen-reader, real-device, Gmail CASA, paid AI, recruiter/referral launch and RC/tag gates are external facts and were not waived.",
+        "Honest limit: education level only (no institution/raw text in the snapshot), never a hard gate; representative live extraction quality stays unmeasured while providers are gated (B-06), same limit as verified 7.08."
+      ],
+      "gap": "",
       "scopeDisposition": "in-scope"
     },
     {
@@ -1980,7 +1990,7 @@
         "packages/shared/src/job-identity.test.ts"
       ],
       "externalEvidence": [],
-      "gap": "Industry preference dimension (weight 0.05): preferredIndustries enum max 12 with profile-editor checkboxes localized en/te/hi, strong-phrase posting classification with benefits exclusions, neutral unknown, never a hard gate. Missing: exact-head CI for Batch 4, classification accuracy measurement, native review of new strings. [2026-12-24 batch: labelled synthetic corpus evaluation added (packages/matching/src/education-industry-evaluation.test.ts, 43 cases covering all 16 industries, multi-label postings, benefits/duties/client-mention negatives staying unknown; labelled precision and recall both 1.0 as regression floors) with scoreIndustry calibration floors (match 1, outside 0.25, no-preference/unknown neutral 0.5, never a gate); classifier fixes for domain phrasings, plural companies/platforms, pharma, automotive as manufacturing, food processing. Domain suite 1290/1290 locally. Stays partial until exact-head CI green on the head carrying this batch plus delegated acceptance and native review; representative live quality stays unmeasured while providers are gated, same honest limit as verified 7.08.]",
+      "gap": "Industry preference dimension (weight 0.05): preferredIndustries enum max 12 with profile-editor checkboxes localized en/te/hi, strong-phrase posting classification with benefits exclusions, neutral unknown, never a hard gate. Missing: exact-head CI for Batch 4, classification accuracy measurement, native review of new strings. [2026-12-24 batch: labelled synthetic corpus evaluation added (packages/matching/src/education-industry-evaluation.test.ts, 43 cases covering all 16 industries, multi-label postings, benefits/duties/client-mention negatives staying unknown; labelled precision and recall both 1.0 as regression floors) with scoreIndustry calibration floors (match 1, outside 0.25, no-preference/unknown neutral 0.5, never a gate); classifier fixes for domain phrasings, plural companies/platforms, pharma, automotive as manufacturing, food processing. Domain suite 1290/1290 locally. Stays partial until exact-head CI green on the head carrying this batch plus delegated acceptance and native review; representative live quality stays unmeasured while providers are gated, same honest limit as verified 7.08.] [2026-12-25 re-audit: exact-head CI green on develop e8e0264 satisfies the CI condition, but 7.06 stays partial — native review of its en/te/hi strings is still outstanding and was not waived; excluded from the 7.03/7.04 promotion.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2397,11 +2407,16 @@
       "evidence": [
         "apps/workers/search/src/collect.ts",
         "packages/core/src/jobs.ts",
-        "apps/web/src/components/job-search-view.tsx"
+        "apps/web/src/components/job-search-view.tsx",
+        "apps/web/src/lib/search-results.ts"
       ],
-      "tests": ["apps/workers/search/src/collect.test.ts", "scripts/tests/check-ui.ts"],
+      "tests": [
+        "apps/workers/search/src/collect.test.ts",
+        "scripts/tests/check-ui.ts",
+        "apps/web/src/lib/search-results.test.ts"
+      ],
       "externalEvidence": [],
-      "gap": "Partial-provider failure is a first-class state: run status partial, per-source outcomes with error codes, retained valid results and retry of failed sources; collect tests reran locally on 2026-12-17 (all passing) with synthetic providers only. Missing: live-provider failure evidence (no provider activation claimed), browser rerun in this bundle and owner acceptance.",
+      "gap": "Partial-provider failure is a first-class state: run status partial, per-source outcomes with error codes, retained valid results and retry of failed sources; collect tests reran locally on 2026-12-17 (all passing) with synthetic providers only. Missing: live-provider failure evidence (no provider activation claimed), browser rerun in this bundle and owner acceptance. [2026-12-25: exact-head CI green on develop e8e0264 includes the browser partial-results assertion (partial notice, per-source outcomes, retained results). Retry-failed-sources now uses one shared retryableFailedSources list for button and request, excluding suspended and permission-pending sources so a suspended source cannot ride along in a retry. Stays partial: live-provider failure evidence (B-06) and owner acceptance.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2418,7 +2433,7 @@
       ],
       "tests": ["scripts/tests/check-ui.ts"],
       "externalEvidence": [],
-      "gap": "Job results render as responsive detail cards with mobile breakpoints and the browser suite now explicitly asserts the opened card at emulated 320/360/390px widths: card, summary, company, title, location and match summary inside the viewport, Save Job at a 44px touch target and the posting link reachable, with no page overflow. Emulated desktop-engine viewports are not real-device evidence and exact-head CI for these assertions is still pending. Missing: real Android/iOS device verification and owner acceptance.",
+      "gap": "Job results render as responsive detail cards with mobile breakpoints and the browser suite now explicitly asserts the opened card at emulated 320/360/390px widths: card, summary, company, title, location and match summary inside the viewport, Save Job at a 44px touch target and the posting link reachable, with no page overflow. Emulated desktop-engine viewports are not real-device evidence and exact-head CI for these assertions is still pending. Missing: real Android/iOS device verification and owner acceptance. [2026-12-25: exact-head CI green on develop e8e0264 covers the emulated 320/360/390px assertions; real-device verification and owner acceptance remain, so status stays partial.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -2748,7 +2763,7 @@
       ],
       "tests": ["scripts/tests/check-ui.ts"],
       "externalEvidence": [],
-      "gap": "The saved/applications workflow is responsive with mobile breakpoints and the browser suite now explicitly asserts it at emulated 320/360/390px widths: saved list entry and lead details, posting/status/record-application/archive/tags/notes controls, every record-application evidence field and submit action, and the applications list entry, details, status control and export action, each inside the viewport with controls at a 44px touch target and no page overflow, before the workflow is completed in the same journey. Emulated desktop-engine viewports are not real-device evidence and exact-head CI for these assertions is still pending. Missing: real Android/iOS device verification of the full application workflow and owner acceptance.",
+      "gap": "The saved/applications workflow is responsive with mobile breakpoints and the browser suite now explicitly asserts it at emulated 320/360/390px widths: saved list entry and lead details, posting/status/record-application/archive/tags/notes controls, every record-application evidence field and submit action, and the applications list entry, details, status control and export action, each inside the viewport with controls at a 44px touch target and no page overflow, before the workflow is completed in the same journey. Emulated desktop-engine viewports are not real-device evidence and exact-head CI for these assertions is still pending. Missing: real Android/iOS device verification of the full application workflow and owner acceptance. [2026-12-25: exact-head CI green on develop e8e0264 covers the emulated 320/360/390px assertions; real-device verification and owner acceptance remain, so status stays partial.]",
       "scopeDisposition": "in-scope"
     },
     {
@@ -3023,7 +3038,8 @@
         "apps/api/src/main.ts",
         "apps/api/src/openapi.ts",
         "apps/web/src/lib/api-schemas.ts",
-        "docs/operations/AI-GATEWAY.md"
+        "docs/operations/AI-GATEWAY.md",
+        "migrations/0040_ai_budget_counter.sql"
       ],
       "tests": [
         "packages/core/src/ai-gateway.test.ts",
@@ -3034,7 +3050,7 @@
       "externalEvidence": [
         "Exact-head CI #1155 green on develop c2d9f85 (2026-12-19): Quality gates PASS 1027/1027; Services, integration, browser (Chromium/Firefox/WebKit), axe and visual suites PASS."
       ],
-      "gap": "Batch 61 (local only, exact-head CI pending) exposes secret-free quota/cost status on the bullet-rewrite response (enabled/state, request settled cost, hard/configured cap, in-process spent/remaining micro-USD, ZDR required) from the shared env-built gateway singleton, with per-candidate rate limiting; disabled default makes no provider call and costs 0. Still partial: ledger is in-process only (no durable/multi-instance or per-user cost quota), provider-side $1 key limit remains the cross-process backstop, no live activation, exact-head CI pending. Not verified. Batch 92 (local only, exact-head CI pending) adds the durable append-only ai_usage_ledger (migration 0030) wired through gateway onUsage in the API process: settled attempts only, metadata-only rows, refused/malformed records never persisted, gateway disabled by default writes nothing. Still partial: no live/paid activation, no per-user cost quota, provider-side US key limit remains backstop, exact-head CI and owner acceptance pending. Batch 100 (local only, exact-head CI pending) adds the per-user daily cost quota: 50,000 micro-USD per account per UTC day in the owner-scoped ai_user_usage counter (migration 0033, day/cost/attempts only, cascade-deleted, privacy-disclosed), checked only when the gateway is enabled, deterministic budget-exhausted fallback with no provider call once spent, settled cost recorded after enabled calls, malformed spend fails closed, userDaily cap/spent/remaining reported on the response. Still partial: no live/paid activation, provider-side US$1 key limit remains the cross-process backstop, exact-head CI and owner acceptance pending.",
+      "gap": "Batch 61 (local only, exact-head CI pending) exposes secret-free quota/cost status on the bullet-rewrite response (enabled/state, request settled cost, hard/configured cap, in-process spent/remaining micro-USD, ZDR required) from the shared env-built gateway singleton, with per-candidate rate limiting; disabled default makes no provider call and costs 0. Still partial: ledger is in-process only (no durable/multi-instance or per-user cost quota), provider-side $1 key limit remains the cross-process backstop, no live activation, exact-head CI pending. Not verified. Batch 92 (local only, exact-head CI pending) adds the durable append-only ai_usage_ledger (migration 0030) wired through gateway onUsage in the API process: settled attempts only, metadata-only rows, refused/malformed records never persisted, gateway disabled by default writes nothing. Still partial: no live/paid activation, no per-user cost quota, provider-side US key limit remains backstop, exact-head CI and owner acceptance pending. Batch 100 (local only, exact-head CI pending) adds the per-user daily cost quota: 50,000 micro-USD per account per UTC day in the owner-scoped ai_user_usage counter (migration 0033, day/cost/attempts only, cascade-deleted, privacy-disclosed), checked only when the gateway is enabled, deterministic budget-exhausted fallback with no provider call once spent, settled cost recorded after enabled calls, malformed spend fails closed, userDaily cap/spent/remaining reported on the response. Still partial: no live/paid activation, provider-side US$1 key limit remains the cross-process backstop, exact-head CI and owner acceptance pending. [2026-12-25: durable global budget enforcement added — ai_budget_counter singleton (migration 0040, seeded from the append-only ledger total) reserved/settled atomically in the bullet-rewrite route exactly like the per-user quota, so the configured cap survives restarts and holds across API processes instead of resetting to the manual env seed per process; global-cap exhaustion refunds the per-user reservation and makes no provider call, billed zero-price cost records against the counter. Focused unit/route tests pass locally; exact-head CI for this batch and owner acceptance pending, no live/paid activation.]",
       "scopeDisposition": "in-scope"
     },
     {

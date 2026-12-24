@@ -47,8 +47,12 @@ describes a person), **Private content** (user-authored or user-uploaded),
 | Derived resume fields and owner corrections  | Personal, private content | `resume_results.parsed.derived` (JSONB), `resume_field_corrections` and `resume_skill_corrections` | Owner-scoped; only the derived sub-document is read into search snapshots. Not field-encrypted (matching projects it in SQL), so it relies on database access control and the host-volume encryption deploy gate                                                                                                                                                                                                                         | With the upload                                                                     |
 
 Known gaps: legacy parsed rows written before field encryption still hold
-plaintext text until a backfill job (not yet built) re-encrypts them with the
-storage key present, and derived fields/corrections are not field-encrypted.
+plaintext text until the deploy-time backfill
+(`scripts/jobs/backfill-parsed-text-encryption.ts`, batched, idempotent,
+verify-then-clear) is run with the storage key present and a re-run reports
+zero rows; legacy `CSR1` objects likewise stay raw-key encrypted until the
+resumable re-encryption job below reports zero legacy objects. Derived
+fields/corrections are not field-encrypted.
 Any database dump therefore still holds personal data and must be encrypted
 before it leaves the database host. No host dump job exists today; the backup
 design for the new server is pending. Host-volume encryption is a deploy-time
@@ -110,8 +114,11 @@ timers and the legal retention periods.
 New resume objects are written as `CSR2`: magic, 4-byte key id, version, nonce, tag, then ciphertext
 (72-byte header). The AES-256-GCM key is derived from the storage key with HKDF-SHA-256 and a distinct
 info label, so the raw key never encrypts data. The authenticated data (object identity and version) is
-unchanged. Legacy `CSR1` objects (68-byte header, raw key) remain readable indefinitely; no code
+unchanged. Legacy `CSR1` objects (68-byte header, raw key) remain readable indefinitely; nothing
 rewrites them automatically, so the raw storage key must stay retained and protected until they are
-gone. A re-encrypt job is not built. It would read and verify each `CSR1` object, write a `CSR2` object
-under a new version, switch the database reference to it, and only then delete the `CSR1` file. Any
-other magic, or a key id that does not match the configured key, is rejected.
+gone. The resumable job `scripts/jobs/reencrypt-legacy-resume-objects.ts`
+(`npm run db:reencrypt-legacy-resumes`) re-encrypts each `CSR1` object in place as `CSR2` under the
+same version — decrypt and verify, write a synced temporary, atomic rename, re-read and verify — so
+a crash leaves either the intact `CSR1` or the verified `CSR2` file and a re-run skips `CSR2`
+objects; it fails closed without configured storage and logs counts only. Any other magic, or a key
+id that does not match the configured key, is rejected.

@@ -172,6 +172,24 @@ storage, logs counts only, and is safe to re-run after an interruption.
 Remove this section once the step has been exercised against production and
 a re-run reports zero rows scanned.
 
+Legacy `CSR1` resume objects (raw-key envelope) are migrated the same way,
+in the same maintenance window:
+
+```bash
+ssh -i <DEPLOY_KEY> <DEPLOY_USER>@<DEPLOY_HOST> "
+  cd /opt/careerscope/infra &&
+  docker exec careerscope-api-1 node --import tsx /app/scripts/jobs/reencrypt-legacy-resume-objects.ts
+"
+```
+
+The job (`npm run db:reencrypt-legacy-resumes` locally) re-encrypts each
+`CSR1` object in place as `CSR2` under the same version (verified before
+and after an atomic rename), skips `CSR2` objects, counts failures without
+stopping the rest, refuses to run without configured resume storage, logs
+counts only, and is safe to re-run after an interruption. It exits non-zero
+while any object still fails. Remove this paragraph once a production run
+reports zero re-encrypted and zero failed.
+
 ## One-time follow-up required for the CS-28 release
 
 CS-28 ("two different openings can be merged into one") changed how a job

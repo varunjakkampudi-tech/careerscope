@@ -1,8 +1,8 @@
 # Program progress
 
-Current status (2026-12-24): the
+Current status (2026-12-25): the
 [owner roadmap](requirements/OWNER-ROADMAP-TRACEABILITY.json) records
-**177/328 verified (54.0%), 138 partial, 12 gated, 1 not-started**
+**179/328 verified (54.6%), 136 partial, 12 gated, 1 not-started**
 (5.06 Workday, de-scoped). **Stages 1–4 are 50/57**; the seven remaining
 items are external gates only — 2.05 registration (legal B-03),
 2.06/2.10/2.12/4.11 (native Telugu/Hindi review), 4.06 (native
@@ -10,12 +10,13 @@ assistive-technology check) and 4.02 (deploy-time backfill + host-volume
 encryption proof). Complete stages: 01 (15/15) and 03 (16/16). The public
 landing is at `/`, sign-in at `/sign-in`, registration stays closed, no
 provider is activated, and recruiter/referral surfaces stay flagged off.
-Exact-head CI is green on develop `db5c0fca` (run 51603273366);
-18.01/20.12/20.05 promoted under delegated acceptance and merged to
-`main` as PR #221 (`2de212d`, CI run 51613661710 in progress at last
-check). The isolated VM deployment live-verified 2026-12-22 runs an
-earlier revision, and no release candidate has been cut. Next candidate
-7.03 awaits exact-head CI on the head carrying its evaluation batch. Next-promotion evidence requirements are
+Exact-head CI is green on develop `e8e0264` carrying the 7.03/7.04
+evaluation batches; 7.03 experience matching and 7.04 education
+eligibility are promoted under delegated acceptance (labelled synthetic
+corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:
+native review of its strings is outstanding and was not waived. The
+isolated VM deployment live-verified 2026-12-22 runs an earlier revision,
+and no release candidate has been cut. Next-promotion evidence requirements are
 in [PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md).
 Everything below this header is the historical batch log; counts and
 server/landing statements in older entries describe their own checkpoint
