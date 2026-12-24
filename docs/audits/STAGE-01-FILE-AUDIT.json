@@ -23484,7 +23484,7 @@
       "observations": "Reviewed added positive coverage only for earlier-route marked Firefox GET fetches and negatives for WebKit, active routes, writes, scripts and images. | CI #1153: Firefox resource-list wait/count, empty-history Retry path, stale earlier-route GET fetch/script dropped in Firefox.",
       "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
       "reviewer": "Muse (CI #1153 Firefox empty-search fix, 2026-12-19)",
-      "sha256": "eb659d6ea6724dd9bb97922fe166959961e1604643a20cc3189feb35fd6a2129",
+      "sha256": "39536d895fe924a23c9001e0062d7e0d58afe08ed10f06176929211a680eb3e6",
       "history": [
         {
           "observations": "Reviewed the focused tests for the abandoned-prefetch allowance. They verify earlier-route Firefox prefetches are excluded while active-route prefetches and writes remain counted. Focused test file passed 6/6 on the working tree.",
@@ -23522,7 +23522,7 @@
       "observations": "Restricted the additional stale-prefetch allowance to Firefox, prior route epochs, GET fetches and explicit Next router prefetch marking. Preserved the pre-existing Chromium rule; no extension to WebKit, writes, active routes or other Firefox resources. | CI #1153: Firefox resource-list wait/count, empty-history Retry path, stale earlier-route GET fetch/script dropped in Firefox.",
       "evidence": "Reviewed the combined PR #85 and dev hunks in the isolated Windows snapshot. Strict audit, traceability and focused verification are recorded in the refresh handoff; no hosted result claimed by this record.",
       "reviewer": "Muse (CI #1153 Firefox empty-search fix, 2026-12-19)",
-      "sha256": "d0cb831c72682fad57841bee88f9bcdf667ca4e82b2af5b3f3b3f68b67e2bd49",
+      "sha256": "f5ce86b1acb899b0f263c21c7568e909bbe8b897adc9f9ad06fdbfb541b5dd14",
       "history": [
         {
           "observations": "Reviewed the helper change for abandoned Next router prefetches. The allowance requires GET, an allowed fetch/script/image type, a prior route epoch and explicit prefetch marker (or the pre-existing Chromium stale-read allowance). Current-route requests remain counted. Focused tests passed 6/6 on the working tree.",

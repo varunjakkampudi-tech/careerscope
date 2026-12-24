@@ -70,6 +70,42 @@ test('settlement drops only fetch and script reads belonging to an earlier route
   // Writes never disappear from the barrier.
   assert.equal(staleEarlierRouteRead('PUT', 'fetch', 1, 2, 'chromium'), false);
   assert.equal(staleEarlierRouteRead('POST', 'fetch', 1, 2, 'chromium'), false);
+  // The one stateless POST: resume-builder preview render from an earlier
+  // route in Chromium, whose aborted fetch Chromium never reports finished.
+  assert.equal(
+    staleEarlierRouteRead('POST', 'fetch', 1, 2, 'chromium', '/api/resume-builder/render'),
+    true,
+  );
+  // Current route, other engines, other paths and other types still count.
+  assert.equal(
+    staleEarlierRouteRead('POST', 'fetch', 2, 2, 'chromium', '/api/resume-builder/render'),
+    false,
+  );
+  for (const engine of ['firefox', 'webkit', ''])
+    assert.equal(
+      staleEarlierRouteRead('POST', 'fetch', 1, 2, engine, '/api/resume-builder/render'),
+      false,
+      engine,
+    );
+  for (const pathname of [
+    '/api/resume-builder/render/',
+    '/api/resume-builder/analyze',
+    '/api/resume-builder/documents',
+    '/api/searches',
+  ])
+    assert.equal(
+      staleEarlierRouteRead('POST', 'fetch', 1, 2, 'chromium', pathname),
+      false,
+      pathname,
+    );
+  assert.equal(
+    staleEarlierRouteRead('POST', 'script', 1, 2, 'chromium', '/api/resume-builder/render'),
+    false,
+  );
+  assert.equal(
+    staleEarlierRouteRead('PUT', 'fetch', 1, 2, 'chromium', '/api/resume-builder/render'),
+    false,
+  );
   assert.equal(staleEarlierRouteRead('DELETE', 'fetch', 1, 2, 'chromium'), false);
   // Neither do documents, images or other resource types.
   assert.equal(staleEarlierRouteRead('GET', 'document', 1, 2, 'chromium'), false);
