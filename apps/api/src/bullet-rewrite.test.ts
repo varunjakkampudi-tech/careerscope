@@ -23,7 +23,12 @@ const ownerId = '11111111-1111-4111-8111-111111111111';
 const sessionId = '22222222-2222-4222-8222-222222222222';
 const url = '/api/resume-builder/bullet-rewrite';
 
-function fakeDatabase(initialUserSpentMicroUsd = 0, initialGlobalSpentMicroUsd = 0) {
+function fakeDatabase(
+  initialUserSpentMicroUsd = 0,
+  initialGlobalSpentMicroUsd = 0,
+  failOnceSqlIncludes: string[] = [],
+) {
+  const pendingFailures = [...failOnceSqlIncludes];
   const queries: string[] = [];
   const userUsageInserts: unknown[][] = [];
   // Stateful counter modelling the atomic reserve/settle SQL: a
@@ -33,6 +38,11 @@ function fakeDatabase(initialUserSpentMicroUsd = 0, initialGlobalSpentMicroUsd =
   let globalSpentMicroUsd = initialGlobalSpentMicroUsd;
   const query = async (sql: string, params?: unknown[]) => {
     queries.push(sql);
+    const failureIndex = pendingFailures.findIndex((fragment) => sql.includes(fragment));
+    if (failureIndex >= 0) {
+      pendingFailures.splice(failureIndex, 1);
+      throw new Error('injected database failure');
+    }
     if (sql.includes('access_expires_at > now()'))
       return { rows: [{ id: sessionId, owner_id: ownerId }], rowCount: 1 };
     if (sql.includes('FROM users'))
@@ -80,7 +90,13 @@ function fakeDatabase(initialUserSpentMicroUsd = 0, initialGlobalSpentMicroUsd =
   const database = {
     pool: { query, connect: async () => ({ query, release: () => undefined }) },
   } as unknown as Database;
-  return { database, queries, userUsageInserts, globalSpent: () => globalSpentMicroUsd };
+  return {
+    database,
+    queries,
+    userUsageInserts,
+    globalSpent: () => globalSpentMicroUsd,
+    userSpent: () => userSpentMicroUsd,
+  };
 }
 
 async function authedApp(
@@ -89,11 +105,13 @@ async function authedApp(
     rateLimit?: (key: string, limit: number, seconds: number) => Promise<boolean>;
     userSpentMicroUsd?: number;
     globalSpentMicroUsd?: number;
+    failOnceSqlIncludes?: string[];
   } = {},
 ) {
-  const { database, queries, userUsageInserts, globalSpent } = fakeDatabase(
+  const { database, queries, userUsageInserts, globalSpent, userSpent } = fakeDatabase(
     options.userSpentMicroUsd,
     options.globalSpentMicroUsd,
+    options.failOnceSqlIncludes,
   );
   const app = await createApp(database, origin, options.rateLimit ?? (async () => true), {
     aiGateway: options.aiGateway,
@@ -104,7 +122,15 @@ async function authedApp(
     headers: { cookie: sessionCookie },
   });
   const headers = { cookie: sessionCookie, origin, 'x-csrf-token': session.json().csrf as string };
-  return { app, headers, queries, userUsageInserts, globalSpent, session: session.json() };
+  return {
+    app,
+    headers,
+    queries,
+    userUsageInserts,
+    globalSpent,
+    userSpent,
+    session: session.json(),
+  };
 }
 
 test('disabled gateway returns deterministic suggestion, quota status and no provider call', async () => {
@@ -549,6 +575,107 @@ test('durable global cap stops provider calls after restart and refunds the per-
     assert.equal(response.json().fallbackReason, 'budget-exhausted');
     assert.equal(response.json().ai.quota.userDaily.spentMicroUsd, 0);
     assert.equal(globalSpent(), 1_000_000);
+  } finally {
+    await app.close();
+  }
+});
+
+const settleFailureConfig: AiEnabledConfig = {
+  enabled: true,
+  apiKey: 'test-only-key-1234567890',
+  model: 'example/cheap-model',
+  budgetMicroUsd: 1_000_000,
+  spentSeedMicroUsd: 0,
+  inputPriceMicroUsdPerMillionTokens: 100_000,
+  outputPriceMicroUsdPerMillionTokens: 400_000,
+  timeoutMs: 1_000,
+  maxRetries: 0,
+  maxOutputTokens: 256,
+};
+
+function settleFailureGateway(calls: { count: number }) {
+  return new AiGateway(settleFailureConfig, {
+    fetchFn: async () => {
+      calls.count += 1;
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: 'Maintained billing API' } }],
+          usage: { prompt_tokens: 10, completion_tokens: 5, cost: 0.0001 },
+        }),
+        { status: 200 },
+      );
+    },
+    sleep: async () => undefined,
+  });
+}
+
+test('a failed global reservation refunds the per-user reservation instead of leaking it (10.14)', async () => {
+  const calls = { count: 0 };
+  const { app, headers, userSpent, globalSpent } = await authedApp({
+    aiGateway: settleFailureGateway(calls),
+    failOnceSqlIncludes: ['INSERT INTO ai_budget_counter'],
+  });
+  try {
+    const response = await app.inject({
+      method: 'POST',
+      url,
+      headers,
+      payload: { bullet: 'responsible for maintaining billing API' },
+    });
+    // The database failure still surfaces, no provider call was made, and
+    // the per-user reservation taken first is released in full.
+    assert.equal(response.statusCode, 500);
+    assert.equal(calls.count, 0);
+    assert.equal(userSpent(), 0);
+    assert.equal(globalSpent(), 0);
+  } finally {
+    await app.close();
+  }
+});
+
+test('a failed per-user settle still settles the global reservation to the actual cost (10.14)', async () => {
+  const calls = { count: 0 };
+  const { app, headers, userSpent, globalSpent } = await authedApp({
+    aiGateway: settleFailureGateway(calls),
+    failOnceSqlIncludes: ['UPDATE ai_user_usage'],
+  });
+  try {
+    const response = await app.inject({
+      method: 'POST',
+      url,
+      headers,
+      payload: { bullet: 'responsible for maintaining billing API' },
+    });
+    // The provider call already happened and was billed 100 micro-USD:
+    // the response is not lost, the global counter settles to the actual
+    // cost, and the per-user counter keeps its reservation unsettled —
+    // fail-closed, never a free retry.
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.json().ai.requestCostMicroUsd, 100);
+    assert.equal(globalSpent(), 100);
+    assert.ok(userSpent() > 0 && userSpent() !== 100);
+  } finally {
+    await app.close();
+  }
+});
+
+test('a failed global settle still settles the per-user reservation to the actual cost (10.14)', async () => {
+  const calls = { count: 0 };
+  const { app, headers, userSpent, globalSpent } = await authedApp({
+    aiGateway: settleFailureGateway(calls),
+    failOnceSqlIncludes: ['UPDATE ai_budget_counter'],
+  });
+  try {
+    const response = await app.inject({
+      method: 'POST',
+      url,
+      headers,
+      payload: { bullet: 'responsible for maintaining billing API' },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.json().ai.requestCostMicroUsd, 100);
+    assert.equal(userSpent(), 100);
+    assert.ok(globalSpent() > 0 && globalSpent() !== 100);
   } finally {
     await app.close();
   }

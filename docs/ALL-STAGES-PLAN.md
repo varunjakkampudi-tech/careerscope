@@ -22,7 +22,7 @@ and counts in [PRODUCTION-CHECKLIST](PRODUCTION-CHECKLIST.md).
 
 ## Current status (2026-12-25)
 
-**179/328 verified (54.6%), 136 partial, 12 gated, 1 not-started;
+**181/328 verified (55.2%), 134 partial, 12 gated, 1 not-started;
 Stages 1–4 50/57, external gates only.** See the Batch 167 entry at the
 end of this plan and
 [PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md). Batch

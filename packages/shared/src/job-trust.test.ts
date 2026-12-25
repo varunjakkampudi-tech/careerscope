@@ -230,3 +230,31 @@ describe('slice B regressions — fee verbs, chat verbs, symbol pay', () => {
     expect(codes('Do not WhatsApp your resume; apply on our website.')).toEqual([]);
   });
 });
+
+describe('stage 6.08 BGV and payment-demand regressions', () => {
+  const codes = (text: string) => scamIndicators(text).map((o) => o.code);
+
+  it('does not flag identity documents shared after an offer for BGV', () => {
+    expect(
+      codes('Share your Aadhaar and PAN card after offer for background verification.'),
+    ).toEqual([]);
+    expect(
+      codes('Background verification after the offer: submit bank account details for payroll.'),
+    ).toEqual([]);
+    // The same demand before any offer still flags.
+    expect(codes('Share your Aadhaar and PAN card now for background verification.')).toContain(
+      'bank-details-upfront',
+    );
+  });
+
+  it('flags UPI and kit payment demands', () => {
+    expect(codes('Pay via UPI to confirm your seat.')).toContain('asks-for-fee');
+    expect(codes('Send Rs 2000 via UPI for the laptop kit.')).toContain('asks-for-fee');
+    expect(codes('You must purchase a laptop kit before joining.')).toContain('asks-for-fee');
+    expect(codes('Pay for your joining kit and ID card.')).toContain('asks-for-fee');
+    // Legitimate mentions: a UPI product and a company-provided kit.
+    expect(codes('Build UPI payment flows for merchants.')).toEqual([]);
+    expect(codes('We provide a laptop kit and ID card on joining.')).toEqual([]);
+    expect(codes('Never pay via UPI for a job here.')).toEqual([]);
+  });
+});

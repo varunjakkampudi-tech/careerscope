@@ -30,6 +30,7 @@ type Entry = {
   publishedSections: unknown;
   publishedVersion: number;
   publishedAt: Date | null;
+  snapshotWithdrawn: boolean;
   scheduledTitle: string | null;
   scheduledSummary: string | null;
   scheduledMetaTitle: string | null;
@@ -95,6 +96,7 @@ function fakeDatabase() {
         publishedSections: null,
         publishedVersion: 0,
         publishedAt: null,
+        snapshotWithdrawn: false,
         scheduledTitle: null,
         scheduledSummary: null,
         scheduledMetaTitle: null,
@@ -125,6 +127,7 @@ function fakeDatabase() {
       row.publishedSections = row.sections;
       row.publishedVersion += 1;
       row.publishedAt = new Date('2026-12-21T02:00:00Z');
+      if (sql.includes('snapshot_withdrawn = false')) row.snapshotWithdrawn = false;
       clearSchedule(row);
       return { rows: [view(row)], rowCount: 1 };
     }
@@ -137,6 +140,7 @@ function fakeDatabase() {
       row.scheduledMetaDescription = row.metaDescription;
       row.scheduledSections = row.sections;
       row.scheduledPublishAt = params[1] as Date;
+      if (sql.includes('snapshot_withdrawn = false')) row.snapshotWithdrawn = false;
       return { rows: [view(row)], rowCount: 1 };
     }
     if (sql.includes('SET title = $2')) {
@@ -151,6 +155,8 @@ function fakeDatabase() {
     if (sql.includes('SET status = $2')) {
       const row = state.entries.get(params[0] as string)!;
       row.status = params[1] as string;
+      if (sql.includes("snapshot_withdrawn = snapshot_withdrawn OR $2 = 'archived'"))
+        row.snapshotWithdrawn = row.snapshotWithdrawn || params[1] === 'archived';
       clearSchedule(row);
       return { rows: [view(row)], rowCount: 1 };
     }
@@ -159,8 +165,13 @@ function fakeDatabase() {
       const now = new Date();
       const due = (row: Entry) =>
         row.scheduledPublishAt !== null && row.scheduledPublishAt.getTime() <= now.getTime();
+      // The withdrawal gate applies only when the real query carries it,
+      // so a public query that drops the predicate fails these tests.
+      const withdrawalGated = sql.includes('snapshot_withdrawn');
       const publicRows = [...state.entries.values()].filter(
-        (row) => row.status !== 'archived' && (row.publishedVersion >= 1 || due(row)),
+        (row) =>
+          row.status !== 'archived' &&
+          (due(row) || (row.publishedVersion >= 1 && (!withdrawalGated || !row.snapshotWithdrawn))),
       );
       if (sql.includes('WHERE slug = $1')) {
         const row = publicRows.find((entry) => entry.slug === params[0]);
@@ -369,6 +380,48 @@ test('draft is invisible publicly until review and publish; revision and archive
     });
     assert.equal(withdrawn.statusCode, 404);
 
+    // Returning an archived entry to draft must not resurrect the
+    // withdrawn snapshot: it stays private through draft and review
+    // until the entry is explicitly published again.
+    const restored = await app.inject({
+      method: 'POST',
+      url: `/api/admin/content/${id}/transition`,
+      headers,
+      payload: { to: 'draft' },
+    });
+    assert.equal(restored.statusCode, 200);
+    const stillWithdrawn = await app.inject({
+      method: 'GET',
+      url: `/api/content/guides/${draft.slug}`,
+    });
+    assert.equal(stillWithdrawn.statusCode, 404);
+    const listWhileWithdrawn = await app.inject({ method: 'GET', url: '/api/content/guides' });
+    assert.deepEqual(listWhileWithdrawn.json().guides, []);
+    await app.inject({
+      method: 'POST',
+      url: `/api/admin/content/${id}/transition`,
+      headers,
+      payload: { to: 'in_review' },
+    });
+    const reviewWithdrawn = await app.inject({
+      method: 'GET',
+      url: `/api/content/guides/${draft.slug}`,
+    });
+    assert.equal(reviewWithdrawn.statusCode, 404);
+    const republished = await app.inject({
+      method: 'POST',
+      url: `/api/admin/content/${id}/transition`,
+      headers,
+      payload: { to: 'published' },
+    });
+    assert.equal(republished.statusCode, 200);
+    assert.equal(republished.json().entry.publishedVersion, 2);
+    const liveAgain = await app.inject({ method: 'GET', url: `/api/content/guides/${draft.slug}` });
+    assert.equal(liveAgain.statusCode, 200);
+    assert.equal(liveAgain.json().guide.title, 'Reading a job description, revised');
+    // The real public queries gate on the withdrawal flag, not status alone.
+    assert.ok(state.publicSql.every((sql) => sql.includes('snapshot_withdrawn')));
+
     // Every change was audited with state only, never article text.
     assert.deepEqual(
       state.audit.map((row) => row.action),
@@ -378,6 +431,9 @@ test('draft is invisible publicly until review and publish; revision and archive
         'content.entry.transition',
         'content.entry.transition',
         'content.entry.update',
+        'content.entry.transition',
+        'content.entry.transition',
+        'content.entry.transition',
         'content.entry.transition',
       ],
     );
@@ -510,6 +566,51 @@ test('scheduling freezes a snapshot that readers see only once due', async () =>
     // The schedule time is audited; article text never is.
     assert.ok(state.audit.some((row) => row.metadata.includes(future)));
     for (const row of state.audit) assert.equal(row.metadata.includes('responsibilities'), false);
+  } finally {
+    await app.close();
+  }
+});
+
+test('a withdrawn guide scheduled again stays private until the schedule is due', async () => {
+  const { app, headers, state } = await authedApp();
+  const transition = (id: string, payload: Record<string, unknown>) =>
+    app.inject({ method: 'POST', url: `/api/admin/content/${id}/transition`, headers, payload });
+  try {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/admin/content',
+      headers,
+      payload: { ...draft, slug: 'withdrawn-guide' },
+    });
+    const id = created.json().entry.id as string;
+    await transition(id, { to: 'in_review' });
+    await transition(id, { to: 'published' });
+    const live = await app.inject({ method: 'GET', url: '/api/content/guides/withdrawn-guide' });
+    assert.equal(live.statusCode, 200);
+
+    // Archive, restore to draft and schedule a republication: neither
+    // restoring nor scheduling may resurrect the withdrawn snapshot
+    // before the scheduled time.
+    await transition(id, { to: 'archived' });
+    await transition(id, { to: 'draft' });
+    await app.inject({
+      method: 'PATCH',
+      url: `/api/admin/content/${id}`,
+      headers,
+      payload: { title: 'Reading a job description, restored' },
+    });
+    await transition(id, { to: 'in_review' });
+    const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    await transition(id, { to: 'scheduled', publishAt: future });
+    const pending = await app.inject({ method: 'GET', url: '/api/content/guides/withdrawn-guide' });
+    assert.equal(pending.statusCode, 404);
+
+    // Once due, the scheduled snapshot is the explicit republication.
+    state.entries.get(id)!.scheduledPublishAt = new Date(Date.now() - 1000);
+    const due = await app.inject({ method: 'GET', url: '/api/content/guides/withdrawn-guide' });
+    assert.equal(due.statusCode, 200);
+    assert.equal(due.json().guide.title, 'Reading a job description, restored');
+    assert.equal(due.json().guide.publishedVersion, 2);
   } finally {
     await app.close();
   }

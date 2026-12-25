@@ -5,7 +5,7 @@ the 7.03/7.04/7.06 evaluation batches. 7.03 experience matching and 7.04
 education eligibility are promoted under delegated acceptance, with the
 labelled synthetic-corpus honest limit recorded as for verified 7.08.
 7.06 industry fit is excluded and stays partial: native review of its
-strings is outstanding. Counts are now **179/328 verified (54.6%), 136 partial, 12 gated, 1 not-started; Stages 1–4 50/57**. The tables below are the Batch 166
+strings is outstanding. Counts are now **181/328 verified (55.2%), 134 partial, 12 gated, 1 not-started; Stages 1–4 50/57**. The tables below are the Batch 166
 preparation record. Registration stays closed, no provider is
 activated, recruiter/referral surfaces stay flagged off, and no
 release candidate has been cut. The candidate tables and promotion

@@ -12,7 +12,7 @@ import {
   INDUSTRY_LABELS,
   MATCH_WEIGHTS,
   METROS,
-  cityOf,
+  citiesOf,
   compensationBreakdown,
   countryOfPlace,
   isCountryOnlyPlace,
@@ -20,6 +20,7 @@ import {
   constrainEvidenceText,
   distanceKm,
   daysSince,
+  normalizeSkill,
   skillFamily,
   skillRarity,
   statedBenefits,
@@ -116,8 +117,12 @@ const RELATED_RECENT_CREDIT = 0.5;
  * Vue experience is real evidence for a React role even though it isn't React.
  */
 export function scoreSkills(demands: JobDemands, candidate: CandidateContext): SkillOutcome {
-  const held = new Set(candidate.skills.map(lower));
-  const recent = new Set(candidate.recentSkills.map(lower));
+  // Alias spellings are the same skill: a candidate holding "cpp" /
+  // "ASP.NET" / "machine_learning" holds C++ / .NET / Machine Learning.
+  // Comparing raw lowercased strings scored those demands as missing.
+  const skillKey = (skill: string) => lower(normalizeSkill(skill) ?? skill);
+  const held = new Set(candidate.skills.map(skillKey));
+  const recent = new Set(candidate.recentSkills.map(skillKey));
   // With no dated experience there is no "recent" to speak of, and discounting
   // every skill uniformly would just depress the whole run.
   const recencyKnown = recent.size > 0;
@@ -130,7 +135,7 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
     // (older) and Angular (recent) both held, a React demand earns the
     // recent-relative credit either way the profile happens to order them.
     const existing = heldFamilies.get(family);
-    if (!existing || (recent.has(lower(skill)) && !recent.has(lower(existing)))) {
+    if (!existing || (recent.has(skillKey(skill)) && !recent.has(skillKey(existing)))) {
       heldFamilies.set(family, skill);
     }
   }
@@ -159,9 +164,11 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
   // or poison possible/earned into NaN.
   const demanded = new Map<string, { skill: string; weight: number }>();
   for (const entry of demands.skills) {
-    const skill = entry.skill.trim();
-    if (!skill || !Number.isFinite(entry.weight) || entry.weight <= 0) continue;
-    const key = lower(skill);
+    const trimmed = entry.skill.trim();
+    if (!trimmed || !Number.isFinite(entry.weight) || entry.weight <= 0) continue;
+    // Display spelling stays as demanded; only the comparison key is canonical.
+    const skill = trimmed;
+    const key = skillKey(skill);
     const prior = demanded.get(key);
     if (!prior || entry.weight > prior.weight) demanded.set(key, { skill, weight: entry.weight });
   }
@@ -169,8 +176,8 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
     const ask = weight * skillRarity(skill);
     possible += ask;
 
-    if (held.has(lower(skill))) {
-      const credit = !recencyKnown || recent.has(lower(skill)) ? RECENT_CREDIT : HELD_CREDIT;
+    if (held.has(skillKey(skill))) {
+      const credit = !recencyKnown || recent.has(skillKey(skill)) ? RECENT_CREDIT : HELD_CREDIT;
       earned += ask * credit;
       bucket(matched, matchedRequired, matchedPreferred, skill, weight);
       continue;
@@ -179,7 +186,7 @@ export function scoreSkills(demands: JobDemands, candidate: CandidateContext): S
     const family = skillFamily(skill);
     const relative = family ? heldFamilies.get(family) : undefined;
     if (relative) {
-      const credit = recent.has(lower(relative)) ? RELATED_RECENT_CREDIT : FAMILY_CREDIT;
+      const credit = recent.has(skillKey(relative)) ? RELATED_RECENT_CREDIT : FAMILY_CREDIT;
       earned += ask * credit;
       // Adjacent, not equivalent — the UI still shows this as a gap to close.
       bucket(missing, missingRequired, missingPreferred, skill, weight);
@@ -342,15 +349,29 @@ export function scoreTitle(jobTitle: string, candidate: CandidateContext): Match
 }
 
 function tokenizeTitle(title: string): Set<string> {
-  return new Set(
-    title
-      .normalize('NFKD')
-      .replace(/\p{M}/gu, '')
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}+#. ]/gu, ' ')
-      .split(/\s+/)
-      .filter((t) => t.length > 1 && !TITLE_STOPWORDS.has(t)),
-  );
+  const tokens = title
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/\bc[ -]plus[ -]plus\b/g, 'c++')
+    .replace(/\bc[ -]sharp\b/g, 'c#')
+    .replace(/[^\p{L}\p{N}+#. ]/gu, ' ')
+    .split(/\s+/)
+    .map((t) => t.replace(/^\.+|\.+$/g, ''))
+    .filter((t) => (t.length > 1 || t === 'r' || t === 'c') && !TITLE_STOPWORDS.has(t))
+    .map((t) =>
+      t === 'cpp'
+        ? 'c++'
+        : t === 'csharp'
+          ? 'c#'
+          : t === 'dotnet' || t === '.net' || t === 'net'
+            ? 'dotnet'
+            : t,
+    );
+  const set = new Set(tokens);
+  // ASP.NET is a .NET stack: it overlaps a ".NET Developer" target.
+  if (set.has('asp.net')) set.add('dotnet');
+  return set;
 }
 
 /** Token-set overlap, 0 when either set is empty. */
@@ -630,8 +651,36 @@ function metroOf(place: string): readonly string[] | null {
 }
 
 /**
- * Where the job is against where the candidate can work. Remote satisfies
- * everyone; a willingness to relocate earns partial credit rather than full,
+ * The country a remote role is restricted to, or null. Only explicit
+ * restriction wording counts ("Remote - US only", "must be based in
+ * India"); a bare country in the location is where the employer sits,
+ * not proof of an eligibility rule.
+ */
+function remoteCountryRestriction(job: Job): 'india' | 'us' | 'uk' | null {
+  const countries: Array<['india' | 'us' | 'uk', string]> = [
+    ['india', 'india'],
+    ['us', '(?:us|usa|united states)'],
+    ['uk', '(?:uk|united kingdom)'],
+  ];
+  const headline = `${job.location} ${job.title}`.toLowerCase();
+  const body = job.descriptionText.toLowerCase();
+  for (const [country, phrase] of countries) {
+    if (
+      new RegExp(`\\b${phrase}\\s+(?:only|residents? only|candidates? only)\\b`).test(headline) ||
+      new RegExp(`\\bonly\\s+(?:in|from)\\s+(?:the\\s+)?${phrase}\\b`).test(headline) ||
+      new RegExp(
+        `\\b(?:must|required to|need to)\\s+be\\s+(?:based|located|resident|residing)\\s+in\\s+(?:the\\s+)?${phrase}\\b`,
+      ).test(body)
+    ) {
+      return country;
+    }
+  }
+  return null;
+}
+
+/**
+ * Where the job is against where the candidate can work. Unrestricted
+ * remote satisfies everyone; a willingness to relocate earns partial credit rather than full,
  * because relocating is a real cost even when someone is open to it.
  *
  * The work mode is read from the posting's own words, not only the stored
@@ -650,6 +699,27 @@ export function scoreLocation(
   ),
 ): MatchDimensionScore {
   if (workMode === 'remote') {
+    // "Remote - US only" is remote, but not from everywhere: a candidate
+    // whose known places are all in another country cannot take it, and
+    // full credit hid that. An unstated candidate country stays unknown.
+    const restricted = remoteCountryRestriction(job);
+    if (restricted) {
+      const candidateCountries = [candidate.homeLocation, ...candidate.locations]
+        .map((place) => countryOfPlace(place))
+        .filter((country) => country !== null);
+      if (candidateCountries.length > 0 && !candidateCountries.includes(restricted)) {
+        return dim(
+          'location',
+          0.2,
+          `${job.location} is outside your preferred locations`,
+          'locationOutside',
+          { place: job.location },
+        );
+      }
+      if (candidateCountries.length === 0) {
+        return dim('location', 0.5, 'Posting does not state a location', 'locationUnstated');
+      }
+    }
     return dim('location', 1, 'Remote role', 'locationRemote');
   }
   if (candidate.remoteOnly) {
@@ -730,14 +800,17 @@ export function scoreLocation(
   // metro and relocation fallbacks; no geocoding call is ever made. A metro
   // match still wins inside commute range, but a state-level metro alias
   // (for example Telangana) must not make a city 140 km away read as local.
-  const jobCity = cityOf(job.location);
+  // Every city the posting names is a possible workplace, and every
+  // wanted place may name several: grade by the nearest pair, not by
+  // the longest city name in the string.
+  const jobCities = citiesOf(job.location);
   let nearest: { name: string; km: number } | null = null;
-  if (jobCity) {
+  for (const jobCity of jobCities) {
     for (const place of wanted) {
-      const city = cityOf(place);
-      if (!city) continue;
-      const km = distanceKm(city, jobCity);
-      if (!nearest || km < nearest.km) nearest = { name: city.name, km };
+      for (const city of citiesOf(place)) {
+        const km = distanceKm(city, jobCity);
+        if (!nearest || km < nearest.km) nearest = { name: city.name, km };
+      }
     }
   }
   const jobMetro = metroOf(job.location);
@@ -886,6 +959,10 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
 
   const componentBreakdown = compensationBreakdown(job.salary.components ?? []);
   const componentOnly = annualMin === null && annualMax === null;
+  // A one-sided component total is still a comparable bound, and a zero
+  // total is unknown pay, not a range that tops out at nothing.
+  const componentTotalMin = positive(componentBreakdown.totalAnnualMin);
+  const componentTotalMax = positive(componentBreakdown.totalAnnualMax);
   if (annualMin === null && annualMax === null) {
     // Component-only disclosure is still disclosure (Batch 133): never
     // read as undisclosed. The same holds for a stated figure or wording
@@ -905,7 +982,7 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
         { benefits: benefits.join(', ') },
       );
     }
-    if (!componentBreakdown.totalKnown) {
+    if (componentTotalMin === null && componentTotalMax === null) {
       return dim(
         'compensation',
         0.6,
@@ -971,28 +1048,35 @@ export function scoreCompensation(job: Job, candidate: CandidateContext): MatchD
   // One-sided ranges stay one-sided: "up to 18 LPA" states no floor, so it
   // can never earn "whole range meets", and "18 LPA onwards" states no
   // ceiling, so it can never be said to top out below the expectation.
-  let top = annualMax ?? annualMin ?? componentBreakdown.totalAnnualMax ?? 0;
-  let bottom = annualMin ?? annualMax ?? componentBreakdown.totalAnnualMin ?? 0;
-  let topKnown = annualMax !== null || componentOnly;
-  let bottomKnown = annualMin !== null || componentOnly;
+  let top = annualMax ?? annualMin ?? componentTotalMax ?? componentTotalMin ?? 0;
+  let bottom = annualMin ?? annualMax ?? componentTotalMin ?? componentTotalMax ?? 0;
+  let topKnown = annualMax !== null || (componentOnly && componentTotalMax !== null);
+  let bottomKnown = annualMin !== null || (componentOnly && componentTotalMin !== null);
   if (bottomKnown && topKnown && bottom > top) [bottom, top] = [top, bottom];
   let totalNote = '';
   const components = job.salary.components ?? [];
-  if (components.length > 1) {
+  if (components.length > 1 && !componentOnly) {
     const breakdown = compensationBreakdown(components);
-    const totalTop = breakdown.totalAnnualMax;
-    const totalBottom = breakdown.totalAnnualMin;
-    if (
-      breakdown.totalKnown &&
-      totalTop !== null &&
-      totalBottom !== null &&
-      totalTop > top &&
-      (!breakdown.currency || !jobCurrency || breakdown.currency === jobCurrency)
-    ) {
-      top = totalTop;
+    const totalTop = positive(breakdown.totalAnnualMax);
+    const totalBottom = positive(breakdown.totalAnnualMin);
+    const currencyOk = !breakdown.currency || !jobCurrency || breakdown.currency === jobCurrency;
+    // One-sided totals count for the side they state: a known floor
+    // total above the stated range proves the whole range, and a known
+    // ceiling total raises the top, without inventing the other bound.
+    if (currencyOk && totalBottom !== null && totalBottom > top) {
       bottom = totalBottom;
-      topKnown = true;
+      top = Math.max(top, totalBottom);
       bottomKnown = true;
+      topKnown = totalTop !== null;
+      if (totalTop !== null) top = totalTop;
+      totalNote = ' including stated bonus/equity components';
+    } else if (currencyOk && totalTop !== null && totalTop > top) {
+      top = totalTop;
+      topKnown = true;
+      if (totalBottom !== null) {
+        bottom = totalBottom;
+        bottomKnown = true;
+      }
       totalNote = ' including stated bonus/equity components';
     }
   }

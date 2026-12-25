@@ -2,7 +2,7 @@
 
 Current status (2026-12-25): the
 [owner roadmap](requirements/OWNER-ROADMAP-TRACEABILITY.json) records
-**179/328 verified (54.6%), 136 partial, 12 gated, 1 not-started**
+**181/328 verified (55.2%), 134 partial, 12 gated, 1 not-started**
 (5.06 Workday, de-scoped). **Stages 1–4 are 50/57**; the seven remaining
 items are external gates only — 2.05 registration (legal B-03),
 2.06/2.10/2.12/4.11 (native Telugu/Hindi review), 4.06 (native
@@ -10,16 +10,23 @@ assistive-technology check) and 4.02 (deploy-time backfill + host-volume
 encryption proof). Complete stages: 01 (15/15) and 03 (16/16). The public
 landing is at `/`, sign-in at `/sign-in`, registration stays closed, no
 provider is activated, and recruiter/referral surfaces stay flagged off.
-Exact-head CI is green on develop `9f27c924` (run 51650386208). The
-integrated audit-fix head `9052f8f7` failed exact-head CI (run
-51737290903): Quality gates passed, the browser step failed because the
-sign-in copy and features-page call-to-action changes shipped without
-regenerating their visual baselines. The 96 affected baselines (60
-sign-in states, 18 workspace-unavailable states that render the same
-sign-in panel, and 18 public-features, all themes/languages/widths) have
-been regenerated and pass local visual comparison at 0.000% diff;
-exact-head CI on the regenerated head is the next gate, and no promotion
-is claimed until it is green. 7.03 experience matching and 7.04 education
+Exact-head CI run 51768424761 is green on develop `06685ed4` (Quality
+gates and Services/integration/browser suites success), closing the
+visual-baseline failure on `9052f8f7` (run 51737290903; 96 baselines
+regenerated). 7.16 relevance/fairness evaluation and 10.15 hallucination
+prevention/evaluation are promoted under delegated acceptance on that
+green head (labelled synthetic-corpus limits recorded; no live-provider
+claim), taking the inventory to 181/328. The 2026-12-25 16:52 batch
+then fixed reproduced defects without further promotion: 16.11 archived
+guide no longer resurrects publicly on archived-to-draft
+(snapshot_withdrawn, migration 0041); 12.14/12.15 email event signals
+complete for runner-up events and deduplicated, 12.17 gap text
+corrected; 10.14 AI reservation settle/refund symmetric and leak-free,
+12.06 decision notifications enqueued inside the decision transaction;
+stage 6-7 shared-tenant suffix trust, BGV/UPI/kit scam signals,
+tokenizer/skill aliases (R, C, C++, C#, ASP.NET, underscore compounds),
+multi-city and remote-restriction location grading, and one-sided
+compensation totals. Exact-head CI on this batch head is the next gate. 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:
 native review of its strings is outstanding and was not waived. The
@@ -27,9 +34,7 @@ native review of its strings is outstanding and was not waived. The
 8.11/9.10/9.14 and 22.10/22.12/22.15, fixed real defects in similarity
 synonym bridging, the rewrite guardrail, voice dictation joining,
 job-card touch targets and the interview-reminder deep link, and
-corrected stale current-status documentation. Counts are unchanged:
-7.16 and 10.15 are promotable under delegated acceptance only after
-exact-head CI on the integrated head; the other audited items keep
+corrected stale current-status documentation. The other audited items keep
 named external limits (native review, real device, live email,
 conditional semantic route, model-generated mock/coaching scope). The
 isolated VM deployment live-verified 2026-12-22 runs an earlier revision,

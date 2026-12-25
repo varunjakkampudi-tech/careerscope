@@ -145,3 +145,13 @@ describe('slice B regressions — first list item context', () => {
     expect(extractSkills('- go to market and beyond')).not.toContain('Go');
   });
 });
+
+describe('stage 7 skill spelling regressions', () => {
+  it('normalizes underscore and hyphen spellings of multi-word skills', () => {
+    expect(normalizeSkill('machine_learning')).toBe('Machine Learning');
+    expect(normalizeSkill('machine-learning')).toBe('Machine Learning');
+    expect(normalizeSkill('cpp')).toBe('C++');
+    expect(normalizeSkill('csharp')).toBe('C#');
+    expect(extractSkills('Experience with machine_learning models')).toContain('Machine Learning');
+  });
+});

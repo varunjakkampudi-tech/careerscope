@@ -953,21 +953,23 @@ pending → verified/rejected, verified → suspended, anything else
 audit entry in the same transaction as the status change. No
 identity documents are collected or stored; the decision is on the
 claimed name/domain only and proves no document or domain control.
-After the decision commits, the employer's owners and admins are
+In the same transaction, the employer's owners and admins are
 notified through the `recruiter` notification kind
 (`recruiter_update` fixed copy en/te/hi, identifier-only payload,
 dedupe key per employer and decision), respecting their per-kind
 in-app/email switches (migration `0023_recruiter_notifications`),
-quiet hours and digest settings; an enqueue failure is logged and
-does not roll back the audited decision. While the portal flag is
+quiet hours and digest settings; an enqueue failure rolls the
+audited decision back with it, so a decision never commits with its
+notification lost and can simply be retried. While the portal flag is
 off every one of these routes refuses with 403 before any database
 touch, so no verification or notification producer is reachable.
 Posting decisions notify the same way (Batch 66): approving or
 rejecting a posting (`POST /api/recruiter/postings/:id/action`)
 notifies the employer's other owners and admins — never the actor
 or recruiter/viewer members — with an identifier-only
-`{employerId, postingId}` payload, recipients read inside the
-decision transaction and the enqueue after commit; the dedupe key
+`{employerId, postingId}` payload, recipients read and notifications
+enqueued inside the decision transaction (an enqueue failure rolls
+the decision back for retry); the dedupe key
 carries the decision time, so a repeated decision in a later cycle
 notifies again. Submit, pause, resume, expire and edit notify
 nobody.

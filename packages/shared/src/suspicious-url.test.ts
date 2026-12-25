@@ -116,3 +116,55 @@ describe('slice B regressions — regional shared tenancy', () => {
     expect(codes('https://acme-jobs.blogspot.co.in/apply')).toContain('free-hosting-subdomain');
   });
 });
+
+describe('stage 6 shared-tenancy regressions', () => {
+  it('does not read two tenants of a hosting platform as the same employer', () => {
+    for (const suffix of [
+      'onrender.com',
+      'gitlab.io',
+      'fly.dev',
+      'up.railway.app',
+      'deno.dev',
+      'replit.app',
+      'run.app',
+      'amplifyapp.com',
+      'myshopify.com',
+      'atlassian.net',
+    ]) {
+      const check = employerDomainCheck({
+        companyWebsite: `https://acme.${suffix}`,
+        applyUrl: `https://evil.${suffix}/apply`,
+      });
+      expect(
+        check.map((o) => o.code),
+        suffix,
+      ).toContain('apply-domain-differs');
+      expect(
+        check.map((o) => o.code),
+        suffix,
+      ).not.toContain('apply-on-employer-domain');
+      expect(codes(`https://evil.${suffix}/apply`, `acme.${suffix}`), suffix).toContain(
+        'display-text-mismatch',
+      );
+    }
+    // The same tenant still matches itself.
+    expect(
+      employerDomainCheck({
+        companyWebsite: 'https://acme.onrender.com',
+        applyUrl: 'https://acme.onrender.com/apply',
+      }).map((o) => o.code),
+    ).toContain('apply-on-employer-domain');
+  });
+
+  it('display text with a trailing dot or port still names its site', () => {
+    expect(codes('https://evil.example.net/apply', 'careers.example.com.')).toContain(
+      'display-text-mismatch',
+    );
+    expect(codes('https://evil.example.net/apply', 'careers.example.com:443/apply')).toContain(
+      'display-text-mismatch',
+    );
+    expect(codes('https://careers.example.com/apply', 'careers.example.com.:443')).not.toContain(
+      'display-text-mismatch',
+    );
+  });
+});

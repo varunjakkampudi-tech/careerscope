@@ -7,7 +7,10 @@
  * snapshot, and only that snapshot is readable without signing in. Editing
  * a published guide therefore changes nothing a reader sees until the
  * revision is reviewed and published again, and archiving withdraws the
- * snapshot from public reads. A reviewed entry may instead be scheduled:
+ * snapshot from public reads: the withdrawal is recorded on the entry
+ * itself, so returning an archived entry to draft for rework never makes
+ * the withdrawn snapshot public again — only publishing (now, or at a
+ * scheduled time) does. A reviewed entry may instead be scheduled:
  * the working copy is frozen into a separate scheduled snapshot with a
  * future publish time, public reads keep serving the current published
  * snapshot (if any) until that time, and from that time they serve the
@@ -38,7 +41,8 @@ export type ContentEntryStatus = (typeof contentEntryStatuses)[number];
  * now, return to review (cancelling the schedule) or be archived; a
  * published entry may start a new revision (back to draft, while the
  * published snapshot stays live) or be archived (snapshot withdrawn);
- * an archived entry may return to draft.
+ * an archived entry may return to draft, with the snapshot still
+ * withdrawn until it is explicitly published again.
  */
 const contentEntryTransitions: Record<ContentEntryStatus, readonly ContentEntryStatus[]> = {
   draft: ['in_review', 'archived'],
@@ -211,13 +215,19 @@ export function isScheduledContentDue(scheduledPublishAt: Date | null, now: Date
 
 /**
  * Whether the published snapshot of an entry is publicly readable: a
- * snapshot must exist and the entry must not be archived. A draft or
- * in-review revision of a previously published guide keeps serving the
- * last published snapshot, so readers never see unfinished work.
+ * snapshot must exist, the entry must not be archived, and the snapshot
+ * must not be withdrawn. A draft or in-review revision of a previously
+ * published guide keeps serving the last published snapshot, so readers
+ * never see unfinished work; but once archiving has withdrawn a
+ * snapshot, returning the entry to draft, review or a pending schedule
+ * keeps it private until explicit republication clears the withdrawal.
+ * (A due scheduled snapshot is that republication and is served by the
+ * public reads even while the previous snapshot is withdrawn.)
  */
 export function isContentSnapshotPublic(
   status: ContentEntryStatus,
   hasPublishedSnapshot: boolean,
+  snapshotWithdrawn: boolean,
 ): boolean {
-  return hasPublishedSnapshot && status !== 'archived';
+  return hasPublishedSnapshot && !snapshotWithdrawn && status !== 'archived';
 }

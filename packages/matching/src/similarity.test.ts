@@ -213,3 +213,35 @@ describe('hybrid ranking invalid scores', () => {
     expect(Number.isFinite(ranked[1]!.hybridScore)).toBe(true);
   });
 });
+
+describe('stage 7 tokenizer regressions', () => {
+  it('keeps single-letter languages R and C as content tokens', () => {
+    expect(tokenizeForSimilarity('R')).toEqual(['r']);
+    expect(tokenizeForSimilarity('C')).toEqual(['c']);
+    expect(textSimilarity('R developer', 'Python developer').score).toBeLessThan(
+      textSimilarity('R developer', 'R developer').score,
+    );
+    expect(textSimilarity('C', 'C').score).toBe(1);
+  });
+
+  it('matches C++/C#/ASP.NET spellings and underscore compounds', () => {
+    const pairs: Array<[string, string]> = [
+      ['C++ developer', 'cpp developer'],
+      ['C++ developer', 'C plus plus developer'],
+      ['C# developer', 'csharp developer'],
+      ['C# developer', 'C sharp developer'],
+      ['machine_learning engineer', 'machine learning engineer'],
+      ['front_end engineer', 'front-end engineer'],
+      ['front_end engineer', 'frontend engineer'],
+    ];
+    for (const [left, right] of pairs) {
+      expect(tokenizeForSimilarity(left), `${left} vs ${right}`).toEqual(
+        tokenizeForSimilarity(right),
+      );
+      expect(textSimilarity(left, right).score).toBe(1);
+    }
+    // ASP.NET is a .NET stack: overlap, not zero and not identity.
+    expect(textSimilarity('ASP.NET developer', '.NET developer').score).toBeGreaterThan(0);
+    expect(textSimilarity('ASP.NET', 'dotnet').score).toBeGreaterThan(0);
+  });
+});

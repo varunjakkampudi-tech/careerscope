@@ -192,7 +192,7 @@ const SCAM_PATTERNS: { code: string; pattern: RegExp; message: string }[] = [
     pattern:
       // The verb forms too: "deposit ₹1000 to confirm your seat" and
       // "pay ₹500 for registration" name no fee noun, and were missed.
-      /\b(registration|processing|training|security|refundable)?\s*(fee|deposit|charge)s?\b[^.]{0,60}\b(pay|paid|payable|payment|deposit|transfer|upi|bank|apply|applies|required)\b|\bpay\b[^.]{0,40}\b(fee|deposit)\b|\bpay\b[^.]{0,40}\bfor\s+(registration|training|joining|processing)\b|\bdeposit\b\s*(?:₹|rs\.?|inr|\$)?\s*[\d,]{3,}\b/i,
+      /\b(registration|processing|training|security|refundable)?\s*(fee|deposit|charge)s?\b[^.]{0,60}\b(pay|paid|payable|payment|deposit|transfer|upi|bank|apply|applies|required)\b|\bpay\b[^.]{0,40}\b(fee|deposit)\b|\bpay\b[^.]{0,40}\bfor\s+(registration|training|joining|processing)\b|\bdeposit\b\s*(?:₹|rs\.?|inr|\$)?\s*[\d,]{3,}\b|\b(pay|send|transfer|deposit)\b[^.]{0,50}\b(?:via|through|on)\s+upi\b|\b(pay|purchase|buy|paid|payment)\b[^.]{0,40}\b(?:laptop|joining|welcome|training|starter|work|id card)?\s*kit\b|\bkit\b[^.]{0,30}\b(?:pay|purchase|charge|fee)\b/i,
     message:
       'The text mentions paying a fee or deposit. Legitimate employers do not charge candidates to apply or join.',
   },
@@ -254,7 +254,10 @@ const NEGATED_WARNING: Record<string, RegExp> = {
   'asks-for-fee':
     /\b(?:never|do not|don't|will not|won't|not)\s+(?:charge|ask|pay|collect|require|deposit|send|transfer)\b|\bno\s+(?:registration\s+|processing\s+|training\s+|security\s+)?(?:fee|charge|deposit|payment)\b|\b(?:fee|charge|deposit)\b[^.]{0,30}\b(?:not (?:required|payable)|never|waived|free)\b/i,
   'bank-details-upfront':
-    /\b(?:never|do not|don't|not)\b[^.]{0,30}\b(?:share|send|provide|submit)\b|\b(?:after\s+(?:joining|the offer|onboarding)|payroll|onboarding)\b/i,
+    // Documents shared after an offer for background verification (BGV)
+    // or payroll are the normal hiring flow, not an upfront demand; the
+    // same demand with no after-offer timing still flags.
+    /\b(?:never|do not|don't|not)\b[^.]{0,30}\b(?:share|send|provide|submit)\b|\b(?:after\s+(?:joining|the\s+offer|offer|selection|onboarding)|post[-\s]offer|payroll|onboarding)\b/i,
   'chat-only-contact':
     /\b(?:never|do not|don't|not)\s+(?:contact|apply|message|whatsapp|telegram|send|share)\b|\bno\s+(?:whatsapp|telegram)\b/i,
 };

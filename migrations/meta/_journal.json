@@ -288,6 +288,13 @@
       "when": 1798138109009,
       "tag": "0040_ai_budget_counter",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798198101184,
+      "tag": "0041_content_snapshot_withdrawn",
+      "breakpoints": true
     }
   ]
 }

@@ -95,13 +95,25 @@ test('a schedule must be in the future and within 366 days', () => {
 });
 
 test('only a non-archived published snapshot is public', () => {
-  assert.equal(isContentSnapshotPublic('published', true), true);
+  assert.equal(isContentSnapshotPublic('published', true, false), true);
   // A revision in draft or review keeps serving the last published snapshot.
-  assert.equal(isContentSnapshotPublic('draft', true), true);
-  assert.equal(isContentSnapshotPublic('in_review', true), true);
+  assert.equal(isContentSnapshotPublic('draft', true, false), true);
+  assert.equal(isContentSnapshotPublic('in_review', true, false), true);
   // Scheduling a revision keeps the live snapshot public until due.
-  assert.equal(isContentSnapshotPublic('scheduled', true), true);
-  assert.equal(isContentSnapshotPublic('archived', true), false);
-  assert.equal(isContentSnapshotPublic('draft', false), false);
-  assert.equal(isContentSnapshotPublic('published', false), false);
+  assert.equal(isContentSnapshotPublic('scheduled', true, false), true);
+  assert.equal(isContentSnapshotPublic('archived', true, true), false);
+  assert.equal(isContentSnapshotPublic('draft', false, false), false);
+  assert.equal(isContentSnapshotPublic('published', false, false), false);
+});
+
+test('a withdrawn snapshot stays private until explicitly republished', () => {
+  // Archiving withdraws the snapshot; returning the archived entry to
+  // draft (and on through review or a pending schedule) must not make
+  // the previously published snapshot public again.
+  assert.equal(isContentSnapshotPublic('draft', true, true), false);
+  assert.equal(isContentSnapshotPublic('in_review', true, true), false);
+  assert.equal(isContentSnapshotPublic('scheduled', true, true), false);
+  assert.equal(isContentSnapshotPublic('archived', true, true), false);
+  // Explicit republication clears the withdrawal.
+  assert.equal(isContentSnapshotPublic('published', true, false), true);
 });

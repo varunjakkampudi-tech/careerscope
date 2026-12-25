@@ -311,37 +311,55 @@ const BENEFIT_PHRASES: ReadonlyArray<readonly [string, readonly string[]]> = [
  * out. The guard is per occurrence, so a denial in one sentence does not
  * erase a genuine statement of the same benefit elsewhere.
  */
+const BENEFIT_WORDS = new Set(
+  BENEFIT_PHRASES.flatMap(([, phrases]) => phrases.flatMap((phrase) => phrase.split(/[\s&]+/))),
+);
+
 function benefitOccurrenceStated(value: string, at: number, length: number): boolean {
   // The negation window never crosses a sentence boundary (kept as '|'
   // by statedBenefits): "No experience required. Health insurance
   // provided." denied the insurance because the previous sentence's "no"
   // sat within the window. Within one clause the window spans a denied
-  // list: "no health insurance or gratuity" denies both.
-  const window = value.slice(Math.max(0, at - 40), at);
+  // list: "no health insurance or gratuity" denies both, and so does the
+  // comma form "no health insurance, gratuity or paid leave" — a comma
+  // used to end the denial, leaking every later list item as stated.
+  // A comma after a negation about something else ("no experience
+  // required, health insurance provided") still breaks the denial: only
+  // a list of benefit names carries it across the comma.
+  const window = value.slice(Math.max(0, at - 90), at);
   const before = window
     .slice(window.lastIndexOf('|') + 1)
     .replace(/\bnot only\b/g, ' ')
     .replace(/\bno (?:cost|charge)\b/g, 'free');
-  if (
-    /\b(?:no|not|never|without|none|does not|do not|isn t|aren t|no longer)\s+(?:\w+\s+){0,4}$/.test(
-      before,
-    )
-  )
-    return false;
+  const negations = [
+    ...before.matchAll(/\b(?:no|not|never|without|none|does not|do not|isn t|aren t|no longer)\b/g),
+  ];
+  for (const negation of negations) {
+    const between = before.slice(negation.index + negation[0].length);
+    const words = between.split(/[^a-z0-9()]+/).filter(Boolean);
+    const benefitListOnly = words.every(
+      (word) => BENEFIT_WORDS.has(word) || word === 'and' || word === 'or',
+    );
+    if (benefitListOnly) return false;
+    if (!between.includes(',') && words.length <= 4) return false;
+  }
   const after = value.slice(at + length, at + length + 40);
-  return !/^\s*\|?\s*(?:is|are|was|were)?\s*(?:not|never|n t)\s+(?:provided|offered|included|available|applicable|given)\b/.test(
+  return !/^\s*[|,]?\s*(?:is|are|was|were)?\s*(?:not|never|n t)\s+(?:provided|offered|included|available|applicable|given)\b/.test(
     after,
   );
 }
 
 /** Benefit labels explicitly stated in `text`, in catalogue order, de-duplicated. */
 export function statedBenefits(text: string): string[] {
-  // Clause boundaries survive normalisation as '|' so a negation in one
-  // clause cannot reach a benefit stated in the next (see above).
+  // Sentence boundaries survive normalisation as '|' so a negation in
+  // one sentence cannot reach a benefit stated in the next (see above).
+  // Commas survive as ',' because they separate list items, and a denied
+  // list is denied across its commas.
   const value = ` ${text
     .toLowerCase()
-    .replace(/[.!?;,\n]+/g, ' | ')
-    .replace(/[^a-z0-9()&|]+/g, ' ')} `;
+    .replace(/[.!?;\n]+/g, ' | ')
+    .replace(/,/g, ' , ')
+    .replace(/[^a-z0-9()&|,]+/g, ' ')} `;
   const found: string[] = [];
   for (const [label, phrases] of BENEFIT_PHRASES) {
     const stated = phrases.some((phrase) => {
@@ -349,7 +367,7 @@ export function statedBenefits(text: string): string[] {
         .toLowerCase()
         .replace(/[^a-z0-9()&]+/g, ' ')
         .trim();
-      for (const needle of [` ${name} `, ` ${name}s `]) {
+      for (const needle of [` ${name} `, ` ${name}s `, ` ${name} ,`, ` ${name}s ,`]) {
         let at = value.indexOf(needle);
         while (at !== -1) {
           if (benefitOccurrenceStated(value, at + 1, name.length)) return true;

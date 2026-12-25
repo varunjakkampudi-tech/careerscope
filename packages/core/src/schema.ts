@@ -2229,6 +2229,9 @@ export const aiUsageLedger = pgTable(
  * Publishing copies the working copy into the snapshot in one transaction,
  * so a draft or in-review revision never changes public content, and
  * archiving withdraws the snapshot from public reads without deleting it.
+ * The withdrawal is recorded in `snapshot_withdrawn`, set on archiving
+ * and cleared only by publishing, so returning an archived entry to
+ * draft never makes the withdrawn snapshot public again.
  * Scheduling copies the reviewed working copy into the `scheduled_*`
  * snapshot with a future `scheduled_publish_at`; public reads serve that
  * snapshot as the next version only once the time is reached, and until
@@ -2255,6 +2258,7 @@ export const contentEntries = pgTable(
     publishedSections: jsonb('published_sections').$type<ContentSection[]>(),
     publishedVersion: integer('published_version').notNull().default(0),
     publishedAt: timestamp('published_at', { withTimezone: true }),
+    snapshotWithdrawn: boolean('snapshot_withdrawn').notNull().default(false),
     scheduledTitle: text('scheduled_title'),
     scheduledSummary: text('scheduled_summary'),
     scheduledMetaTitle: text('scheduled_meta_title'),
@@ -2304,6 +2308,12 @@ export const contentEntries = pgTable(
           AND ${table.publishedMetaDescription} IS NOT NULL
           AND ${table.publishedSections} IS NOT NULL
           AND jsonb_typeof(${table.publishedSections}) = 'array')`,
+    ),
+    check(
+      'content_entries_snapshot_withdrawal_consistent',
+      sql`(${table.status} <> 'archived' OR ${table.publishedVersion} = 0
+          OR ${table.snapshotWithdrawn})
+        AND (${table.status} <> 'published' OR NOT ${table.snapshotWithdrawn})`,
     ),
     check(
       'content_entries_schedule_consistent',

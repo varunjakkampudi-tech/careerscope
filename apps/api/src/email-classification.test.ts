@@ -76,6 +76,43 @@ test('classifies pasted email text and writes nothing', async () => {
   }
 });
 
+test('mixed wording reports signals for every detected event, not only the winner', async () => {
+  const { app, headers } = await authedApp();
+  try {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/account/email-classification',
+      headers,
+      payload: {
+        text:
+          'You are invited to interview. This is the next round. ' +
+          'We regret to inform you that you have not been selected.',
+      },
+    });
+    assert.equal(response.statusCode, 200);
+    const body = response.json();
+    assert.equal(body.category, 'rejection');
+    const events = new Map(
+      body.detectedEvents.map((event: { type: string; signals: string[] }) => [
+        event.type,
+        event.signals,
+      ]),
+    );
+    assert.deepEqual(events.get('rejection'), [
+      'rejection:regret-to-inform',
+      'rejection:not-selected',
+    ]);
+    // The runner-up interview event scored through the base classifier;
+    // its signals must not come back empty.
+    assert.deepEqual(events.get('interview'), [
+      'interview:invited-to-interview',
+      'interview:next-round',
+    ]);
+  } finally {
+    await app.close();
+  }
+});
+
 test('unclear text is other with no suggestion; invalid bodies are refused', async () => {
   const { app, headers } = await authedApp();
   try {

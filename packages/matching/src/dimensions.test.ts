@@ -881,3 +881,102 @@ describe('slice B regressions — family credit order', () => {
     expect(olderFirst.dimension.score).toBeCloseTo(0.5);
   });
 });
+
+describe('stage 7 dimension regressions', () => {
+  it('credits demanded skills held under an alias spelling', () => {
+    const out = scoreSkills(
+      demands({ skills: ask('C++', 'C#', '.NET', 'Machine Learning') }),
+      candidate({
+        skills: ['cpp', 'csharp', 'ASP.NET', 'machine_learning'],
+        recentSkills: ['cpp', 'csharp', 'ASP.NET', 'machine_learning'],
+      }),
+    );
+    expect(out.dimension.score).toBe(1);
+    expect(out.missing).toEqual([]);
+  });
+
+  it('title tokens keep R/C and match language spellings', () => {
+    const rDev = candidate({ titles: ['R Developer'] });
+    expect(scoreTitle('R Developer', rDev).score).toBeGreaterThan(
+      scoreTitle('Python Developer', rDev).score,
+    );
+    expect(scoreTitle('C++ Developer', candidate({ titles: ['cpp Developer'] })).score).toBe(
+      scoreTitle('C++ Developer', candidate({ titles: ['C++ Developer'] })).score,
+    );
+    expect(
+      scoreTitle('ASP.NET Developer', candidate({ titles: ['.NET Developer'] })).score,
+    ).toBeGreaterThan(0);
+  });
+
+  it('grades a multi-city posting by its nearest city, not the longest name', () => {
+    const rooted = candidate({
+      homeLocation: 'Warangal',
+      locations: [],
+      willingToRelocate: false,
+    });
+    // Hyderabad is far closer to Warangal than Visakhapatnam; the longest
+    // city name in the string must not decide the grade.
+    const out = scoreLocation(job({ location: 'Visakhapatnam / Hyderabad' }), rooted);
+    expect(out.reason).toContain('km from Warangal');
+    expect(out.score).toBeGreaterThan(
+      scoreLocation(job({ location: 'Visakhapatnam' }), rooted).score,
+    );
+  });
+
+  it('a country-restricted remote role is not full credit from another country', () => {
+    const india = candidate({ homeLocation: 'Hyderabad, India', locations: ['Hyderabad'] });
+    const restricted = scoreLocation(job({ isRemote: true, location: 'Remote - US only' }), india);
+    expect(restricted.score).toBeLessThan(1);
+    const us = candidate({ homeLocation: 'New York, US', locations: ['New York'] });
+    expect(scoreLocation(job({ isRemote: true, location: 'Remote - US only' }), us).score).toBe(1);
+    expect(
+      scoreLocation(job({ isRemote: true, location: 'Remote - India only' }), india).score,
+    ).toBe(1);
+  });
+
+  it('uses a one-sided component total instead of discarding it', () => {
+    const floorOnly = {
+      raw: null,
+      min: null,
+      max: null,
+      currency: 'INR',
+      period: 'year' as const,
+      annualMin: null,
+      annualMax: null,
+      components: [
+        {
+          kind: 'base' as const,
+          min: 1_800_000,
+          max: null,
+          currency: 'INR',
+          period: 'year' as const,
+        },
+        {
+          kind: 'bonus' as const,
+          min: 400_000,
+          max: 600_000,
+          currency: 'INR',
+          period: 'year' as const,
+        },
+      ],
+    };
+    // Known floor total 2.2M clears the 2M expectation; top is unstated.
+    expect(scoreCompensation(job({ salary: floorOnly }), candidate()).score).toBe(1);
+  });
+
+  it('zero components are unknown pay, not a zero score', () => {
+    const zero = {
+      raw: null,
+      min: null,
+      max: null,
+      currency: 'INR',
+      period: 'year' as const,
+      annualMin: null,
+      annualMax: null,
+      components: [
+        { kind: 'base' as const, min: 0, max: 0, currency: 'INR', period: 'year' as const },
+      ],
+    };
+    expect(scoreCompensation(job({ salary: zero }), candidate()).score).toBe(0.6);
+  });
+});

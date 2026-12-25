@@ -195,6 +195,80 @@ test('negated action and deadline phrases are not reported as required', () => {
   assert.equal(mixed.actionRequired, true);
 });
 
+test('every category and detected event carries the signals that scored it', () => {
+  // Runner-up events scored by the 12.16 table still explain themselves:
+  // the base classifier's winning signals are not the only ones that count.
+  const mixed = classifyApplicationEmail(
+    'You are invited to interview. This is the next round. ' +
+      'We regret to inform you that you have not been selected.',
+  );
+  assert.equal(mixed.category, 'rejection');
+  assert.deepEqual(mixed.detectedEvents.find((event) => event.type === 'interview')?.signals, [
+    'interview:invited-to-interview',
+    'interview:next-round',
+  ]);
+  assert.deepEqual(mixed.detectedEvents.find((event) => event.type === 'rejection')?.signals, [
+    'rejection:regret-to-inform',
+    'rejection:not-selected',
+  ]);
+
+  const offerRunnerUp = classifyApplicationEmail(
+    'Interview invitation. Next round is the technical round. ' +
+      'We are pleased to offer you the role.',
+  );
+  assert.deepEqual(offerRunnerUp.detectedEvents.find((event) => event.type === 'offer')?.signals, [
+    'offer:pleased-to-offer',
+  ]);
+
+  // A supplementary phrase that breaks a base-classifier tie does not
+  // replace the base signals that also scored the winning category.
+  const tieBroken = classifyApplicationEmail(
+    'Thank you for applying. You are invited to interview. Your interview is scheduled.',
+  );
+  assert.equal(tieBroken.category, 'interview_invitation');
+  assert.deepEqual(tieBroken.signals, ['interview:invited-to-interview', 'interview:is-scheduled']);
+  assert.deepEqual(tieBroken.detectedEvents[0]?.signals, tieBroken.signals);
+
+  // Supplementary phrases can also lift a category above the base winner;
+  // its base signals and the runner-up event's signals both survive.
+  const lifted = classifyApplicationEmail(
+    'We regret to inform you. Next round details: your interview is scheduled. ' +
+      'Please confirm your availability.',
+  );
+  assert.equal(lifted.category, 'interview_invitation');
+  assert.deepEqual(lifted.signals, [
+    'interview:next-round',
+    'interview:is-scheduled',
+    'interview:confirm-availability',
+  ]);
+  assert.deepEqual(lifted.detectedEvents.find((event) => event.type === 'rejection')?.signals, [
+    'rejection:regret-to-inform',
+  ]);
+
+  const received = classifyApplicationEmail(
+    'Your application has been received. Your application is under review. ' +
+      'We regret to inform you.',
+  );
+  assert.equal(received.category, 'application_received');
+  assert.deepEqual(received.signals, [
+    'applied:application-received',
+    'applied:application-under-review',
+  ]);
+  assert.deepEqual(received.detectedEvents.find((event) => event.type === 'rejection')?.signals, [
+    'rejection:regret-to-inform',
+  ]);
+
+  // The same phrase scored by both tables is reported once, not twice.
+  const notShortlisted = classifyApplicationEmail('You have not been shortlisted for this role.');
+  assert.equal(notShortlisted.category, 'rejection');
+  assert.deepEqual(notShortlisted.signals, ['rejection:not-shortlisted']);
+  assert.deepEqual(notShortlisted.detectedEvents[0]?.signals, ['rejection:not-shortlisted']);
+
+  for (const result of [mixed, offerRunnerUp, tieBroken, lifted, received, notShortlisted])
+    for (const event of result.detectedEvents)
+      assert.ok(event.signals.length > 0, `${event.type} event must carry its signals`);
+});
+
 test('month-name dates need a real month name, and link hosts are the parsed host', () => {
   const invented = classifyApplicationEmail(
     'Your interview is scheduled. The 5 marathon 2027 and 5 mayonnaise 2027 are not dates.',

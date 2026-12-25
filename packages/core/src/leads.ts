@@ -1528,6 +1528,15 @@ export type PastedStatusClassification = {
   confidence: StatusProposalConfidence | null;
   signals: string[];
   scores: Record<ProposedLeadStatus, number>;
+  /**
+   * Matched signal ids grouped by the status each one scored, including
+   * runner-up statuses. `signals` alone only names the winning status
+   * (or every match on a tie), so a caller that reports per-status
+   * results from `scores` — the email classifier's detected events —
+   * needs this to explain a non-winning status instead of reporting
+   * empty signals for a score this table produced.
+   */
+  signalsByStatus: Record<ProposedLeadStatus, string[]>;
 };
 
 /**
@@ -1572,19 +1581,33 @@ export function classifyPastedStatusText(text: string): PastedStatusClassificati
       });
     }
   }
+  const signalsByStatus: Record<ProposedLeadStatus, string[]> = {
+    applied: [],
+    interviewing: [],
+    offer: [],
+    rejected: [],
+  };
+  for (const signal of matched) signalsByStatus[signal.status].push(signal.id);
   const ranked = [...proposedLeadStatuses].sort((a, b) => scores[b] - scores[a]);
   const top = ranked[0]!;
   const runnerUp = ranked[1]!;
   if (scores[top] === 0 || scores[top] === scores[runnerUp])
-    return { proposedStatus: null, confidence: null, signals: matched.map((s) => s.id), scores };
+    return {
+      proposedStatus: null,
+      confidence: null,
+      signals: matched.map((s) => s.id),
+      scores,
+      signalsByStatus,
+    };
   const margin = scores[top] - scores[runnerUp];
   const confidence: StatusProposalConfidence =
     scores[top] >= 3 && margin >= 2 ? 'high' : scores[top] >= 2 && margin >= 1 ? 'medium' : 'low';
   return {
     proposedStatus: top,
     confidence,
-    signals: matched.filter((s) => s.status === top).map((s) => s.id),
+    signals: signalsByStatus[top],
     scores,
+    signalsByStatus,
   };
 }
 

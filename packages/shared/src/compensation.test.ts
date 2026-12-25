@@ -329,3 +329,19 @@ describe('slice B regressions — annualised overflow', () => {
     expect(result.totalKnown).toBe(false);
   });
 });
+
+describe('stage 7.07 denied-benefit comma regressions', () => {
+  it('a denied comma list denies every benefit in it', () => {
+    expect(statedBenefits('No health insurance, gratuity or paid leave.')).toEqual([]);
+    expect(statedBenefits('Without health insurance, gratuity and paid leave.')).toEqual([]);
+    // A negation about something else before a comma does not deny the benefit.
+    expect(statedBenefits('No experience required, health insurance provided.')).toContain(
+      'health insurance',
+    );
+    expect(statedBenefits('Health insurance, gratuity and paid leave provided.')).toEqual([
+      'health insurance',
+      'gratuity',
+      'paid leave',
+    ]);
+  });
+});

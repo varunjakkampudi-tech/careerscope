@@ -76,7 +76,45 @@ const SHARED_TENANT_SUFFIXES = [
   'notion.site',
   'webflow.io',
   's3.amazonaws.com',
-];
+  // Deployment/page platforms whose tenant label is the site identity:
+  // without these, any tenant of the platform read as the employer's own
+  // domain (acme.onrender.com vs evil.onrender.com both -> onrender.com).
+  'onrender.com',
+  'gitlab.io',
+  'bitbucket.io',
+  'gitbook.io',
+  'readthedocs.io',
+  'fly.dev',
+  'deno.dev',
+  'replit.app',
+  'repl.co',
+  'glitch.me',
+  'surge.sh',
+  'pythonanywhere.com',
+  'streamlit.app',
+  'hf.space',
+  'up.railway.app',
+  'railway.app',
+  'koyeb.app',
+  'cyclic.app',
+  'zeabur.app',
+  'lovable.app',
+  'run.app',
+  'amplifyapp.com',
+  'r2.dev',
+  'supabase.co',
+  // Hosted storefront/site/support tenants, same reasoning.
+  'myshopify.com',
+  'squarespace.com',
+  'framer.website',
+  'carrd.co',
+  'bubbleapps.io',
+  'softr.app',
+  'atlassian.net',
+  'zendesk.com',
+  'freshdesk.com',
+  'hs-sites.com',
+].sort((a, b) => b.length - a.length);
 
 /** Second-level labels that form a two-level public suffix (co.in, gov.uk…). */
 const TWO_LEVEL_SUFFIX_LABELS = new Set([
@@ -204,7 +242,12 @@ export function suspiciousUrlSignals(rawUrl: string, displayText?: string): Susp
 
   if (displayText) {
     const text = displayText.trim();
-    const looksLikeUrl = /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(text);
+    // A trailing dot (careers.example.com.) and an explicit port
+    // (careers.example.com:443/apply) still name a site; requiring the
+    // bare host form let both spellings slip the mismatch check.
+    const looksLikeUrl = /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+\.?(:\d{1,5})?([/?#]\S*)?$/i.test(
+      text,
+    );
     if (looksLikeUrl) {
       try {
         const shown = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);

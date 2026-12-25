@@ -26,6 +26,7 @@ type FakeOptions = {
   teamRole?: string;
   verificationStatus?: string;
   recruiterNotificationsOff?: boolean;
+  failNotificationEnqueue?: boolean;
   membership?: boolean;
   pipeline?: Array<{ stage: string; count: number }>;
   referral?: {
@@ -765,6 +766,7 @@ function fakeDatabase(options: FakeOptions = {}) {
           }
         : { rows: [], rowCount: 0 };
     if (sql.includes('INSERT INTO notification_events')) {
+      if (options.failNotificationEnqueue) throw new Error('injected enqueue failure');
       writes.push(sql);
       writeParams.push(params);
       return { rows: [{ id: params[0] }], rowCount: 1 };
@@ -4649,5 +4651,60 @@ test('team invitation respond locks the employer before the invitation', async (
     assert.ok(employerLock < invitationLock, 'employer lock precedes invitation lock');
   } finally {
     await app.close();
+  }
+});
+
+test('a failed decision notification enqueue rolls the decision back instead of losing the notification (12.06)', async () => {
+  // Posting decision: the notification event is written in the same
+  // transaction as the decision, so an enqueue failure surfaces as an
+  // error and rolls back — the decision is never committed with its
+  // notification silently lost (previously: 200, committed, log-only).
+  const postingDecision = await harness({
+    recruiterPortalEnabled: true,
+    failNotificationEnqueue: true,
+    members: [
+      { userId: ownerId, teamRole: 'admin' },
+      { userId: otherId, teamRole: 'owner' },
+    ],
+    posting: { status: 'pending_approval', submittedBy: otherId },
+  });
+  try {
+    const response = await postingDecision.app.inject({
+      method: 'POST',
+      url: `/api/recruiter/postings/${postingId}/action`,
+      headers: postingDecision.headers,
+      payload: { action: 'approve' },
+    });
+    assert.equal(response.statusCode, 500);
+    const sql = postingDecision.queries.map((entry) => entry.sql);
+    assert.ok(sql.some((entry) => entry.includes('INSERT INTO notification_events')));
+    assert.ok(!sql.some((entry) => entry.trim() === 'COMMIT'));
+    assert.ok(sql.some((entry) => entry.trim() === 'ROLLBACK'));
+  } finally {
+    await postingDecision.app.close();
+  }
+
+  // Employer verification decision: same atomicity.
+  const verificationDecision = await harness({
+    recruiterPortalEnabled: true,
+    failNotificationEnqueue: true,
+    role: 'admin',
+    verificationStatus: 'pending',
+    members: [{ userId: otherId, teamRole: 'admin' }],
+  });
+  try {
+    const response = await verificationDecision.app.inject({
+      method: 'POST',
+      url: `/api/admin/employers/${employerId}/verification`,
+      headers: verificationDecision.headers,
+      payload: { decision: 'verified' },
+    });
+    assert.equal(response.statusCode, 500);
+    const sql = verificationDecision.queries.map((entry) => entry.sql);
+    assert.ok(sql.some((entry) => entry.includes('INSERT INTO notification_events')));
+    assert.ok(!sql.some((entry) => entry.trim() === 'COMMIT'));
+    assert.ok(sql.some((entry) => entry.trim() === 'ROLLBACK'));
+  } finally {
+    await verificationDecision.app.close();
   }
 });

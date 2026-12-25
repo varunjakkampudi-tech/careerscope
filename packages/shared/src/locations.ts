@@ -124,6 +124,47 @@ export function cityOf(place: string): CityCoordinates | null {
   return best;
 }
 
+/**
+ * Every known city a free-text place names, de-duplicated. A multi-city
+ * posting ("Visakhapatnam / Hyderabad") is several possible workplaces;
+ * grading it by the single longest name (cityOf) measured distance to a
+ * city the candidate may never need to reach. Overlapping names keep the
+ * longer spelling's city ("Navi Mumbai" is not also "Mumbai").
+ */
+export function citiesOf(place: string): CityCoordinates[] {
+  const value = placeTokens(place);
+  const hits: { city: CityCoordinates; start: number; end: number }[] = [];
+  for (const city of CITY_COORDINATES) {
+    for (const spelling of [city.name, ...(city.aliases ?? [])]) {
+      const name = spelling
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+      let at = value.indexOf(` ${name} `);
+      while (at !== -1) {
+        hits.push({ city, start: at + 1, end: at + 1 + name.length });
+        at = value.indexOf(` ${name} `, at + 1);
+      }
+    }
+  }
+  // Longest span first: a hit contained in a longer hit is the same place.
+  hits.sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
+  const kept: typeof hits = [];
+  for (const hit of hits) {
+    if (kept.some((k) => hit.start >= k.start && hit.end <= k.end)) continue;
+    kept.push(hit);
+  }
+  const seen = new Set<string>();
+  return kept
+    .sort((a, b) => a.start - b.start)
+    .filter((hit) => {
+      if (seen.has(hit.city.name)) return false;
+      seen.add(hit.city.name);
+      return true;
+    })
+    .map((hit) => hit.city);
+}
+
 /** Known cities outside India in the table above; every other known city is Indian. */
 const US_CITY_NAMES = new Set([
   'San Francisco',

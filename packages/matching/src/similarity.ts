@@ -88,6 +88,10 @@ const SYNONYMS: Readonly<Record<string, string>> = Object.freeze({
   'vue.js': 'vue',
   expressjs: 'express',
   'express.js': 'express',
+  cpp: 'c++',
+  csharp: 'c#',
+  fsharp: 'f#',
+  aspnet: 'asp.net',
 });
 
 /**
@@ -114,21 +118,35 @@ const PHRASES: ReadonlyArray<readonly [RegExp, string]> = [
   // "asp.net"/"example.net" from collapsing into a glued token.
   [/(?<![\p{L}\p{N}])\.net\b/gu, 'dotnet'],
   [/\bdot[ -]net\b/g, 'dotnet'],
+  // ASP.NET is a .NET stack (the skill taxonomy maps it to .NET): emit both
+  // tokens so it overlaps a ".NET" posting without reading as identical.
+  [/\basp\.net\b/g, 'asp.net dotnet'],
+  [/\bc[ -]plus[ -]plus\b/g, 'c++'],
+  [/\bc[ -]sharp\b/g, 'c#'],
+  [/\bf[ -]sharp\b/g, 'f#'],
 ];
 
 const CANONICAL_COMPOUNDS = new Set(Object.values(SYNONYMS));
 
 /** Normalize text into deterministic content tokens. Unknown words stay as-is. */
 export function tokenizeForSimilarity(text: string): string[] {
-  let normalized = text.normalize('NFKC').toLowerCase().replace(/[’']/g, '');
+  // Underscore compounds ("machine_learning", "front_end") are the same
+  // words as their spaced/hyphenated spellings; without this they split
+  // into parts that never recombine into the canonical compound token.
+  let normalized = text.normalize('NFKC').toLowerCase().replace(/[’']/g, '').replace(/_+/g, ' ');
   for (const [pattern, canonical] of PHRASES) {
     normalized = normalized.replace(pattern, canonical);
   }
   const raw = normalized.match(/[\p{L}\p{N}][\p{L}\p{N}+#.-]*/gu) ?? [];
   const tokens: string[] = [];
   const push = (token: string): void => {
-    const cleaned = token.replace(/^[.-]+|[.-]+$/g, '');
-    if (cleaned.length < 2 || STOP_WORDS.has(cleaned)) return;
+    // A version suffix is the same language: c++17 / c#12 -> c++ / c#.
+    const cleaned = token.replace(/^[.-]+|[.-]+$/g, '').replace(/^([cf](?:\+\+|#))\d+$/, '$1');
+    // Single letters are dropped as noise, except the languages R and C,
+    // which are real demanded skills and otherwise scored 0 against
+    // themselves. "a"/"i" stay stop words.
+    if ((cleaned.length < 2 && cleaned !== 'r' && cleaned !== 'c') || STOP_WORDS.has(cleaned))
+      return;
     const synonym = SYNONYMS[cleaned];
     if (synonym !== undefined) {
       tokens.push(synonym);

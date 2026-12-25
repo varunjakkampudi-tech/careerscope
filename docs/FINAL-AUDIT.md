@@ -1,7 +1,7 @@
 # Final audit — acceptance, release candidate, conclusion
 
-Current status (2026-12-25): **179/328 verified
-(54.6%), 136 partial, 12 gated, 1 not-started; Stages 1–4 50/57** with only
+Current status (2026-12-25): **181/328 verified
+(55.2%), 134 partial, 12 gated, 1 not-started; Stages 1–4 50/57** with only
 external gates remaining (2.05 legal B-03; 2.06/2.10/2.12/4.11 native
 Telugu/Hindi; 4.06 native assistive-technology check; 4.02 deploy-time
 backfill + host-volume encryption proof). Conclusion unchanged: **NOT READY
