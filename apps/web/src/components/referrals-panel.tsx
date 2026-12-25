@@ -217,7 +217,12 @@ function MessageThread({
     },
   });
   if (!['accepted', 'introduced', 'completed'].includes(request.status)) return null;
-  const canSend = request.candidateConsented && request.referrerConsented;
+  // The API only accepts messages while accepted/introduced; a completed
+  // thread is read-only, so offering the send form there always 409s.
+  const canSend =
+    request.candidateConsented &&
+    request.referrerConsented &&
+    (request.status === 'accepted' || request.status === 'introduced');
   return (
     <div>
       <div className={styles.actions}>

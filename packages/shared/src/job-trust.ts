@@ -268,10 +268,16 @@ export function scamIndicators(text: string): TrustObservation[] {
   // Clause-level, not just sentence-level: "We never charge a fee, but pay
   // a deposit to confirm your seat" puts the warning and the demand in one
   // sentence, and a sentence-wide negation guard suppressed the demand.
+  // The same laundering works with "and": "We never charge a fee and you
+  // must pay a deposit…" — so an "and" before a demand verb also starts a
+  // new clause, while "never charge a fee and never ask…" stays one
+  // negated warning per clause.
   const clauses = text
     .split(/(?<=[.!?])\s+|\n+/)
     .flatMap((sentence) =>
-      sentence.split(/;|\s*,\s*(?:but|however)\b\s*|\s+\b(?:but|however)\b\s+/i),
+      sentence.split(
+        /;|\s*,\s*(?:but|however)\b\s*|\s+\b(?:but|however)\b\s+|\s+\band\s+(?=(?:you\s+|please\s+)?(?:must\s+|should\s+|need\s+to\s+)?(?:pay|send|share|submit|provide|upload|transfer|deposit|message|contact|apply)\b)/i,
+      ),
     )
     .filter((part) => part.trim());
   return SCAM_PATTERNS.filter(({ code, pattern }) =>

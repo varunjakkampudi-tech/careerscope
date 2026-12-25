@@ -5309,10 +5309,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 140 change reviewed 2026-12-22: apps/web/src/components/referrals-panel.tsx (account menu, public mobile header, error cards); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 140.",
-      "evidence": "Focused tests, typecheck, lint, format and traceability checks for Batch 140 recorded in docs/PROGRESS.md; exact-head CI pending.",
-      "reviewer": "Muse (Batch 140, local review)",
-      "sha256": "12577ff729985537be0636f62fbd4c5d3ee8aa4b58fdf228925fc741095e4ce5",
+      "observations": "Batch 140 change reviewed 2026-12-22: apps/web/src/components/referrals-panel.tsx (account menu, public mobile header, error cards); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 140. Re-reviewed 2026-12-25 20:52 batch: completed referral thread is read-only, send form only while accepted/introduced (14.06). No finding.",
+      "evidence": "Targeted vitest job-trust+filter 66/66; domain 1312/1312; unit 1357/1357 before defect edits; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-25 20:52 batch)",
+      "sha256": "2c6da3b9fa77c3d80cb706a53eb74847119a23ce45984ebaea5acddd646db812",
       "history": [
         {
           "observations": "Batch 55 change reviewed 2026-12-21: apps/web/src/components/referrals-panel.tsx (14.01/14.03 referrer profile claim + availability UI; 16.06/14.02 admin employer/referrer verification UI); gates recorded in docs/ALL-STAGES-PLAN.md. Exact-head CI pending for Batch 55.",
@@ -10427,10 +10427,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "2026-12-25 batch (0452) review refresh: settlement reconciliation alert migrated to shared NoticeState, fixing the bare role=alert unit failure present on cf507571; counts unchanged 179/328 pending exact-head CI.",
-      "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (2026-12-25 batch 0452, local review)",
-      "sha256": "a08943a5a1c643ee45bd33e93b58ed4dd6ef575c8472f1c6f81f886ac6c3ba29",
+      "observations": "2026-12-25 batch (0452) review refresh: settlement reconciliation alert migrated to shared NoticeState, fixing the bare role=alert unit failure present on cf507571; counts unchanged 179/328 pending exact-head CI. Re-reviewed 2026-12-25 20:52 batch: CI failure chain and defect fixes recorded; counts stay 181/328. No finding.",
+      "evidence": "Targeted vitest job-trust+filter 66/66; domain 1312/1312; unit 1357/1357 before defect edits; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-25 20:52 batch)",
+      "sha256": "d1ccc91f63c88f1078723fd2b3efbcf1152540ab86976372452aa5db3cd76ab1",
       "history": [
         {
           "observations": "Reviewed 2026-12-24: promotion of 18.01 and 20.12 on exact-head CI run 51546826913 (develop a3e595c) green; counts 174/328 -> 176/328 (53.7%), 139 partial; registration closed B-03.",
@@ -19474,10 +19474,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full. Covers normalized title/location synonyms, user query gates, remote and employment behavior, whole-word exclusion, and conservative handling of unknown/future dates. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch, registration closed): profile/resume credential and race guards, matching experience/location honesty, provider credential redaction, scanner/isolation/deploy/release gate bypass fixes, admin SoD/DSAR/suspension/AI-cost hardening, applications classifier/DST digest/stage/control-char guards. Domain 1211/1211 local; unit 1 pre-existing session-lookup failure on clean base; exact-head CI pending, checklist stays 174/328. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped).",
-      "evidence": "",
-      "reviewer": "Muse (2026-12-23 code-only god-mode batch)",
-      "sha256": "7dde87f2f269e75fab6630e638e808b9c6f15c7b740b4100f3c388970450088f"
+      "observations": "Read in full. Covers normalized title/location synonyms, user query gates, remote and employment behavior, whole-word exclusion, and conservative handling of unknown/future dates. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped for Stitch, registration closed): profile/resume credential and race guards, matching experience/location honesty, provider credential redaction, scanner/isolation/deploy/release gate bypass fixes, admin SoD/DSAR/suspension/AI-cost hardening, applications classifier/DST digest/stage/control-char guards. Domain 1211/1211 local; unit 1 pre-existing session-lookup failure on clean base; exact-head CI pending, checklist stays 174/328. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-25 20:52 batch: compound-title regressions added. No finding.",
+      "evidence": "Targeted vitest job-trust+filter 66/66; domain 1312/1312; unit 1357/1357 before defect edits; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-25 20:52 batch)",
+      "sha256": "436cb912accb9ff684707534327c4429267616c11f55a4274514f9d222ed7ba4"
     },
     {
       "path": "packages/providers/src/filter.ts",
@@ -19486,10 +19486,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Read in full (347 lines). The pre-filter is generous by design: an unreadable location, a missing date and an absent target list all pass, so a board's oddities cannot silently remove a source. Excluded keywords apply to title and company only, as documented. Title overlap is measured against the target's tokens, with synonyms folded and stopwords removed. Location aliases reuse the matching engine's metro table so the two agree. The window and employment checks treat an unstated value as allowed. Adversarial probes on these exports were clean. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped).",
-      "evidence": "",
-      "reviewer": "Claude (Stage 01 implementation agent, self-validation)",
-      "sha256": "67e3b4b8d5871709a117e29398b29613ac7e2f346a9b93af88bafc0cce55b88f"
+      "observations": "Read in full (347 lines). The pre-filter is generous by design: an unreadable location, a missing date and an absent target list all pass, so a board's oddities cannot silently remove a source. Excluded keywords apply to title and company only, as documented. Title overlap is measured against the target's tokens, with synonyms folded and stopwords removed. Location aliases reuse the matching engine's metro table so the two agree. The window and employment checks treat an unstated value as allowed. Adversarial probes on these exports were clean. No finding. Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-25 20:52 batch: compound title phrases fold before tokenising; golang/js/reactjs/nodejs/k8s aliases (8.01). No finding.",
+      "evidence": "Targeted vitest job-trust+filter 66/66; domain 1312/1312; unit 1357/1357 before defect edits; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-25 20:52 batch)",
+      "sha256": "cd69eb212c27d44dee8048b5cb51e89c1197e44a88ada112b5d38d75c9f4e9f5"
     },
     {
       "path": "packages/providers/src/harness.fixtures.ts",
@@ -20767,10 +20767,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 3 update reviewed 2026-12-19: packages/shared/src/job-trust.test.ts Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 batch B2 (9.03 saved-lead trust evidence): manual source reads as candidate-added unknown, saved-lead detail renders shared trust observations incl. extra source-link signals; focused tests, lint, typecheck, format, architecture and localization checks pass locally; browser suite and exact-head CI pending.",
-      "evidence": "Focused lead-trust 4/4 and search-results tests, vitest job-trust + suspicious-url 36/36, web lint/typecheck pass; browser suite and exact-head CI pending.",
-      "reviewer": "Muse (2026-12-24 batch B2, local review)",
-      "sha256": "06621708fe34487ba2399b252b2d0b1ed59929105ec5842ae569fa710430f3b6"
+      "observations": "Batch 3 update reviewed 2026-12-19: packages/shared/src/job-trust.test.ts Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 batch B2 (9.03 saved-lead trust evidence): manual source reads as candidate-added unknown, saved-lead detail renders shared trust observations incl. extra source-link signals; focused tests, lint, typecheck, format, architecture and localization checks pass locally; browser suite and exact-head CI pending. Re-reviewed 2026-12-25 20:52 batch: and-joined warning/demand regressions added. No finding.",
+      "evidence": "Targeted vitest job-trust+filter 66/66; domain 1312/1312; unit 1357/1357 before defect edits; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-25 20:52 batch)",
+      "sha256": "e4f9051d693546cb9440f3e94265932048f00c0bdff46e0c956da3300192a3ba"
     },
     {
       "path": "packages/shared/src/job-trust.ts",
@@ -20779,10 +20779,10 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Batch 3 update reviewed 2026-12-19: packages/shared/src/job-trust.ts Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 batch B2 (9.03 saved-lead trust evidence): manual source reads as candidate-added unknown, saved-lead detail renders shared trust observations incl. extra source-link signals; focused tests, lint, typecheck, format, architecture and localization checks pass locally; browser suite and exact-head CI pending.",
-      "evidence": "Focused lead-trust 4/4 and search-results tests, vitest job-trust + suspicious-url 36/36, web lint/typecheck pass; browser suite and exact-head CI pending.",
-      "reviewer": "Muse (2026-12-24 batch B2, local review)",
-      "sha256": "c0b02d7fa99b3e68de5c69daed9d352b556c9ab4b8581ba1652f95d7ef9a1a78"
+      "observations": "Batch 3 update reviewed 2026-12-19: packages/shared/src/job-trust.ts Re-reviewed 2026-12-23 code-only god-mode batch (UI skipped). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets). Re-reviewed 2026-12-24 batch B2 (9.03 saved-lead trust evidence): manual source reads as candidate-added unknown, saved-lead detail renders shared trust observations incl. extra source-link signals; focused tests, lint, typecheck, format, architecture and localization checks pass locally; browser suite and exact-head CI pending. Re-reviewed 2026-12-25 20:52 batch: scam warning joined by \"and\" no longer launders a demand clause (6.08). No finding.",
+      "evidence": "Targeted vitest job-trust+filter 66/66; domain 1312/1312; unit 1357/1357 before defect edits; exact-head CI pending.",
+      "reviewer": "Muse (2026-12-25 20:52 batch)",
+      "sha256": "fb930e638210751fec2813a98630806ca0728f793535119e52884967d892f361"
     },
     {
       "path": "packages/shared/src/keywords.test.ts",
@@ -22498,7 +22498,7 @@
       "history": [
         {
           "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets. Re-reviewed 2026-12-25: inventory count pins updated 179 to 181 verified (55.2%, 134 partial) after batch-1652 promotions; stale pins were the Quality-gates CI failure on 6edbe4d4. No finding.",
-      "evidence": "Focused release-report tests 18/18 pass after pinning counts to 181/328 (55.2%), 134 partial; full unit 1355/1357 before fix, only these two stale pins failing.",
+          "evidence": "Focused release-report tests 18/18 pass after pinning counts to 181/328 (55.2%), 134 partial; full unit 1355/1357 before fix, only these two stale pins failing.",
           "reviewer": "Muse (Batch 166 checklist prep 2026-12-22)",
           "sha256": "4099186b0671aaf7f6111f38dce44c337c3060b0b07697fbb8a0ab09a2ad3db0"
         },
@@ -22724,7 +22724,7 @@
       "history": [
         {
           "observations": "Reviewed 2026-12-24: promotion of 18.01 and 20.12 on exact-head CI run 51546826913 (develop a3e595c) green; counts 174/328 -> 176/328 (53.7%), 139 partial; registration closed B-03. Re-reviewed 2026-12-25: inventory count pins updated 179 to 181 verified (55.2%, 134 partial) after batch-1652 promotions; stale pins were the Quality-gates CI failure on 6edbe4d4. No finding.",
-      "evidence": "Focused release-report tests 18/18 pass after pinning counts to 181/328 (55.2%), 134 partial; full unit 1355/1357 before fix, only these two stale pins failing.",
+          "evidence": "Focused release-report tests 18/18 pass after pinning counts to 181/328 (55.2%), 134 partial; full unit 1355/1357 before fix, only these two stale pins failing.",
           "reviewer": "Muse (promotion review 2026-12-24)",
           "sha256": "a550e10c8172282bb35fcfe7a781bc2ef2034ec384d2f690f283964bb3d00e31"
         },

@@ -26,7 +26,16 @@ corrected; 10.14 AI reservation settle/refund symmetric and leak-free,
 stage 6-7 shared-tenant suffix trust, BGV/UPI/kit scam signals,
 tokenizer/skill aliases (R, C, C++, C#, ASP.NET, underscore compounds),
 multi-city and remote-restriction location grading, and one-sided
-compensation totals. Exact-head CI on this batch head is the next gate. 7.03 experience matching and 7.04 education
+compensation totals. Exact-head CI on that batch head `6edbe4d4` (run 51788706449) failed Quality gates on stale release-report count pins;
+the pin fix `f04d7a93` then failed Quality gates on file-audit manifest
+formatting. The 2026-12-25 20:52 batch fixed the formatting and three
+reproduced defects without promotion: a scam warning joined by "and"
+no longer launders a fee/bank/chat demand (6.08), provider title
+pre-filter folds Front-End/Full Stack/Machine Learning compounds so
+matching jobs are not silently dropped (8.01), and a completed referral
+thread no longer offers a send form the API always rejects (14.06).
+Exact-head CI on the 20:52 head is the next gate before main sync.
+7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:
 native review of its strings is outstanding and was not waived. The

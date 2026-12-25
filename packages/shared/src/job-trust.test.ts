@@ -202,6 +202,21 @@ describe('slice B regressions — verb-first demands and clause negation', () =>
       ),
     ).toContain('asks-for-fee');
   });
+
+  it('a warning does not launder a demand joined by "and"', () => {
+    const codes = (text: string) => scamIndicators(text).map((o) => o.code);
+    expect(
+      codes('We never charge a fee and you must pay a deposit of 2000 to confirm your seat.'),
+    ).toContain('asks-for-fee');
+    expect(
+      codes('Never share your OTP with anyone and send your bank account details to us now.'),
+    ).toContain('bank-details-upfront');
+    expect(codes('Do not contact us on WhatsApp and message us on Telegram to apply.')).toContain(
+      'chat-only-contact',
+    );
+    // A genuine double warning stays unflagged.
+    expect(codes('We never charge a fee and never ask you to pay a deposit.')).toEqual([]);
+  });
 });
 
 describe('slice B regressions — fee verbs, chat verbs, symbol pay', () => {
