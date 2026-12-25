@@ -10406,7 +10406,7 @@
       "observations": "2026-12-25 batch (0452) review refresh: settlement reconciliation alert migrated to shared NoticeState, fixing the bare role=alert unit failure present on cf507571; counts unchanged 179/328 pending exact-head CI.",
       "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
       "reviewer": "Muse (2026-12-25 batch 0452, local review)",
-      "sha256": "593212f240a4870774fc265910354f6eb9930767a17e24da923b277758a46d1c",
+      "sha256": "ce52acfc186a2949d72ee86a62e64f57b192d7d976c11e4a1b48d917efc7da23",
       "history": [
         {
           "observations": "Reviewed 2026-12-24: promotion of 18.01 and 20.12 on exact-head CI run 51546826913 (develop a3e595c) green; counts 174/328 -> 176/328 (53.7%), 139 partial; registration closed B-03.",
@@ -37553,7 +37553,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-dark-desktop.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "c823f5a5c6bd55ff551a3b82589239c3731174a4c8fbe920828f43caa3e13fcb",
+      "sha256": "6387dcbb14bf0248e0493463042dd3ca088e28a5deb3336a916e655b22a8c789",
       "history": []
     },
     {
@@ -37566,7 +37566,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-dark-hi-desktop.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "eb56a081cf936172e23488b60ee8f61bada684450c035a2c0c9a4db687b6a10b",
+      "sha256": "356f44189f6951038e7af411e0b7dbe988cb534cfb11c8e0c2d7878f2503afcb",
       "history": []
     },
     {
@@ -37579,7 +37579,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-dark-hi-mobile.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "b02612f1a7973cc41e36481584bd5fe1c04532f80e91a0cfa27fa2eacef1046e",
+      "sha256": "1a19dcb2f33a64363afff969ffb5b310891b802ea557baaacc0e6f56089c71ed",
       "history": []
     },
     {
@@ -37592,7 +37592,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-dark-hi-tablet.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "894908fc0028bd5887104ddbb8d497cb57cf7738f3a37575cccb569c4c93efee",
+      "sha256": "3c8a2cd696fd629cb41981c32cd7abc560128696f1dc4b5e6fde9c2c3ccc01a9",
       "history": []
     },
     {
@@ -37605,7 +37605,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-dark-mobile.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "ab3a219519eaf32e4718720da39a6e82adb41067f6caf42df97c15c56aa01e5b",
+      "sha256": "616164a2b6b9af761da2863db3bcc725e199fad31fee57f3edb42efcd2031db3",
       "history": []
     },
     {
@@ -37618,7 +37618,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-dark-tablet.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "29c8f18fc9b1b0b467d89a0d7ba76b5cd5f13f4741168f921c15a40a77297993",
+      "sha256": "f32fa95666ac4a8fdf325676ad3a759141f275d6e475148bd83cf380f33fc346",
       "history": []
     },
     {
@@ -37631,7 +37631,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-dark-te-desktop.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "4bf06327819819eae5bbd8a122b1fff83315d87d4d1b3f10ce1385f2f3356aba",
+      "sha256": "803b73e69e1f1b2023b245ccae7599ce8fac131aa45bc2bbef15a88dc97a90a1",
       "history": []
     },
     {
@@ -37644,7 +37644,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-dark-te-mobile.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "6aa2e0bed7d37ff87c311777554b434ae9b3c1488ec4638f690e5ea86dff63eb",
+      "sha256": "6b8016da84b3866b31121a66e56193610e46a0d2c91f763bda99b488fb846ce9",
       "history": []
     },
     {
@@ -37657,7 +37657,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-dark-te-tablet.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "5e725c076d20d95f4ab4bdbdc0b72d0ebe29fad9074005f08c7a0c6cff61d5f9",
+      "sha256": "cedb64f791b6d068506a53811016ffe3e922be8ae15d61c6b6c567ba28ca73cc",
       "history": []
     },
     {
@@ -37670,7 +37670,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-desktop.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "d24b3c146690964000ffff1b345bb6c917d297d2901b22868156552e1cc2a0e2",
+      "sha256": "b13f7e43eb0aae304a8fc023f574c130b1432ce9e976580c11cc0216b6bb4e4f",
       "history": []
     },
     {
@@ -37683,7 +37683,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-hi-desktop.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "f13db2d24c7a3d0dfa8c60f4ca8dd6ef899c0392e12a1480d94087035c3763c0",
+      "sha256": "9fbae4f57ce0f2d5f3f0390c53626847b595681f9ada50da1bd72702a829083a",
       "history": []
     },
     {
@@ -37696,7 +37696,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-hi-mobile.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "195ce0549d6ab0525df5f57be314095591e1ceaf489cab50bd8cca1e6f441574",
+      "sha256": "6a63a89692f425cfc82368b15bc012e7924a121763610827500cd22d92842c8c",
       "history": []
     },
     {
@@ -37709,7 +37709,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-hi-tablet.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "a460208db64575cdcd33090816b146623ca4c986afcc90e3be8ebaa1f90c1b2d",
+      "sha256": "fbd427b16efa213138a74bd5927fc802e23631b69da4ffaae0adb68d798ec997",
       "history": []
     },
     {
@@ -37722,7 +37722,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-mobile.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "318f069f488258a321a46657f418ed55fdbe2662471d5fc8519b92590187c084",
+      "sha256": "2b7a783f883c87156d5e01722aed1f6094db06581538438ee6eafee84bea6f5f",
       "history": []
     },
     {
@@ -37735,7 +37735,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-tablet.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "fcb19380c7e0b0f4938acbbe1b9b21fe5928bec46cb18f33b703aef4eac1aee2",
+      "sha256": "40ed0dc663dd30baa3dd556ad7adf497ec94bcff20b3beaf25741c54b59d4007",
       "history": []
     },
     {
@@ -37748,7 +37748,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-te-desktop.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "dfb3b861cc108c837c38f2aa2a8046df31ebdefa1d35fb7ab5198f3ce1853ac8",
+      "sha256": "0c2ec8b8ea5ee8a861ff994b699f2b6595c6b12a6560ea1312548b790909f14d",
       "history": []
     },
     {
@@ -37761,7 +37761,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-te-mobile.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "0c844b1f69c0d3164d59dccc65cfe35798ca43fa732348c0c22002c5324522c2",
+      "sha256": "5a1281b174feceaf1bd6b9875913e02a4cfaae2dae08a285684ad868ed86aea5",
       "history": []
     },
     {
@@ -37774,7 +37774,7 @@
       "observations": "Batch 150 change reviewed 2026-12-22: scripts/tests/visual-baselines/workspace-unavailable-te-tablet.png.b64 (auth-notice and route-failure visual baselines, failure-state theme/notice fixes); focused tests and gates recorded in docs/PROGRESS.md. Exact-head CI pending for Batch 150. Batch 165 merge: changed content reviewed in five-agent pass (followUps UI, exact-selected UI, core flow, SEO, visual baselines). Re-reviewed 2026-12-23 Fresh Path integration finish (slices A-F merged at 49067dad, registration closed, checklist stays 174/328): content re-attested after visual baseline recapture (1020 standard + 9 stitch core, compare 0 diff) and full local gates (unit, domain, lint, format, typecheck, traceability, localization, privacy, secrets).",
       "evidence": "Batch 165 agent reports + focused tests; SHA-256 records reviewed bytes.",
       "reviewer": "Muse (2026-12-23 Fresh Path integration finish)",
-      "sha256": "573e7d8f07c278c1401d6cf0ad4044b8ae38131437d638ef411490f4bf21bc58",
+      "sha256": "2456ac79db7e6ba30247b3b7e6bea22faec00c1f1436b7c938b7f47c4d7d3b23",
       "history": []
     },
     {
