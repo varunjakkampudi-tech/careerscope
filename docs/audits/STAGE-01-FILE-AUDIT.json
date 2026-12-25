@@ -22491,14 +22491,14 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding. Re-reviewed 2026-12-25 re-audit batch: 7.03/7.04 promoted to 179/328 on exact-head CI green e8e0264 (7.06 excluded, native review outstanding); durable global AI budget counter (migration 0040) enforced atomically across restart/processes; CSR1-to-CSR2 resumable re-encryption job; retry-failed-sources excludes suspended/permission-pending. Registration closed, no auto-apply. No finding.",
-      "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (2026-12-25 re-audit batch)",
-      "sha256": "85bc245f0f85251a952db2a84a37304df56cb9e6605f8cc3338e54840ad4c6d1",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding. Re-reviewed 2026-12-25 re-audit batch: 7.03/7.04 promoted to 179/328 on exact-head CI green e8e0264 (7.06 excluded, native review outstanding); durable global AI budget counter (migration 0040) enforced atomically across restart/processes; CSR1-to-CSR2 resumable re-encryption job; retry-failed-sources excludes suspended/permission-pending. Registration closed, no auto-apply. No finding. Re-reviewed 2026-12-25: inventory count pins updated 179 to 181 verified (55.2%, 134 partial) after batch-1652 promotions; stale pins were the Quality-gates CI failure on 6edbe4d4. No finding.",
+      "evidence": "Focused release-report tests 18/18 pass after pinning counts to 181/328 (55.2%), 134 partial; full unit 1355/1357 before fix, only these two stale pins failing.",
+      "reviewer": "Muse (2026-12-25 CI count-pin fix)",
+      "sha256": "6546a496a569d719030b17c966097d2f385dbd0e2f2cc4d527080cf29e1433af",
       "history": [
         {
-          "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets.",
-          "evidence": "Focused release-generator tests pass; traceability check passes (328 items); prettier on touched files.",
+          "observations": "Batch 166 checklist prep 2026-12-22: read/updated in full for promotion evidence pack and stale-count/server/CI-trigger corrections; counts stay 174/328, no promotion, registration closed, external gates kept honest, no secrets. Re-reviewed 2026-12-25: inventory count pins updated 179 to 181 verified (55.2%, 134 partial) after batch-1652 promotions; stale pins were the Quality-gates CI failure on 6edbe4d4. No finding.",
+      "evidence": "Focused release-report tests 18/18 pass after pinning counts to 181/328 (55.2%), 134 partial; full unit 1355/1357 before fix, only these two stale pins failing.",
           "reviewer": "Muse (Batch 166 checklist prep 2026-12-22)",
           "sha256": "4099186b0671aaf7f6111f38dce44c337c3060b0b07697fbb8a0ab09a2ad3db0"
         },
@@ -22717,14 +22717,14 @@
       "state": "reviewed",
       "concerns": [],
       "findings": [],
-      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding. Re-reviewed 2026-12-25 re-audit batch: 7.03/7.04 promoted to 179/328 on exact-head CI green e8e0264 (7.06 excluded, native review outstanding); durable global AI budget counter (migration 0040) enforced atomically across restart/processes; CSR1-to-CSR2 resumable re-encryption job; retry-failed-sources excludes suspended/permission-pending. Registration closed, no auto-apply. No finding.",
-      "evidence": "Release report tests 98/98; traceability PASS; exact-head CI run 51546826913 success.",
-      "reviewer": "Muse (2026-12-25 re-audit batch)",
-      "sha256": "a093d4f9c21af93dc17d6809098f4160129d3c46c708657af3a61175a3752819",
+      "observations": "Reviewed 2026-12-24: promotions 18.01, 20.05, 20.12 on exact-head CI run 51546826913 green; counts 177/328 (54.0%), 138 partial; registration closed B-03. Re-reviewed 2026-12-24 20:52 batch part 2: stale current-status headers corrected to 177/328 + CI/main evidence, per-stage rows fixed, timeless RC manual-gap wording in release generators, count checker extended to 8 docs. No finding. Re-reviewed 2026-12-25 re-audit batch: 7.03/7.04 promoted to 179/328 on exact-head CI green e8e0264 (7.06 excluded, native review outstanding); durable global AI budget counter (migration 0040) enforced atomically across restart/processes; CSR1-to-CSR2 resumable re-encryption job; retry-failed-sources excludes suspended/permission-pending. Registration closed, no auto-apply. No finding. Re-reviewed 2026-12-25: inventory count pins updated 179 to 181 verified (55.2%, 134 partial) after batch-1652 promotions; stale pins were the Quality-gates CI failure on 6edbe4d4. No finding.",
+      "evidence": "Focused release-report tests 18/18 pass after pinning counts to 181/328 (55.2%), 134 partial; full unit 1355/1357 before fix, only these two stale pins failing.",
+      "reviewer": "Muse (2026-12-25 CI count-pin fix)",
+      "sha256": "a74c7cc5ecac3b8f0ec28a5a20e2c48f51dedb227d92dd9779e6b5bf17f97e6b",
       "history": [
         {
-          "observations": "Reviewed 2026-12-24: promotion of 18.01 and 20.12 on exact-head CI run 51546826913 (develop a3e595c) green; counts 174/328 -> 176/328 (53.7%), 139 partial; registration closed B-03.",
-          "evidence": "Traceability check PASS (328 items); final-readiness report tests 9/9; exact-head CI run 51546826913 success.",
+          "observations": "Reviewed 2026-12-24: promotion of 18.01 and 20.12 on exact-head CI run 51546826913 (develop a3e595c) green; counts 174/328 -> 176/328 (53.7%), 139 partial; registration closed B-03. Re-reviewed 2026-12-25: inventory count pins updated 179 to 181 verified (55.2%, 134 partial) after batch-1652 promotions; stale pins were the Quality-gates CI failure on 6edbe4d4. No finding.",
+      "evidence": "Focused release-report tests 18/18 pass after pinning counts to 181/328 (55.2%), 134 partial; full unit 1355/1357 before fix, only these two stale pins failing.",
           "reviewer": "Muse (promotion review 2026-12-24)",
           "sha256": "a550e10c8172282bb35fcfe7a781bc2ef2034ec384d2f690f283964bb3d00e31"
         },
