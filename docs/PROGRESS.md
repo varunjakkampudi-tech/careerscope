@@ -14,8 +14,9 @@ Exact-head CI is green on develop `9f27c924` (run 51650386208). The
 integrated audit-fix head `9052f8f7` failed exact-head CI (run
 51737290903): Quality gates passed, the browser step failed because the
 sign-in copy and features-page call-to-action changes shipped without
-regenerating their visual baselines. The 78 affected baselines (60
-sign-in states, 18 public-features, all themes/languages/widths) have
+regenerating their visual baselines. The 96 affected baselines (60
+sign-in states, 18 workspace-unavailable states that render the same
+sign-in panel, and 18 public-features, all themes/languages/widths) have
 been regenerated and pass local visual comparison at 0.000% diff;
 exact-head CI on the regenerated head is the next gate, and no promotion
 is claimed until it is green. 7.03 experience matching and 7.04 education
