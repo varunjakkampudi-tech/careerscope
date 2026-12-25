@@ -100,6 +100,10 @@ export function deterministicBulletRewrite(bullet: string): {
  * facts, never add them.
  */
 export function isAcceptableAiBullet(original: string, candidate: string): boolean {
+  // A missing source supports nothing, and a missing candidate is never
+  // acceptable; neither may throw on the gateway fallback path.
+  if (typeof original !== 'string' || original.trim() === '') return false;
+  if (typeof candidate !== 'string') return false;
   if (candidate.trim().length > MAX_SUGGESTION_CHARS) return false;
   return evaluateAiRewrite(original, candidate).acceptable;
 }

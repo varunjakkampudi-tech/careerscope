@@ -11,7 +11,12 @@ Deterministic matching, provenance-aware listings, private encrypted resumes,
 and explicit candidate-confirmed application states. No automatic
 applications, no guessed provider data, no fabricated employer events.
 
-> Status: in active development. Registration is currently closed.
+> Status: in active development, not ready for full production sign-off.
+> [careerscope.tech](https://careerscope.tech/) serves an earlier deployed
+> revision with registration closed; no discovery provider is activated and
+> recruiter/referral surfaces stay flagged off. Current counts and gates are
+> in [docs/PRODUCTION-CHECKLIST.md](docs/PRODUCTION-CHECKLIST.md) and
+> [docs/BLOCKERS.md](docs/BLOCKERS.md).
 
 CareerScope is a candidate-controlled job discovery and application-tracking
 product. It combines deterministic resume and job matching with
@@ -106,8 +111,9 @@ configure a live provider. Never commit `.env` or credentials.
 | `npm run release:matrix`, `release:blockers`                                  | Deterministic feature-matrix and blocker reports        |
 | `npm run release:gate`, `release:final-report`                                | Fail-closed release gate / readiness report             |
 
-`npm run check` runs line-ending and privacy checks, the Stage 01 file audit,
-architecture and traceability checks, then formatting, lint, type checks and unit tests.
+`npm run check` runs line-ending, privacy, secret, localization and
+scheduled-check guards, the Stage 01 file audit, architecture and traceability
+checks, then formatting, lint, type checks and unit tests.
 The separate service-backed suites require isolated PostgreSQL and Redis.
 The browser suite requires a built, running web app; the
 [CI and local verification guide](docs/operations/CI-CD.md) lists the setup and coverage.

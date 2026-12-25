@@ -5,13 +5,17 @@
 Staging deployment is **BLOCKED**. There is no verified independent staging
 host, isolated database/Redis, GitHub `staging` environment, credential set,
 deployment artifact pipeline, post-deployment health suite, or staging rollback
-evidence. No staging or production deployment workflow exists. The CI workflow
-uses only ephemeral test services and cannot deploy. Production is deployed only
-by the manual operator procedure in [DEPLOYMENT.md](DEPLOYMENT.md#normal-deployment);
-there is no automated path to either environment.
+evidence. No staging or production deployment workflow exists; the GitHub Pages
+workflow publishes only a static frontend preview and is neither staging nor
+production. The CI workflow uses only ephemeral test services and cannot deploy
+to a host. Production is deployed only by the manual operator procedure in
+[DEPLOYMENT.md](DEPLOYMENT.md#normal-deployment); there is no automated path to
+either environment.
 
-Do not use the production Hostinger VPS, production database/Redis, production
-data, or production credentials as staging. Do not create a deploy workflow
+Do not use the production host (the isolated VM deployment live-verified
+2026-12-22 on an earlier revision; see [BLOCKERS.md](../BLOCKERS.md) B-05),
+production database/Redis, production data, or production credentials as
+staging. Do not create a deploy workflow
 until the owner provides an isolated target and approves its branch/environment
 restrictions.
 
@@ -23,7 +27,7 @@ approve:
 - A separately hosted staging system, network boundary, hostname, TLS and
   non-production service credentials.
 - A staging-only PostgreSQL/Redis instance and synthetic test dataset.
-- GitHub environment `staging`, restricted to `dev`, with only staging
+- GitHub environment `staging`, restricted to `develop`, with only staging
   secrets and required approval controls.
 - A documented immutable artifact and provenance procedure, migration strategy,
   bounded health/smoke checks, monitoring and tested staging recovery path.
@@ -37,7 +41,7 @@ host-only configuration in source control.
 
 Once prerequisites are approved, implement and independently review a
 manual-only deployment workflow restricted to the designated development
-branch and `staging` environment. It must verify the exact triggering SHA and
+branch (`develop`) and `staging` environment. It must verify the exact triggering SHA and
 artifact digest, run pre-deployment checks, apply migrations only to staging,
 wait for bounded health/readiness, run smoke/sanity/critical user journeys,
 verify DB/Redis/workers/queues, preserve sanitized logs, and stop on any failed

@@ -10,11 +10,21 @@ assistive-technology check) and 4.02 (deploy-time backfill + host-volume
 encryption proof). Complete stages: 01 (15/15) and 03 (16/16). The public
 landing is at `/`, sign-in at `/sign-in`, registration stays closed, no
 provider is activated, and recruiter/referral surfaces stay flagged off.
-Exact-head CI is green on develop `e8e0264` carrying the 7.03/7.04
-evaluation batches; 7.03 experience matching and 7.04 education
+Exact-head CI is green on develop `9f27c924` (run 51650386208); the
+following audit-fix head `cf507571` had no verified exact-head CI at the
+2026-12-25 04:52 checkpoint. 7.03 experience matching and 7.04 education
 eligibility are promoted under delegated acceptance (labelled synthetic
 corpus limit recorded, as for 7.08). 7.06 industry fit stays partial:
 native review of its strings is outstanding and was not waived. The
+2026-12-25 batch audited 7.14/7.15/7.16, 10.15, 11.10/11.11,
+8.11/9.10/9.14 and 22.10/22.12/22.15, fixed real defects in similarity
+synonym bridging, the rewrite guardrail, voice dictation joining,
+job-card touch targets and the interview-reminder deep link, and
+corrected stale current-status documentation. Counts are unchanged:
+7.16 and 10.15 are promotable under delegated acceptance only after
+exact-head CI on the integrated head; the other audited items keep
+named external limits (native review, real device, live email,
+conditional semantic route, model-generated mock/coaching scope). The
 isolated VM deployment live-verified 2026-12-22 runs an earlier revision,
 and no release candidate has been cut. Next-promotion evidence requirements are
 in [PROMOTION-EVIDENCE-PACK](readiness/PROMOTION-EVIDENCE-PACK.md).

@@ -166,3 +166,31 @@ test('lowercase stack, bare new-TLD links and fold/relative claims are invented 
   ] as const)
     assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
 });
+
+test('spelled teens, zero, multipliers and fused lowercase stacks are invented facts', () => {
+  for (const [original, candidate] of [
+    ['maintained API', 'Maintained API for thirteen services'],
+    ['maintained API', 'Maintained API for nineteen services'],
+    ['reduced errors', 'Reduced errors to zero'],
+    ['improved speed', 'Improved speed twice'],
+    ['maintained API', 'Maintained API handling millions of requests'],
+    ['maintained API', 'Maintained API for a decade'],
+    ['built dashboard', 'Built dashboard in nextjs and nodejs'],
+    ['built dashboard', 'Built dashboard in ruby on rails'],
+    ['built dashboard', 'Built dashboard in c++ and c#'],
+    ['built dashboard', 'Built dashboard using oracle and sap'],
+    ['assisted the team', 'Managed the team'],
+    ['maintained API', 'Maintained award-winning API'],
+    ['built dashboard', 'Built dashboard, patent pending'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, false, candidate);
+  // Restating the same fact in the other form stays acceptable.
+  for (const [original, candidate] of [
+    ['maintained 13 services', 'Maintained thirteen services'],
+    ['maintained thirteen services', 'Maintained 13 services'],
+    ['reduced errors to 0', 'Reduced errors to zero'],
+    ['built c++ dashboard', 'Built c++ dashboard'],
+    ['managed the team', 'Managed the team'],
+  ] as const)
+    assert.equal(evaluateAiRewrite(original, candidate).acceptable, true, candidate);
+});
